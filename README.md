@@ -67,6 +67,7 @@ vui.StatusBar(c, func() {
 | `field.go` + `input.go` + `textarea.go` | 表单字段与文本输入 |
 | `searchfield.go` | 搜索框 |
 | `datefield.go` + `timefield.go` | 日期与时间输入 |
+| `calendar.go` | 独立月历 |
 | `colorfield.go` | 颜色字段与取色浮层 |
 | `numberfield.go` | 数值输入与步进器 |
 | `tokenfield.go` | 标签输入 |
