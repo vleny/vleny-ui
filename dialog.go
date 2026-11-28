@@ -52,13 +52,20 @@ func dialogMetricsOf(tk *theme.Tokens, width float32) dialogMetrics {
 func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
 	tk := theme.Of(c)
 	m := dialogMetricsOf(tk, p.Width)
+	// The backdrop must be keyed before MyGo builds it: MyGo reads the
+	// backdrop's click before the callback below runs, and a key given there
+	// arrives after that read, leaving the click on a state the next frame
+	// never looks up. Guarded because a closed dialog builds nothing and would
+	// hand the key on to whatever the caller draws next.
+	if *open {
+		c.Key(open)
+	}
 	return ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
 		// The overlay is built afresh each frame, and MyGo names an unkeyed
 		// child by its place among its siblings: a toast or a popover
-		// appearing before the backdrop would give it, and the panel keyed to
-		// it, another identity, restarting the entry and the panel's state.
-		// The open pointer holds for as long as the dialog shows.
-		backdrop.Key(open)
+		// appearing before the backdrop would give the panel keyed to it
+		// another identity, restarting the entry and the panel's state. The
+		// open pointer holds for as long as the dialog shows.
 		panel.Key(open)
 
 		backdrop.Background(tk.BgBase.Alpha(DialogScrimAlpha))
