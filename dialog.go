@@ -53,6 +53,14 @@ func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
 	tk := theme.Of(c)
 	m := dialogMetricsOf(tk, p.Width)
 	return ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
+		// The overlay is built afresh each frame, and MyGo names an unkeyed
+		// child by its place among its siblings: a toast or a popover
+		// appearing before the backdrop would give it, and the panel keyed to
+		// it, another identity, restarting the entry and the panel's state.
+		// The open pointer holds for as long as the dialog shows.
+		backdrop.Key(open)
+		panel.Key(open)
+
 		backdrop.Background(tk.BgBase.Alpha(DialogScrimAlpha))
 
 		panel.Width(m.width).MaxWidthPercent(100).
@@ -61,7 +69,9 @@ func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
 			Border(1, tk.BorderSecondary)
 		tk.Elevate(panel, theme.ElevationDialog)
 		// A dialog travels further than a popover, so it rises and grows more.
-		panel.Transition(overlayEnter(8, 0.97))
+		// It cannot use overlayEnter: the backdrop it sits in is built in the
+		// same frame, so the Transition would never enter (L-014).
+		panelEnter(c, panel, 8, 0.97)
 		// RoleDialog does not name itself from its content, so the panel takes
 		// the title, or the description when there is no title, as its name.
 		if name := p.Title; name != "" {

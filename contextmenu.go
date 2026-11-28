@@ -31,7 +31,9 @@ func ContextMenu(c *ui.Context, target ui.Element, items []MenuItemProps, onPick
 	m.Popup(func(panel ui.Element) {
 		// No top margin here: a context menu opens at the pointer, so the
 		// popover's gap would push the rows off where it was asked for.
-		applyPanel(panel, tk, popupMetrics(tk))
+		// MyGo keys the menu's panel on the target, and refuses another key on
+		// a panel it initialized as a menu.
+		applyPanel(panel, nil, tk, popupMetrics(tk))
 		menuRows(c, tk, m, items, onPick)
 	})
 	return target
