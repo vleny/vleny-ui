@@ -1,0 +1,91 @@
+package uikit
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/i18n"
+	"github.com/egoist/mygo/ui"
+)
+
+// timeFieldTester shows one labeled time field wide enough for its segments.
+func timeFieldTester(tm *time.Time, p TimeFieldProps) *ui.Tester {
+	return ui.NewTester(func(c *ui.Context) {
+		TimeField(c, tm, p)
+	}, 320, 120)
+}
+
+// Tab focuses the hours, and Up and Down step them round the clock, keeping
+// the date and the minutes.
+func TestTimeFieldStepsFocusedHours(t *testing.T) {
+	tm := time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC)
+	tt := timeFieldTester(&tm, TimeFieldProps{Label: "Alarm"})
+	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
+	tt.Frame()
+
+	if _, ok := tt.Access("Alarm"); !ok {
+		t.Fatal("the time field is not named Alarm")
+	}
+	tt.Key(0, ui.KeyTab)
+	hours, ok := tt.AccessByRole(ui.RoleStepper, "")
+	if !ok || !hours.Focused {
+		t.Fatal("Tab did not focus the hours")
+	}
+	if hours.Now != 7 || hours.Max != 23 {
+		t.Errorf("hours = %+v, want 7 of 0..23", hours)
+	}
+	tt.Key(0, ui.KeyUp)
+	if tm.Hour() != 8 {
+		t.Errorf("Up = %d, want 8", tm.Hour())
+	}
+	tt.Key(0, ui.KeyDown)
+	tt.Key(0, ui.KeyDown)
+	if tm.Hour() != 6 {
+		t.Errorf("Down twice = %d, want 6", tm.Hour())
+	}
+	if tm.Minute() != 30 {
+		t.Errorf("the minutes changed to %d, want 30", tm.Minute())
+	}
+	if y, m, d := tm.Date(); y != 2026 || m != 10 || d != 4 {
+		t.Errorf("the date changed to %d-%d-%d", y, m, d)
+	}
+}
+
+// A disabled time field is reported disabled, takes no focus and ignores the
+// stepping keys.
+func TestTimeFieldDisabled(t *testing.T) {
+	tm := time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC)
+	tt := timeFieldTester(&tm, TimeFieldProps{Label: "Alarm", Disabled: true})
+	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
+	tt.Frame()
+
+	info, ok := tt.Access("Alarm")
+	if !ok {
+		t.Fatal("the time field is not named Alarm")
+	}
+	if !info.Disabled {
+		t.Fatal("the time field of a disabled props is not disabled")
+	}
+	tt.Key(0, ui.KeyTab)
+	if hours, ok := tt.AccessByRole(ui.RoleStepper, ""); ok && hours.Focused {
+		t.Error("a disabled time field took the focus")
+	}
+	tt.Key(0, ui.KeyUp)
+	if tm.Hour() != 7 {
+		t.Errorf("a disabled time field stepped the hours to %d", tm.Hour())
+	}
+}
+
+// TimeField needs the time it edits; a nil one is a programming error.
+func TestTimeFieldNilTimePanics(t *testing.T) {
+	msg, panicked := recoverMessage(func() {
+		TimeField(nil, nil, TimeFieldProps{})
+	})
+	if !panicked {
+		t.Fatal("TimeField with a nil time pointer did not panic")
+	}
+	if !strings.Contains(msg, "TimeField") || !strings.Contains(msg, "time") {
+		t.Fatalf("panic message = %q, want it to name TimeField and the time pointer", msg)
+	}
+}
