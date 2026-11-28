@@ -31,7 +31,8 @@ func Slider(c *ui.Context, value *float64, lo, hi float64, p SliderProps) ui.Ele
 	// fraction.
 	rtl := c.Direction() == ui.RightToLeft
 	s := ui.SliderBase(c, value, lo, hi).
-		Height(SliderThumbSize).PaddingX(SliderThumbSize / 2)
+		Height(SliderThumbSize).MinWidth(SliderMinWidth).
+		PaddingX(SliderThumbSize / 2)
 	if p.Step > 0 {
 		s.Step(p.Step)
 	}
@@ -54,19 +55,15 @@ func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi floa
 	trackY := r.Y + (r.H-SliderTrackHeight)/2
 	radius := SliderTrackHeight / 2
 
-	pos := sliderFraction(value, lo, hi)
-	if rightToLeft {
-		pos = 1 - pos
-	}
 	pl.Fill(ui.Rect{X: trackX, Y: trackY, W: trackW, H: SliderTrackHeight},
 		tk.FillTertiary, radius)
 
-	center := trackX + trackW*pos
+	center := sliderThumbX(trackX, trackW, value, lo, hi, rightToLeft)
 	if rightToLeft {
-		if w := trackW * (1 - pos); w > 0 {
+		if w := trackX + trackW - center; w > 0 {
 			pl.Fill(ui.Rect{X: center, Y: trackY, W: w, H: SliderTrackHeight}, tk.Primary, radius)
 		}
-	} else if w := trackW * pos; w > 0 {
+	} else if w := center - trackX; w > 0 {
 		pl.Fill(ui.Rect{X: trackX, Y: trackY, W: w, H: SliderTrackHeight}, tk.Primary, radius)
 	}
 
@@ -78,6 +75,16 @@ func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi floa
 	}
 	pl.Fill(thumb, tk.BgElevated, SliderThumbSize/2)
 	pl.Stroke(thumb, tk.Border, SliderThumbSize/2, 1)
+}
+
+// sliderThumbX returns the physical center x of the thumb on a track starting
+// at trackX and trackW wide: lo at the left, or at the right when rightToLeft.
+func sliderThumbX(trackX, trackW float32, value, lo, hi float64, rightToLeft bool) float32 {
+	pos := sliderFraction(value, lo, hi)
+	if rightToLeft {
+		pos = 1 - pos
+	}
+	return trackX + trackW*pos
 }
 
 // sliderFraction returns where value sits from lo to hi, from 0 to 1. An empty

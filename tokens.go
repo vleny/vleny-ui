@@ -272,4 +272,9 @@ const (
 const (
 	SliderTrackHeight float32 = 4
 	SliderThumbSize   float32 = 16
+	// SliderMinWidth is the narrowest a slider draws in. MyGo's own Slider
+	// takes Space(20) of its 4 spacing, 80, so the same floor keeps an
+	// unconstrained slider in a row a usable track instead of collapsing to
+	// the thumb's width.
+	SliderMinWidth float32 = 80
 )

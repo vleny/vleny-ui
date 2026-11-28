@@ -130,6 +130,54 @@ func TestSliderRTLDrag(t *testing.T) {
 	}
 }
 
+// A slider with no width of its own keeps SliderMinWidth in a row, so the
+// track does not collapse to the thumb.
+func TestSliderRowKeepsATrack(t *testing.T) {
+	value := 50.0
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Row(c).Children(func() {
+			Slider(c, &value, 0, 100, SliderProps{}).Label("Volume")
+		})
+	}, 320, 240)
+	tt.Frame()
+
+	info, ok := tt.AccessByRole(ui.RoleSlider, "Volume")
+	if !ok {
+		t.Fatal("the slider is not named Volume")
+	}
+	if info.Bounds.W < SliderMinWidth {
+		t.Errorf("unconstrained slider width = %v, want at least SliderMinWidth %v",
+			info.Bounds.W, SliderMinWidth)
+	}
+	if info.Bounds.W <= SliderThumbSize {
+		t.Errorf("slider width %v leaves no track for the %v thumb", info.Bounds.W, SliderThumbSize)
+	}
+}
+
+// sliderThumbX maps a value to its physical x: lo at the left, or at the
+// right right to left.
+func TestSliderThumbX(t *testing.T) {
+	const trackX, trackW float32 = 10, 100
+	cases := []struct {
+		name  string
+		value float64
+		rtl   bool
+		want  float32
+	}{
+		{"ltr low", 0, false, trackX},
+		{"ltr middle", 50, false, trackX + trackW/2},
+		{"ltr high", 100, false, trackX + trackW},
+		{"rtl low", 0, true, trackX + trackW},
+		{"rtl middle", 50, true, trackX + trackW/2},
+		{"rtl high", 100, true, trackX},
+	}
+	for _, tc := range cases {
+		if got := sliderThumbX(trackX, trackW, tc.value, 0, 100, tc.rtl); got != tc.want {
+			t.Errorf("%s: sliderThumbX = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
 // sliderFraction clamps to [0,1], and an empty range or a NaN value sits at
 // the low end.
 func TestSliderFraction(t *testing.T) {

@@ -99,6 +99,34 @@ func TestComboboxPlaceholder(t *testing.T) {
 	}
 }
 
+// An empty placeholder clears the one set before, so the prop follows the
+// caller's state.
+func TestComboboxPlaceholderUpdates(t *testing.T) {
+	text := ""
+	placeholder := "Pick one"
+	tt := ui.NewTester(func(c *ui.Context) {
+		Combobox(c, &text, []string{"Alpha"}, ComboboxProps{Placeholder: placeholder}).Label("Font")
+	}, 320, 240)
+	tt.Frame()
+
+	info, ok := tt.AccessByRole(ui.RoleComboBox, "Font")
+	if !ok {
+		t.Fatal("the combobox is not named Font")
+	}
+	if info.Placeholder != "Pick one" {
+		t.Fatalf("placeholder = %q, want %q", info.Placeholder, "Pick one")
+	}
+	placeholder = ""
+	tt.Frame()
+	info, ok = tt.AccessByRole(ui.RoleComboBox, "Font")
+	if !ok {
+		t.Fatal("the combobox is not named Font after the rebuild")
+	}
+	if info.Placeholder != "" {
+		t.Errorf("cleared placeholder = %q, want none", info.Placeholder)
+	}
+}
+
 // comboboxMatching keeps the options containing the query, ignoring case and
 // surrounding spaces, and puts those starting with it first.
 func TestComboboxMatching(t *testing.T) {
@@ -119,6 +147,125 @@ func TestComboboxMatching(t *testing.T) {
 		if !slices.Equal(got, tc.want) {
 			t.Errorf("%s: comboboxMatching(%q) = %v, want %v", tc.name, tc.query, got, tc.want)
 		}
+	}
+}
+
+// After a choice the whole text is selected, so the next keystroke replaces it
+// instead of appending or splitting it.
+func TestComboboxTypingAfterChoiceReplaces(t *testing.T) {
+	text := ""
+	tt := comboboxTester(&text, []string{"Alpha", "Beta", "Gamma"}, ComboboxProps{})
+	tt.Frame()
+
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown) // open, the highlight on Alpha
+	tt.Key(0, ui.KeyDown) // Beta
+	tt.Key(0, ui.KeyEnter)
+	if text != "Beta" {
+		t.Fatalf("Enter chose %q, want %q", text, "Beta")
+	}
+	tt.Type("x")
+	if text != "x" {
+		t.Errorf("typing after a choice = %q, want %q, the choice replaced", text, "x")
+	}
+}
+
+// A disabled combobox takes no focus, opens no popup and keeps its text.
+func TestComboboxDisabled(t *testing.T) {
+	text := ""
+	tt := comboboxTester(&text, []string{"Alpha"}, ComboboxProps{Disabled: true})
+	tt.Frame()
+
+	info, ok := tt.AccessByRole(ui.RoleComboBox, "Font")
+	if !ok || !info.Disabled {
+		t.Fatalf("combobox = (%+v, %v), want it disabled", info, ok)
+	}
+	tt.Key(0, ui.KeyTab)
+	if info, ok := tt.AccessByRole(ui.RoleComboBox, "Font"); ok && info.Focused {
+		t.Error("a disabled combobox took the focus")
+	}
+	tt.Key(0, ui.KeyDown)
+	if _, ok := tt.AccessByRole(ui.RoleList, ""); ok {
+		t.Error("a disabled combobox opened its popup")
+	}
+	tt.Type("a")
+	if text != "" {
+		t.Errorf("typing into a disabled combobox changed the text to %q", text)
+	}
+}
+
+// A click on an option chooses it, as Enter does.
+func TestComboboxClickChooses(t *testing.T) {
+	text := ""
+	tt := comboboxTester(&text, []string{"Alpha", "Beta", "Gamma"}, ComboboxProps{})
+	tt.Frame()
+
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown)
+	item, ok := tt.AccessByRole(ui.RoleListItem, "Gamma")
+	if !ok {
+		t.Fatal("the open popup does not show Gamma")
+	}
+	r := item.Bounds
+	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	if text != "Gamma" {
+		t.Errorf("clicking Gamma = %q, want %q", text, "Gamma")
+	}
+	if _, ok := tt.AccessByRole(ui.RoleList, ""); ok {
+		t.Error("choosing an option left the popup open")
+	}
+}
+
+// Escape closes an open popup.
+func TestComboboxEscapeCloses(t *testing.T) {
+	text := ""
+	tt := comboboxTester(&text, []string{"Alpha", "Beta"}, ComboboxProps{})
+	tt.Frame()
+
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown)
+	if _, ok := tt.AccessByRole(ui.RoleList, ""); !ok {
+		t.Fatal("Down did not open the popup")
+	}
+	tt.Key(0, ui.KeyEscape)
+	if _, ok := tt.AccessByRole(ui.RoleList, ""); ok {
+		t.Error("Escape left the popup open")
+	}
+}
+
+// Right to left keeps the filtering and the choice: the direction moves where
+// the parts sit, not what typing and Enter do.
+func TestComboboxRTLFiltersAndChooses(t *testing.T) {
+	text := ""
+	tt := comboboxTester(&text, []string{"Alpha", "Beta", "Gamma"}, ComboboxProps{})
+	tt.SetDirection(ui.RightToLeft)
+
+	tt.Key(0, ui.KeyTab)
+	tt.Type("be")
+	if _, ok := tt.AccessByRole(ui.RoleListItem, "Beta"); !ok {
+		t.Fatal("the filtered popup right to left does not show Beta")
+	}
+	if _, ok := tt.AccessByRole(ui.RoleListItem, "Alpha"); ok {
+		t.Error("the filtered popup right to left still shows Alpha")
+	}
+	tt.Key(0, ui.KeyEnter)
+	if text != "Beta" {
+		t.Errorf("Enter right to left chose %q, want %q", text, "Beta")
+	}
+}
+
+// comboboxPads puts the chevron's slot at the inline end: the right, or the
+// left right to left, and the control padding at the other side.
+func TestComboboxPads(t *testing.T) {
+	left, right := comboboxPads(false)
+	if left != ControlPadX || right != comboboxChevronSlot {
+		t.Errorf("left to right pads = %v, %v, want %v, %v",
+			left, right, ControlPadX, comboboxChevronSlot)
+	}
+	rtlLeft, rtlRight := comboboxPads(true)
+	if rtlLeft != right || rtlRight != left {
+		t.Errorf("right to left pads = %v, %v, want the left to right pads swapped %v, %v",
+			rtlLeft, rtlRight, right, left)
 	}
 }
 

@@ -1,6 +1,7 @@
 package uikit
 
 import (
+	"math"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -25,8 +26,15 @@ type ComboboxProps struct {
 // the filtering signal, the arrows, Enter, Escape, the focus and the accessible
 // combo box; the kit draws the trigger like a select's and the popup with the
 // select's option rows, filtering options to what was typed after the popup
-// opens. An option clicked or chosen with Enter is written back to *text. The
-// caller names it with Label; the kit supplies no visible text.
+// opens. An option clicked or chosen with Enter replaces *text and is selected,
+// so the next keystroke replaces it instead of appending. The caller names it
+// with Label; the kit supplies no visible text.
+//
+// The chevron is painted on the input, so a click on it is a click in the
+// input and opens the popup. While the popup shows, a click in the input does
+// not close it: Escape, losing the focus, or choosing an option closes it. When
+// nothing matches, the popup disappears and shows no empty-result row; the kit
+// supplies no copy.
 //
 // The option that matches the typed text first is shown first, and the match
 // ignores case and surrounding spaces.
@@ -42,28 +50,23 @@ func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui
 
 	// The chevron sits at the trigger's end, outside the text: draw it in the
 	// input's paint, as the input lays out no children, and keep the text
-	// clear of its slot. The slot mirrors with the text's start.
-	chevronSlot := ControlPadX + SelectGlyphSize + SelectGap
-	padStart, padEnd := ControlPadX, chevronSlot
-	if rtl {
-		padStart, padEnd = chevronSlot, ControlPadX
-	}
-	in.Height(InlineHeight).Padding(ControlPadY, padEnd, ControlPadY, padStart).
+	// clear of its slot.
+	left, right := comboboxPads(rtl)
+	in.Height(InlineHeight).Padding(ControlPadY, right, ControlPadY, left).
 		Radius(tk.BorderRadiusSM).Background(tk.BgContainer).
 		Border(1, selectBorder(tk, active)).TextColor(tk.Text).
 		PlaceholderColor(tk.TextPlaceholder).FontSize(tk.FontSize).
-		AutoComplete(ui.AutoCompleteList).Disabled(p.Disabled)
-	if p.Placeholder != "" {
-		in.Placeholder(p.Placeholder)
-	}
+		AutoComplete(ui.AutoCompleteList).Disabled(p.Disabled).
+		Placeholder(p.Placeholder)
 	if p.Width > 0 {
 		in.Width(p.Width)
 	}
 	chevron := Icon("chevron-down")
 	in.DrawOver(func(pl *ui.Painter, r ui.Rect) {
-		// Too narrow to hold both the text's start and the glyph, the
-		// trigger keeps the text alone.
-		if r.W < chevronSlot+SelectGlyphSize {
+		// Below the chevron's slot plus its own size, the glyph is left
+		// out; the inset stays reserved, so a trigger this narrow may show
+		// no text either, and the caller should give it room.
+		if r.W < comboboxChevronSlot+SelectGlyphSize {
 			return
 		}
 		x := r.X + r.W - ControlPadX - SelectGlyphSize
@@ -88,15 +91,31 @@ func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui
 		}
 	})
 	// Chosen flushes the options' input, so a click or Enter applies in this
-	// build pass; the text input syncs the pointer on the next one.
+	// build pass. Replace the whole text as one edit and keep it selected, so
+	// the next keystroke replaces the choice.
 	if choice, ok := cb.Chosen(); ok {
-		*text = choice
+		in.ReplaceText(0, math.MaxInt, choice)
+		in.SetTextSelection(0, math.MaxInt)
 	}
 	return in
 }
 
+// comboboxChevronSlot is the trigger's inset at the chevron's end: the control
+// padding, the glyph, and the gap before it.
+const comboboxChevronSlot = ControlPadX + SelectGlyphSize + SelectGap
+
+// comboboxPads returns the trigger's left and right padding. The chevron's slot
+// sits at the inline end, which swaps with the start right to left.
+func comboboxPads(rightToLeft bool) (left, right float32) {
+	if rightToLeft {
+		return comboboxChevronSlot, ControlPadX
+	}
+	return ControlPadX, comboboxChevronSlot
+}
+
 // comboboxItem builds one option with the select's row recipe: the highlighted
-// row takes the tertiary fill, and the row is named by its text.
+// row takes the tertiary fill, and the row is named by its text. It is the same
+// row as select.go's selectItem; a change to the recipe needs to move both.
 func comboboxItem(c *ui.Context, tk *theme.Tokens, cb ui.ComboboxParts, option string) {
 	item := cb.Item(option)
 	bg := ui.Transparent
