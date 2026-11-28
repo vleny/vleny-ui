@@ -1,0 +1,182 @@
+package uikit
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// navItems is the body the tests below build: an always-open section of three
+// rows and a foldable section, with an optional badge on the last row of the
+// first.
+func navItems(fold *bool, badge string) func(c *ui.Context) {
+	return func(c *ui.Context) {
+		NavSection(c, "Mailboxes", nil, func() {
+			NavItem(c, "inbox", "Inbox", NavItemProps{})
+			NavItem(c, "sent", "Sent", NavItemProps{})
+			NavItem(c, "drafts", "Drafts", NavItemProps{Badge: badge})
+		})
+		NavSection(c, "Folders", fold, func() {
+			NavItem(c, "archive", "Archive", NavItemProps{})
+		})
+	}
+}
+
+// navPaneView shows a pane for the tests below and counts the frames in which
+// it reports a new choice. A nil body draws an empty pane.
+func navPaneView(selected *string, p NavPaneProps, body func(c *ui.Context), changes *int) *ui.Tester {
+	return ui.NewTester(func(c *ui.Context) {
+		var el ui.Element
+		if body == nil {
+			el = NavPane(c, selected, p, nil)
+		} else {
+			el = NavPane(c, selected, p, func() { body(c) })
+		}
+		if el.Changed() && changes != nil {
+			*changes = *changes + 1
+		}
+	}, 360, 400)
+}
+
+// navTree returns the pane's tree as assistive technology sees it.
+func navTree(t *testing.T, tt *ui.Tester, name string) ui.AccessInfo {
+	t.Helper()
+	info, ok := tt.AccessByRole(ui.RoleTree, name)
+	if !ok {
+		t.Fatalf("no tree named %s", name)
+	}
+	return info
+}
+
+// A click chooses a row: MyGo writes the row's ID into the pointer and reports
+// the change, and assistive technology marks the row selected.
+func TestNavPaneClickWritesSelection(t *testing.T) {
+	selected := "inbox"
+	changes := 0
+	tt := navPaneView(&selected, NavPaneProps{Label: "Mailboxes"}, navItems(nil, ""), &changes)
+
+	if err := tt.Click("Sent"); err != nil {
+		t.Fatal(err)
+	}
+	if selected != "sent" {
+		t.Errorf("clicking Sent left selected at %q, want sent", selected)
+	}
+	if changes != 1 {
+		t.Errorf("the pane reported %d changes for one click, want 1", changes)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleTreeItem, "Sent"); !ok || !info.Selected {
+		t.Errorf("the clicked row = (%+v, %v), want it selected", info, ok)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleTreeItem, "Inbox"); !ok || info.Selected {
+		t.Errorf("the row left behind = (%+v, %v), want it unselected", info, ok)
+	}
+}
+
+// The pane is one stop of Tab; Down and Up then move the choice, and the ends
+// hold.
+func TestNavPaneKeysMoveSelection(t *testing.T) {
+	fold := false
+	selected := "inbox"
+	tt := navPaneView(&selected, NavPaneProps{Label: "Mailboxes"}, navItems(&fold, ""), nil)
+
+	tt.Key(0, ui.KeyTab)
+	steps := []struct {
+		key ui.Key
+		id  string
+	}{
+		{ui.KeyDown, "sent"},
+		{ui.KeyDown, "drafts"},
+		{ui.KeyDown, "drafts"}, // the last row holds
+		{ui.KeyUp, "sent"},
+		{ui.KeyUp, "inbox"},
+		{ui.KeyUp, "inbox"}, // the first row holds
+		{ui.KeyEnd, "drafts"},
+		{ui.KeyHome, "inbox"},
+	}
+	for _, step := range steps {
+		tt.Key(0, step.key)
+		if selected != step.id {
+			t.Fatalf("%v chose %q, want %q", step.key, selected, step.id)
+		}
+	}
+}
+
+// An empty pane draws nothing and still names its tree; a section with a nil
+// body draws an empty group rather than panicking.
+func TestNavPaneEmptyBodyAndSection(t *testing.T) {
+	selected := ""
+	tt := navPaneView(&selected, NavPaneProps{Label: "Mailboxes"}, nil, nil)
+	navTree(t, tt, "Mailboxes")
+	if _, ok := tt.AccessByRole(ui.RoleTreeItem, ""); ok {
+		t.Error("the empty pane draws a row")
+	}
+
+	tt = navPaneView(&selected, NavPaneProps{Label: "Mailboxes"}, func(c *ui.Context) {
+		NavSection(c, "Empty", nil, nil)
+	}, nil)
+	if !tt.HasText("Empty") {
+		t.Error("a section with a nil body did not draw its title")
+	}
+}
+
+// The pane takes the kit's sidebar width when none is given and fills the
+// height its parent leaves room for.
+func TestNavPaneWidthAndHeight(t *testing.T) {
+	selected := "inbox"
+	tt := navPaneView(&selected, NavPaneProps{Label: "Mailboxes"}, navItems(nil, ""), nil)
+	tree := navTree(t, tt, "Mailboxes")
+	if !near(tree.Bounds.W, SidebarWidth) {
+		t.Errorf("pane width = %v, want the SidebarWidth token %v", tree.Bounds.W, SidebarWidth)
+	}
+	if !near(tree.Bounds.H, 400) {
+		t.Errorf("pane height = %v, want the tester's 400", tree.Bounds.H)
+	}
+
+	tt = navPaneView(&selected, NavPaneProps{Width: 320, Label: "Mailboxes"}, navItems(nil, ""), nil)
+	if tree := navTree(t, tt, "Mailboxes"); !near(tree.Bounds.W, 320) {
+		t.Errorf("pane width = %v, want the given 320", tree.Bounds.W)
+	}
+}
+
+// A nil selected pointer cannot report a choice, so it is a programming error
+// and panics with the kit's prefix.
+func TestNavPaneNilSelectedPanics(t *testing.T) {
+	msg, panicked := recoverMessage(func() {
+		ui.NewTester(func(c *ui.Context) {
+			NavPane(c, nil, NavPaneProps{}, nil)
+		}, 200, 200)
+	})
+	if !panicked {
+		t.Fatal("a pane with a nil selected pointer did not panic")
+	}
+	if !strings.HasPrefix(msg, "uikit: ") {
+		t.Fatalf("panic message = %q, want the uikit prefix", msg)
+	}
+}
+
+// A badge is a visual hint: it does not join the row's accessible name and does
+// not change the row's pitch.
+func TestNavItemBadgeKeepsNameAndRowHeight(t *testing.T) {
+	selected := "inbox"
+	tt := navPaneView(&selected, NavPaneProps{Label: "Mailboxes"}, navItems(nil, "3"), nil)
+
+	badged, ok := tt.AccessByRole(ui.RoleTreeItem, "Drafts")
+	if !ok {
+		t.Fatal("the badged row is not named by its label alone")
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTreeItem, "Drafts 3"); ok {
+		t.Error("the badge text joins the row's name")
+	}
+	if !tt.HasText("3") {
+		t.Error("the badge is not drawn")
+	}
+	plain, ok := tt.AccessByRole(ui.RoleTreeItem, "Sent")
+	if !ok {
+		t.Fatal("no plain row")
+	}
+	if !near(badged.Bounds.H, plain.Bounds.H) {
+		t.Errorf("badged row %v high, plain row %v; a badge must not change the row's pitch",
+			badged.Bounds.H, plain.Bounds.H)
+	}
+}
