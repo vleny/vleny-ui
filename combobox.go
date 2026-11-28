@@ -85,7 +85,7 @@ func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui
 	}
 	cb.Popup(func(panel ui.Element) {
 		panel.Margin(PopoverGap, 0, 0, 0)
-		applyPanel(panel, tk, popupMetrics(tk))
+		applyPanel(panel, text, tk, popupMetrics(tk))
 		for _, opt := range shown {
 			comboboxItem(c, tk, cb, opt)
 		}

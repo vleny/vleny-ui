@@ -79,3 +79,5 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 只给改变含义的变化加动效：选中指示器移动/缩放、浮层进入、选择控件的状态切换。循环动画只保留 MyGo 的 `Spinner`；`Skeleton` 不做脉冲（L-010）。
 
 位移、尺寸与缩放交给 MyGo 的 `AnimateTo`/`Transition`，减少动态时由 MyGo 直接落位；颜色属于非位移变化，仍平滑过渡。浮层只做进入过渡：`DialogBase`、`PopoverBase`、`MenuBase`、`SelectBase` 在关闭的同一帧移除 overlay，本库不重写基座，因此没有退出动画。选中指示器跨父级移动用 Match + Fly，避免被行边界裁切；目标框宽高变化时随其缩放。
+
+入场的挂载位置决定能不能用 `Transition`：它只让「父节点上一帧就在」的元素进场，对话框面板与 backdrop 同帧出生，改用 `AnimatePose` 摆位入场；浮层子节点都必须是带 `Key` 的，否则前面插入的 toast、tooltip 或 popover 会改掉兄弟序号、换掉身份并重播入场。对话框的 backdrop 身份要在调用 `DialogBase` 之前用 `c.Key(open)` 交出去：基座先读 backdrop 的点击再进回调，回调里补 Key 太晚，那一帧的点击会丢。

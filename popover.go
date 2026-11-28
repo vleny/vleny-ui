@@ -28,7 +28,7 @@ func Popover(c *ui.Context, anchor ui.Element, open *bool, p PopoverProps, body 
 	}
 	tk := theme.Of(c)
 	return ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
-		applyPanel(panel, tk, popoverMetrics(tk))
+		applyPanel(panel, open, tk, popoverMetrics(tk))
 		// The panel hangs below the anchor by default; the layout reads the
 		// same margin as the gap above it when it flips.
 		panel.Margin(PopoverGap, 0, 0, 0)
@@ -75,7 +75,17 @@ func popupMetrics(tk *theme.Tokens) panelMetrics {
 // line just inside it, so the panel carries no border and reads like a tooltip.
 // The text color cascades to the caller's plain text: a body drawn on the
 // elevated surface would otherwise keep the window's text color and go dim.
-func applyPanel(panel ui.Element, tk *theme.Tokens, m panelMetrics) {
+//
+// key identifies the panel across frames: MyGo names an unkeyed overlay child
+// by its place among the siblings built in the frame, so a toast, a tooltip or
+// another popover appearing before it would give it another identity and
+// replay its entry. Pass the caller's open or value pointer, the same every
+// frame and different from every other overlay shown at once. A nil key leaves
+// the panel unkeyed, for a base that keys the panel itself.
+func applyPanel(panel ui.Element, key any, tk *theme.Tokens, m panelMetrics) {
+	if key != nil {
+		panel.Key(key)
+	}
 	panel.Padding(m.padding).Background(tk.BgElevated).Radius(m.radius).
 		TextColor(tk.Text)
 	if m.minWidth > 0 {
@@ -85,4 +95,7 @@ func applyPanel(panel ui.Element, tk *theme.Tokens, m panelMetrics) {
 		panel.MaxWidth(m.maxWidth)
 	}
 	tk.Elevate(panel, m.elevation)
+	// Every floating panel built through applyPanel enters the same way:
+	// popover, menu, select and combobox share one surface and one motion.
+	panel.Transition(overlayEnter(4, 0.98))
 }

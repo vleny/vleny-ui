@@ -241,6 +241,9 @@ func TestSelectPopupGap(t *testing.T) {
 	}, 320, 240)
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyDown)
+	// The popup enters by rising into place; advance past the entry so the
+	// gap is measured where the popup lands.
+	tt.Advance(2 * MotionFast)
 
 	trig, ok := tt.AccessByRole(ui.RolePopUpButton, "Zero")
 	if !ok {

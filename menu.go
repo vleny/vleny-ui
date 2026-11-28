@@ -56,7 +56,9 @@ func Menu(c *ui.Context, open *bool, items []MenuItemProps, onPick func(i int)) 
 		// the popover and the select popup keeps it apart. The layout reads
 		// the margin as the gap on the side the panel flips to.
 		panel.Margin(PopoverGap, 0, 0, 0)
-		applyPanel(panel, tk, popupMetrics(tk))
+		// MyGo keys the menu's panel on the trigger itself, and refuses
+		// another key on a panel it initialized as a menu.
+		applyPanel(panel, nil, tk, popupMetrics(tk))
 		menuRows(c, tk, m, items, onPick)
 	})
 	return m.Trigger
