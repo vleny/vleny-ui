@@ -1,0 +1,41 @@
+package uikit
+
+import (
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
+)
+
+// ContextMenu gives target a right-click menu over items and returns target.
+// MyGo owns the trigger: the menu opens where the secondary button is
+// pressed, or Control-clicked on macOS, and below target when the menu key or
+// Shift+F10 is pressed while target or something inside it has the focus. It
+// also owns the keys, Escape, the press outside and the accessible menu and
+// items. The kit owns the panel's raised surface and the rows' look, the same
+// as Menu; onPick receives the index in items of the row chosen, or nothing
+// when it is nil. An empty items list draws an empty panel.
+//
+// The open state is held on target, so target must already be built in this
+// frame; a zero ui.Element is a programming error. Submenus are not supported:
+// every row is a choice, never a parent menu.
+//
+//	row := ui.Box(c).Focusable().Children(func() { ui.Text(c, note.title) })
+//	ContextMenu(c, row, items, app.pickNote)
+func ContextMenu(c *ui.Context, target ui.Element, items []MenuItemProps, onPick func(int)) ui.Element {
+	open := ui.Local(target, contextMenuOpenState{}, func() bool { return false })
+	if open == nil {
+		panic("uikit: ContextMenu needs a target built in the current frame")
+	}
+	tk := theme.Of(c)
+	m := ui.ContextMenuBase(c, target, open)
+	m.Popup(func(panel ui.Element) {
+		// No top margin here: a context menu opens at the pointer, so the
+		// popover's gap would push the rows off where it was asked for.
+		applyPanel(panel, tk, popupMetrics(tk))
+		menuRows(c, tk, m, items, onPick)
+	})
+	return target
+}
+
+// contextMenuOpenState keys a context menu's open state on its target.
+type contextMenuOpenState struct{}
