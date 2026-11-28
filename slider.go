@@ -36,16 +36,26 @@ func Slider(c *ui.Context, value *float64, lo, hi float64, p SliderProps) ui.Ele
 	if p.Step > 0 {
 		s.Step(p.Step)
 	}
+	// The thumb brightens while the row is hot, easing in and out instead of
+	// snapping as the pointer crosses the track. Only the colors move: the
+	// element is one thumb high, so a bigger thumb would overflow and be cut.
+	target := float32(0)
+	if s.Hovered() || s.Pressed() {
+		target = 1
+	}
+	hot := s.AnimateTo("thumb", target,
+		ui.Animation{Duration: MotionFast, Ease: EaseEnter})
 	s.Draw(func(pl *ui.Painter, r ui.Rect) {
-		sliderPaint(pl, r, tk, *value, lo, hi, rtl)
+		sliderPaint(pl, r, tk, *value, lo, hi, rtl, hot)
 	})
 	return s
 }
 
 // sliderPaint draws the track across the padded content box, the filled part
 // from the low end to the thumb, and the thumb on top. rightToLeft places lo at
-// the right, so the fill runs from the right edge to the thumb.
-func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi float64, rightToLeft bool) {
+// the right, so the fill runs from the right edge to the thumb. hot is how far
+// the thumb is toward its hover look.
+func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi float64, rightToLeft bool, hot float32) {
 	trackW := r.W - SliderThumbSize
 	if trackW <= 0 || r.H <= 0 {
 		return
@@ -73,8 +83,16 @@ func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi floa
 		W: SliderThumbSize,
 		H: SliderThumbSize,
 	}
-	pl.Fill(thumb, tk.BgElevated, SliderThumbSize/2)
-	pl.Stroke(thumb, tk.Border, SliderThumbSize/2, 1)
+	fill, edge := sliderThumbLook(tk, hot)
+	pl.Fill(thumb, fill, SliderThumbSize/2)
+	pl.Stroke(thumb, edge, SliderThumbSize/2, 1)
+}
+
+// sliderThumbLook returns the thumb's fill and outline at hot, how far it is
+// toward its hover look: the neutral elevated disc at 0, the accent disc at 1.
+func sliderThumbLook(tk *theme.Tokens, hot float32) (fill, edge ui.Color) {
+	return theme.Mix(tk.BgElevated, tk.BgSpotlight, hot),
+		theme.Mix(tk.Border, tk.Primary, hot)
 }
 
 // sliderThumbX returns the physical center x of the thumb on a track starting

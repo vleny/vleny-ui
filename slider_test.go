@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
 )
 
 // sliderTester shows one labeled slider, wide enough to drag.
@@ -199,6 +201,37 @@ func TestSliderFraction(t *testing.T) {
 			t.Errorf("%s: sliderFraction(%v, %v, %v) = %v, want %v",
 				tc.name, tc.value, tc.lo, tc.hi, got, tc.want)
 		}
+	}
+}
+
+// The thumb is the neutral elevated disc at rest and the accent disc while hot;
+// on the way the two colors are the plain mix, and past either end they clamp.
+func TestSliderThumbLook(t *testing.T) {
+	tk := theme.Dark()
+
+	fill, edge := sliderThumbLook(&tk, 0)
+	if fill != tk.BgElevated || edge != tk.Border {
+		t.Errorf("cold thumb = %v/%v, want %v/%v", fill, edge, tk.BgElevated, tk.Border)
+	}
+
+	fill, edge = sliderThumbLook(&tk, 1)
+	if fill != tk.BgSpotlight || edge != tk.Primary {
+		t.Errorf("hot thumb = %v/%v, want %v/%v", fill, edge, tk.BgSpotlight, tk.Primary)
+	}
+
+	fill, edge = sliderThumbLook(&tk, 0.5)
+	if want := theme.Mix(tk.BgElevated, tk.BgSpotlight, 0.5); fill != want {
+		t.Errorf("midway fill = %v, want %v", fill, want)
+	}
+	if want := theme.Mix(tk.Border, tk.Primary, 0.5); edge != want {
+		t.Errorf("midway edge = %v, want %v", edge, want)
+	}
+
+	if fill, edge := sliderThumbLook(&tk, -1); fill != tk.BgElevated || edge != tk.Border {
+		t.Errorf("thumb below 0 = %v/%v, want the cold thumb", fill, edge)
+	}
+	if fill, edge := sliderThumbLook(&tk, 2); fill != tk.BgSpotlight || edge != tk.Primary {
+		t.Errorf("thumb above 1 = %v/%v, want the hot thumb", fill, edge)
 	}
 }
 

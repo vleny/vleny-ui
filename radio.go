@@ -56,15 +56,19 @@ func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T], key 
 	row.Children(func() {
 		dot := ui.Box(c).Size(ChoiceBoxSize, ChoiceBoxSize).
 			Radius(ChoiceBoxSize / 2).Shrink(0)
-		bg, border, fill := radioFace(tk, on, row.Hovered())
+		// The face and the inner dot share one amount, so the ring fills while
+		// the dot grows in the middle instead of appearing after the fill.
+		pos := dot.AnimateTo("state", onAmount(on),
+			ui.Animation{Duration: MotionFast, Ease: EaseEnter})
+		bg, border := radioFaceAt(tk, pos, row.Hovered())
 		dot.Background(bg).Border(1, border)
 		dot.DrawOver(func(p *ui.Painter, r ui.Rect) {
-			if on {
-				d := radioDotRect(ChoiceBoxSize)
+			if pos > choiceGlyphFloor {
+				d := radioDotRectAt(ChoiceBoxSize, pos)
 				p.Fill(ui.Rect{
 					X: r.X + d.X, Y: r.Y + d.Y,
 					W: d.W, H: d.H,
-				}, fill, d.W/2)
+				}, tk.PrimaryForeground.Alpha(pos), d.W/2)
 			}
 			if row.FocusVisible() {
 				radius := r.H / 2
@@ -90,6 +94,30 @@ func radioFace(tk *theme.Tokens, selected, hovered bool) (bg, border, dot ui.Col
 		border = tk.Primary
 	}
 	return tk.BgLayout, border, ui.Transparent
+}
+
+// radioFaceAt returns the radio's fill and border part way to the selected
+// face: pos 0 is the unselected face and 1 the selected face. The hover border
+// fades out as the fill comes in.
+func radioFaceAt(tk *theme.Tokens, pos float32, hovered bool) (bg, border ui.Color) {
+	offBg, offBorder, _ := radioFace(tk, false, hovered)
+	onBg, onBorder, _ := radioFace(tk, true, hovered)
+	return theme.Mix(offBg, onBg, pos), theme.Mix(offBorder, onBorder, pos)
+}
+
+// radioDotRectAt is the dot part way in: it starts at a little under half its
+// final size and grows to it, so a fresh selection reads as a dot opening
+// rather than one popping in.
+func radioDotRectAt(size, pos float32) ui.Rect {
+	d := radioDotRect(size)
+	scale := 0.4 + 0.6*max(0, min(pos, 1))
+	w, h := d.W*scale, d.H*scale
+	return ui.Rect{
+		X: d.X + (d.W-w)/2,
+		Y: d.Y + (d.H-h)/2,
+		W: w,
+		H: h,
+	}
 }
 
 // radioDotRect is the chosen radio's dot inside a box of size, centered.
