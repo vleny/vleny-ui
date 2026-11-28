@@ -236,3 +236,20 @@ const (
 	SegmentedSegmentPadX float32 = 12
 	SegmentedGap         float32 = 2
 )
+
+// The empty and placeholder family. An empty state stacks its slots 8 apart
+// and stops its content at 320, so one line of guidance does not run across a
+// wide window; its icon takes the 32 step, above the largest control glyph,
+// because it carries the state rather than marking a control. A spinner without
+// a size takes IconSize, the box of an icon beside body text. A skeleton text
+// bar and its gap together fill BodyLine, so a placeholder paragraph and the
+// text that replaces it stand the same height.
+const (
+	EmptyGap      float32 = 8
+	EmptyIconSize float32 = 32
+	EmptyMaxWidth float32 = 320
+
+	SkeletonTextGap float32 = 8
+	// SkeletonTextLineHeight is the bar that leaves the gap out of BodyLine.
+	SkeletonTextLineHeight float32 = BodyLine - SkeletonTextGap
+)
