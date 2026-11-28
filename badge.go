@@ -48,7 +48,9 @@ type BadgeProps struct {
 // Badge draws text in a small pill: the tone's fill and text, the small corner
 // and the caption's 12/18 pair. The text is the badge's accessible name, so it
 // must say what the badge marks. Empty text draws nothing; a tone outside the
-// set falls back to neutral rather than panicking.
+// set falls back to neutral rather than panicking. The pill aligns to the
+// leading edge so a column does not stretch it; inside a row that centers its
+// items, call AlignSelf(Center) on the returned element.
 //
 // MyGo's Badge sets its child text's font size at build, so a wrapper cannot
 // replace it; the corner, fill, padding and text color are replaceable. The kit
