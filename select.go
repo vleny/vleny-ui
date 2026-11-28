@@ -12,6 +12,9 @@ import (
 type SelectOption[T comparable] struct {
 	Value T
 	Label string
+	// Disabled leaves the option out of the keys' way and the pointer's, as
+	// RadioOption does.
+	Disabled bool
 }
 
 // SelectProps is a select's placeholder, state and width. The zero value is an
@@ -22,7 +25,8 @@ type SelectProps struct {
 	Placeholder string
 	// Disabled blocks the trigger, the keys and the popup.
 	Disabled bool
-	// Width sets the trigger's width in DIPs; zero sizes it to its content.
+	// Width sets the trigger's width in DIPs. Zero leaves it unconstrained:
+	// the trigger takes the width its parent layout gives it.
 	Width float32
 }
 
@@ -41,8 +45,8 @@ type selectMetric struct {
 func selectMetrics(tk *theme.Tokens) selectMetric {
 	return selectMetric{
 		height:      InlineHeight,
-		triggerPadY: SelectTriggerPadY,
-		triggerPadX: SelectTriggerPadX,
+		triggerPadY: ControlPadY,
+		triggerPadX: ControlPadX,
 		itemPadY:    SelectItemPadY,
 		itemPadX:    SelectItemPadX,
 		gap:         SelectGap,
@@ -53,24 +57,26 @@ func selectMetrics(tk *theme.Tokens) selectMetric {
 }
 
 // selectText returns what the trigger shows: the matching option's label, or
-// the placeholder when no option holds value. The second result reports that
-// the trigger shows the placeholder.
-func selectText[T comparable](options []SelectOption[T], value T, placeholder string) (string, bool) {
-	for _, opt := range options {
+// the placeholder when no option holds value. The second result is the index
+// of the matching option, or -1 for the placeholder; the option loop uses it
+// so that a value shared by several options marks only the first, as the
+// trigger does.
+func selectText[T comparable](options []SelectOption[T], value T, placeholder string) (string, int) {
+	for i, opt := range options {
 		if opt.Value == value {
-			return opt.Label, false
+			return opt.Label, i
 		}
 	}
-	return placeholder, true
+	return placeholder, -1
 }
 
-// selectBorder is the trigger's edge: the resting border, or the established
-// mix of the border and text tokens while the select is hovered, focused or
-// open. The palette has no separate border-hover role, so the mix the check
-// box and radio already use marks the active state.
+// selectBorder is the trigger's edge: the resting border, or the primary token
+// while the select is hovered, focused or open. Primary is the kit's bright
+// control edge — the check box and radio use it on hover — so the trigger
+// brightens with the other controls instead of inventing a border-hover role.
 func selectBorder(tk *theme.Tokens, active bool) ui.Color {
 	if active {
-		return theme.Mix(tk.Border, tk.Text, 0.25)
+		return tk.Primary
 	}
 	return tk.Border
 }
@@ -89,9 +95,9 @@ func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T],
 	sel := ui.SelectBase(c, selected)
 	trig := sel.Trigger
 
-	text, placeholder := selectText(options, *selected, p.Placeholder)
+	text, chosenIndex := selectText(options, *selected, p.Placeholder)
 	fg := tk.Text
-	if placeholder {
+	if chosenIndex < 0 {
 		fg = tk.TextPlaceholder
 	}
 	active := sel.Open() || trig.FocusVisible() || trig.Hovered()
@@ -99,7 +105,11 @@ func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T],
 		Gap(m.gap).AlignItems(ui.Center).Cursor(ui.CursorPointer).
 		Radius(m.radius).Background(tk.BgContainer).
 		Border(1, selectBorder(tk, active)).TextColor(fg).
-		FontSize(m.fontSize).Disabled(p.Disabled)
+		FontSize(m.fontSize).Disabled(p.Disabled).
+		// The base reads the raw value; the visible text is what a screen
+		// reader should hear, whether it is an option's label or the
+		// placeholder.
+		Value(text)
 	if p.Width > 0 {
 		trig.Width(p.Width)
 	}
@@ -112,9 +122,14 @@ func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T],
 	})
 
 	sel.Popup(func(panel ui.Element) {
+		// The base attaches the popup flush to the trigger; the same gap as
+		// the popover keeps it apart. The layout reads this margin as the gap
+		// above the popup when it flips.
+		panel.AttachTo(trig, ui.AnchorBottomStart, ui.AnchorTopStart).
+			Margin(PopoverGap, 0, 0, 0)
 		applyPanel(panel, tk, popupMetrics(tk))
-		for _, opt := range options {
-			selectItem(c, tk, sel, opt, opt.Value == *selected, m)
+		for i, opt := range options {
+			selectItem(c, tk, sel, opt, i == chosenIndex, m)
 		}
 	})
 	return trig
@@ -132,7 +147,7 @@ func selectItem[T comparable](c *ui.Context, tk *theme.Tokens, sel ui.SelectPart
 	item.Padding(m.itemPadY, m.itemPadX).Radius(m.radius).
 		Gap(m.gap).AlignItems(ui.Center).FontSize(m.fontSize).
 		Background(bg).TextColor(tk.Text).Label(opt.Label).
-		AccessSelected(chosen)
+		Disabled(opt.Disabled).AccessSelected(chosen)
 	item.Children(func() {
 		ui.Text(c, opt.Label).SingleLine().Grow(1)
 		if chosen {

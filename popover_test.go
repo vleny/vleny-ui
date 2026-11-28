@@ -20,9 +20,6 @@ func TestPopoverPanelRecipe(t *testing.T) {
 	if m.minWidth != PopoverMinWidth || m.maxWidth != PopoverMaxWidth {
 		t.Errorf("width bounds = %v..%v, want %v..%v", m.minWidth, m.maxWidth, PopoverMinWidth, PopoverMaxWidth)
 	}
-	if m.border != 1 {
-		t.Errorf("border = %v, want 1", m.border)
-	}
 	if m.radius != tk.BorderRadiusLG {
 		t.Errorf("radius = %v, want the BorderRadiusLG token %v", m.radius, tk.BorderRadiusLG)
 	}
@@ -41,9 +38,6 @@ func TestSelectPopupPanelRecipe(t *testing.T) {
 	}
 	if m.minWidth != 0 || m.maxWidth != 0 {
 		t.Errorf("width bounds = %v..%v, want the content's", m.minWidth, m.maxWidth)
-	}
-	if m.border != 1 {
-		t.Errorf("border = %v, want 1", m.border)
 	}
 	if m.radius != tk.BorderRadiusLG {
 		t.Errorf("radius = %v, want the BorderRadiusLG token %v", m.radius, tk.BorderRadiusLG)

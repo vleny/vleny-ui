@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/egoist/mygo/ui"
+
 	"github.com/vleny/vleny-ui/theme"
 )
 
@@ -21,27 +23,27 @@ func TestSelectText(t *testing.T) {
 		value       int
 		placeholder string
 		want        string
-		wantPlace   bool
+		wantIndex   int
 	}{
-		{"chosen", 1, "pick", "one", false},
-		{"duplicate value", 2, "pick", "two", false},
-		{"missing value", 3, "pick", "pick", true},
-		{"missing value without placeholder", 3, "", "", true},
+		{"chosen", 1, "pick", "one", 0},
+		{"duplicate value", 2, "pick", "two", 1},
+		{"missing value", 3, "pick", "pick", -1},
+		{"missing value without placeholder", 3, "", "", -1},
 	}
 	for _, tc := range cases {
-		got, placeholder := selectText(options, tc.value, tc.placeholder)
-		if got != tc.want || placeholder != tc.wantPlace {
-			t.Errorf("%s: selectText(%d) = (%q, %v), want (%q, %v)",
-				tc.name, tc.value, got, placeholder, tc.want, tc.wantPlace)
+		got, index := selectText(options, tc.value, tc.placeholder)
+		if got != tc.want || index != tc.wantIndex {
+			t.Errorf("%s: selectText(%d) = (%q, %d), want (%q, %d)",
+				tc.name, tc.value, got, index, tc.want, tc.wantIndex)
 		}
 	}
 }
 
 // An empty option list has no match, so the trigger shows the placeholder.
 func TestSelectTextWithoutOptions(t *testing.T) {
-	got, placeholder := selectText[int](nil, 7, "pick")
-	if got != "pick" || !placeholder {
-		t.Errorf("selectText with no options = (%q, %v), want (%q, true)", got, placeholder, "pick")
+	got, index := selectText[int](nil, 7, "pick")
+	if got != "pick" || index != -1 {
+		t.Errorf("selectText with no options = (%q, %d), want (%q, -1)", got, index, "pick")
 	}
 }
 
@@ -51,9 +53,9 @@ func TestSelectTriggerMetrics(t *testing.T) {
 	if m.height != InlineHeight {
 		t.Errorf("trigger height = %v, want the InlineHeight token %v", m.height, InlineHeight)
 	}
-	if m.triggerPadY != SelectTriggerPadY || m.triggerPadX != SelectTriggerPadX {
-		t.Errorf("trigger padding = %v, %v, want %v, %v",
-			m.triggerPadY, m.triggerPadX, SelectTriggerPadY, SelectTriggerPadX)
+	if m.triggerPadY != ControlPadY || m.triggerPadX != ControlPadX {
+		t.Errorf("trigger padding = %v, %v, want the control padding %v, %v",
+			m.triggerPadY, m.triggerPadX, ControlPadY, ControlPadX)
 	}
 	if m.gap != SelectGap {
 		t.Errorf("gap = %v, want %v", m.gap, SelectGap)
@@ -79,19 +81,14 @@ func TestSelectItemMetrics(t *testing.T) {
 }
 
 // At rest the trigger keeps the plain border; hovered, focused or open it
-// takes the established border/text mix, not a new color and not either token
-// alone.
+// takes the primary edge the check box and radio use on hover.
 func TestSelectBorder(t *testing.T) {
 	tk := theme.Dark()
 	if got := selectBorder(&tk, false); got != tk.Border {
 		t.Errorf("rest border = %v, want %v", got, tk.Border)
 	}
-	got := selectBorder(&tk, true)
-	if want := theme.Mix(tk.Border, tk.Text, 0.25); got != want {
-		t.Errorf("active border = %v, want %v", got, want)
-	}
-	if got == tk.Border || got == tk.Text {
-		t.Error("active border must be the mix, not one of its ends")
+	if got := selectBorder(&tk, true); got != tk.Primary {
+		t.Errorf("active border = %v, want the primary token %v", got, tk.Primary)
 	}
 }
 
@@ -109,13 +106,6 @@ func TestSelectNilSelectedPanics(t *testing.T) {
 	}
 }
 
-// The select draws both glyphs from the embedded set; a missing or malformed
-// name is a programming error the renderer would panic on.
-func TestSelectIconsAreEmbedded(t *testing.T) {
-	Icon("chevron-down")
-	Icon("check")
-}
-
 // Select and SelectOption must instantiate for every comparable type the
 // callers use; the compiler checks each one here.
 func TestSelectInstantiates(t *testing.T) {
@@ -123,4 +113,166 @@ func TestSelectInstantiates(t *testing.T) {
 	var _ = Select[string]
 	var _ = SelectOption[int]{Value: 1}
 	var _ = SelectOption[string]{Value: "a"}
+}
+
+// The select draws both glyphs from the embedded set; a missing or malformed
+// name is a programming error the renderer would panic on.
+func TestSelectIconsAreEmbedded(t *testing.T) {
+	Icon("chevron-down")
+	Icon("check")
+}
+
+// keyboardSelect is a tester showing one select with the given options and
+// value, for the behavior tests below.
+func keyboardSelect(value *string, options []SelectOption[string], p SelectProps) *ui.Tester {
+	return ui.NewTester(func(c *ui.Context) {
+		Select(c, value, options, p)
+	}, 320, 240)
+}
+
+// The trigger opens on Down, the arrows move the highlight, Enter writes the
+// choice back into the pointer, and the trigger's accessible name and value
+// follow the visible label.
+func TestSelectKeyboardChooses(t *testing.T) {
+	value := "m"
+	options := []SelectOption[string]{
+		{Value: "s", Label: "Small"},
+		{Value: "m", Label: "Medium"},
+		{Value: "l", Label: "Large"},
+	}
+	tt := keyboardSelect(&value, options, SelectProps{})
+
+	trig, ok := tt.AccessByRole(ui.RolePopUpButton, "Medium")
+	if !ok {
+		t.Fatal("the trigger is not named Medium")
+	}
+	if trig.Value != "Medium" {
+		t.Errorf("trigger value = %q, want the visible label %q", trig.Value, "Medium")
+	}
+
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown) // open, the highlight on Medium
+	if _, ok := tt.AccessByRole(ui.RoleListBox, ""); !ok {
+		t.Fatal("Down did not open the popup")
+	}
+	tt.Key(0, ui.KeyDown) // Large
+	tt.Key(0, ui.KeyEnter)
+	if value != "l" {
+		t.Errorf("Enter chose %q, want %q", value, "l")
+	}
+	if _, ok := tt.AccessByRole(ui.RoleListBox, ""); ok {
+		t.Error("Enter left the popup open")
+	}
+	trig, ok = tt.AccessByRole(ui.RolePopUpButton, "Large")
+	if !ok {
+		t.Fatal("the trigger did not take the new label")
+	}
+	if trig.Value != "Large" {
+		t.Errorf("trigger value = %q, want the visible label %q", trig.Value, "Large")
+	}
+	if !tt.HasText("Large") {
+		t.Error("the trigger does not show the new choice")
+	}
+}
+
+// A value with no option shows the placeholder, and the trigger reads the
+// placeholder as both name and value.
+func TestSelectPlaceholder(t *testing.T) {
+	value := "z"
+	options := []SelectOption[string]{{Value: "s", Label: "Small"}}
+	tt := keyboardSelect(&value, options, SelectProps{Placeholder: "Pick one"})
+
+	trig, ok := tt.AccessByRole(ui.RolePopUpButton, "Pick one")
+	if !ok {
+		t.Fatal("the trigger is not named Pick one")
+	}
+	if trig.Value != "Pick one" {
+		t.Errorf("trigger value = %q, want the placeholder %q", trig.Value, "Pick one")
+	}
+	if !tt.HasText("Pick one") {
+		t.Error("the trigger does not show the placeholder")
+	}
+	if value != "z" {
+		t.Errorf("showing the placeholder changed the value to %q", value)
+	}
+}
+
+// A value shared by several options marks only the first, matching the label
+// the trigger shows.
+func TestSelectDuplicateValueMarksFirst(t *testing.T) {
+	value := 2
+	options := []SelectOption[int]{
+		{Value: 2, Label: "First"},
+		{Value: 2, Label: "Second"},
+	}
+	tt := ui.NewTester(func(c *ui.Context) {
+		Select(c, &value, options, SelectProps{})
+	}, 320, 240)
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown)
+
+	first, ok := tt.AccessByRole(ui.RoleOption, "First")
+	if !ok {
+		t.Fatal("the popup has no option named First")
+	}
+	second, ok := tt.AccessByRole(ui.RoleOption, "Second")
+	if !ok {
+		t.Fatal("the popup has no option named Second")
+	}
+	if !first.Selected {
+		t.Error("the first option holding the value is not selected")
+	}
+	if second.Selected {
+		t.Error("a later option holding the same value is selected too")
+	}
+	trig, ok := tt.AccessByRole(ui.RolePopUpButton, "First")
+	if !ok || trig.Value != "First" {
+		t.Errorf("trigger = (%v, %q, %v), want the first option's label", trig.Name, trig.Value, ok)
+	}
+}
+
+// The popup keeps the same gap from the trigger as the popover keeps from its
+// anchor.
+func TestSelectPopupGap(t *testing.T) {
+	value := 0
+	options := []SelectOption[int]{{Value: 0, Label: "Zero"}, {Value: 1, Label: "One"}}
+	tt := ui.NewTester(func(c *ui.Context) {
+		Select(c, &value, options, SelectProps{})
+	}, 320, 240)
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown)
+
+	trig, ok := tt.AccessByRole(ui.RolePopUpButton, "Zero")
+	if !ok {
+		t.Fatal("the trigger is not named Zero")
+	}
+	popup, ok := tt.AccessByRole(ui.RoleListBox, "")
+	if !ok {
+		t.Fatal("the popup is not open")
+	}
+	if got := popup.Bounds.Y - (trig.Bounds.Y + trig.Bounds.H); got != PopoverGap {
+		t.Errorf("popup gap = %v, want %v", got, PopoverGap)
+	}
+}
+
+// A disabled option takes no highlight and cannot be chosen with the keys.
+func TestSelectSkipsDisabled(t *testing.T) {
+	value := "s"
+	options := []SelectOption[string]{
+		{Value: "s", Label: "Small"},
+		{Value: "m", Label: "Medium", Disabled: true},
+		{Value: "l", Label: "Large"},
+	}
+	tt := keyboardSelect(&value, options, SelectProps{})
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown) // open, the highlight on Small
+	medium, ok := tt.AccessByRole(ui.RoleOption, "Medium")
+	if !ok || !medium.Disabled {
+		t.Fatalf("the disabled option = (%+v, %v), want it disabled", medium, ok)
+	}
+	tt.Key(0, ui.KeyDown) // past the disabled Medium
+	tt.Key(0, ui.KeyEnter)
+	if value != "l" {
+		t.Errorf("Enter chose %q, want Large past the disabled option", value)
+	}
 }

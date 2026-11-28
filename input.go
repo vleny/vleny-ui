@@ -18,14 +18,6 @@ type InputProps struct {
 	Invalid bool
 }
 
-const (
-	// 32 high less the 22 line height leaves 5 above and below, which centers
-	// the text vertically. This is not an omission from the 4px grid; do not
-	// round it to 6.
-	inputPadY float32 = 5
-	inputPadX float32 = 10
-)
-
 // inputMetric is the single-line input's box.
 type inputMetric struct {
 	height, padY, padX, radius float32
@@ -62,8 +54,8 @@ func inputLook(tk *theme.Tokens, readOnly bool) (bg, fg, placeholder ui.Color) {
 	return tk.BgContainer, tk.Text, tk.TextPlaceholder
 }
 
-// inputMetrics is the input's box: the inline height, 5 by 10 of padding and
-// the small corner token.
+// inputMetrics is the input's box: the inline height, the shared control
+// padding and the small corner token.
 func inputMetrics(tk *theme.Tokens) inputMetric {
-	return inputMetric{InlineHeight, inputPadY, inputPadX, tk.BorderRadiusSM}
+	return inputMetric{InlineHeight, ControlPadY, ControlPadX, tk.BorderRadiusSM}
 }

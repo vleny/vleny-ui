@@ -7,7 +7,7 @@ import (
 )
 
 // PopoverProps names a popover for assistive technology. The zero value is an
-// unnamed panel, which its body then names with its own text.
+// unnamed panel; pass Label when a screen reader should read the panel's name.
 type PopoverProps struct {
 	// Label names the panel for assistive technology. An empty label leaves
 	// the panel unnamed.
@@ -40,11 +40,11 @@ func Popover(c *ui.Context, anchor ui.Element, open *bool, p PopoverProps, body 
 }
 
 // panelMetrics is a floating panel's box: its inset, the bounds a short panel
-// keeps and a long one stops at, its border and corner, and its shadow tier. A
-// zero bound leaves that side to the content.
+// keeps and a long one stops at, its corner, and its shadow tier. A zero bound
+// leaves that side to the content.
 type panelMetrics struct {
-	padding, minWidth, maxWidth, border, radius float32
-	elevation                                   theme.Elevation
+	padding, minWidth, maxWidth, radius float32
+	elevation                           theme.Elevation
 }
 
 // popoverMetrics is the popover panel's recipe: the raised surface with a
@@ -55,7 +55,6 @@ func popoverMetrics(tk *theme.Tokens) panelMetrics {
 		padding:   PopoverPadding,
 		minWidth:  PopoverMinWidth,
 		maxWidth:  PopoverMaxWidth,
-		border:    1,
 		radius:    tk.BorderRadiusLG,
 		elevation: theme.ElevationOverlay,
 	}
@@ -66,16 +65,16 @@ func popoverMetrics(tk *theme.Tokens) panelMetrics {
 func popupMetrics(tk *theme.Tokens) panelMetrics {
 	return panelMetrics{
 		padding:   SelectPopupPadding,
-		border:    1,
 		radius:    tk.BorderRadiusLG,
 		elevation: theme.ElevationOverlay,
 	}
 }
 
-// applyPanel gives panel the kit's floating surface.
+// applyPanel gives panel the kit's floating surface. The overlay shadow draws
+// the panel's one-pixel ring already; a border token would put a second, darker
+// line just inside it, so the panel carries no border and reads like a tooltip.
 func applyPanel(panel ui.Element, tk *theme.Tokens, m panelMetrics) {
-	panel.Padding(m.padding).Background(tk.BgElevated).
-		Border(m.border, tk.BorderSecondary).Radius(m.radius)
+	panel.Padding(m.padding).Background(tk.BgElevated).Radius(m.radius)
 	if m.minWidth > 0 {
 		panel.MinWidth(m.minWidth)
 	}
