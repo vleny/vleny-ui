@@ -1,6 +1,6 @@
 # AGENTS.md — Vleny UI
 
-基于 MyGo 的界面库。Go 1.27，依赖 MyGo 与 Lobe MyGo，不引入 WebView / JS / Python。调用方按 tag 引用本库；本库不承载任何具体应用的业务。
+基于 MyGo 的界面库。Go 1.27，只依赖 MyGo，不引入 WebView / JS / Python。调用方按 tag 引用本库；本库不承载任何具体应用的业务。
 
 ## 硬性规则
 
@@ -13,12 +13,12 @@
 
 ## 边界（最重要）
 
-- **不导入任何应用或领域包**，只允许标准库、`github.com/egoist/mygo`、`github.com/lobehub/lobe-mygo`。`dependency_test.go` 会失败。
+- **不导入任何应用或领域包**，只允许标准库、`github.com/egoist/mygo` 与本模块自身。`dependency_test.go` 会失败。
 - **不放业务状态**：业务数据、数据库、会话状态一律不进本库。组件只接收参数和 `*ui.Context`。
 - **不放页面与 IA**：不提供导航结构、页面清单、菜单项。外壳只给槽位（L-004）。
 - **不写死产品文案**：用户可见字符串（含无障碍名）由调用方传入；默认不得出现具体产品名、中文提示。
-- **不写死颜色/尺寸/字号**：取自 `tokens.go` 或 `theme.TokensOf(c)`。新增令牌先进 `tokens.go`，并说明为什么需要新的一档。
-- 不重写基座已有组件；先确认没有可用件，再加薄封装。
+- **不写死颜色/尺寸/字号**：取自 `theme/tokens.go` 或 `theme.Of(c)`。新增令牌先进 `theme/tokens.go`，并说明为什么需要新的一档。
+- 不重写 MyGo 已有组件；先确认没有可用件，再加薄封装。
 
 ## API 约定
 

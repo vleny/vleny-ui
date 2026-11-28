@@ -2,8 +2,8 @@ package uikit
 
 import (
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/overlay"
-	"github.com/lobehub/lobe-mygo/pkg/theme"
+
+	"github.com/vleny/vleny-ui/theme"
 )
 
 // TitleBarProps is what a program puts into the shared title bar. Everything
@@ -34,7 +34,7 @@ func TitleBar(c *ui.Context, p TitleBarProps) bool {
 	if bar.Height == 0 {
 		return false
 	}
-	tk := theme.TokensOf(c)
+	tk := theme.Of(c)
 	ui.Row(c).Height(TitleBarRoom(c)).Shrink(0).FillWidth().
 		Padding(0, bar.Right+10, 0, bar.Left+14).
 		AlignItems(ui.Center).Gap(8).Background(tk.BgLayout).
@@ -78,7 +78,7 @@ func TitleBarRoom(c *ui.Context) float32 {
 // program's entries. The band is a frame, not a tally: what it says is the
 // program's business (L-004).
 func StatusBar(c *ui.Context, body func()) {
-	tk := theme.TokensOf(c)
+	tk := theme.Of(c)
 	ui.Row(c).Height(StatusBarHeight).Shrink(0).FillWidth().PaddingX(12).
 		Gap(8).AlignItems(ui.Center).Background(tk.BgLayout).Children(body)
 }
@@ -86,18 +86,18 @@ func StatusBar(c *ui.Context, body func()) {
 // StatusItem is one clickable entry of the status bar in the quiet text color.
 // A nil action keeps it as plain text.
 func StatusItem(c *ui.Context, label, tooltip string, onClick func()) {
-	StatusItemColor(c, label, tooltip, theme.TokensOf(c).TextTertiary, onClick)
+	StatusItemColor(c, label, tooltip, theme.Of(c).TextTertiary, onClick)
 }
 
 // StatusItemColor is StatusItem in a given text color, for an entry that
 // carries a problem or a success.
 func StatusItemColor(c *ui.Context, label, tooltip string, col ui.Color, onClick func()) {
-	tk := theme.TokensOf(c)
+	tk := theme.Of(c)
 	b := ui.ButtonBase(c).Height(StatusBarItemHeight).Padding(0, 8).Radius(tk.BorderRadiusSM).
 		AlignItems(ui.Center).Shrink(0).Transition(RowTransition)
 	b.Label(label)
 	if tooltip != "" {
-		overlay.Tooltip(c, b, tooltip, overlay.TooltipProps{})
+		Tooltip(c, b, tooltip)
 	}
 	if onClick == nil {
 		b.Disabled(true)

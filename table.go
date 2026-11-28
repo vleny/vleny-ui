@@ -2,7 +2,8 @@ package uikit
 
 import (
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/theme"
+
+	"github.com/vleny/vleny-ui/theme"
 )
 
 // A dialog that reports figures uses two shapes: a titled section, parted from
@@ -19,7 +20,7 @@ const (
 // parts it from the group above, so a long dialog reads in blocks without an
 // outer card around each one.
 func DialogSection(c *ui.Context, title string, body func()) {
-	tk := theme.TokensOf(c)
+	tk := theme.Of(c)
 	ui.Column(c).FillWidth().Gap(8).Children(func() {
 		ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, title).FontSize(MetaSize).FixedLineHeight(MetaLine).
@@ -41,12 +42,12 @@ type TableCol struct {
 // TableCaption names a table inside a dialog section.
 func TableCaption(c *ui.Context, text string) {
 	ui.Text(c, text).FontSize(MetaSize).FixedLineHeight(MetaLine).
-		FontWeight(600).TextColor(theme.TokensOf(c).TextSecondary).SingleLine()
+		FontWeight(600).TextColor(theme.Of(c).TextSecondary).SingleLine()
 }
 
 // TableHeader draws the column titles and the rule below them.
 func TableHeader(c *ui.Context, cols []TableCol) {
-	tk := theme.TokensOf(c)
+	tk := theme.Of(c)
 	ui.Column(c).FillWidth().Children(func() {
 		ui.Row(c).FillWidth().Height(DialogTableHeaderHeight).Gap(8).
 			AlignItems(ui.Center).Children(func() {
@@ -65,7 +66,7 @@ func TableHeader(c *ui.Context, cols []TableCol) {
 // since a table grows and shrinks with the project; a last row leaves out the
 // closing rule.
 func TableRow(c *ui.Context, key string, cols []TableCol, last bool, cell func(col int)) {
-	tk := theme.TokensOf(c)
+	tk := theme.Of(c)
 	ui.Column(c.Key(key)).FillWidth().Children(func() {
 		ui.Row(c).FillWidth().MinHeight(DialogTableRowHeight).Gap(8).
 			AlignItems(ui.Center).Children(func() {
