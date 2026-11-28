@@ -1,8 +1,10 @@
 package uikit
 
 import (
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -307,5 +309,213 @@ func TestMenuButtonsKeepSeparateState(t *testing.T) {
 	}
 	if !expanded("Second") || expanded("First") {
 		t.Error("opening Second changed First's state")
+	}
+}
+
+// submenuMenuItems is a menu whose "Move to" row opens a submenu taller than
+// the rows below it, so that the pointer's way to it crosses one.
+func submenuMenuItems(picked *string) []MenuItemProps {
+	choose := func(name string) func() {
+		return func() { *picked = name }
+	}
+	return []MenuItemProps{
+		{Label: "Open"},
+		{Label: "Move to", Submenu: []MenuItemProps{
+			{Label: "Desktop", Action: choose("Desktop")},
+			{Label: "Documents", Action: choose("Documents")},
+			{Label: "Downloads", Action: choose("Downloads")},
+			{Label: "Music", Action: choose("Music")},
+			{Label: "Pictures", Action: choose("Pictures")},
+		}},
+		{Label: "Copy"},
+		{Label: "Rename"},
+	}
+}
+
+// submenuView shows one Menu with a submenu, for the behavior tests below.
+func submenuView(open *bool, picked *string) func(c *ui.Context) {
+	return func(c *ui.Context) {
+		StyleButton(c, Menu(c, open, submenuMenuItems(picked), func(i int) {
+			*picked = "index " + strconv.Itoa(i)
+		}), "Actions", ButtonProps{})
+	}
+}
+
+// rowBox returns the box of the menu row named name.
+func rowBox(t *testing.T, tt *ui.Tester, name string) ui.Rect {
+	t.Helper()
+	info, ok := tt.AccessByRole(ui.RoleMenuItem, name)
+	if !ok {
+		t.Fatalf("the menu has no row named %s; it has %q", name, tt.Texts())
+	}
+	return info.Bounds
+}
+
+// openOnMoveTo opens the menu and moves the pointer onto Move to, which opens
+// its submenu.
+func openOnMoveTo(t *testing.T, tt *ui.Tester) {
+	t.Helper()
+	if err := tt.Click("Actions"); err != nil {
+		t.Fatal(err)
+	}
+	b := rowBox(t, tt, "Move to")
+	tt.Move(b.X+b.W/2, b.Y+b.H/2)
+	if !tt.HasText("Desktop") {
+		t.Fatalf("moving onto Move to did not open its submenu; the menu shows %q", tt.Texts())
+	}
+}
+
+// The pointer heading for the submenu across Copy keeps the submenu open and
+// Copy unhighlighted, then Copy takes the highlight once the pointer rests
+// there past the 300 ms grace.
+func TestMenuSubmenuAimsAtPointer(t *testing.T) {
+	open := false
+	picked := ""
+	tt := ui.NewTester(submenuView(&open, &picked), 600, 400)
+	openOnMoveTo(t, tt)
+
+	// Copy's trailing edge, inside the triangle toward the submenu.
+	copy := rowBox(t, tt, "Copy")
+	tt.Move(copy.X+copy.W-4, copy.Y+copy.H/2)
+	if !tt.HasText("Desktop") {
+		t.Fatal("crossing Copy toward the submenu closed it")
+	}
+	tt.Advance(299 * time.Millisecond)
+	if !tt.HasText("Desktop") {
+		t.Fatal("the submenu closed before the grace ended")
+	}
+	tt.Advance(2 * time.Millisecond)
+	if tt.HasText("Desktop") {
+		t.Fatal("the submenu stayed after the pointer rested past the grace")
+	}
+	if !open {
+		t.Error("the menu itself closed")
+	}
+}
+
+// The pointer moving away from the submenu switches at once, outside the
+// triangle.
+func TestMenuSubmenuLeavesAtOnceAwayFromIt(t *testing.T) {
+	open := false
+	picked := ""
+	tt := ui.NewTester(submenuView(&open, &picked), 600, 400)
+	openOnMoveTo(t, tt)
+
+	rename := rowBox(t, tt, "Rename")
+	tt.Move(rename.X+rename.W/2, rename.Y+rename.H/2)
+	if tt.HasText("Desktop") {
+		t.Fatal("moving down to Rename kept the submenu open")
+	}
+}
+
+// Right opens the submenu and Left closes it; Enter chooses the submenu row
+// through its Action.
+func TestMenuSubmenuKeys(t *testing.T) {
+	open := false
+	picked := ""
+	tt := ui.NewTester(submenuView(&open, &picked), 600, 400)
+
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyEnter) // the menu, on Open
+	tt.Key(0, ui.KeyDown)  // Move to
+	tt.Key(0, ui.KeyRight)
+	if !tt.HasText("Desktop") {
+		t.Fatal("Right on Move to did not open its submenu")
+	}
+	tt.Key(0, ui.KeyLeft)
+	if tt.HasText("Desktop") {
+		t.Fatal("Left left the submenu open")
+	}
+	tt.Key(0, ui.KeyRight) // the submenu, on its first row
+	tt.Key(0, ui.KeyEnter)
+	if picked != "Desktop" {
+		t.Errorf("Enter chose %q, want Desktop", picked)
+	}
+	if open {
+		t.Error("choosing a submenu row left the menu open")
+	}
+}
+
+// A row opening a submenu tells assistive technology it expands while the
+// submenu shows.
+func TestMenuSubmenuAccess(t *testing.T) {
+	open := false
+	picked := ""
+	tt := ui.NewTester(submenuView(&open, &picked), 600, 400)
+	if err := tt.Click("Actions"); err != nil {
+		t.Fatal(err)
+	}
+
+	parent, ok := tt.AccessByRole(ui.RoleMenuItem, "Move to")
+	if !ok {
+		t.Fatalf("the menu has no Move to row; it has %q", tt.Texts())
+	}
+	if parent.Expanded {
+		t.Error("Move to says expanded before its submenu shows")
+	}
+	tt.Move(parent.Bounds.X+parent.Bounds.W/2, parent.Bounds.Y+parent.Bounds.H/2)
+	parent, ok = tt.AccessByRole(ui.RoleMenuItem, "Move to")
+	if !ok || !parent.Expanded {
+		t.Errorf("Move to = (%+v, %v) with its submenu showing, want it expanded", parent, ok)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleMenuItem, "Desktop"); !ok {
+		t.Error("the submenu's rows are not menu items")
+	}
+}
+
+// A top-level row's Action takes precedence over the menu's onPick, and a
+// nested row reports through its own Action, which one index cannot name.
+func TestMenuSubmenuActions(t *testing.T) {
+	open := true
+	picked := ""
+	tt := ui.NewTester(func(c *ui.Context) {
+		items := []MenuItemProps{
+			{Label: "First", Action: func() { picked = "first" }},
+			{Label: "Second"},
+			{Label: "Parent", Submenu: []MenuItemProps{
+				{Label: "Child", Action: func() { picked = "child" }},
+			}},
+		}
+		StyleButton(c, Menu(c, &open, items, func(i int) {
+			picked = "index " + strconv.Itoa(i)
+		}), "Actions", ButtonProps{})
+	}, 600, 400)
+
+	if err := tt.Click("First"); err != nil {
+		t.Fatal(err)
+	}
+	if picked != "first" {
+		t.Errorf("First reported %q, want its own Action", picked)
+	}
+	if err := tt.Click("Actions"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("Second"); err != nil {
+		t.Fatal(err)
+	}
+	if picked != "index 1" {
+		t.Errorf("Second reported %q, want index 1", picked)
+	}
+	if err := tt.Click("Actions"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("Parent"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("Child"); err != nil {
+		t.Fatal(err)
+	}
+	if picked != "child" {
+		t.Errorf("Child reported %q, want its own Action", picked)
+	}
+}
+
+// A submenu's chevron points after its row, and before it right to left.
+func TestSubmenuChevronTurn(t *testing.T) {
+	if got := submenuChevronTurn(false); got != 0 {
+		t.Errorf("left-to-right chevron angle = %v, want 0", got)
+	}
+	if got := submenuChevronTurn(true); got != 180 {
+		t.Errorf("right-to-left chevron angle = %v, want 180", got)
 	}
 }
