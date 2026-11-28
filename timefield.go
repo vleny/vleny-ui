@@ -8,7 +8,7 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// TimeFieldProps is a time field's caption, state and width. The zero value is
+// TimeFieldProps is a time field's name, state and width. The zero value is
 // an enabled time field that keeps the base's content width.
 type TimeFieldProps struct {
 	// Width sets the field's width in DIPs. Zero leaves it sized to its
@@ -27,8 +27,13 @@ type TimeFieldProps struct {
 // typed digits set it, and Left and Right move between the segments. MyGo
 // owns the segments, the keys, the focus and the accessible spin buttons; the
 // kit gives the field the same box and surface as Input, so the two line up in
-// a form. The date and location of *tm are kept. A nil time pointer is a
-// programming error and panics.
+// a form. The date and location of *tm are kept.
+//
+// Known limitation: the base paints the focused segment with its accent fill,
+// a light background under dark text, and exposes no handle to the segments,
+// so the kit cannot restyle them.
+//
+// A nil time pointer is a programming error and panics.
 func TimeField(c *ui.Context, tm *time.Time, p TimeFieldProps) ui.Element {
 	if tm == nil {
 		panic("uikit: TimeField needs a non-nil time pointer")

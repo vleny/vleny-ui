@@ -6,7 +6,7 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// TokenFieldProps is a token field's suggestions, caption and state. The zero
+// TokenFieldProps is a token field's suggestions, name and state. The zero
 // value is an enabled field that offers no suggestions and shows no
 // placeholder.
 type TokenFieldProps struct {
@@ -46,7 +46,9 @@ func tokenFieldMetrics(tk *theme.Tokens) inputMetric {
 // The field must stay a field: the chips wrap and the base owns their gaps, so
 // the caller should give it width, not height. Placeholder reaches the inner
 // input through the base's field. Disabled is set on the field and inherited
-// by the chips and input inside it.
+// by the chips and input inside it. Tokens must be unique: the base keys each
+// chip by its token, so a repeated token is a programming error that panics in
+// the Tester as a duplicate key.
 func TokenField(c *ui.Context, tokens *[]string, p TokenFieldProps) ui.Element {
 	if tokens == nil {
 		panic("uikit: TokenField needs a non-nil tokens pointer")

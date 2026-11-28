@@ -8,11 +8,12 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// DateFieldProps is a date field's caption, state and width. The zero value is
+// DateFieldProps is a date field's name, state and width. The zero value is
 // an enabled date field that keeps the base's minimum width.
 type DateFieldProps struct {
 	// Width sets the field's width in DIPs. Zero keeps the base's minimum
-	// width, so a short date never collapses to the widest month name.
+	// width of 130, and the base clamps a narrower Width to it, so a short
+	// date never collapses to the pop-up button alone.
 	Width float32
 	// Disabled blocks the field, its keys and its calendar.
 	Disabled bool
@@ -22,12 +23,12 @@ type DateFieldProps struct {
 }
 
 // DateField edits *date through MyGo's date input, whose calendar MyGo opens
-// on a click, Enter or Space: the arrows choose a day, Page Up and Page Down
-// move by months, Enter picks and Escape closes. MyGo owns the calendar, the
-// keys, the focus and the accessible pop-up button; the kit gives the field
-// the same box and surface as Input, so the two line up in a form. The date is
-// shown in the user's regional format and written back keeping its time of day
-// and location.
+// on a click, Enter or Space: the arrows move the calendar's cursor, Enter or
+// Space picks the day under it, Page Up and Page Down move by months, and
+// Escape closes. MyGo owns the calendar, the keys, the focus and the
+// accessible pop-up button; the kit gives the field the same box and surface
+// as Input, so the two line up in a form. The date is shown in the user's
+// regional format and written back keeping its time of day and location.
 //
 // Known limitation: the calendar's popover keeps MyGo's panel look rather than
 // the kit's applyPanel surface. The base builds that popover itself and
