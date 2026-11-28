@@ -237,6 +237,17 @@ const (
 	SegmentedGap         float32 = 2
 )
 
+// The menu family. A menu row takes the select option's inset, corner and glyph
+// size from the select tokens (SelectItemPadY, SelectItemPadX, SelectGlyphSize)
+// on purpose: the menu and the select's popup are one surface family, and
+// copying the values here would let them drift. Only what differs from a select
+// remains here: the row's own gap to its shortcut, and the air around a
+// separator.
+const (
+	MenuItemGap      float32 = 8
+	MenuSeparatorGap float32 = 4
+)
+
 // The empty and placeholder family. An empty state stacks its slots 8 apart
 // and stops its content at 320, so one line of guidance does not run across a
 // wide window; its icon takes the 32 step, above the largest control glyph,
