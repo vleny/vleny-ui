@@ -195,6 +195,19 @@ const (
 	BadgeLine       float32 = MetaLine
 )
 
+// The data-display family's geometry. A badge hugs its caption with 1 above and
+// below and 6 at the sides; its 12/18 caption pair and small corner come from
+// the type scale and theme tokens. A progress bar is 6 high, so its corner is
+// 3. An avatar is 32 across by default.
+const (
+	BadgePadY float32 = 1
+	BadgePadX float32 = 6
+
+	ProgressHeight float32 = 6
+
+	AvatarSize float32 = 32
+)
+
 // themeValue is the one theme value every caller shares.
 var themeValue = theme.Compile(Palette)
 
