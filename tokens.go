@@ -327,6 +327,11 @@ const (
 	ColorSwatchSize float32 = 18
 )
 
+// CalendarPadding is the air around a standalone month grid: 12, three grid
+// steps, so the day cells and the month's buttons do not touch the panel's
+// border.
+const CalendarPadding float32 = 12
+
 // The label family's geometry. A chip is a 28-high pill with 12 at the sides
 // and 8 between its dot, icon and text; its dot is 8 across and its glyph 14.
 // A tag is 24 high with 8 at the sides and 4 between its parts; its remove
