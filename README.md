@@ -69,7 +69,7 @@ vui.StatusBar(c, func() {
 | `datefield.go` + `timefield.go` | 日期与时间输入 |
 | `colorfield.go` | 颜色字段与取色浮层 |
 | `tokenfield.go` | 标签输入 |
-| `checkbox.go` + `switch.go` + `radio.go` | 复选框、开关与单选组 |
+| `checkbox.go` + `checkboxgroup.go` + `switch.go` + `radio.go` | 复选框、复选组、开关与单选组 |
 | `chip.go` + `tag.go` | 可切换胶囊与静态标签 |
 | `popover.go` + `select.go` | 锚定浮层与下拉选择 |
 | `dialog.go` + `confirm.go` + `toast.go` | 对话框、确认框与提示视口 |

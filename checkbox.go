@@ -19,8 +19,16 @@ func Checkbox(c *ui.Context, checked *bool, label string) ui.Element {
 	if checked == nil {
 		panic("uikit: Checkbox needs a non-nil checked pointer")
 	}
+	return styleCheckboxRow(c, ui.CheckboxBase(c, checked), checked, label)
+}
+
+// styleCheckboxRow gives row, a check box of any kind such as a group's
+// choice, the kit's box and mark. A disabled row is set on the base by the
+// caller, so the state it shows and the state assistive technology reads stay
+// one value.
+func styleCheckboxRow(c *ui.Context, row ui.Element, checked *bool, label string) ui.Element {
 	tk := theme.Of(c)
-	row := ui.CheckboxBase(c, checked).Gap(ChoiceGap).AlignItems(ui.Center).FocusRing(false)
+	row.Gap(ChoiceGap).AlignItems(ui.Center).FocusRing(false)
 	row.Children(func() {
 		box := ui.Box(c).Size(ChoiceBoxSize, ChoiceBoxSize).
 			Radius(tk.BorderRadiusSM).Shrink(0)
