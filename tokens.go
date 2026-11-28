@@ -278,3 +278,25 @@ const (
 	// the thumb's width.
 	SliderMinWidth float32 = 80
 )
+
+// The disclosure family. The trigger shares the menu and select row's inset and
+// body-glyph step (SelectItemPadY, SelectItemPadX, SelectGlyphSize and
+// MenuItemGap), so the surfaces do not drift. The panel hangs 4 below its
+// trigger. The optional guide rule is 1 wide with 8 of air before the body, so
+// the body starts one step in from the trigger's label; a panel without the
+// guide pads the same 8 horizontally, so its body lines up with the header
+// text's leading edge instead of the trigger's edge. Accordion sections stack 4
+// apart for the same reason the kit separates hover rows (HoverRowGap): both
+// triggers and headers paint a hover fill, so the highlights must not touch.
+const (
+	CollapsiblePadY      float32 = SelectItemPadY
+	CollapsiblePadX      float32 = SelectItemPadX
+	CollapsibleGlyphGap  float32 = MenuItemGap
+	CollapsibleGlyphSize float32 = SelectGlyphSize
+	CollapsiblePanelGap  float32 = 4
+
+	CollapsibleGuideWidth float32 = 1
+	CollapsibleGuideGap   float32 = 8
+
+	AccordionGap float32 = 4
+)
