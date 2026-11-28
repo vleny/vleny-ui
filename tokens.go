@@ -321,6 +321,10 @@ const (
 	ProgressHeight float32 = 6
 
 	AvatarSize float32 = 32
+
+	// ColorSwatchSize is the color field's swatch: 18 square, large enough to
+	// read inside a 32-high control without becoming the control.
+	ColorSwatchSize float32 = 18
 )
 
 // The label family's geometry. A chip is a 28-high pill with 12 at the sides
