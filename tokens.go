@@ -74,6 +74,17 @@ const (
 	PageChrome float32 = 18
 )
 
+// The choice controls. A check box and a radio share the 16 box, so a stack of
+// choices keeps one leading edge; the switch is a 36 by 20 track with a 16
+// knob, its height matching the box so a row repeating controls stays on one
+// line.
+const (
+	ChoiceBoxSize  = 16
+	SwitchWidth    = 36
+	SwitchHeight   = 20
+	SwitchKnobSize = 16
+)
+
 // Dialog widths. Eight tiers exist because each dialog's content was measured
 // at its width; the ladder is named by the kind of content it holds, not by a
 // step, so a dialog never takes a neighbour's width by accident.
