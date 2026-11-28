@@ -72,7 +72,9 @@ type ToastViewportProps struct {
 // MyGo owns when a toast shows and how it closes; the kit owns only its look.
 // A toast's Action is drawn as a text button, and its close button is drawn
 // only when the caller names it, so the kit never adds an unnamed button or a
-// word of its own (L-008).
+// word of its own (L-008). A toast that never times out and carries no Action
+// therefore stays until Escape when CloseLabel is empty; name the button when
+// the toast must close with the pointer.
 func ToastViewport(c *ui.Context, p ToastViewportProps) ui.Element {
 	tk := theme.Of(c)
 	m := toastMetricsOf(tk)

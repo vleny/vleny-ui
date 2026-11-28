@@ -64,6 +64,10 @@ vui.StatusBar(c, func() {
 | `theme/` | 暗色令牌、主题编译、令牌取用与阴影层级 |
 | `tokens.go` | 字号/间距/对话框宽度/窗口 band 等尺度常量 |
 | `button.go` | 按钮与图标按钮的变体、尺寸和状态色 |
+| `field.go` + `input.go` + `textarea.go` | 表单字段与文本输入 |
+| `checkbox.go` + `switch.go` + `radio.go` | 复选框、开关与单选组 |
+| `popover.go` + `select.go` | 锚定浮层与下拉选择 |
+| `dialog.go` + `confirm.go` + `toast.go` | 对话框、确认框与提示视口 |
 | `tooltip.go` + `motion.go` + `spring.go` | 提示浮层、缓动曲线与弹簧预设 |
 | `widgets.go` | 分隔线、页头、消息条、指标卡、分组、键帽 |
 | `layout.go` | 页面列、行内按钮、说明列表 |
