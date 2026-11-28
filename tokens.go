@@ -264,3 +264,17 @@ const (
 	// SkeletonTextLineHeight is the bar that leaves the gap out of BodyLine.
 	SkeletonTextLineHeight float32 = BodyLine - SkeletonTextGap
 )
+
+// The slider's geometry. The 16 thumb is the smallest round target that still
+// reads beside a body line and holds the 4 track centered in it; the slider
+// pads half a thumb at each end so the thumb never crosses the edge. Track and
+// fill share the half-height corner, so a 4 track reads as a capsule.
+const (
+	SliderTrackHeight float32 = 4
+	SliderThumbSize   float32 = 16
+	// SliderMinWidth is the narrowest a slider draws in. MyGo's own Slider
+	// takes Space(20) of its 4 spacing, 80, so the same floor keeps an
+	// unconstrained slider in a row a usable track instead of collapsing to
+	// the thumb's width.
+	SliderMinWidth float32 = 80
+)
