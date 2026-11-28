@@ -1,0 +1,88 @@
+package uikit
+
+import (
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
+)
+
+// NavPaneProps is a navigation pane's frame. The zero value takes the kit's
+// sidebar width and leaves the pane unnamed.
+type NavPaneProps struct {
+	// Width is the pane's width. Zero or less takes SidebarWidth.
+	Width float32
+	// Label names the pane's tree for assistive technology. An empty label
+	// leaves it unnamed.
+	Label string
+}
+
+// NavPane is a navigation sidebar of the sections and items body builds, of
+// which *selected is the ID of the chosen one. The kit fixes only the frame:
+// the width, an 8 inset, a 2 gap, the container surface and the full height
+// its parent leaves room for. MyGo owns the click and key choices, the
+// first-letter jump, the tree role and the rows' chosen and hover fills. The
+// caller decides the sections, the items, their icons and their order: the kit
+// keeps no page list, navigation model or ordering (L-004, L-012).
+//
+// A nil selected is a programming error and panics, because a pane always shows
+// a choice. A nil body draws an empty pane.
+func NavPane(c *ui.Context, selected *string, p NavPaneProps, body func()) ui.Element {
+	if selected == nil {
+		panic("uikit: NavPane needs a non-nil selected pointer")
+	}
+	if body == nil {
+		body = func() {}
+	}
+	tk := theme.Of(c)
+	width := p.Width
+	if width <= 0 {
+		width = SidebarWidth
+	}
+	// FillHeight only resolves against a known parent height, so the pane
+	// fills a sized region and stays content-high where its parent sizes to
+	// the content, which is the "fill when there is room" contract.
+	return ui.Sidebar(c, selected, body).Width(width).Padding(8).Gap(2).
+		Background(tk.BgContainerSecondary).Label(p.Label).FillHeight()
+}
+
+// NavSection is a group of items under title, shown while *open is true; a nil
+// open keeps the section open. A nil body draws an empty group, so a section can
+// appear before its items exist. MyGo owns the heading's toggle, its level for
+// assistive technology and the gap above a section after the first.
+func NavSection(c *ui.Context, title string, open *bool, body func()) ui.Element {
+	if body == nil {
+		body = func() {}
+	}
+	return ui.SidebarSection(c, title, open, body)
+}
+
+// NavItemProps is what a navigation row shows beyond its ID and label.
+type NavItemProps struct {
+	// Icon is the row's leading icon, nil for none.
+	Icon *ui.SVG
+	// Badge is the count drawn at the row's trailing edge, empty for none. It
+	// is a visual hint hidden from assistive technology, so a count that
+	// matters belongs in the label.
+	Badge string
+}
+
+// NavItem is one item of a NavPane choosing id, showing label after Icon. The
+// row takes the inline height, the small corner and the 8 gap a row of
+// controls shares. MyGo owns the chosen and hover fills, the chosen row's text
+// color and the click that writes id into the pane's selected pointer; the kit
+// leaves those alone so the chosen row keeps its contrast.
+func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element {
+	tk := theme.Of(c)
+	item := ui.SidebarItem(c, id, p.Icon, label).
+		MinHeight(InlineHeight).Radius(tk.BorderRadiusSM).Gap(8)
+	if p.Badge != "" {
+		// A badge would otherwise join the row's accessible name, so a badged
+		// row takes its label as the name and the badge stays a visual hint, as
+		// Tree's badged rows do.
+		item.Label(label)
+		item.Children(func() {
+			Badge(c, p.Badge, BadgeProps{}).AlignSelf(ui.Center).AccessHidden(true)
+		})
+	}
+	return item
+}
