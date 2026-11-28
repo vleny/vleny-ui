@@ -23,7 +23,7 @@ type FieldProps struct {
 // Field wraps body in the kit's field: a label above the control, then the
 // description and error lines below it. MyGo owns the label's activation,
 // the typography of both lines and the control's invalid state; the kit only
-// sets the label color.
+// adds colors.
 //
 // The color cascades to text in body that sets no color of its own. That is
 // intended: every kit control sets its own surface and text colors, so the

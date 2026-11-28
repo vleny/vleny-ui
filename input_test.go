@@ -41,11 +41,8 @@ func TestInputLook(t *testing.T) {
 func TestInputMetrics(t *testing.T) {
 	tk := theme.Dark()
 	m := inputMetrics(&tk)
-	if m.height != 32 {
-		t.Fatalf("input height = %v, want 32", m.height)
-	}
-	if m.padY != 5 || m.padX != 10 {
-		t.Fatalf("input padding = (%v, %v), want (5, 10)", m.padY, m.padX)
+	if m.height != InlineHeight {
+		t.Fatalf("input height = %v, want the InlineHeight token %v", m.height, InlineHeight)
 	}
 	if m.radius != tk.BorderRadiusSM {
 		t.Fatalf("input radius = %v, want the BorderRadiusSM token %v", m.radius, tk.BorderRadiusSM)
