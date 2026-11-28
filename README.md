@@ -68,6 +68,10 @@ vui.StatusBar(c, func() {
 | `checkbox.go` + `switch.go` + `radio.go` | 复选框、开关与单选组 |
 | `popover.go` + `select.go` | 锚定浮层与下拉选择 |
 | `dialog.go` + `confirm.go` + `toast.go` | 对话框、确认框与提示视口 |
+| `menu.go` | 菜单与菜单按钮 |
+| `tabs.go` + `segmented.go` | 标签页与分段控件 |
+| `badge.go` + `progress.go` + `avatar.go` | 徽标、进度与头像 |
+| `empty.go` + `spinner.go` + `skeleton.go` | 空态、加载指示与骨架屏 |
 | `tooltip.go` + `motion.go` + `spring.go` | 提示浮层、缓动曲线与弹簧预设 |
 | `widgets.go` | 分隔线、页头、消息条、指标卡、分组、键帽 |
 | `layout.go` | 页面列、行内按钮、说明列表 |
