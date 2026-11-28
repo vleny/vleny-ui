@@ -78,7 +78,7 @@ func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
 		// A dialog travels further than a popover, so it rises and grows more.
 		// It cannot use overlayEnter: the backdrop it sits in is built in the
 		// same frame, so the Transition would never enter (L-014).
-		panelEnter(c, panel, 8, 0.97)
+		panelEnter(c, panel, MotionDialogY, MotionDialogScale)
 		// RoleDialog does not name itself from its content, so the panel takes
 		// the title, or the description when there is no title, as its name.
 		if name := p.Title; name != "" {
@@ -91,8 +91,8 @@ func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
 			if p.Title != "" || p.Description != "" {
 				ui.Column(c).Gap(m.headerGap).Children(func() {
 					if p.Title != "" {
-						ui.Text(c, p.Title).FontSize(TitleSize).FontWeight(600).
-							TextColor(tk.TextHeading)
+						ui.Text(c, p.Title).FontSize(TitleSize).
+							FontWeight(FontWeightSemibold).TextColor(tk.TextHeading)
 					}
 					if p.Description != "" {
 						ui.Text(c, p.Description).FontSize(tk.FontSizeSM).

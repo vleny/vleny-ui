@@ -2,7 +2,6 @@ package uikit
 
 import (
 	"math"
-	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -45,8 +44,8 @@ type buttonMetrics struct {
 }
 
 var buttonTransition = ui.ElementTransition{
-	Duration: 160 * time.Millisecond,
-	Ease:     ui.CubicBezier(0.32, 0.72, 0, 1),
+	Duration: MotionFast,
+	Ease:     EaseStandard,
 	Colors:   true,
 }
 
@@ -62,8 +61,8 @@ func StyleButton(c *ui.Context, b ui.Element, label string, p ButtonProps) ui.El
 	tk := theme.Of(c)
 	m, radius := buttonSize(tk, p.Size)
 
-	b.Height(m.height).PaddingX(m.paddingX).Gap(6).Radius(radius).
-		FontSize(m.fontSize).FontWeight(500).
+	b.Height(m.height).PaddingX(m.paddingX).Gap(ButtonGap).Radius(radius).
+		FontSize(m.fontSize).FontWeight(FontWeightMedium).
 		Cursor(ui.CursorPointer).Transition(buttonTransition)
 
 	bg, border, fg := buttonColors(tk, p.Variant, stateOf(b))
@@ -84,11 +83,11 @@ func StyleButton(c *ui.Context, b ui.Element, label string, p ButtonProps) ui.El
 func buttonSize(tk *theme.Tokens, s Size) (buttonMetrics, float32) {
 	switch s {
 	case Small:
-		return buttonMetrics{24, 8, 12}, tk.BorderRadiusSM
+		return buttonMetrics{ButtonHeightSmall, ButtonPadXSmall, ButtonTextSmall}, tk.BorderRadiusSM
 	case Large:
-		return buttonMetrics{40, 16, 14}, tk.BorderRadius
+		return buttonMetrics{ButtonHeightLarge, ButtonPadXLarge, ButtonTextLarge}, tk.BorderRadius
 	default:
-		return buttonMetrics{32, 14, 13}, tk.BorderRadiusSM
+		return buttonMetrics{ButtonHeightMiddle, ButtonPadXMiddle, ButtonTextMiddle}, tk.BorderRadiusSM
 	}
 }
 
@@ -134,7 +133,7 @@ func buttonColors(tk *theme.Tokens, v ButtonVariant, s buttonState) (bg, border,
 		bg = pick(tk.BgContainer, layer(tk.BgContainer, tk.FillTertiary), layer(tk.BgContainer, tk.FillSecondary))
 		border = tk.Border
 		if s != buttonRest {
-			border = theme.Mix(tk.Border, tk.Text, 0.08)
+			border = tk.BorderHover(ButtonBorderHoverLift)
 		}
 		return bg, border, tk.Text
 	}
@@ -181,14 +180,14 @@ func ActionIcon(c *ui.Context, svg *ui.SVG, p ActionIconProps) ui.Element {
 // look of ActionIcon with svg.
 func StyleActionIcon(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element {
 	tk := theme.Of(c)
-	box, radius, glyph := actionIconSize(p.Size)
+	box, radius, glyph := actionIconSize(tk, p.Size)
 	if p.GlyphSize > 0 {
 		glyph = p.GlyphSize
-		box = p.GlyphSize * 1.8
-		radius = float32(math.Floor(float64(box / 6)))
+		box = p.GlyphSize * ActionIconBoxRatio
+		radius = float32(math.Floor(float64(box / ActionIconRadiusDivisor)))
 	}
 	if p.BlockSize > 0 {
-		box, radius = p.BlockSize, 6
+		box, radius = p.BlockSize, tk.BorderRadiusMD
 	}
 
 	b.Size(box, box).Radius(radius).
@@ -209,14 +208,14 @@ func StyleActionIcon(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps
 	return b
 }
 
-func actionIconSize(s Size) (box, radius, glyph float32) {
+func actionIconSize(tk *theme.Tokens, s Size) (box, radius, glyph float32) {
 	switch s {
 	case Small:
-		return 24, 4, 14
+		return ActionIconBoxSmall, tk.BorderRadiusSM, ActionIconGlyphSmall
 	case Large:
-		return 44, 8, 24
+		return ActionIconBoxLarge, tk.BorderRadiusLG, ActionIconGlyphLarge
 	default:
-		return 36, 6, 20
+		return ActionIconBoxMiddle, tk.BorderRadiusMD, ActionIconGlyphMiddle
 	}
 }
 
@@ -248,7 +247,7 @@ func actionIconGlyphColor(tk *theme.Tokens, danger bool, s buttonState) ui.Color
 		case buttonHover:
 			return tk.Error
 		}
-		return tk.Error.Alpha(0.66)
+		return tk.Error.Alpha(DangerGlyphRestAlpha)
 	}
 	switch s {
 	case buttonActive:

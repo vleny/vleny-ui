@@ -1,6 +1,10 @@
 package theme
 
-import "github.com/egoist/mygo/ui"
+import (
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
 
 // Tokens is the Vleny dark palette and the single source every component
 // draws from. The structure follows Fluent 2 (4/8 corners, a 4px grid); the
@@ -112,11 +116,33 @@ type Tokens struct {
 	// Geometry.
 	BorderRadius   float32
 	BorderRadiusSM float32
+	// BorderRadiusMD is the step between a control's 4 and a panel's 8: a
+	// block-sized icon button takes it.
+	BorderRadiusMD float32
 	BorderRadiusLG float32
 	BorderRadiusXS float32
 	FontSize       float32
 	FontSizeSM     float32
+
+	// The compiled theme's own settings. A palette that leaves one zero takes
+	// the kit's default in Compile, so a hand-built Tokens still compiles.
+	Font            string
+	FocusRingWidth  float32
+	FocusRingOffset float32
+	ScrollbarWidth  float32
+	Spacing         float32
+	TooltipDelay    time.Duration
 }
+
+// The compiled theme's defaults, used when a palette leaves a field zero.
+const (
+	defaultFont                    = "Microsoft YaHei UI"
+	defaultFocusRingWidth  float32 = 2
+	defaultFocusRingOffset float32 = 2
+	defaultScrollbarWidth  float32 = 6
+	defaultSpacing         float32 = 4
+	defaultTooltipDelay            = 400 * time.Millisecond
+)
 
 var darkTokens = Tokens{
 	Dark: true,
@@ -210,10 +236,18 @@ var darkTokens = Tokens{
 
 	BorderRadius:   4,
 	BorderRadiusSM: 4,
+	BorderRadiusMD: 6,
 	BorderRadiusLG: 8,
 	BorderRadiusXS: 2,
 	FontSize:       14,
 	FontSizeSM:     12,
+
+	Font:            defaultFont,
+	FocusRingWidth:  defaultFocusRingWidth,
+	FocusRingOffset: defaultFocusRingOffset,
+	ScrollbarWidth:  defaultScrollbarWidth,
+	Spacing:         defaultSpacing,
+	TooltipDelay:    defaultTooltipDelay,
 }
 
 // Dark returns the kit's dark palette.

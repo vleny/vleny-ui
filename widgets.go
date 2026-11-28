@@ -1,8 +1,6 @@
 package uikit
 
 import (
-	"time"
-
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -10,15 +8,15 @@ import (
 
 // Divider draws a one pixel rule across the available width.
 func Divider(c *ui.Context) {
-	ui.Box(c).Height(1).Shrink(0).FillWidth().Background(c.Theme().Border)
+	ui.Box(c).Height(RuleHeight).Shrink(0).FillWidth().Background(c.Theme().Border)
 }
 
 // ColumnRule separates two groups of actions in a row: a short vertical rule
 // with 12px of air on each side, so the groups read as blocks without adding a
 // second gap.
 func ColumnRule(c *ui.Context) {
-	ui.Box(c).Width(1).Height(18).Shrink(0).
-		Margin(0, 12, 0, 12).Background(c.Theme().Border)
+	ui.Box(c).Width(ColumnRuleWidth).Height(ColumnRuleHeight).Shrink(0).
+		Margin(0, ColumnRuleGap, 0, ColumnRuleGap).Background(c.Theme().Border)
 }
 
 // RowTone is the fill of a row a pointer or a choice can mark: the chosen row
@@ -37,7 +35,7 @@ func RowTone(tk *theme.Tokens, selected, hovered bool) ui.Color {
 // attached, so marking a row never moves the row's content, and it stays inside
 // the row: the row padding keeps it off the icon.
 func RowIndicator(c *ui.Context, tk *theme.Tokens) ui.Element {
-	return ui.Box(c).Size(3, 16).Radius(tk.BorderRadiusXS).
+	return ui.Box(c).Size(RowIndicatorWidth, RowIndicatorHeight).Radius(tk.BorderRadiusXS).
 		Attach(ui.AnchorLeft, ui.AnchorLeft).Background(tk.TextTertiary).
 		IgnoreInput(true)
 }
@@ -45,7 +43,7 @@ func RowIndicator(c *ui.Context, tk *theme.Tokens) ui.Element {
 // RowTransition fades a row's fill as the pointer moves or the choice changes:
 // quick enough to read at once, slow enough not to flash.
 var RowTransition = ui.ElementTransition{
-	Duration: 150 * time.Millisecond,
+	Duration: MotionFast,
 	Ease:     EaseOut,
 	Colors:   true,
 }
@@ -114,7 +112,7 @@ type MessageBarProps struct {
 // a different color on another page.
 func MessageBar(c *ui.Context, p MessageBarProps, body func(fg ui.Color)) ui.Element {
 	tone := MessageToneOf(theme.Of(c), p.Kind)
-	bar := ui.Row(c).Shrink(0).FillWidth().Gap(8).
+	bar := ui.Row(c).Shrink(0).FillWidth().Gap(MessageBarGap).
 		Padding(p.PadY, p.PadX).Background(tone.BG)
 	if p.Height > 0 {
 		bar.Height(p.Height)
@@ -135,7 +133,7 @@ func MessageBar(c *ui.Context, p MessageBarProps, body func(fg ui.Color)) ui.Ele
 			}
 			size := p.IconSize
 			if size == 0 {
-				size = 14
+				size = MessageIconSize
 			}
 			ui.Icon(c, icon).FontSize(size).TextColor(tone.FG).Shrink(0)
 		}
@@ -155,7 +153,7 @@ func PageHeader(c *ui.Context, width float32, title, subtitle string, actions fu
 	t := c.Theme()
 	head := func() {
 		ui.Text(c, title).FontSize(PageTitleSize).FixedLineHeight(PageTitleLine).
-			FontWeight(600).TextColor(TextStrong)
+			FontWeight(FontWeightSemibold).TextColor(t.Text)
 		if subtitle != "" {
 			ui.Text(c, subtitle).FontSize(BodySize).FixedLineHeight(BodyLine).
 				TextColor(t.TextMuted).MaxLines(1)
@@ -167,12 +165,12 @@ func PageHeader(c *ui.Context, width float32, title, subtitle string, actions fu
 	}
 	if width == PageFullWidth {
 		ui.Row(c).Height(PageHeaderHeight).Shrink(0).FillWidth().
-			PaddingX(PageSidePadding).Gap(12).AlignItems(ui.Center).Children(head)
+			PaddingX(PageSidePadding).Gap(PageHeaderGap).AlignItems(ui.Center).Children(head)
 	} else {
 		ui.Row(c).Height(PageHeaderHeight).Shrink(0).FillWidth().
 			Justify(ui.Center).Children(func() {
 			ui.Row(c).Width(width).MaxWidthPercent(100).Height(PageHeaderHeight).
-				PaddingX(PageSidePadding).Gap(12).AlignItems(ui.Center).Children(head)
+				PaddingX(PageSidePadding).Gap(PageHeaderGap).AlignItems(ui.Center).Children(head)
 		})
 	}
 	Divider(c)
@@ -226,9 +224,10 @@ func PickerButtonMarked(c *ui.Context, label string, marked bool, markedName str
 	b.Children(func() {
 		ui.Text(c, label).SingleLine()
 		if marked {
-			ui.Box(c).Size(6, 6).Radius(3).Background(tk.Warning)
+			ui.Box(c).Size(PickerMarkSize, PickerMarkSize).Radius(PickerMarkSize / 2).
+				Background(tk.Warning)
 		}
-		Lucide(c, "chevron-down", 14, tk.TextTertiary)
+		Lucide(c, "chevron-down", PickerGlyphSize, tk.TextTertiary)
 	})
 	return StyleButton(c, b, "", ButtonProps{
 		Variant: Default,
@@ -272,7 +271,7 @@ func DangerConfirmButton(c *ui.Context, label string) ui.Element {
 	b := Button(c, label, ButtonProps{
 		Variant: Primary,
 		Size:    Middle,
-	}).MinWidth(80)
+	}).MinWidth(DangerButtonMinWidth)
 	col := tk.Error
 	switch {
 	case b.Pressed():
@@ -280,7 +279,7 @@ func DangerConfirmButton(c *ui.Context, label string) ui.Element {
 	case b.Hovered():
 		col = tk.ErrorHover
 	}
-	return b.Background(col).Border(1, tk.ErrorBorder).TextColor(ui.Hex(PrimaryInk))
+	return b.Background(col).Border(1, tk.ErrorBorder).TextColor(tk.PrimaryForeground)
 }
 
 // MetricCard is one figure of an overview page: a large number, its name and a
@@ -294,21 +293,23 @@ func DangerConfirmButton(c *ui.Context, label string) ui.Element {
 func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func()) {
 	tk := theme.Of(c)
 	if onClick == nil {
-		ui.Column(c).Grow(1).MinWidth(0).Height(120).Padding(20).Gap(4).
+		ui.Column(c).Grow(1).MinWidth(0).Height(MetricCardHeight).
+			Padding(MetricCardPadding).Gap(MetricCardGap).
 			Radius(tk.BorderRadiusLG).Background(tk.BgElevated).Children(func() {
 			metricCardText(c, value, label, note)
 		})
 		return
 	}
-	card := ui.ButtonBase(c).Grow(1).Shrink(1).MinWidth(0).Height(120).Column().
-		AlignItems(ui.Stretch).Justify(ui.Start).Padding(20).Gap(4).
+	card := ui.ButtonBase(c).Grow(1).Shrink(1).MinWidth(0).Height(MetricCardHeight).Column().
+		AlignItems(ui.Stretch).Justify(ui.Start).
+		Padding(MetricCardPadding).Gap(MetricCardGap).
 		Radius(tk.BorderRadiusLG).Background(tk.BgElevated).Cursor(ui.CursorPointer).
 		Transition(RowTransition)
 	// A button is a leaf role, so its text children never reach assistive
 	// technology: the name carries the figure and its context instead.
 	name := value + " " + label
 	if note != "" {
-		name += "，" + note
+		name += " " + note
 	}
 	card.Label(name)
 	Tooltip(c, card, tooltip)
@@ -327,7 +328,7 @@ func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func(
 func metricCardText(c *ui.Context, value, label, note string) {
 	tk := theme.Of(c)
 	ui.Text(c, value).FontSize(MetricSize).FixedLineHeight(MetricLine).
-		FontWeight(600).FontFeatures("tnum").TextColor(tk.Text).SingleLine()
+		FontWeight(FontWeightSemibold).FontFeatures("tnum").TextColor(tk.Text).SingleLine()
 	ui.Text(c, label).FontSize(ControlTextSize).FixedLineHeight(ControlTextLine).
 		TextColor(tk.Text)
 	// A figure without context draws no note line, so the card carries only
@@ -341,14 +342,15 @@ func metricCardText(c *ui.Context, value, label, note string) {
 // Section is a borderless page section: its title, an optional note beside it, a
 // 1px rule after 8, then the body after 20.
 func Section(c *ui.Context, title, note string, body func()) {
-	ui.Column(c).FillWidth().Gap(20).Children(func() {
-		ui.Column(c).FillWidth().Gap(8).Children(func() {
-			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
+	tk := theme.Of(c)
+	ui.Column(c).FillWidth().Gap(SectionGap).Children(func() {
+		ui.Column(c).FillWidth().Gap(SectionHeaderGap).Children(func() {
+			ui.Row(c).FillWidth().Gap(SectionTitleGap).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, title).FontSize(TitleSize).FixedLineHeight(TitleLine).
-					FontWeight(600).TextColor(TextStrong).Shrink(0)
+					FontWeight(FontWeightSemibold).TextColor(tk.Text).Shrink(0)
 				if note != "" {
 					ui.Text(c, note).FontSize(MetaSize).FixedLineHeight(MetaLine).
-						TextColor(c.Theme().TextMuted).MaxLines(1)
+						TextColor(tk.TextSecondary).MaxLines(1)
 				}
 			})
 			Divider(c)
@@ -362,7 +364,7 @@ func Section(c *ui.Context, title, note string, body func()) {
 // icon sits beside 32-high controls, so its corner follows them instead.
 func IconButton(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element {
 	p.BlockSize = IconButtonSize
-	p.GlyphSize = 16
+	p.GlyphSize = IconButtonGlyphSize
 	return StyleActionIcon(c, b, svg, p).Radius(theme.Of(c).BorderRadius)
 }
 
@@ -372,23 +374,12 @@ func Hint(c *ui.Context, text string) ui.Element {
 		TextColor(c.Theme().TextMuted)
 }
 
-// The keycap's box follows the kit's small hotkey cap: 16 high, an 11px legend,
-// a 4px corner and the tertiary fill, so a key drawn by the app reads the same
-// as one drawn by the palette's display.Hotkey. KeycapWidth mirrors these
-// metrics; change them together.
-const (
-	KeycapSize     float32 = 11
-	KeycapPadX     float32 = 6
-	KeycapHeight   float32 = 16
-	KeycapMinWidth float32 = 16
-)
-
 // Keycap renders a keyboard key without relying on the system font's symbol
 // coverage.
 func Keycap(c *ui.Context, text string) ui.Element {
 	tk := theme.Of(c)
 	return ui.Text(c, text).FontSize(KeycapSize).
-		FontWeight(500).FixedLineHeight(KeycapHeight).
+		FontWeight(FontWeightMedium).FixedLineHeight(KeycapHeight).
 		TextColor(tk.TextSecondary).Background(tk.FillTertiary).
 		Radius(tk.BorderRadius).
 		Padding(0, KeycapPadX).MinWidth(KeycapMinWidth).Height(KeycapHeight).

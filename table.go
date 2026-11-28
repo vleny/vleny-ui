@@ -11,21 +11,16 @@ import (
 // separates. Both are static: the values only report, so they do not take the
 // list widgets that select, sort or resize.
 
-const (
-	DialogTableHeaderHeight float32 = 28
-	DialogTableRowHeight    float32 = 30
-)
-
 // DialogSection titles one group of dialog content. The rule beside the title
 // parts it from the group above, so a long dialog reads in blocks without an
 // outer card around each one.
 func DialogSection(c *ui.Context, title string, body func()) {
 	tk := theme.Of(c)
-	ui.Column(c).FillWidth().Gap(8).Children(func() {
-		ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
+	ui.Column(c).FillWidth().Gap(DialogSectionBodyGap).Children(func() {
+		ui.Row(c).FillWidth().Gap(DialogSectionTitleGap).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, title).FontSize(MetaSize).FixedLineHeight(MetaLine).
-				FontWeight(600).TextColor(tk.TextSecondary).SingleLine()
-			ui.Box(c).Height(1).Grow(1).Background(tk.BorderSecondary)
+				FontWeight(FontWeightSemibold).TextColor(tk.TextSecondary).SingleLine()
+			ui.Box(c).Height(RuleHeight).Grow(1).Background(tk.BorderSecondary)
 		})
 		body()
 	})
@@ -42,14 +37,14 @@ type TableCol struct {
 // TableCaption names a table inside a dialog section.
 func TableCaption(c *ui.Context, text string) {
 	ui.Text(c, text).FontSize(MetaSize).FixedLineHeight(MetaLine).
-		FontWeight(600).TextColor(theme.Of(c).TextSecondary).SingleLine()
+		FontWeight(FontWeightSemibold).TextColor(theme.Of(c).TextSecondary).SingleLine()
 }
 
 // TableHeader draws the column titles and the rule below them.
 func TableHeader(c *ui.Context, cols []TableCol) {
 	tk := theme.Of(c)
 	ui.Column(c).FillWidth().Children(func() {
-		ui.Row(c).FillWidth().Height(DialogTableHeaderHeight).Gap(8).
+		ui.Row(c).FillWidth().Height(DialogTableHeaderHeight).Gap(TableRowGap).
 			AlignItems(ui.Center).Children(func() {
 			for _, col := range cols {
 				title := ui.Text(c, col.Title).FontSize(MetaSize).
@@ -68,7 +63,7 @@ func TableHeader(c *ui.Context, cols []TableCol) {
 func TableRow(c *ui.Context, key string, cols []TableCol, last bool, cell func(col int)) {
 	tk := theme.Of(c)
 	ui.Column(c.Key(key)).FillWidth().Children(func() {
-		ui.Row(c).FillWidth().MinHeight(DialogTableRowHeight).Gap(8).
+		ui.Row(c).FillWidth().MinHeight(DialogTableRowHeight).Gap(TableRowGap).
 			AlignItems(ui.Center).Children(func() {
 			for i := range cols {
 				cell(i)
@@ -99,7 +94,7 @@ func TableCellWrap(c *ui.Context, col TableCol, text string, color ui.Color) {
 // TableRule is the hairline between a table's header and its rows, and between
 // its rows.
 func TableRule(c *ui.Context, color ui.Color) {
-	ui.Box(c).Height(1).Shrink(0).FillWidth().Background(color)
+	ui.Box(c).Height(RuleHeight).Shrink(0).FillWidth().Background(color)
 }
 
 // SizeTableColumn gives a cell its column's width, or the room the other

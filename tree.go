@@ -1,8 +1,6 @@
 package uikit
 
 import (
-	"time"
-
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -103,7 +101,7 @@ func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *stri
 		// Only the chevron animates: the group below shows and hides with the
 		// open state in one frame, so opening never keeps the rows from being
 		// laid out while a transition runs. The trade-off is a chevron that
-		// turns over 150ms while its children appear at once.
+		// turns at the fast tempo while its children appear at once.
 		progress = row.Animate(treeOpen{}, target, treeChevronTurn)
 	}
 	row.Children(func() {
@@ -144,8 +142,8 @@ func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *stri
 type treeOpen struct{}
 
 // treeChevronTurn is how long a branch's chevron takes to turn as the item
-// opens or closes.
-const treeChevronTurn = 150 * time.Millisecond
+// opens or closes: one state change, so the fast tempo.
+const treeChevronTurn = MotionFast
 
 // chevronTurn is the chevron's rotation in degrees: a left-to-right tree points
 // it right while closed and turns it down while open; a right-to-left tree

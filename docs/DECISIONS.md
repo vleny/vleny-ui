@@ -81,3 +81,14 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 位移、尺寸与缩放交给 MyGo 的 `AnimateTo`/`Transition`，减少动态时由 MyGo 直接落位；颜色属于非位移变化，仍平滑过渡。浮层只做进入过渡：`DialogBase`、`PopoverBase`、`MenuBase`、`SelectBase` 在关闭的同一帧移除 overlay，本库不重写基座，因此没有退出动画。选中指示器跨父级移动用 Match + Fly，避免被行边界裁切；目标框宽高变化时随其缩放。
 
 入场的挂载位置决定能不能用 `Transition`：它只让「父节点上一帧就在」的元素进场，对话框面板与 backdrop 同帧出生，改用 `AnimatePose` 摆位入场；浮层子节点都必须是带 `Key` 的，否则前面插入的 toast、tooltip 或 popover 会改掉兄弟序号、换掉身份并重播入场。对话框的 backdrop 身份要在调用 `DialogBase` 之前用 `c.Key(open)` 交出去：基座先读 backdrop 的点击再进回调，回调里补 Key 太晚，那一帧的点击会丢。
+
+## L-015 令牌收口：DIP 度量进目录，比例留在组件
+
+颜色早已单一来源，审计后剩下的硬编码是两类：散在十几个文件里的裸字面量，以及 toolbar、keycap、textarea 三处「只在本组件成立」的局部常量；动效在 #33、#34–#36 定了三档时长与曲线后，仍有 100–280ms 的字面量没换过去。这次一并收口，并把上一版 L-013 的局部常量口子收紧一档：
+
+- 决定控件盒子与页面节奏的 DIP 度量进 `tokens.go`，按家族分块注释；`theme/tokens.go` 只管颜色与字号、圆角阶梯。局部常量只留给以调用方给定尺寸为基准的比例（`avatarInitialScale`）与插值（`radioDotRectAt` 的 0.4+0.6），它们不是独立的一档。
+- 时长、曲线与入场位移植到 `motion.go`。tooltip 的 spring、内容淡入、toast、chevron、浮层与对话框入场全部落到 `MotionFaster`/`MotionFast`/`MotionNormal` 与 `Ease*` 上，个别值有毫秒级微调（160→167、150→167、280→250、120/100→83，浮层出场曲线统一到 `EaseExit`）。L-009 冻结的是可见形态，不是毫秒数；这些调整都在现有三档之内。
+- hover 描边抬升（0.08/0.25）与危险图标的静态透明度（0.66）原来是 `theme.Mix`、`Alpha` 的裸参数，改由 `Tokens.BorderHover` 与具名常量表达，避免每处各自 Mix。
+- `Compile` 里写死的主题设置（字体、焦点环 2/2、滚动条 6、Spacing 4、TooltipDelay 400ms）变成 `Tokens` 字段，零值时回落到同名默认量，手写 `Tokens` 仍然可编译；`BorderRadiusMD=6` 补成 4 与 8 之间的一档，图标按钮不再各写 6。
+- `Section` 备注、`PageHeader` 标题改读 `theme.Of(c)`：原来读 `TextStrong`/`TextMuted` 快照，`Themed` 子树里不跟随。取值与旧令牌相同（`TextMuted` 就是 `TextSecondary`），观感不变；两个旧变量保留并标 `Deprecated`。
+- `MetricCard` 无障碍名里的全角逗号换成空格：库不写死中文标点（L-008），拼接符由调用方文案决定。

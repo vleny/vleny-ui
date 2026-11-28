@@ -37,7 +37,7 @@ func Segmented(c *ui.Context, selected *int, labels []string) ui.Element {
 				FontSize(tk.FontSize).Cursor(ui.CursorPointer).
 				TextColor(choiceTextColor(tk, on, seg.Hovered(), false))
 			if on {
-				seg.FontWeight(500)
+				seg.FontWeight(FontWeightMedium)
 			} else if seg.Hovered() {
 				seg.Background(tk.FillTertiary)
 			}

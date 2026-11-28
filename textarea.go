@@ -11,14 +11,6 @@ import (
 // flags.
 type TextAreaProps = InputProps
 
-const (
-	textAreaMinHeight float32 = 80
-	// textAreaPadY is 6, one more than the inline control's ControlPadY: a
-	// multi-line field starts its text a step further from the top edge.
-	// Only the horizontal padding matches the inline control.
-	textAreaPadY float32 = 6
-)
-
 // textAreaMetric is the multi-line input's box.
 type textAreaMetric struct {
 	minHeight, padY, padX, radius float32
@@ -49,5 +41,5 @@ func TextArea(c *ui.Context, value *string, p TextAreaProps) ui.Element {
 // textAreaMetrics is the text area's box: 80 at the least, 6 by 10 of padding
 // and the small corner token.
 func textAreaMetrics(tk *theme.Tokens) textAreaMetric {
-	return textAreaMetric{textAreaMinHeight, textAreaPadY, ControlPadX, tk.BorderRadiusSM}
+	return textAreaMetric{TextAreaMinHeight, TextAreaPadY, ControlPadX, tk.BorderRadiusSM}
 }

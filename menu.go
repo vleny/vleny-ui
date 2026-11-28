@@ -129,7 +129,7 @@ func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i
 // insets another 4, as MyGo's drawn menu insets its separator rather than
 // running it to the panel's edge.
 func menuSeparator(c *ui.Context, tk *theme.Tokens) {
-	ui.Box(c).Height(1).FillWidth().Shrink(0).
+	ui.Box(c).Height(RuleHeight).FillWidth().Shrink(0).
 		Margin(MenuSeparatorGap, MenuSeparatorGap).Background(tk.Border)
 }
 

@@ -6,8 +6,10 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// PrimaryInk is the text on solid light and red buttons. The kit uses pure
-// black here, which reads as a hole punched through the button.
+// PrimaryInk is the text on solid light and red buttons.
+//
+// Deprecated: read the palette's PrimaryForeground through theme.Of(c); a
+// fixed ink does not follow a Themed subtree.
 const PrimaryInk = "#17181C"
 
 // DarkTokens returns the kit's dark palette. The values live in the theme
@@ -19,28 +21,47 @@ func DarkTokens() theme.Tokens {
 // Palette is the one palette every application draws from.
 var Palette = DarkTokens()
 
-// TextStrong is the color of a page title, a section title and a figure. Only
-// the colors that a page cannot take from the theme tokens live here;
-// everything else reads theme.Of(c).
+// TextStrong is the color of a page title, a section title and a figure.
+//
+// Deprecated: read the palette's Text through theme.Of(c); this snapshot does
+// not follow a Themed subtree.
 var TextStrong = Palette.Text
 
 // The window frame: both bands stay fixed, so a busy page can only take the
 // room between them.
 const (
 	TitleBarHeight = 35
+	// TitleBarStartInset and TitleBarEndInset keep the band's content clear of
+	// the window controls; the controls' own width is added at build.
+	TitleBarStartInset   float32 = 14
+	TitleBarEndInset     float32 = 10
+	TitleBarGap          float32 = 8
+	TitleBarContextWidth float32 = 320
+
 	// StatusBarHeight is the band at the bottom edge. A status entry is 24
 	// high: enough of a target to click without reading the bar, inside the
 	// 28 band with 2 of air above and below.
-	StatusBarHeight     = 28
-	StatusBarItemHeight = 24
+	StatusBarHeight             = 28
+	StatusBarItemHeight         = 24
+	StatusBarPaddingX   float32 = 12
+	StatusBarGap        float32 = 8
+	StatusItemPaddingX  float32 = 8
 )
 
 // The page frame: the head, the toolbar, the two sidebars and the column every
 // project page shares.
 const (
 	PageHeaderHeight = 48
-	ToolbarHeight    = 44
-	SidebarWidth     = 248
+	// The toolbar's inset is (44-32)/2, which centers a 32-high control in the
+	// band; its 1px bottom rule counts inside the height, so the control sits
+	// half a pixel past the content box on each side. ToolbarGap is the
+	// row-of-controls step the bar shares with every other row.
+	ToolbarHeight           = 44
+	ToolbarPaddingY float32 = 6
+	ToolbarPaddingX float32 = 8
+	ToolbarGap      float32 = 8
+
+	SidebarWidth = 248
 	// SidebarRailWidth is the folded sidebar: room for one centred icon row.
 	SidebarRailWidth = 56
 	// NavFoldWidth is the window width under which the sidebar folds on its
@@ -71,14 +92,43 @@ const (
 	HoverRowGap float32 = 4
 
 	// PageColumnWidth is the width of the single column every project page
-	// shares.
+	// shares; PageColumnGap separates its blocks, so each one reads as a band
+	// of the page rather than as part of the one above.
 	PageColumnWidth float32 = 720
+	PageColumnGap   float32 = 32
 	// PageColumnBottomSpace is the empty band below the last row of a page
 	// column, so the final save action never sits on the fold.
 	PageColumnBottomSpace float32 = 40
 	// PageChrome is the main column's margin and border around a page
 	// (8+8 margins and 1+1 borders), as the page width tests count it.
 	PageChrome float32 = 18
+
+	// RowActionMinWidth and RowPrimaryMinWidth give a row's actions one width,
+	// so a stack of them keeps a single trailing edge.
+	RowActionMinWidth  float32 = 72
+	RowPrimaryMinWidth float32 = 96
+
+	// NoteListGap stacks the rules tightly; NoteRowGap separates the dot from
+	// its line, and the dot takes the caption step or the body step.
+	NoteListGap      float32 = 2
+	NoteRowGap       float32 = 8
+	NoteDotSize      float32 = 4
+	NoteDotSizeLarge float32 = 6
+
+	// RuleHeight is every hairline the kit draws: a divider, a table rule, a
+	// menu separator.
+	RuleHeight float32 = 1
+
+	// NavPanePadding and NavPaneGap are the navigation pane's inset and the
+	// step between its sections; NavItemGap is the step inside one row.
+	NavPanePadding float32 = 8
+	NavPaneGap     float32 = 2
+	NavItemGap     float32 = 8
+
+	// TextAreaMinHeight and TextAreaPadY are the multi-line input's own box: a
+	// text area starts its text one step lower than an inline control.
+	TextAreaMinHeight float32 = 80
+	TextAreaPadY      float32 = 6
 )
 
 // The choice controls. A check box and a radio share the 16 box, so a stack of
@@ -119,6 +169,11 @@ const (
 	SelectGap float32 = 6
 	// SelectGlyphSize is the chevron and check size beside the body text.
 	SelectGlyphSize float32 = 14
+
+	// TooltipPaddingY and TooltipPaddingX are the tip's own inset; the tip
+	// hangs PopoverGap from its anchor, the shared floating-panel gap.
+	TooltipPaddingY float32 = 4
+	TooltipPaddingX float32 = 8
 )
 
 // Dialog widths. Eight tiers exist because each dialog's content was measured
@@ -152,6 +207,17 @@ const (
 // the page back: below half, the two layers read alike; above two thirds, the
 // window looks blank rather than dimmed.
 const DialogScrimAlpha float32 = 0.6
+
+// The dialog's content shapes. A titled section parts its title from its body
+// by 8 and from the rule beside the title by 12; a read-only table's header and
+// rows take their measured heights and one column gap.
+const (
+	DialogTableHeaderHeight float32 = 28
+	DialogTableRowHeight    float32 = 30
+	TableRowGap             float32 = 8
+	DialogSectionTitleGap   float32 = 12
+	DialogSectionBodyGap    float32 = 8
+)
 
 // The toast frame. The viewport keeps 16 off the window's corner and stacks
 // toasts 8 apart. A toast pads 10 by 14 and sets a 16 icon 10 from its text.
@@ -195,6 +261,50 @@ const (
 	BadgeLine       float32 = MetaLine
 )
 
+// The two text weights the kit sets directly. MyGo's default is 400.
+const (
+	FontWeightMedium   = 500
+	FontWeightSemibold = 600
+)
+
+// The button family. A button's height, side padding and label size climb the
+// three steps; the middle label is 13, the kit's own step between the small
+// label's 12 and the body's 14, frozen by L-009. An icon button's box is 1.8
+// times a custom glyph and rounded by a sixth of the box; the three fixed boxes
+// take the small, medium and large corners from the theme.
+const (
+	ButtonHeightSmall  float32 = 24
+	ButtonPadXSmall    float32 = 8
+	ButtonTextSmall    float32 = 12
+	ButtonHeightMiddle float32 = 32
+	ButtonPadXMiddle   float32 = 14
+	ButtonTextMiddle   float32 = 13
+	ButtonHeightLarge  float32 = 40
+	ButtonPadXLarge    float32 = 16
+	ButtonTextLarge    float32 = 14
+	// ButtonGap separates a button's glyph from its label.
+	ButtonGap float32 = 6
+
+	ActionIconBoxSmall    float32 = 24
+	ActionIconGlyphSmall  float32 = 14
+	ActionIconBoxMiddle   float32 = 36
+	ActionIconGlyphMiddle float32 = 20
+	ActionIconBoxLarge    float32 = 44
+	ActionIconGlyphLarge  float32 = 24
+
+	ActionIconBoxRatio      float32 = 1.8
+	ActionIconRadiusDivisor float32 = 6
+)
+
+// Hover borders and muted danger ink. A choice control has to show its edge, so
+// its border lifts further toward the text color than a button's; a danger
+// glyph at rest stays quieter than its hover tone.
+const (
+	ButtonBorderHoverLift float32 = 0.08
+	ChoiceBorderHoverLift float32 = 0.25
+	DangerGlyphRestAlpha  float32 = 0.66
+)
+
 // The data-display family's geometry. A badge hugs its caption with 1 above and
 // below and 6 at the sides; its 12/18 caption pair and small corner come from
 // the type scale and theme tokens. A progress bar is 6 high, so its corner is
@@ -206,6 +316,49 @@ const (
 	ProgressHeight float32 = 6
 
 	AvatarSize float32 = 32
+)
+
+// The page widgets' geometry. A page header gaps its title, subtitle and
+// actions by 12; a column rule stands 18 high with 12 of air on each side; a
+// chosen-row indicator is a 3 by 16 bar; a message bar spaces its icon from its
+// text by 8 and defaults the icon to 14. A metric card is 120 high with 20 of
+// padding and 4 between its lines; a section is 20 from its body, 8 around its
+// heading and 12 between title and note. A picker's mark is a 6 dot and its
+// chevron 14; a destructive commit is at least 80 wide; a page-head icon button
+// draws a 16 glyph. The keycap follows the kit's small hotkey cap: 16 high, an
+// 11px legend, a 6px side pad and a 16px minimum width.
+const (
+	PageHeaderGap float32 = 12
+
+	ColumnRuleWidth  float32 = 1
+	ColumnRuleHeight float32 = 18
+	ColumnRuleGap    float32 = 12
+
+	RowIndicatorWidth  float32 = 3
+	RowIndicatorHeight float32 = 16
+
+	MessageBarGap   float32 = 8
+	MessageIconSize float32 = 14
+
+	PickerMarkSize  float32 = 6
+	PickerGlyphSize float32 = 14
+
+	DangerButtonMinWidth float32 = 80
+
+	MetricCardHeight  float32 = 120
+	MetricCardPadding float32 = 20
+	MetricCardGap     float32 = 4
+
+	SectionGap       float32 = 20
+	SectionHeaderGap float32 = 8
+	SectionTitleGap  float32 = 12
+
+	IconButtonGlyphSize float32 = 16
+
+	KeycapSize     float32 = 11
+	KeycapPadX     float32 = 6
+	KeycapHeight   float32 = 16
+	KeycapMinWidth float32 = 16
 )
 
 // themeValue is the one theme value every caller shares.

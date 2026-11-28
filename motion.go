@@ -23,3 +23,19 @@ var EaseEnter = ui.CubicBezier(0, 0, 0, 1)
 
 // EaseExit leaves immediately and keeps accelerating: for elements going away.
 var EaseExit = ui.CubicBezier(1, 0, 1, 1)
+
+// EaseStandard moves quickly and settles slowly: the curve a button's colors
+// run on.
+var EaseStandard = ui.CubicBezier(0.32, 0.72, 0, 1)
+
+// The entry poses of the kit's floating surfaces and toasts: how far each
+// rises and how far it scales from. They pair with the tempo above.
+const (
+	MotionTipY         float32 = 3
+	MotionTipScale     float32 = 0.97
+	MotionToastY       float32 = 4
+	MotionOverlayY     float32 = 4
+	MotionOverlayScale float32 = 0.98
+	MotionDialogY      float32 = 8
+	MotionDialogScale  float32 = 0.97
+)

@@ -41,7 +41,8 @@ func NavPane(c *ui.Context, selected *string, p NavPaneProps, body func()) ui.El
 	// FillHeight only resolves against a known parent height, so the pane
 	// fills a sized region and stays content-high where its parent sizes to
 	// the content, which is the "fill when there is room" contract.
-	return ui.Sidebar(c, selected, body).Width(width).Padding(8).Gap(2).
+	return ui.Sidebar(c, selected, body).Width(width).
+		Padding(NavPanePadding).Gap(NavPaneGap).
 		Background(tk.BgContainerSecondary).Label(p.Label).FillHeight()
 }
 
@@ -86,7 +87,7 @@ func navItemChosen(selected *string, id string) bool {
 func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element {
 	tk := theme.Of(c)
 	item := ui.SidebarItem(c, id, p.Icon, label).
-		MinHeight(InlineHeight).Radius(tk.BorderRadiusSM).Gap(8)
+		MinHeight(InlineHeight).Radius(tk.BorderRadiusSM).Gap(NavItemGap)
 	badged := p.Badge != ""
 	if badged {
 		// A badge would otherwise join the row's accessible name, so a badged
