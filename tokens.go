@@ -208,6 +208,11 @@ const (
 // window looks blank rather than dimmed.
 const DialogScrimAlpha float32 = 0.6
 
+// DrawerSizeDefault is the width of a drawer on a side edge, or its height on
+// the bottom edge, when the caller gives no size: wide enough for a form's
+// labels and values at the dialog's 20 DIP padding.
+const DrawerSizeDefault float32 = 320
+
 // The dialog's content shapes. A titled section parts its title from its body
 // by 8 and from the rule beside the title by 12; a read-only table's header and
 // rows take their measured heights and one column gap.

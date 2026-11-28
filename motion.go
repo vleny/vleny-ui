@@ -38,4 +38,5 @@ const (
 	MotionOverlayScale float32 = 0.98
 	MotionDialogY      float32 = 8
 	MotionDialogScale  float32 = 0.97
+	MotionDrawerOffset float32 = 16
 )
