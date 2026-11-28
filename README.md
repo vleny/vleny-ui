@@ -65,10 +65,14 @@ vui.StatusBar(c, func() {
 | `tokens.go` | 字号/间距/对话框宽度/窗口 band 等尺度常量 |
 | `button.go` | 按钮与图标按钮的变体、尺寸和状态色 |
 | `field.go` + `input.go` + `textarea.go` | 表单字段与文本输入 |
+| `searchfield.go` | 搜索框 |
+| `datefield.go` + `timefield.go` | 日期与时间输入 |
+| `tokenfield.go` | 标签输入 |
 | `checkbox.go` + `switch.go` + `radio.go` | 复选框、开关与单选组 |
 | `popover.go` + `select.go` | 锚定浮层与下拉选择 |
 | `dialog.go` + `confirm.go` + `toast.go` | 对话框、确认框与提示视口 |
 | `menu.go` | 菜单与菜单按钮 |
+| `contextmenu.go` | 右键菜单 |
 | `tabs.go` + `segmented.go` | 标签页与分段控件 |
 | `collapsible.go` + `accordion.go` | 折叠与手风琴 |
 | `tree.go` | 树、层级缩进与展开收起 |
@@ -81,6 +85,8 @@ vui.StatusBar(c, func() {
 | `table.go` | 对话框只读表格与分组标题 |
 | `icon.go` + `icons/` | 内嵌 Lucide 图标与取用函数 |
 | `shell.go` | 标题栏、状态栏与状态条目 |
+| `toolbar.go` | 工具栏 band、键盘漫游与溢出菜单 |
+| `navpane.go` | 导航侧栏槽位（条目与分组由调用方构建，不含 IA） |
 | `docs/DECISIONS.md` | 为什么这么定，编号被代码注释引用 |
 
 ## 属于本库 / 不属于本库

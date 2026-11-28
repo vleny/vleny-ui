@@ -13,9 +13,11 @@ type ToolbarProps struct {
 
 // The bar's own metrics. The height is the page token; the insets and the gap
 // are the bar's alone, so they stay out of the shared token set until another
-// component needs them. The 6 insets keep a middle button comfortably inside
-// the 44 band, and the 8 gap is the row-of-controls step, so buttons in the bar
-// keep the air they have in any other row.
+// component needs them. The 6 vertical inset is (44-32)/2, centring a 32-high
+// control in the band, and the 8 gap is the row-of-controls step, so buttons in
+// the bar keep the air they have in any other row. The 1px bottom rule counts
+// inside the 44, leaving a 31-high content box, so a 32-high control sits half
+// a pixel past the box on each side.
 const (
 	toolbarPadY float32 = 6
 	toolbarPadX float32 = 8
@@ -29,8 +31,10 @@ const (
 // when it is not empty.
 //
 // The controls in body keep their kit look: build them with SecondaryButton,
-// ActionIcon, MenuButton and the like. The overflow button MyGo appends keeps
-// MyGo's own look, since the base styles it while building.
+// ActionIcon, MenuButton and the like. Keep them 32 high or less: ActionIcon's
+// default medium box is 36 and overflows the content box, so pass Size: Small
+// or BlockSize: 32 inside the bar. The overflow (more) button MyGo appends
+// keeps MyGo's own look, since the base styles it while building.
 func Toolbar(c *ui.Context, p ToolbarProps, body func()) ui.Element {
 	tk := theme.Of(c)
 	if body == nil {
