@@ -85,4 +85,7 @@ func applyPanel(panel ui.Element, tk *theme.Tokens, m panelMetrics) {
 		panel.MaxWidth(m.maxWidth)
 	}
 	tk.Elevate(panel, m.elevation)
+	// Every floating panel built through applyPanel enters the same way:
+	// popover, menu, select and combobox share one surface and one motion.
+	panel.Transition(overlayEnter(4, 0.98))
 }

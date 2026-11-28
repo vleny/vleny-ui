@@ -60,6 +60,8 @@ func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
 			Radius(m.radius).Background(tk.BgElevated).
 			Border(1, tk.BorderSecondary)
 		tk.Elevate(panel, theme.ElevationDialog)
+		// A dialog travels further than a popover, so it rises and grows more.
+		panel.Transition(overlayEnter(8, 0.97))
 		// RoleDialog does not name itself from its content, so the panel takes
 		// the title, or the description when there is no title, as its name.
 		if name := p.Title; name != "" {
