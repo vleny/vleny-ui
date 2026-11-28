@@ -100,8 +100,9 @@ const (
 // surface, the large corner and the overlay shadow, whose one-pixel ring is
 // the panel's only outline; the popover pads 6 and hangs 6 from its anchor,
 // while the select's popup pads 4. The select's trigger takes InlineHeight and
-// ControlPad, so it lines up with an input; its options pad 6 by 8, tighter
-// than the trigger, so a stack of labels reads as one column. 6 is the
+// ControlPadY/ControlPadX, so it lines up with an input; its options pad 6 by
+// 8, a looser line and a tighter inset than the trigger, so a stack of labels
+// reads as one column. 6 is the
 // popover gap, and the 14 glyph follows the small icon button's step beside the
 // body text. The width bounds keep a short body from shrinking to its longest
 // word and a long one from running across the window.

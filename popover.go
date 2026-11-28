@@ -73,8 +73,11 @@ func popupMetrics(tk *theme.Tokens) panelMetrics {
 // applyPanel gives panel the kit's floating surface. The overlay shadow draws
 // the panel's one-pixel ring already; a border token would put a second, darker
 // line just inside it, so the panel carries no border and reads like a tooltip.
+// The text color cascades to the caller's plain text: a body drawn on the
+// elevated surface would otherwise keep the window's text color and go dim.
 func applyPanel(panel ui.Element, tk *theme.Tokens, m panelMetrics) {
-	panel.Padding(m.padding).Background(tk.BgElevated).Radius(m.radius)
+	panel.Padding(m.padding).Background(tk.BgElevated).Radius(m.radius).
+		TextColor(tk.Text)
 	if m.minWidth > 0 {
 		panel.MinWidth(m.minWidth)
 	}

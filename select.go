@@ -125,8 +125,7 @@ func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T],
 		// The base attaches the popup flush to the trigger; the same gap as
 		// the popover keeps it apart. The layout reads this margin as the gap
 		// above the popup when it flips.
-		panel.AttachTo(trig, ui.AnchorBottomStart, ui.AnchorTopStart).
-			Margin(PopoverGap, 0, 0, 0)
+		panel.Margin(PopoverGap, 0, 0, 0)
 		applyPanel(panel, tk, popupMetrics(tk))
 		for i, opt := range options {
 			selectItem(c, tk, sel, opt, i == chosenIndex, m)
