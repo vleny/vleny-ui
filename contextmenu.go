@@ -13,11 +13,11 @@ import (
 // also owns the keys, Escape, the press outside and the accessible menu and
 // items. The kit owns the panel's raised surface and the rows' look, the same
 // as Menu; onPick receives the index in items of the row chosen, or nothing
-// when it is nil. An empty items list draws an empty panel.
+// when it is nil. An empty items list draws an empty panel. A row with a
+// Submenu opens it as in Menu, with the same prediction cone for the pointer.
 //
 // The open state is held on target, so target must already be built in this
-// frame; a zero ui.Element is a programming error. Submenus are not supported:
-// every row is a choice, never a parent menu.
+// frame; a zero ui.Element is a programming error.
 //
 //	row := ui.Box(c).Focusable().Children(func() { ui.Text(c, note.title) })
 //	ContextMenu(c, row, items, app.pickNote)

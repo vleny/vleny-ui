@@ -29,6 +29,15 @@ type MenuItemProps struct {
 	// ignored. The rows after it keep their places in the slice, so onPick
 	// reports the index the item was passed with.
 	Separator bool
+	// Submenu builds the rows of a panel beside this one, which opens as the
+	// pointer moves onto the row, for Right, or a click. The row is then a
+	// parent, not a choice, and its Action does not run. An empty list leaves
+	// a plain row; Checkbox wins over Submenu.
+	Submenu []MenuItemProps
+	// Action runs when the row is chosen. The menu's onPick names the rows of
+	// the menu itself by index; a row inside a submenu, which one index cannot
+	// name, reports through its own Action. A row with Action ignores onPick.
+	Action func()
 }
 
 // Menu is a menu over items, showing while *open is true. MyGo owns the
@@ -37,6 +46,13 @@ type MenuItemProps struct {
 // look. onPick receives the index in items of the row chosen, and MyGo closes
 // the menu; a nil onPick reports nothing. An empty items list draws an empty
 // panel.
+//
+// A row with a Submenu opens it beside the row (L-016). MyGo keeps that
+// submenu open while the pointer heads for it across the rows in between,
+// within the triangle from where the pointer was to the submenu's near edge,
+// for 300 ms after its last move that way; crossing a row outside that
+// triangle switches at once, as the keys and touch always do. Rows the pointer
+// only crosses keep no highlight, so the way to the submenu stays open.
 //
 // The returned element is the trigger without a look or content: give it its
 // label or icon, as with StyleButton or StyleActionIcon.
@@ -87,13 +103,16 @@ func menuRows(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, items []MenuItemP
 // tertiary fill; a check box keeps a mark at its start, and a shortcut sits at
 // its end.
 func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i int, marked bool, onPick func(int)) {
-	// Item and CheckItem both register a row with the base, so only the one the
-	// caller asked for is built: building both would leave an unnamed row the
-	// keys land on.
+	// Item, CheckItem and SubmenuItem all register a row with the base, so only
+	// the one the caller asked for is built: building two would leave an
+	// unnamed row the keys land on. A check box wins over a submenu.
 	var row ui.Element
-	if p.Checkbox {
+	switch {
+	case p.Checkbox:
 		row = m.CheckItem(p.Checked)
-	} else {
+	case len(p.Submenu) > 0:
+		row = m.SubmenuItem()
+	default:
 		row = m.Item()
 	}
 	fg := menuItemColor(tk, p)
@@ -119,10 +138,41 @@ func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i
 			ui.Text(c, p.Shortcut).SingleLine().FontSize(tk.FontSizeSM).
 				TextColor(tk.TextTertiary).Shrink(0).AccessHidden(true)
 		}
+		if len(p.Submenu) > 0 {
+			// The base already tells assistive technology the row expands; the
+			// chevron is only its mark, pointing where the panel opens.
+			ui.Icon(c, Icon("chevron-right")).Size(SelectGlyphSize, SelectGlyphSize).
+				TextColor(tk.Icon).Shrink(0).AccessHidden(true).
+				Rotate(submenuChevronTurn(c.Direction() == ui.RightToLeft))
+		}
 	})
-	if row.Clicked() && !p.Disabled && onPick != nil {
-		onPick(i)
+	if len(p.Submenu) > 0 {
+		m.Submenu(row, func(panel ui.Element) {
+			// The base attaches the submenu flush to its row; the floating
+			// panels' gap keeps it apart on the side it opens to.
+			panel.MarginStart(PopoverGap)
+			applyPanel(panel, nil, tk, popupMetrics(tk))
+			// A submenu's rows are named by path, which onPick's one index
+			// cannot give: they report through their own Action.
+			menuRows(c, tk, m, p.Submenu, nil)
+		})
+	} else if row.Clicked() && !p.Disabled {
+		switch {
+		case p.Action != nil:
+			p.Action()
+		case onPick != nil:
+			onPick(i)
+		}
 	}
+}
+
+// submenuChevronTurn is the chevron's angle: right where a submenu opens after
+// its row, and left right to left, where it opens before the row.
+func submenuChevronTurn(rtl bool) float32 {
+	if rtl {
+		return 180
+	}
+	return 0
 }
 
 // menuSeparator draws the rule between two rows. The panel pads 4 and the rule

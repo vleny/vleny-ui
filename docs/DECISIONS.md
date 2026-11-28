@@ -92,3 +92,9 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 - `Compile` 里写死的主题设置（字体、焦点环 2/2、滚动条 6、Spacing 4、TooltipDelay 400ms）变成 `Tokens` 字段，零值时回落到同名默认量，手写 `Tokens` 仍然可编译；`BorderRadiusMD=6` 补成 4 与 8 之间的一档，图标按钮不再各写 6。
 - `Section` 备注、`PageHeader` 标题改读 `theme.Of(c)`：原来读 `TextStrong`/`TextMuted` 快照，`Themed` 子树里不跟随。取值与旧令牌相同（`TextMuted` 就是 `TextSecondary`），观感不变；两个旧变量保留并标 `Deprecated`。
 - `MetricCard` 无障碍名里的全角逗号换成空格：库不写死中文标点（L-008），拼接符由调用方文案决定。
+
+## L-016 子菜单的悬停预测锥由基座提供
+
+`Menu` 与 `ContextMenu` 的子菜单只透传 MyGo 的 `SubmenuItem`/`Submenu`：面板、展开与收起、键盘焦点、触控点击都由基座负责。指针跨过中间的行去够已打开的子菜单时，基座用「指针上次位置 → 子菜单近侧边缘两角」的三角形判断方向：落在三角形内就保持子菜单与高亮不动，移出即切换；停在里面则等 300ms 宽限结束后再切换。这套命中与计时逻辑留在 MyGo，升级到 v0.10.0 取得；本库不复制一份，否则键盘与触控会和鼠标走两条实现。
+
+层级行用 `MenuItemProps.Submenu` 表达，叶子行用行自己的 `Action` 回报，因为菜单级 `onPick` 的单个下标无法命名一条路径。`Action` 优先于 `onPick`；子菜单行是父节点，不回报选择。

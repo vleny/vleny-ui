@@ -71,7 +71,7 @@ vui.StatusBar(c, func() {
 | `checkbox.go` + `switch.go` + `radio.go` | 复选框、开关与单选组 |
 | `popover.go` + `select.go` | 锚定浮层与下拉选择 |
 | `dialog.go` + `confirm.go` + `toast.go` | 对话框、确认框与提示视口 |
-| `menu.go` | 菜单与菜单按钮 |
+| `menu.go` | 菜单、子菜单与菜单按钮 |
 | `contextmenu.go` | 右键菜单 |
 | `tabs.go` + `segmented.go` | 标签页与分段控件 |
 | `collapsible.go` + `accordion.go` | 折叠与手风琴 |
