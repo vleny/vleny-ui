@@ -195,6 +195,19 @@ const (
 	BadgeLine       float32 = MetaLine
 )
 
+// The data-display family's geometry. A badge hugs its caption with 1 above and
+// below and 6 at the sides; its 12/18 caption pair and small corner come from
+// the type scale and theme tokens. A progress bar is 6 high, so its corner is
+// 3. An avatar is 32 across by default.
+const (
+	BadgePadY float32 = 1
+	BadgePadX float32 = 6
+
+	ProgressHeight float32 = 6
+
+	AvatarSize float32 = 32
+)
+
 // themeValue is the one theme value every caller shares.
 var themeValue = theme.Compile(Palette)
 
@@ -233,4 +246,21 @@ const (
 const (
 	MenuItemGap      float32 = 8
 	MenuSeparatorGap float32 = 4
+)
+
+// The empty and placeholder family. An empty state stacks its slots 8 apart
+// and stops its content at 320, so one line of guidance does not run across a
+// wide window; its icon takes the 32 step, above the largest control glyph,
+// because it carries the state rather than marking a control. A spinner without
+// a size takes IconSize, the box of an icon beside body text. A skeleton text
+// bar and its gap together fill BodyLine, so a placeholder paragraph and the
+// text that replaces it stand the same height.
+const (
+	EmptyGap      float32 = 8
+	EmptyIconSize float32 = 32
+	EmptyMaxWidth float32 = 320
+
+	SkeletonTextGap float32 = 8
+	// SkeletonTextLineHeight is the bar that leaves the gap out of BodyLine.
+	SkeletonTextLineHeight float32 = BodyLine - SkeletonTextGap
 )
