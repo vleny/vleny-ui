@@ -25,9 +25,13 @@ type EmptyProps struct {
 // Empty is the state of a region with nothing to show yet: an optional icon, a
 // title, a description and an action, stacked and centred. The stack fills the
 // width its parent gives it and its content stops at EmptyMaxWidth, so a line
-// of guidance does not run across a wide window. It fills the height of its
-// parent so the stack sits in the middle of the empty region.
+// of guidance does not run across a wide window. It fills its parent, so it
+// centres vertically as the only content of a fixed-height or filled region.
+// An all-empty Props draws nothing.
 func Empty(c *ui.Context, p EmptyProps) ui.Element {
+	if p.Icon == "" && p.Title == "" && p.Description == "" && p.Action == nil {
+		return ui.Box(c)
+	}
 	tk := theme.Of(c)
 	return ui.Column(c).Fill().Justify(ui.Center).AlignItems(ui.Center).Children(func() {
 		ui.Column(c).Gap(EmptyGap).AlignItems(ui.Center).
@@ -38,11 +42,11 @@ func Empty(c *ui.Context, p EmptyProps) ui.Element {
 					TextColor(tk.Icon).AccessHidden(true)
 			}
 			if p.Title != "" {
-				ui.Text(c, p.Title).FontSize(tk.FontSize).
+				ui.Text(c, p.Title).FontSize(tk.FontSize).FixedLineHeight(BodyLine).
 					TextColor(tk.TextLabel).TextAlign(ui.Center).Wrap()
 			}
 			if p.Description != "" {
-				ui.Text(c, p.Description).FontSize(tk.FontSizeSM).
+				ui.Text(c, p.Description).FontSize(tk.FontSizeSM).FixedLineHeight(MetaLine).
 					TextColor(tk.TextDescription).TextAlign(ui.Center).Wrap()
 			}
 			if p.Action != nil {

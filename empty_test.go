@@ -88,9 +88,12 @@ func TestEmptyIconDraws(t *testing.T) {
 	}
 }
 
-// The content stops at EmptyMaxWidth and stays centred in a wider window.
+// The content stops at the frozen 320 and stays centred in a wider window.
 func TestEmptyContentWidthIsCapped(t *testing.T) {
-	const windowWidth float32 = 800
+	const (
+		windowWidth float32 = 800
+		maxWidth    float32 = 320
+	)
 	long := strings.Repeat("word ", 80)
 	tr := emptyTestView(EmptyProps{Title: long})
 	tr.Frame()
@@ -98,8 +101,8 @@ func TestEmptyContentWidthIsCapped(t *testing.T) {
 	if !ok {
 		t.Fatal("the long title was not drawn")
 	}
-	if box.W > EmptyMaxWidth+0.5 {
-		t.Errorf("title width = %v, want at most %v", box.W, EmptyMaxWidth)
+	if box.W > maxWidth+0.5 {
+		t.Errorf("title width = %v, want at most %v", box.W, maxWidth)
 	}
 	if center := box.X + box.W/2; center < windowWidth/2-1 || center > windowWidth/2+1 {
 		t.Errorf("title center = %v, want the window's %v", center, windowWidth/2)
@@ -117,6 +120,71 @@ func TestEmptyCentersVertically(t *testing.T) {
 	}
 	if center := box.Y + box.H/2; center < windowHeight/2-1 || center > windowHeight/2+1 {
 		t.Errorf("title center = %v, want the window's %v", center, windowHeight/2)
+	}
+}
+
+// A fixed-height host centres the stack in that height.
+func TestEmptyCentersInFixedHeight(t *testing.T) {
+	const (
+		hostHeight float32 = 300
+		wantCenter float32 = 150
+	)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ui.Column(c).Width(400).Height(hostHeight).Children(func() {
+			Empty(c, EmptyProps{Title: emptyTestTitle})
+		})
+	}, 800, 600)
+	tr.Frame()
+	box, ok := tr.Find(emptyTestTitle)
+	if !ok {
+		t.Fatal("the title was not drawn")
+	}
+	if center := box.Y + box.H/2; center < wantCenter-1 || center > wantCenter+1 {
+		t.Errorf("title center = %v, want %v", center, wantCenter)
+	}
+}
+
+// An all-empty Empty draws nothing: a following sibling stays where it sat
+// without it, in a row and in a column.
+func TestEmptyZeroValueLeavesSiblingsAlone(t *testing.T) {
+	markerX := func(withEmpty bool) float32 {
+		tr := ui.NewTester(func(c *ui.Context) {
+			ui.Row(c).Children(func() {
+				if withEmpty {
+					Empty(c, EmptyProps{})
+				}
+				ui.Text(c, "after")
+			})
+		}, 200, 100)
+		tr.Frame()
+		box, ok := tr.Find("after")
+		if !ok {
+			t.Fatal("the marker was not drawn")
+		}
+		return box.X
+	}
+	if got, base := markerX(true), markerX(false); got != base {
+		t.Errorf("row marker moved to %v from %v: the empty state took room", got, base)
+	}
+
+	markerY := func(withEmpty bool) float32 {
+		tr := ui.NewTester(func(c *ui.Context) {
+			ui.Column(c).Children(func() {
+				if withEmpty {
+					Empty(c, EmptyProps{})
+				}
+				ui.Text(c, "after")
+			})
+		}, 200, 100)
+		tr.Frame()
+		box, ok := tr.Find("after")
+		if !ok {
+			t.Fatal("the marker was not drawn")
+		}
+		return box.Y
+	}
+	if got, base := markerY(true), markerY(false); got != base {
+		t.Errorf("column marker moved to %v from %v: the empty state took room", got, base)
 	}
 }
 

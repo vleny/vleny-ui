@@ -6,22 +6,22 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// A zero or negative size takes SpinnerSize; a given size is kept. The
-// indicator reports progress of unknown length to assistive technology.
+// A zero or negative size takes IconSize; a given size is kept. The indicator
+// reports progress of unknown length to assistive technology.
 func TestSpinnerSizeAndRole(t *testing.T) {
 	cases := []struct {
 		name string
 		size float32
 		want float32
 	}{
-		{"zero", 0, SpinnerSize},
-		{"negative", -4, SpinnerSize},
+		{"zero", 0, IconSize},
+		{"negative", -4, IconSize},
 		{"given", 24, 24},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			tr := ui.NewTester(func(c *ui.Context) {
-				Spinner(c, SpinnerProps{Size: tc.size})
+				Spinner(c, tc.size)
 			}, 200, 200)
 			tr.Frame()
 			info, ok := tr.AccessByRole(ui.RoleProgress, "")
