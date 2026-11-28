@@ -27,6 +27,7 @@ func Segmented(c *ui.Context, selected *int, labels []string) ui.Element {
 	// The segment's corner stays concentric with the track's, whatever the
 	// track radius becomes.
 	segmentRadius := max(tk.BorderRadiusSM-SegmentedPadding, 0)
+	segments := make([]ui.Element, len(labels))
 	track.Children(func() {
 		for i, label := range labels {
 			on := i == *selected
@@ -36,12 +37,25 @@ func Segmented(c *ui.Context, selected *int, labels []string) ui.Element {
 				FontSize(tk.FontSize).Cursor(ui.CursorPointer).
 				TextColor(choiceTextColor(tk, on, seg.Hovered(), false))
 			if on {
-				seg.Background(tk.BgElevated).FontWeight(500)
+				seg.FontWeight(500)
 			} else if seg.Hovered() {
 				seg.Background(tk.FillTertiary)
 			}
 			seg.Children(func() { ui.Text(c, label).SingleLine() })
+			segments[i] = seg
 		}
 	})
+	// The pill slides under the chosen segment and takes its width, inside the
+	// track's padding. Before any layout box is known, the chosen segment
+	// keeps its own fill for one frame.
+	slid := slidePill(track, segments, *selected, func(pl *ui.Painter, r ui.Rect, x, w float32) {
+		pl.Fill(ui.Rect{
+			X: r.X + x, Y: r.Y + SegmentedPadding,
+			W: w, H: segmentHeight,
+		}, tk.BgElevated, segmentRadius)
+	})
+	if !slid && *selected >= 0 && *selected < len(segments) {
+		segments[*selected].Background(tk.BgElevated)
+	}
 	return track
 }

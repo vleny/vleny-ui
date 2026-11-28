@@ -64,6 +64,15 @@ type NavItemProps struct {
 	// is a visual hint hidden from assistive technology, so a count that
 	// matters belongs in the label.
 	Badge string
+	// Selected is the pane's selected pointer, the same one handed to NavPane.
+	// When it points at id the row draws the moving choice indicator; nil
+	// draws none.
+	Selected *string
+}
+
+// navItemChosen reports whether selected marks id as the chosen row.
+func navItemChosen(selected *string, id string) bool {
+	return selected != nil && *selected == id
 }
 
 // NavItem is one item of a NavPane choosing id, showing label after Icon. The
@@ -71,18 +80,43 @@ type NavItemProps struct {
 // controls shares. MyGo owns the chosen and hover fills, the chosen row's text
 // color and the click that writes id into the pane's selected pointer; the kit
 // leaves those alone so the chosen row keeps its contrast.
+//
+// Pass NavPane's selected pointer as Selected to mark the chosen row with an
+// indicator that flies to a new choice.
 func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element {
 	tk := theme.Of(c)
 	item := ui.SidebarItem(c, id, p.Icon, label).
 		MinHeight(InlineHeight).Radius(tk.BorderRadiusSM).Gap(8)
-	if p.Badge != "" {
+	badged := p.Badge != ""
+	if badged {
 		// A badge would otherwise join the row's accessible name, so a badged
 		// row takes its label as the name and the badge stays a visual hint, as
 		// Tree's badged rows do.
 		item.Label(label)
+	}
+	chosen := navItemChosen(p.Selected, id)
+	if badged || chosen {
 		item.Children(func() {
-			Badge(c, p.Badge, BadgeProps{}).AlignSelf(ui.Center).AccessHidden(true)
+			if badged {
+				Badge(c, p.Badge, BadgeProps{}).AlignSelf(ui.Center).AccessHidden(true)
+			}
+			if chosen {
+				navIndicator(c, tk, p.Selected)
+			}
 		})
 	}
 	return item
+}
+
+// navIndicator puts the bar on a chosen row and flies it between rows as the
+// choice changes. Match is the pane's selected pointer, the same value every
+// frame, so MyGo knows the bar leaving one row and the bar arriving on another
+// are one; Fly paints it over the rows in between, out of the row's clip.
+func navIndicator(c *ui.Context, tk *theme.Tokens, selected *string) {
+	travel := ui.Animation{Duration: MotionNormal, Ease: EaseEnter}
+	RowIndicator(c, tk).Key("nav-indicator").Transition(ui.ElementTransition{
+		Animation: &travel,
+		Match:     selected,
+		Fly:       true,
+	})
 }
