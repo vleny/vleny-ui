@@ -1,0 +1,86 @@
+package uikit
+
+import (
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
+)
+
+// PopoverProps names a popover for assistive technology. The zero value is an
+// unnamed panel, which its body then names with its own text.
+type PopoverProps struct {
+	// Label names the panel for assistive technology. An empty label leaves
+	// the panel unnamed.
+	Label string
+}
+
+// Popover shows body in a panel below anchor while *open is true. MyGo owns
+// the placement, the flip above the anchor when the window's bottom is close,
+// Escape, the press outside and the accessible popup role; the kit owns the
+// panel's raised surface and its gap to the anchor. A nil body draws an empty
+// panel.
+func Popover(c *ui.Context, anchor ui.Element, open *bool, p PopoverProps, body func()) ui.Element {
+	if open == nil {
+		panic("uikit: Popover needs a non-nil open pointer")
+	}
+	if body == nil {
+		body = func() {}
+	}
+	tk := theme.Of(c)
+	return ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
+		applyPanel(panel, tk, popoverMetrics(tk))
+		// The panel hangs below the anchor by default; the layout reads the
+		// same margin as the gap above it when it flips.
+		panel.Margin(PopoverGap, 0, 0, 0)
+		if p.Label != "" {
+			panel.Label(p.Label)
+		}
+		panel.Children(body)
+	})
+}
+
+// panelMetrics is a floating panel's box: its inset, the bounds a short panel
+// keeps and a long one stops at, its border and corner, and its shadow tier. A
+// zero bound leaves that side to the content.
+type panelMetrics struct {
+	padding, minWidth, maxWidth, border, radius float32
+	elevation                                   theme.Elevation
+}
+
+// popoverMetrics is the popover panel's recipe: the raised surface with a
+// narrow width range, so a short body stays readable and a long one does not
+// run across the window.
+func popoverMetrics(tk *theme.Tokens) panelMetrics {
+	return panelMetrics{
+		padding:   PopoverPadding,
+		minWidth:  PopoverMinWidth,
+		maxWidth:  PopoverMaxWidth,
+		border:    1,
+		radius:    tk.BorderRadiusLG,
+		elevation: theme.ElevationOverlay,
+	}
+}
+
+// popupMetrics is the select popup's recipe: the same raised surface, tighter
+// inset and no width bounds of its own, since the popup follows the trigger.
+func popupMetrics(tk *theme.Tokens) panelMetrics {
+	return panelMetrics{
+		padding:   SelectPopupPadding,
+		border:    1,
+		radius:    tk.BorderRadiusLG,
+		elevation: theme.ElevationOverlay,
+	}
+}
+
+// applyPanel gives panel the kit's floating surface.
+func applyPanel(panel ui.Element, tk *theme.Tokens, m panelMetrics) {
+	panel.Padding(m.padding).Background(tk.BgElevated).
+		Border(m.border, tk.BorderSecondary).Radius(m.radius)
+	if m.minWidth > 0 {
+		panel.MinWidth(m.minWidth)
+	}
+	if m.maxWidth > 0 {
+		panel.MaxWidth(m.maxWidth)
+	}
+	tk.Elevate(panel, m.elevation)
+}

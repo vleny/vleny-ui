@@ -89,6 +89,30 @@ const (
 	SwitchKnobSize = 16
 )
 
+// The anchored overlays. A popover and a select's popup share the elevated
+// surface, the one-DIP outline and the large corner; the popover pads 6 and
+// hangs 6 from its anchor, while the select's popup pads 4. The select's
+// trigger takes the inline height, so it lines up with an input; its options
+// pad 6 by 8, tighter than the trigger, so a stack of labels reads as one
+// column. The popover's width bounds keep a short body from shrinking to its
+// longest word and a long one from running across the window.
+const (
+	PopoverPadding  float32 = 6
+	PopoverGap      float32 = 6
+	PopoverMinWidth float32 = 180
+	PopoverMaxWidth float32 = 320
+
+	SelectPopupPadding float32 = 4
+	SelectTriggerPadY  float32 = 5
+	SelectTriggerPadX  float32 = 10
+	SelectItemPadY     float32 = 6
+	SelectItemPadX     float32 = 8
+	// SelectGap separates a select's text from the chevron and the check.
+	SelectGap float32 = 6
+	// SelectGlyphSize is the chevron and check size beside the body text.
+	SelectGlyphSize float32 = 14
+)
+
 // Dialog widths. Eight tiers exist because each dialog's content was measured
 // at its width; the ladder is named by the kind of content it holds, not by a
 // step, so a dialog never takes a neighbour's width by accident.
