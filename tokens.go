@@ -264,3 +264,23 @@ const (
 	// SkeletonTextLineHeight is the bar that leaves the gap out of BodyLine.
 	SkeletonTextLineHeight float32 = BodyLine - SkeletonTextGap
 )
+
+// The disclosure family. A trigger pads 6 above and below its label and 8 at
+// the sides; the 14 chevron follows the glyph step beside body text and sits 8
+// from the label. The panel hangs 4 below its trigger. The optional guide rule
+// is 1 wide with 8 of air before the body, so the body starts one step in from
+// the trigger's label. Accordion sections stack 4 apart for the same reason the
+// kit separates hover rows (HoverRowGap): both triggers and headers paint a
+// hover fill, so the highlights must not touch.
+const (
+	CollapsiblePadY      float32 = 6
+	CollapsiblePadX      float32 = 8
+	CollapsibleGlyphGap  float32 = 8
+	CollapsibleGlyphSize float32 = 14
+	CollapsiblePanelGap  float32 = 4
+
+	CollapsibleGuideWidth float32 = 1
+	CollapsibleGuideGap   float32 = 8
+
+	AccordionGap float32 = 4
+)
