@@ -3,7 +3,6 @@ package theme
 import (
 	"math"
 	"sync"
-	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -24,6 +23,12 @@ func Mix(a, b ui.Color, t float32) ui.Color {
 	return ui.Color{R: ch(a.R, b.R), G: ch(a.G, b.G), B: ch(a.B, b.B), A: uint8(math.Round(alpha * 255))}
 }
 
+// BorderHover lifts a border toward the text color by lift, as a control's
+// hover state does.
+func (t *Tokens) BorderHover(lift float32) ui.Color {
+	return Mix(t.Border, t.Text, lift)
+}
+
 // themes maps each compiled theme to the tokens it came from, so Of follows
 // whichever theme the widgets being built take: the window's, or that of a
 // Themed around them.
@@ -33,6 +38,30 @@ var themes sync.Map // *ui.Theme -> *Tokens
 // remembers the tokens so Of can find them. Compile once per palette and keep
 // the result: the returned theme is shared by every caller.
 func Compile(t Tokens) *ui.Theme {
+	font := t.Font
+	if font == "" {
+		font = defaultFont
+	}
+	focusRingWidth := t.FocusRingWidth
+	if focusRingWidth <= 0 {
+		focusRingWidth = defaultFocusRingWidth
+	}
+	focusRingOffset := t.FocusRingOffset
+	if focusRingOffset <= 0 {
+		focusRingOffset = defaultFocusRingOffset
+	}
+	scrollbarWidth := t.ScrollbarWidth
+	if scrollbarWidth <= 0 {
+		scrollbarWidth = defaultScrollbarWidth
+	}
+	spacing := t.Spacing
+	if spacing <= 0 {
+		spacing = defaultSpacing
+	}
+	tooltipDelay := t.TooltipDelay
+	if tooltipDelay <= 0 {
+		tooltipDelay = defaultTooltipDelay
+	}
 	th := &ui.Theme{
 		Dark:            t.Dark,
 		Background:      t.BgLayout,
@@ -52,17 +81,17 @@ func Compile(t Tokens) *ui.Theme {
 		Success:         t.Success,
 		Selection:       t.Info.Alpha(0.35),
 		Focus:           t.Info.Alpha(0.9),
-		FocusRingWidth:  2,
-		FocusRingOffset: 2,
+		FocusRingWidth:  focusRingWidth,
+		FocusRingOffset: focusRingOffset,
 		Scrollbar:       t.TextQuaternary,
-		ScrollbarWidth:  6,
+		ScrollbarWidth:  scrollbarWidth,
 		Radius:          t.BorderRadius,
-		Spacing:         4,
+		Spacing:         spacing,
 		FontSize:        t.FontSize,
 		Inverse:         t.BgElevated,
 		InverseText:     t.Text,
-		Font:            "Microsoft YaHei UI",
-		TooltipDelay:    400 * time.Millisecond,
+		Font:            font,
+		TooltipDelay:    tooltipDelay,
 	}
 	// Disabled elements dim by the kit's own rule; the tokens already carry
 	// the disabled colors.

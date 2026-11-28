@@ -58,7 +58,7 @@ func checkboxFace(tk *theme.Tokens, on, hovered bool) (bg, border, glyph ui.Colo
 	if on {
 		return tk.Primary, tk.Primary, tk.PrimaryForeground
 	}
-	border = theme.Mix(tk.Border, tk.Text, 0.25)
+	border = tk.BorderHover(ChoiceBorderHoverLift)
 	if hovered {
 		border = tk.Primary
 	}

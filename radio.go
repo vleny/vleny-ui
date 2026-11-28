@@ -89,7 +89,7 @@ func radioFace(tk *theme.Tokens, selected, hovered bool) (bg, border, dot ui.Col
 	if selected {
 		return tk.Primary, tk.Primary, tk.PrimaryForeground
 	}
-	border = theme.Mix(tk.Border, tk.Text, 0.25)
+	border = tk.BorderHover(ChoiceBorderHoverLift)
 	if hovered {
 		border = tk.Primary
 	}

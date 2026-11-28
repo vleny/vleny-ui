@@ -42,7 +42,7 @@ func Avatar(c *ui.Context, name string, image *ui.Bitmap, p AvatarProps) ui.Elem
 			return
 		}
 		ui.Text(c, avatarInitials(name)).FontSize(size * avatarInitialScale).
-			FontWeight(600).TextColor(tk.TextLabel).SingleLine()
+			FontWeight(FontWeightSemibold).TextColor(tk.TextLabel).SingleLine()
 	})
 	return a
 }

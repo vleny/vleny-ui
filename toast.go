@@ -1,8 +1,6 @@
 package uikit
 
 import (
-	"time"
-
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -12,10 +10,10 @@ import (
 // fades while its parent viewport stays, so a closed toast leaves as a copy.
 // Short enough not to delay reading the message.
 var toastTransition = ui.ElementTransition{
-	Duration: 160 * time.Millisecond,
+	Duration: MotionFast,
 	Ease:     EaseOut,
-	Enter:    &ui.Motion{Y: 4},
-	Exit:     &ui.Motion{Y: 4},
+	Enter:    &ui.Motion{Y: MotionToastY},
+	Exit:     &ui.Motion{Y: MotionToastY},
 }
 
 // toastKind maps a toast's Type onto the message kind whose tone and icon it

@@ -36,8 +36,8 @@ func TitleBar(c *ui.Context, p TitleBarProps) bool {
 	}
 	tk := theme.Of(c)
 	ui.Row(c).Height(TitleBarRoom(c)).Shrink(0).FillWidth().
-		Padding(0, bar.Right+10, 0, bar.Left+14).
-		AlignItems(ui.Center).Gap(8).Background(tk.BgLayout).
+		Padding(0, bar.Right+TitleBarEndInset, 0, bar.Left+TitleBarStartInset).
+		AlignItems(ui.Center).Gap(TitleBarGap).Background(tk.BgLayout).
 		DragWindow().Children(func() {
 		if p.Mark != nil {
 			ui.Image(c, p.Mark).Size(IconSize, IconSize)
@@ -48,7 +48,7 @@ func TitleBar(c *ui.Context, p TitleBarProps) bool {
 			ui.Text(c, "·").FontSize(ControlTextSize).TextColor(tk.TextTertiary)
 			width := p.ContextWidth
 			if width == 0 {
-				width = 320
+				width = TitleBarContextWidth
 			}
 			EllipsisText(c, p.Context, width).FontSize(ControlTextSize).
 				FixedLineHeight(ControlTextLine).TextColor(tk.TextSecondary)
@@ -79,8 +79,8 @@ func TitleBarRoom(c *ui.Context) float32 {
 // program's business (L-004).
 func StatusBar(c *ui.Context, body func()) {
 	tk := theme.Of(c)
-	ui.Row(c).Height(StatusBarHeight).Shrink(0).FillWidth().PaddingX(12).
-		Gap(8).AlignItems(ui.Center).Background(tk.BgLayout).Children(body)
+	ui.Row(c).Height(StatusBarHeight).Shrink(0).FillWidth().PaddingX(StatusBarPaddingX).
+		Gap(StatusBarGap).AlignItems(ui.Center).Background(tk.BgLayout).Children(body)
 }
 
 // StatusItem is one clickable entry of the status bar in the quiet text color.
@@ -93,7 +93,7 @@ func StatusItem(c *ui.Context, label, tooltip string, onClick func()) {
 // carries a problem or a success.
 func StatusItemColor(c *ui.Context, label, tooltip string, col ui.Color, onClick func()) {
 	tk := theme.Of(c)
-	b := ui.ButtonBase(c).Height(StatusBarItemHeight).Padding(0, 8).Radius(tk.BorderRadiusSM).
+	b := ui.ButtonBase(c).Height(StatusBarItemHeight).Padding(0, StatusItemPaddingX).Radius(tk.BorderRadiusSM).
 		AlignItems(ui.Center).Shrink(0).Transition(RowTransition)
 	b.Label(label)
 	if tooltip != "" {

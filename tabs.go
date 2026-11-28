@@ -46,7 +46,7 @@ func Tabs(c *ui.Context, selected *int, labels []string, p TabsProps) ui.Element
 				TextColor(choiceTextColor(tk, on, tab.Hovered(), disabled)).
 				Disabled(disabled)
 			if on {
-				tab.FontWeight(500)
+				tab.FontWeight(FontWeightMedium)
 			} else if tab.Hovered() && !disabled {
 				// An idle tab hovers on the tertiary fill; the chosen tab's
 				// fill is the sliding pill under it, so the two never read
