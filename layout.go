@@ -2,8 +2,6 @@ package uikit
 
 import (
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/action"
-	"github.com/lobehub/lobe-mygo/pkg/theme"
 )
 
 // PageColumn is the single 720 wide column every project page shares. Each page
@@ -22,17 +20,17 @@ func PageColumn(c *ui.Context, body func()) {
 
 // RowAction is a quiet button for a section or a settings row.
 func RowAction(c *ui.Context, label string) ui.Element {
-	return action.Button(c, label, action.ButtonProps{
-		Variant: action.Default,
-		Size:    theme.Middle,
+	return Button(c, label, ButtonProps{
+		Variant: Default,
+		Size:    Middle,
 	}).MinWidth(72)
 }
 
 // RowPrimary is the single focus action of a page.
 func RowPrimary(c *ui.Context, label string) ui.Element {
-	return action.Button(c, label, action.ButtonProps{
-		Variant: action.Primary,
-		Size:    theme.Middle,
+	return Button(c, label, ButtonProps{
+		Variant: Primary,
+		Size:    Middle,
 	}).MinWidth(96)
 }
 

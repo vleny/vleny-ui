@@ -4,11 +4,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
-	"github.com/lobehub/lobe-mygo/pkg/action"
-	lobeicon "github.com/lobehub/lobe-mygo/pkg/lucide"
-	"github.com/lobehub/lobe-mygo/pkg/motion"
-	"github.com/lobehub/lobe-mygo/pkg/overlay"
-	"github.com/lobehub/lobe-mygo/pkg/theme"
+
+	"github.com/vleny/vleny-ui/theme"
 )
 
 // Divider draws a one pixel rule across the available width.
@@ -49,7 +46,7 @@ func RowIndicator(c *ui.Context, tk *theme.Tokens) ui.Element {
 // quick enough to read at once, slow enough not to flash.
 var RowTransition = ui.ElementTransition{
 	Duration: 150 * time.Millisecond,
-	Ease:     motion.EaseOut,
+	Ease:     EaseOut,
 	Colors:   true,
 }
 
@@ -63,7 +60,7 @@ func DisabledTip(c *ui.Context, tip string, control func() ui.Element) ui.Elemen
 	wrap := ui.Row(c).Shrink(0)
 	var el ui.Element
 	wrap.Children(func() { el = control() })
-	overlay.Tooltip(c, wrap, tip, overlay.TooltipProps{})
+	Tooltip(c, wrap, tip)
 	return el
 }
 
@@ -81,20 +78,20 @@ const (
 // MessageTone is the look of one message kind.
 type MessageTone struct {
 	BG, FG, Edge ui.Color
-	icon         func() *ui.SVG
+	icon         *ui.SVG
 }
 
 // MessageToneOf reads a message kind's look from the tokens.
 func MessageToneOf(tk *theme.Tokens, kind MessageKind) MessageTone {
 	switch kind {
 	case MessageSuccess:
-		return MessageTone{tk.SuccessBg, tk.Success, tk.SuccessBorder, lobeicon.CircleCheck}
+		return MessageTone{tk.SuccessBg, tk.Success, tk.SuccessBorder, Icon("circle-check")}
 	case MessageWarning:
-		return MessageTone{tk.WarningBg, tk.Warning, tk.WarningBorder, lobeicon.TriangleAlert}
+		return MessageTone{tk.WarningBg, tk.Warning, tk.WarningBorder, Icon("triangle-alert")}
 	case MessageError:
-		return MessageTone{tk.ErrorBg, tk.Error, tk.ErrorBorder, lobeicon.CircleAlert}
+		return MessageTone{tk.ErrorBg, tk.Error, tk.ErrorBorder, Icon("circle-alert")}
 	}
-	return MessageTone{tk.InfoBg, tk.Info, tk.InfoBorder, lobeicon.Info}
+	return MessageTone{tk.InfoBg, tk.Info, tk.InfoBorder, Icon("info")}
 }
 
 // MessageBarProps is one message bar's geometry. Zero padding and height let the
@@ -116,7 +113,7 @@ type MessageBarProps struct {
 // list's issue line and the export status all use it, so a severity never picks
 // a different color on another page.
 func MessageBar(c *ui.Context, p MessageBarProps, body func(fg ui.Color)) ui.Element {
-	tone := MessageToneOf(theme.TokensOf(c), p.Kind)
+	tone := MessageToneOf(theme.Of(c), p.Kind)
 	bar := ui.Row(c).Shrink(0).FillWidth().Gap(8).
 		Padding(p.PadY, p.PadX).Background(tone.BG)
 	if p.Height > 0 {
@@ -134,7 +131,7 @@ func MessageBar(c *ui.Context, p MessageBarProps, body func(fg ui.Color)) ui.Ele
 		if !p.NoIcon {
 			icon := p.Icon
 			if icon == nil {
-				icon = tone.icon()
+				icon = tone.icon
 			}
 			size := p.IconSize
 			if size == 0 {
@@ -186,7 +183,7 @@ func PageHeader(c *ui.Context, width float32, title, subtitle string, actions fu
 // layout, for a field that grows with its row.
 func EllipsisText(c *ui.Context, text string, width float32) ui.Element {
 	e := ui.Text(c, text).MaxLines(1).TruncateMiddle()
-	overlay.Tooltip(c, e, text, overlay.TooltipProps{})
+	Tooltip(c, e, text)
 	if width > 0 {
 		e.MaxWidth(width)
 	}
@@ -195,17 +192,17 @@ func EllipsisText(c *ui.Context, text string, width float32) ui.Element {
 
 // PrimaryButton is the single main action of a region.
 func PrimaryButton(c *ui.Context, label string) ui.Element {
-	return action.Button(c, label, action.ButtonProps{
-		Variant: action.Primary,
-		Size:    theme.Middle,
+	return Button(c, label, ButtonProps{
+		Variant: Primary,
+		Size:    Middle,
 	})
 }
 
 // SecondaryButton is a normal action.
 func SecondaryButton(c *ui.Context, label string) ui.Element {
-	return action.Button(c, label, action.ButtonProps{
-		Variant: action.Default,
-		Size:    theme.Middle,
+	return Button(c, label, ButtonProps{
+		Variant: Default,
+		Size:    Middle,
 	})
 }
 
@@ -220,7 +217,7 @@ func PickerButton(c *ui.Context, label string) ui.Element {
 // the same fact for a reader, in the program's own words, and is appended to
 // the accessible name only when marked.
 func PickerButtonMarked(c *ui.Context, label string, marked bool, markedName string) ui.Element {
-	tk := theme.TokensOf(c)
+	tk := theme.Of(c)
 	name := label
 	if marked && markedName != "" {
 		name += markedName
@@ -233,9 +230,9 @@ func PickerButtonMarked(c *ui.Context, label string, marked bool, markedName str
 		}
 		Lucide(c, "chevron-down", 14, tk.TextTertiary)
 	})
-	return action.StyleButton(c, b, "", action.ButtonProps{
-		Variant: action.Default,
-		Size:    theme.Middle,
+	return StyleButton(c, b, "", ButtonProps{
+		Variant: Default,
+		Size:    Middle,
 	})
 }
 
@@ -247,18 +244,18 @@ func GhostButton(c *ui.Context, label string) ui.Element {
 // SmallGhostButton is GhostButton at the small size, so it sits on a section
 // title's line without making the header taller.
 func SmallGhostButton(c *ui.Context, label string) ui.Element {
-	return action.Button(c, label, action.ButtonProps{
-		Variant: action.Text,
-		Size:    theme.Small,
+	return Button(c, label, ButtonProps{
+		Variant: Text,
+		Size:    Small,
 	})
 }
 
 // GhostButtonColor is GhostButton in a given text color, for destructive or
 // warning actions that stay quiet until used.
 func GhostButtonColor(c *ui.Context, label string, col ui.Color) ui.Element {
-	return action.Button(c, label, action.ButtonProps{
-		Variant: action.Text,
-		Size:    theme.Middle,
+	return Button(c, label, ButtonProps{
+		Variant: Text,
+		Size:    Middle,
 	}).TextColor(col)
 }
 
@@ -271,10 +268,10 @@ func DangerButton(c *ui.Context, label string) ui.Element {
 // three states: the kit's primary hover would otherwise stop at one red and
 // leave its light border on the dark fill.
 func DangerConfirmButton(c *ui.Context, label string) ui.Element {
-	tk := theme.TokensOf(c)
-	b := action.Button(c, label, action.ButtonProps{
-		Variant: action.Primary,
-		Size:    theme.Middle,
+	tk := theme.Of(c)
+	b := Button(c, label, ButtonProps{
+		Variant: Primary,
+		Size:    Middle,
 	}).MinWidth(80)
 	col := tk.Error
 	switch {
@@ -295,7 +292,7 @@ func DangerConfirmButton(c *ui.Context, label string) ui.Element {
 // stroke is kept for state (selection, focus) and for panels floating over the
 // picture, where the fill alone cannot tell the layer apart.
 func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func()) {
-	tk := theme.TokensOf(c)
+	tk := theme.Of(c)
 	if onClick == nil {
 		ui.Column(c).Grow(1).MinWidth(0).Height(120).Padding(20).Gap(4).
 			Radius(tk.BorderRadiusLG).Background(tk.BgElevated).Children(func() {
@@ -314,7 +311,7 @@ func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func(
 		name += "，" + note
 	}
 	card.Label(name)
-	overlay.Tooltip(c, card, tooltip, overlay.TooltipProps{})
+	Tooltip(c, card, tooltip)
 	if card.Hovered() {
 		card.Background(tk.FillSecondary)
 	}
@@ -328,7 +325,7 @@ func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func(
 
 // metricCardText is the figure, name and context a MetricCard shows.
 func metricCardText(c *ui.Context, value, label, note string) {
-	tk := theme.TokensOf(c)
+	tk := theme.Of(c)
 	ui.Text(c, value).FontSize(MetricSize).FixedLineHeight(MetricLine).
 		FontWeight(600).FontFeatures("tnum").TextColor(tk.Text).SingleLine()
 	ui.Text(c, label).FontSize(ControlTextSize).FixedLineHeight(ControlTextLine).
@@ -363,10 +360,10 @@ func Section(c *ui.Context, title, note string, body func()) {
 // IconButton is one icon action of a page head: a 32 box, a 16 glyph and the
 // control corner. The kit rounds a block icon to 6, the card corner, and a head
 // icon sits beside 32-high controls, so its corner follows them instead.
-func IconButton(c *ui.Context, b ui.Element, svg *ui.SVG, p action.ActionIconProps) ui.Element {
+func IconButton(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element {
 	p.BlockSize = IconButtonSize
 	p.GlyphSize = 16
-	return action.StyleActionIcon(c, b, svg, p).Radius(theme.TokensOf(c).BorderRadius)
+	return StyleActionIcon(c, b, svg, p).Radius(theme.Of(c).BorderRadius)
 }
 
 // Hint is secondary explanatory text.
@@ -389,7 +386,7 @@ const (
 // Keycap renders a keyboard key without relying on the system font's symbol
 // coverage.
 func Keycap(c *ui.Context, text string) ui.Element {
-	tk := theme.TokensOf(c)
+	tk := theme.Of(c)
 	return ui.Text(c, text).FontSize(KeycapSize).
 		FontWeight(500).FixedLineHeight(KeycapHeight).
 		TextColor(tk.TextSecondary).Background(tk.FillTertiary).

@@ -2,15 +2,11 @@
 
 Vleny 系列的 MyGo 界面库。提供设计令牌、页面骨架和小组件；页面、导航结构与业务状态留在调用方。
 
-## 与 MyGo / Lobe MyGo 的关系
+## 与 MyGo 的关系
 
-本库是薄层，不重写组件：
+本库是薄层，不重写 MyGo 的组件：MyGo 提供即时模式 UI 框架（`ui.Context`、布局、绘制、路由、Tester）和控件的行为与无障碍；本库只固定 Vleny 自己的选择——调校后的暗色令牌、字号/间距阶梯、页面骨架、只读表格、消息条、按钮与浮层外观、图标集、窗口上下两条 band。
 
-- [MyGo](https://github.com/egoist/mygo) 提供即时模式 UI 框架（`ui.Context`、布局、绘制、路由、Tester）。
-- [Lobe MyGo](https://github.com/lobehub/lobe-mygo) 提供按钮、浮层、主题、图标等组件。
-- 本库固定 Vleny 自己的选择：暗色调校后的令牌、字号/间距阶梯、页面骨架、只读表格、消息条、图标集、窗口上下两条 band。
-
-依赖方向是单向的：**本库不导入任何应用或领域包**，只允许标准库、MyGo、Lobe MyGo（`dependency_test.go` 守护，L-006）。
+依赖方向是单向的：**本库不导入任何应用或领域包**，只允许标准库与 MyGo（`dependency_test.go` 守护，L-006）。
 
 ## 安装
 
@@ -65,8 +61,11 @@ vui.StatusBar(c, func() {
 | 文件 | 内容 |
 |---|---|
 | `doc.go` | 包说明与边界 |
-| `tokens.go` | 暗色令牌、主题、字号/间距/对话框宽度/窗口 band 常量 |
-| `widgets.go` | 分隔线、页头、按钮、消息条、指标卡、分组、图标按钮、键帽 |
+| `theme/` | 暗色令牌、主题编译、令牌取用与阴影层级 |
+| `tokens.go` | 字号/间距/对话框宽度/窗口 band 等尺度常量 |
+| `button.go` | 按钮与图标按钮的变体、尺寸和状态色 |
+| `tooltip.go` + `motion.go` + `spring.go` | 提示浮层、缓动曲线与弹簧预设 |
+| `widgets.go` | 分隔线、页头、消息条、指标卡、分组、键帽 |
 | `layout.go` | 页面列、行内按钮、说明列表 |
 | `table.go` | 对话框只读表格与分组标题 |
 | `icon.go` + `icons/` | 内嵌 Lucide 图标与取用函数 |
