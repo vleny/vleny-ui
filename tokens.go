@@ -265,18 +265,20 @@ const (
 	SkeletonTextLineHeight float32 = BodyLine - SkeletonTextGap
 )
 
-// The disclosure family. A trigger pads 6 above and below its label and 8 at
-// the sides; the 14 chevron follows the glyph step beside body text and sits 8
-// from the label. The panel hangs 4 below its trigger. The optional guide rule
-// is 1 wide with 8 of air before the body, so the body starts one step in from
-// the trigger's label. Accordion sections stack 4 apart for the same reason the
-// kit separates hover rows (HoverRowGap): both triggers and headers paint a
-// hover fill, so the highlights must not touch.
+// The disclosure family. The trigger shares the menu and select row's inset and
+// body-glyph step (SelectItemPadY, SelectItemPadX, SelectGlyphSize and
+// MenuItemGap), so the surfaces do not drift. The panel hangs 4 below its
+// trigger. The optional guide rule is 1 wide with 8 of air before the body, so
+// the body starts one step in from the trigger's label; a panel without the
+// guide pads the same 8 horizontally, so its body lines up with the header
+// text's leading edge instead of the trigger's edge. Accordion sections stack 4
+// apart for the same reason the kit separates hover rows (HoverRowGap): both
+// triggers and headers paint a hover fill, so the highlights must not touch.
 const (
-	CollapsiblePadY      float32 = 6
-	CollapsiblePadX      float32 = 8
-	CollapsibleGlyphGap  float32 = 8
-	CollapsibleGlyphSize float32 = 14
+	CollapsiblePadY      float32 = SelectItemPadY
+	CollapsiblePadX      float32 = SelectItemPadX
+	CollapsibleGlyphGap  float32 = MenuItemGap
+	CollapsibleGlyphSize float32 = SelectGlyphSize
 	CollapsiblePanelGap  float32 = 4
 
 	CollapsibleGuideWidth float32 = 1
