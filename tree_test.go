@@ -1,6 +1,7 @@
 package uikit
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -91,11 +92,13 @@ func TestTreeKeysMoveAndOpen(t *testing.T) {
 }
 
 // A click on a branch's chevron opens and closes it without picking the row:
-// the chevron takes the click before it reaches the item.
+// the chevron takes the click before it reaches the item, so it neither reports
+// a pick nor moves the selection.
 func TestTreeChevronClickToggles(t *testing.T) {
 	srcOpen, cmdOpen := false, false
+	selected := "mod"
 	picked := ""
-	tt := treeView(nil, fileTree(&srcOpen, &cmdOpen), func(id string) { picked = id })
+	tt := treeView(&selected, fileTree(&srcOpen, &cmdOpen), func(id string) { picked = id })
 
 	chevron := func() (float32, float32) {
 		row := treeItemInfo(t, tt, "src")
@@ -110,15 +113,74 @@ func TestTreeChevronClickToggles(t *testing.T) {
 	if picked != "" {
 		t.Errorf("clicking the chevron picked %q, want no pick", picked)
 	}
+	if selected != "mod" {
+		t.Errorf("opening the branch moved the selection to %q", selected)
+	}
 	tt.ClickAt(x, y)
 	if srcOpen || tt.HasText("main.go") {
 		t.Fatal("clicking the chevron again did not close the branch")
 	}
+	if picked != "" {
+		t.Errorf("closing the chevron picked %q, want no pick", picked)
+	}
+	if selected != "mod" {
+		t.Errorf("closing the branch moved the selection to %q", selected)
+	}
 }
 
-// A click, Enter or Space picks a row and reports its ID; the tree reads the
-// selected pointer without writing it, so the caller chooses when it changes.
-func TestTreePickReportsID(t *testing.T) {
+// Right to left, the chevron sits at the leading edge, which is now the left
+// side of the row; a click there opens the branch without selecting or
+// reporting it, as the same click does left to right.
+func TestTreeChevronClickRightToLeft(t *testing.T) {
+	rootOpen := false
+	selected := "other"
+	picked := ""
+	items := []TreeItem{
+		{ID: "root", Label: "root", Open: &rootOpen, Children: []TreeItem{
+			{ID: "kid", Label: "kid"},
+		}},
+		{ID: "other", Label: "other"},
+	}
+	tt := treeView(&selected, items, func(id string) { picked = id })
+	tt.SetDirection(ui.RightToLeft)
+
+	row := treeItemInfo(t, tt, "root")
+	x := row.Bounds.X + TreeRowPadX + SelectGlyphSize/2
+	tt.ClickAt(x, row.Bounds.Y+row.Bounds.H/2)
+	if !rootOpen || !tt.HasText("kid") {
+		t.Fatal("clicking the right-to-left chevron did not open the branch")
+	}
+	if picked != "" {
+		t.Errorf("clicking the right-to-left chevron picked %q, want no pick", picked)
+	}
+	if selected != "other" {
+		t.Errorf("clicking the right-to-left chevron selected %q, want the selection to stay", selected)
+	}
+}
+
+// A branch with no children has nothing to unfold, so it draws no chevron: a
+// click at the trailing edge, where the chevron would sit, picks the row
+// instead of toggling it. It builds and clicks without panicking.
+func TestTreeEmptyBranchHasNoChevron(t *testing.T) {
+	emptyOpen := false
+	picked := ""
+	items := []TreeItem{{ID: "empty", Label: "empty", Open: &emptyOpen}}
+	tt := treeView(nil, items, func(id string) { picked = id })
+
+	row := treeItemInfo(t, tt, "empty")
+	x := row.Bounds.X + row.Bounds.W - TreeRowPadX - SelectGlyphSize/2
+	tt.ClickAt(x, row.Bounds.Y+row.Bounds.H/2)
+	if picked != "empty" {
+		t.Errorf("a click where the chevron would be picked %q, want the row", picked)
+	}
+	if emptyOpen {
+		t.Error("a click where the chevron would be opened the empty branch")
+	}
+}
+
+// A click, Enter or Space picks a row: the tree writes its ID into the selected
+// pointer and then reports it, as Select, Segmented and Tabs do.
+func TestTreePickWritesSelection(t *testing.T) {
 	srcOpen, cmdOpen := true, false
 	selected := "mod"
 	picked := ""
@@ -133,13 +195,12 @@ func TestTreePickReportsID(t *testing.T) {
 	if picked != "src" {
 		t.Errorf("clicking src reported %q, want its ID", picked)
 	}
-	if selected != "mod" {
-		t.Errorf("selected changed to %q; the tree must not write it", selected)
+	if selected != "src" {
+		t.Errorf("clicking src left selected at %q, want its ID", selected)
 	}
-	selected = picked
 	tt.Frame()
 	if info := treeItemInfo(t, tt, "src"); !info.Selected {
-		t.Error("the item the caller selected is not exposed as selected")
+		t.Error("the clicked item is not exposed as selected")
 	}
 	if info := treeItemInfo(t, tt, "go.mod"); info.Selected {
 		t.Error("the item left behind is still exposed as selected")
@@ -152,6 +213,23 @@ func TestTreePickReportsID(t *testing.T) {
 	tt.Key(0, ui.KeyEnter)
 	if picked != "main" {
 		t.Errorf("Enter on main.go reported %q, want its ID", picked)
+	}
+	if selected != "main" {
+		t.Errorf("Enter on main.go left selected at %q, want its ID", selected)
+	}
+}
+
+// A nil selected pointer is safe: a click still reports its ID and nothing is
+// written, so a caller may show a tree without tracking a choice.
+func TestTreeNilSelectedStillPicks(t *testing.T) {
+	srcOpen, cmdOpen := true, false
+	picked := ""
+	tt := treeView(nil, fileTree(&srcOpen, &cmdOpen), func(id string) { picked = id })
+	if err := tt.Click("main.go"); err != nil {
+		t.Fatal(err)
+	}
+	if picked != "main" {
+		t.Errorf("clicking with nil selected reported %q, want main", picked)
 	}
 }
 
@@ -276,6 +354,86 @@ func TestTreeNilCallbackAndEmpty(t *testing.T) {
 	}
 	if texts := empty.Texts(); len(texts) != 0 {
 		t.Errorf("the empty tree shows %q", texts)
+	}
+}
+
+// Rows separated by a level still take HoverRowGap: a nested group is a
+// sibling column of its parent row, so it must carry the gap itself. Only the
+// root column taking it would leave every level below the first touching.
+func TestTreeNestedRowGap(t *testing.T) {
+	rootOpen, branchOpen := true, true
+	items := []TreeItem{
+		{ID: "root", Label: "root", Open: &rootOpen, Children: []TreeItem{
+			{ID: "first", Label: "first"},
+			{ID: "branch", Label: "branch", Open: &branchOpen, Children: []TreeItem{
+				{ID: "deep-a", Label: "deep-a"},
+				{ID: "deep-b", Label: "deep-b"},
+			}},
+		}},
+	}
+	tt := treeView(nil, items, nil)
+
+	rect := func(name string) ui.Rect {
+		t.Helper()
+		return treeItemInfo(t, tt, name).Bounds
+	}
+	near := func(a, b ui.Rect) float32 { return b.Y - (a.Y + a.H) }
+
+	// One level down, first and branch are siblings in root's group.
+	if gap := near(rect("first"), rect("branch")); math.Abs(float64(gap-HoverRowGap)) > 0.01 {
+		t.Errorf("first to branch gap = %v, want %v", gap, HoverRowGap)
+	}
+	// Two levels down, deep-a and deep-b are siblings in branch's group.
+	if gap := near(rect("deep-a"), rect("deep-b")); math.Abs(float64(gap-HoverRowGap)) > 0.01 {
+		t.Errorf("deep-a to deep-b gap = %v, want %v", gap, HoverRowGap)
+	}
+}
+
+// A badge is a visual hint, not part of the row's name, and it does not change
+// the row's pitch: a badged row and a plain one stand the same height.
+func TestTreeBadgeKeepsNameAndRowHeight(t *testing.T) {
+	items := []TreeItem{
+		{ID: "plain", Label: "plain"},
+		{ID: "badged", Label: "badged", Icon: "check", Badge: "12"},
+	}
+	tt := treeView(nil, items, nil)
+
+	plain, ok := tt.AccessByRole(ui.RoleTreeItem, "plain")
+	if !ok {
+		t.Fatal("no plain row")
+	}
+	badged, ok := tt.AccessByRole(ui.RoleTreeItem, "badged")
+	if !ok {
+		t.Fatal("the row with a badge is not named by its label alone")
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTreeItem, "badged 12"); ok {
+		t.Error("the badge text joins the row's name")
+	}
+	if math.Abs(float64(plain.Bounds.H-badged.Bounds.H)) > 0.01 {
+		t.Errorf("plain row %v high, badged row %v; a badge must not change the row's pitch",
+			plain.Bounds.H, badged.Bounds.H)
+	}
+}
+
+// The chevron turns from its closed direction down as the item opens: right to
+// left it starts at 180 because icons are not mirrored.
+func TestTreeChevronTurn(t *testing.T) {
+	cases := []struct {
+		progress float32
+		rtl      bool
+		want     float32
+	}{
+		{0, false, 0},
+		{1, false, 90},
+		{0.5, false, 45},
+		{0, true, 180},
+		{1, true, 90},
+		{0.5, true, 135},
+	}
+	for _, c := range cases {
+		if got := chevronTurn(c.progress, c.rtl); math.Abs(float64(got-c.want)) > 0.001 {
+			t.Errorf("chevronTurn(%v, %v) = %v, want %v", c.progress, c.rtl, got, c.want)
+		}
 	}
 }
 

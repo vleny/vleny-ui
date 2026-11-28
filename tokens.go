@@ -265,16 +265,25 @@ const (
 	SkeletonTextLineHeight float32 = BodyLine - SkeletonTextGap
 )
 
-// The tree family. A row pads 4 above and below and 8 at both ends, and its
-// start adds one TreeIndent step per level to that same 8, so a child's label
-// begins exactly one step past its parent's at every depth. The indent is a
-// tree-only step and stays apart from the row inset: every row keeps the 8 and
-// only the start edge moves. The row's icon, label, badge and chevron sit 8
-// apart, the step of a row of controls. Rows paint hover fills, so the tree
-// stacks them with HoverRowGap from the row family above.
+// The tree family. A row pads 4 above and below and takes the select option's
+// 8 at both ends, so a tree row and a popup row share one inset; its start adds
+// one TreeIndent step per level to that same 8, so a child's label begins
+// exactly one step past its parent's at every depth. The indent is a tree-only
+// step and stays apart from the row inset: every row keeps the 8 and only the
+// start edge moves. The row's icon, label, badge and chevron take the menu
+// row's 8 apart, the step of a row of controls. Rows paint hover fills, so the
+// tree stacks them with HoverRowGap from the row family above. The 4 above and
+// below is a tree-only step: the select option's 6 is the right air for a
+// popup, but over a tree's many rows it spreads every level too far apart.
+//
+// TreeRowMinHeight is the row's border-box height with a badge in it: two row
+// paddings plus the badge's line and its two paddings. Every row takes it, so a
+// badge, taller than the body text a plain row holds, cannot change the row's
+// pitch beside its unbadged neighbours.
 const (
-	TreeRowPadY float32 = 4
-	TreeRowPadX float32 = 8
-	TreeIndent  float32 = 16
-	TreeGap     float32 = 8
+	TreeRowPadY      float32 = 4
+	TreeRowPadX              = SelectItemPadX
+	TreeIndent       float32 = 16
+	TreeGap                  = MenuItemGap
+	TreeRowMinHeight         = 2*TreeRowPadY + BadgeLine + 2*BadgePadY
 )
