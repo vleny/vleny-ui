@@ -14,14 +14,12 @@ type RadioOption[T comparable] struct {
 }
 
 // RadioGroupProps is a radio group's look. The zero value is an unnamed,
-// vertical group.
+// vertical group. Label names the group for assistive technology only; it is
+// not drawn, so a visible title stays with the caller.
 type RadioGroupProps struct {
 	Label      string
 	Horizontal bool
 }
-
-// radioDotSize is the inner dot of a chosen radio.
-const radioDotSize float32 = 6
 
 // RadioGroup is a set of mutually exclusive choices. The group is one stop of
 // Tab: the arrows, Home and End move the choice, past the disabled options,
@@ -54,7 +52,7 @@ func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T], key 
 	tk := theme.Of(c)
 	on := *selected == opt.Value
 	row := ui.RadioBase(c.Key(key), selected, opt.Value).
-		Gap(8).AlignItems(ui.Center).FocusRing(false)
+		Gap(ChoiceGap).AlignItems(ui.Center).FocusRing(false)
 	row.Children(func() {
 		dot := ui.Box(c).Size(ChoiceBoxSize, ChoiceBoxSize).
 			Radius(ChoiceBoxSize / 2).Shrink(0)
@@ -97,10 +95,10 @@ func radioFace(tk *theme.Tokens, selected, hovered bool) (bg, border, dot ui.Col
 // radioDotRect is the chosen radio's dot inside a box of size, centered.
 func radioDotRect(size float32) ui.Rect {
 	return ui.Rect{
-		X: (size - radioDotSize) / 2,
-		Y: (size - radioDotSize) / 2,
-		W: radioDotSize,
-		H: radioDotSize,
+		X: (size - RadioDotSize) / 2,
+		Y: (size - RadioDotSize) / 2,
+		W: RadioDotSize,
+		H: RadioDotSize,
 	}
 }
 
@@ -108,7 +106,7 @@ func radioDotRect(size float32) ui.Rect {
 // row, which needs room for its labels.
 func radioGap(horizontal bool) float32 {
 	if horizontal {
-		return 16
+		return ChoiceGapWide
 	}
-	return 8
+	return ChoiceGap
 }

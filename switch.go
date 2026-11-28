@@ -21,19 +21,13 @@ func Switch(c *ui.Context, on *bool) ui.Element {
 	tk := theme.Of(c)
 	sw := ui.SwitchBase(c, on).Size(SwitchWidth, SwitchHeight).
 		Radius(SwitchHeight / 2)
-	track, knob := switchColors(tk, *on)
+	pos := sw.Animate("knob", onAmount(*on), switchKnobMove)
+	track, knob := switchColors(tk, *on, pos)
 	sw.Background(track)
 
-	pos := sw.Animate("knob", onAmount(*on), switchKnobMove)
 	rtl := c.Direction() == ui.RightToLeft
 	sw.Draw(func(p *ui.Painter, r ui.Rect) {
-		// progress counts toward the state the switch is heading to, so the
-		// helper reads on and progress the same way whichever way it moves.
-		progress := pos
-		if !*on {
-			progress = 1 - pos
-		}
-		x := switchKnobX(r.W, SwitchKnobSize, *on, progress, rtl)
+		x := switchKnobX(r.W, SwitchKnobSize, pos, rtl)
 		inset := float32(SwitchHeight-SwitchKnobSize) / 2
 		p.Fill(ui.Rect{
 			X: r.X + x, Y: r.Y + inset,
@@ -43,25 +37,24 @@ func Switch(c *ui.Context, on *bool) ui.Element {
 	return sw
 }
 
-// switchColors returns the track and knob colors of a switch.
-func switchColors(tk *theme.Tokens, on bool) (track, knob ui.Color) {
+// switchColors returns the track color at pos and the knob color of a switch.
+// The track follows the knob so the fill and the travel settle together; the
+// knob takes the state's color at once.
+func switchColors(tk *theme.Tokens, on bool, pos float32) (track, knob ui.Color) {
+	track = theme.Mix(tk.BgSpotlight, tk.Primary, pos)
 	if on {
-		return tk.Primary, tk.PrimaryForeground
+		return track, tk.PrimaryForeground
 	}
-	return tk.BgSpotlight, tk.TextSecondary
+	return track, tk.TextSecondary
 }
 
-// switchKnobX places a knob of knob inside a track of width, on the way from
-// the end opposite on to on: progress runs 0 at the start and 1 at on, so a
-// knob at rest takes progress 1. The knob stays inside the track's inset;
-// right to left the travel mirrors.
-func switchKnobX(width, knob float32, on bool, progress float32, rtl bool) float32 {
+// switchKnobX places a knob of knob inside a track of width at pos, the
+// knob's position from 0 at the off end to 1 at the on end. The knob stays
+// inside the track's inset; right to left the travel mirrors.
+func switchKnobX(width, knob, pos float32, rtl bool) float32 {
 	inset := (SwitchHeight - knob) / 2
 	travel := max(float32(0), width-2*inset-knob)
-	p := max(float32(0), min(progress, 1))
-	if !on {
-		p = 1 - p
-	}
+	p := max(float32(0), min(pos, 1))
 	if rtl {
 		p = 1 - p
 	}

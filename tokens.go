@@ -75,11 +75,15 @@ const (
 )
 
 // The choice controls. A check box and a radio share the 16 box, so a stack of
-// choices keeps one leading edge; the switch is a 36 by 20 track with a 16
-// knob, its height matching the box so a row repeating controls stays on one
-// line.
+// choices keeps one leading edge; a chosen radio carries a 6 dot. Choices sit
+// 8 apart, or 16 in a row, where labels need room. The switch is a 36 by 20
+// track with a 16 knob, its height matching the box so a row repeating
+// controls stays on one line.
 const (
 	ChoiceBoxSize  = 16
+	RadioDotSize   = 6
+	ChoiceGap      = 8
+	ChoiceGapWide  = 16
 	SwitchWidth    = 36
 	SwitchHeight   = 20
 	SwitchKnobSize = 16

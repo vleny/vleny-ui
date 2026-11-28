@@ -15,7 +15,7 @@ func Checkbox(c *ui.Context, checked *bool, label string) ui.Element {
 		panic("uikit: Checkbox needs a non-nil checked pointer")
 	}
 	tk := theme.Of(c)
-	row := ui.CheckboxBase(c, checked).Gap(8).AlignItems(ui.Center).FocusRing(false)
+	row := ui.CheckboxBase(c, checked).Gap(ChoiceGap).AlignItems(ui.Center).FocusRing(false)
 	row.Children(func() {
 		box := ui.Box(c).Size(ChoiceBoxSize, ChoiceBoxSize).
 			Radius(tk.BorderRadiusSM).Shrink(0)

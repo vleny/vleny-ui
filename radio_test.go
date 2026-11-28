@@ -41,8 +41,8 @@ func TestRadioFace(t *testing.T) {
 func TestRadioDotRect(t *testing.T) {
 	for _, size := range []float32{16, 20} {
 		d := radioDotRect(size)
-		if d.W != radioDotSize || d.H != radioDotSize {
-			t.Errorf("size %v: dot = %vx%v, want %v", size, d.W, d.H, radioDotSize)
+		if d.W != RadioDotSize || d.H != RadioDotSize {
+			t.Errorf("size %v: dot = %vx%v, want %v", size, d.W, d.H, RadioDotSize)
 		}
 		if d.X != d.Y {
 			t.Errorf("size %v: dot is not centered vertically: %v", size, d)
