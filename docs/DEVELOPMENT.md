@@ -1,0 +1,95 @@
+# 开发指南
+
+面向修改本库的人。使用方式见 [README](../README.md)，长期约束见 [DECISIONS](DECISIONS.md)，Agent 速查见 [AGENTS](../AGENTS.md)。
+
+## 环境
+
+Go 1.27.3+。直接依赖只有 `github.com/egoist/mygo v0.10.0`。
+
+```sh
+go build ./...
+go vet ./...
+go test ./...
+gofmt -l .
+```
+
+CI（`.github/workflows/ci.yml`）在 push 和 PR 上跑 build、vet、test。
+
+## 代码分工
+
+| 位置 | 职责 |
+|---|---|
+| 根包 `uikit` | 页面骨架、控件、布局辅助 |
+| `theme/` | 调色板、主题编译、`theme.Of(c)`、阴影层级 |
+| `icons/` | 内嵌的 Lucide SVG 子集 |
+| 根 `tokens.go` | DIP 度量、字号/行高阶梯、共享主题 `Theme()` |
+| `theme/tokens.go` | 颜色、字号基数、圆角、主题编译设置 |
+| `motion.go` | 时长、曲线、入场位移 |
+
+不维护逐文件清单；以 `go doc` 和源码为准。
+
+## 新增控件
+
+1. **先找基座**：MyGo 是否已有行为、焦点、键盘与无障碍？有就薄封装。
+2. **决定封装方式**（L-010）：能从返回元素改外观就薄封装；基座把外观写死时才用 Element 组合纯视觉外壳。不要复制基座行为。
+3. **定 API**：首参 `*ui.Context`；两个以上字段用 `Props`；可选回调接受 `nil`；零值可用；只有编程错误可以 panic；需要报告是否绘制时返回 `bool`。
+4. **取令牌**：颜色、字号基数、圆角用 `theme.Of(c)`；DIP 度量用根 `tokens.go`；动效用 `motion.go`。不要写裸值；新增一档先说明理由。
+5. **写注释**：英文，解释为什么和边界，不重复代码。调用方须知写进导出函数的 doc comment。
+6. **补测试**：用 `ui.Tester` 驱动点击、键盘、布局与状态；纯几何或状态逻辑用表驱动；不写像素快照。依赖边界由 `dependency_test.go` 守护。
+7. **记决策**：只有会约束未来代码的跨控件选择才写进 `docs/DECISIONS.md`；不写实现细节、PR 编号或变更史。
+8. **更新 README**：只有新增使用者可见的能力，才在「能提供什么」里补一行；不要加文件表。
+
+### 基座构造器的挂载位置
+
+MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`CollapsibleBase`、`TreeParts.Item` 一类会同时产出触发器和面板的基座，必须在 `Children` 闭包里创建；否则触发器挂到调用方的父级，面板跑到触发器上方，返回元素也不含触发器。
+
+### 薄封装与纯组合
+
+- 薄封装：`ui.Progress`、`ui.Spinner`、`ui.TooltipBase`、`ui.SelectBase`、`ui.MenuBase` 等，基座允许从返回元素上改外观。
+- 纯组合：`ui.Badge`、`ui.Avatar` 在构建时写死外观；用 Element 组合外壳，照搬角色与名称语义，但不重写行为。
+- 没有基座对应物的 `Empty`、`Skeleton` 同样纯组合；`Skeleton` 不做脉冲动画。
+
+## 令牌
+
+- 颜色、字号基数、圆角：`theme/tokens.go`，通过 `theme.Of(c)` 读取。不要修改 `Theme()` 的返回值；需要变体时新建 `theme.Tokens` 并 `theme.Compile`。
+- DIP 度量与字号/行高：根 `tokens.go`，按家族分块。
+- 动效：`motion.go`。
+- 组件内只保留以调用方尺寸为基准的比例与插值（如 `avatarInitialScale`、`radioDotRectAt`），它们不是独立的一档。
+- 改颜色前先读 `theme/tokens.go` 的阶梯注释；深色令牌刻意调低对比，不要只改一个值。
+
+## 测试
+
+- 行为与几何：`ui.Tester` 驱动点击、键盘、布局；断言状态、回调、度量。
+- 纯逻辑：表驱动测试。
+- 不写像素级快照。
+- 可变长列表每项给 `c.Key`；重复 Key 在 Tester 里 panic。
+- 渲染函数里不同步解码或读图。
+- build、vet、test 必须全过。
+
+## 动效
+
+- 时长用 `MotionFaster`、`MotionFast`、`MotionNormal`；曲线用 `EaseEnter`、`EaseExit`、`EaseOut`、`EaseStandard`。
+- 只给改变含义的变化加动效；循环动画只保留 `Spinner`。
+- 浮层只有进入动画；MyGo 的基座在关闭的同一帧移除 overlay。
+- 减少动态时让 MyGo 直接落位。
+
+## 提交与 PR
+
+- 功能改动默认 `git worktree` + PR；单行文档等可直接提交 `main`。
+- 一个 PR 只做一件事。
+- 提交信息用中文，前缀 `feat:` `fix:` `refactor:` `perf:` `test:` `docs:` `style:` `chore:`。
+- 提交、PR、文档不加 AI 署名或 `Co-Authored-By`。
+- 合并前 `go build ./...`、`go vet ./...`、`go test ./...`、`gofmt -l .` 通过；CI 会再跑一遍 build、vet、test。
+
+## 发布
+
+1. `main` 上 build、vet、test 全过。
+2. 打 tag：`git tag v0.x.y && git push origin v0.x.y`。
+3. GitHub Release 写变更与破坏性改动；消费方升级单独开 PR，一次只改一个软件，跑该软件的完整检查。临时 `replace` 在合并前去掉。
+
+## 文档
+
+- `README.md`：使用者。安装、快速开始、能力分组、范围、版本与图标。
+- `docs/DEVELOPMENT.md`：贡献者。本文件。
+- `docs/DECISIONS.md`：只记仍约束未来的决定；细节在代码注释。
+- `AGENTS.md`：Agent 每次任务都要用的规则，≤3,000 字符。
