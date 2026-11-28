@@ -80,6 +80,7 @@ vui.StatusBar(c, func() {
 | `contextmenu.go` | 右键菜单 |
 | `tabs.go` + `segmented.go` | 标签页与分段控件 |
 | `collapsible.go` + `accordion.go` | 折叠与手风琴 |
+| `splitpane.go` | 可拖拽分栏 |
 | `tree.go` | 树、层级缩进与展开收起 |
 | `badge.go` + `progress.go` + `avatar.go` | 徽标、进度与头像 |
 | `empty.go` + `spinner.go` + `skeleton.go` | 空态、加载指示与骨架屏 |
