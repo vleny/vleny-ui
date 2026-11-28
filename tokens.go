@@ -264,3 +264,17 @@ const (
 	// SkeletonTextLineHeight is the bar that leaves the gap out of BodyLine.
 	SkeletonTextLineHeight float32 = BodyLine - SkeletonTextGap
 )
+
+// The tree family. A row pads 4 above and below and 8 at both ends, and its
+// start adds one TreeIndent step per level to that same 8, so a child's label
+// begins exactly one step past its parent's at every depth. The indent is a
+// tree-only step and stays apart from the row inset: every row keeps the 8 and
+// only the start edge moves. The row's icon, label, badge and chevron sit 8
+// apart, the step of a row of controls. Rows paint hover fills, so the tree
+// stacks them with HoverRowGap from the row family above.
+const (
+	TreeRowPadY float32 = 4
+	TreeRowPadX float32 = 8
+	TreeIndent  float32 = 16
+	TreeGap     float32 = 8
+)
