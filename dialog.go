@@ -6,12 +6,6 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// dialogScrimAlpha is how much of the page the backdrop keeps visible. The
-// panel carries elevation and its own border, so the scrim only has to pull
-// the page back: below half, the two layers read alike; above two thirds, the
-// window looks blank rather than dimmed.
-const dialogScrimAlpha float32 = 0.6
-
 // DialogProps is a dialog's frame. The zero value is a dialog with no header,
 // no footer and the default width.
 type DialogProps struct {
@@ -59,18 +53,26 @@ func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
 	tk := theme.Of(c)
 	m := dialogMetricsOf(tk, p.Width)
 	return ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
-		backdrop.Background(tk.BgBase.Alpha(dialogScrimAlpha))
+		backdrop.Background(tk.BgBase.Alpha(DialogScrimAlpha))
 
-		panel.Width(m.width).Padding(m.padY, m.padX).Gap(m.sectionGap).
+		panel.Width(m.width).MaxWidthPercent(100).
+			Padding(m.padY, m.padX).Gap(m.sectionGap).
 			Radius(m.radius).Background(tk.BgElevated).
 			Border(1, tk.BorderSecondary)
 		tk.Elevate(panel, theme.ElevationDialog)
+		// RoleDialog does not name itself from its content, so the panel takes
+		// the title, or the description when there is no title, as its name.
+		if name := p.Title; name != "" {
+			panel.Label(name)
+		} else if p.Description != "" {
+			panel.Label(p.Description)
+		}
 
 		panel.Children(func() {
 			if p.Title != "" || p.Description != "" {
 				ui.Column(c).Gap(m.headerGap).Children(func() {
 					if p.Title != "" {
-						ui.Text(c, p.Title).FontSize(tk.FontSize).FontWeight(600).
+						ui.Text(c, p.Title).FontSize(TitleSize).FontWeight(600).
 							TextColor(tk.TextHeading)
 					}
 					if p.Description != "" {

@@ -1,10 +1,22 @@
 package uikit
 
 import (
+	"time"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
 )
+
+// toastTransition brings a toast in and takes it out: it rises four DIPs and
+// fades while its parent viewport stays, so a closed toast leaves as a copy.
+// Short enough not to delay reading the message.
+var toastTransition = ui.ElementTransition{
+	Duration: 160 * time.Millisecond,
+	Ease:     EaseOut,
+	Enter:    &ui.Motion{Y: 4},
+	Exit:     &ui.Motion{Y: 4},
+}
 
 // toastKind maps a toast's Type onto the message kind whose tone and icon it
 // takes. An unknown type is information, as an empty type is.
@@ -44,15 +56,24 @@ func toastMetricsOf(tk *theme.Tokens) toastMetrics {
 	}
 }
 
+// ToastViewportProps is a toast viewport's copy.
+type ToastViewportProps struct {
+	// CloseLabel names the close button for assistive technology and shows as
+	// its tooltip. Empty draws no close button: the kit supplies no word of
+	// its own (L-008).
+	CloseLabel string
+}
+
 // ToastViewport draws the window's toasts in the bottom right corner, each
 // with the icon and tone of its Type. Call it once in the view, wherever; it
 // builds nothing when add-or-close left no toast and keeps the viewport for
 // the last toast to leave.
 //
 // MyGo owns when a toast shows and how it closes; the kit owns only its look.
-// A toast's Action is drawn as a text button, and its close button as an
-// icon-only action so no product copy enters the kit (L-008).
-func ToastViewport(c *ui.Context) ui.Element {
+// A toast's Action is drawn as a text button, and its close button is drawn
+// only when the caller names it, so the kit never adds an unnamed button or a
+// word of its own (L-008).
+func ToastViewport(c *ui.Context, p ToastViewportProps) ui.Element {
 	tk := theme.Of(c)
 	m := toastMetricsOf(tk)
 	return ui.ToastViewportBase(c, func(viewport ui.Element, toasts []ui.Toast) {
@@ -62,8 +83,9 @@ func ToastViewport(c *ui.Context) ui.Element {
 			toast := ui.ToastBase(c, t)
 			toast.Root.Row().Gap(m.gap).Padding(m.padY, m.padX).
 				Radius(m.radius).Background(tk.BgElevated).
-				Border(1, tk.BorderSecondary).MaxWidth(m.maxWidth)
-			tk.Elevate(toast.Root, theme.ElevationTooltip)
+				Border(1, tk.BorderSecondary).MaxWidth(m.maxWidth).
+				Transition(toastTransition)
+			tk.Elevate(toast.Root, theme.ElevationOverlay)
 			toast.Root.Children(func() {
 				ui.Icon(c, tone.icon).FontSize(m.iconSize).
 					TextColor(tone.FG).Shrink(0)
@@ -81,9 +103,12 @@ func ToastViewport(c *ui.Context) ui.Element {
 						Size:    Small,
 					}).Label(t.Action).Shrink(0)
 				}
-				StyleActionIcon(c, toast.CloseButton(), Icon("x"), ActionIconProps{
-					Size: Small,
-				}).Shrink(0)
+				if p.CloseLabel != "" {
+					StyleActionIcon(c, toast.CloseButton(), Icon("x"), ActionIconProps{
+						Size:  Small,
+						Title: p.CloseLabel,
+					}).Shrink(0)
+				}
 			})
 		}
 	})

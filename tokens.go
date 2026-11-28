@@ -115,10 +115,19 @@ const (
 	DialogFooterGap  float32 = 8
 )
 
+// DialogScrimAlpha is how much of the page the backdrop keeps visible. The
+// panel carries elevation and its own border, so the scrim only has to pull
+// the page back: below half, the two layers read alike; above two thirds, the
+// window looks blank rather than dimmed.
+const DialogScrimAlpha float32 = 0.6
+
 // The toast frame. The viewport keeps 16 off the window's corner and stacks
-// toasts 8 apart. A toast pads 10 by 14 and sets a 16 icon 10 from its text, so
-// the icon leads the 14 title without outgrowing the row; 360 caps the width so
-// a long description wraps instead of spanning a wide window.
+// toasts 8 apart. A toast pads 10 by 14 and sets a 16 icon 10 from its text.
+// The 10s and 14 are deliberate optical steps off the 4px grid: 10 balances
+// the 16 icon above and below and keeps it from crowding the text, and 14
+// matches the small text button's side padding so an action lines up with the
+// title. 360 caps the width so a long description wraps instead of spanning a
+// wide window.
 const (
 	ToastViewportPadding float32 = 16
 	ToastViewportGap     float32 = 8

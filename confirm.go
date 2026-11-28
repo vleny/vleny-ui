@@ -22,25 +22,11 @@ type ConfirmProps struct {
 	Danger bool
 }
 
-// commitKind picks the kit's commit button: a destructive action commits
+// commitButton picks the kit's commit button: a destructive action commits
 // through DangerConfirmButton, whose three red states the primary button
 // cannot keep; every other confirm commits through PrimaryButton.
-type commitKind int
-
-const (
-	commitPrimary commitKind = iota
-	commitDanger
-)
-
-func commitKindOf(danger bool) commitKind {
-	if danger {
-		return commitDanger
-	}
-	return commitPrimary
-}
-
 func commitButton(c *ui.Context, label string, danger bool) ui.Element {
-	if commitKindOf(danger) == commitDanger {
+	if danger {
 		return DangerConfirmButton(c, label)
 	}
 	return PrimaryButton(c, label)

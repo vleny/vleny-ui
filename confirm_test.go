@@ -2,17 +2,6 @@ package uikit
 
 import "testing"
 
-// A destructive confirm commits through the danger button; every other
-// confirm commits through the primary one.
-func TestConfirmCommitKind(t *testing.T) {
-	if got := commitKindOf(false); got != commitPrimary {
-		t.Errorf("safe confirm chose %v, want primary", got)
-	}
-	if got := commitKindOf(true); got != commitDanger {
-		t.Errorf("danger confirm chose %v, want danger", got)
-	}
-}
-
 // An empty label draws no button, so a confirm needs a footer only while one
 // of its labels is set.
 func TestConfirmFooterNeeded(t *testing.T) {

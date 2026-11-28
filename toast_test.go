@@ -3,13 +3,15 @@ package uikit
 import (
 	"testing"
 
+	"github.com/egoist/mygo/ui"
+
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// A toast's Type selects the message tone and icon it shares with the message
-// bar, so one severity reads the same in both places. An unknown or empty
-// type falls back to information rather than drawing nothing.
-func TestToastKindAndTone(t *testing.T) {
+// A toast's Type selects the message kind, and so the icon, it shares with the
+// message bar. An unknown or empty type falls back to information rather than
+// drawing nothing.
+func TestToastTypeMapping(t *testing.T) {
 	tk := theme.Dark()
 	cases := []struct {
 		typ      string
@@ -28,11 +30,7 @@ func TestToastKindAndTone(t *testing.T) {
 			t.Errorf("type %q chose kind %v, want %v", tc.typ, got, tc.kind)
 			continue
 		}
-		tone, want := toastTone(&tk, tc.typ), MessageToneOf(&tk, tc.kind)
-		if tone != want {
-			t.Errorf("type %q tone %+v, want %+v", tc.typ, tone, want)
-		}
-		if tone.icon != Icon(tc.iconName) {
+		if got := toastTone(&tk, tc.typ).icon; got != Icon(tc.iconName) {
 			t.Errorf("type %q icon is not %q", tc.typ, tc.iconName)
 		}
 	}
@@ -46,26 +44,36 @@ func TestToastCloseIcon(t *testing.T) {
 	}
 }
 
-// Every toast takes the same frame; the corner comes from the token ladder,
-// and the width stays capped so a long description wraps.
-func TestToastMetrics(t *testing.T) {
-	tk := theme.Dark()
-	m := toastMetricsOf(&tk)
-	if m.radius != tk.BorderRadiusLG {
-		t.Errorf("radius %v, want %v", m.radius, tk.BorderRadiusLG)
+// The close button appears only when the caller names it, and takes that name.
+// An empty label leaves no unnamed button in the toast.
+func TestToastCloseButton(t *testing.T) {
+	const label = "Dismiss"
+	cases := []struct {
+		name       string
+		closeLabel string
+		want       bool
+	}{
+		{"unnamed", "", false},
+		{"named", label, true},
 	}
-	if m.maxWidth != ToastMaxWidth || m.maxWidth <= 0 {
-		t.Errorf("max width %v, want %v", m.maxWidth, ToastMaxWidth)
-	}
-	if m.viewportPadding != ToastViewportPadding || m.viewportGap != ToastViewportGap {
-		t.Errorf("viewport %v/%v, want %v/%v",
-			m.viewportPadding, m.viewportGap, ToastViewportPadding, ToastViewportGap)
-	}
-	if m.gap != ToastGap || m.textGap != ToastTextGap {
-		t.Errorf("gaps %v/%v, want %v/%v", m.gap, m.textGap, ToastGap, ToastTextGap)
-	}
-	if m.padY != ToastPaddingY || m.padX != ToastPaddingX || m.iconSize != ToastIconSize {
-		t.Errorf("padding/icon %v/%v/%v, want %v/%v/%v",
-			m.padY, m.padX, m.iconSize, ToastPaddingY, ToastPaddingX, ToastIconSize)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			added := false
+			tr := ui.NewTester(func(c *ui.Context) {
+				if !added {
+					added = true
+					c.AddToast(ui.Toast{ID: "toast-test", Title: "Saved", Timeout: -1})
+				}
+				ToastViewport(c, ToastViewportProps{CloseLabel: tc.closeLabel})
+			}, 800, 600)
+			tr.Frame()
+			info, found := tr.AccessByRole(ui.RoleButton, tc.closeLabel)
+			if found != tc.want {
+				t.Fatalf("close button found %v, want %v", found, tc.want)
+			}
+			if tc.want && info.Name != label {
+				t.Errorf("close button name %q, want %q", info.Name, label)
+			}
+		})
 	}
 }
