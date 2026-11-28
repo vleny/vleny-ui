@@ -24,26 +24,16 @@ type FieldProps struct {
 // description and error lines below it. MyGo owns the label's activation,
 // the typography of both lines and the control's invalid state; the kit only
 // sets the label color.
+//
+// The color cascades to text in body that sets no color of its own. That is
+// intended: every kit control sets its own surface and text colors, so the
+// cascade reaches only a caller's plain text.
 func Field(c *ui.Context, p FieldProps, body func()) ui.Element {
 	if body == nil {
 		body = func() {}
 	}
-	f := ui.Field(c, p.Label, body)
-	if len(fieldMessages(p)) > 0 {
-		f.Description(p.Description).Error(p.Error)
-	}
-	return f.TextColor(theme.Of(c).TextLabel)
-}
-
-// fieldMessages returns the helper lines a field shows below its control,
-// dropping the empty ones.
-func fieldMessages(p FieldProps) []string {
-	var msgs []string
-	if p.Description != "" {
-		msgs = append(msgs, p.Description)
-	}
-	if p.Error != "" {
-		msgs = append(msgs, p.Error)
-	}
-	return msgs
+	return ui.Field(c, p.Label, body).
+		Description(p.Description).
+		Error(p.Error).
+		TextColor(theme.Of(c).TextLabel)
 }

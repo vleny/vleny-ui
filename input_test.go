@@ -1,6 +1,7 @@
 package uikit
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -40,11 +41,8 @@ func TestInputLook(t *testing.T) {
 func TestInputMetrics(t *testing.T) {
 	tk := theme.Dark()
 	m := inputMetrics(&tk)
-	if InlineHeight != 32 {
-		t.Fatalf("InlineHeight = %v, want 32", InlineHeight)
-	}
-	if m.height != InlineHeight {
-		t.Fatalf("input height = %v, want InlineHeight", m.height)
+	if m.height != 32 {
+		t.Fatalf("input height = %v, want 32", m.height)
 	}
 	if m.padY != 5 || m.padX != 10 {
 		t.Fatalf("input padding = (%v, %v), want (5, 10)", m.padY, m.padX)
@@ -52,4 +50,28 @@ func TestInputMetrics(t *testing.T) {
 	if m.radius != tk.BorderRadiusSM {
 		t.Fatalf("input radius = %v, want the BorderRadiusSM token %v", m.radius, tk.BorderRadiusSM)
 	}
+}
+
+func TestInputNilValue(t *testing.T) {
+	// Input checks value before it reads c, so the nil context never matters.
+	msg, panicked := recoverMessage(func() { Input(nil, nil, InputProps{}) })
+	if !panicked {
+		t.Fatal("Input with a nil value did not panic")
+	}
+	if !strings.Contains(msg, "Input") || !strings.Contains(msg, "nil value") {
+		t.Fatalf("panic message = %q, want it to name Input and the nil value", msg)
+	}
+}
+
+// recoverMessage runs fn and returns the recovered panic message, reporting
+// whether it panicked.
+func recoverMessage(fn func()) (msg string, panicked bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			panicked = true
+			msg, _ = r.(string)
+		}
+	}()
+	fn()
+	return
 }

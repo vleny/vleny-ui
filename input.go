@@ -19,6 +19,9 @@ type InputProps struct {
 }
 
 const (
+	// 32 high less the 22 line height leaves 5 above and below, which centers
+	// the text vertically. This is not an omission from the 4px grid; do not
+	// round it to 6.
 	inputPadY float32 = 5
 	inputPadX float32 = 10
 )
