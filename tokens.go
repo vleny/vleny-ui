@@ -206,3 +206,18 @@ var themeValue = theme.Compile(Palette)
 func Theme() *ui.Theme {
 	return themeValue
 }
+
+// The data-display family's geometry. A badge hugs its caption with 1 above and
+// below and 6 at the sides; its 12px label and small corner come from the theme
+// tokens. A progress bar is 6 high, so its corner is 3. An avatar is 32 across
+// by default and draws its initials at 40% of the diameter, the size that reads
+// as a mark rather than a paragraph.
+const (
+	BadgePadY float32 = 1
+	BadgePadX float32 = 6
+
+	ProgressHeight float32 = 6
+
+	AvatarSize         float32 = 32
+	AvatarInitialScale float32 = 0.4
+)
