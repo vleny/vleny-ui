@@ -1,0 +1,99 @@
+package uikit
+
+import (
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// The leading segment runs its action, and the arrow opens the menu.
+func TestSplitButtonActionAndMenu(t *testing.T) {
+	clicked, picked := 0, -1
+	tr := ui.NewTester(func(c *ui.Context) {
+		SplitButton(c, "Save", SplitButtonProps{
+			Items: []MenuItemProps{
+				{Label: "Save as"},
+				{Label: "Export"},
+			},
+			OnClick: func() { clicked++ },
+			OnPick:  func(i int) { picked = i },
+		})
+	}, 480, 300)
+	if err := tr.Click("Save"); err != nil {
+		t.Fatalf("click Save: %v", err)
+	}
+	if clicked != 1 {
+		t.Fatalf("the leading segment ran %d times, want 1", clicked)
+	}
+	if err := tr.Click("More options"); err != nil {
+		t.Fatalf("click arrow: %v", err)
+	}
+	tr.Frame()
+	if err := tr.Click("Export"); err != nil {
+		t.Fatalf("click Export: %v", err)
+	}
+	if picked != 1 {
+		t.Fatalf("picked %d, want 1", picked)
+	}
+}
+
+// A separator keeps its place, so the row after it reports its own index.
+func TestSplitButtonSeparatorKeepsIndex(t *testing.T) {
+	picked := -1
+	tr := ui.NewTester(func(c *ui.Context) {
+		SplitButton(c, "Run", SplitButtonProps{
+			Items: []MenuItemProps{
+				{Label: "Run"},
+				{Separator: true},
+				{Label: "Run with"},
+			},
+			OnPick: func(i int) { picked = i },
+		})
+	}, 480, 300)
+	if err := tr.Click("More options"); err != nil {
+		t.Fatalf("click arrow: %v", err)
+	}
+	tr.Frame()
+	if err := tr.Click("Run with"); err != nil {
+		t.Fatalf("click Run with: %v", err)
+	}
+	if picked != 2 {
+		t.Fatalf("picked %d, want 2", picked)
+	}
+}
+
+// A row's own Action wins over the menu's onPick.
+func TestSplitButtonActionWinsOverOnPick(t *testing.T) {
+	ran, picked := false, -1
+	tr := ui.NewTester(func(c *ui.Context) {
+		SplitButton(c, "Send", SplitButtonProps{
+			Items: []MenuItemProps{
+				{Label: "Later", Action: func() { ran = true }},
+			},
+			OnPick: func(i int) { picked = i },
+		})
+	}, 480, 300)
+	if err := tr.Click("More options"); err != nil {
+		t.Fatalf("click arrow: %v", err)
+	}
+	tr.Frame()
+	if err := tr.Click("Later"); err != nil {
+		t.Fatalf("click Later: %v", err)
+	}
+	if !ran || picked != -1 {
+		t.Fatalf("ran=%v picked=%d, want the row's Action only", ran, picked)
+	}
+}
+
+// The arrow takes the caller's name when one is given.
+func TestSplitButtonNamesArrow(t *testing.T) {
+	tr := ui.NewTester(func(c *ui.Context) {
+		SplitButton(c, "Save", SplitButtonProps{
+			MoreLabel: "More save actions",
+			Items:     []MenuItemProps{{Label: "Save as"}},
+		})
+	}, 480, 300)
+	if _, ok := tr.Access("More save actions"); !ok {
+		t.Fatal("the arrow did not take MoreLabel")
+	}
+}
