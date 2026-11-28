@@ -206,3 +206,21 @@ var themeValue = theme.Compile(Palette)
 func Theme() *ui.Theme {
 	return themeValue
 }
+
+// The navigation controls. A tab strip and a segmented control are one line of
+// mutually exclusive choices, so both take the inline 32 height and line up
+// with the other controls. A tab fills that height with its fill; the
+// segmented track pads 2 around segments one step shorter, so the chosen
+// segment's fill stays inside the track's edge. The strip gaps 4 on the grid;
+// the segmented gaps 2, because its padding and fill already separate the
+// segments.
+const (
+	TabsHeight   float32 = 32
+	TabsPaddingX float32 = 12
+	TabsGap      float32 = 4
+
+	SegmentedHeight      float32 = 32
+	SegmentedPadding     float32 = 2
+	SegmentedSegmentPadX float32 = 12
+	SegmentedGap         float32 = 2
+)
