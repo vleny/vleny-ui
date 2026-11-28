@@ -70,9 +70,11 @@ vui.StatusBar(c, func() {
 | `dialog.go` + `confirm.go` + `toast.go` | 对话框、确认框与提示视口 |
 | `menu.go` | 菜单与菜单按钮 |
 | `tabs.go` + `segmented.go` | 标签页与分段控件 |
+| `collapsible.go` + `accordion.go` | 折叠与手风琴 |
 | `tree.go` | 树、层级缩进与展开收起 |
 | `badge.go` + `progress.go` + `avatar.go` | 徽标、进度与头像 |
 | `empty.go` + `spinner.go` + `skeleton.go` | 空态、加载指示与骨架屏 |
+| `slider.go` + `combobox.go` | 滑块与可输入的选择框 |
 | `tooltip.go` + `motion.go` + `spring.go` | 提示浮层、缓动曲线与弹簧预设 |
 | `widgets.go` | 分隔线、页头、消息条、指标卡、分组、键帽 |
 | `layout.go` | 页面列、行内按钮、说明列表 |
