@@ -71,3 +71,11 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 本库保留自己的选择：行内控件 32 高、工具栏 44 高、暗色阶按小步抬升、不用 Mica/Acrylic、不用 Segoe UI Variable、主按钮用浅色而非 accent 蓝、状态色降饱和。这些属于 L-009 冻结的观感。Fluent 2 没给足的地方（工具栏溢出、导航侧栏、标签输入等），综合主流框架的空间设计补空白，但不引入对方的皮肤或组件库形态。
 
 度量先取令牌；只在组件内部成立的度量写成命名常量并注明理由，出现第二个消费方后再进 `theme/tokens.go`。评审把「是否像素级照搬某个框架」与「是否守住本库节奏与令牌」分开看：前者不构成必须修改的意见，后者是阻塞项。
+
+## L-014 动效只借 WinUI 3 的时间与速度感
+
+动效只借 WinUI 3 的时间与速度感：83/167/250ms 三档（`MotionFaster`/`MotionFast`/`MotionNormal`），进入用 cubic-bezier(0,0,0,1)，离开用 cubic-bezier(1,0,1,1)（`EaseEnter`/`EaseExit`）。不复制它的 storyboard、颜色与皮肤，逐控件的节奏仍按本库的实际观感调整，与 L-013 同一原则。
+
+只给改变含义的变化加动效：选中指示器移动/缩放、浮层进入、选择控件的状态切换。循环动画只保留 MyGo 的 `Spinner`；`Skeleton` 不做脉冲（L-010）。
+
+位移、尺寸与缩放交给 MyGo 的 `AnimateTo`/`Transition`，减少动态时由 MyGo 直接落位；颜色属于非位移变化，仍平滑过渡。浮层只做进入过渡：`DialogBase`、`PopoverBase`、`MenuBase`、`SelectBase` 在关闭的同一帧移除 overlay，本库不重写基座，因此没有退出动画。选中指示器跨父级移动用 Match + Fly，避免被行边界裁切；目标框宽高变化时随其缩放。
