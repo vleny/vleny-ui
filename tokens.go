@@ -1,10 +1,3 @@
-// Package uikit is the Vleny interface kit: the design tokens every Vleny
-// application shares and the primitives drawn from them.
-//
-// The kit depends on MyGo and Lobe MyGo only. It must never import a domain,
-// store or application package (D-037): a page belongs to one application,
-// while the skin, the page frame and the read-only tables are the same in every
-// Vleny program. A second application can import this package as it stands.
 package uikit
 
 import (

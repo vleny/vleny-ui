@@ -1,0 +1,128 @@
+# Vleny UI
+
+Vleny 系列软件共用的 MyGo 界面库。提供设计令牌、页面骨架和小组件；页面、导航结构与业务状态留在各自软件里。
+
+本仓库从 `vleny-labeling` 的 `internal/uikit` 抽出（2026-11），从此由本仓库定义界面基元，软件按 tag 引用并跟随本库升级。
+
+## 与 MyGo / Lobe MyGo 的关系
+
+本库是薄层，不重写组件：
+
+- [MyGo](https://github.com/egoist/mygo) 提供即时模式 UI 框架（`ui.Context`、布局、绘制、路由、Tester）。
+- [Lobe MyGo](https://github.com/lobehub/lobe-mygo) 提供按钮、浮层、主题、图标等组件。
+- 本库固定 Vleny 自己的选择：暗色调校后的令牌、字号/间距阶梯、页面骨架、只读表格、消息条、图标集、窗口上下两条 band。
+
+依赖方向是单向的：**本库不导入任何应用或领域包**，只允许标准库、MyGo、Lobe MyGo（`dependency_test.go` 守护，L-006）。
+
+## 安装
+
+模块路径 `github.com/vleny/vleny-ui`，包名 `uikit`。仓库为私有，拉取前设置：
+
+```sh
+go env -w GOPRIVATE=github.com/vleny/*
+```
+
+然后在软件仓库：
+
+```sh
+go get github.com/vleny/vleny-ui@v0.1.0
+```
+
+CI 或另一台机器还需要可用的 GitHub 凭据（SSH key，或 HTTPS token 加 git credential helper）。
+
+## 用法
+
+```go
+import (
+	"github.com/egoist/mygo/ui"
+	vui "github.com/vleny/vleny-ui"
+)
+
+func page(c *ui.Context) {
+	vui.PageHeader(c, vui.PageColumnWidth, "标题", "一行说明", func() {
+		vui.PrimaryButton(c, "保存")
+	})
+	vui.PageColumn(c, func() {
+		vui.Section(c, "分组", "", func() {
+			vui.NoteLine(c, "正文说明")
+		})
+	})
+}
+```
+
+外壳给槽位，不替软件决定内容：
+
+```go
+drawn := vui.TitleBar(c, vui.TitleBarProps{
+	Mark:    mark,          // 产品图标，nil 可省
+	Title:   "Vleny 标注",   // 程序名
+	Context: projectName,   // 可选第二段身份，如项目名
+	Actions: func() { /* 菜单、设置、帮助 */ },
+})
+if !drawn {
+	// 全屏下没有标题栏，依附它的状态要在这里复位
+}
+
+vui.StatusBar(c, func() {
+	vui.StatusItem(c, "未标注 12", "查看未标注图片", openUnlabeled)
+	vui.StatusSpacer(c)
+	vui.StatusItem(c, "已保存 14:32", "", nil)
+})
+```
+
+## 结构
+
+| 文件 | 内容 |
+|---|---|
+| `doc.go` | 包说明与边界 |
+| `tokens.go` | 暗色令牌、主题、字号/间距/对话框宽度/窗口 band 常量 |
+| `widgets.go` | 分隔线、页头、按钮、消息条、指标卡、分组、图标按钮、键帽 |
+| `layout.go` | 页面列、行内按钮、说明列表 |
+| `table.go` | 对话框只读表格与分组标题 |
+| `icon.go` + `icons/` | 内嵌 Lucide 图标与取用函数 |
+| `shell.go` | 标题栏、状态栏与状态条目 |
+| `docs/DECISIONS.md` | 为什么这么定，编号被代码注释引用 |
+
+## 属于本库 / 不属于本库
+
+| 属于 | 不属于 |
+|---|---|
+| 设计令牌、主题、字号与间距 | 某个软件的页面与布局 |
+| 页面骨架、标题栏/状态栏骨架 | 导航结构与信息架构（IA） |
+| 通用小组件与只读表格 | 业务状态、项目模型、数据库 |
+| 图标集与无障碍约定 | 画布、标注交互、具体工具 |
+| 组件结构与可填槽位 | 硬编码的产品名、菜单项、提示文案 |
+
+## 设计规则
+
+- **令牌优先**：颜色、圆角、尺寸、字号只来自 `tokens.go` 或 `theme.TokensOf(c)`；组件里不写死十六进制值。
+- **不持有状态**：组件不存全局或应用状态，一切经由参数和 `*ui.Context`。
+- **不带产品文案**：用户可见字符串由调用方传入，包括无障碍名。库不假设自己只服务中文界面。
+- **IA 不进库**：外壳只给槽位；导航项、分组、页面清单由软件决定（L-004）。
+- **API 形状**：首参固定 `*ui.Context`；两个以上字段用 `Props` 结构；可选回调接受 `nil`；零值可用。
+- **渲染纪律**：渲染函数里不同步解码或读图；可变长列表每项给 `c.Key`；重复 Key 在 Tester 里 panic。
+- **注释英文，文档中文**；注释解释为什么，不重复代码。
+
+## 版本与发布
+
+- 当前处于 `v0.x`：允许破坏性改动，每次都在 GitHub Release 里写变更。
+- 消费方 pin 精确版本；升级由一个 PR 完成，并跑该软件的完整检查。
+- 消费方不要长期挂 `replace`。临时验证可以，合并前去掉，否则又变成「库跟着软件走」。
+- 发布流程：`main` 上 `go build ./... && go vet ./... && go test ./...` 通过 → 打 tag `v0.x.y` → `git push origin v0.x.y` → 消费方 `go get`。
+
+## 开发
+
+```sh
+go build ./...
+go vet ./...
+go test ./...
+gofmt -l .
+```
+
+GitHub Actions 在 push 和 PR 上跑同一组检查（`.github/workflows/ci.yml`）。
+
+提交信息用中文，前缀 `feat:` `fix:` `refactor:` `perf:` `test:` `docs:` `style:` `chore:`。一个 PR 只做一件事。
+
+## 图标
+
+`icons/` 来自 [Lucide](https://lucide.dev)，许可证见 `icons/LICENSE`。新增图标直接放 SVG 文件，`Icon(name)` 以去扩展名的文件名取用；缺失名字是编程错误，会 panic。

@@ -212,17 +212,18 @@ func SecondaryButton(c *ui.Context, label string) ui.Element {
 // PickerButton opens a list of choices. It carries a chevron so the button
 // reads as a menu, not as an action that does something on its own.
 func PickerButton(c *ui.Context, label string) ui.Element {
-	return PickerButtonMarked(c, label, false)
+	return PickerButtonMarked(c, label, false, "")
 }
 
 // PickerButtonMarked is PickerButton with a small dot when the choice behind it
-// changes what the page shows. The dot survives at a glance; the accessible
-// name carries the same fact for a reader.
-func PickerButtonMarked(c *ui.Context, label string, marked bool) ui.Element {
+// changes what the page shows. The dot survives at a glance; markedName carries
+// the same fact for a reader, in the program's own words, and is appended to
+// the accessible name only when marked.
+func PickerButtonMarked(c *ui.Context, label string, marked bool, markedName string) ui.Element {
 	tk := theme.TokensOf(c)
 	name := label
-	if marked {
-		name += "，已调整"
+	if marked && markedName != "" {
+		name += markedName
 	}
 	b := ui.ButtonBase(c).Shrink(0).Label(name)
 	b.Children(func() {
