@@ -8,6 +8,11 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
+// avatarInitialScale sets the initials at 40% of the diameter, the step that
+// reads as a mark rather than a paragraph. It is a ratio, not a DIP, so it
+// stays out of the token block.
+const avatarInitialScale float32 = 0.4
+
 // AvatarProps is an avatar's size. The zero value takes AvatarSize.
 type AvatarProps struct {
 	// Size is the diameter in DIPs. Zero or negative takes AvatarSize.
@@ -21,8 +26,12 @@ type AvatarProps struct {
 // MyGo's Avatar bakes its diameter, its child image size, its initials size and
 // its name-derived fill in at build, so none of them can be replaced from the
 // returned element. This draws the same circle from elements to honour Size and
-// the kit's fill and text tokens.
+// the kit's fill and text tokens. A blank name with no image draws nothing,
+// rather than an unnamed image node.
 func Avatar(c *ui.Context, name string, image *ui.Bitmap, p AvatarProps) ui.Element {
+	if name == "" && image == nil {
+		return ui.Element{}
+	}
 	tk := theme.Of(c)
 	size := avatarSize(p)
 	a := ui.Box(c).Size(size, size).Radius(size / 2).Clip().Shrink(0).Center().
@@ -32,7 +41,7 @@ func Avatar(c *ui.Context, name string, image *ui.Bitmap, p AvatarProps) ui.Elem
 			ui.Image(c, image).Fit(ui.Cover).Size(size, size)
 			return
 		}
-		ui.Text(c, avatarInitials(name)).FontSize(size * AvatarInitialScale).
+		ui.Text(c, avatarInitials(name)).FontSize(size * avatarInitialScale).
 			FontWeight(600).TextColor(tk.TextLabel).SingleLine()
 	})
 	return a
