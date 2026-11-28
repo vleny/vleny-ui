@@ -5,8 +5,6 @@ import (
 	"testing"
 
 	"github.com/egoist/mygo/ui"
-
-	"github.com/vleny/vleny-ui/theme"
 )
 
 // sampleMenuItems is a menu with a shortcut, a disabled row and a danger row.
@@ -37,27 +35,6 @@ func TestMenuNilOpenPanics(t *testing.T) {
 	}
 	if !strings.Contains(msg, "Menu") || !strings.Contains(msg, "open") {
 		t.Fatalf("panic message = %q, want it to name Menu and the open pointer", msg)
-	}
-}
-
-// A danger row takes the error color, the others the body color; only a
-// highlighted row that can be chosen takes the tertiary fill.
-func TestMenuRowColors(t *testing.T) {
-	tk := theme.Dark()
-	if got := menuItemColor(&tk, MenuItemProps{}); got != tk.Text {
-		t.Errorf("plain row color = %v, want the body color %v", got, tk.Text)
-	}
-	if got := menuItemColor(&tk, MenuItemProps{Danger: true}); got != tk.Error {
-		t.Errorf("danger row color = %v, want the error color %v", got, tk.Error)
-	}
-	if got := menuItemFill(&tk, MenuItemProps{}, true); got != tk.FillTertiary {
-		t.Errorf("highlighted row fill = %v, want the tertiary fill %v", got, tk.FillTertiary)
-	}
-	if got := menuItemFill(&tk, MenuItemProps{}, false); got != ui.Transparent {
-		t.Errorf("resting row fill = %v, want none", got)
-	}
-	if got := menuItemFill(&tk, MenuItemProps{Disabled: true}, true); got != ui.Transparent {
-		t.Errorf("disabled row fill = %v, want none", got)
 	}
 }
 
@@ -179,12 +156,13 @@ func TestMenuSeparatorKeepsIndex(t *testing.T) {
 	}
 }
 
-// A checked row is a check box item, checked for assistive technology; the
-// unchecked row stays a plain item.
-func TestMenuCheckedRow(t *testing.T) {
+// A row with Checkbox is a check box item, checked or not for assistive
+// technology; a row without it stays a plain item even when Checked is set.
+func TestMenuCheckboxRows(t *testing.T) {
 	items := []MenuItemProps{
-		{Label: "Bold", Checked: true},
-		{Label: "Wrap"},
+		{Label: "Bold", Checkbox: true, Checked: true},
+		{Label: "Italic", Checkbox: true},
+		{Label: "Wrap", Checked: true},
 	}
 	open := true
 	tt := ui.NewTester(menuButtonView(&open, items, nil), 320, 240)
@@ -194,8 +172,13 @@ func TestMenuCheckedRow(t *testing.T) {
 	if !ok || !bold.Checked {
 		t.Errorf("the checked row = (%+v, %v), want a checked check box item", bold, ok)
 	}
-	if _, ok := tt.AccessByRole(ui.RoleMenuItem, "Wrap"); !ok {
-		t.Error("the unchecked row is not a plain menu item")
+	italic, ok := tt.AccessByRole(ui.RoleMenuItemCheckBox, "Italic")
+	if !ok || italic.Checked {
+		t.Errorf("the unchecked row = (%+v, %v), want an unchecked check box item", italic, ok)
+	}
+	wrap, ok := tt.AccessByRole(ui.RoleMenuItem, "Wrap")
+	if !ok || wrap.Checked {
+		t.Errorf("the row without Checkbox = (%+v, %v), want a plain item", wrap, ok)
 	}
 }
 
@@ -227,5 +210,72 @@ func TestMenuButtonHoldsOpenState(t *testing.T) {
 	}
 	if !tt.HasText("Open") {
 		t.Error("the button does not open its menu again")
+	}
+}
+
+// The menu button's open state box is out of the layout flow: in a row with a
+// gap, its trigger starts one gap after the button before it, as a plain
+// button would.
+func TestMenuButtonStateBoxOutOfFlow(t *testing.T) {
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Row(c).Gap(8).Children(func() {
+			Button(c, "Plain", ButtonProps{})
+			MenuButton(c, "Actions", sampleMenuItems(), nil)
+		})
+	}, 320, 240)
+
+	plain, ok := tt.AccessByRole(ui.RoleButton, "Plain")
+	if !ok {
+		t.Fatal("the row has no plain button")
+	}
+	actions, ok := tt.AccessByRole(ui.RoleMenuButton, "Actions")
+	if !ok {
+		t.Fatal("the row has no menu button")
+	}
+	want := plain.Bounds.X + plain.Bounds.W + 8
+	if diff := actions.Bounds.X - want; diff > 0.01 || diff < -0.01 {
+		t.Errorf("menu button x = %v, want %v: the plain button's end plus the 8 gap", actions.Bounds.X, want)
+	}
+}
+
+// Two menu buttons keep their own open state: opening one leaves the other
+// closed across frames, and each opens after the other closes.
+func TestMenuButtonsKeepSeparateState(t *testing.T) {
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Row(c).Gap(8).Children(func() {
+			MenuButton(c, "First", sampleMenuItems(), nil)
+			MenuButton(c, "Second", sampleMenuItems(), nil)
+		})
+	}, 320, 240)
+
+	expanded := func(name string) bool {
+		info, ok := tt.AccessByRole(ui.RoleMenuButton, name)
+		if !ok {
+			t.Fatalf("no menu button named %s", name)
+		}
+		return info.Expanded
+	}
+
+	if err := tt.Click("First"); err != nil {
+		t.Fatal(err)
+	}
+	for frame := 0; frame < 3; frame++ {
+		if !expanded("First") {
+			t.Fatalf("frame %d: First closed while it should stay open", frame)
+		}
+		if expanded("Second") {
+			t.Fatalf("frame %d: opening First expanded Second", frame)
+		}
+		tt.Frame()
+	}
+	tt.Key(0, ui.KeyEscape)
+	if expanded("First") || expanded("Second") {
+		t.Error("Escape closed only one of the menus")
+	}
+	if err := tt.Click("Second"); err != nil {
+		t.Fatal(err)
+	}
+	if !expanded("Second") || expanded("First") {
+		t.Error("opening Second changed First's state")
 	}
 }

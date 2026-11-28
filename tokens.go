@@ -224,15 +224,13 @@ const (
 	SegmentedGap         float32 = 2
 )
 
-// The menu family. A menu item keeps the select option's inset and corner, so
-// the menu and the select's popup read as one surface family; the panel itself
-// is the select's popup, padded 4 and hanging PopoverGap from its anchor. The
-// shortcut sits at the row's end in the small size, sharing a 14 glyph with the
-// check mark, and a separator keeps 4 of air above and below its rule.
+// The menu family. A menu row takes the select option's inset, corner and glyph
+// size from the select tokens (SelectItemPadY, SelectItemPadX, SelectGlyphSize)
+// on purpose: the menu and the select's popup are one surface family, and
+// copying the values here would let them drift. Only what differs from a select
+// remains here: the row's own gap to its shortcut, and the air around a
+// separator.
 const (
-	MenuItemPadY     float32 = 6
-	MenuItemPadX     float32 = 8
 	MenuItemGap      float32 = 8
-	MenuGlyphSize    float32 = 14
 	MenuSeparatorGap float32 = 4
 )
