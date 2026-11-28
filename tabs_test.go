@@ -96,8 +96,7 @@ func TestTabsSkipDisabled(t *testing.T) {
 	}
 }
 
-// The strip stays within the 32 height of an inline control, and every tab
-// shares that height.
+// The strip takes the inline height, and every tab fills it.
 func TestTabsHeight(t *testing.T) {
 	selected := 0
 	tt := tabStrip(&selected, []string{"General", "Appearance"}, TabsProps{})
@@ -106,16 +105,16 @@ func TestTabsHeight(t *testing.T) {
 	if !ok {
 		t.Fatal("the strip has no tab list role")
 	}
-	if list.Bounds.H <= 0 || list.Bounds.H > 32 {
-		t.Errorf("strip height = %v, want a positive height within the 32 inline height", list.Bounds.H)
+	if list.Bounds.H != InlineHeight {
+		t.Errorf("strip height = %v, want the InlineHeight token %v", list.Bounds.H, InlineHeight)
 	}
 	for _, name := range []string{"General", "Appearance"} {
 		tab, ok := tt.AccessByRole(ui.RoleTab, name)
 		if !ok {
 			t.Fatalf("no tab named %s", name)
 		}
-		if tab.Bounds.H != list.Bounds.H {
-			t.Errorf("tab %s height = %v, want the strip height %v", name, tab.Bounds.H, list.Bounds.H)
+		if tab.Bounds.H != InlineHeight {
+			t.Errorf("tab %s height = %v, want the InlineHeight token %v", name, tab.Bounds.H, InlineHeight)
 		}
 	}
 }

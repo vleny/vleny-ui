@@ -59,8 +59,8 @@ func TestSegmentedKeysChoose(t *testing.T) {
 	}
 }
 
-// The track stays within the 32 inline height, and each segment's fill sits
-// inside the track's padding at one shared height.
+// The track takes the inline height, and each segment's fill sits inside the
+// track's padding.
 func TestSegmentedHeight(t *testing.T) {
 	selected := 0
 	tt := segmentedControl(&selected)
@@ -69,23 +69,17 @@ func TestSegmentedHeight(t *testing.T) {
 	if !ok {
 		t.Fatal("the control has no radio group role")
 	}
-	if track.Bounds.H <= 0 || track.Bounds.H > 32 {
-		t.Errorf("track height = %v, want a positive height within the 32 inline height", track.Bounds.H)
+	if track.Bounds.H != InlineHeight {
+		t.Errorf("track height = %v, want the InlineHeight token %v", track.Bounds.H, InlineHeight)
 	}
-	var segmentHeight float32
+	want := InlineHeight - 2*SegmentedPadding
 	for _, name := range []string{"List", "Grid", "Board"} {
 		seg, ok := tt.AccessByRole(ui.RoleRadio, name)
 		if !ok {
 			t.Fatalf("no segment named %s", name)
 		}
-		if seg.Bounds.H <= 0 || seg.Bounds.H >= track.Bounds.H {
-			t.Fatalf("segment %s height = %v, want a positive height below the track's %v",
-				name, seg.Bounds.H, track.Bounds.H)
-		}
-		if segmentHeight == 0 {
-			segmentHeight = seg.Bounds.H
-		} else if seg.Bounds.H != segmentHeight {
-			t.Errorf("segment %s height = %v, want the shared %v", name, seg.Bounds.H, segmentHeight)
+		if seg.Bounds.H != want {
+			t.Errorf("segment %s height = %v, want the track less its padding %v", name, seg.Bounds.H, want)
 		}
 	}
 }

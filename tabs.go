@@ -25,7 +25,8 @@ func tabDisabled(p TabsProps, i int) bool {
 // one has the focus, which follows the choice, past the disabled tabs. MyGo
 // owns that behaviour and the accessible tab list; the kit owns the strip's
 // box and colors. The base clamps *selected into the labels when the strip is
-// not empty.
+// not empty. The returned list takes the caller's Label for its accessible
+// name; the kit supplies none.
 func Tabs(c *ui.Context, selected *int, labels []string, p TabsProps) ui.Element {
 	if selected == nil {
 		panic("uikit: Tabs needs a non-nil selected pointer")
@@ -38,13 +39,17 @@ func Tabs(c *ui.Context, selected *int, labels []string, p TabsProps) ui.Element
 			on := i == *selected
 			disabled := tabDisabled(p, i)
 			tab := tabs.Tab(i)
-			tab.Height(TabsHeight).PaddingX(TabsPaddingX).
+			tab.Height(InlineHeight).PaddingX(TabsPaddingX).
 				Radius(tk.BorderRadiusSM).AlignItems(ui.Center).
 				FontSize(tk.FontSize).Cursor(ui.CursorPointer).
 				TextColor(choiceTextColor(tk, on, tab.Hovered(), disabled)).
 				Disabled(disabled)
 			if on {
 				tab.Background(tk.FillSecondary).FontWeight(500)
+			} else if tab.Hovered() && !disabled {
+				// The chosen tab owns FillSecondary; an idle tab hovers on the
+				// tertiary fill so the two states never read alike.
+				tab.Background(tk.FillTertiary)
 			}
 			tab.Children(func() { ui.Text(c, label).SingleLine() })
 		}
