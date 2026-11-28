@@ -265,6 +265,42 @@ const (
 	SkeletonTextLineHeight float32 = BodyLine - SkeletonTextGap
 )
 
+// The slider's geometry. The 16 thumb is the smallest round target that still
+// reads beside a body line and holds the 4 track centered in it; the slider
+// pads half a thumb at each end so the thumb never crosses the edge. Track and
+// fill share the half-height corner, so a 4 track reads as a capsule.
+const (
+	SliderTrackHeight float32 = 4
+	SliderThumbSize   float32 = 16
+	// SliderMinWidth is the narrowest a slider draws in. MyGo's own Slider
+	// takes Space(20) of its 4 spacing, 80, so the same floor keeps an
+	// unconstrained slider in a row a usable track instead of collapsing to
+	// the thumb's width.
+	SliderMinWidth float32 = 80
+)
+
+// The disclosure family. The trigger shares the menu and select row's inset and
+// body-glyph step (SelectItemPadY, SelectItemPadX, SelectGlyphSize and
+// MenuItemGap), so the surfaces do not drift. The panel hangs 4 below its
+// trigger. The optional guide rule is 1 wide with 8 of air before the body, so
+// the body starts one step in from the trigger's label; a panel without the
+// guide pads the same 8 horizontally, so its body lines up with the header
+// text's leading edge instead of the trigger's edge. Accordion sections stack 4
+// apart for the same reason the kit separates hover rows (HoverRowGap): both
+// triggers and headers paint a hover fill, so the highlights must not touch.
+const (
+	CollapsiblePadY      float32 = SelectItemPadY
+	CollapsiblePadX      float32 = SelectItemPadX
+	CollapsibleGlyphGap  float32 = MenuItemGap
+	CollapsibleGlyphSize float32 = SelectGlyphSize
+	CollapsiblePanelGap  float32 = 4
+
+	CollapsibleGuideWidth float32 = 1
+	CollapsibleGuideGap   float32 = 8
+
+	AccordionGap float32 = 4
+)
+
 // The tree family. A row pads 4 above and below and takes the select option's
 // 8 at both ends, so a tree row and a popup row share one inset; its start adds
 // one TreeIndent step per level to that same 8, so a child's label begins
