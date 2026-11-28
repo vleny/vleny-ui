@@ -103,6 +103,42 @@ const (
 	DialogWidthHelp     float32 = 880 // the help overlay
 )
 
+// The dialog frame. The panel pads 16 above and below and 20 at the sides, so
+// a dialog reads lighter than a full page at the same text size; a title and
+// its description sit 4 apart, the header, body and footer 12 apart, and the
+// footer's buttons 8 apart.
+const (
+	DialogPaddingY   float32 = 16
+	DialogPaddingX   float32 = 20
+	DialogSectionGap float32 = 12
+	DialogHeaderGap  float32 = 4
+	DialogFooterGap  float32 = 8
+)
+
+// DialogScrimAlpha is how much of the page the backdrop keeps visible. The
+// panel carries elevation and its own border, so the scrim only has to pull
+// the page back: below half, the two layers read alike; above two thirds, the
+// window looks blank rather than dimmed.
+const DialogScrimAlpha float32 = 0.6
+
+// The toast frame. The viewport keeps 16 off the window's corner and stacks
+// toasts 8 apart. A toast pads 10 by 14 and sets a 16 icon 10 from its text.
+// The 10s and 14 are deliberate optical steps off the 4px grid: 10 balances
+// the 16 icon above and below and keeps it from crowding the text, and 14
+// matches the small text button's side padding so an action lines up with the
+// title. 360 caps the width so a long description wraps instead of spanning a
+// wide window.
+const (
+	ToastViewportPadding float32 = 16
+	ToastViewportGap     float32 = 8
+	ToastMaxWidth        float32 = 360
+	ToastGap             float32 = 10
+	ToastPaddingY        float32 = 10
+	ToastPaddingX        float32 = 14
+	ToastIconSize        float32 = 16
+	ToastTextGap         float32 = 2
+)
+
 // The type scale. Every size in the app is one of these pairs. It follows
 // Fluent 2 (D-032): display 28, page title 20, section title 16, body 14,
 // caption 12.
