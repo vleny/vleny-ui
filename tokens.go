@@ -53,6 +53,13 @@ const (
 	InlineHeight      = 32 // controls inside a table row or a field
 	TableHeaderHeight = 32
 
+	// ControlPadY and ControlPadX are the inner padding of a single-line
+	// control. 32 high less the 22 line height leaves 5 above and below, which
+	// centers the text vertically; this is not an omission from the 4px grid,
+	// do not round it to 6. The text input and the select's trigger share it.
+	ControlPadY float32 = 5
+	ControlPadX float32 = 10
+
 	// Spacing follows Fluent 2's 4px grid (D-032): 4, 8, 12, 16, 20, 24, 32,
 	// 40, 48. Only tight stacks of text, such as a label over its description,
 	// step down to 2.
@@ -87,6 +94,31 @@ const (
 	SwitchWidth    = 36
 	SwitchHeight   = 20
 	SwitchKnobSize = 16
+)
+
+// The anchored overlays. A popover and a select's popup share the elevated
+// surface, the large corner and the overlay shadow, whose one-pixel ring is
+// the panel's only outline; the popover pads 6 and hangs 6 from its anchor,
+// while the select's popup pads 4. The select's trigger takes InlineHeight and
+// ControlPadY/ControlPadX, so it lines up with an input; its options pad 6 by
+// 8, a looser line and a tighter inset than the trigger, so a stack of labels
+// reads as one column. 6 is the
+// popover gap, and the 14 glyph follows the small icon button's step beside the
+// body text. The width bounds keep a short body from shrinking to its longest
+// word and a long one from running across the window.
+const (
+	PopoverPadding  float32 = 6
+	PopoverGap      float32 = 6
+	PopoverMinWidth float32 = 180
+	PopoverMaxWidth float32 = 320
+
+	SelectPopupPadding float32 = 4
+	SelectItemPadY     float32 = 6
+	SelectItemPadX     float32 = 8
+	// SelectGap separates a select's text from the chevron and the check.
+	SelectGap float32 = 6
+	// SelectGlyphSize is the chevron and check size beside the body text.
+	SelectGlyphSize float32 = 14
 )
 
 // Dialog widths. Eight tiers exist because each dialog's content was measured
