@@ -85,9 +85,14 @@ func menuRows(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, items []MenuItemP
 // tertiary fill; a check box keeps a mark at its start, and a shortcut sits at
 // its end.
 func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i int, marked bool, onPick func(int)) {
-	row := m.Item()
+	// Item and CheckItem both register a row with the base, so only the one the
+	// caller asked for is built: building both would leave an unnamed row the
+	// keys land on.
+	var row ui.Element
 	if p.Checkbox {
 		row = m.CheckItem(p.Checked)
+	} else {
+		row = m.Item()
 	}
 	fg := menuItemColor(tk, p)
 	// The row shares the select option's inset and glyph size: the menu and the

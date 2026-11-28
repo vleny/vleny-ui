@@ -180,6 +180,36 @@ func TestMenuCheckboxRows(t *testing.T) {
 	if !ok || wrap.Checked {
 		t.Errorf("the row without Checkbox = (%+v, %v), want a plain item", wrap, ok)
 	}
+
+	rows := 0
+	for _, info := range tt.AccessAll() {
+		if info.Role == ui.RoleMenuItem || info.Role == ui.RoleMenuItemCheckBox {
+			rows++
+		}
+	}
+	if rows != len(items) {
+		t.Errorf("the menu has %d rows, want %d: a check box row must not register a second", rows, len(items))
+	}
+}
+
+// A check box row takes one keyboard stop, so the keys land on the rows the
+// caller passed in the order they passed them.
+func TestMenuCheckboxRowsKeepKeysAligned(t *testing.T) {
+	items := []MenuItemProps{
+		{Label: "Bold", Checkbox: true, Checked: true},
+		{Label: "Italic", Checkbox: true},
+	}
+	open := false
+	picked := -1
+	tt := ui.NewTester(menuButtonView(&open, items, func(i int) { picked = i }), 320, 240)
+
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyEnter) // opens on Bold
+	tt.Key(0, ui.KeyDown)  // Italic
+	tt.Key(0, ui.KeyEnter)
+	if picked != 1 {
+		t.Errorf("Enter chose index %d, want 1 (Italic)", picked)
+	}
 }
 
 // MenuButton holds its own open state: a click opens it, a choice closes it,
