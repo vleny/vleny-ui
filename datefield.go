@@ -1,0 +1,54 @@
+package uikit
+
+import (
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
+)
+
+// DateFieldProps is a date field's caption, state and width. The zero value is
+// an enabled date field that keeps the base's minimum width.
+type DateFieldProps struct {
+	// Width sets the field's width in DIPs. Zero keeps the base's minimum
+	// width, so a short date never collapses to the widest month name.
+	Width float32
+	// Disabled blocks the field, its keys and its calendar.
+	Disabled bool
+	// Label names the field for assistive technology. An empty label leaves
+	// the base's name, the date shown.
+	Label string
+}
+
+// DateField edits *date through MyGo's date input, whose calendar MyGo opens
+// on a click, Enter or Space: the arrows choose a day, Page Up and Page Down
+// move by months, Enter picks and Escape closes. MyGo owns the calendar, the
+// keys, the focus and the accessible pop-up button; the kit gives the field
+// the same box and surface as Input, so the two line up in a form. The date is
+// shown in the user's regional format and written back keeping its time of day
+// and location.
+//
+// Known limitation: the calendar's popover keeps MyGo's panel look rather than
+// the kit's applyPanel surface. The base builds that popover itself and
+// exposes no handle to restyle it, so the kit does not draw a second calendar.
+// A nil date pointer is a programming error and panics.
+func DateField(c *ui.Context, date *time.Time, p DateFieldProps) ui.Element {
+	if date == nil {
+		panic("uikit: DateField needs a non-nil date pointer")
+	}
+	tk := theme.Of(c)
+	m := inputMetrics(tk)
+	f := ui.DateInput(c, date).
+		Height(m.height).Padding(m.padY, m.padX).Radius(m.radius).
+		Background(tk.BgContainer).Border(1, tk.Border).
+		FontSize(tk.FontSize).TextColor(tk.Text).
+		Disabled(p.Disabled)
+	if p.Label != "" {
+		f.Label(p.Label)
+	}
+	if p.Width > 0 {
+		f.Width(p.Width)
+	}
+	return f
+}
