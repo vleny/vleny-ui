@@ -1,15 +1,18 @@
 package uikit
 
 import (
-	"time"
-
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// switchKnobMove is how long the knob takes to cross the track.
-const switchKnobMove = 140 * time.Millisecond
+// switchKnobMotion is how the knob crosses the track: a spring that settles in
+// about a fast step and overshoots a little, so the travel ends with a small
+// nudge rather than a dead stop. switchKnobX clamps the amount, so the overshoot
+// never carries the knob out of the track.
+var switchKnobMotion = ui.Animation{
+	Spring: ui.SpringOptions{Duration: MotionFast, Bounce: 0.12},
+}
 
 // Switch is a switch toggling *on. It carries no visible label; name it with
 // Label or from the field that surrounds it. The base owns the pointer, Space,
@@ -21,7 +24,7 @@ func Switch(c *ui.Context, on *bool) ui.Element {
 	tk := theme.Of(c)
 	sw := ui.SwitchBase(c, on).Size(SwitchWidth, SwitchHeight).
 		Radius(SwitchHeight / 2)
-	pos := sw.Animate("knob", onAmount(*on), switchKnobMove)
+	pos := sw.AnimateTo("knob", onAmount(*on), switchKnobMotion)
 	track, knob := switchColors(tk, *on, pos)
 	sw.Background(track)
 
