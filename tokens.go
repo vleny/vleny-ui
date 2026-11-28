@@ -323,6 +323,25 @@ const (
 	AvatarSize float32 = 32
 )
 
+// The label family's geometry. A chip is a 28-high pill with 12 at the sides
+// and 8 between its dot, icon and text; its dot is 8 across and its glyph 14.
+// A tag is 24 high with 8 at the sides and 4 between its parts; its remove
+// button is an 18 box with a 12 glyph, so it fits inside the tag's height.
+const (
+	ChipHeight    float32 = 28
+	ChipPadX      float32 = 12
+	ChipGap       float32 = 8
+	ChipDotSize   float32 = 8
+	ChipGlyphSize float32 = 14
+
+	TagHeight      float32 = 24
+	TagPadX        float32 = 8
+	TagGap         float32 = 4
+	TagGlyphSize   float32 = 14
+	TagRemoveSize  float32 = 18
+	TagRemoveGlyph float32 = 12
+)
+
 // The page widgets' geometry. A page header gaps its title, subtitle and
 // actions by 12; a column rule stands 18 high with 12 of air on each side; a
 // chosen-row indicator is a 3 by 16 bar; a message bar spaces its icon from its
