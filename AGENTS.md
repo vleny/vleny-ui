@@ -1,11 +1,11 @@
 # AGENTS.md — Vleny UI
 
-基于 MyGo 的界面库。Go 1.27，只依赖 MyGo，不引入 WebView / JS / Python。调用方按 tag 引用本库。
+基于 MyGo 的 Go 原生界面库。Go 1.27.3；直接依赖只有 `github.com/egoist/mygo v0.10.0`；调用方按 tag 引用。做法见 `docs/DEVELOPMENT.md`，长期理由见 `docs/DECISIONS.md`。
 
 ## 硬性规则
 
-- 只测纯逻辑层与依赖边界，不写像素级快照；build、vet、test 必须全过。
-- 开发默认用 `git worktree` + PR；单行文档等可直提 `main`。
+- 只测行为、几何与依赖边界：用 `ui.Tester` 驱动交互与布局，不写像素级快照；build、vet、test 必须全过。
+- 功能改动默认 `git worktree` + PR；单行文档等可直提 `main`。
 - 一个 PR 只做一件事。
 - 提交信息用中文，前缀 `feat:` `fix:` `refactor:` `perf:` `test:` `docs:` `style:` `chore:`。
 - 提交、PR、文档不加 AI 署名或 `Co-Authored-By`。
@@ -14,12 +14,12 @@
 
 ## 边界（最重要）
 
-- **不导入任何应用或领域包**，只允许标准库、`github.com/egoist/mygo` 与本模块自身。`dependency_test.go` 会失败。
+- **不导入任何应用或领域包**，只允许标准库、`github.com/egoist/mygo` 与本模块自身。`dependency_test.go` 会失败（L-006）。
 - **不放业务状态**：业务数据、数据库、会话状态一律不进本库。组件只接收参数和 `*ui.Context`。
 - **不放页面与 IA**：不提供导航结构、页面清单、菜单项。外壳只给槽位（L-004）。
-- **不写死产品文案**：用户可见字符串（含无障碍名）由调用方传入；默认不得出现产品名、中文提示。
-- **不写死颜色/尺寸/字号**：取自 `theme/tokens.go` 或 `theme.Of(c)`。新增令牌先进该文件，并说明为什么需要新的一档。
-- 不重写 MyGo 组件；先确认没有可用件，再加薄封装。
+- **不写死产品文案**：用户可见字符串（含无障碍名）由调用方传入；默认不得出现产品名、中文提示（L-008）。
+- **不写死颜色/尺寸/字号**：颜色、字号基数、圆角取 `theme/tokens.go` 或 `theme.Of(c)`；DIP 度量与字号阶梯取根 `tokens.go`；动效取 `motion.go`。新增令牌按类别进对应文件，并说明为什么需要新的一档。
+- 不重写 MyGo 组件；先确认没有可用件，再加薄封装（L-010）。
 
 ## API 约定
 
@@ -28,13 +28,24 @@
 - 只有编程错误（如缺失图标名、重复 Key）可 panic；用户输入永远不能。
 - 组件返回 `ui.Element`；需要报告是否绘制时用 `bool`（见 `TitleBar`）。
 
+## 新增控件
+
+1. 查 MyGo 基座；有就用，没有才组合。
+2. 定 API、取令牌、写英文注释。
+3. 用 `ui.Tester` 补行为与几何测试；不写像素快照。
+4. 只有跨控件的长期选择才写 `docs/DECISIONS.md`。
+5. 使用者可见的新能力才补 README 分组；不加文件表。
+
+完整步骤见 `docs/DEVELOPMENT.md`。
+
 ## 最易错
 
-- 全屏时 `c.TitleBar().Height == 0`，标题栏不画；依附它的状态要在其返回 `false` 时复位。
-- `Theme()` 返回共享指针，调用方不得修改；需要变体时新建配置，不要改返回值。
+- MyGo 的基座构造器在调用当下挂到当前父节点；`CollapsibleBase`、`TreeParts.Item` 必须在 `Children` 闭包里创建。
+- 全屏时 `c.TitleBar().Height == 0`，`TitleBar` 返回 `false`；依附它的状态要复位。
+- `Theme()` 返回共享指针，调用方不得修改；需要变体时新建配置并 `theme.Compile`。
 - 渲染函数里不同步解码或读图；可变长列表每项给 `c.Key`；重复 Key 在 Tester 里 panic。
 - 禁用控件的 tooltip 由 `DisabledTip` 包一层提供，基座不给禁用元素自己画。
-- 深色令牌刻意调低对比；改色先看 `tokens.go` 阶梯注释，别只改一个值。
+- 深色令牌刻意调低对比；改色先看 `theme/tokens.go` 阶梯注释，别只改一个值。
 
 ## 发布
 
@@ -44,5 +55,5 @@
 
 ## 文档维护
 
-- `docs/DECISIONS.md` 记录为什么，编号（`L-xxx`）被注释引用。结构、API 清单从代码读，不另写文档。
-- 本文件 ≤ 3,000 字符；只写每次任务都要用的规则。
+- README 面向使用者；`docs/DEVELOPMENT.md` 面向贡献者；`docs/DECISIONS.md` 只记仍约束未来的决定；本文件只写每次任务都要用的规则（≤3,000 字符）。
+- 结构、API 清单从代码读（`go doc`），不另写文档。
