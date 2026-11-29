@@ -125,6 +125,14 @@ const (
 	NavPaneGap     float32 = 2
 	NavItemGap     float32 = 8
 
+	// NavRailGlyphSize is the icon a folded pane's row shows. MyGo's
+	// SidebarItem draws its icon at 16 whatever size the kit asks, and the
+	// rail centers that glyph, so the token records the base's value.
+	NavRailGlyphSize float32 = 16
+	// NavRailItemPadX centers that glyph in the rail's content: the 56 rail
+	// less the pane's 8 inset on each side, less the 16 glyph, halved.
+	NavRailItemPadX float32 = (SidebarRailWidth - 2*NavPanePadding - NavRailGlyphSize) / 2
+
 	// TextAreaMinHeight and TextAreaPadY are the multi-line input's own box: a
 	// text area starts its text one step lower than an inline control.
 	TextAreaMinHeight float32 = 80

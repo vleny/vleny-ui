@@ -117,3 +117,57 @@ func StatusItemColor(c *ui.Context, label, tooltip string, col ui.Color, onClick
 func StatusSpacer(c *ui.Context) {
 	ui.Box(c).Grow(1)
 }
+
+// ShellProps is the frame a program puts around its pages. Every slot is
+// optional: the shell draws only what the caller gives, and knows no page,
+// no navigation model and no menu (L-004).
+type ShellProps struct {
+	// TitleBar is the window band. A nil pointer draws no band.
+	TitleBar *TitleBarProps
+	// Nav builds the navigation pane at the leading edge, beside the content
+	// column. A nil slot draws no pane. The pane sizes itself; NavPane does.
+	Nav func()
+	// Toolbar builds the command band above the content. A nil slot draws no
+	// band.
+	Toolbar func()
+	// Status builds the status band at the bottom edge. A nil slot draws no
+	// band.
+	Status func()
+}
+
+// Shell stacks the window's bands around body: the title bar at the top, the
+// status bar at the bottom, and the command band above the content, with the
+// navigation pane at the content's leading edge. The bands keep their heights
+// and the content takes the rest, so a busy body never pushes a band away.
+//
+// It reports whether the title bar was drawn, as TitleBar does: a full screen
+// window has no band, and a caller with state tied to the band resets it when
+// this returns false.
+func Shell(c *ui.Context, p ShellProps, body func()) bool {
+	if body == nil {
+		body = func() {}
+	}
+	drawn := false
+	ui.Column(c).Fill().Children(func() {
+		if p.TitleBar != nil {
+			drawn = TitleBar(c, *p.TitleBar)
+		}
+		ui.Row(c).Grow(1).FillWidth().AlignItems(ui.Stretch).Children(func() {
+			if p.Nav != nil {
+				p.Nav()
+			}
+			// The content column clips, so a body that outgrows its room
+			// cannot paint over the status bar or the command band.
+			ui.Column(c).Grow(1).FillHeight().Clip().Children(func() {
+				if p.Toolbar != nil {
+					p.Toolbar()
+				}
+				ui.Column(c).Grow(1).FillWidth().Children(body)
+			})
+		})
+		if p.Status != nil {
+			p.Status()
+		}
+	})
+	return drawn
+}
