@@ -40,16 +40,7 @@ func TimeField(c *ui.Context, tm *time.Time, p TimeFieldProps) ui.Element {
 	}
 	tk := theme.Of(c)
 	m := inputMetrics(tk)
-	f := ui.TimeInput(c, tm).
-		Height(m.height).Padding(m.padY, m.padX).Radius(m.radius).
-		Background(tk.BgContainer).Border(1, tk.Border).
-		FontSize(tk.FontSize).TextColor(tk.Text).
-		Disabled(p.Disabled)
-	if p.Label != "" {
-		f.Label(p.Label)
-	}
-	if p.Width > 0 {
-		f.Width(p.Width)
-	}
-	return f
+	f := controlBox(ui.TimeInput(c, tm), tk, m, tk.BgContainer, tk.Border, tk.Text).
+		Height(m.height).Disabled(p.Disabled)
+	return withWidth(withLabel(f, p.Label), p.Width)
 }

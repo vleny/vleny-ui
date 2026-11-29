@@ -44,23 +44,18 @@ type DrawerProps struct {
 	Footer func()
 }
 
-// drawerMetrics is a drawer's frame, with its size already resolved.
+// drawerMetrics is a drawer's frame, with its size already resolved. The
+// inset and the gaps come from the shared modal frame.
 type drawerMetrics struct {
-	size, padY, padX, sectionGap, headerGap, footerGap float32
+	size float32
+	modalFrame
 }
 
 func drawerMetricsOf(size float32) drawerMetrics {
 	if size <= 0 {
 		size = DrawerSizeDefault
 	}
-	return drawerMetrics{
-		size:       size,
-		padY:       DialogPaddingY,
-		padX:       DialogPaddingX,
-		sectionGap: DialogSectionGap,
-		headerGap:  DialogHeaderGap,
-		footerGap:  DialogFooterGap,
-	}
+	return drawerMetrics{size: size, modalFrame: defaultModalFrame()}
 }
 
 // Drawer shows a panel docked to an edge over the window while *open is true:
@@ -74,25 +69,11 @@ func drawerMetricsOf(size float32) drawerMetrics {
 // edge; MyGo drops the overlay in the same frame the flag turns false, so there
 // is no exit to hook (L-014).
 func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
-	tk := theme.Of(c)
 	m := drawerMetricsOf(p.Size)
 	side := drawerSideOf(p.Side)
-	// The backdrop must be keyed before MyGo builds it, for the same reason as
-	// Dialog's: a key given in the callback arrives after MyGo reads the
-	// backdrop's click.
-	if *open {
-		c.Key(open)
-	}
-	return ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
-		// The panel keeps its identity for as long as the open pointer shows,
-		// so the entry pose and the panel's state survive a toast or a popover
-		// appearing before it in the overlay.
-		panel.Key(open)
-
-		backdrop.Background(tk.BgBase.Alpha(DialogScrimAlpha))
-
-		panel.Absolute().Padding(m.padY, m.padX).Gap(m.sectionGap).
-			Background(tk.BgElevated).Border(1, tk.BorderSecondary)
+	return modalOverlay(c, open, func(panel ui.Element, tk *theme.Tokens) {
+		panel.Absolute().Padding(m.padY, m.padX).Gap(m.sectionGap)
+		modalSurface(panel, tk)
 		switch side {
 		case DrawerLeft:
 			panel.Left(0).Top(0).Bottom(0).Width(m.size).MaxWidthPercent(100)
@@ -101,36 +82,9 @@ func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 		default:
 			panel.Right(0).Top(0).Bottom(0).Width(m.size).MaxWidthPercent(100)
 		}
-		tk.Elevate(panel, theme.ElevationDialog)
 		drawerEnter(c, panel, side)
-
-		if name := p.Title; name != "" {
-			panel.Label(name)
-		} else if p.Description != "" {
-			panel.Label(p.Description)
-		}
-
-		panel.Children(func() {
-			if p.Title != "" || p.Description != "" {
-				ui.Column(c).Gap(m.headerGap).Children(func() {
-					if p.Title != "" {
-						ui.Text(c, p.Title).FontSize(TitleSize).
-							FontWeight(FontWeightSemibold).TextColor(tk.TextHeading)
-					}
-					if p.Description != "" {
-						ui.Text(c, p.Description).FontSize(tk.FontSizeSM).
-							TextColor(tk.TextDescription)
-					}
-				})
-			}
-			if body != nil {
-				body()
-			}
-			if p.Footer != nil {
-				ui.Row(c).FillWidth().Gap(m.footerGap).Justify(ui.End).
-					Children(p.Footer)
-			}
-		})
+		modalName(panel, p.Title, p.Description)
+		modalContent(c, panel, tk, m.modalFrame, p.Title, p.Description, body, p.Footer)
 	})
 }
 
@@ -140,19 +94,14 @@ func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 // reason for posing rather than transitioning: the backdrop is born in the same
 // frame, so a Transition would never enter (L-014).
 func drawerEnter(c *ui.Context, panel ui.Element, side DrawerSide) {
-	entered := ui.Local(panel, "entered", func() bool { return false })
 	pose := ui.Pose{}
-	if !*entered {
-		switch side {
-		case DrawerLeft:
-			pose = ui.Pose{X: -MotionDrawerOffset, Fade: 1}
-		case DrawerBottom:
-			pose = ui.Pose{Y: MotionDrawerOffset, Fade: 1}
-		default:
-			pose = ui.Pose{X: MotionDrawerOffset, Fade: 1}
-		}
-		*entered = true
-		c.Invalidate()
+	switch side {
+	case DrawerLeft:
+		pose = ui.Pose{X: -MotionDrawerOffset, Fade: 1}
+	case DrawerBottom:
+		pose = ui.Pose{Y: MotionDrawerOffset, Fade: 1}
+	default:
+		pose = ui.Pose{X: MotionDrawerOffset, Fade: 1}
 	}
-	panel.AnimatePose(pose, ui.Animation{Duration: MotionFast, Ease: EaseEnter})
+	enterPose(c, panel, pose)
 }

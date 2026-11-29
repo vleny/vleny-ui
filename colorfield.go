@@ -45,17 +45,14 @@ func ColorField(c *ui.Context, color *ui.Color, p ColorFieldProps) ui.Element {
 
 	// The open state lives on a zero-size box built before the trigger, as
 	// MenuButton's does: PopoverBase needs the pointer before the trigger
-	// exists, and the box takes no cell of a gapped parent.
-	state := ui.Box(c).Size(0, 0).Shrink(0).Absolute()
-	open := ui.Local(state, colorFieldState{}, func() bool { return false })
+	// exists.
+	open := detachedState(c, colorFieldState{}, func() bool { return false })
 	if p.Disabled {
 		*open = false
 	}
 
-	trig := ui.ButtonBase(c).Height(m.height).Padding(m.padY, m.padX).
-		Gap(SelectGap).AlignItems(ui.Center).Cursor(ui.CursorPointer).
-		Radius(m.radius).Background(tk.BgContainer).
-		TextColor(tk.Text).FontSize(tk.FontSize).Disabled(p.Disabled).
+	trig := ui.ButtonBase(c).Height(m.height).Gap(SelectGap).
+		AlignItems(ui.Center).Cursor(ui.CursorPointer).Disabled(p.Disabled).
 		HasPopup(ui.PopupDialog).Expanded(*open)
 	name := p.Label
 	if name == "" {
@@ -63,17 +60,14 @@ func ColorField(c *ui.Context, color *ui.Color, p ColorFieldProps) ui.Element {
 	}
 	trig.Label(name).Value(hex)
 	active := *open || trig.FocusVisible() || trig.Hovered()
-	trig.Border(1, selectBorder(tk, active))
-	if p.Width > 0 {
-		trig.Width(p.Width)
-	}
+	controlBox(trig, tk, m, tk.BgContainer, selectBorder(tk, active), tk.Text)
+	withWidth(trig, p.Width)
 	trig.Children(func() {
 		ui.Box(c).Size(ColorSwatchSize, ColorSwatchSize).
 			Radius(tk.BorderRadiusXS).Shrink(0).
 			Background(*color).Border(1, tk.Border).AccessHidden(true)
 		ui.Text(c, hex).SingleLine().Grow(1)
-		ui.Icon(c, Icon("chevron-down")).Size(SelectGlyphSize, SelectGlyphSize).
-			TextColor(tk.Icon).Shrink(0).AccessHidden(true)
+		selectChevron(c, tk, SelectGlyphSize)
 	})
 	if trig.Clicked() {
 		*open = !*open

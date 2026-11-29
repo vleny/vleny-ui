@@ -49,3 +49,14 @@ func slidePill(strip ui.Element, items []ui.Element, selected int,
 	})
 	return true
 }
+
+// slideChoicePill slides the shared pill of a tab strip or a segmented control
+// to the chosen item. Before layout is known, the chosen item keeps the
+// fallback fill for one frame, so the strip never starts with no mark.
+func slideChoicePill(strip ui.Element, items []ui.Element, selected int, fallback ui.Color,
+	paint func(pl *ui.Painter, r ui.Rect, x, w float32)) {
+	if !slidePill(strip, items, selected, paint) &&
+		selected >= 0 && selected < len(items) {
+		items[selected].Background(fallback)
+	}
+}

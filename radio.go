@@ -36,14 +36,8 @@ func RadioGroup[T comparable](c *ui.Context, selected *T, options []RadioOption[
 			row := radioRow(c, selected, opt, i)
 			row.Disabled(opt.Disabled)
 		}
-	}).Gap(radioGap(p.Horizontal))
-	if p.Horizontal {
-		g.Row()
-	}
-	if p.Label != "" {
-		g.Label(p.Label)
-	}
-	return g
+	})
+	return applyGroupLook(g, p.Label, p.Horizontal)
 }
 
 // radioRow builds one choice of a group. key keys the row by its place, since
@@ -58,8 +52,7 @@ func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T], key 
 			Radius(ChoiceBoxSize / 2).Shrink(0)
 		// The face and the inner dot share one amount, so the ring fills while
 		// the dot grows in the middle instead of appearing after the fill.
-		pos := dot.AnimateTo("state", onAmount(on),
-			ui.Animation{Duration: MotionFast, Ease: EaseEnter})
+		pos := dot.AnimateTo("state", onAmount(on), choiceToggleAnimation)
 		bg, border := radioFaceAt(tk, pos, row.Hovered())
 		dot.Background(bg).Border(1, border)
 		dot.DrawOver(func(p *ui.Painter, r ui.Rect) {
@@ -83,26 +76,15 @@ func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T], key 
 }
 
 // radioFace returns the fill, border and inner dot colors of a radio. The
-// hover border marks the whole row; it is ignored while selected, so the
-// filled radio keeps its face as the pointer moves.
+// radio shares the choice face with a check box, so the two cannot drift.
 func radioFace(tk *theme.Tokens, selected, hovered bool) (bg, border, dot ui.Color) {
-	if selected {
-		return tk.Primary, tk.Primary, tk.PrimaryForeground
-	}
-	border = tk.BorderHover(ChoiceBorderHoverLift)
-	if hovered {
-		border = tk.Primary
-	}
-	return tk.BgLayout, border, ui.Transparent
+	return choiceFace(tk, selected, hovered)
 }
 
 // radioFaceAt returns the radio's fill and border part way to the selected
-// face: pos 0 is the unselected face and 1 the selected face. The hover border
-// fades out as the fill comes in.
+// face: pos 0 is the unselected face and 1 the selected face.
 func radioFaceAt(tk *theme.Tokens, pos float32, hovered bool) (bg, border ui.Color) {
-	offBg, offBorder, _ := radioFace(tk, false, hovered)
-	onBg, onBorder, _ := radioFace(tk, true, hovered)
-	return theme.Mix(offBg, onBg, pos), theme.Mix(offBorder, onBorder, pos)
+	return choiceFaceAt(tk, pos, hovered)
 }
 
 // radioDotRectAt is the dot part way in: it starts at a little under half its

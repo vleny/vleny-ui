@@ -70,6 +70,12 @@ func selectText[T comparable](options []SelectOption[T], value T, placeholder st
 	return placeholder, -1
 }
 
+// selectChevron is the trailing mark that says a control opens a list.
+func selectChevron(c *ui.Context, tk *theme.Tokens, size float32) ui.Element {
+	return ui.Icon(c, Icon("chevron-down")).Size(size, size).
+		TextColor(tk.Icon).Shrink(0).AccessHidden(true)
+}
+
 // selectBorder is the trigger's edge: the resting border, or the primary token
 // while the select is hovered, focused or open. Primary is the kit's bright
 // control edge — the check box and radio use it on hover — so the trigger
@@ -101,24 +107,20 @@ func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T],
 		fg = tk.TextPlaceholder
 	}
 	active := sel.Open() || trig.FocusVisible() || trig.Hovered()
-	trig.Height(m.height).Padding(m.triggerPadY, m.triggerPadX).
-		Gap(m.gap).AlignItems(ui.Center).Cursor(ui.CursorPointer).
-		Radius(m.radius).Background(tk.BgContainer).
-		Border(1, selectBorder(tk, active)).TextColor(fg).
-		FontSize(m.fontSize).Disabled(p.Disabled).
+	trig.Height(m.height).Gap(m.gap).AlignItems(ui.Center).Cursor(ui.CursorPointer).
+		Disabled(p.Disabled).
 		// The base reads the raw value; the visible text is what a screen
 		// reader should hear, whether it is an option's label or the
 		// placeholder.
 		Value(text)
-	if p.Width > 0 {
-		trig.Width(p.Width)
-	}
+	box := inputMetric{padY: m.triggerPadY, padX: m.triggerPadX, radius: m.radius}
+	controlBox(trig, tk, box, tk.BgContainer, selectBorder(tk, active), fg)
+	withWidth(trig, p.Width)
 	trig.Children(func() {
 		// An empty text still takes the free space, so the chevron stays at
 		// the trigger's end.
 		ui.Text(c, text).SingleLine().Grow(1)
-		ui.Icon(c, Icon("chevron-down")).Size(m.glyph, m.glyph).
-			TextColor(tk.Icon).Shrink(0).AccessHidden(true)
+		selectChevron(c, tk, m.glyph)
 	})
 
 	sel.Popup(func(panel ui.Element) {
@@ -139,14 +141,11 @@ func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T],
 // assistive technology it is selected.
 func selectItem[T comparable](c *ui.Context, tk *theme.Tokens, sel ui.SelectParts[T], opt SelectOption[T], chosen bool, m selectMetric) {
 	item := sel.Item(opt.Value)
-	bg := ui.Transparent
-	if item.Highlighted() {
-		bg = tk.FillTertiary
-	}
-	item.Padding(m.itemPadY, m.itemPadX).Radius(m.radius).
-		Gap(m.gap).AlignItems(ui.Center).FontSize(m.fontSize).
-		Background(bg).TextColor(tk.Text).Label(opt.Label).
-		Disabled(opt.Disabled).AccessSelected(chosen)
+	stylePopupRow(item, tk, popupRowProps{
+		gap:         m.gap,
+		fg:          tk.Text,
+		highlighted: item.Highlighted(),
+	}).Label(opt.Label).Disabled(opt.Disabled).AccessSelected(chosen)
 	item.Children(func() {
 		ui.Text(c, opt.Label).SingleLine().Grow(1)
 		if chosen {

@@ -114,7 +114,7 @@ func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *stri
 			// The row centers its parts; the badge aligns to the leading edge
 			// on its own, so it asks for the row's center here. The badge is a
 			// visual hint, hidden so it never joins the row's accessible name.
-			Badge(c, it.Badge, BadgeProps{}).AlignSelf(ui.Center).AccessHidden(true)
+			rowBadge(c, it.Badge)
 		}
 		if disclosure {
 			treeChevron(c, fg, it.Open, progress)

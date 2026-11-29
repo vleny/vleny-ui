@@ -19,30 +19,36 @@ const (
 	ToneInfo
 )
 
+// toneMessageKind maps a status tone onto the message kind whose pair it
+// borrows; only the neutral tone has no message bar to read.
+var toneMessageKind = map[Tone]MessageKind{
+	ToneSuccess: MessageSuccess,
+	ToneError:   MessageError,
+	ToneWarning: MessageWarning,
+	ToneInfo:    MessageInfo,
+}
+
 // toneColorsOf reads a tone's fill and text from the tokens. A status borrows
 // the message bar's pair rather than adding a color of its own; a tone outside
 // the set falls back to neutral, so a bad integer never panics.
 func toneColorsOf(tk *theme.Tokens, tone Tone) (bg, fg ui.Color) {
-	switch tone {
-	case ToneSuccess:
-		t := MessageToneOf(tk, MessageSuccess)
-		return t.BG, t.FG
-	case ToneError:
-		t := MessageToneOf(tk, MessageError)
-		return t.BG, t.FG
-	case ToneWarning:
-		t := MessageToneOf(tk, MessageWarning)
-		return t.BG, t.FG
-	case ToneInfo:
-		t := MessageToneOf(tk, MessageInfo)
-		return t.BG, t.FG
+	kind, ok := toneMessageKind[tone]
+	if !ok {
+		return tk.FillTertiary, tk.TextSecondary
 	}
-	return tk.FillTertiary, tk.TextSecondary
+	t := MessageToneOf(tk, kind)
+	return t.BG, t.FG
 }
 
 // BadgeProps is a badge's look. The zero value is the neutral tone.
 type BadgeProps struct {
 	Tone Tone
+}
+
+// rowBadge draws a row's count at its trailing edge. The badge is a visual
+// hint, hidden from assistive technology so it never joins the row's name.
+func rowBadge(c *ui.Context, text string) ui.Element {
+	return Badge(c, text, BadgeProps{}).AlignSelf(ui.Center).AccessHidden(true)
 }
 
 // Badge draws text in a small pill: the tone's fill and text, the small corner

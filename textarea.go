@@ -27,10 +27,10 @@ func TextArea(c *ui.Context, value *string, p TextAreaProps) ui.Element {
 	tk := theme.Of(c)
 	bg, fg, placeholder := inputLook(tk, p.ReadOnly)
 	m := textAreaMetrics(tk)
+	box := inputMetric{padY: m.padY, padX: m.padX, radius: m.radius}
 
-	ta := ui.TextArea(c, value).MinHeight(m.minHeight).Padding(m.padY, m.padX).
-		Radius(m.radius).Background(bg).Border(1, tk.Border).
-		FontSize(tk.FontSize).TextColor(fg).PlaceholderColor(placeholder).
+	ta := controlBox(ui.TextArea(c, value), tk, box, bg, tk.Border, fg).
+		MinHeight(m.minHeight).PlaceholderColor(placeholder).
 		ReadOnly(p.ReadOnly).Invalid(p.Invalid)
 	if p.Placeholder != "" {
 		ta.Placeholder(p.Placeholder)

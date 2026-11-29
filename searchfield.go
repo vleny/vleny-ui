@@ -42,20 +42,12 @@ func SearchField(c *ui.Context, query *string, p SearchFieldProps) ui.Element {
 	tk := theme.Of(c)
 	m := searchFieldMetrics(tk)
 
-	f := ui.SearchField(c, query)
-	f.Height(m.height).Padding(m.padY, m.padX).
-		Radius(m.radius).Background(tk.BgContainer).
-		Border(1, tk.Border).FontSize(tk.FontSize).TextColor(tk.Text)
+	f := controlBox(ui.SearchField(c, query), tk, m, tk.BgContainer, tk.Border, tk.Text).
+		Height(m.height)
 	if p.Placeholder != "" {
 		f.Placeholder(p.Placeholder)
 	}
-	if p.Label != "" {
-		f.Label(p.Label)
-	}
-	if p.Width > 0 {
-		f.Width(p.Width)
-	}
-	return f.Disabled(p.Disabled)
+	return withWidth(withLabel(f.Disabled(p.Disabled), p.Label), p.Width)
 }
 
 // searchFieldMetrics is the field's outer box: the input's box, so a search

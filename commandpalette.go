@@ -79,25 +79,14 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 	if p.Cursor == nil {
 		panic("uikit: CommandPalette needs a non-nil cursor pointer")
 	}
-	tk := theme.Of(c)
 	m := paletteMetricsOf(p)
-	// The backdrop must be keyed before MyGo builds it (L-014).
-	if *open {
-		c.Key(open)
-	}
-	return ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
-		panel.Key(open)
-		backdrop.Background(tk.BgBase.Alpha(DialogScrimAlpha))
-
+	return modalOverlay(c, open, func(panel ui.Element, tk *theme.Tokens) {
 		panel.Width(m.width).MaxWidthPercent(100).
 			Padding(CommandPalettePadding).Gap(CommandPaletteGap).
-			Radius(tk.BorderRadiusLG).Background(tk.BgElevated).
-			Border(1, tk.BorderSecondary)
-		tk.Elevate(panel, theme.ElevationDialog)
+			Radius(tk.BorderRadiusLG)
+		modalSurface(panel, tk)
 		panelEnter(c, panel, MotionDialogY, MotionDialogScale)
-		if p.Label != "" {
-			panel.Label(p.Label)
-		}
+		withLabel(panel, p.Label)
 
 		// The query moved: the old cursor points into another list.
 		last := ui.Local(panel, "query", func() string { return *p.Query })
@@ -109,10 +98,7 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 		*p.Cursor = clampMatch(*p.Cursor, len(matches))
 
 		panel.Children(func() {
-			in := Input(c, p.Query, InputProps{Placeholder: p.Placeholder})
-			if p.InputLabel != "" {
-				in.Label(p.InputLabel)
-			}
+			in := withLabel(Input(c, p.Query, InputProps{Placeholder: p.Placeholder}), p.InputLabel)
 			in.AutoFocus()
 			in.OnTextKey(func(k ui.TextKey) bool {
 				// The editor may hold text ahead of the bound query, so the

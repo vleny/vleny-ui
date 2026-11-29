@@ -33,14 +33,8 @@ func Segmented(c *ui.Context, selected *int, labels []string) ui.Element {
 			on := i == *selected
 			seg := parts.Segment(i)
 			seg.Height(segmentHeight).PaddingX(SegmentedSegmentPadX).
-				Radius(segmentRadius).AlignItems(ui.Center).
-				FontSize(tk.FontSize).Cursor(ui.CursorPointer).
-				TextColor(choiceTextColor(tk, on, seg.Hovered(), false))
-			if on {
-				seg.FontWeight(FontWeightMedium)
-			} else if seg.Hovered() {
-				seg.Background(tk.FillTertiary)
-			}
+				Radius(segmentRadius)
+			styleStripChoice(seg, tk, on, seg.Hovered(), false)
 			seg.Children(func() { ui.Text(c, label).SingleLine() })
 			segments[i] = seg
 		}
@@ -48,14 +42,12 @@ func Segmented(c *ui.Context, selected *int, labels []string) ui.Element {
 	// The pill slides under the chosen segment and takes its width, inside the
 	// track's padding. Before any layout box is known, the chosen segment
 	// keeps its own fill for one frame.
-	slid := slidePill(track, segments, *selected, func(pl *ui.Painter, r ui.Rect, x, w float32) {
-		pl.Fill(ui.Rect{
-			X: r.X + x, Y: r.Y + SegmentedPadding,
-			W: w, H: segmentHeight,
-		}, tk.BgElevated, segmentRadius)
-	})
-	if !slid && *selected >= 0 && *selected < len(segments) {
-		segments[*selected].Background(tk.BgElevated)
-	}
+	slideChoicePill(track, segments, *selected, tk.BgElevated,
+		func(pl *ui.Painter, r ui.Rect, x, w float32) {
+			pl.Fill(ui.Rect{
+				X: r.X + x, Y: r.Y + SegmentedPadding,
+				W: w, H: segmentHeight,
+			}, tk.BgElevated, segmentRadius)
+		})
 	return track
 }

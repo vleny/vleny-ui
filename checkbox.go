@@ -6,11 +6,6 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// choiceGlyphFloor is the smallest state amount worth painting a choice's mark
-// at: below it the mark is a nearly transparent hairline, which only costs a
-// draw.
-const choiceGlyphFloor = 0.02
-
 // Checkbox is a check box toggling *checked, with an optional label. An empty
 // label draws the box alone. The base owns the pointer, Space, the focus and
 // the accessible state; the caller may disable the result and explain it with
@@ -35,8 +30,7 @@ func styleCheckboxRow(c *ui.Context, row ui.Element, checked *bool, label string
 		// One amount drives the face and the mark, so a box part way through
 		// the toggle reads as one state instead of a fill that steps and a
 		// mark that lags behind it.
-		pos := box.AnimateTo("state", onAmount(*checked),
-			ui.Animation{Duration: MotionFast, Ease: EaseEnter})
+		pos := box.AnimateTo("state", onAmount(*checked), choiceToggleAnimation)
 		bg, border := checkboxFaceAt(tk, pos, row.Hovered())
 		box.Background(bg).Border(1, border)
 		box.DrawOver(func(p *ui.Painter, r ui.Rect) {
@@ -60,26 +54,16 @@ func styleCheckboxRow(c *ui.Context, row ui.Element, checked *bool, label string
 }
 
 // checkboxFace returns the fill, border and check color of a check box. The
-// hover border marks the whole row; it is ignored while on, so the filled box
-// keeps its face as the pointer moves.
+// check box shares the choice face with a radio, so the two cannot drift.
 func checkboxFace(tk *theme.Tokens, on, hovered bool) (bg, border, glyph ui.Color) {
-	if on {
-		return tk.Primary, tk.Primary, tk.PrimaryForeground
-	}
-	border = tk.BorderHover(ChoiceBorderHoverLift)
-	if hovered {
-		border = tk.Primary
-	}
-	return tk.BgLayout, border, ui.Transparent
+	return choiceFace(tk, on, hovered)
 }
 
 // checkboxFaceAt returns the box's fill and border part way to the checked
 // face: pos 0 is the off face and 1 the on face, so a toggle fills the box
-// while the mark grows. The hover border fades out as the fill comes in.
+// while the mark grows.
 func checkboxFaceAt(tk *theme.Tokens, pos float32, hovered bool) (bg, border ui.Color) {
-	offBg, offBorder, _ := checkboxFace(tk, false, hovered)
-	onBg, onBorder, _ := checkboxFace(tk, true, hovered)
-	return theme.Mix(offBg, onBg, pos), theme.Mix(offBorder, onBorder, pos)
+	return choiceFaceAt(tk, pos, hovered)
 }
 
 // drawCheck paints the kit's check in r: a size-wide mark, centered, drawn as
