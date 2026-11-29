@@ -60,6 +60,26 @@ func TestInputNilValue(t *testing.T) {
 	}
 }
 
+// A control's border and fill fade between states on the button's tempo and
+// curve, and only colors move: a field must not animate its bounds as it
+// focuses.
+func TestControlTransition(t *testing.T) {
+	tr := controlTransition
+	if tr.Duration != MotionFast {
+		t.Errorf("duration = %v, want %v", tr.Duration, MotionFast)
+	}
+	if tr.Ease == nil {
+		t.Error("ease is nil, want the standard curve")
+	}
+	if !tr.Colors {
+		t.Error("Colors is off: the border would snap")
+	}
+	if tr.Position || tr.Size || tr.Shadows {
+		t.Errorf("Position %v, Size %v, Shadows %v; want colors only",
+			tr.Position, tr.Size, tr.Shadows)
+	}
+}
+
 // recoverMessage runs fn and returns the recovered panic message, reporting
 // whether it panicked.
 func recoverMessage(fn func()) (msg string, panicked bool) {
