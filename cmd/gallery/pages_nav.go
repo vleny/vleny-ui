@@ -47,24 +47,12 @@ func drawNavigation(g *gallery, c *ui.Context) {
 	vui.Section(c, "树", "分支靠 Open 指针识别，选择写回 selected", func() {
 		ui.Row(c).FillWidth().Gap(24).AlignItems(ui.Start).Children(func() {
 			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-				vui.Tree(c, &g.treeSel, []vui.TreeItem{
-					{ID: "src", Label: "src", Icon: "package", Open: &g.treeSrc, Children: []vui.TreeItem{
-						{ID: "src-main", Label: "main.go", Icon: "info"},
-						{ID: "src-ui", Label: "ui.go", Icon: "info"},
-					}},
-					{ID: "docs", Label: "docs", Icon: "list-checks", Open: &g.treeDocs, Children: []vui.TreeItem{
-						{ID: "docs-readme", Label: "README.md", Icon: "info"},
-					}},
-					{ID: "assets", Label: "assets", Icon: "images", Open: &g.treeAssets, Children: []vui.TreeItem{
-						{ID: "assets-logo", Label: "logo.svg", Icon: "image"},
-					}},
-					{ID: "readme", Label: "README.md", Icon: "info"},
-				}, nil).Label("文件")
+				vui.Tree(c, &g.treeSel, g.treeItems(), nil).Label("文件")
 			})
 			ui.Column(c).Width(220).Gap(6).Children(func() {
 				inlineLabel(c, "当前选择")
-				ui.Text(c, g.treeSel).FontSize(vui.BodySize).FixedLineHeight(vui.BodyLine).
-					TextColor(tk.Text)
+				ui.Text(c, treeLabel(g.treeItems(), g.treeSel)).FontSize(vui.BodySize).
+					FixedLineHeight(vui.BodyLine).TextColor(tk.Text)
 				vui.Hint(c, "箭头展开分支，首字母可以跳转。")
 			})
 		})
@@ -88,6 +76,45 @@ func drawNavigation(g *gallery, c *ui.Context) {
 			})
 		})
 	})
+}
+
+// treeItems is the file tree on the navigation page. It is rebuilt each frame
+// so the open branches stay the gallery's own pointers.
+func (g *gallery) treeItems() []vui.TreeItem {
+	return []vui.TreeItem{
+		{ID: "src", Label: "src", Icon: "package", Open: &g.treeSrc, Children: []vui.TreeItem{
+			{ID: "src-main", Label: "main.go", Icon: "info"},
+			{ID: "src-ui", Label: "ui.go", Icon: "info"},
+		}},
+		{ID: "docs", Label: "docs", Icon: "list-checks", Open: &g.treeDocs, Children: []vui.TreeItem{
+			{ID: "docs-readme", Label: "README.md", Icon: "info"},
+		}},
+		{ID: "assets", Label: "assets", Icon: "images", Open: &g.treeAssets, Children: []vui.TreeItem{
+			{ID: "assets-logo", Label: "logo.svg", Icon: "image"},
+		}},
+		{ID: "readme", Label: "README.md", Icon: "info"},
+	}
+}
+
+// treeLabel names the row with the ID the tree wrote back, falling back to the
+// ID itself when no row has it.
+func treeLabel(items []vui.TreeItem, id string) string {
+	if label, ok := findTreeLabel(items, id); ok {
+		return label
+	}
+	return id
+}
+
+func findTreeLabel(items []vui.TreeItem, id string) (string, bool) {
+	for _, item := range items {
+		if item.ID == id {
+			return item.Label, true
+		}
+		if label, ok := findTreeLabel(item.Children, id); ok {
+			return label, true
+		}
+	}
+	return "", false
 }
 
 // demoPane is the navigation pane shown on the navigation page. Its sections,
@@ -184,9 +211,11 @@ func drawOverlays(g *gallery, c *ui.Context) {
 						ui.Text(c, "弹出层").FontSize(vui.TitleSize).
 							FixedLineHeight(vui.TitleLine).TextColor(tk.Text)
 						vui.NoteLine(c, "点击外部或按 Escape 关闭。")
-						if vui.GhostButton(c, "关闭").Clicked() {
-							g.popoverOpen = false
-						}
+						ui.Row(c).Children(func() {
+							if vui.GhostButton(c, "关闭").Clicked() {
+								g.popoverOpen = false
+							}
+						})
 					})
 				})
 

@@ -40,6 +40,11 @@ func main() {
 		return
 	}
 
+	// The gallery's copy is Chinese throughout, including the strings MyGo
+	// draws itself (dates, calendar weekdays). Declaring the language rather
+	// than setting a locale keeps the choice from being saved as a user
+	// preference in the app's data directory.
+	mygo.App.SetLanguages("zh-Hans")
 	mygo.App.WhenReady(func() {
 		mygo.NewWindow(mygo.WindowOptions{
 			Title:           "Vleny UI · 组件画廊",

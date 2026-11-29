@@ -45,7 +45,7 @@ var navGroups = []navGroup{
 	{title: "表单", pages: []pageDef{
 		{id: "inputs", label: "文本输入", title: "文本输入", subtitle: "字段、输入框、搜索、数字、令牌与颜色。", icon: "list-checks", draw: drawInputs},
 		{id: "choices", label: "选择控件", title: "选择控件", subtitle: "复选框、单选、开关、滑块、胶囊与分段。", icon: "circle-check", draw: drawChoices},
-		{id: "pickers", label: "选择器", title: "选择器", subtitle: "下拉、组合、日期、时间、颜色与月历。", icon: "settings", draw: drawPickers},
+		{id: "pickers", label: "选择器", title: "选择器", subtitle: "下拉、组合、日期、时间与月历。", icon: "settings", draw: drawPickers},
 	}},
 	{title: "导航与浮层", pages: []pageDef{
 		{id: "navigation", label: "导航与展开", title: "导航与展开", subtitle: "标签页、折叠、树与侧栏骨架。", icon: "panel-left-close", draw: drawNavigation},
@@ -212,7 +212,9 @@ func (g *gallery) view(c *ui.Context) {
 		g.drawPage(c)
 	})
 	g.drawOverlays(c)
-	vui.ToastViewport(c, vui.ToastViewportProps{CloseLabel: "关闭通知"})
+	// Keep toasts above the status bar rather than over it.
+	vui.ToastViewport(c, vui.ToastViewportProps{CloseLabel: "关闭通知"}).
+		Bottom(vui.StatusBarHeight)
 }
 
 // drawPage builds the header and body of the chosen page.
@@ -223,6 +225,9 @@ func (g *gallery) drawPage(c *ui.Context) {
 		action = func() { p.action(g, c) }
 	}
 	vui.PageHeader(c, vui.PageColumnWidth, p.title, p.subtitle, action)
+	// A key per page gives each one its own scroll element, so switching
+	// pages starts at the top instead of inheriting the last offset.
+	c.Key("page:" + p.id)
 	vui.PageColumn(c, func() {
 		p.draw(g, c)
 	})
@@ -338,6 +343,8 @@ func (g *gallery) drawOverlays(c *ui.Context) {
 			vui.Input(c, &g.name, vui.InputProps{Placeholder: "输入名称"})
 		})
 		vui.NoteLine(c, "抽屉从右侧滑入，贴边不设圆角。")
+		// Push the footer to the panel's bottom edge.
+		ui.Box(c).Grow(1)
 	})
 
 	if g.paletteOpen {

@@ -46,7 +46,11 @@ func drawInputs(g *gallery, c *ui.Context) {
 				vui.SearchField(c, &g.search, vui.SearchFieldProps{Placeholder: "搜索组件"})
 			})
 			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				vui.Hint(c, fmt.Sprintf("查询：%q", g.search))
+				if g.search == "" {
+					vui.Hint(c, "输入关键字后在这里显示查询结果。")
+				} else {
+					vui.Hint(c, fmt.Sprintf("查询：%q", g.search))
+				}
 			})
 		})
 	})
@@ -116,7 +120,6 @@ func drawInputs(g *gallery, c *ui.Context) {
 }
 
 func drawChoices(g *gallery, c *ui.Context) {
-	tk := theme.Of(c)
 	vui.Section(c, "复选框", "单个复选框各自一个 Tab 停靠点", func() {
 		ui.Column(c).Gap(12).Children(func() {
 			ui.Row(c).Wrap().Gap(16).AlignItems(ui.Center).Children(func() {
@@ -168,7 +171,6 @@ func drawChoices(g *gallery, c *ui.Context) {
 			for _, name := range []string{"设计", "工程", "文档", "运营"} {
 				vui.Chip(c, name, vui.ChipProps{
 					Selected: g.chips[name],
-					DotColor: tk.Info,
 					OnClick:  func() { g.chips[name] = !g.chips[name] },
 				})
 			}
@@ -179,7 +181,9 @@ func drawChoices(g *gallery, c *ui.Context) {
 
 	vui.Section(c, "分段", "在同一行里切换视图，箭头也能移动", func() {
 		ui.Column(c).Gap(8).Children(func() {
-			vui.Segmented(c, &g.segment, []string{"列表", "网格", "时间线"}).Label("视图")
+			ui.Row(c).Children(func() {
+				vui.Segmented(c, &g.segment, []string{"列表", "网格", "时间线"}).Label("视图")
+			})
 			vui.NoteLine(c, fmt.Sprintf("当前视图索引：%d", g.segment))
 		})
 	})
