@@ -42,6 +42,11 @@ func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element {
 	} else {
 		parts = ui.SplitButton(c, label)
 	}
+	// MyGo sizes a primary split button's leading segment without its border,
+	// so in a window not drawn as active it is a couple of DIPs shorter than
+	// a button. The kit's buttons all take their height from the ladder, so
+	// pin the group to it and let the stretched segments follow.
+	parts.Group.Height(ButtonHeightMiddle)
 	if p.MoreLabel != "" {
 		parts.Arrow.Label(p.MoreLabel)
 	}
