@@ -31,8 +31,5 @@ func Toolbar(c *ui.Context, p ToolbarProps, body func()) ui.Element {
 	bar.Height(ToolbarHeight).PaddingY(ToolbarPaddingY).PaddingX(ToolbarPaddingX).
 		Gap(ToolbarGap).Background(tk.BgLayout).
 		BorderWidth(0, 0, 1, 0).BorderColor(tk.BorderSecondary)
-	if p.Label != "" {
-		bar.Label(p.Label)
-	}
-	return bar
+	return withLabel(bar, p.Label)
 }

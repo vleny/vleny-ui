@@ -118,10 +118,11 @@ func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i
 	fg := menuItemColor(tk, p)
 	// The row shares the select option's inset and glyph size: the menu and the
 	// select popup are one surface family, and the two must not drift apart.
-	row.Padding(SelectItemPadY, SelectItemPadX).Radius(tk.BorderRadiusSM).
-		Gap(MenuItemGap).AlignItems(ui.Center).FontSize(tk.FontSize).
-		Background(menuItemFill(tk, p, row.Highlighted())).
-		TextColor(fg).Label(p.Label).Disabled(p.Disabled)
+	stylePopupRow(row, tk, popupRowProps{
+		gap:         MenuItemGap,
+		fg:          fg,
+		highlighted: row.Highlighted() && !p.Disabled,
+	}).Label(p.Label).Disabled(p.Disabled)
 	row.Children(func() {
 		switch {
 		case p.Checkbox && p.Checked:
@@ -192,15 +193,6 @@ func menuItemColor(tk *theme.Tokens, p MenuItemProps) ui.Color {
 	return tk.Text
 }
 
-// menuItemFill is a row's background: the tertiary fill while the pointer or
-// the keys are on it, and none otherwise. A disabled row is never highlighted.
-func menuItemFill(tk *theme.Tokens, p MenuItemProps, highlighted bool) ui.Color {
-	if highlighted && !p.Disabled {
-		return tk.FillTertiary
-	}
-	return ui.Transparent
-}
-
 // menuOpenState keys a menu button's own open state.
 type menuOpenState struct{}
 
@@ -211,10 +203,8 @@ type menuOpenState struct{}
 func MenuButton(c *ui.Context, label string, items []MenuItemProps, onPick func(i int)) ui.Element {
 	tk := theme.Of(c)
 	// The open state lives on a zero-size box built before the trigger:
-	// MenuBase needs its pointer before the trigger exists. The box is
-	// absolute, so it takes no cell of a gapped parent's layout.
-	state := ui.Box(c).Size(0, 0).Shrink(0).Absolute()
-	open := ui.Local(state, menuOpenState{}, func() bool { return false })
+	// MenuBase needs its pointer before the trigger exists.
+	open := detachedState(c, menuOpenState{}, func() bool { return false })
 	trig := StyleButton(c, Menu(c, open, items, onPick), "", ButtonProps{})
 	trig.Gap(SelectGap).Children(func() {
 		ui.Text(c, label).SingleLine().Grow(1)

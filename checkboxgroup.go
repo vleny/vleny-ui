@@ -67,8 +67,7 @@ func CheckboxGroup[T comparable](c *ui.Context, selected *[]T, options []Checkbo
 // grows and shrinks, as RadioGroup does.
 func checkboxGroupRow[T comparable](c *ui.Context, selected *[]T, opt CheckboxOption[T], key int) ui.Element {
 	on := slices.Contains(*selected, opt.Value)
-	holder := ui.Box(c).Size(0, 0).Shrink(0).Absolute()
-	st := ui.Local(holder, checkboxGroupStateKey(key), func() checkboxGroupState {
+	st := detachedState(c, checkboxGroupStateKey(key), func() checkboxGroupState {
 		return checkboxGroupState{on: on, shown: on}
 	})
 	// A slice changed outside the group moves the box; the base's input has

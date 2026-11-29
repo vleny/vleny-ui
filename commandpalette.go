@@ -95,9 +95,7 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 			Border(1, tk.BorderSecondary)
 		tk.Elevate(panel, theme.ElevationDialog)
 		panelEnter(c, panel, MotionDialogY, MotionDialogScale)
-		if p.Label != "" {
-			panel.Label(p.Label)
-		}
+		withLabel(panel, p.Label)
 
 		// The query moved: the old cursor points into another list.
 		last := ui.Local(panel, "query", func() string { return *p.Query })
@@ -109,10 +107,7 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 		*p.Cursor = clampMatch(*p.Cursor, len(matches))
 
 		panel.Children(func() {
-			in := Input(c, p.Query, InputProps{Placeholder: p.Placeholder})
-			if p.InputLabel != "" {
-				in.Label(p.InputLabel)
-			}
+			in := withLabel(Input(c, p.Query, InputProps{Placeholder: p.Placeholder}), p.InputLabel)
 			in.AutoFocus()
 			in.OnTextKey(func(k ui.TextKey) bool {
 				// The editor may hold text ahead of the bound query, so the

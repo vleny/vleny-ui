@@ -46,10 +46,7 @@ func DataTable(c *ui.Context, s *ui.ListState, p DataTableProps, cell func(row, 
 		}
 	}
 	table := ui.Table(c, s, p.Columns, rows, cell).Grow(1).FillWidth()
-	if p.Label != "" {
-		table.Label(p.Label)
-	}
-	return table
+	return withLabel(table, p.Label)
 }
 
 // DataText is a cell's text: the kit's body step, one line, ellipsized when

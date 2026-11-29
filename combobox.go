@@ -52,15 +52,13 @@ func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui
 	// input's paint, as the input lays out no children, and keep the text
 	// clear of its slot.
 	left, right := comboboxPads(rtl)
-	in.Height(InlineHeight).Padding(ControlPadY, right, ControlPadY, left).
-		Radius(tk.BorderRadiusSM).Background(tk.BgContainer).
-		Border(1, selectBorder(tk, active)).TextColor(tk.Text).
-		PlaceholderColor(tk.TextPlaceholder).FontSize(tk.FontSize).
+	m := inputMetrics(tk)
+	in = controlBox(in, tk, m, tk.BgContainer, selectBorder(tk, active), tk.Text).
+		Height(m.height).Padding(ControlPadY, right, ControlPadY, left).
+		PlaceholderColor(tk.TextPlaceholder).
 		AutoComplete(ui.AutoCompleteList).Disabled(p.Disabled).
 		Placeholder(p.Placeholder)
-	if p.Width > 0 {
-		in.Width(p.Width)
-	}
+	withWidth(in, p.Width)
 	chevron := Icon("chevron-down")
 	in.DrawOver(func(pl *ui.Painter, r ui.Rect) {
 		// Below the chevron's slot plus its own size, the glyph is left
@@ -118,13 +116,11 @@ func comboboxPads(rightToLeft bool) (left, right float32) {
 // row as select.go's selectItem; a change to the recipe needs to move both.
 func comboboxItem(c *ui.Context, tk *theme.Tokens, cb ui.ComboboxParts, option string) {
 	item := cb.Item(option)
-	bg := ui.Transparent
-	if item.Highlighted() {
-		bg = tk.FillTertiary
-	}
-	item.Padding(SelectItemPadY, SelectItemPadX).Radius(tk.BorderRadiusSM).
-		Gap(SelectGap).AlignItems(ui.Center).FontSize(tk.FontSize).
-		Background(bg).TextColor(tk.Text).Label(option)
+	stylePopupRow(item, tk, popupRowProps{
+		gap:         SelectGap,
+		fg:          tk.Text,
+		highlighted: item.Highlighted(),
+	}).Label(option)
 	item.Children(func() { ui.Text(c, option).SingleLine() })
 }
 

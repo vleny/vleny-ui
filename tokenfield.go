@@ -33,7 +33,7 @@ type TokenFieldProps struct {
 // floor rather than a fixed height because the chips wrap and grow the box
 // past it; the padding and surface still line the field up with an Input.
 func tokenFieldMetrics(tk *theme.Tokens) inputMetric {
-	return inputMetric{InlineHeight, ControlPadY, ControlPadX, tk.BorderRadiusSM}
+	return inputMetrics(tk)
 }
 
 // TokenField wraps tokens in a field of chips, as tags or the recipients of a
@@ -55,18 +55,10 @@ func TokenField(c *ui.Context, tokens *[]string, p TokenFieldProps) ui.Element {
 	}
 	tk := theme.Of(c)
 	m := tokenFieldMetrics(tk)
-	f := ui.TokenField(c, tokens, p.Suggestions).
-		MinHeight(m.height).Padding(m.padY, m.padX).Radius(m.radius).
-		Background(tk.BgContainer).Border(1, tk.Border).
-		FontSize(tk.FontSize).TextColor(tk.Text)
+	f := controlBox(ui.TokenField(c, tokens, p.Suggestions), tk, m,
+		tk.BgContainer, tk.Border, tk.Text).MinHeight(m.height)
 	if p.Placeholder != "" {
 		f.Placeholder(p.Placeholder)
 	}
-	if p.Width > 0 {
-		f.Width(p.Width)
-	}
-	if p.Label != "" {
-		f.Label(p.Label)
-	}
-	return f.Disabled(p.Disabled)
+	return withWidth(withLabel(f.Disabled(p.Disabled), p.Label), p.Width)
 }

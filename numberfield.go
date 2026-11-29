@@ -32,13 +32,7 @@ func NumberField(c *ui.Context, value *float64, lo, hi, step float64, p NumberFi
 		panic("uikit: NumberField needs a non-nil value pointer")
 	}
 	row := ui.NumberInput(c, value, lo, hi, step).Height(InlineHeight).Disabled(p.Disabled)
-	if p.Width > 0 {
-		row.Width(p.Width)
-	}
-	if p.Label != "" {
-		row.Label(p.Label)
-	}
-	return row
+	return withWidth(withLabel(row, p.Label), p.Width)
 }
 
 // StepperProps is a stepper's name, state and width. The zero value is an
@@ -68,11 +62,5 @@ func Stepper(c *ui.Context, value *float64, lo, hi, step float64, p StepperProps
 		panic("uikit: Stepper needs a non-nil value pointer")
 	}
 	s := ui.Stepper(c, value, lo, hi, step).Height(InlineHeight).Disabled(p.Disabled)
-	if p.Width > 0 {
-		s.Width(p.Width)
-	}
-	if p.Label != "" {
-		s.Label(p.Label)
-	}
-	return s
+	return withWidth(withLabel(s, p.Label), p.Width)
 }

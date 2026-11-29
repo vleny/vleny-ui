@@ -39,6 +39,28 @@ func Popover(c *ui.Context, anchor ui.Element, open *bool, p PopoverProps, body 
 	})
 }
 
+// popupRowProps is what one popup row varies: the gap before its trailing
+// mark, its text tone and whether the pointer or the keys are on it. The box,
+// inset, corner and type are the shared popup recipe.
+type popupRowProps struct {
+	gap         float32
+	fg          ui.Color
+	highlighted bool
+}
+
+// stylePopupRow gives row the kit's popup row surface. The select popup, the
+// combobox list and the menu draw the same row, so a change to the recipe
+// cannot reach one surface and miss another.
+func stylePopupRow(row ui.Element, tk *theme.Tokens, p popupRowProps) ui.Element {
+	bg := ui.Transparent
+	if p.highlighted {
+		bg = tk.FillTertiary
+	}
+	return row.Padding(SelectItemPadY, SelectItemPadX).Radius(tk.BorderRadiusSM).
+		Gap(p.gap).AlignItems(ui.Center).FontSize(tk.FontSize).
+		Background(bg).TextColor(p.fg)
+}
+
 // panelMetrics is a floating panel's box: its inset, the bounds a short panel
 // keeps and a long one stops at, its corner, and its shadow tier. A zero bound
 // leaves that side to the content.
