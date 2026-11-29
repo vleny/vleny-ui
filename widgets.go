@@ -368,10 +368,20 @@ func IconButton(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.
 	return StyleActionIcon(c, b, svg, p).Radius(theme.Of(c).BorderRadius)
 }
 
+// mutedText is the kit's secondary copy at one type step, wrapping when wrap
+// is set.
+func mutedText(c *ui.Context, text string, size, line float32, wrap bool) ui.Element {
+	e := ui.Text(c, text).FontSize(size).FixedLineHeight(line).
+		TextColor(theme.Of(c).TextSecondary)
+	if wrap {
+		e.Wrap()
+	}
+	return e
+}
+
 // Hint is secondary explanatory text.
 func Hint(c *ui.Context, text string) ui.Element {
-	return ui.Text(c, text).FontSize(MetaSize).FixedLineHeight(MetaLine).
-		TextColor(theme.Of(c).TextSecondary)
+	return mutedText(c, text, MetaSize, MetaLine, false)
 }
 
 // Keycap renders a keyboard key without relying on the system font's symbol

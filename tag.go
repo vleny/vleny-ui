@@ -48,13 +48,10 @@ func Tag(c *ui.Context, text string, p TagProps) ui.Element {
 		Background(bg).Border(1, border)
 	tag.Children(func() {
 		if p.DotColor.A > 0 {
-			ui.Box(c).Size(ChipDotSize, ChipDotSize).Radius(ChipDotSize/2).
-				Shrink(0).Background(p.DotColor).Border(1, tk.Border).
-				AccessHidden(true)
+			colorDot(c, tk, p.DotColor)
 		}
 		if p.Icon != nil {
-			ui.Icon(c, p.Icon).FontSize(TagGlyphSize).TextColor(fg).
-				Shrink(0).AccessHidden(true)
+			leadingGlyph(c, p.Icon, TagGlyphSize, fg)
 		}
 		ui.Text(c, text).FontSize(BadgeSize).FixedLineHeight(BadgeLine).
 			TextColor(fg).SingleLine()

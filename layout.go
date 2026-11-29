@@ -38,8 +38,7 @@ func RowPrimary(c *ui.Context, label string) ui.Element {
 
 // NoteLine is secondary copy: 12/18 muted, wrapping.
 func NoteLine(c *ui.Context, text string) ui.Element {
-	return ui.Text(c, text).FontSize(ControlTextSize).FixedLineHeight(ControlTextLine).
-		TextColor(theme.Of(c).TextSecondary).Wrap()
+	return mutedText(c, text, ControlTextSize, ControlTextLine, true)
 }
 
 // NoteList is NoteLine split into one rule per item, so several rules read as a
@@ -74,6 +73,5 @@ func NoteListStyled(c *ui.Context, size, line float32, col ui.Color, lines ...st
 
 // ReasonLine explains, next to a disabled button, what is missing.
 func ReasonLine(c *ui.Context, text string) {
-	ui.Text(c, text).FontSize(MetaSize).FixedLineHeight(MetaLine).
-		TextColor(theme.Of(c).TextSecondary).Wrap()
+	mutedText(c, text, MetaSize, MetaLine, true)
 }

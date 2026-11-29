@@ -48,13 +48,10 @@ func Chip(c *ui.Context, text string, p ChipProps) ui.Element {
 	b.Background(bg).Border(1, border).TextColor(fg)
 	b.Children(func() {
 		if p.DotColor.A > 0 {
-			ui.Box(c).Size(ChipDotSize, ChipDotSize).Radius(ChipDotSize/2).
-				Shrink(0).Background(p.DotColor).Border(1, tk.Border).
-				AccessHidden(true)
+			colorDot(c, tk, p.DotColor)
 		}
 		if p.Icon != nil {
-			ui.Icon(c, p.Icon).FontSize(ChipGlyphSize).TextColor(fg).
-				Shrink(0).AccessHidden(true)
+			leadingGlyph(c, p.Icon, ChipGlyphSize, fg)
 		}
 		if text != "" {
 			ui.Text(c, text).FontSize(ControlTextSize).
