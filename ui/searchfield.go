@@ -7,11 +7,11 @@ import (
 )
 
 // SearchFieldProps is a search field's placeholder, width, state and name. The
-// zero value is an enabled field that sizes to its parent and shows the base's
-// own placeholder.
+// zero value is an enabled field that sizes to its parent and draws no
+// placeholder.
 type SearchFieldProps struct {
-	// Placeholder shows in the input while the query is empty. Empty keeps the
-	// base's localized placeholder.
+	// Placeholder shows in the input while the query is empty. Empty draws
+	// none, including the base's localized placeholder.
 	Placeholder string
 	// Width sets the field's width in DIPs. Zero leaves it unconstrained: the
 	// field takes the width its parent layout gives it.
@@ -43,10 +43,7 @@ func SearchField(c *ui.Context, query *string, p SearchFieldProps) ui.Element {
 	m := searchFieldMetrics(tk)
 
 	f := controlBox(ui.SearchField(c, query), tk, m, tk.BgContainer, tk.Border, tk.Text).
-		Height(m.height)
-	if p.Placeholder != "" {
-		f.Placeholder(p.Placeholder)
-	}
+		Height(m.height).Placeholder(p.Placeholder)
 	return withWidth(withLabel(f.Disabled(p.Disabled), p.Label), p.Width)
 }
 

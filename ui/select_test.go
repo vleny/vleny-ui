@@ -80,14 +80,14 @@ func TestSelectItemMetrics(t *testing.T) {
 	}
 }
 
-// At rest the trigger keeps the plain border; hovered, focused or open it
-// takes the primary edge the check box and radio use on hover.
-func TestSelectBorder(t *testing.T) {
+// At rest a trigger keeps the plain border; hovered, focused or open it takes
+// the primary edge the check box and radio use on hover.
+func TestControlBorder(t *testing.T) {
 	tk := theme.Dark()
-	if got := selectBorder(&tk, false); got != tk.Border {
+	if got := controlBorder(&tk, false); got != tk.Border {
 		t.Errorf("rest border = %v, want %v", got, tk.Border)
 	}
-	if got := selectBorder(&tk, true); got != tk.Primary {
+	if got := controlBorder(&tk, true); got != tk.Primary {
 		t.Errorf("active border = %v, want the primary token %v", got, tk.Primary)
 	}
 }

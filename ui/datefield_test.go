@@ -102,6 +102,21 @@ func TestDateFieldDisabled(t *testing.T) {
 	}
 }
 
+// The field is a trigger: the pointer over it is a hand, as over Select.
+func TestDateFieldPointerIsHand(t *testing.T) {
+	date := time.Date(2026, 10, 3, 9, 30, 0, 0, time.UTC)
+	var box ui.Rect
+	tt := ui.NewTester(func(c *ui.Context) {
+		box = DateField(c, &date, DateFieldProps{Label: "Due"}).Bounds()
+	}, 400, 480)
+	tt.Frame()
+
+	tt.Move(box.X+box.W/2, box.Y+box.H/2)
+	if got := tt.Cursor(); got != ui.CursorPointer {
+		t.Errorf("cursor over the date field = %v, want the hand", got)
+	}
+}
+
 // DateField needs the date it edits; a nil one is a programming error.
 func TestDateFieldNilDatePanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {

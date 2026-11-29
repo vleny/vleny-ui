@@ -190,6 +190,10 @@ func TestNavItemBadgeKeepsNameAndRowHeight(t *testing.T) {
 	if !ok {
 		t.Fatal("no plain row")
 	}
+	if !near(badged.Bounds.H, InlineHeight) {
+		t.Errorf("badged row is %v high, want the InlineHeight token %v",
+			badged.Bounds.H, InlineHeight)
+	}
 	if !near(badged.Bounds.H, plain.Bounds.H) {
 		t.Errorf("badged row %v high, plain row %v; a badge must not change the row's pitch",
 			badged.Bounds.H, plain.Bounds.H)

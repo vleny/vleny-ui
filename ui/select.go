@@ -76,11 +76,12 @@ func selectChevron(c *ui.Context, tk *theme.Tokens, size float32) ui.Element {
 		TextColor(tk.Icon).Shrink(0).AccessHidden(true)
 }
 
-// selectBorder is the trigger's edge: the resting border, or the primary token
-// while the select is hovered, focused or open. Primary is the kit's bright
-// control edge — the check box and radio use it on hover — so the trigger
-// brightens with the other controls instead of inventing a border-hover role.
-func selectBorder(tk *theme.Tokens, active bool) ui.Color {
+// controlBorder is the edge of a control that opens something: the resting
+// border, or the primary token while it is hovered, focused or open. Primary
+// is the kit's bright control edge — the check box and radio use it on hover —
+// so a trigger brightens with the other controls instead of inventing a
+// border-hover role.
+func controlBorder(tk *theme.Tokens, active bool) ui.Color {
 	if active {
 		return tk.Primary
 	}
@@ -114,7 +115,7 @@ func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T],
 		// placeholder.
 		Value(text)
 	box := inputMetric{padY: m.triggerPadY, padX: m.triggerPadX, radius: m.radius}
-	controlBox(trig, tk, box, tk.BgContainer, selectBorder(tk, active), fg)
+	controlBox(trig, tk, box, tk.BgContainer, controlBorder(tk, active), fg)
 	withWidth(trig, p.Width)
 	trig.Children(func() {
 		// An empty text still takes the free space, so the chevron stays at

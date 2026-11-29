@@ -82,6 +82,29 @@ func TestSearchFieldPlaceholder(t *testing.T) {
 	}
 }
 
+// The zero value and an explicitly empty placeholder both draw none: the kit
+// forwards the empty string, which clears the base's localized placeholder.
+func TestSearchFieldEmptyPlaceholder(t *testing.T) {
+	tests := []struct {
+		name string
+		p    SearchFieldProps
+	}{
+		{"zero props", SearchFieldProps{}},
+		{"empty placeholder", SearchFieldProps{Placeholder: ""}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			query := ""
+			tt := searchFieldTester(&query, tc.p)
+			tt.Frame()
+
+			if info := searchFieldInfo(t, tt); info.Placeholder != "" {
+				t.Errorf("placeholder = %q, want none", info.Placeholder)
+			}
+		})
+	}
+}
+
 // Disabled blocks the focus and the typing and is reported to assistive
 // technology.
 func TestSearchFieldDisabled(t *testing.T) {
