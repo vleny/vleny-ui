@@ -2185,8 +2185,15 @@ svg {
   line-height: 18px;
 }
 
+.guide-title {
+  color: var(--text-tertiary);
+  font: 600 11px / 16px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .guide-wrap {
-  margin-top: var(--space-4);
+  margin-top: var(--space-2);
   overflow-x: auto;
   border: 1px solid var(--border-secondary);
   border-radius: var(--radius-md);
@@ -2222,7 +2229,7 @@ svg {
 }
 
 .guide td:first-child {
-  width: 44%;
+  width: 40%;
   color: var(--text);
 }
 
@@ -2481,6 +2488,12 @@ svg {
 }
 
 @media (max-width: 760px) {
+  /* The scene column keeps its width on a narrow screen, where the entry
+     column needs the room for long component names. */
+  .guide td:first-child {
+    width: 44%;
+  }
+
   .doc-head {
     flex-wrap: wrap;
   }
