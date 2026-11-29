@@ -39,27 +39,26 @@ type app struct {
 
 func (a *app) view(c *ui.Context) {
 	c.SetTheme(vui.Theme())
-	ui.Column(c).Fill().Children(func() {
-		vui.TitleBar(c, vui.TitleBarProps{Title: a.name})
-		ui.Column(c).Grow(1).Children(func() {
-			vui.PageHeader(c, vui.PageColumnWidth, "设置", "一行说明", func() {
-				vui.PrimaryButton(c, "保存")
-			})
-			vui.PageColumn(c, func() {
-				vui.Section(c, "常规", "", func() {
-					vui.Field(c, vui.FieldProps{
-						Label:       "名称",
-						Description: "显示在标题栏",
-					}, func() {
-						vui.Input(c, &a.name, vui.InputProps{Placeholder: "输入名称"})
-					})
-				})
-			})
-		})
-		vui.StatusBar(c, func() {
+	vui.Shell(c, vui.ShellProps{
+		TitleBar: &vui.TitleBarProps{Title: a.name},
+		Status: func() {
 			vui.StatusItem(c, "就绪", "", nil)
 			vui.StatusSpacer(c)
 			vui.StatusItem(c, "已保存", "", nil)
+		},
+	}, func() {
+		vui.PageHeader(c, vui.PageColumnWidth, "设置", "一行说明", func() {
+			vui.PrimaryButton(c, "保存")
+		})
+		vui.PageColumn(c, func() {
+			vui.Section(c, "常规", "", func() {
+				vui.Field(c, vui.FieldProps{
+					Label:       "名称",
+					Description: "显示在标题栏",
+				}, func() {
+					vui.Input(c, &a.name, vui.InputProps{Placeholder: "输入名称"})
+				})
+			})
 		})
 	})
 }
@@ -83,7 +82,7 @@ func main() {
 
 `c.SetTheme(vui.Theme())` 把库的暗色主题交给 MyGo。不调用它，MyGo 自带控件仍用系统主题，和本库令牌对不上。
 
-`TitleBarStyle: mygo.TitleBarHidden` 保留系统窗口按钮并让页面铺满窗口；`vui.TitleBar` 画标题栏横条并给按钮留位。使用默认标题栏时 `c.TitleBar().Height == 0`，`TitleBar` 不画；依附标题栏的状态要在其返回 `false` 时复位。
+`TitleBarStyle: mygo.TitleBarHidden` 保留系统窗口按钮并让页面铺满窗口；`Shell` 堆叠标题栏、内容区和状态栏，`TitleBar` 画标题栏横条并给按钮留位。使用默认标题栏时 `c.TitleBar().Height == 0`，标题栏不画；`Shell` 和 `TitleBar` 都返回 `false`，依附标题栏的状态要在此时复位。
 
 `PageColumn` 自带滚动和 720 宽的居中列；页头、工具栏等保持在滚动区之外。
 
@@ -93,7 +92,7 @@ func main() {
 
 | 类别 | 常用入口 |
 |---|---|
-| 页面骨架 | `TitleBar`、`StatusBar`、`PageHeader`、`PageColumn`、`Toolbar`、`NavPane` |
+| 页面骨架 | `Shell`、`TitleBar`、`StatusBar`、`PageHeader`、`PageColumn`、`Toolbar`、`NavPane` |
 | 按钮 | `Button`、`PrimaryButton`、`SecondaryButton`、`GhostButton`、`DangerButton`、`IconButton`、`ActionIcon`、`PickerButton`、`SplitButton` |
 | 表单 | `Field`、`Input`、`TextArea`、`SearchField`、`DateField`、`Calendar`、`TimeField`、`ColorField`、`NumberField`、`Stepper`、`TokenField`、`Checkbox`、`CheckboxGroup`、`Switch`、`RadioGroup`、`Slider`、`RangeSlider` |
 | 选择与浮层 | `Select`、`Combobox`、`Popover`、`Menu`、`MenuButton`、`ContextMenu`、`Dialog`、`Confirm`、`Drawer`、`ToastViewport`、`Tooltip` |
