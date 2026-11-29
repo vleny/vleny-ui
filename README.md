@@ -98,7 +98,7 @@ func main() {
 | 选择与浮层 | `Select`、`Combobox`、`Popover`、`Menu`、`MenuButton`、`ContextMenu`、`Dialog`、`Confirm`、`Drawer`、`CommandPalette`、`ToastViewport`、`Tooltip` |
 | 导航与展开 | `NavItem`、`NavFoldButton`、`NavAutoFolded`、`Tabs`、`Segmented`、`Collapsible`、`Accordion`、`Tree` |
 | 筛选与标签 | `Chip`、`Tag` |
-| 展示与反馈 | `Badge`、`Progress`、`Avatar`、`Empty`、`Spinner`、`Skeleton`、`MessageBar`、`MetricCard`、`TableHeader`、`TableRow`、`TableCell` |
+| 展示与反馈 | `Badge`、`Progress`、`Avatar`、`Empty`、`Spinner`、`Skeleton`、`MessageBar`、`MetricCard`、`DataTable`、`DataText`、`TableHeader`、`TableRow`、`TableCell` |
 | 布局与文本 | `Section`、`SplitPane`、`Divider`、`ColumnRule`、`NoteLine`、`NoteList`、`Hint`、`RowAction`、`RowPrimary`、`Keycap` |
 | 主题与图标 | `Theme()`、`theme.Of(c)`、`Icon(name)`、`Lucide(c, ...)` |
 
