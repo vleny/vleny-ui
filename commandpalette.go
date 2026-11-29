@@ -83,9 +83,8 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 	return modalOverlay(c, open, func(panel ui.Element, tk *theme.Tokens) {
 		panel.Width(m.width).MaxWidthPercent(100).
 			Padding(CommandPalettePadding).Gap(CommandPaletteGap).
-			Radius(tk.BorderRadiusLG).Background(tk.BgElevated).
-			Border(1, tk.BorderSecondary)
-		tk.Elevate(panel, theme.ElevationDialog)
+			Radius(tk.BorderRadiusLG)
+		modalSurface(panel, tk)
 		panelEnter(c, panel, MotionDialogY, MotionDialogScale)
 		withLabel(panel, p.Label)
 

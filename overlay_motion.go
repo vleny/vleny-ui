@@ -23,23 +23,31 @@ func overlayEnter(y, scale float32) ui.ElementTransition {
 	}
 }
 
+// enterAnimation is the tempo and the curve every posed panel enters on.
+var enterAnimation = ui.Animation{Duration: MotionFast, Ease: EaseEnter}
+
+// enterPose animates panel from pose once, then settles it. The frame that
+// first shows the panel draws it at pose and asks for one more frame; later
+// frames pass the zero pose, so a panel whose body changes height afterwards
+// is not moved by the entry. panel must keep its identity across frames, as a
+// keyed panel does, or the Local state the entry reads starts over.
+func enterPose(c *ui.Context, panel ui.Element, pose ui.Pose) {
+	entered := ui.Local(panel, "entered", func() bool { return false })
+	if !*entered {
+		*entered = true
+		c.Invalidate()
+	} else {
+		pose = ui.Pose{}
+	}
+	panel.AnimatePose(pose, enterAnimation)
+}
+
 // panelEnter brings a panel in by posing it: the frame that first shows it
 // draws it raised by y DIPs, scaled and faded out, and asks for one more
-// frame, which settles it over the fast tempo on the enter curve. It is the
-// entry for a panel overlayEnter cannot bring in, as a dialog's, whose backdrop
-// MyGo builds in the same frame: a Transition enters only an element whose
-// parent was there in the frame before (L-014).
-//
-// The pose is only set from the second frame, so a panel whose body changes
-// height afterwards is not moved by the entry: the layout re-centers it, and
-// the pose adds nothing to it. panel must keep its identity across frames, as
-// a keyed panel does, or the Local state the entry reads starts over.
+// frame, which settles it. It is the entry for a panel overlayEnter cannot
+// bring in, as a dialog's, whose backdrop MyGo builds in the same frame: a
+// Transition enters only an element whose parent was there in the frame before
+// (L-014).
 func panelEnter(c *ui.Context, panel ui.Element, y, scale float32) {
-	entered := ui.Local(panel, "entered", func() bool { return false })
-	p := ui.Pose{}
-	if !*entered {
-		p, *entered = ui.Pose{Y: y, Scale: scale, Fade: 1}, true
-		c.Invalidate()
-	}
-	panel.AnimatePose(p, ui.Animation{Duration: MotionFast, Ease: EaseEnter})
+	enterPose(c, panel, ui.Pose{Y: y, Scale: scale, Fade: 1})
 }

@@ -8,7 +8,7 @@ import (
 
 // Divider draws a one pixel rule across the available width.
 func Divider(c *ui.Context) {
-	ui.Box(c).Height(RuleHeight).Shrink(0).FillWidth().Background(c.Theme().Border)
+	ui.Box(c).Height(RuleHeight).Shrink(0).FillWidth().Background(theme.Of(c).Border)
 }
 
 // ColumnRule separates two groups of actions in a row: a short vertical rule
@@ -16,7 +16,7 @@ func Divider(c *ui.Context) {
 // second gap.
 func ColumnRule(c *ui.Context) {
 	ui.Box(c).Width(ColumnRuleWidth).Height(ColumnRuleHeight).Shrink(0).
-		Margin(0, ColumnRuleGap, 0, ColumnRuleGap).Background(c.Theme().Border)
+		Margin(0, ColumnRuleGap, 0, ColumnRuleGap).Background(theme.Of(c).Border)
 }
 
 // RowTone is the fill of a row a pointer or a choice can mark: the chosen row
@@ -150,13 +150,13 @@ const PageFullWidth float32 = 0
 // beside the title, then a 1px rule. width is the body column the title lines
 // up with; PageFullWidth follows a full-bleed body.
 func PageHeader(c *ui.Context, width float32, title, subtitle string, actions func()) {
-	t := c.Theme()
+	tk := theme.Of(c)
 	head := func() {
 		ui.Text(c, title).FontSize(PageTitleSize).FixedLineHeight(PageTitleLine).
-			FontWeight(FontWeightSemibold).TextColor(t.Text)
+			FontWeight(FontWeightSemibold).TextColor(tk.Text)
 		if subtitle != "" {
 			ui.Text(c, subtitle).FontSize(BodySize).FixedLineHeight(BodyLine).
-				TextColor(t.TextMuted).MaxLines(1)
+				TextColor(tk.TextSecondary).MaxLines(1)
 		}
 		ui.Box(c).Grow(1)
 		if actions != nil {
@@ -237,7 +237,7 @@ func PickerButtonMarked(c *ui.Context, label string, marked bool, markedName str
 
 // GhostButton is a borderless action; only the pointer fill marks it.
 func GhostButton(c *ui.Context, label string) ui.Element {
-	return GhostButtonColor(c, label, c.Theme().Text)
+	return GhostButtonColor(c, label, theme.Of(c).Text)
 }
 
 // SmallGhostButton is GhostButton at the small size, so it sits on a section
@@ -260,7 +260,7 @@ func GhostButtonColor(c *ui.Context, label string, col ui.Color) ui.Element {
 
 // DangerButton is a destructive action that is not yet confirmed.
 func DangerButton(c *ui.Context, label string) ui.Element {
-	return GhostButtonColor(c, label, c.Theme().Danger)
+	return GhostButtonColor(c, label, theme.Of(c).Error)
 }
 
 // DangerConfirmButton commits the destructive action itself. The red keeps its
@@ -371,7 +371,7 @@ func IconButton(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.
 // Hint is secondary explanatory text.
 func Hint(c *ui.Context, text string) ui.Element {
 	return ui.Text(c, text).FontSize(MetaSize).FixedLineHeight(MetaLine).
-		TextColor(c.Theme().TextMuted)
+		TextColor(theme.Of(c).TextSecondary)
 }
 
 // Keycap renders a keyboard key without relying on the system font's symbol

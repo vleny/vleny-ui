@@ -41,18 +41,10 @@ func Tabs(c *ui.Context, selected *int, labels []string, p TabsProps) ui.Element
 			disabled := tabDisabled(p, i)
 			tab := tabs.Tab(i)
 			tab.Height(InlineHeight).PaddingX(TabsPaddingX).
-				Radius(tk.BorderRadiusSM).AlignItems(ui.Center).
-				FontSize(tk.FontSize).Cursor(ui.CursorPointer).
-				TextColor(choiceTextColor(tk, on, tab.Hovered(), disabled)).
-				Disabled(disabled)
-			if on {
-				tab.FontWeight(FontWeightMedium)
-			} else if tab.Hovered() && !disabled {
-				// An idle tab hovers on the tertiary fill; the chosen tab's
-				// fill is the sliding pill under it, so the two never read
-				// alike.
-				tab.Background(tk.FillTertiary)
-			}
+				Radius(tk.BorderRadiusSM)
+			// An idle tab hovers on the tertiary fill; the chosen tab's fill is
+			// the sliding pill under it, so the two never read alike.
+			styleStripChoice(tab, tk, on, tab.Hovered(), disabled)
 			tab.Children(func() { ui.Text(c, label).SingleLine() })
 			parts[i] = tab
 		}
@@ -60,13 +52,11 @@ func Tabs(c *ui.Context, selected *int, labels []string, p TabsProps) ui.Element
 	// The pill slides under the chosen tab and takes its width. Before any
 	// layout box is known, the chosen tab keeps its own fill for one frame,
 	// so the strip never starts with no mark at all.
-	slid := slidePill(list, parts, *selected, func(pl *ui.Painter, r ui.Rect, x, w float32) {
-		pl.Fill(ui.Rect{X: r.X + x, Y: r.Y, W: w, H: InlineHeight},
-			tk.FillSecondary, tk.BorderRadiusSM)
-	})
-	if !slid && *selected >= 0 && *selected < len(parts) {
-		parts[*selected].Background(tk.FillSecondary)
-	}
+	slideChoicePill(list, parts, *selected, tk.FillSecondary,
+		func(pl *ui.Painter, r ui.Rect, x, w float32) {
+			pl.Fill(ui.Rect{X: r.X + x, Y: r.Y, W: w, H: InlineHeight},
+				tk.FillSecondary, tk.BorderRadiusSM)
+		})
 	return list
 }
 

@@ -51,10 +51,8 @@ func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
 	m := dialogMetricsOf(theme.Of(c), p.Width)
 	return modalOverlay(c, open, func(panel ui.Element, tk *theme.Tokens) {
 		panel.Width(m.width).MaxWidthPercent(100).
-			Padding(m.padY, m.padX).Gap(m.sectionGap).
-			Radius(m.radius).Background(tk.BgElevated).
-			Border(1, tk.BorderSecondary)
-		tk.Elevate(panel, theme.ElevationDialog)
+			Padding(m.padY, m.padX).Gap(m.sectionGap).Radius(m.radius)
+		modalSurface(panel, tk)
 		// A dialog travels further than a popover, so it rises and grows more.
 		// It cannot use overlayEnter: the backdrop it sits in is built in the
 		// same frame, so the Transition would never enter (L-014).

@@ -128,7 +128,7 @@ func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element {
 	if badged || chosen {
 		item.Children(func() {
 			if badged {
-				Badge(c, p.Badge, BadgeProps{}).AlignSelf(ui.Center).AccessHidden(true)
+				rowBadge(c, p.Badge)
 			}
 			if chosen {
 				navIndicator(c, tk, p.Selected)

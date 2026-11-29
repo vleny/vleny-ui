@@ -39,6 +39,14 @@ func modalOverlay(c *ui.Context, open *bool, build func(panel ui.Element, tk *th
 	})
 }
 
+// modalSurface gives panel the elevated surface every modal shares: the raised
+// fill, the secondary edge and the dialog shadow tier. A modal sets its own
+// inset, corner and placement.
+func modalSurface(panel ui.Element, tk *theme.Tokens) {
+	panel.Background(tk.BgElevated).Border(1, tk.BorderSecondary)
+	tk.Elevate(panel, theme.ElevationDialog)
+}
+
 // modalName names the panel after its heading. RoleDialog does not take its
 // name from its content, so the panel takes the title, or the description when
 // there is no title.

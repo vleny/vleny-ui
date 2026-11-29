@@ -70,6 +70,12 @@ func selectText[T comparable](options []SelectOption[T], value T, placeholder st
 	return placeholder, -1
 }
 
+// selectChevron is the trailing mark that says a control opens a list.
+func selectChevron(c *ui.Context, tk *theme.Tokens, size float32) ui.Element {
+	return ui.Icon(c, Icon("chevron-down")).Size(size, size).
+		TextColor(tk.Icon).Shrink(0).AccessHidden(true)
+}
+
 // selectBorder is the trigger's edge: the resting border, or the primary token
 // while the select is hovered, focused or open. Primary is the kit's bright
 // control edge — the check box and radio use it on hover — so the trigger
@@ -114,8 +120,7 @@ func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T],
 		// An empty text still takes the free space, so the chevron stays at
 		// the trigger's end.
 		ui.Text(c, text).SingleLine().Grow(1)
-		ui.Icon(c, Icon("chevron-down")).Size(m.glyph, m.glyph).
-			TextColor(tk.Icon).Shrink(0).AccessHidden(true)
+		selectChevron(c, tk, m.glyph)
 	})
 
 	sel.Popup(func(panel ui.Element) {

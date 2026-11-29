@@ -208,8 +208,7 @@ func MenuButton(c *ui.Context, label string, items []MenuItemProps, onPick func(
 	trig := StyleButton(c, Menu(c, open, items, onPick), "", ButtonProps{})
 	trig.Gap(SelectGap).Children(func() {
 		ui.Text(c, label).SingleLine().Grow(1)
-		ui.Icon(c, Icon("chevron-down")).Size(SelectGlyphSize, SelectGlyphSize).
-			TextColor(tk.Icon).Shrink(0).AccessHidden(true)
+		selectChevron(c, tk, SelectGlyphSize)
 	})
 	return trig
 }

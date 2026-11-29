@@ -42,13 +42,7 @@ func CheckboxGroup[T comparable](c *ui.Context, selected *[]T, options []Checkbo
 	if len(options) > 0 && selected == nil {
 		panic("uikit: CheckboxGroup needs a non-nil selected pointer")
 	}
-	g := ui.Column(c).Shrink(0).Role(ui.RoleGroup).Gap(radioGap(p.Horizontal))
-	if p.Horizontal {
-		g.Row()
-	}
-	if p.Label != "" {
-		g.Label(p.Label)
-	}
+	g := applyGroupLook(ui.Column(c).Shrink(0).Role(ui.RoleGroup), p.Label, p.Horizontal)
 	g.Children(func() {
 		if selected == nil {
 			return

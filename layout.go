@@ -2,6 +2,8 @@ package uikit
 
 import (
 	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
 )
 
 // PageColumn is the single 720 wide column every project page shares. Each page
@@ -37,20 +39,20 @@ func RowPrimary(c *ui.Context, label string) ui.Element {
 // NoteLine is secondary copy: 12/18 muted, wrapping.
 func NoteLine(c *ui.Context, text string) ui.Element {
 	return ui.Text(c, text).FontSize(ControlTextSize).FixedLineHeight(ControlTextLine).
-		TextColor(c.Theme().TextMuted).Wrap()
+		TextColor(theme.Of(c).TextSecondary).Wrap()
 }
 
 // NoteList is NoteLine split into one rule per item, so several rules read as a
 // list instead of a paragraph.
 func NoteList(c *ui.Context, lines ...string) ui.Element {
 	return NoteListStyled(c, ControlTextSize, ControlTextLine,
-		c.Theme().TextMuted, lines...)
+		theme.Of(c).TextSecondary, lines...)
 }
 
 // NoteListStyled is NoteList at another type step and color. A zero line takes
 // one and a half times the size, the height a bare Text would use.
 func NoteListStyled(c *ui.Context, size, line float32, col ui.Color, lines ...string) ui.Element {
-	tk := c.Theme()
+	tk := theme.Of(c)
 	if line == 0 {
 		line = size * 1.5
 	}
@@ -73,5 +75,5 @@ func NoteListStyled(c *ui.Context, size, line float32, col ui.Color, lines ...st
 // ReasonLine explains, next to a disabled button, what is missing.
 func ReasonLine(c *ui.Context, text string) {
 	ui.Text(c, text).FontSize(MetaSize).FixedLineHeight(MetaLine).
-		TextColor(c.Theme().TextMuted).Wrap()
+		TextColor(theme.Of(c).TextSecondary).Wrap()
 }

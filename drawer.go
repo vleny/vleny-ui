@@ -72,8 +72,8 @@ func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 	m := drawerMetricsOf(p.Size)
 	side := drawerSideOf(p.Side)
 	return modalOverlay(c, open, func(panel ui.Element, tk *theme.Tokens) {
-		panel.Absolute().Padding(m.padY, m.padX).Gap(m.sectionGap).
-			Background(tk.BgElevated).Border(1, tk.BorderSecondary)
+		panel.Absolute().Padding(m.padY, m.padX).Gap(m.sectionGap)
+		modalSurface(panel, tk)
 		switch side {
 		case DrawerLeft:
 			panel.Left(0).Top(0).Bottom(0).Width(m.size).MaxWidthPercent(100)
@@ -82,7 +82,6 @@ func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 		default:
 			panel.Right(0).Top(0).Bottom(0).Width(m.size).MaxWidthPercent(100)
 		}
-		tk.Elevate(panel, theme.ElevationDialog)
 		drawerEnter(c, panel, side)
 		modalName(panel, p.Title, p.Description)
 		modalContent(c, panel, tk, m.modalFrame, p.Title, p.Description, body, p.Footer)
@@ -95,19 +94,14 @@ func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 // reason for posing rather than transitioning: the backdrop is born in the same
 // frame, so a Transition would never enter (L-014).
 func drawerEnter(c *ui.Context, panel ui.Element, side DrawerSide) {
-	entered := ui.Local(panel, "entered", func() bool { return false })
 	pose := ui.Pose{}
-	if !*entered {
-		switch side {
-		case DrawerLeft:
-			pose = ui.Pose{X: -MotionDrawerOffset, Fade: 1}
-		case DrawerBottom:
-			pose = ui.Pose{Y: MotionDrawerOffset, Fade: 1}
-		default:
-			pose = ui.Pose{X: MotionDrawerOffset, Fade: 1}
-		}
-		*entered = true
-		c.Invalidate()
+	switch side {
+	case DrawerLeft:
+		pose = ui.Pose{X: -MotionDrawerOffset, Fade: 1}
+	case DrawerBottom:
+		pose = ui.Pose{Y: MotionDrawerOffset, Fade: 1}
+	default:
+		pose = ui.Pose{X: MotionDrawerOffset, Fade: 1}
 	}
-	panel.AnimatePose(pose, ui.Animation{Duration: MotionFast, Ease: EaseEnter})
+	enterPose(c, panel, pose)
 }

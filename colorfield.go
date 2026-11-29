@@ -67,8 +67,7 @@ func ColorField(c *ui.Context, color *ui.Color, p ColorFieldProps) ui.Element {
 			Radius(tk.BorderRadiusXS).Shrink(0).
 			Background(*color).Border(1, tk.Border).AccessHidden(true)
 		ui.Text(c, hex).SingleLine().Grow(1)
-		ui.Icon(c, Icon("chevron-down")).Size(SelectGlyphSize, SelectGlyphSize).
-			TextColor(tk.Icon).Shrink(0).AccessHidden(true)
+		selectChevron(c, tk, SelectGlyphSize)
 	})
 	if trig.Clicked() {
 		*open = !*open
