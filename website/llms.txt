@@ -1,0 +1,30 @@
+# Vleny UI
+
+> Vleny UI 是基于 MyGo 的 Go 原生桌面界面库：一套暗色设计令牌、窗口骨架、常用控件与内嵌 Lucide 图标。页面、导航结构与业务状态留在调用方，模块的直接依赖只有 MyGo。
+
+模块 `github.com/vleny/vleny-ui`；控件包 `github.com/vleny/vleny-ui/ui`（包名 `vlenyui`）；主题包 `github.com/vleny/vleny-ui/theme`。当前版本 `v0.1.1`，需要 Go 1.27.3+ 与 MyGo v0.10.0。
+
+## 页面
+
+- [首页](index.html)：定位、设计立场、能力家族、设计令牌、库与程序的边界、快速开始。
+- [组件目录](components.html)：按九个家族列出导出的控件与辅助函数，名称链接到 pkg.go.dev。
+
+## 事实
+
+- 纯 Go：不使用 WebView、JavaScript 或 Python。
+- 依赖边界：只允许标准库、`github.com/egoist/mygo` 与本模块；`dependency_test.go` 让越界变成失败的测试。
+- 令牌唯一来源：`theme/tokens.go` 管颜色、字号基数与圆角；`ui/tokens.go` 管 DIP 度量与字号阶梯；`ui/motion.go` 管动效。
+- 外壳只给槽位：不提供页面、信息架构、导航结构、菜单项、业务状态或产品文案。
+- 图标：217 个内嵌 Lucide SVG；`Icon("name")` 按去扩展名的文件名取用，缺失即 panic；`IconNames()` 列出全集。
+- 暗色主题：`c.SetTheme(vui.Theme())` 把本库令牌交给 MyGo；`Theme()` 返回共享指针，不得修改。
+
+## 文档
+
+- [README](https://github.com/vleny/vleny-ui/blob/main/README.md)：安装、快速开始、能力分组、范围。
+- [开发指南](https://github.com/vleny/vleny-ui/blob/main/docs/DEVELOPMENT.md)：贡献者做法。
+- [决策记录](https://github.com/vleny/vleny-ui/blob/main/docs/DECISIONS.md)：仍约束未来的跨控件选择。
+- [API 文档](https://pkg.go.dev/github.com/vleny/vleny-ui/ui)
+
+## 本站
+
+纯 HTML、CSS 与少量 JavaScript；无构建步骤、无外部字体、无追踪。禁用 JavaScript 时内容、目录与代码示例仍然完整可读。

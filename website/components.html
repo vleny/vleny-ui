@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>组件 — Vleny UI</title>
+  <meta name="description" content="Vleny UI 的控件与辅助函数目录，按家族列出，名称链接到 pkg.go.dev。">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#121317">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM 摘要">
+  <link rel="stylesheet" href="assets/site.css">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="组件 — Vleny UI">
+  <meta property="og:description" content="按家族浏览 Vleny UI 的控件与辅助函数。">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html" aria-label="Vleny UI 首页">
+        <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+          <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
+          <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Vleny UI</span>
+      </a>
+
+      <nav class="site-nav" aria-label="主导航">
+        <a href="components.html" aria-current="page">组件</a>
+        <a href="index.html#tokens">令牌</a>
+        <a href="index.html#scope">范围</a>
+        <a href="index.html#start">开始</a>
+      </nav>
+
+      <div class="header-meta">
+        <a class="ver-badge" href="https://github.com/vleny/vleny-ui/releases" title="查看发布记录">v0.1.1</a>
+        <a class="icon-link" href="https://github.com/vleny/vleny-ui" aria-label="GitHub 仓库" title="GitHub">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/>
+            <path d="M9 18c-4.51 2-5-2-7-2"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <div class="page-head">
+      <div class="wrap">
+        <p class="eyebrow">组件 · Components</p>
+        <h1>按家族浏览</h1>
+        <p class="page-lead">库导出的控件与辅助函数。名称链接到 <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui">pkg.go.dev</a> 的签名；行为、键盘与零值语义以 <code>go doc</code> 为准。</p>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="catalog-tools">
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <span class="visually-hidden">筛选组件</span>
+          <input id="catalog-search" type="search" placeholder="筛选名称或说明，按 / 聚焦" autocomplete="off" spellcheck="false">
+        </label>
+        <p class="search-count" id="catalog-count" aria-live="polite">全部组件</p>
+      </div>
+
+      <nav class="family-jump" aria-label="跳到组件家族">
+        <a href="#page">页面骨架</a>
+        <a href="#buttons">按钮</a>
+        <a href="#forms">表单</a>
+        <a href="#overlay">选择与浮层</a>
+        <a href="#nav">导航与展开</a>
+        <a href="#tags">筛选与标签</a>
+        <a href="#display">展示与反馈</a>
+        <a href="#layout">布局与文本</a>
+        <a href="#theme">主题与图标</a>
+      </nav>
+
+      <div class="catalog-layout">
+        <aside class="catalog-side">
+          <p class="side-label">家族</p>
+          <nav aria-label="组件家族">
+            <a class="side-link" href="#page">页面骨架</a>
+            <a class="side-link" href="#buttons">按钮</a>
+            <a class="side-link" href="#forms">表单</a>
+            <a class="side-link" href="#overlay">选择与浮层</a>
+            <a class="side-link" href="#nav">导航与展开</a>
+            <a class="side-link" href="#tags">筛选与标签</a>
+            <a class="side-link" href="#display">展示与反馈</a>
+            <a class="side-link" href="#layout">布局与文本</a>
+            <a class="side-link" href="#theme">主题与图标</a>
+          </nav>
+          <p class="side-note">名称链接到 pkg.go.dev；行为、键盘与零值语义以 go doc 为准。</p>
+        </aside>
+
+        <div class="catalog-main">
+
+          <section class="family" id="page" aria-labelledby="page-title">
+            <div class="family-head">
+              <h2 id="page-title">页面骨架</h2>
+              <p>窗口的横条、页面列与指令带</p>
+            </div>
+            <ul class="catalog">
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Shell">Shell</a>
+                <span class="entry-desc">堆叠标题栏、状态栏、指令带与内容区；返回是否绘制。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TitleBar">TitleBar</a>
+                <span class="entry-desc">程序接管的窗口横条，给窗口按钮留位；全屏时返回 false。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TitleBarRoom">TitleBarRoom</a>
+                <span class="entry-desc">标题栏内容可用的宽度。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusBar">StatusBar</a>
+                <span class="entry-desc">窗口底部状态带，条目由调用方填充。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusItem">StatusItem</a>
+                <span class="entry-desc">状态带里的一条文字，可带颜色与点击。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusSpacer">StatusSpacer</a>
+                <span class="entry-desc">推开状态带左右两组内容。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PageHeader">PageHeader</a>
+                <span class="entry-desc">48 高的页面标题行，可选说明与右侧操作。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PageColumn">PageColumn</a>
+                <span class="entry-desc">720 宽的居中页面列，自带滚动与底部留白。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Toolbar">Toolbar</a>
+                <span class="entry-desc">44 高的页面指令带，承载一排控件。</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="family" id="buttons" aria-labelledby="buttons-title">
+            <div class="family-head">
+              <h2 id="buttons-title">按钮</h2>
+              <p>动作、图标与组合按钮</p>
+            </div>
+            <ul class="catalog">
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Button">Button</a>
+                <span class="entry-desc">基础按钮，点击结果由调用方读取。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PrimaryButton">PrimaryButton</a>
+                <span class="entry-desc">区域里唯一的主操作。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SecondaryButton">SecondaryButton</a>
+                <span class="entry-desc">常规操作。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#GhostButton">GhostButton</a>
+                <span class="entry-desc">无边框操作，只有指针填充。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SmallGhostButton">SmallGhostButton</a>
+                <span class="entry-desc">小一号的幽灵按钮。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#GhostButtonColor">GhostButtonColor</a>
+                <span class="entry-desc">指定文字颜色的幽灵按钮。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DangerButton">DangerButton</a>
+                <span class="entry-desc">尚未确认的破坏性操作。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DangerConfirmButton">DangerConfirmButton</a>
+                <span class="entry-desc">点击后需要再确认的破坏性操作。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#IconButton">IconButton</a>
+                <span class="entry-desc">页头里的单图标操作。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ActionIcon">ActionIcon</a>
+                <span class="entry-desc">只显示一个图标的按钮。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PickerButton">PickerButton</a>
+                <span class="entry-desc">带箭头的选择按钮。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SplitButton">SplitButton</a>
+                <span class="entry-desc">主动作与相关菜单拼在一起。</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="family" id="forms" aria-labelledby="forms-title">
+            <div class="family-head">
+              <h2 id="forms-title">表单</h2>
+              <p>文本、日期、数值与选择输入</p>
+            </div>
+            <ul class="catalog">
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Field">Field</a>
+                <span class="entry-desc">标签、控件、说明与错误行的组合。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Input">Input</a>
+                <span class="entry-desc">单行文本输入。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TextArea">TextArea</a>
+                <span class="entry-desc">多行文本输入。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SearchField">SearchField</a>
+                <span class="entry-desc">带清除与提交语义的搜索框。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DateField">DateField</a>
+                <span class="entry-desc">日期输入，日历由基座弹出。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Calendar">Calendar</a>
+                <span class="entry-desc">独立月历面板，补一层容器表面。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TimeField">TimeField</a>
+                <span class="entry-desc">一天中的时间输入。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ColorField">ColorField</a>
+                <span class="entry-desc">色板触发器与取色浮层。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NumberField">NumberField</a>
+                <span class="entry-desc">带减加按钮的数值输入。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Stepper">Stepper</a>
+                <span class="entry-desc">一对增减箭头。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TokenField">TokenField</a>
+                <span class="entry-desc">芯片形式的标签集合输入。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Checkbox">Checkbox</a>
+                <span class="entry-desc">复选格，可附标签。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#CheckboxGroup">CheckboxGroup</a>
+                <span class="entry-desc">一列复选选项，不借用基座的全选头。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Switch">Switch</a>
+                <span class="entry-desc">无可见标签的开关。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RadioGroup">RadioGroup</a>
+                <span class="entry-desc">单选组。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Slider">Slider</a>
+                <span class="entry-desc">单值滑块。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RangeSlider">RangeSlider</a>
+                <span class="entry-desc">双端区间滑块。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ReasonLine">ReasonLine</a>
+                <span class="entry-desc">操作旁边的理由说明。</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="family" id="overlay" aria-labelledby="overlay-title">
+            <div class="family-head">
+              <h2 id="overlay-title">选择与浮层</h2>
+              <p>下拉、菜单、对话框与提示</p>
+            </div>
+            <ul class="catalog">
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Select">Select</a>
+                <span class="entry-desc">下拉选择，触发器与输入同高。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Combobox">Combobox</a>
+                <span class="entry-desc">可输入并筛选的下拉。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Popover">Popover</a>
+                <span class="entry-desc">锚定在元素下方的浮层面板。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Menu">Menu</a>
+                <span class="entry-desc">由调用方持有开合状态的菜单。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#MenuButton">MenuButton</a>
+                <span class="entry-desc">自己管理开合的菜单按钮。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ContextMenu">ContextMenu</a>
+                <span class="entry-desc">右键菜单，包住任意目标。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Dialog">Dialog</a>
+                <span class="entry-desc">带遮罩与焦点陷阱的对话框。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DialogSection">DialogSection</a>
+                <span class="entry-desc">对话框里的带标题区块。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Confirm">Confirm</a>
+                <span class="entry-desc">确认对话框，返回用户是否确认。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Drawer">Drawer</a>
+                <span class="entry-desc">贴边的抽屉，复用对话框的遮罩与焦点。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#CommandPalette">CommandPalette</a>
+                <span class="entry-desc">查询框加命令列表，只筛选与绘制。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ToastViewport">ToastViewport</a>
+                <span class="entry-desc">窗口右下角的提示堆栈。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tooltip">Tooltip</a>
+                <span class="entry-desc">悬停或聚焦时出现的一行说明。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DisabledTip">DisabledTip</a>
+                <span class="entry-desc">给禁用控件补一条可读的说明。</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="family" id="nav" aria-labelledby="nav-title">
+            <div class="family-head">
+              <h2 id="nav-title">导航与展开</h2>
+              <p>侧栏、标签页、折叠与树</p>
+            </div>
+            <ul class="catalog">
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavPane">NavPane</a>
+                <span class="entry-desc">导航侧栏的框架：宽度、内边距与表面。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavSection">NavSection</a>
+                <span class="entry-desc">侧栏里的一个分组。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavItem">NavItem</a>
+                <span class="entry-desc">侧栏的一行，折叠时只画居中图标。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavFoldButton">NavFoldButton</a>
+                <span class="entry-desc">只翻转调用方的折叠状态。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavAutoFolded">NavAutoFolded</a>
+                <span class="entry-desc">回答窗口是否窄于折叠阈值。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tabs">Tabs</a>
+                <span class="entry-desc">标签页条，选择跟随方向键。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Segmented">Segmented</a>
+                <span class="entry-desc">分段控件，切换视图。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Collapsible">Collapsible</a>
+                <span class="entry-desc">一个可展开区块。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Accordion">Accordion</a>
+                <span class="entry-desc">各自独立开合的折叠组。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tree">Tree</a>
+                <span class="entry-desc">树形列表，选中 ID 写回调用方。</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="family" id="tags" aria-labelledby="tags-title">
+            <div class="family-head">
+              <h2 id="tags-title">筛选与标签</h2>
+              <p>可切换胶囊与静态标签</p>
+            </div>
+            <ul class="catalog">
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Chip">Chip</a>
+                <span class="entry-desc">可切换的胶囊，走按钮角色与选中态。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tag">Tag</a>
+                <span class="entry-desc">静态标签，可附圆点、图标与移除按钮。</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="family" id="display" aria-labelledby="display-title">
+            <div class="family-head">
+              <h2 id="display-title">展示与反馈</h2>
+              <p>状态、进度、指标与只读表格</p>
+            </div>
+            <ul class="catalog">
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Badge">Badge</a>
+                <span class="entry-desc">小号胶囊文字，标明状态或数量。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Progress">Progress</a>
+                <span class="entry-desc">确定进度条。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Avatar">Avatar</a>
+                <span class="entry-desc">头像或姓名首字母。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Empty">Empty</a>
+                <span class="entry-desc">区域尚无内容时的空状态。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Spinner">Spinner</a>
+                <span class="entry-desc">未知时长的工作指示。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Skeleton">Skeleton</a>
+                <span class="entry-desc">内容到达前的占位条。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SkeletonText">SkeletonText</a>
+                <span class="entry-desc">多行占位文本。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#MessageBar">MessageBar</a>
+                <span class="entry-desc">按严重程度取色的消息条。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#MetricCard">MetricCard</a>
+                <span class="entry-desc">概览页的一个指标卡。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DataTable">DataTable</a>
+                <span class="entry-desc">只读数据表，只构建可见行。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DataText">DataText</a>
+                <span class="entry-desc">表格单元格里的单行省略文本。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TableHeader">TableHeader</a>
+                <span class="entry-desc">列标题与下方分隔线。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TableRow">TableRow</a>
+                <span class="entry-desc">按列宽画出一行。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TableCell">TableCell</a>
+                <span class="entry-desc">一个单元格，按列对齐并可截断。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TableCellWrap">TableCellWrap</a>
+                <span class="entry-desc">允许换行的单元格。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TableCaption">TableCaption</a>
+                <span class="entry-desc">表格上方的一行说明。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TableRule">TableRule</a>
+                <span class="entry-desc">表格里的一条分隔线。</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="family" id="layout" aria-labelledby="layout-title">
+            <div class="family-head">
+              <h2 id="layout-title">布局与文本</h2>
+              <p>区块、分隔、备注与快捷键</p>
+            </div>
+            <ul class="catalog">
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Section">Section</a>
+                <span class="entry-desc">无边框页面区块：标题、说明、分隔与正文。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SplitPane">SplitPane</a>
+                <span class="entry-desc">可拖动的双栏或上下分栏。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Divider">Divider</a>
+                <span class="entry-desc">一条横向分隔线。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ColumnRule">ColumnRule</a>
+                <span class="entry-desc">动作行里的短竖线。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NoteLine">NoteLine</a>
+                <span class="entry-desc">次要说明文字。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NoteList">NoteList</a>
+                <span class="entry-desc">逐条分行的说明列表。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NoteListStyled">NoteListStyled</a>
+                <span class="entry-desc">自定字号与颜色的说明列表。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Hint">Hint</a>
+                <span class="entry-desc">最安静一级的提示文字。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RowAction">RowAction</a>
+                <span class="entry-desc">区块或设置行里的安静按钮。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RowPrimary">RowPrimary</a>
+                <span class="entry-desc">页面里唯一的焦点操作。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Keycap">Keycap</a>
+                <span class="entry-desc">不依赖字体覆盖的键帽。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#EllipsisText">EllipsisText</a>
+                <span class="entry-desc">单行省略文本。</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="family" id="theme" aria-labelledby="theme-title">
+            <div class="family-head">
+              <h2 id="theme-title">主题与图标</h2>
+              <p>令牌、共享主题与内嵌图标</p>
+            </div>
+            <ul class="catalog">
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Theme">Theme()</a>
+                <span class="entry-desc">返回库编译好的共享主题指针，不得修改。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Of">theme.Of(c)</a>
+                <span class="entry-desc">从当前上下文取颜色、字号与圆角。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Icon">Icon(name)</a>
+                <span class="entry-desc">按文件名取一枚内嵌 Lucide 图标。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#IconNames">IconNames()</a>
+                <span class="entry-desc">按名称排序列出全部图标。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Lucide">Lucide(c, name, size, color)</a>
+                <span class="entry-desc">直接画出一枚内嵌图标。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DarkTokens">DarkTokens()</a>
+                <span class="entry-desc">返回暗色调色板的副本。</span>
+              </li>
+            </ul>
+          </section>
+
+          <p class="catalog-empty" id="catalog-empty">没有匹配的组件。试试 Select、Dialog 或表格。</p>
+
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html" aria-label="Vleny UI 首页">
+            <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+              <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
+              <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Vleny UI</span>
+          </a>
+          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>项目</h4>
+          <ul>
+            <li><a href="https://github.com/vleny/vleny-ui">GitHub</a></li>
+            <li><a href="https://github.com/vleny/vleny-ui/releases">发布记录</a></li>
+            <li><a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui">pkg.go.dev</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>文档</h4>
+          <ul>
+            <li><a href="https://github.com/vleny/vleny-ui/blob/main/README.md">README</a></li>
+            <li><a href="https://github.com/vleny/vleny-ui/blob/main/docs/DEVELOPMENT.md">开发指南</a></li>
+            <li><a href="https://github.com/vleny/vleny-ui/blob/main/docs/DECISIONS.md">决策记录</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>参考</h4>
+          <ul>
+            <li><a href="https://github.com/egoist/mygo">MyGo</a></li>
+            <li><a href="https://lucide.dev">Lucide</a></li>
+            <li><a href="llms.txt">llms.txt</a></li>
+            <li><a href="index.html">首页</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span data-year>2026</span> Vleny UI</span>
+        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/site.js" defer></script>
+</body>
+</html>
