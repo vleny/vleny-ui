@@ -43,6 +43,29 @@ func TestContextMenuRightClickOpens(t *testing.T) {
 	}
 }
 
+// A secondary click opens the menu at the point pressed, not at the target's
+// corner.
+func TestContextMenuOpensAtPointer(t *testing.T) {
+	tt := ui.NewTester(func(c *ui.Context) {
+		row := ui.Box(c).Size(240, 120).Focusable()
+		row.Children(func() { ui.Text(c, "Row") })
+		ContextMenu(c, row, sampleMenuItems(), nil)
+	}, 320, 240)
+	tt.Frame()
+
+	const x, y = 60, 40
+	tt.RightClickAt(x, y)
+	// Let the entry motion settle, so the bounds are where the panel rests.
+	tt.Advance(MotionFast)
+	menu, ok := tt.AccessByRole(ui.RoleMenu, "")
+	if !ok {
+		t.Fatalf("the right-click opened no menu: %q", tt.Texts())
+	}
+	if !near(menu.Bounds.X, x) || !near(menu.Bounds.Y, y) {
+		t.Errorf("menu at %v, want its top-left at the press (%v, %v)", menu.Bounds, x, y)
+	}
+}
+
 // A click on a row reports its index and closes the menu.
 func TestContextMenuPickReportsIndex(t *testing.T) {
 	picked := -1
@@ -85,6 +108,9 @@ func TestContextMenuDisabledRowDoesNotReport(t *testing.T) {
 	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
 	if picked != -1 {
 		t.Errorf("a disabled row reported index %d", picked)
+	}
+	if !tt.HasText("Duplicate") {
+		t.Error("the menu closed on a disabled row")
 	}
 }
 

@@ -27,8 +27,10 @@ type DateFieldProps struct {
 // Space picks the day under it, Page Up and Page Down move by months, and
 // Escape closes. MyGo owns the calendar, the keys, the focus and the
 // accessible pop-up button; the kit gives the field the same box and surface
-// as Input, so the two line up in a form. The date is shown in the user's
-// regional format and written back keeping its time of day and location.
+// as Input, so the two line up in a form. The field is a trigger, like a
+// select's: the pointer over it is a hand, and its edge brightens while it is
+// hovered or focused. The date is shown in the user's regional format and
+// written back keeping its time of day and location.
 //
 // Known limitation: the calendar's popover keeps MyGo's panel look rather than
 // the kit's applyPanel surface. The base builds that popover itself and
@@ -40,7 +42,9 @@ func DateField(c *ui.Context, date *time.Time, p DateFieldProps) ui.Element {
 	}
 	tk := theme.Of(c)
 	m := inputMetrics(tk)
-	f := controlBox(ui.DateInput(c, date), tk, m, tk.BgContainer, tk.Border, tk.Text).
-		Height(m.height).Disabled(p.Disabled)
+	f := ui.DateInput(c, date)
+	active := f.FocusVisible() || f.Hovered()
+	f = controlBox(f, tk, m, tk.BgContainer, controlBorder(tk, active), tk.Text).
+		Height(m.height).Cursor(ui.CursorPointer).Disabled(p.Disabled)
 	return withWidth(withLabel(f, p.Label), p.Width)
 }

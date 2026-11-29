@@ -87,7 +87,11 @@ func TestTokenFieldAddsSuggestionByClick(t *testing.T) {
 	if !slices.Equal(tokens, []string{"Alpha"}) {
 		t.Fatalf("clicking the suggestion added %q, want [Alpha]", tokens)
 	}
-	if info, ok := tt.AccessByRole(ui.RoleComboBox, "Tags"); ok && info.Value != "" {
+	info, ok := tt.AccessByRole(ui.RoleComboBox, "Tags")
+	if !ok {
+		t.Fatalf("the input is not a combo box named Tags: %q", tt.Texts())
+	}
+	if info.Value != "" {
 		t.Fatalf("the input = %q after a suggestion, want it empty", info.Value)
 	}
 }
