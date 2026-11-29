@@ -10,7 +10,7 @@
 
 需要 Go 1.27.3+；直接依赖 MyGo v0.10.0+。
 
-模块路径 `github.com/vleny/vleny-ui`，包名 `vlenyui`；本文示例统一以 `vui` 别名引用：
+模块路径 `github.com/vleny/vleny-ui`，控件包 `github.com/vleny/vleny-ui/ui`（包名 `vlenyui`）；本文示例统一以 `vui` 别名引用：
 
 ```sh
 go get github.com/vleny/vleny-ui@latest
@@ -30,7 +30,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-	vui "github.com/vleny/vleny-ui"
+	vui "github.com/vleny/vleny-ui/ui"
 )
 
 type app struct {
@@ -88,7 +88,7 @@ func main() {
 
 ## 能提供什么
 
-完整 API 见 `go doc` 或 [pkg.go.dev](https://pkg.go.dev/github.com/vleny/vleny-ui)。
+完整 API 见 `go doc` 或 [pkg.go.dev](https://pkg.go.dev/github.com/vleny/vleny-ui/ui)。
 
 | 类别 | 常用入口 |
 |---|---|
@@ -120,7 +120,7 @@ func main() {
 
 ## 图标
 
-`icons/` 来自 [Lucide](https://lucide.dev)，许可证见 `icons/LICENSE`。图标按去扩展名的文件名取用：
+`ui/icons/` 来自 [Lucide](https://lucide.dev)，许可证见 `ui/icons/LICENSE`。图标按去扩展名的文件名取用：
 
 ```go
 vui.Icon("check") // 取 *ui.SVG
