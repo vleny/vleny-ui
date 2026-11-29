@@ -990,6 +990,12 @@ svg {
   color: var(--border-disabled);
 }
 
+/* Names are joined without spaces, so the separator carries a zero-width
+   space that gives narrow screens a break opportunity after each name. */
+.cap .names .sep::after {
+  content: "\200B";
+}
+
 .cap .names .hint {
   color: var(--text-quaternary);
   font-family: var(--font-ui);
@@ -1311,11 +1317,14 @@ svg {
 
 .geo {
   display: grid;
+  /* A definite track stops the nowrap specimen lines from widening the card. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
 }
 
 .radii {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
 }
 
@@ -1671,14 +1680,9 @@ svg {
 
 .family-jump {
   display: none;
+  flex-wrap: wrap;
   gap: var(--space-2);
-  overflow-x: auto;
   padding-bottom: var(--space-2);
-  scrollbar-width: none;
-}
-
-.family-jump::-webkit-scrollbar {
-  display: none;
 }
 
 .family-jump a {
@@ -2077,6 +2081,18 @@ svg {
 
   .footer-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Stack the value under its label so the token strings wrap instead of
+     scrolling inside a line. */
+  .meta-line {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .meta-line code {
+    overflow-x: visible;
+    white-space: normal;
   }
 
   .code-body {
