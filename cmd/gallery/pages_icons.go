@@ -24,15 +24,27 @@ func drawIcons(g *gallery, c *ui.Context) {
 
 	vui.Section(c, "图标集", "点击卡片把 vui.Icon(...) 写入剪贴板", func() {
 		ui.Column(c).Gap(12).Children(func() {
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-				vui.SearchField(c, &g.iconQuery, vui.SearchFieldProps{
-					Placeholder: "搜索图标名",
-					Label:       "搜索图标",
-					Width:       280,
+			if compact(c) {
+				// A 280-wide field would push the count off the page edge, so
+				// the field fills the column and the count sits below it.
+				ui.Column(c).Gap(8).Children(func() {
+					vui.SearchField(c, &g.iconQuery, vui.SearchFieldProps{
+						Placeholder: "搜索图标名",
+						Label:       "搜索图标",
+					}).FillWidth()
+					vui.Hint(c, fmt.Sprintf("%d / %d", len(names), len(all)))
 				})
-				ui.Box(c).Grow(1)
-				vui.Hint(c, fmt.Sprintf("%d / %d", len(names), len(all)))
-			})
+			} else {
+				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+					vui.SearchField(c, &g.iconQuery, vui.SearchFieldProps{
+						Placeholder: "搜索图标名",
+						Label:       "搜索图标",
+						Width:       280,
+					})
+					ui.Box(c).Grow(1)
+					vui.Hint(c, fmt.Sprintf("%d / %d", len(names), len(all)))
+				})
+			}
 			if len(names) == 0 {
 				vui.Empty(c, vui.EmptyProps{
 					Icon:        "search",

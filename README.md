@@ -100,6 +100,31 @@ go run ./cmd/gallery
 go run ./cmd/gallery -page data -png gallery-data.png
 ```
 
+### 在浏览器运行
+
+MyGo 自带 web 后端，画廊也可以直接跑在浏览器里。开发时用 dev 命令：它编译成 WebAssembly，在 `http://localhost:5174` 起静态服务并打开页面，Go 代码变化后自动重编译、刷新：
+
+```sh
+go run github.com/egoist/mygo/cmd/mygo@v0.10.0 dev -web ./cmd/gallery
+```
+
+端口冲突时加 `-port 5185` 换成别的端口。
+
+构建可部署的静态站：
+
+```sh
+go run github.com/egoist/mygo/cmd/mygo@v0.10.0 build -platform web ./cmd/gallery
+```
+
+产物在 `cmd/gallery/dist/web/`：`index.html`、`wasm_exec.js` 和约 15 MB 的 `*.wasm`。这是纯静态目录，可以交给任意 Web 服务器；需要保证 `.wasm` 以 `application/wasm` 返回，否则 `WebAssembly.instantiateStreaming` 会拒绝加载，浏览器还需要支持 WebGL 2。部署时建议对 wasm 开启 gzip，传输体积会明显下降。
+
+浏览器里还有几处 MyGo web 后端的限制，画廊已针对它们做了适配：
+
+- 没有应用标题栏，`c.TitleBar().Height` 为 0，`TitleBar` 不绘制；画廊把导航折叠按钮放进工具栏。
+- 没有桌面通知、原生文件对话框和全局快捷键。
+- 读屏软件读不到画布里的原生 UI。
+- 宽度小于 720 时导航折叠成图标轨道，状态栏和工具栏的次要动作也会收起。
+
 画廊是演示程序，不属于库的 API；页面、导航结构和状态都在 `cmd/gallery` 里，正是调用方该做的事（L-004）。
 
 ## 能提供什么

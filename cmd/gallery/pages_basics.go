@@ -18,12 +18,39 @@ func inlineLabel(c *ui.Context, text string) ui.Element {
 
 func drawOverview(g *gallery, c *ui.Context) {
 	tk := theme.Of(c)
-	ui.Row(c).FillWidth().Gap(12).Children(func() {
+	iconCard := func() {
 		vui.MetricCard(c, fmt.Sprint(len(vui.IconNames())), "图标", "内嵌 Lucide 图标", "图标数量", nil)
+	}
+	familyCard := func() {
 		vui.MetricCard(c, "10", "控件家族", "从表单到浮层", "", nil)
-		vui.MetricCard(c, "10", "画廊页面", "按家族分页", "", nil)
+	}
+	pageCard := func() {
+		vui.MetricCard(c, "11", "画廊页面", "按家族分页", "", nil)
+	}
+	goCard := func() {
 		vui.MetricCard(c, "100%", "Go", "不使用 WebView", "", nil)
-	})
+	}
+	if compact(c) {
+		// Four cards in one row squeeze to a few characters of a number at
+		// phone width, so the figures stack two by two.
+		ui.Column(c).Gap(12).Children(func() {
+			ui.Row(c).FillWidth().Gap(12).Children(func() {
+				iconCard()
+				familyCard()
+			})
+			ui.Row(c).FillWidth().Gap(12).Children(func() {
+				pageCard()
+				goCard()
+			})
+		})
+	} else {
+		ui.Row(c).FillWidth().Gap(12).Children(func() {
+			iconCard()
+			familyCard()
+			pageCard()
+			goCard()
+		})
+	}
 
 	vui.Section(c, "巡览", "点击左侧导航或按快捷键", func() {
 		ui.Column(c).Gap(8).Children(func() {
@@ -51,21 +78,42 @@ func drawOverview(g *gallery, c *ui.Context) {
 	})
 
 	vui.Section(c, "表面层级", "卡片用填充分层，不靠描边", func() {
-		ui.Row(c).FillWidth().Gap(12).Children(func() {
-			for _, surface := range []struct {
-				name string
-				col  ui.Color
-			}{
-				{"BgBase", tk.BgBase},
-				{"BgLayout", tk.BgLayout},
-				{"BgContainer", tk.BgContainer},
-				{"BgElevated", tk.BgElevated},
-			} {
-				ui.Column(c).Grow(1).Height(72).Padding(12).Justify(ui.End).
-					Radius(tk.BorderRadiusMD).Background(surface.col).Children(func() {
-					ui.Text(c, surface.name).FontSize(vui.MetaSize).
-						FixedLineHeight(vui.MetaLine).TextColor(tk.TextSecondary)
+		type surface struct {
+			name string
+			col  ui.Color
+		}
+		surfaces := []surface{
+			{"BgBase", tk.BgBase},
+			{"BgLayout", tk.BgLayout},
+			{"BgContainer", tk.BgContainer},
+			{"BgElevated", tk.BgElevated},
+		}
+		swatch := func(s surface) {
+			ui.Column(c).Grow(1).Height(72).Padding(12).Justify(ui.End).
+				Radius(tk.BorderRadiusMD).Background(s.col).Children(func() {
+				ui.Text(c, s.name).FontSize(vui.MetaSize).
+					FixedLineHeight(vui.MetaLine).TextColor(tk.TextSecondary)
+			})
+		}
+		// A name like BgContainer cannot shrink below its word on one row at
+		// phone width, so the swatches pair up instead of pushing the last
+		// one past the page edge.
+		if compact(c) {
+			ui.Column(c).Gap(12).Children(func() {
+				ui.Row(c).FillWidth().Gap(12).Children(func() {
+					swatch(surfaces[0])
+					swatch(surfaces[1])
 				})
+				ui.Row(c).FillWidth().Gap(12).Children(func() {
+					swatch(surfaces[2])
+					swatch(surfaces[3])
+				})
+			})
+			return
+		}
+		ui.Row(c).FillWidth().Gap(12).Children(func() {
+			for _, surface := range surfaces {
+				swatch(surface)
 			}
 		})
 	})

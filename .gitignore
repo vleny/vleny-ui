@@ -1,4 +1,5 @@
 /build/
+/cmd/gallery/dist/
 *.exe
 *.test
 .DS_Store

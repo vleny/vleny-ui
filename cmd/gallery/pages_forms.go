@@ -56,14 +56,21 @@ func drawInputs(g *gallery, c *ui.Context) {
 	})
 
 	vui.Section(c, "数字与步进", "输入、按钮与键盘共用同一份值", func() {
-		ui.Row(c).Wrap().Gap(16).AlignItems(ui.Start).Children(func() {
+		fields := func() {
 			vui.Field(c, vui.FieldProps{Label: "数量", Description: "0 到 100，步长 1"}, func() {
 				vui.NumberField(c, &g.quantity, 0, 100, 1, vui.NumberFieldProps{Label: "数量", Width: 180})
 			})
 			vui.Field(c, vui.FieldProps{Label: "步进", Description: "按住箭头连续步进"}, func() {
 				vui.Stepper(c, &g.step, 0, 20, 1, vui.StepperProps{Label: "步进", Width: 120})
 			})
-		})
+		}
+		// The two fields keep their widths; at phone width they take two rows
+		// rather than push the stepper past the page's right edge.
+		if compact(c) {
+			ui.Column(c).Gap(12).Children(fields)
+			return
+		}
+		ui.Row(c).Wrap().Gap(16).AlignItems(ui.Start).Children(fields)
 	})
 
 	vui.Section(c, "令牌与颜色", "令牌字段按 Enter 或逗号添加，颜色字段复用本库浮层", func() {
@@ -220,14 +227,27 @@ func drawPickers(g *gallery, c *ui.Context) {
 	})
 
 	vui.Section(c, "月历", "独立月历带面板；DateField 的日历仍由基座弹层负责", func() {
-		ui.Row(c).FillWidth().Gap(24).AlignItems(ui.Start).Children(func() {
+		// The calendar keeps its month grid; at phone width the date it chose
+		// goes below it instead of into a column only a few pixels wide.
+		details := func() {
+			ui.Text(c, g.calendar.Format("2006 年 1 月 2 日")).FontSize(vui.TitleSize).
+				FixedLineHeight(vui.TitleLine).TextColor(tk.Text)
+			vui.NoteLine(c, "点击选择日期，方向键在日期间移动，Page Up/Down 换月。")
+			vui.Hint(c, "月表保留自己的月份与年份名称，包装层只提供分组名。")
+		}
+		calendar := func() {
 			vui.Calendar(c, &g.calendar, vui.CalendarProps{Label: "月历"})
-			ui.Column(c).Grow(1).MinWidth(0).Gap(8).Children(func() {
-				ui.Text(c, g.calendar.Format("2006 年 1 月 2 日")).FontSize(vui.TitleSize).
-					FixedLineHeight(vui.TitleLine).TextColor(tk.Text)
-				vui.NoteLine(c, "点击选择日期，方向键在日期间移动，Page Up/Down 换月。")
-				vui.Hint(c, "月表保留自己的月份与年份名称，包装层只提供分组名。")
+		}
+		if compact(c) {
+			ui.Column(c).Gap(12).Children(func() {
+				calendar()
+				ui.Column(c).Gap(8).Children(details)
 			})
+			return
+		}
+		ui.Row(c).FillWidth().Gap(24).AlignItems(ui.Start).Children(func() {
+			calendar()
+			ui.Column(c).Grow(1).MinWidth(0).Gap(8).Children(details)
 		})
 	})
 }

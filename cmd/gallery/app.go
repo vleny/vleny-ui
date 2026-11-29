@@ -59,6 +59,20 @@ var navGroups = []navGroup{
 	}},
 }
 
+// compactWidth is the window width under which the gallery drops the pieces it
+// cannot fit at phone width: the status bar, the toolbar's secondary entries,
+// the page header's guidance line and the four-across metric row. It is the
+// program's breakpoint, not a kit token: every control keeps the size the kit
+// gives it, and the page column wraps what is left.
+const compactWidth float32 = 720
+
+// compact reports whether the window is narrow enough to use the compact
+// layout. It reads the window size every frame, so a resize reflows at once.
+func compact(c *ui.Context) bool {
+	w, _ := c.Size()
+	return w < compactWidth
+}
+
 // gallery is the program's state. The kit holds none of it (L-004): every
 // flag below belongs to this demonstration program.
 type gallery struct {
@@ -198,19 +212,28 @@ func (g *gallery) view(c *ui.Context) {
 	if c.Shortcut(ui.Cmd, ui.KeyK) {
 		g.openPalette()
 	}
-	vui.Shell(c, vui.ShellProps{
+	// Only the compact layout forces the pane folded: below 720 the page has
+	// no room beside it, so the pane stays a rail and offers no unfold. At
+	// 720 and wider the pane follows the user's manual choice.
+	folded := g.folded || compact(c)
+	props := vui.ShellProps{
 		TitleBar: &vui.TitleBarProps{
 			Mark:    vui.Icon("package"),
 			Title:   "Vleny UI",
 			Context: "组件画廊",
 			Actions: func() {
-				vui.NavFoldButton(c, &g.folded, "折叠导航栏", "展开导航栏")
+				if !compact(c) {
+					vui.NavFoldButton(c, &g.folded, "折叠导航栏", "展开导航栏")
+				}
 			},
 		},
-		Nav:     func() { g.drawNav(c) },
+		Nav:     func() { g.drawNav(c, folded) },
 		Toolbar: func() { g.drawToolbar(c) },
-		Status:  func() { g.drawStatus(c) },
-	}, func() {
+	}
+	if !compact(c) {
+		props.Status = func() { g.drawStatus(c) }
+	}
+	vui.Shell(c, props, func() {
 		g.drawPage(c)
 	})
 	g.drawOverlays(c)
@@ -226,7 +249,13 @@ func (g *gallery) drawPage(c *ui.Context) {
 	if p.action != nil {
 		action = func() { p.action(g, c) }
 	}
-	vui.PageHeader(c, vui.PageColumnWidth, p.title, p.subtitle, action)
+	subtitle := p.subtitle
+	if compact(c) {
+		// The guidance line and the primary action cannot share the header
+		// at phone width; the action stays because it opens the palette.
+		subtitle = ""
+	}
+	vui.PageHeader(c, vui.PageColumnWidth, p.title, subtitle, action)
 	// A key per page gives each one its own scroll element, so switching
 	// pages starts at the top instead of inheriting the last offset.
 	c.Key("page:" + p.id)
@@ -236,10 +265,11 @@ func (g *gallery) drawPage(c *ui.Context) {
 }
 
 // drawNav builds the sidebar. A folded pane is a rail, so it leaves out the
-// section headings the rows no longer show (L-012).
-func (g *gallery) drawNav(c *ui.Context) {
-	vui.NavPane(c, &g.page, vui.NavPaneProps{Label: "组件导航", Folded: g.folded}, func() {
-		if g.folded {
+// section headings the rows no longer show (L-012). folded is the effective
+// flag: the user's choice or the narrow window's automatic fold.
+func (g *gallery) drawNav(c *ui.Context, folded bool) {
+	vui.NavPane(c, &g.page, vui.NavPaneProps{Label: "组件导航", Folded: folded}, func() {
+		if folded {
 			for _, group := range navGroups {
 				for _, p := range group.pages {
 					vui.NavItem(c, p.id, p.label, vui.NavItemProps{
@@ -265,8 +295,19 @@ func (g *gallery) drawNav(c *ui.Context) {
 // high, as the band expects.
 func (g *gallery) drawToolbar(c *ui.Context) {
 	vui.Toolbar(c, vui.ToolbarProps{Label: "画廊工具栏"}, func() {
+		// A browser window has no title bar to hold the fold button, so the
+		// toolbar carries it. The compact layout has no room to unfold into,
+		// so it offers no toggle.
+		if vui.TitleBarRoom(c) == 0 && !compact(c) {
+			vui.NavFoldButton(c, &g.folded, "折叠导航栏", "展开导航栏")
+		}
 		if vui.SecondaryButton(c, "命令面板").Clicked() {
 			g.openPalette()
+		}
+		if compact(c) {
+			// Phone width keeps the one action that reaches every page; the
+			// other entries would push it out of the band.
+			return
 		}
 		if vui.SecondaryButton(c, "通知").Clicked() {
 			c.AddToast(ui.Toast{
@@ -357,15 +398,16 @@ func (g *gallery) drawOverlays(c *ui.Context) {
 			EmptyText:   "没有匹配的命令",
 			Query:       &g.paletteQuery,
 			Cursor:      &g.paletteCursor,
-			Commands:    g.commands(),
+			Commands:    g.commands(c),
 		}, func(id string) {
 			g.runCommand(c, id)
 		})
 	}
 }
 
-// commands lists the pages plus two window actions for the palette.
-func (g *gallery) commands() []vui.Command {
+// commands lists the pages plus the window actions for the palette. The
+// compact layout has no room to unfold into, so it leaves out the toggle.
+func (g *gallery) commands(c *ui.Context) []vui.Command {
 	var cmds []vui.Command
 	for _, group := range navGroups {
 		for _, p := range group.pages {
@@ -377,8 +419,10 @@ func (g *gallery) commands() []vui.Command {
 			})
 		}
 	}
+	if !compact(c) {
+		cmds = append(cmds, vui.Command{ID: "toggle-nav", Label: "折叠或展开导航栏", Keywords: "侧栏 导航 折叠", Icon: vui.Icon("panel-left-close")})
+	}
 	return append(cmds,
-		vui.Command{ID: "toggle-nav", Label: "折叠或展开导航栏", Keywords: "侧栏 导航 折叠", Icon: vui.Icon("panel-left-close")},
 		vui.Command{ID: "toast", Label: "显示示例通知", Keywords: "通知 toast 消息", Icon: vui.Icon("info")},
 	)
 }
