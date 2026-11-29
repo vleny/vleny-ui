@@ -1,0 +1,259 @@
+package main
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
+	vui "github.com/vleny/vleny-ui/ui"
+)
+
+func drawNavigation(g *gallery, c *ui.Context) {
+	tk := theme.Of(c)
+	vui.Section(c, "标签页", "一个 Tab 停靠点，箭头与 Home/End 在其中移动", func() {
+		ui.Column(c).Gap(8).Children(func() {
+			labels := []string{"概览", "活动", "设置"}
+			vui.Tabs(c, &g.tab, labels, vui.TabsProps{Disabled: []bool{false, false, true}}).Label("示例标签页")
+			vui.NoteLine(c, "当前标签："+labels[g.tab])
+		})
+	})
+
+	vui.Section(c, "折叠面板", "Collapsible 与 Accordion 共用触发器与面板", func() {
+		ui.Column(c).Gap(12).Children(func() {
+			vui.Collapsible(c, &g.disclosure, vui.CollapsibleProps{
+				Label:       "高级设置",
+				Description: "展开后显示更多选项",
+			}, func() {
+				vui.Field(c, vui.FieldProps{Label: "超时", Description: "秒"}, func() {
+					vui.NumberField(c, &g.quantity, 0, 100, 1, vui.NumberFieldProps{Label: "超时", Width: 160})
+				})
+			})
+			vui.Accordion(c, []vui.AccordionItem{
+				{Key: "general", Label: "常规", Body: func() {
+					vui.NoteLine(c, "常规设置：面板高度由基座动画。")
+				}},
+				{Key: "privacy", Label: "隐私", Body: func() {
+					vui.NoteLine(c, "隐私设置：每个条目独立开合。")
+				}},
+				{Key: "advanced", Label: "高级", Body: func() {
+					vui.NoteLine(c, "高级设置：nil Open 由库自持状态。")
+				}},
+			})
+		})
+	})
+
+	vui.Section(c, "树", "分支靠 Open 指针识别，选择写回 selected", func() {
+		ui.Row(c).FillWidth().Gap(24).AlignItems(ui.Start).Children(func() {
+			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+				vui.Tree(c, &g.treeSel, g.treeItems(), nil).Label("文件")
+			})
+			ui.Column(c).Width(220).Gap(6).Children(func() {
+				inlineLabel(c, "当前选择")
+				ui.Text(c, treeLabel(g.treeItems(), g.treeSel)).FontSize(vui.BodySize).
+					FixedLineHeight(vui.BodyLine).TextColor(tk.Text)
+				vui.Hint(c, "箭头展开分支，首字母可以跳转。")
+			})
+		})
+	})
+
+	vui.Section(c, "侧栏骨架", "NavPane 只固定宽度、内边距、表面与高度", func() {
+		ui.Column(c).Gap(12).Children(func() {
+			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+				vui.NavFoldButton(c, &g.demoFolded, "折叠示例侧栏", "展开示例侧栏")
+				inlineLabel(c, "折叠后是图标轨道，标签变成 tip 与无障碍名。")
+			})
+			ui.Row(c).Height(260).FillWidth().Gap(16).AlignItems(ui.Stretch).Children(func() {
+				demoPane(c, &g.demoNav, g.demoFolded)
+				ui.Column(c).Grow(1).MinWidth(0).Padding(16).Gap(8).
+					Radius(tk.BorderRadiusLG).Background(tk.BgContainer).Children(func() {
+					ui.Text(c, "内容区").FontSize(vui.TitleSize).
+						FixedLineHeight(vui.TitleLine).TextColor(tk.Text)
+					vui.NoteLine(c, "侧栏只占自身宽度，内容区与页面结构由程序持有。")
+					vui.NoteLine(c, fmt.Sprintf("NavAutoFolded() = %v", vui.NavAutoFolded(c)))
+				})
+			})
+		})
+	})
+}
+
+// treeItems is the file tree on the navigation page. It is rebuilt each frame
+// so the open branches stay the gallery's own pointers.
+func (g *gallery) treeItems() []vui.TreeItem {
+	return []vui.TreeItem{
+		{ID: "src", Label: "src", Icon: "package", Open: &g.treeSrc, Children: []vui.TreeItem{
+			{ID: "src-main", Label: "main.go", Icon: "info"},
+			{ID: "src-ui", Label: "ui.go", Icon: "info"},
+		}},
+		{ID: "docs", Label: "docs", Icon: "list-checks", Open: &g.treeDocs, Children: []vui.TreeItem{
+			{ID: "docs-readme", Label: "README.md", Icon: "info"},
+		}},
+		{ID: "assets", Label: "assets", Icon: "images", Open: &g.treeAssets, Children: []vui.TreeItem{
+			{ID: "assets-logo", Label: "logo.svg", Icon: "image"},
+		}},
+		{ID: "readme", Label: "README.md", Icon: "info"},
+	}
+}
+
+// treeLabel names the row with the ID the tree wrote back, falling back to the
+// ID itself when no row has it.
+func treeLabel(items []vui.TreeItem, id string) string {
+	if label, ok := findTreeLabel(items, id); ok {
+		return label
+	}
+	return id
+}
+
+func findTreeLabel(items []vui.TreeItem, id string) (string, bool) {
+	for _, item := range items {
+		if item.ID == id {
+			return item.Label, true
+		}
+		if label, ok := findTreeLabel(item.Children, id); ok {
+			return label, true
+		}
+	}
+	return "", false
+}
+
+// demoPane is the navigation pane shown on the navigation page. Its sections,
+// items and selected pointer are the program's, as L-012 requires.
+func demoPane(c *ui.Context, selected *string, folded bool) {
+	groups := []struct {
+		title string
+		items []struct{ id, label, icon string }
+	}{
+		{"工作区", []struct{ id, label, icon string }{
+			{"home", "主页", "package"},
+			{"inbox", "收件箱", "list-checks"},
+		}},
+		{"管理", []struct{ id, label, icon string }{
+			{"settings", "设置", "settings"},
+			{"about", "关于", "info"},
+		}},
+	}
+	vui.NavPane(c, selected, vui.NavPaneProps{Label: "示例侧栏", Folded: folded}, func() {
+		if folded {
+			for _, group := range groups {
+				for _, item := range group.items {
+					vui.NavItem(c, item.id, item.label, vui.NavItemProps{
+						Icon: vui.Icon(item.icon), Selected: selected, Folded: true,
+					})
+				}
+			}
+			return
+		}
+		for _, group := range groups {
+			vui.NavSection(c, group.title, nil, func() {
+				for _, item := range group.items {
+					vui.NavItem(c, item.id, item.label, vui.NavItemProps{
+						Icon: vui.Icon(item.icon), Selected: selected,
+					})
+				}
+			})
+		}
+	})
+}
+
+func drawOverlays(g *gallery, c *ui.Context) {
+	tk := theme.Of(c)
+	vui.Section(c, "对话框与抽屉", "遮罩、焦点陷阱与 Escape 都由基座负责", func() {
+		ui.Column(c).Gap(10).Children(func() {
+			ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+				if vui.SecondaryButton(c, "打开对话框").Clicked() {
+					g.dialogOpen = true
+				}
+				if vui.DangerButton(c, "确认删除").Clicked() {
+					g.confirmResult = ""
+					g.confirmOpen = true
+				}
+				if vui.SecondaryButton(c, "打开抽屉").Clicked() {
+					g.drawerOpen = true
+				}
+			})
+			if g.confirmResult != "" {
+				vui.NoteLine(c, g.confirmResult)
+			}
+		})
+	})
+
+	vui.Section(c, "菜单", "支持快捷键、复选、分隔、子菜单与危险色", func() {
+		ui.Column(c).Gap(10).Children(func() {
+			ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+				vui.MenuButton(c, "菜单", demoMenuItems(g.menuChecked), g.pickMenuItem)
+				trigger := vui.Menu(c, &g.menuOpen, demoMenuItems(g.menuChecked), g.pickMenuItem)
+				vui.StyleButton(c, trigger, "托管打开状态", vui.ButtonProps{})
+			})
+			target := ui.Row(c).Height(40).FillWidth().PaddingX(12).AlignItems(ui.Center).
+				Radius(tk.BorderRadiusSM).Background(tk.BgContainer).Focusable().Children(func() {
+				ui.Text(c, "右键点击这一行，或用 Shift+F10 打开上下文菜单").
+					FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).TextColor(tk.TextSecondary)
+			})
+			vui.ContextMenu(c, target, []vui.MenuItemProps{
+				{Label: "复制", Shortcut: "Ctrl C", Action: func() { g.lastAction = "上下文菜单：复制" }},
+				{Label: "重命名", Action: func() { g.lastAction = "上下文菜单：重命名" }},
+				{Separator: true},
+				{Label: "删除", Danger: true, Action: func() { g.lastAction = "上下文菜单：删除" }},
+			}, nil)
+		})
+	})
+
+	vui.Section(c, "弹出层与提示", "Popover 定位与关闭交给基座，Tooltip 由指针或焦点触发", func() {
+		ui.Column(c).Gap(10).Children(func() {
+			ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+				anchor := vui.SecondaryButton(c, "打开弹出层")
+				if anchor.Clicked() {
+					g.popoverOpen = !g.popoverOpen
+				}
+				vui.Popover(c, anchor, &g.popoverOpen, vui.PopoverProps{Label: "弹出层"}, func() {
+					ui.Column(c).Width(220).Gap(8).Children(func() {
+						ui.Text(c, "弹出层").FontSize(vui.TitleSize).
+							FixedLineHeight(vui.TitleLine).TextColor(tk.Text)
+						vui.NoteLine(c, "点击外部或按 Escape 关闭。")
+						ui.Row(c).Children(func() {
+							if vui.GhostButton(c, "关闭").Clicked() {
+								g.popoverOpen = false
+							}
+						})
+					})
+				})
+
+				tip := vui.SecondaryButton(c, "悬停查看提示")
+				vui.Tooltip(c, tip, "这是一个工具提示")
+			})
+		})
+	})
+
+	vui.Section(c, "命令面板", "查询、光标与开关由调用方持有", func() {
+		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+			if vui.PrimaryButton(c, "打开命令面板").Clicked() {
+				g.openPalette()
+			}
+			vui.Hint(c, "也可以按 "+shortcutLabel()+" K。")
+		})
+	})
+
+	vui.Section(c, "通知", "通知的类型决定色调与图标，关闭按钮由调用方命名", func() {
+		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+			for _, toast := range []struct{ label, typ, title string }{
+				{"信息", "info", "这是一条信息通知"},
+				{"成功", "success", "保存成功"},
+				{"警告", "warning", "存储空间不足"},
+				{"错误", "error", "同步失败"},
+			} {
+				if vui.SecondaryButton(c, toast.label).Clicked() {
+					c.AddToast(ui.Toast{
+						Title:   toast.title,
+						Type:    toast.typ,
+						Timeout: 4 * time.Second,
+					})
+				}
+			}
+		})
+	})
+
+	if g.lastAction != "" {
+		vui.NoteLine(c, "最近动作："+g.lastAction)
+	}
+}

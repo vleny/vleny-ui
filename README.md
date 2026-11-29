@@ -86,6 +86,22 @@ func main() {
 
 `PageColumn` 自带滚动和 720 宽的居中列；页头、工具栏等保持在滚动区之外。
 
+## 组件画廊
+
+仓库自带一个可运行的组件画廊：按控件家族分页，覆盖全部常用控件，每个控件都可以直接操作。
+
+```sh
+go run ./cmd/gallery
+```
+
+不打开窗口、只渲染一页 PNG 时，加 `-page` 与 `-png`：
+
+```sh
+go run ./cmd/gallery -page data -png gallery-data.png
+```
+
+画廊是演示程序，不属于库的 API；页面、导航结构和状态都在 `cmd/gallery` 里，正是调用方该做的事（L-004）。
+
 ## 能提供什么
 
 完整 API 见 `go doc` 或 [pkg.go.dev](https://pkg.go.dev/github.com/vleny/vleny-ui/ui)。

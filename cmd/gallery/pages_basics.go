@@ -1,0 +1,197 @@
+package main
+
+import (
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
+	vui "github.com/vleny/vleny-ui/ui"
+)
+
+// inlineLabel is the quiet caption the gallery puts beside a row of controls.
+func inlineLabel(c *ui.Context, text string) ui.Element {
+	tk := theme.Of(c)
+	return ui.Text(c, text).FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
+		TextColor(tk.TextSecondary)
+}
+
+func drawOverview(g *gallery, c *ui.Context) {
+	tk := theme.Of(c)
+	ui.Row(c).FillWidth().Gap(12).Children(func() {
+		vui.MetricCard(c, "21", "图标", "内嵌 Lucide 子集", "图标数量", nil)
+		vui.MetricCard(c, "10", "控件家族", "从表单到浮层", "", nil)
+		vui.MetricCard(c, "9", "画廊页面", "按家族分页", "", nil)
+		vui.MetricCard(c, "100%", "Go", "不使用 WebView", "", nil)
+	})
+
+	vui.Section(c, "巡览", "点击左侧导航或按快捷键", func() {
+		ui.Column(c).Gap(8).Children(func() {
+			vui.NoteList(c,
+				"每个页面展示一个控件家族，状态与交互都属于这个演示程序。",
+				"库本身只提供令牌、骨架和控件，不带页面和信息架构。",
+				"命令面板可以跳到任意页面，也可以折叠导航栏。",
+			)
+			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+				inlineLabel(c, "快捷键")
+				vui.Keycap(c, shortcutLabel())
+				vui.Keycap(c, "K")
+			})
+			vui.Hint(c, "所有控件都可以直接操作；变更只影响本页状态。")
+		})
+	})
+
+	vui.Section(c, "消息条", "四种严重程度共享同一套表面", func() {
+		ui.Column(c).Gap(8).Children(func() {
+			overviewMessage(c, vui.MessageInfo, "这是一条信息消息。")
+			overviewMessage(c, vui.MessageSuccess, "保存成功，所有更改已写入。")
+			overviewMessage(c, vui.MessageWarning, "连接较慢，部分内容可能延迟。")
+			overviewMessage(c, vui.MessageError, "同步失败，请检查网络连接。")
+		})
+	})
+
+	vui.Section(c, "表面层级", "卡片用填充分层，不靠描边", func() {
+		ui.Row(c).FillWidth().Gap(12).Children(func() {
+			for _, surface := range []struct {
+				name string
+				col  ui.Color
+			}{
+				{"BgBase", tk.BgBase},
+				{"BgLayout", tk.BgLayout},
+				{"BgContainer", tk.BgContainer},
+				{"BgElevated", tk.BgElevated},
+			} {
+				ui.Column(c).Grow(1).Height(72).Padding(12).Justify(ui.End).
+					Radius(tk.BorderRadiusMD).Background(surface.col).Children(func() {
+					ui.Text(c, surface.name).FontSize(vui.MetaSize).
+						FixedLineHeight(vui.MetaLine).TextColor(tk.TextSecondary)
+				})
+			}
+		})
+	})
+}
+
+func overviewMessage(c *ui.Context, kind vui.MessageKind, text string) {
+	vui.MessageBar(c, vui.MessageBarProps{Kind: kind, Radius: 6, PadX: 12, PadY: 10}, func(fg ui.Color) {
+		ui.Text(c, text).FontSize(vui.ControlTextSize).
+			FixedLineHeight(vui.ControlTextLine).TextColor(fg)
+	})
+}
+
+func drawButtons(g *gallery, c *ui.Context) {
+	tk := theme.Of(c)
+	vui.Section(c, "动作层级", "同一行里比较主次与危险动作", func() {
+		ui.Column(c).Gap(10).Children(func() {
+			ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+				vui.PrimaryButton(c, "主要动作")
+				vui.SecondaryButton(c, "次要动作")
+				vui.GhostButton(c, "幽灵按钮")
+				vui.DangerButton(c, "危险动作")
+				vui.DangerConfirmButton(c, "确认删除")
+			})
+			ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+				vui.RowAction(c, "行动作")
+				vui.RowPrimary(c, "行主按钮")
+				vui.SmallGhostButton(c, "小号幽灵")
+				vui.GhostButtonColor(c, "警告文字", tk.Warning)
+				vui.ColumnRule(c)
+				vui.ReasonLine(c, "禁用时用 ReasonLine 说明原因")
+			})
+			ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+				vui.DisabledTip(c, "该动作需要先选择项目", func() ui.Element {
+					return vui.SecondaryButton(c, "禁用按钮").Disabled(true)
+				})
+				if vui.GhostButton(c, "触发提示").Clicked() {
+					g.lastAction = "按钮点击回调"
+				}
+				if g.lastAction != "" {
+					vui.Hint(c, "最近动作："+g.lastAction)
+				}
+			})
+		})
+	})
+
+	vui.Section(c, "尺寸阶梯", "小、中、大三档，标签字号同步变化", func() {
+		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+			vui.Button(c, "Small", vui.ButtonProps{Size: vui.Small})
+			vui.Button(c, "Middle", vui.ButtonProps{Size: vui.Middle})
+			vui.Button(c, "Large", vui.ButtonProps{Size: vui.Large})
+			vui.ColumnRule(c)
+			vui.Button(c, "Primary", vui.ButtonProps{Variant: vui.Primary})
+			vui.Button(c, "Dashed", vui.ButtonProps{Variant: vui.Dashed})
+			vui.Button(c, "Filled", vui.ButtonProps{Variant: vui.Filled})
+			vui.Button(c, "Text", vui.ButtonProps{Variant: vui.Text})
+			vui.Button(c, "Link", vui.ButtonProps{Variant: vui.Link})
+		})
+	})
+
+	vui.Section(c, "图标按钮", "三种表面、三种尺寸，以及页面头的 32 盒子", func() {
+		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+			vui.ActionIcon(c, vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
+			vui.ActionIcon(c, vui.Icon("wrench"), vui.ActionIconProps{Variant: vui.ActionIconFilled, Title: "工具"})
+			vui.ActionIcon(c, vui.Icon("rotate-cw"), vui.ActionIconProps{Variant: vui.ActionIconOutlined, Title: "刷新"})
+			vui.ActionIcon(c, vui.Icon("x"), vui.ActionIconProps{Danger: true, Title: "删除"})
+			vui.ColumnRule(c)
+			vui.ActionIcon(c, vui.Icon("check"), vui.ActionIconProps{Size: vui.Small, Title: "小号"})
+			vui.ActionIcon(c, vui.Icon("check"), vui.ActionIconProps{Size: vui.Middle, Title: "中号"})
+			vui.ActionIcon(c, vui.Icon("check"), vui.ActionIconProps{Size: vui.Large, Title: "大号"})
+			vui.ColumnRule(c)
+			vui.IconButton(c, ui.ButtonBase(c), vui.Icon("image"), vui.ActionIconProps{Title: "图片"})
+			vui.IconButton(c, ui.ButtonBase(c), vui.Icon("images"), vui.ActionIconProps{Title: "图库"})
+		})
+	})
+
+	vui.Section(c, "组合按钮与菜单", "菜单项支持快捷键、复选、分隔、子菜单与危险色", func() {
+		ui.Column(c).Gap(10).Children(func() {
+			ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+				vui.SplitButton(c, "保存", vui.SplitButtonProps{
+					Primary: true,
+					Items: []vui.MenuItemProps{
+						{Label: "另存为…", Shortcut: "Ctrl S"},
+						{Label: "导出副本"},
+					},
+					OnClick:   func() { g.lastAction = "保存" },
+					OnPick:    func(i int) { g.lastAction = []string{"另存为", "导出副本"}[i] },
+					MoreLabel: "更多保存方式",
+				})
+				vui.MenuButton(c, "菜单", demoMenuItems(g.menuChecked), g.pickMenuItem)
+				trigger := vui.Menu(c, &g.menuOpen, demoMenuItems(g.menuChecked), g.pickMenuItem)
+				vui.StyleButton(c, trigger, "更多操作", vui.ButtonProps{})
+			})
+			ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+				vui.PickerButton(c, "筛选")
+				vui.PickerButtonMarked(c, "已修改", true, "有未保存更改")
+				vui.PickerButtonMarked(c, "未修改", false, "")
+			})
+		})
+	})
+
+	vui.Divider(c)
+}
+
+// demoMenuItems is the menu the buttons page and the overlays page both show.
+func demoMenuItems(checked bool) []vui.MenuItemProps {
+	return []vui.MenuItemProps{
+		{Label: "新建", Shortcut: "Ctrl N"},
+		{Label: "显示侧栏", Checkbox: true, Checked: checked},
+		{Separator: true},
+		{Label: "更多", Submenu: []vui.MenuItemProps{
+			{Label: "导入", Action: nil},
+			{Label: "导出", Action: nil},
+		}},
+		{Label: "删除", Danger: true},
+		{Label: "不可用", Disabled: true},
+	}
+}
+
+// pickMenuItem records the choice of the shared demo menu.
+func (g *gallery) pickMenuItem(i int) {
+	items := demoMenuItems(g.menuChecked)
+	switch i {
+	case 1:
+		g.menuChecked = !g.menuChecked
+		g.lastAction = "切换显示侧栏"
+	case 3:
+		g.lastAction = "打开子菜单"
+	default:
+		g.lastAction = items[i].Label
+	}
+}

@@ -1,0 +1,233 @@
+package main
+
+import (
+	"fmt"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
+	vui "github.com/vleny/vleny-ui/ui"
+)
+
+// fieldHalf puts a field in one half of a two-column row, so the pair keeps
+// the page column's width instead of overflowing it.
+func fieldHalf(c *ui.Context, body func()) {
+	ui.Column(c).Grow(1).MinWidth(0).Children(body)
+}
+
+func drawInputs(g *gallery, c *ui.Context) {
+	tk := theme.Of(c)
+	vui.Section(c, "单行输入", "Field 提供标签、说明与错误行", func() {
+		ui.Column(c).Gap(12).Children(func() {
+			ui.Row(c).FillWidth().Gap(16).AlignItems(ui.Start).Children(func() {
+				fieldHalf(c, func() {
+					vui.Field(c, vui.FieldProps{Label: "名称", Description: "显示在标题栏"}, func() {
+						vui.Input(c, &g.name, vui.InputProps{Placeholder: "输入名称"})
+					})
+				})
+				fieldHalf(c, func() {
+					vui.Field(c, vui.FieldProps{Label: "邮箱", Error: "请输入有效的邮箱地址"}, func() {
+						vui.Input(c, &g.email, vui.InputProps{Placeholder: "name@example.com", Invalid: true})
+					})
+				})
+			})
+			vui.Field(c, vui.FieldProps{Label: "只读", Description: "可以选择和复制，但不能编辑"}, func() {
+				vui.Input(c, &g.readonly, vui.InputProps{ReadOnly: true})
+			})
+		})
+	})
+
+	vui.Section(c, "多行与搜索", "文本域保持字段框，搜索框带清除与提交语义", func() {
+		ui.Column(c).Gap(12).Children(func() {
+			vui.Field(c, vui.FieldProps{Label: "简介", Description: "多行文本按内容增长"}, func() {
+				vui.TextArea(c, &g.bio, vui.TextAreaProps{Placeholder: "写一段简介"})
+			})
+			vui.Field(c, vui.FieldProps{Label: "搜索", Description: "Escape 清除，Enter 提交"}, func() {
+				vui.SearchField(c, &g.search, vui.SearchFieldProps{Placeholder: "搜索组件"})
+			})
+			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+				if g.search == "" {
+					vui.Hint(c, "输入关键字后在这里显示查询结果。")
+				} else {
+					vui.Hint(c, fmt.Sprintf("查询：%q", g.search))
+				}
+			})
+		})
+	})
+
+	vui.Section(c, "数字与步进", "输入、按钮与键盘共用同一份值", func() {
+		ui.Row(c).Wrap().Gap(16).AlignItems(ui.Start).Children(func() {
+			vui.Field(c, vui.FieldProps{Label: "数量", Description: "0 到 100，步长 1"}, func() {
+				vui.NumberField(c, &g.quantity, 0, 100, 1, vui.NumberFieldProps{Label: "数量", Width: 180})
+			})
+			vui.Field(c, vui.FieldProps{Label: "步进", Description: "按住箭头连续步进"}, func() {
+				vui.Stepper(c, &g.step, 0, 20, 1, vui.StepperProps{Label: "步进", Width: 120})
+			})
+		})
+	})
+
+	vui.Section(c, "令牌与颜色", "令牌字段按 Enter 或逗号添加，颜色字段复用本库浮层", func() {
+		ui.Column(c).Gap(12).Children(func() {
+			vui.Field(c, vui.FieldProps{Label: "收件人", Description: "输入后回车添加"}, func() {
+				vui.TokenField(c, &g.tokens, vui.TokenFieldProps{
+					Suggestions: []string{"ada@example.com", "grace@example.com", "linus@example.com"},
+					Placeholder: "输入邮箱后回车",
+					Label:       "收件人",
+				})
+			})
+			ui.Row(c).Wrap().Gap(16).AlignItems(ui.Start).Children(func() {
+				vui.Field(c, vui.FieldProps{Label: "颜色", Description: "点击打开取色器"}, func() {
+					vui.ColorField(c, &g.color, vui.ColorFieldProps{Label: "颜色", Width: 200})
+				})
+				ui.Column(c).Gap(4).Children(func() {
+					inlineLabel(c, "当前值")
+					ui.Box(c).Width(120).Height(32).Radius(tk.BorderRadius).Background(g.color).
+						Border(1, tk.Border)
+					ui.Text(c, hexColor(g.color)).FontSize(vui.MetaSize).
+						FixedLineHeight(vui.MetaLine).TextColor(tk.TextTertiary)
+				})
+			})
+		})
+	})
+
+	vui.Section(c, "禁用状态", "禁用控件用 DisabledTip 给出原因", func() {
+		ui.Column(c).Gap(8).Children(func() {
+			vui.DisabledTip(c, "该字段由管理员锁定", func() ui.Element {
+				return vui.Input(c, &g.locked, vui.InputProps{Placeholder: "由管理员设置"}).Disabled(true)
+			})
+			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+				vui.ReasonLine(c, "需要编辑权限")
+				vui.SecondaryButton(c, "不可用动作").Disabled(true)
+			})
+		})
+	})
+
+	vui.Section(c, "文本辅助", "省略、提示、说明、列表与快捷键", func() {
+		ui.Column(c).Gap(8).Children(func() {
+			vui.EllipsisText(c, "这是一段很长很长、窄于容器时会被省略并保留完整提示的文字。", 260)
+			vui.Hint(c, "Hint：更安静的解释文字。")
+			vui.NoteLine(c, "NoteLine：次级说明文字，会随列宽自动换行。")
+			vui.NoteList(c, "第一条规则", "第二条规则", "第三条规则")
+			vui.NoteListStyled(c, vui.TitleSize, 0, tk.TextSecondary, "放大一档的规则", "行高随字号取 1.5 倍")
+			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+				inlineLabel(c, "快捷键")
+				vui.Keycap(c, "Ctrl")
+				vui.Keycap(c, "K")
+				vui.Keycap(c, "Esc")
+			})
+		})
+	})
+}
+
+func drawChoices(g *gallery, c *ui.Context) {
+	vui.Section(c, "复选框", "单个复选框各自一个 Tab 停靠点", func() {
+		ui.Column(c).Gap(12).Children(func() {
+			ui.Row(c).Wrap().Gap(16).AlignItems(ui.Center).Children(func() {
+				vui.Checkbox(c, &g.check, "启用通知")
+				vui.Checkbox(c, &g.disabledCheck, "禁用选项").Disabled(true)
+			})
+			vui.CheckboxGroup(c, &g.checks, []vui.CheckboxOption[string]{
+				{Value: "sync", Label: "同步设置"},
+				{Value: "telemetry", Label: "发送诊断"},
+				{Value: "beta", Label: "加入预览"},
+			}, vui.CheckboxGroupProps{Label: "偏好", Horizontal: true})
+		})
+	})
+
+	vui.Section(c, "单选与开关", "单选组是一个 Tab 停靠点，箭头切换", func() {
+		ui.Column(c).Gap(12).Children(func() {
+			vui.RadioGroup(c, &g.radio, []vui.RadioOption[string]{
+				{Value: "daily", Label: "每天"},
+				{Value: "weekly", Label: "每周"},
+				{Value: "never", Label: "从不", Disabled: true},
+			}, vui.RadioGroupProps{Label: "同步频率", Horizontal: true})
+			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+				vui.Switch(c, &g.sync).Label("自动同步")
+				inlineLabel(c, "自动同步")
+			})
+			vui.NoteLine(c, fmt.Sprintf("频率：%s · 自动同步：%v", g.radio, g.sync))
+		})
+	})
+
+	vui.Section(c, "滑块", "连续值与带刻度的区间", func() {
+		ui.Column(c).Gap(16).Children(func() {
+			vui.Field(c, vui.FieldProps{
+				Label:       "音量",
+				Description: fmt.Sprintf("%.0f%%", g.volume),
+			}, func() {
+				vui.Slider(c, &g.volume, 0, 100, vui.SliderProps{Step: 1}).Label("音量")
+			})
+			vui.Field(c, vui.FieldProps{
+				Label:       "价格区间",
+				Description: fmt.Sprintf("%.0f – %.0f", g.low, g.high),
+			}, func() {
+				vui.RangeSlider(c, &g.low, &g.high, 0, 100, vui.RangeSliderProps{Step: 10, Label: "价格区间"})
+			})
+		})
+	})
+
+	vui.Section(c, "胶囊", "可切换筛选；选中状态由调用方持有", func() {
+		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+			for _, name := range []string{"设计", "工程", "文档", "运营"} {
+				vui.Chip(c, name, vui.ChipProps{
+					Selected: g.chips[name],
+					OnClick:  func() { g.chips[name] = !g.chips[name] },
+				})
+			}
+			vui.Chip(c, "已完成", vui.ChipProps{Icon: vui.Icon("check")})
+			vui.Chip(c, "禁用", vui.ChipProps{Disabled: true})
+		})
+	})
+
+	vui.Section(c, "分段", "在同一行里切换视图，箭头也能移动", func() {
+		ui.Column(c).Gap(8).Children(func() {
+			ui.Row(c).Children(func() {
+				vui.Segmented(c, &g.segment, []string{"列表", "网格", "时间线"}).Label("视图")
+			})
+			vui.NoteLine(c, fmt.Sprintf("当前视图索引：%d", g.segment))
+		})
+	})
+}
+
+func drawPickers(g *gallery, c *ui.Context) {
+	tk := theme.Of(c)
+	vui.Section(c, "下拉与组合", "Select 负责选择，Combobox 负责输入与筛选", func() {
+		ui.Row(c).Wrap().Gap(16).AlignItems(ui.Start).Children(func() {
+			vui.Field(c, vui.FieldProps{Label: "水果", Description: "点击触发弹层"}, func() {
+				vui.Select(c, &g.fruit, []vui.SelectOption[string]{
+					{Value: "apple", Label: "Apple"},
+					{Value: "banana", Label: "Banana"},
+					{Value: "cherry", Label: "Cherry"},
+					{Value: "durian", Label: "Durian", Disabled: true},
+				}, vui.SelectProps{Placeholder: "选择水果", Width: 220})
+			})
+			vui.Field(c, vui.FieldProps{Label: "城市", Description: "输入即筛选选项"}, func() {
+				vui.Combobox(c, &g.combo, []string{"北京", "上海", "深圳", "杭州", "成都"},
+					vui.ComboboxProps{Placeholder: "输入城市", Width: 220})
+			})
+		})
+	})
+
+	vui.Section(c, "日期与时间", "区域格式显示，写回保留时间与位置", func() {
+		ui.Row(c).Wrap().Gap(16).AlignItems(ui.Start).Children(func() {
+			vui.Field(c, vui.FieldProps{Label: "日期", Description: g.date.Format("2006-01-02")}, func() {
+				vui.DateField(c, &g.date, vui.DateFieldProps{Label: "日期", Width: 180})
+			})
+			vui.Field(c, vui.FieldProps{Label: "时间", Description: g.clock.Format("15:04")}, func() {
+				vui.TimeField(c, &g.clock, vui.TimeFieldProps{Label: "时间", Width: 160})
+			})
+		})
+	})
+
+	vui.Section(c, "月历", "独立月历带面板；DateField 的日历仍由基座弹层负责", func() {
+		ui.Row(c).FillWidth().Gap(24).AlignItems(ui.Start).Children(func() {
+			vui.Calendar(c, &g.calendar, vui.CalendarProps{Label: "月历"})
+			ui.Column(c).Grow(1).MinWidth(0).Gap(8).Children(func() {
+				ui.Text(c, g.calendar.Format("2006 年 1 月 2 日")).FontSize(vui.TitleSize).
+					FixedLineHeight(vui.TitleLine).TextColor(tk.Text)
+				vui.NoteLine(c, "点击选择日期，方向键在日期间移动，Page Up/Down 换月。")
+				vui.Hint(c, "月表保留自己的月份与年份名称，包装层只提供分组名。")
+			})
+		})
+	})
+}
