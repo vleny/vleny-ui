@@ -53,7 +53,7 @@
       <div class="wrap">
         <p class="eyebrow">组件 · 筛选与标签 · Labels</p>
         <h1>筛选与标签</h1>
-        <p class="page-lead">两种小标签：会切换的 <code>Chip</code> 和只展示的 <code>Tag</code>。前者是按钮，按住状态表示筛选；后者是静态标记，可以带移除按钮。文字都由调用方提供，库不写标签内容。示例默认写在 <code>func view(c *ui.Context)</code> 里。</p>
+        <p class="page-lead">两种小标签：可切换的 <code>Chip</code> 和只读的 <code>Tag</code>。Chip 是按钮，按下表示筛选；Tag 是静态标记，可带移除按钮。文字都由调用方提供。</p>
       </div>
     </div>
 
@@ -77,14 +77,14 @@
             <a class="side-link" href="#chip">Chip</a>
             <a class="side-link" href="#tag">Tag</a>
           </nav>
-          <p class="side-note">会切换的用 <code>Chip</code>，只读的用 <code>Tag</code>。标签的移除按钮只在同时给了回调与名称时出现。</p>
+          <p class="side-note">会切换的用 <code>Chip</code>，只读的用 <code>Tag</code>。移除按钮只在同时给了回调与名称时出现。</p>
         </aside>
 
         <div class="docs-main">
 
           <figure class="family-preview">
             <img src="../assets/previews/choices.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的选择控件页：底部是一排可切换的胶囊和分段控件。">
-            <figcaption>胶囊是一组按钮式的筛选器；<code>Segmented</code> 是互斥的视图开关，两者不要混用。</figcaption>
+            <figcaption>一排胶囊用来多选筛选条件；互斥的二三选一用 <code>Segmented</code>。</figcaption>
           </figure>
 
           <h2 id="guide-title" class="guide-title">怎么选</h2>
@@ -106,7 +106,7 @@
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#chip" aria-label="链接到 Chip">#</a>
             </div>
-            <p class="doc-lead">画成胶囊的切换按钮：图片墙上的分类筛选、标签选择器、一组快捷过滤条件。基座负责 button 角色、Space / Enter、焦点和 checked 状态；库负责胶囊、圆点与颜色。调用方持有 <code>Selected</code>，在 <code>OnClick</code> 里翻转它，所以一组胶囊可以由一个切片驱动。</p>
+            <p class="doc-lead">胶囊形状的切换按钮：分类筛选、标签选择、快捷过滤。button 角色、Space / Enter、焦点和 checked 状态由 MyGo 提供；胶囊外观、圆点与颜色由库提供。<code>Selected</code> 由调用方持有，在 <code>OnClick</code> 里翻转。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -150,9 +150,9 @@
 
             <ul class="doc-notes">
               <li>零值是未按下的胶囊，没有圆点和图标。</li>
-              <li>选中的胶囊用 spotlight 填充，静止的只有描边，指针经过再提升一档。</li>
-              <li>空文字不画文字，但仍保留圆点和图标；只有图标的胶囊要从别处获得无障碍名称（外层标签或包装）。</li>
-              <li><code>OnClick</code> 为 <code>nil</code> 时它看起来可用却点不动；要么给回调，要么禁用并说明。</li>
+              <li>选中的胶囊用填充色，未选中只有描边。</li>
+              <li>空文字不画文字，但仍保留圆点和图标；只有图标的胶囊要从外层获得无障碍名称。</li>
+              <li><code>OnClick</code> 为 <code>nil</code> 时可聚焦但不响应点击；要么给回调，要么禁用并说明。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/chip.go">源码 ui/chip.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Chip">pkg.go.dev 完整签名</a></p>
           </section>
@@ -168,7 +168,7 @@
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#tag" aria-label="链接到 Tag">#</a>
             </div>
-            <p class="doc-lead">静态标签：一个色调、可选的圆点或图标，以及可选的移除按钮。它不是开关；需要按下状态时用 <code>Chip</code>。MyGo 没有 tag 基座，所以表面由库组合；移除按钮是真正的按钮，保留 Space、Enter 和焦点，标签本身不给文字添加行为。</p>
+            <p class="doc-lead">静态标签：一个色调、可选的圆点或图标，以及可选的移除按钮。需要按下状态时用 <code>Chip</code>。移除按钮是真正的按钮，保留 Space、Enter 和焦点。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -215,7 +215,7 @@ vui.Tag(c, "可移除", vui.TagProps{
 
             <ul class="doc-notes">
               <li>零值是中性描边标签，没有圆点、图标和移除按钮。</li>
-              <li>库不提供默认的“移除”字样；两个字段缺一，按钮就不出现（L-008）。</li>
+              <li>库不提供默认的“移除”字样；两个字段缺一，按钮就不出现。</li>
               <li>标签高 24，移除按钮是 18 的盒子，刚好放进标签高度。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/tag.go">源码 ui/tag.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tag">pkg.go.dev 完整签名</a></p>
@@ -238,7 +238,7 @@ vui.Tag(c, "可移除", vui.TagProps{
             </svg>
             <span>Vleny UI</span>
           </a>
-          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+          <p>基于 MyGo 的 Go 桌面界面库。</p>
         </div>
 
         <div class="footer-col">
@@ -272,7 +272,7 @@ vui.Tag(c, "可移除", vui.TagProps{
 
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> Vleny UI</span>
-        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+        <span>纯 HTML / CSS / JavaScript · 无构建 · 无外部字体 · 无追踪</span>
       </div>
     </div>
   </footer>

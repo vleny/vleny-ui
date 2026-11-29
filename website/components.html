@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>组件文档 — Vleny UI</title>
-  <meta name="description" content="Vleny UI 的组件文档：九个家族，每个控件在站内都有用途、签名、Go 示例、参数与行为说明。">
+  <title>组件 — Vleny UI</title>
+  <meta name="description" content="Vleny UI 组件目录：九个家族，每个控件在家族页有签名、示例、参数与行为说明。">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#121317">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="assets/site.css">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
-  <meta property="og:title" content="组件文档 — Vleny UI">
-  <meta property="og:description" content="在站内读完每个控件的用途、签名、示例、参数与行为。">
+  <meta property="og:title" content="组件 — Vleny UI">
+  <meta property="og:description" content="按用途浏览控件，名称跳到家族页的对应小节。">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -52,8 +52,8 @@
     <div class="page-head">
       <div class="wrap">
         <p class="eyebrow">组件 · Components</p>
-        <h1>从名字读到上手</h1>
-        <p class="page-lead">九个家族，覆盖库的全部导出函数与关键类型。每个条目在站内都有一节完整文档：它解决什么问题、函数签名、可复制的 Go 示例、每个参数的零值含义，以及键盘、无障碍和已知限制。先在这里找到名字，再到家族页读用法；源码与 pkg.go.dev 只作补充。</p>
+        <h1>组件目录</h1>
+        <p class="page-lead">九个家族，覆盖全部导出函数与关键类型。每个条目在家族页有签名、示例、参数与行为说明；源码与 pkg.go.dev 作为补充。</p>
       </div>
     </div>
 
@@ -95,7 +95,7 @@
             <a class="side-link" href="#layout">布局与文本</a>
             <a class="side-link" href="#theme">主题与图标</a>
           </nav>
-          <p class="side-note">条目名称跳到家族页的对应小节。每节都含签名、示例、参数与行为；源码与 pkg.go.dev 只作补充。</p>
+          <p class="side-note">条目名称跳到家族页的对应小节。</p>
         </aside>
 
         <div class="catalog-main">
@@ -165,7 +165,7 @@
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/buttons.html#primarybutton">PrimaryButton</a>
-                <span class="entry-desc">区域里唯一的主操作。</span>
+                <span class="entry-desc">区域里的主操作。</span>
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/buttons.html#secondarybutton">SecondaryButton</a>
@@ -173,7 +173,7 @@
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/buttons.html#ghostbutton">GhostButton</a>
-                <span class="entry-desc">无边框操作，只由指针填充标记。</span>
+                <span class="entry-desc">无边框按钮，悬停时出现填充。</span>
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/buttons.html#smallghostbutton">SmallGhostButton</a>
@@ -185,7 +185,7 @@
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/buttons.html#dangerbutton">DangerButton</a>
-                <span class="entry-desc">尚未确认的破坏性操作。</span>
+                <span class="entry-desc">破坏性操作的入口，通常打开确认框。</span>
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/buttons.html#dangerconfirmbutton">DangerConfirmButton</a>
@@ -205,7 +205,7 @@
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/buttons.html#pickerbutton">PickerButton</a>
-                <span class="entry-desc">带箭头的选择按钮，读作菜单而不是动作。</span>
+                <span class="entry-desc">带箭头的选择按钮，点开列表而不是立即执行。</span>
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/buttons.html#pickerbuttonmarked">PickerButtonMarked</a>
@@ -213,7 +213,7 @@
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/buttons.html#splitbutton">SplitButton</a>
-                <span class="entry-desc">主动作与相关菜单拼在一起。</span>
+                <span class="entry-desc">主动作与相关菜单并排。</span>
               </li>
             </ul>
           </section>
@@ -246,7 +246,7 @@
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/forms.html#numberfield">NumberField</a>
-                <span class="entry-desc">带减加按钮的数值输入。</span>
+                <span class="entry-desc">带加减按钮的数值输入。</span>
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/forms.html#stepper">Stepper</a>
@@ -270,11 +270,11 @@
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/forms.html#calendar">Calendar</a>
-                <span class="entry-desc">独立月历面板，补一层容器表面。</span>
+                <span class="entry-desc">独立月历面板。</span>
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/forms.html#colorfield">ColorField</a>
-                <span class="entry-desc">色板触发器与取色浮层。</span>
+                <span class="entry-desc">颜色输入，触发器加取色浮层。</span>
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/forms.html#checkbox">Checkbox</a>
@@ -421,7 +421,7 @@
             <ul class="catalog">
               <li class="entry">
                 <a class="entry-name" href="components/tags.html#chip">Chip</a>
-                <span class="entry-desc">可切换的胶囊，走按钮角色与选中态。</span>
+                <span class="entry-desc">可切换的胶囊按钮。</span>
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/tags.html#tag">Tag</a>
@@ -543,11 +543,11 @@
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/layout.html#rowaction">RowAction</a>
-                <span class="entry-desc">区块或设置行里的安静按钮。</span>
+                <span class="entry-desc">设置行末尾的常规按钮。</span>
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/layout.html#rowprimary">RowPrimary</a>
-                <span class="entry-desc">页面里唯一的焦点操作。</span>
+                <span class="entry-desc">设置行末尾的主操作。</span>
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/layout.html#rowindicator">RowIndicator</a>
@@ -575,7 +575,7 @@
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/layout.html#hint">Hint</a>
-                <span class="entry-desc">最安静一级的提示文字。</span>
+                <span class="entry-desc">单行次要提示。</span>
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/layout.html#ellipsistext">EllipsisText</a>
@@ -592,7 +592,7 @@
             <ul class="catalog">
               <li class="entry">
                 <a class="entry-name" href="components/theme.html#theme">Theme()</a>
-                <span class="entry-desc">返回库编译好的共享主题指纹，不得修改。</span>
+                <span class="entry-desc">返回库编译好的共享主题指针，不得修改。</span>
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/theme.html#theme-of">theme.Of(c)</a>
@@ -640,7 +640,7 @@
             </svg>
             <span>Vleny UI</span>
           </a>
-          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+          <p>基于 MyGo 的 Go 桌面界面库。</p>
         </div>
 
         <div class="footer-col">
@@ -675,7 +675,7 @@
 
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> Vleny UI</span>
-        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+        <span>纯 HTML / CSS / JavaScript · 无构建 · 无外部字体 · 无追踪</span>
       </div>
     </div>
   </footer>

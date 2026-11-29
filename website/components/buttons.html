@@ -53,7 +53,7 @@
       <div class="wrap">
         <p class="eyebrow">组件 · 按钮 · Buttons</p>
         <h1>按钮</h1>
-        <p class="page-lead">一次点击的层级：主操作、常规操作、安静操作与破坏性操作，再加上图标和菜单触发器。示例默认写在 <code>func view(c *ui.Context)</code> 里；<code>vui</code> 是 <code>github.com/vleny/vleny-ui/ui</code> 的别名，<code>ui</code> 是 MyGo 的 <code>github.com/egoist/mygo/ui</code>。</p>
+        <p class="page-lead">从主操作到破坏性操作，再到图标、选择与组合按钮。示例里 <code>vui</code> 是 <code>github.com/vleny/vleny-ui/ui</code> 的别名，<code>ui</code> 是 MyGo 的 <code>github.com/egoist/mygo/ui</code>。</p>
       </div>
     </div>
 
@@ -90,7 +90,7 @@
             <a class="side-link" href="#pickerbuttonmarked">PickerButtonMarked</a>
             <a class="side-link" href="#splitbutton">SplitButton</a>
           </nav>
-          <p class="side-note">所有按钮都由调用方提供文字；库不写产品文案。禁用后要用 <code>DisabledTip</code> 或 <code>ReasonLine</code> 说明原因。</p>
+          <p class="side-note">按钮文字都由调用方提供。禁用按钮不画 tooltip；需要说明原因时用 <code>DisabledTip</code> 或 <code>ReasonLine</code>。</p>
         </aside>
 
         <div class="docs-main">
@@ -107,7 +107,7 @@
               <tbody>
                 <tr><td>区域里唯一的主操作</td><td><code>PrimaryButton</code></td></tr>
                 <tr><td>常规操作</td><td><code>SecondaryButton</code></td></tr>
-                <tr><td>工具栏、标题旁的安静操作</td><td><code>GhostButton</code>、<code>SmallGhostButton</code>、<code>RowAction</code></td></tr>
+                <tr><td>工具栏、标题旁的无边框操作</td><td><code>GhostButton</code>、<code>SmallGhostButton</code>、<code>RowAction</code></td></tr>
                 <tr><td>破坏性操作，先问一句</td><td><code>DangerButton</code> 打开 <code>Confirm</code></td></tr>
                 <tr><td>破坏性操作，点下即执行</td><td><code>DangerConfirmButton</code></td></tr>
                 <tr><td>只有图标的操作</td><td><code>ActionIcon</code>；页头用 32 盒子的 <code>IconButton</code></td></tr>
@@ -124,7 +124,7 @@
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#button" aria-label="链接到 Button">#</a>
             </div>
-            <p class="doc-lead">基础按钮，显示 <code>label</code>，外观由 <code>ButtonProps</code> 决定。点击结果由调用方读取：在点击发生的这一帧里 <code>Clicked()</code> 为真。需要自定义内容时给空字符串标签，再用 <code>Children</code> 放子元素。</p>
+            <p class="doc-lead">基础按钮，显示 <code>label</code>，外观由 <code>ButtonProps</code> 决定。<code>Clicked()</code> 只在点击发生的帧为真。需要自定义内容时给空字符串标签，再用 <code>Children</code> 放子元素。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -190,7 +190,7 @@ vui.Button(c, "", vui.ButtonProps{}).Children(func() {
               <li>零值是常规描边按钮，中等尺寸；不需要初始化。</li>
               <li><code>Clicked()</code> 只在点击所在的帧为真，不要把它存起来跨帧使用。</li>
               <li>禁用用 <code>.Disabled(true)</code>；禁用的按钮不画 tooltip，解释交给 <code>DisabledTip</code>（见 <a href="overlay.html#disabledtip">浮层页</a>）。</li>
-              <li>按钮不决定文案、图标和动作；这些都来自调用方。</li>
+              <li>文案、图标和动作都来自调用方。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Button">pkg.go.dev 完整签名</a></p>
           </section>
@@ -231,7 +231,7 @@ vui.StyleButton(c, trigger, "更多操作", vui.ButtonProps{})</code></pre></div
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#primarybutton" aria-label="链接到 PrimaryButton">#</a>
             </div>
-            <p class="doc-lead">区域里唯一的主操作。一个页面或对话框通常只有一个；多主操作会让读者不知道该点哪里。</p>
+            <p class="doc-lead">区域里的主操作。一页或一个对话框通常只用一个。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -246,7 +246,7 @@ vui.StyleButton(c, trigger, "更多操作", vui.ButtonProps{})</code></pre></div
             </div>
             <ul class="doc-notes">
               <li>等价于 <code>Button(c, label, ButtonProps{Variant: Primary})</code>。</li>
-              <li>放在页面标题行、区块底部或对话框页脚，和次要操作并排。</li>
+              <li>多与 <code>SecondaryButton</code> 并排放在页头、区块底部或对话框页脚。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PrimaryButton">pkg.go.dev 完整签名</a></p>
           </section>
@@ -257,7 +257,7 @@ vui.StyleButton(c, trigger, "更多操作", vui.ButtonProps{})</code></pre></div
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#secondarybutton" aria-label="链接到 SecondaryButton">#</a>
             </div>
-            <p class="doc-lead">常规操作：取消、重置、打开次级面板。带描边，但不抢主操作的位置。</p>
+            <p class="doc-lead">常规操作：取消、重置、打开次级面板。带描边，重量低于主操作。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -278,7 +278,7 @@ vui.SecondaryButton(c, "取消")</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#ghostbutton" aria-label="链接到 GhostButton">#</a>
             </div>
-            <p class="doc-lead">无边框操作；静止时没有表面，只有指针经过时的填充标记它。适合指令带、区块标题和密集的行。</p>
+            <p class="doc-lead">无边框按钮：静止时没有表面，指针经过才出现填充。用于指令带、区块标题和密集的行。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -299,7 +299,7 @@ vui.GhostButton(c, "刷新")</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#smallghostbutton" aria-label="链接到 SmallGhostButton">#</a>
             </div>
-            <p class="doc-lead">小一号的幽灵按钮，放在区块标题那一行也不会把标题撑高。</p>
+            <p class="doc-lead">24 高的小号幽灵按钮，放在区块标题行也不会把标题撑高。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -320,7 +320,7 @@ vui.SmallGhostButton(c, "查看全部")</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#ghostbuttoncolor" aria-label="链接到 GhostButtonColor">#</a>
             </div>
-            <p class="doc-lead">指定文字颜色的幽灵按钮，用于保持安静、但需要提示危险或警告的操作。</p>
+            <p class="doc-lead">指定文字颜色的幽灵按钮，用于只用文字色强调的警示操作。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -345,7 +345,7 @@ vui.GhostButtonColor(c, "稍后处理", theme.Of(c).Warning)</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#dangerbutton" aria-label="链接到 DangerButton">#</a>
             </div>
-            <p class="doc-lead">尚未确认的破坏性操作。它自己不执行删除；点击后通常打开 <code>Confirm</code> 再问一次。</p>
+            <p class="doc-lead">破坏性操作的入口。它自己不执行动作，点击后通常打开 <code>Confirm</code> 再确认一次。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -374,7 +374,7 @@ vui.Confirm(c, &amp;confirmOpen, vui.ConfirmProps{
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#dangerconfirmbutton" aria-label="链接到 DangerConfirmButton">#</a>
             </div>
-            <p class="doc-lead">直接提交破坏性动作的按钮。红色保留静止、悬停与按下三种状态；主按钮的悬停色会停在一种红色上，所以这里不套主按钮。至少 80 宽。</p>
+            <p class="doc-lead">直接执行破坏性操作的按钮。红色保留静止、悬停与按下三种状态，所以不套主按钮；至少 80 宽。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -389,8 +389,7 @@ if vui.DangerConfirmButton(c, "永久删除").Clicked() {
 }</code></pre></div>
             </div>
             <ul class="doc-notes">
-              <li>只在确认对话框已经说明后果之后使用；不要在首次入口直接放它。</li>
-              <li>文案要写出结果，例如“永久删除”，不要只写“确定”。</li>
+              <li>用于确认对话框的最终提交；首次入口用 <code>DangerButton</code> 打开 <code>Confirm</code>。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DangerConfirmButton">pkg.go.dev 完整签名</a></p>
           </section>
@@ -401,7 +400,7 @@ if vui.DangerConfirmButton(c, "永久删除").Clicked() {
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#actionicon" aria-label="链接到 ActionIcon">#</a>
             </div>
-            <p class="doc-lead">只显示一枚图标的按钮。默认无边框，悬停才出现填充；三种表面、三档尺寸，也可以按自定字形大小推导盒子。图标按钮没有可见文字，必须给 <code>Title</code>。</p>
+            <p class="doc-lead">只显示一枚图标的按钮。默认无边框，悬停才出现填充；三种表面、三档尺寸，也可按字形大小推导盒子。没有可见文字，<code>Title</code> 必须给。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -452,7 +451,7 @@ vui.ActionIcon(c, vui.Icon("check"), vui.ActionIconProps{Size: vui.Small, Title:
             <ul class="doc-notes">
               <li>盒子固定 24 / 36 / 44（Small / Middle / Large）；页头的 32 盒子用 <code>IconButton</code>。</li>
               <li><code>GlyphSize</code> 和 <code>BlockSize</code> 都为零时按 <code>Size</code> 取固定盒子。</li>
-              <li>工具栏里把盒子压到 32 或更小，否则 36 的中号会溢出 44 高的指令带。</li>
+              <li>工具栏里把盒子压到 32 或更小；中号 36 会溢出 44 高的指令带。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ActionIcon">pkg.go.dev 完整签名</a></p>
           </section>
@@ -488,7 +487,7 @@ vui.StyleActionIcon(c, trigger, vui.Icon("ellipsis"), vui.ActionIconProps{Title:
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#iconbutton" aria-label="链接到 IconButton">#</a>
             </div>
-            <p class="doc-lead">页头里的一枚图标操作：32 盒子、16 字形、控件圆角。它和页头 32 高的按钮同高，所以圆角跟着按钮走，而不是图标块。</p>
+            <p class="doc-lead">页头里的图标操作：32 盒子、16 字形、控件圆角，与页头的 32 高按钮同高。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -514,7 +513,7 @@ vui.StyleActionIcon(c, trigger, vui.Icon("ellipsis"), vui.ActionIconProps{Title:
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#pickerbutton" aria-label="链接到 PickerButton">#</a>
             </div>
-            <p class="doc-lead">打开一组选择的选择按钮。它带一个箭头，让读者知道点开会有列表，而不是立即执行动作。</p>
+            <p class="doc-lead">带箭头的选择按钮：点开列表，而不是立即执行。箭头由库画，打开什么由调用方决定。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -529,7 +528,6 @@ if vui.PickerButton(c, "筛选").Clicked() {
 }</code></pre></div>
             </div>
             <ul class="doc-notes">
-              <li>箭头来自库，文字来自调用方；不要自己再画箭头。</li>
               <li>它只管外观和点击，不打开菜单。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PickerButton">pkg.go.dev 完整签名</a></p>
@@ -541,7 +539,7 @@ if vui.PickerButton(c, "筛选").Clicked() {
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#pickerbuttonmarked" aria-label="链接到 PickerButtonMarked">#</a>
             </div>
-            <p class="doc-lead"><code>PickerButton</code> 加一个小圆点：背后的选择正在改变页面内容时，圆点让读者一眼看到。<code>markedName</code> 把同一事实说给读屏软件，只在 <code>marked</code> 为真时追加到无障碍名称。</p>
+            <p class="doc-lead"><code>PickerButton</code> 加一个小圆点，表示背后的选择已改变页面内容。<code>markedName</code> 是同一事实的文字版本，只在 <code>marked</code> 为真时追加到无障碍名称。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -554,8 +552,7 @@ if vui.PickerButton(c, "筛选").Clicked() {
 vui.PickerButtonMarked(c, "未修改", false, "")</code></pre></div>
             </div>
             <ul class="doc-notes">
-              <li><code>markedName</code> 用程序自己的话，不要写“已标记”这种空话。</li>
-              <li>圆点只是视觉提示；<code>markedName</code> 为空时读屏软件读不到这个状态。</li>
+              <li><code>markedName</code> 为空时，读屏软件读不到这个圆点。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PickerButtonMarked">pkg.go.dev 完整签名</a></p>
           </section>
@@ -566,7 +563,7 @@ vui.PickerButtonMarked(c, "未修改", false, "")</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#splitbutton" aria-label="链接到 SplitButton">#</a>
             </div>
-            <p class="doc-lead">主动作和一组相关动作拼在一起：前段执行 <code>OnClick</code>，箭头打开 <code>Items</code>，像“保存”旁边的“另存为…”。菜单行沿用 <code>MenuItemProps</code>。</p>
+            <p class="doc-lead">主动作和一组相关动作并排：前段执行 <code>OnClick</code>，箭头打开 <code>Items</code>。菜单行沿用 <code>MenuItemProps</code>。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -631,7 +628,7 @@ vui.PickerButtonMarked(c, "未修改", false, "")</code></pre></div>
             </svg>
             <span>Vleny UI</span>
           </a>
-          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+          <p>基于 MyGo 的 Go 桌面界面库。</p>
         </div>
 
         <div class="footer-col">
@@ -665,7 +662,7 @@ vui.PickerButtonMarked(c, "未修改", false, "")</code></pre></div>
 
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> Vleny UI</span>
-        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+        <span>纯 HTML / CSS / JavaScript · 无构建 · 无外部字体 · 无追踪</span>
       </div>
     </div>
   </footer>

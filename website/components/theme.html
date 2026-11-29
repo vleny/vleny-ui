@@ -53,7 +53,7 @@
       <div class="wrap">
         <p class="eyebrow">组件 · 主题与图标 · Theme</p>
         <h1>主题与图标</h1>
-        <p class="page-lead">所有控件只从 <code>theme.Of(c)</code> 取色，所以放进 <code>Themed</code> 子树就会跟着子树走。图标是内嵌的 Lucide SVG，按名字取，缺失的名字是编程错误。示例默认写在 <code>func view(c *ui.Context)</code> 里。</p>
+        <p class="page-lead">所有控件从 <code>theme.Of(c)</code> 取色，放进 <code>Themed</code> 子树就跟着子树走。图标是内嵌的 Lucide SVG，按名字取，缺失的名字是编程错误。</p>
       </div>
     </div>
 
@@ -118,7 +118,7 @@
               <span class="doc-kind">函数 · theme</span>
               <a class="doc-anchor" href="#theme-of" aria-label="链接到 theme.Of">#</a>
             </div>
-            <p class="doc-lead">返回当前正在构建的控件所处主题的令牌副本。窗口是库的主题时读库的暗色调色板；在 <code>Themed</code> 子树里则读那棵子树的主题。返回的是副本，改了也不会影响共享状态；但也不要把它当成可变配置传来传去。</p>
+            <p class="doc-lead">返回当前控件所处主题的令牌副本。窗口用库的主题时读库的暗色调色板；在 <code>Themed</code> 子树里读那棵子树的主题。每次调用返回新副本，改它不影响共享状态。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -148,7 +148,7 @@ ui.Box(c).Background(tk.BgContainer).Border(1, tk.Border).Radius(tk.BorderRadius
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#theme" aria-label="链接到 Theme">#</a>
             </div>
-            <p class="doc-lead">返回库编译好的暗色检查主题，在视图里用 <code>c.SetTheme</code> 交给 MyGo。主题是共享的，调用方不得修改；需要变体时新建调色板并 <code>theme.Compile</code>。</p>
+            <p class="doc-lead">返回库编译好的暗色主题，在视图里用 <code>c.SetTheme</code> 交给 MyGo。主题共享，调用方不得修改；需要变体时新建调色板并 <code>theme.Compile</code>。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -463,7 +463,7 @@ vui.Lucide(c, "info", 14, theme.Of(c).TextSecondary)</code></pre></div>
             </svg>
             <span>Vleny UI</span>
           </a>
-          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+          <p>基于 MyGo 的 Go 桌面界面库。</p>
         </div>
 
         <div class="footer-col">
@@ -497,7 +497,7 @@ vui.Lucide(c, "info", 14, theme.Of(c).TextSecondary)</code></pre></div>
 
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> Vleny UI</span>
-        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+        <span>纯 HTML / CSS / JavaScript · 无构建 · 无外部字体 · 无追踪</span>
       </div>
     </div>
   </footer>

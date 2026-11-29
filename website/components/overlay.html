@@ -53,7 +53,7 @@
       <div class="wrap">
         <p class="eyebrow">组件 · 选择与浮层 · Overlays</p>
         <h1>选择与浮层</h1>
-        <p class="page-lead">下拉、菜单、提示、模态与通知。浮层的开合、焦点陷阱、Escape、点击外部和键盘都属于 MyGo；库负责面板表面、间距和行的外观。开合状态默认由调用方持有，所以它能和页面其余状态一起保存与复位。示例默认写在 <code>func view(c *ui.Context)</code> 里。</p>
+        <p class="page-lead">下拉、菜单、提示、模态与通知。开合状态由调用方持有；焦点、Escape、点击外部和键盘由 MyGo 提供，库提供面板表面与行样式。</p>
       </div>
     </div>
 
@@ -89,7 +89,7 @@
             <a class="side-link" href="#commandpalette">CommandPalette</a>
             <a class="side-link" href="#toastviewport">ToastViewport</a>
           </nav>
-          <p class="side-note">所有开合指针都必须非空；<code>Confirm</code> 只在提交的那一帧返回 <code>true</code>。关闭动画由基座负责，库不另挂退出效果（L-014）。</p>
+          <p class="side-note">开合指针必须非空；<code>Confirm</code> 只在提交的那一帧返回 <code>true</code>。关闭动画由基座负责。</p>
         </aside>
 
         <div class="docs-main">
@@ -124,7 +124,7 @@
               <span class="doc-kind">函数 · 泛型</span>
               <a class="doc-anchor" href="#select" aria-label="链接到 Select">#</a>
             </div>
-            <p class="doc-lead">在 <code>options</code> 里选择 <code>*selected</code>；触发器显示匹配选项的标签，没有匹配时显示占位文字。MyGo 负责触发器焦点、方向键、Home / End、Enter / Space、Escape、点击外部和无障碍 popup button；库负责触发器盒子和弹出层表面。</p>
+            <p class="doc-lead">在 <code>options</code> 里选择 <code>*selected</code>；触发器显示匹配选项的标签，没有匹配时显示占位文字。触发器焦点、方向键、Home / End、Enter / Space、Escape、点击外部和 popup button 角色由 MyGo 提供；库提供触发器盒子与弹出层表面。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -172,7 +172,7 @@ vui.Select(c, &amp;choice, []vui.SelectOption[string]{
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#combobox" aria-label="链接到 Combobox">#</a>
             </div>
-            <p class="doc-lead">可输入并筛选的下拉，编辑 <code>*text</code>。MyGo 负责输入、过滤信号、方向键、Enter、Escape、焦点和无障碍 combo box；库把触发器画成 select 的样子，弹出层复用 select 的选项行。点击或 Enter 选中的选项会整体替换 <code>*text</code> 并保持选中，所以下一次击键替换它而不是追加。</p>
+            <p class="doc-lead">可输入并筛选的下拉，编辑 <code>*text</code>。输入、过滤、方向键、Enter、Escape 和 combo box 角色由 MyGo 提供；库把触发器画成 select 的样子，并复用选项行。选中的选项会整体替换 <code>*text</code> 并保持选中，下一次击键替换它而不是追加。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -204,7 +204,7 @@ vui.Select(c, &amp;choice, []vui.SelectOption[string]{
             <ul class="doc-notes">
               <li>用返回元素的 <code>Label</code> 命名；库不提供可见文字。</li>
               <li>弹出层显示时，点击输入框不会关闭它；Escape、失焦或选择选项才关闭。</li>
-              <li>没有匹配项时弹出层直接消失，不画空结果行——库不写文案。</li>
+              <li>没有匹配项时弹出层直接消失，不画空结果行。</li>
               <li>匹配忽略大小写和首尾空格；以查询开头的选项排在前面。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/combobox.go">源码 ui/combobox.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Combobox">pkg.go.dev 完整签名</a></p>
@@ -216,7 +216,7 @@ vui.Select(c, &amp;choice, []vui.SelectOption[string]{
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#popover" aria-label="链接到 Popover">#</a>
             </div>
-            <p class="doc-lead">在 <code>anchor</code> 下方显示 <code>body</code>，<code>*open</code> 为真时可见。MyGo 负责定位、窗口底部太近时翻到上方、Escape、点击外部和无障碍 popup 角色；库负责面板的抬高表面和与锚点的间距。</p>
+            <p class="doc-lead">在 <code>anchor</code> 下方显示 <code>body</code>，<code>*open</code> 为真时可见。定位、靠近窗口底部时翻到上方、Escape 和点击外部由 MyGo 提供；库提供抬高面板与间距。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -258,7 +258,7 @@ vui.Popover(c, trigger, &amp;popoverOpen, vui.PopoverProps{Label: "选项"}, fun
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#tooltip" aria-label="链接到 Tooltip">#</a>
             </div>
-            <p class="doc-lead">在指针停留或键盘焦点到达 <code>anchor</code> 后，于其上方显示一行 <code>text</code>，并把这段文字作为锚点的描述交给辅助技术。同一时间只显示一个提示；移到另一个锚点会重建提示。</p>
+            <p class="doc-lead">指针停留或键盘焦点到达 <code>anchor</code> 后，在其上方显示一行 <code>text</code>，并把这段文字作为锚点的描述交给辅助技术。同一时间只显示一个提示。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -287,7 +287,7 @@ vui.Tooltip(c, btn, "把本地更改发送到服务器")</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#disabledtip" aria-label="链接到 DisabledTip">#</a>
             </div>
-            <p class="doc-lead">把禁用控件的说明挂在一个紧贴控件的行上。库不会给禁用元素自己画 tooltip，这个包装保持控件原有的大小与位置。</p>
+            <p class="doc-lead">给禁用控件挂一条紧贴它的说明。禁用元素自己不画 tooltip；这个包装保持控件原有的大小与位置。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -304,8 +304,7 @@ vui.Tooltip(c, btn, "把本地更改发送到服务器")</code></pre></div>
             </div>
 
             <ul class="doc-notes">
-              <li><code>control</code> 必须返回已经禁用的元素；包装不负责禁用。</li>
-              <li>说明要说出缺什么，而不是只写“不可用”。</li>
+              <li><code>control</code> 必须返回已经禁用的元素；包装只负责说明。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DisabledTip">pkg.go.dev 完整签名</a></p>
           </section>
@@ -316,7 +315,7 @@ vui.Tooltip(c, btn, "把本地更改发送到服务器")</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#menu" aria-label="链接到 Menu">#</a>
             </div>
-            <p class="doc-lead">在 <code>*open</code> 为真时显示 <code>items</code> 菜单。MyGo 负责触发器的焦点、按键、Escape、点击外部和无障碍 menu button / menu item；库负责面板的抬高表面和行的外观。返回的触发器没有外观和内容，需要自己给它标签或图标。</p>
+            <p class="doc-lead"><code>*open</code> 为真时显示 <code>items</code> 菜单。触发器的焦点、按键、Escape、点击外部和菜单角色由 MyGo 提供；库提供抬高面板与行外观。返回的触发器没有外观和内容，需要自己给它标签或图标。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -364,10 +363,10 @@ vui.StyleButton(c, trigger, "操作", vui.ButtonProps{})</code></pre></div>
 
             <ul class="doc-notes">
               <li><code>onPick</code> 收到行在 <code>items</code> 里的下标；分隔线也占下标。</li>
-              <li>子菜单里的行只通过自己的 <code>Action</code> 报告，单个下标无法表达路径（L-016）。</li>
+              <li>子菜单里的行只通过自己的 <code>Action</code> 报告，单个下标无法表达路径。</li>
               <li>子菜单有预测锥：指针朝子菜单移动时，经过的其它行不会立刻切换；离开锥形 300ms 后才切换。</li>
               <li>空 <code>items</code> 画空面板；<code>onPick</code> 为 <code>nil</code> 时选择行不报告。</li>
-              <li>由调用方持有开合状态；不想持有就用 <code>MenuButton</code>。</li>
+              <li>开合状态由调用方持有；不想持有就用 <code>MenuButton</code>。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/menu.go">源码 ui/menu.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Menu">pkg.go.dev 完整签名</a></p>
           </section>
@@ -376,9 +375,9 @@ vui.StyleButton(c, trigger, "操作", vui.ButtonProps{})</code></pre></div>
             <div class="doc-head">
               <h2 id="menubutton-title">MenuButton</h2>
               <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#menubutton">#</a>
+              <a class="doc-anchor" href="#menubutton" aria-label="链接到 MenuButton">#</a>
             </div>
-            <p class="doc-lead">显示 <code>label</code> 的按钮，点击打开 <code>items</code> 菜单，并自己管理开合。它是带样式的 <code>Menu</code> 触发器加一个箭头，适合不想持有开合状态的调用方。</p>
+            <p class="doc-lead">显示 <code>label</code> 的按钮，点击打开 <code>items</code> 菜单，并自己管理开合。相当于带样式的 <code>Menu</code> 触发器加一个箭头。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -402,7 +401,7 @@ vui.StyleButton(c, trigger, "操作", vui.ButtonProps{})</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#contextmenu" aria-label="链接到 ContextMenu">#</a>
             </div>
-            <p class="doc-lead">给 <code>target</code> 一个右键菜单，并返回同一个 <code>target</code>。MyGo 负责触发：在次键按下的位置打开，或 macOS 上 Control 点击；焦点在目标内时按菜单键或 Shift+F10 在目标下方打开。Escape、点击外部、键盘和无障碍菜单也属于基座；库负责面板与行的外观。</p>
+            <p class="doc-lead">给 <code>target</code> 一个右键菜单，返回同一个 <code>target</code>。次键按下、macOS 的 Control 点击、菜单键或 Shift+F10 都能打开；Escape、点击外部和菜单角色由 MyGo 提供，库提供面板与行外观。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -432,7 +431,7 @@ vui.ContextMenu(c, row, items, func(i int) { pick(i) })</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#dialog" aria-label="链接到 Dialog">#</a>
             </div>
-            <p class="doc-lead"><code>*open</code> 为真时在窗口上方显示对话框：调暗的模态遮罩，上面是带可选页头与页脚的抬高面板。<code>body</code> 构建页头与页脚之间的内容。点击遮罩或按 Escape 会把 <code>*open</code> 置为 <code>false</code>。</p>
+            <p class="doc-lead"><code>*open</code> 为真时显示模态对话框：调暗遮罩上加一块带页头和页脚的抬高面板，<code>body</code> 填充中间。点击遮罩或按 Escape 会把 <code>*open</code> 置为 <code>false</code>。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -489,7 +488,7 @@ if panel.Dismissed() {
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#dialogsection" aria-label="链接到 DialogSection">#</a>
             </div>
-            <p class="doc-lead">给对话框内容分块：标题旁的横线把它与上一组分开，长对话框因此读成几段，而不必给每段包一张卡片。</p>
+            <p class="doc-lead">给对话框内容分块：标题旁一条横线把它与上一组分开，长对话框因此分成几段。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -516,7 +515,7 @@ if panel.Dismissed() {
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#confirm" aria-label="链接到 Confirm">#</a>
             </div>
-            <p class="doc-lead"><code>*open</code> 为真时在窗口上方显示确认对话框。建立在 <code>DialogBase</code> 而不是 <code>ui.AlertDialog</code> 上，所以确认框用库自己的表面绘制。只在提交按钮被点击的那一帧返回 <code>true</code>，并把 <code>*open</code> 置为 <code>false</code>；取消、Escape、点击遮罩和已关闭的对话框都返回 <code>false</code>。</p>
+            <p class="doc-lead"><code>*open</code> 为真时显示确认对话框。建在 <code>DialogBase</code> 而不是 <code>ui.AlertDialog</code> 上，用库自己的表面绘制。只在提交按钮被点击的那一帧返回 <code>true</code>，并把 <code>*open</code> 置为 <code>false</code>；取消、Escape、点击遮罩和已关闭的对话框都返回 <code>false</code>。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -553,7 +552,7 @@ if panel.Dismissed() {
             </div>
 
             <ul class="doc-notes">
-              <li>零值没有标题、没有说明、没有按钮；调用方必须提供文字（L-008）。</li>
+              <li>零值没有标题、没有说明、没有按钮；调用方必须提供文字。</li>
               <li>只在回调为 <code>true</code> 时执行动作；不要依赖对话框本身的状态。</li>
               <li>宽度固定为 <code>DialogWidthConfirm</code>（420）。</li>
             </ul>
@@ -604,7 +603,7 @@ if panel.Dismissed() {
 
             <ul class="doc-notes">
               <li>关闭时返回空元素；<code>Dismissed()</code> 报告遮罩或 Escape 引起的关闭。</li>
-              <li>面板从边缘滑入；MyGo 在标志变为 <code>false</code> 的同一帧移除浮层，所以没有退出动画可挂（L-014）。</li>
+              <li>面板从边缘滑入；MyGo 在标志变为 <code>false</code> 的同一帧移除浮层，所以没有退出动画。</li>
               <li>常驻的侧栏用 <code>NavPane</code>；<code>Drawer</code> 是会遮住页面的临时面板。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/drawer.go">源码 ui/drawer.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Drawer">pkg.go.dev 完整签名</a></p>
@@ -616,7 +615,7 @@ if panel.Dismissed() {
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#commandpalette" aria-label="链接到 CommandPalette">#</a>
             </div>
-            <p class="doc-lead"><code>*open</code> 为真时，在查询框下列出匹配的命令。Up / Down / Home / End 移动高亮，Enter 或点击运行高亮命令并关闭，Escape 或点遮罩关闭且不运行。查询匹配标签或关键词，忽略大小写。<strong>面板不保存状态</strong>：开合、查询和光标都由调用方持有，打开时由调用方清空查询与光标。</p>
+            <p class="doc-lead"><code>*open</code> 为真时，在查询框下列出匹配的命令。Up / Down / Home / End 移动高亮，Enter 或点击运行并关闭，Escape 或点遮罩关闭且不运行。查询匹配标签或关键词，忽略大小写。<strong>面板不保存状态</strong>：开合、查询和光标都由调用方持有。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -678,7 +677,7 @@ if panel.Dismissed() {
 
             <ul class="doc-notes">
               <li><code>run</code> 为 <code>nil</code> 时行仍可选中，但 Enter 和点击什么都不做。</li>
-              <li>MyGo 负责遮罩、焦点陷阱、Escape 和无障碍 dialog 角色；库画行。</li>
+              <li>遮罩、焦点陷阱、Escape 和 dialog 角色由 MyGo 提供；库画行。</li>
               <li>打开面板的快捷键属于调用方；在按住 Ctrl/Cmd + K 时把 <code>paletteOpen</code> 置真，并清空查询与光标。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/commandpalette.go">源码 ui/commandpalette.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#CommandPalette">pkg.go.dev 完整签名</a></p>
@@ -688,9 +687,9 @@ if panel.Dismissed() {
             <div class="doc-head">
               <h2 id="toastviewport-title">ToastViewport</h2>
               <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#toastviewport">#</a>
+              <a class="doc-anchor" href="#toastviewport" aria-label="链接到 ToastViewport">#</a>
             </div>
-            <p class="doc-lead">在窗口右下角绘制通知堆栈，每条通知用自己 <code>Type</code> 的图标和色调。在视图里调用一次，位置随意；没有通知时不构建，最后一条离开后仍保留视口。MyGo 决定何时显示、如何关闭；库只管外观。</p>
+            <p class="doc-lead">在窗口右下角绘制通知堆栈，每条通知用自己 <code>Type</code> 的图标和色调。视图里调用一次，位置随意；没有通知时不构建。显示与关闭时机由 MyGo 决定，库只管外观。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -719,7 +718,7 @@ c.AddToast(ui.Toast{
               <table class="api">
                 <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
                 <tbody>
-                  <tr><td>CloseLabel</td><td>string</td><td>关闭按钮的无障碍名称与 tooltip；空字符串不画关闭按钮，因为库不写自己的词（L-008）。</td></tr>
+                  <tr><td>CloseLabel</td><td>string</td><td>关闭按钮的无障碍名称与 tooltip；空字符串不画关闭按钮。</td></tr>
                 </tbody>
               </table>
             </div>
@@ -749,7 +748,7 @@ c.AddToast(ui.Toast{
             </svg>
             <span>Vleny UI</span>
           </a>
-          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+          <p>基于 MyGo 的 Go 桌面界面库。</p>
         </div>
 
         <div class="footer-col">
@@ -783,7 +782,7 @@ c.AddToast(ui.Toast{
 
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> Vleny UI</span>
-        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+        <span>纯 HTML / CSS / JavaScript · 无构建 · 无外部字体 · 无追踪</span>
       </div>
     </div>
   </footer>
