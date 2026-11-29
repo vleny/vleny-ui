@@ -77,6 +77,20 @@ func drawData(g *gallery, c *ui.Context) {
 				vui.Avatar(c, "Linus Torvalds", nil, vui.AvatarProps{Size: 48})
 				vui.Avatar(c, "林", nil, vui.AvatarProps{Size: 32})
 			})
+			// Three cards in one row leave each about 80 wide at phone width,
+			// where even the figure truncates; stack them two and one.
+			if compact(c) {
+				ui.Column(c).Gap(12).Children(func() {
+					ui.Row(c).FillWidth().Gap(12).Children(func() {
+						vui.MetricCard(c, "128", "项目", "按状态分组", "项目数", nil)
+						vui.MetricCard(c, "92%", "完成率", "较上周 +4", "完成率", nil)
+					})
+					ui.Row(c).FillWidth().Children(func() {
+						vui.MetricCard(c, "3", "问题", "需要处理", "问题数", nil)
+					})
+				})
+				return
+			}
 			ui.Row(c).FillWidth().Gap(12).Children(func() {
 				vui.MetricCard(c, "128", "项目", "按状态分组", "项目数", nil)
 				vui.MetricCard(c, "92%", "完成率", "较上周 +4", "完成率", nil)
@@ -92,6 +106,15 @@ func drawData(g *gallery, c *ui.Context) {
 				{Title: "大小", Width: 90, Align: ui.End},
 				{Title: "状态", Width: 90, Align: ui.End},
 				{Title: "说明", Width: 220},
+			}
+			if compact(c) {
+				// The fixed columns alone are wider than the page, so the
+				// phone drops the free-text note and keeps the facts.
+				cols = []vui.TableCol{
+					{Title: "文件"},
+					{Title: "大小", Width: 64, Align: ui.End},
+					{Title: "状态", Width: 56, Align: ui.End},
+				}
 			}
 			vui.TableCaption(c, "构建产物")
 			vui.TableHeader(c, cols)
@@ -125,16 +148,26 @@ func drawData(g *gallery, c *ui.Context) {
 
 	vui.Section(c, "数据表格", "列可以拖动调整宽度，点击行由 ListState 记录选择", func() {
 		ui.Column(c).Gap(8).Children(func() {
+			columns := []ui.TableColumn{
+				{Title: "名称", ID: "name", Width: 220},
+				{Title: "类型", ID: "kind", Width: 110},
+				{Title: "大小", ID: "size", Width: 100, Align: ui.End},
+				{Title: "修改时间", ID: "modified", Width: 150},
+			}
+			if compact(c) {
+				// The table clips columns past its width, so the phone shows
+				// the name (sharing what is left) and the two fixed columns.
+				columns = []ui.TableColumn{
+					{Title: "名称", ID: "name", Width: 0},
+					{Title: "类型", ID: "kind", Width: 80},
+					{Title: "大小", ID: "size", Width: 60, Align: ui.End},
+				}
+			}
 			ui.Column(c).Height(320).FillWidth().Children(func() {
 				vui.DataTable(c, &g.table, vui.DataTableProps{
-					Columns: []ui.TableColumn{
-						{Title: "名称", ID: "name", Width: 220},
-						{Title: "类型", ID: "kind", Width: 110},
-						{Title: "大小", ID: "size", Width: 100, Align: ui.End},
-						{Title: "修改时间", ID: "modified", Width: 150},
-					},
-					Rows:  len(demoFiles),
-					Label: "文件数据表格",
+					Columns: columns,
+					Rows:    len(demoFiles),
+					Label:   "文件数据表格",
 				}, func(row, col int) {
 					f := demoFiles[row]
 					switch col {
@@ -207,23 +240,34 @@ func drawStatusPage(g *gallery, c *ui.Context) {
 	})
 
 	vui.Section(c, "加载与占位", "循环动画只有 Spinner；骨架是静态填充", func() {
+		spinner := func() {
+			inlineLabel(c, "Spinner")
+			ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
+				for _, size := range []float32{16, 20, 28} {
+					ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+						vui.Spinner(c, size).Label("加载中")
+						inlineLabel(c, fmt.Sprintf("%.0f", size))
+					})
+				}
+			})
+		}
+		skeletons := func() {
+			inlineLabel(c, "Skeleton")
+			vui.Skeleton(c, 240, 16)
+			vui.SkeletonText(c, 3)
+		}
+		if compact(c) {
+			// The 360-wide skeleton column does not fit beside the spinners,
+			// so the two families take a row each.
+			ui.Column(c).Gap(16).Children(func() {
+				ui.Column(c).Gap(8).Children(spinner)
+				ui.Column(c).Gap(12).Children(skeletons)
+			})
+			return
+		}
 		ui.Row(c).FillWidth().Gap(32).AlignItems(ui.Start).Children(func() {
-			ui.Column(c).Gap(8).Children(func() {
-				inlineLabel(c, "Spinner")
-				ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-					for _, size := range []float32{16, 20, 28} {
-						ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-							vui.Spinner(c, size).Label("加载中")
-							inlineLabel(c, fmt.Sprintf("%.0f", size))
-						})
-					}
-				})
-			})
-			ui.Column(c).Width(360).Gap(12).Children(func() {
-				inlineLabel(c, "Skeleton")
-				vui.Skeleton(c, 240, 16)
-				vui.SkeletonText(c, 3)
-			})
+			ui.Column(c).Gap(8).Children(spinner)
+			ui.Column(c).Width(360).Gap(12).Children(skeletons)
 		})
 	})
 
@@ -314,6 +358,16 @@ func drawLayout(g *gallery, c *ui.Context) {
 	})
 
 	vui.Section(c, "分栏", "分隔线可以拖动，方向与单位由调用方选择", func() {
+		if compact(c) {
+			// A 240-wide first pane leaves the second one a few pixels at
+			// phone width; stack the two panes and drop the divider.
+			ui.Column(c).Gap(12).Children(func() {
+				splitPanel(c, "第一栏", "双栏分隔，拖动中间的分隔线。")
+				splitPanel(c, "第二栏", "双击分隔线回到 240 DIP。")
+			})
+			vui.Hint(c, "窄窗下两栏上下排列；宽窗口才显示可拖动的分隔线。")
+			return
+		}
 		vui.SplitPane(c, &g.splitSize, vui.SplitPaneProps{Reset: 240},
 			func() { splitPanel(c, "第一栏", "双栏分隔，拖动中间的分隔线。") },
 			func() { splitPanel(c, "第二栏", "双击分隔线回到 240 DIP。") },
@@ -323,16 +377,31 @@ func drawLayout(g *gallery, c *ui.Context) {
 	vui.Section(c, "分隔与快捷键", "Divider 横贯，ColumnRule 只在动作之间", func() {
 		ui.Column(c).Gap(12).Children(func() {
 			vui.Divider(c)
-			ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			actions := func() {
 				vui.SecondaryButton(c, "左组")
 				vui.ColumnRule(c)
 				vui.SecondaryButton(c, "右组")
-				ui.Box(c).Grow(1)
+			}
+			shortcuts := func() {
 				inlineLabel(c, "快捷键")
 				vui.Keycap(c, "Ctrl")
 				vui.Keycap(c, "Shift")
 				vui.Keycap(c, "P")
-			})
+			}
+			if compact(c) {
+				// The trailing shortcut row keeps its keycaps on two rows
+				// instead of shrinking them to one letter per line.
+				ui.Column(c).Gap(8).Children(func() {
+					ui.Row(c).Gap(8).AlignItems(ui.Center).Children(actions)
+					ui.Row(c).Gap(6).AlignItems(ui.Center).Children(shortcuts)
+				})
+			} else {
+				ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+					actions()
+					ui.Box(c).Grow(1)
+					shortcuts()
+				})
+			}
 			vui.Divider(c)
 		})
 	})

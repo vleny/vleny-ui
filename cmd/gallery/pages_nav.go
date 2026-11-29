@@ -45,27 +45,45 @@ func drawNavigation(g *gallery, c *ui.Context) {
 	})
 
 	vui.Section(c, "树", "分支靠 Open 指针识别，选择写回 selected", func() {
+		detail := func() {
+			inlineLabel(c, "当前选择")
+			ui.Text(c, treeLabel(g.treeItems(), g.treeSel)).FontSize(vui.BodySize).
+				FixedLineHeight(vui.BodyLine).TextColor(tk.Text)
+			vui.Hint(c, "箭头展开分支，首字母可以跳转。")
+		}
+		tree := func() {
+			vui.Tree(c, &g.treeSel, g.treeItems(), nil).Label("文件")
+		}
+		// A 220-wide detail column beside the tree leaves the rows a sliver
+		// at phone width, so the tree takes the page and the choice follows.
+		if compact(c) {
+			ui.Column(c).Gap(8).Children(func() {
+				tree()
+				ui.Column(c).Gap(6).Children(detail)
+			})
+			return
+		}
 		ui.Row(c).FillWidth().Gap(24).AlignItems(ui.Start).Children(func() {
-			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-				vui.Tree(c, &g.treeSel, g.treeItems(), nil).Label("文件")
-			})
-			ui.Column(c).Width(220).Gap(6).Children(func() {
-				inlineLabel(c, "当前选择")
-				ui.Text(c, treeLabel(g.treeItems(), g.treeSel)).FontSize(vui.BodySize).
-					FixedLineHeight(vui.BodyLine).TextColor(tk.Text)
-				vui.Hint(c, "箭头展开分支，首字母可以跳转。")
-			})
+			ui.Column(c).Grow(1).MinWidth(0).Children(tree)
+			ui.Column(c).Width(220).Gap(6).Children(detail)
 		})
 	})
 
 	vui.Section(c, "侧栏骨架", "NavPane 只固定宽度、内边距、表面与高度", func() {
 		ui.Column(c).Gap(12).Children(func() {
-			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-				vui.NavFoldButton(c, &g.demoFolded, "折叠示例侧栏", "展开示例侧栏")
-				inlineLabel(c, "折叠后是图标轨道，标签变成 tip 与无障碍名。")
-			})
+			// A narrow window folds the demo pane whether the user did; the
+			// toggle goes away because unfolding it would leave no page.
+			folded := g.demoFolded || compact(c)
+			if compact(c) {
+				vui.Hint(c, "窄窗下示例侧栏自动折叠为图标轨道。")
+			} else {
+				ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+					vui.NavFoldButton(c, &g.demoFolded, "折叠示例侧栏", "展开示例侧栏")
+					inlineLabel(c, "折叠后是图标轨道，标签变成 tip 与无障碍名。")
+				})
+			}
 			ui.Row(c).Height(260).FillWidth().Gap(16).AlignItems(ui.Stretch).Children(func() {
-				demoPane(c, &g.demoNav, g.demoFolded)
+				demoPane(c, &g.demoNav, folded)
 				ui.Column(c).Grow(1).MinWidth(0).Padding(16).Gap(8).
 					Radius(tk.BorderRadiusLG).Background(tk.BgContainer).Children(func() {
 					ui.Text(c, "内容区").FontSize(vui.TitleSize).

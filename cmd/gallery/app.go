@@ -59,6 +59,20 @@ var navGroups = []navGroup{
 	}},
 }
 
+// compactWidth is the window width under which the gallery drops the pieces it
+// cannot fit at phone width: the status bar, the toolbar's secondary entries,
+// the page header's guidance line and the four-across metric row. It is the
+// program's breakpoint, not a kit token: every control keeps the size the kit
+// gives it, and the page column wraps what is left.
+const compactWidth float32 = 720
+
+// compact reports whether the window is narrow enough to use the compact
+// layout. It reads the window size every frame, so a resize reflows at once.
+func compact(c *ui.Context) bool {
+	w, _ := c.Size()
+	return w < compactWidth
+}
+
 // gallery is the program's state. The kit holds none of it (L-004): every
 // flag below belongs to this demonstration program.
 type gallery struct {
@@ -198,19 +212,29 @@ func (g *gallery) view(c *ui.Context) {
 	if c.Shortcut(ui.Cmd, ui.KeyK) {
 		g.openPalette()
 	}
-	vui.Shell(c, vui.ShellProps{
+	// A narrow window folds the pane whether or not the user did, and the
+	// pane then offers no unfold: unfolding it would leave no room for the
+	// page. The manual flag is only read here, never written back.
+	autoFolded := vui.NavAutoFolded(c)
+	folded := g.folded || autoFolded
+	props := vui.ShellProps{
 		TitleBar: &vui.TitleBarProps{
 			Mark:    vui.Icon("package"),
 			Title:   "Vleny UI",
 			Context: "组件画廊",
 			Actions: func() {
-				vui.NavFoldButton(c, &g.folded, "折叠导航栏", "展开导航栏")
+				if !autoFolded {
+					vui.NavFoldButton(c, &g.folded, "折叠导航栏", "展开导航栏")
+				}
 			},
 		},
-		Nav:     func() { g.drawNav(c) },
+		Nav:     func() { g.drawNav(c, folded) },
 		Toolbar: func() { g.drawToolbar(c) },
-		Status:  func() { g.drawStatus(c) },
-	}, func() {
+	}
+	if !compact(c) {
+		props.Status = func() { g.drawStatus(c) }
+	}
+	vui.Shell(c, props, func() {
 		g.drawPage(c)
 	})
 	g.drawOverlays(c)
@@ -226,7 +250,13 @@ func (g *gallery) drawPage(c *ui.Context) {
 	if p.action != nil {
 		action = func() { p.action(g, c) }
 	}
-	vui.PageHeader(c, vui.PageColumnWidth, p.title, p.subtitle, action)
+	subtitle := p.subtitle
+	if compact(c) {
+		// The guidance line and the primary action cannot share the header
+		// at phone width; the action stays because it opens the palette.
+		subtitle = ""
+	}
+	vui.PageHeader(c, vui.PageColumnWidth, p.title, subtitle, action)
 	// A key per page gives each one its own scroll element, so switching
 	// pages starts at the top instead of inheriting the last offset.
 	c.Key("page:" + p.id)
@@ -236,10 +266,11 @@ func (g *gallery) drawPage(c *ui.Context) {
 }
 
 // drawNav builds the sidebar. A folded pane is a rail, so it leaves out the
-// section headings the rows no longer show (L-012).
-func (g *gallery) drawNav(c *ui.Context) {
-	vui.NavPane(c, &g.page, vui.NavPaneProps{Label: "组件导航", Folded: g.folded}, func() {
-		if g.folded {
+// section headings the rows no longer show (L-012). folded is the effective
+// flag: the user's choice or the narrow window's automatic fold.
+func (g *gallery) drawNav(c *ui.Context, folded bool) {
+	vui.NavPane(c, &g.page, vui.NavPaneProps{Label: "组件导航", Folded: folded}, func() {
+		if folded {
 			for _, group := range navGroups {
 				for _, p := range group.pages {
 					vui.NavItem(c, p.id, p.label, vui.NavItemProps{
@@ -265,8 +296,18 @@ func (g *gallery) drawNav(c *ui.Context) {
 // high, as the band expects.
 func (g *gallery) drawToolbar(c *ui.Context) {
 	vui.Toolbar(c, vui.ToolbarProps{Label: "画廊工具栏"}, func() {
+		// A browser window has no title bar to hold the fold button, so the
+		// toolbar carries it. A pane folded by width offers no unfold.
+		if vui.TitleBarRoom(c) == 0 && !vui.NavAutoFolded(c) {
+			vui.NavFoldButton(c, &g.folded, "折叠导航栏", "展开导航栏")
+		}
 		if vui.SecondaryButton(c, "命令面板").Clicked() {
 			g.openPalette()
+		}
+		if compact(c) {
+			// Phone width keeps the one action that reaches every page; the
+			// other entries would push it out of the band.
+			return
 		}
 		if vui.SecondaryButton(c, "通知").Clicked() {
 			c.AddToast(ui.Toast{
