@@ -26,7 +26,9 @@ func defaultModalFrame() modalFrame {
 
 // modalOverlay builds the keyed, dimmed overlay every modal panel shares. The
 // backdrop and the panel are keyed to open before MyGo reads their state
-// (L-014). build draws the panel on the elevated surface.
+// (L-014). build draws the panel on the elevated surface. The scrim fades in
+// with the panel: the backdrop is born in the same frame as the panel, so a
+// Transition would never enter, and the keyed panel carries the amount.
 func modalOverlay(c *ui.Context, open *bool, build func(panel ui.Element, tk *theme.Tokens)) ui.Element {
 	if *open {
 		c.Key(open)
@@ -34,7 +36,7 @@ func modalOverlay(c *ui.Context, open *bool, build func(panel ui.Element, tk *th
 	return ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
 		panel.Key(open)
 		tk := theme.Of(c)
-		backdrop.Background(tk.BgBase.Alpha(DialogScrimAlpha))
+		backdrop.Background(tk.BgBase.Alpha(DialogScrimAlpha * scrimAmount(c, panel)))
 		build(panel, tk)
 	})
 }

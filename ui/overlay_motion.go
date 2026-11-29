@@ -51,3 +51,18 @@ func enterPose(c *ui.Context, panel ui.Element, pose ui.Pose) {
 func panelEnter(c *ui.Context, panel ui.Element, y, scale float32) {
 	enterPose(c, panel, ui.Pose{Y: y, Scale: scale, Fade: 1})
 }
+
+// scrimAmount animates a modal's dimming backdrop from clear to its full
+// strength on the frame the dialog first shows. The backdrop is born in the
+// same frame as the panel, so a Transition would never enter (L-014); the
+// keyed panel carries the amount, and the caller paints the backdrop with it.
+// It is the backdrop's half of the panel's entry, on the same tempo.
+func scrimAmount(c *ui.Context, panel ui.Element) float32 {
+	entered := ui.Local(panel, "scrim-entered", func() bool { return false })
+	if !*entered {
+		*entered = true
+		panel.Jump("scrim", 0)
+		c.Invalidate()
+	}
+	return panel.AnimateTo("scrim", 1, enterAnimation)
+}
