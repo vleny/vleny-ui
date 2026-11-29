@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>按钮 — Vleny UI 组件文档</title>
+  <meta name="description" content="Vleny UI 按钮家族：Button、主次动作、幽灵按钮、图标按钮、选择按钮与 SplitButton 的用法、参数与行为。">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#121317">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="text/plain" href="../llms.txt" title="LLM 摘要">
+  <link rel="stylesheet" href="../assets/site.css">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="按钮 — Vleny UI 组件文档">
+  <meta property="og:description" content="动作层级、图标按钮与组合按钮的站内文档。">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../index.html" aria-label="Vleny UI 首页">
+        <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+          <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
+          <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Vleny UI</span>
+      </a>
+
+      <nav class="site-nav" aria-label="主导航">
+        <a href="../components.html" aria-current="page">组件</a>
+        <a href="../index.html#tokens">令牌</a>
+        <a href="../index.html#scope">范围</a>
+        <a href="../index.html#start">开始</a>
+      </nav>
+
+      <div class="header-meta">
+        <a class="ver-badge" href="https://github.com/vleny/vleny-ui/releases" title="查看发布记录">v0.1.1</a>
+        <a class="icon-link" href="https://github.com/vleny/vleny-ui" aria-label="GitHub 仓库" title="GitHub">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/>
+            <path d="M9 18c-4.51 2-5-2-7-2"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <div class="page-head">
+      <div class="wrap">
+        <p class="eyebrow">组件 · 按钮 · Buttons</p>
+        <h1>按钮</h1>
+        <p class="page-lead">一次点击的层级：主操作、常规操作、安静操作与破坏性操作，再加上图标和菜单触发器。示例默认写在 <code>func view(c *ui.Context)</code> 里；<code>vui</code> 是 <code>github.com/vleny/vleny-ui/ui</code> 的别名，<code>ui</code> 是 MyGo 的 <code>github.com/egoist/mygo/ui</code>。</p>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="docs-layout">
+        <aside class="docs-side">
+          <p class="side-label">家族</p>
+          <nav aria-label="组件家族">
+            <a class="side-link" href="page.html">页面骨架</a>
+            <a class="side-link is-active" href="buttons.html" aria-current="page">按钮</a>
+            <a class="side-link" href="forms.html">表单</a>
+            <a class="side-link" href="overlay.html">选择与浮层</a>
+            <a class="side-link" href="navigation.html">导航与展开</a>
+            <a class="side-link" href="tags.html">筛选与标签</a>
+            <a class="side-link" href="display.html">展示与反馈</a>
+            <a class="side-link" href="layout.html">布局与文本</a>
+            <a class="side-link" href="theme.html">主题与图标</a>
+          </nav>
+          <p class="side-label">本页</p>
+          <nav aria-label="本页组件">
+            <a class="side-link" href="#button">Button</a>
+            <a class="side-link" href="#stylebutton">StyleButton</a>
+            <a class="side-link" href="#primarybutton">PrimaryButton</a>
+            <a class="side-link" href="#secondarybutton">SecondaryButton</a>
+            <a class="side-link" href="#ghostbutton">GhostButton</a>
+            <a class="side-link" href="#smallghostbutton">SmallGhostButton</a>
+            <a class="side-link" href="#ghostbuttoncolor">GhostButtonColor</a>
+            <a class="side-link" href="#dangerbutton">DangerButton</a>
+            <a class="side-link" href="#dangerconfirmbutton">DangerConfirmButton</a>
+            <a class="side-link" href="#actionicon">ActionIcon</a>
+            <a class="side-link" href="#styleactionicon">StyleActionIcon</a>
+            <a class="side-link" href="#iconbutton">IconButton</a>
+            <a class="side-link" href="#pickerbutton">PickerButton</a>
+            <a class="side-link" href="#pickerbuttonmarked">PickerButtonMarked</a>
+            <a class="side-link" href="#splitbutton">SplitButton</a>
+          </nav>
+          <p class="side-note">所有按钮都由调用方提供文字；库不写产品文案。禁用后要用 <code>DisabledTip</code> 或 <code>ReasonLine</code> 说明原因。</p>
+        </aside>
+
+        <div class="docs-main">
+
+          <figure class="family-preview">
+            <img src="../assets/previews/buttons.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的按钮页：动作层级、尺寸阶梯、图标按钮、组合按钮与菜单。">
+            <figcaption>组件画廊的按钮页。运行 <code>go run ./cmd/gallery</code> 可以直接操作这些按钮。</figcaption>
+          </figure>
+
+          <h2 class="visually-hidden">怎么选</h2>
+          <div class="guide-wrap">
+            <table class="guide">
+              <thead><tr><th>场景</th><th>入口</th></tr></thead>
+              <tbody>
+                <tr><td>区域里唯一的主操作</td><td><code>PrimaryButton</code></td></tr>
+                <tr><td>常规操作</td><td><code>SecondaryButton</code></td></tr>
+                <tr><td>工具栏、标题旁的安静操作</td><td><code>GhostButton</code>、<code>SmallGhostButton</code>、<code>RowAction</code></td></tr>
+                <tr><td>破坏性操作，先问一句</td><td><code>DangerButton</code> 打开 <code>Confirm</code></td></tr>
+                <tr><td>破坏性操作，点下即执行</td><td><code>DangerConfirmButton</code></td></tr>
+                <tr><td>只有图标的操作</td><td><code>ActionIcon</code>；页头用 32 盒子的 <code>IconButton</code></td></tr>
+                <tr><td>自己管理开合的菜单</td><td><code>MenuButton</code>；自持状态时用 <code>StyleButton(Menu(...))</code></td></tr>
+                <tr><td>带箭头的选择入口</td><td><code>PickerButton</code>、<code>PickerButtonMarked</code></td></tr>
+                <tr><td>主动作与相关动作拼在一起</td><td><code>SplitButton</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <section class="doc" id="button" aria-labelledby="button-title">
+            <div class="doc-head">
+              <h2 id="button-title">Button</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#button" aria-label="链接到 Button">#</a>
+            </div>
+            <p class="doc-lead">基础按钮，显示 <code>label</code>，外观由 <code>ButtonProps</code> 决定。点击结果由调用方读取：在点击发生的这一帧里 <code>Clicked()</code> 为真。需要自定义内容时给空字符串标签，再用 <code>Children</code> 放子元素。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Button(c *ui.Context, label string, p ButtonProps) ui.Element</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">btn := vui.Button(c, "保存", vui.ButtonProps{Variant: vui.Primary})
+if btn.Clicked() {
+	save()
+}
+
+// A blank label lets children draw the content.
+vui.Button(c, "", vui.ButtonProps{}).Children(func() {
+	vui.Lucide(c, "plus", vui.IconSize, theme.Of(c).Text)
+	ui.Text(c, "新建")
+})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Variant</td><td>ButtonVariant</td><td>表面样式；零值 <code>Default</code> 是带描边的常规按钮。</td></tr>
+                  <tr><td>Size</td><td>Size</td><td>尺寸阶梯；零值 <code>Middle</code>。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>ButtonVariant</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>取值</th><th>外观</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Default</td><td>描边</td><td>常规操作，零值。</td></tr>
+                  <tr><td>Primary</td><td>浅色实心</td><td>区域里唯一的主操作。</td></tr>
+                  <tr><td>Dashed</td><td>虚线描边</td><td>添加或占位动作。</td></tr>
+                  <tr><td>Filled</td><td>次级实心</td><td>比描边更强，比主操作弱。</td></tr>
+                  <tr><td>Text</td><td>无表面</td><td>只有指针填充，和 Ghost 系列同类。</td></tr>
+                  <tr><td>Link</td><td>无表面、无内边距</td><td>文字链接形态。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>Size</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>取值</th><th>高度</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Middle</td><td>32</td><td>默认；和输入框、下拉触发器同高。</td></tr>
+                  <tr><td>Small</td><td>24</td><td>紧凑行，例如区块标题旁。</td></tr>
+                  <tr><td>Large</td><td>40</td><td>强调的主操作或触控场景。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>行为与约束</h3>
+            <ul class="doc-notes">
+              <li>零值是常规描边按钮，中等尺寸；不需要初始化。</li>
+              <li><code>Clicked()</code> 只在点击所在的帧为真，不要把它存起来跨帧使用。</li>
+              <li>禁用用 <code>.Disabled(true)</code>；禁用的按钮不画 tooltip，解释交给 <code>DisabledTip</code>（见 <a href="overlay.html#disabledtip">浮层页</a>）。</li>
+              <li>按钮不决定文案、图标和动作；这些都来自调用方。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Button">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="stylebutton" aria-labelledby="stylebutton-title">
+            <div class="doc-head">
+              <h2 id="stylebutton-title">StyleButton</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#stylebutton" aria-label="链接到 StyleButton">#</a>
+            </div>
+            <p class="doc-lead">把任意按钮元素 <code>b</code> 套上 <code>Button</code> 的外观。菜单触发器这类自己产生按钮元素、但需要库的表面的场合用它。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func StyleButton(c *ui.Context, b ui.Element, label string, p ButtonProps) ui.Element</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">// Menu returns only the trigger; it has no surface of its own.
+trigger := vui.Menu(c, &amp;menuOpen, items, pick)
+vui.StyleButton(c, trigger, "更多操作", vui.ButtonProps{})</code></pre></div>
+            </div>
+
+            <ul class="doc-notes">
+              <li>它不创建按钮，只改传入元素的高度、内边距、圆角、字体和随状态变化的颜色。</li>
+              <li>标签只在 <code>label</code> 非空时绘制；触发器自己的内容会保留。</li>
+              <li><code>p</code> 与 <code>Button</code> 相同，见上节的 <code>ButtonVariant</code> 与 <code>Size</code>。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StyleButton">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="primarybutton" aria-labelledby="primarybutton-title">
+            <div class="doc-head">
+              <h2 id="primarybutton-title">PrimaryButton</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#primarybutton" aria-label="链接到 PrimaryButton">#</a>
+            </div>
+            <p class="doc-lead">区域里唯一的主操作。一个页面或对话框通常只有一个；多主操作会让读者不知道该点哪里。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func PrimaryButton(c *ui.Context, label string) ui.Element</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">if vui.PrimaryButton(c, "保存").Clicked() {
+	save()
+}</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>等价于 <code>Button(c, label, ButtonProps{Variant: Primary})</code>。</li>
+              <li>放在页面标题行、区块底部或对话框页脚，和次要操作并排。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PrimaryButton">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="secondarybutton" aria-labelledby="secondarybutton-title">
+            <div class="doc-head">
+              <h2 id="secondarybutton-title">SecondaryButton</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#secondarybutton" aria-label="链接到 SecondaryButton">#</a>
+            </div>
+            <p class="doc-lead">常规操作：取消、重置、打开次级面板。带描边，但不抢主操作的位置。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func SecondaryButton(c *ui.Context, label string) ui.Element</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.PrimaryButton(c, "保存")
+vui.SecondaryButton(c, "取消")</code></pre></div>
+            </div>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SecondaryButton">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="ghostbutton" aria-labelledby="ghostbutton-title">
+            <div class="doc-head">
+              <h2 id="ghostbutton-title">GhostButton</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#ghostbutton" aria-label="链接到 GhostButton">#</a>
+            </div>
+            <p class="doc-lead">无边框操作；静止时没有表面，只有指针经过时的填充标记它。适合指令带、区块标题和密集的行。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func GhostButton(c *ui.Context, label string) ui.Element</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.GhostButton(c, "更多")
+vui.GhostButton(c, "刷新")</code></pre></div>
+            </div>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#GhostButton">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="smallghostbutton" aria-labelledby="smallghostbutton-title">
+            <div class="doc-head">
+              <h2 id="smallghostbutton-title">SmallGhostButton</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#smallghostbutton" aria-label="链接到 SmallGhostButton">#</a>
+            </div>
+            <p class="doc-lead">小一号的幽灵按钮，放在区块标题那一行也不会把标题撑高。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func SmallGhostButton(c *ui.Context, label string) ui.Element</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">// Sits on the section-title row, beside the title.
+vui.SmallGhostButton(c, "查看全部")</code></pre></div>
+            </div>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SmallGhostButton">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="ghostbuttoncolor" aria-labelledby="ghostbuttoncolor-title">
+            <div class="doc-head">
+              <h2 id="ghostbuttoncolor-title">GhostButtonColor</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#ghostbuttoncolor" aria-label="链接到 GhostButtonColor">#</a>
+            </div>
+            <p class="doc-lead">指定文字颜色的幽灵按钮，用于保持安静、但需要提示危险或警告的操作。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func GhostButtonColor(c *ui.Context, label string, col ui.Color) ui.Element</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.GhostButtonColor(c, "移除", theme.Of(c).Error)
+vui.GhostButtonColor(c, "稍后处理", theme.Of(c).Warning)</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>颜色取 <code>vui.Palette</code> 或 <code>theme.Of(c)</code> 的令牌，不要写裸色值。</li>
+              <li>颜色只是强化；文字本身要说清楚动作。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#GhostButtonColor">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="dangerbutton" aria-labelledby="dangerbutton-title">
+            <div class="doc-head">
+              <h2 id="dangerbutton-title">DangerButton</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#dangerbutton" aria-label="链接到 DangerButton">#</a>
+            </div>
+            <p class="doc-lead">尚未确认的破坏性操作。它自己不执行删除；点击后通常打开 <code>Confirm</code> 再问一次。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func DangerButton(c *ui.Context, label string) ui.Element</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">if vui.DangerButton(c, "删除项目").Clicked() {
+	confirmOpen = true
+}
+vui.Confirm(c, &amp;confirmOpen, vui.ConfirmProps{
+	Title:        "删除这个项目？",
+	Description:  "项目及其历史会被移除，且无法恢复。",
+	ConfirmLabel: "删除",
+	CancelLabel:  "取消",
+	Danger:       true,
+})</code></pre></div>
+            </div>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DangerButton">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="dangerconfirmbutton" aria-labelledby="dangerconfirmbutton-title">
+            <div class="doc-head">
+              <h2 id="dangerconfirmbutton-title">DangerConfirmButton</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#dangerconfirmbutton" aria-label="链接到 DangerConfirmButton">#</a>
+            </div>
+            <p class="doc-lead">直接提交破坏性动作的按钮。红色保留静止、悬停与按下三种状态；主按钮的悬停色会停在一种红色上，所以这里不套主按钮。至少 80 宽。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func DangerConfirmButton(c *ui.Context, label string) ui.Element</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">// The final submit in the footer after the first prompt.
+if vui.DangerConfirmButton(c, "永久删除").Clicked() {
+	remove()
+}</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>只在确认对话框已经说明后果之后使用；不要在首次入口直接放它。</li>
+              <li>文案要写出结果，例如“永久删除”，不要只写“确定”。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DangerConfirmButton">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="actionicon" aria-labelledby="actionicon-title">
+            <div class="doc-head">
+              <h2 id="actionicon-title">ActionIcon</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#actionicon" aria-label="链接到 ActionIcon">#</a>
+            </div>
+            <p class="doc-lead">只显示一枚图标的按钮。默认无边框，悬停才出现填充；三种表面、三档尺寸，也可以按自定字形大小推导盒子。图标按钮没有可见文字，必须给 <code>Title</code>。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func ActionIcon(c *ui.Context, svg *ui.SVG, p ActionIconProps) ui.Element</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.ActionIcon(c, vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
+vui.ActionIcon(c, vui.Icon("wrench"), vui.ActionIconProps{
+	Variant: vui.ActionIconFilled,
+	Title:   "工具",
+})
+vui.ActionIcon(c, vui.Icon("x"), vui.ActionIconProps{Danger: true, Title: "移除"})
+vui.ActionIcon(c, vui.Icon("check"), vui.ActionIconProps{Size: vui.Small, Title: "确认"})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Variant</td><td>ActionIconVariant</td><td>表面；零值 <code>ActionIconBorderless</code>。</td></tr>
+                  <tr><td>Size</td><td>Size</td><td>三档固定盒子；零值 <code>Middle</code>。</td></tr>
+                  <tr><td>GlyphSize</td><td>float32</td><td>字形大小；盒子是它的 1.8 倍，圆角是盒子的六分之一。</td></tr>
+                  <tr><td>BlockSize</td><td>float32</td><td>直接指定盒子大小，圆角按 6；优先于 <code>GlyphSize</code>。</td></tr>
+                  <tr><td>Active</td><td>bool</td><td>保留悬停填充，表示已切换或菜单已打开。</td></tr>
+                  <tr><td>Danger</td><td>bool</td><td>字形用错误色。</td></tr>
+                  <tr><td>Title</td><td>string</td><td>无障碍名称，同时作为 tooltip；图标按钮必须给。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>ActionIconVariant</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>取值</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>ActionIconBorderless</td><td>零值；只有悬停或 Active 时出现填充。</td></tr>
+                  <tr><td>ActionIconFilled</td><td>静止就有次级填充。</td></tr>
+                  <tr><td>ActionIconOutlined</td><td>描边表面，靠近常规按钮。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>盒子固定 24 / 36 / 44（Small / Middle / Large）；页头的 32 盒子用 <code>IconButton</code>。</li>
+              <li><code>GlyphSize</code> 和 <code>BlockSize</code> 都为零时按 <code>Size</code> 取固定盒子。</li>
+              <li>工具栏里把盒子压到 32 或更小，否则 36 的中号会溢出 44 高的指令带。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ActionIcon">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="styleactionicon" aria-labelledby="styleactionicon-title">
+            <div class="doc-head">
+              <h2 id="styleactionicon-title">StyleActionIcon</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#styleactionicon" aria-label="链接到 StyleActionIcon">#</a>
+            </div>
+            <p class="doc-lead">把任意按钮元素套上 <code>ActionIcon</code> 的外观，用于菜单触发器或基座给的按钮。它不创建元素，只改外观并放入图标。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func StyleActionIcon(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">trigger := vui.Menu(c, &amp;menuOpen, items, pick)
+vui.StyleActionIcon(c, trigger, vui.Icon("ellipsis"), vui.ActionIconProps{Title: "更多"})</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>外形参数和 <code>ActionIcon</code> 相同。</li>
+              <li>禁用、焦点和键盘行为仍属于传入元素。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StyleActionIcon">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="iconbutton" aria-labelledby="iconbutton-title">
+            <div class="doc-head">
+              <h2 id="iconbutton-title">IconButton</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#iconbutton" aria-label="链接到 IconButton">#</a>
+            </div>
+            <p class="doc-lead">页头里的一枚图标操作：32 盒子、16 字形、控件圆角。它和页头 32 高的按钮同高，所以圆角跟着按钮走，而不是图标块。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func IconButton(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.PageHeader(c, vui.PageColumnWidth, "设置", "", func() {
+	vui.IconButton(c, ui.ButtonBase(c), vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
+})</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>传入的 <code>b</code> 通常是 <code>ui.ButtonBase(c)</code>；它提供键盘与焦点。</li>
+              <li><code>p</code> 的盒子被固定为 32，其它字段照 <code>ActionIcon</code> 生效。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#IconButton">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="pickerbutton" aria-labelledby="pickerbutton-title">
+            <div class="doc-head">
+              <h2 id="pickerbutton-title">PickerButton</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#pickerbutton" aria-label="链接到 PickerButton">#</a>
+            </div>
+            <p class="doc-lead">打开一组选择的选择按钮。它带一个箭头，让读者知道点开会有列表，而不是立即执行动作。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func PickerButton(c *ui.Context, label string) ui.Element</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">// The caller opens its own menu or picker on click.
+if vui.PickerButton(c, "筛选").Clicked() {
+	filterOpen = true
+}</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>箭头来自库，文字来自调用方；不要自己再画箭头。</li>
+              <li>它只管外观和点击，不打开菜单。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PickerButton">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="pickerbuttonmarked" aria-labelledby="pickerbuttonmarked-title">
+            <div class="doc-head">
+              <h2 id="pickerbuttonmarked-title">PickerButtonMarked</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#pickerbuttonmarked" aria-label="链接到 PickerButtonMarked">#</a>
+            </div>
+            <p class="doc-lead"><code>PickerButton</code> 加一个小圆点：背后的选择正在改变页面内容时，圆点让读者一眼看到。<code>markedName</code> 把同一事实说给读屏软件，只在 <code>marked</code> 为真时追加到无障碍名称。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func PickerButtonMarked(c *ui.Context, label string, marked bool, markedName string) ui.Element</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.PickerButtonMarked(c, "已修改", true, "有未保存更改")
+vui.PickerButtonMarked(c, "未修改", false, "")</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li><code>markedName</code> 用程序自己的话，不要写“已标记”这种空话。</li>
+              <li>圆点只是视觉提示；<code>markedName</code> 为空时读屏软件读不到这个状态。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PickerButtonMarked">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="splitbutton" aria-labelledby="splitbutton-title">
+            <div class="doc-head">
+              <h2 id="splitbutton-title">SplitButton</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#splitbutton" aria-label="链接到 SplitButton">#</a>
+            </div>
+            <p class="doc-lead">主动作和一组相关动作拼在一起：前段执行 <code>OnClick</code>，箭头打开 <code>Items</code>，像“保存”旁边的“另存为…”。菜单行沿用 <code>MenuItemProps</code>。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.SplitButton(c, "保存", vui.SplitButtonProps{
+	Primary: true,
+	Items: []vui.MenuItemProps{
+		{Label: "另存为…", Shortcut: "Ctrl S"},
+		{Label: "导出副本"},
+	},
+	OnClick:   func() { save() },
+	OnPick:    func(i int) { saveAs(i) },
+	MoreLabel: "更多保存方式",
+})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Primary</td><td>bool</td><td>前段用主操作填充色。</td></tr>
+                  <tr><td>Items</td><td>[]MenuItemProps</td><td>箭头里的行；空列表让箭头没有菜单。</td></tr>
+                  <tr><td>OnPick</td><td>func(i int)</td><td>收到所选行在 <code>Items</code> 里的下标；带 <code>Action</code> 的行改用动作自己报告。</td></tr>
+                  <tr><td>OnClick</td><td>func()</td><td>前段被点击时调用。</td></tr>
+                  <tr><td>Disabled</td><td>bool</td><td>同时禁用两段和菜单。</td></tr>
+                  <tr><td>MoreLabel</td><td>string</td><td>箭头的无障碍名称；为空时用基座的本地化词。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="doc-callout"><b>已知限制：</b>箭头菜单是 MyGo 的窗口内菜单，因为基座把箭头当触发器创建，没有暴露挂载库菜单面板的把手。它读取库编译好的主题，颜色和字体一致；面板内边距与行样式仍属于基座。和 <code>DateField</code> 的日历是同一类限制。</div>
+
+            <ul class="doc-notes">
+              <li>零值是默认表面、无菜单的分割按钮。</li>
+              <li>菜单行动作优先于 <code>OnPick</code>：行里设了 <code>Action</code> 就不会再走下标回调。</li>
+              <li>菜单行的完整字段见 <a href="overlay.html#menu">Menu</a>。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/splitbutton.go">源码 ui/splitbutton.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SplitButton">pkg.go.dev 完整签名</a></p>
+          </section>
+
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="../index.html" aria-label="Vleny UI 首页">
+            <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+              <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
+              <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Vleny UI</span>
+          </a>
+          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>文档</h4>
+          <ul>
+            <li><a href="../components.html">组件文档</a></li>
+            <li><a href="../index.html#tokens">设计令牌</a></li>
+            <li><a href="../index.html#start">快速开始</a></li>
+            <li><a href="../llms.txt">llms.txt</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>项目</h4>
+          <ul>
+            <li><a href="https://github.com/vleny/vleny-ui">GitHub</a></li>
+            <li><a href="https://github.com/vleny/vleny-ui/releases">发布记录</a></li>
+            <li><a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui">pkg.go.dev</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>参考</h4>
+          <ul>
+            <li><a href="https://github.com/egoist/mygo">MyGo</a></li>
+            <li><a href="https://lucide.dev">Lucide</a></li>
+            <li><a href="../index.html">首页</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span data-year>2026</span> Vleny UI</span>
+        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

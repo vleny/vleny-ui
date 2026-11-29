@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>筛选与标签 — Vleny UI 组件文档</title>
+  <meta name="description" content="Vleny UI 筛选与标签：可切换的 Chip 与静态 Tag 的用法、参数与行为。">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#121317">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="text/plain" href="../llms.txt" title="LLM 摘要">
+  <link rel="stylesheet" href="../assets/site.css">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="筛选与标签 — Vleny UI 组件文档">
+  <meta property="og:description" content="可切换胶囊与静态标签的站内文档。">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../index.html" aria-label="Vleny UI 首页">
+        <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+          <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
+          <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Vleny UI</span>
+      </a>
+
+      <nav class="site-nav" aria-label="主导航">
+        <a href="../components.html" aria-current="page">组件</a>
+        <a href="../index.html#tokens">令牌</a>
+        <a href="../index.html#scope">范围</a>
+        <a href="../index.html#start">开始</a>
+      </nav>
+
+      <div class="header-meta">
+        <a class="ver-badge" href="https://github.com/vleny/vleny-ui/releases" title="查看发布记录">v0.1.1</a>
+        <a class="icon-link" href="https://github.com/vleny/vleny-ui" aria-label="GitHub 仓库" title="GitHub">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/>
+            <path d="M9 18c-4.51 2-5-2-7-2"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <div class="page-head">
+      <div class="wrap">
+        <p class="eyebrow">组件 · 筛选与标签 · Labels</p>
+        <h1>筛选与标签</h1>
+        <p class="page-lead">两种小标签：会切换的 <code>Chip</code> 和只展示的 <code>Tag</code>。前者是按钮，按住状态表示筛选；后者是静态标记，可以带移除按钮。文字都由调用方提供，库不写标签内容。示例默认写在 <code>func view(c *ui.Context)</code> 里。</p>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="docs-layout">
+        <aside class="docs-side">
+          <p class="side-label">家族</p>
+          <nav aria-label="组件家族">
+            <a class="side-link" href="page.html">页面骨架</a>
+            <a class="side-link" href="buttons.html">按钮</a>
+            <a class="side-link" href="forms.html">表单</a>
+            <a class="side-link" href="overlay.html">选择与浮层</a>
+            <a class="side-link" href="navigation.html">导航与展开</a>
+            <a class="side-link is-active" href="tags.html" aria-current="page">筛选与标签</a>
+            <a class="side-link" href="display.html">展示与反馈</a>
+            <a class="side-link" href="layout.html">布局与文本</a>
+            <a class="side-link" href="theme.html">主题与图标</a>
+          </nav>
+          <p class="side-label">本页</p>
+          <nav aria-label="本页组件">
+            <a class="side-link" href="#chip">Chip</a>
+            <a class="side-link" href="#tag">Tag</a>
+          </nav>
+          <p class="side-note">会切换的用 <code>Chip</code>，只读的用 <code>Tag</code>。标签的移除按钮只在同时给了回调与名称时出现。</p>
+        </aside>
+
+        <div class="docs-main">
+
+          <figure class="family-preview">
+            <img src="../assets/previews/choices.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的选择控件页：底部是一排可切换的胶囊和分段控件。">
+            <figcaption>胶囊是一组按钮式的筛选器；<code>Segmented</code> 是互斥的视图开关，两者不要混用。</figcaption>
+          </figure>
+
+          <h2 class="visually-hidden">怎么选</h2>
+          <div class="guide-wrap">
+            <table class="guide">
+              <thead><tr><th>场景</th><th>入口</th></tr></thead>
+              <tbody>
+                <tr><td>可同时选中的筛选条件</td><td><code>Chip</code>，调用方翻转 <code>Selected</code></td></tr>
+                <tr><td>静态分类、状态或来源</td><td><code>Tag</code></td></tr>
+                <tr><td>可移除的标签（收件人、过滤条件）</td><td><code>Tag</code> 同时给 <code>OnRemove</code> 与 <code>RemoveLabel</code></td></tr>
+                <tr><td>两三个互斥视图</td><td><code>Segmented</code>，不是 Chip</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <section class="doc" id="chip" aria-labelledby="chip-title">
+            <div class="doc-head">
+              <h2 id="chip-title">Chip</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#chip" aria-label="链接到 Chip">#</a>
+            </div>
+            <p class="doc-lead">画成胶囊的切换按钮：图片墙上的分类筛选、标签选择器、一组快捷过滤条件。基座负责 button 角色、Space / Enter、焦点和 checked 状态；库负责胶囊、圆点与颜色。调用方持有 <code>Selected</code>，在 <code>OnClick</code> 里翻转它，所以一组胶囊可以由一个切片驱动。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Chip(c *ui.Context, text string, p ChipProps) ui.Element</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">for _, f := range filters {
+	f := f
+	on := slices.Contains(active, f.ID)
+	vui.Chip(c, f.Label, vui.ChipProps{
+		Selected: on,
+		DotColor: f.Color,
+		OnClick: func() {
+			if on {
+				active = slices.DeleteFunc(active, func(id string) bool { return id == f.ID })
+			} else {
+				active = append(active, f.ID)
+			}
+		},
+	})
+}</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Selected</td><td>bool</td><td>保留按下填充，并向辅助技术报告选中状态。</td></tr>
+                  <tr><td>Disabled</td><td>bool</td><td>禁止指针与按键；用 <code>DisabledTip</code> 解释。</td></tr>
+                  <tr><td>DotColor</td><td>ui.Color</td><td>文字前的小圆点，与别处的颜色对应；零颜色不画。</td></tr>
+                  <tr><td>Icon</td><td>*ui.SVG</td><td>圆点之后的图标；<code>nil</code> 不画。</td></tr>
+                  <tr><td>OnClick</td><td>func()</td><td>点击时运行；<code>nil</code> 时胶囊仍可获得焦点，但不响应点击。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>零值是未按下的胶囊，没有圆点和图标。</li>
+              <li>选中的胶囊用 spotlight 填充，静止的只有描边，指针经过再提升一档。</li>
+              <li>空文字不画文字，但仍保留圆点和图标；只有图标的胶囊要从别处获得无障碍名称（外层标签或包装）。</li>
+              <li><code>OnClick</code> 为 <code>nil</code> 时它看起来可用却点不动；要么给回调，要么禁用并说明。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/chip.go">源码 ui/chip.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Chip">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <figure class="family-preview">
+            <img src="../assets/previews/data.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的数据展示页：徽标、标签、头像、指标卡与数据表。">
+            <figcaption>数据展示页里的标签：静态文字，可带色调、圆点、图标或移除按钮。</figcaption>
+          </figure>
+
+          <section class="doc" id="tag" aria-labelledby="tag-title">
+            <div class="doc-head">
+              <h2 id="tag-title">Tag</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#tag" aria-label="链接到 Tag">#</a>
+            </div>
+            <p class="doc-lead">静态标签：一个色调、可选的圆点或图标，以及可选的移除按钮。它不是开关；需要按下状态时用 <code>Chip</code>。MyGo 没有 tag 基座，所以表面由库组合；移除按钮是真正的按钮，保留 Space、Enter 和焦点，标签本身不给文字添加行为。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Tag(c *ui.Context, text string, p TagProps) ui.Element</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.Tag(c, "已发布", vui.TagProps{Variant: vui.TagFilled, Tone: vui.ToneSuccess})
+vui.Tag(c, "设计", vui.TagProps{Icon: vui.Icon("star")})
+vui.Tag(c, "可移除", vui.TagProps{
+	OnRemove:    func() { remove("可移除") },
+	RemoveLabel: "移除“可移除”",
+})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Variant</td><td>TagVariant</td><td><code>TagOutlined</code>（零值）或 <code>TagFilled</code>。</td></tr>
+                  <tr><td>Tone</td><td>Tone</td><td>状态色；零值 <code>ToneNeutral</code>。取值见 <a href="display.html#tone">展示与反馈页</a>。</td></tr>
+                  <tr><td>DotColor</td><td>ui.Color</td><td>文字前的圆点；零颜色不画。</td></tr>
+                  <tr><td>Icon</td><td>*ui.SVG</td><td>圆点之后的图标；<code>nil</code> 不画。</td></tr>
+                  <tr><td>OnRemove</td><td>func()</td><td>移除按钮的回调；只有同时给了 <code>RemoveLabel</code> 才画按钮。</td></tr>
+                  <tr><td>RemoveLabel</td><td>string</td><td>移除按钮的无障碍名称与 tooltip，例如“移除 红色”；空字符串不画按钮。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>TagVariant</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>取值</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>TagOutlined</td><td>零值；描边标签，在密集行里读作标签。</td></tr>
+                  <tr><td>TagFilled</td><td>填充标签，状态需要更重的分量时用。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>零值是中性描边标签，没有圆点、图标和移除按钮。</li>
+              <li>库不提供默认的“移除”字样；两个字段缺一，按钮就不出现（L-008）。</li>
+              <li>标签高 24，移除按钮是 18 的盒子，刚好放进标签高度。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/tag.go">源码 ui/tag.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tag">pkg.go.dev 完整签名</a></p>
+          </section>
+
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="../index.html" aria-label="Vleny UI 首页">
+            <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+              <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
+              <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Vleny UI</span>
+          </a>
+          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>文档</h4>
+          <ul>
+            <li><a href="../components.html">组件文档</a></li>
+            <li><a href="../index.html#tokens">设计令牌</a></li>
+            <li><a href="../index.html#start">快速开始</a></li>
+            <li><a href="../llms.txt">llms.txt</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>项目</h4>
+          <ul>
+            <li><a href="https://github.com/vleny/vleny-ui">GitHub</a></li>
+            <li><a href="https://github.com/vleny/vleny-ui/releases">发布记录</a></li>
+            <li><a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui">pkg.go.dev</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>参考</h4>
+          <ul>
+            <li><a href="https://github.com/egoist/mygo">MyGo</a></li>
+            <li><a href="https://lucide.dev">Lucide</a></li>
+            <li><a href="../index.html">首页</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span data-year>2026</span> Vleny UI</span>
+        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

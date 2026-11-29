@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>页面骨架 — Vleny UI 组件文档</title>
+  <meta name="description" content="Vleny UI 页面骨架：Shell、TitleBar、PageHeader、PageColumn、Toolbar 与 StatusBar 的用法、参数与行为。">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#121317">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="text/plain" href="../llms.txt" title="LLM 摘要">
+  <link rel="stylesheet" href="../assets/site.css">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="页面骨架 — Vleny UI 组件文档">
+  <meta property="og:description" content="窗口横条、页面列、指令带与状态带的站内文档。">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../index.html" aria-label="Vleny UI 首页">
+        <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+          <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
+          <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Vleny UI</span>
+      </a>
+
+      <nav class="site-nav" aria-label="主导航">
+        <a href="../components.html" aria-current="page">组件</a>
+        <a href="../index.html#tokens">令牌</a>
+        <a href="../index.html#scope">范围</a>
+        <a href="../index.html#start">开始</a>
+      </nav>
+
+      <div class="header-meta">
+        <a class="ver-badge" href="https://github.com/vleny/vleny-ui/releases" title="查看发布记录">v0.1.1</a>
+        <a class="icon-link" href="https://github.com/vleny/vleny-ui" aria-label="GitHub 仓库" title="GitHub">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/>
+            <path d="M9 18c-4.51 2-5-2-7-2"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <div class="page-head">
+      <div class="wrap">
+        <p class="eyebrow">组件 · 页面骨架 · Page frame</p>
+        <h1>页面骨架</h1>
+        <p class="page-lead">窗口的边缘与页面的骨架：标题栏、指令带、内容列和状态带。骨架只给槽位，不知道页面、导航或菜单；每一块内容都由调用方填。示例默认写在 <code>func view(c *ui.Context)</code> 里。</p>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="docs-layout">
+        <aside class="docs-side">
+          <p class="side-label">家族</p>
+          <nav aria-label="组件家族">
+            <a class="side-link is-active" href="page.html" aria-current="page">页面骨架</a>
+            <a class="side-link" href="buttons.html">按钮</a>
+            <a class="side-link" href="forms.html">表单</a>
+            <a class="side-link" href="overlay.html">选择与浮层</a>
+            <a class="side-link" href="navigation.html">导航与展开</a>
+            <a class="side-link" href="tags.html">筛选与标签</a>
+            <a class="side-link" href="display.html">展示与反馈</a>
+            <a class="side-link" href="layout.html">布局与文本</a>
+            <a class="side-link" href="theme.html">主题与图标</a>
+          </nav>
+          <p class="side-label">本页</p>
+          <nav aria-label="本页组件">
+            <a class="side-link" href="#shell">Shell</a>
+            <a class="side-link" href="#titlebar">TitleBar</a>
+            <a class="side-link" href="#titlebarroom">TitleBarRoom</a>
+            <a class="side-link" href="#pageheader">PageHeader</a>
+            <a class="side-link" href="#pagecolumn">PageColumn</a>
+            <a class="side-link" href="#toolbar">Toolbar</a>
+            <a class="side-link" href="#statusbar">StatusBar</a>
+            <a class="side-link" href="#statusitem">StatusItem</a>
+            <a class="side-link" href="#statusitemcolor">StatusItemColor</a>
+            <a class="side-link" href="#statusspacer">StatusSpacer</a>
+          </nav>
+          <p class="side-note">全屏窗口没有自绘标题栏：此时 <code>c.TitleBar().Height == 0</code>，<code>TitleBar</code> 与 <code>Shell</code> 返回 <code>false</code>，依附标题栏的状态要复位。</p>
+        </aside>
+
+        <div class="docs-main">
+
+          <figure class="family-preview">
+            <img src="../assets/previews/overview.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊：自绘标题栏、导航侧栏、页面标题、指令带与状态带围出的完整窗口。">
+            <figcaption>组件画廊的概览页。窗口四周的横条与页面列都由这一族控件搭出。</figcaption>
+          </figure>
+
+          <h2 class="visually-hidden">怎么选</h2>
+          <div class="guide-wrap">
+            <table class="guide">
+              <thead><tr><th>场景</th><th>入口</th></tr></thead>
+              <tbody>
+                <tr><td>一次叠出整个窗口外壳</td><td><code>Shell</code></td></tr>
+                <tr><td>只画程序自绘的窗口横条</td><td><code>TitleBar</code></td></tr>
+                <tr><td>浮层要避开窗口按钮</td><td><code>TitleBarRoom</code></td></tr>
+                <tr><td>页面标题、说明与右侧操作</td><td><code>PageHeader</code></td></tr>
+                <tr><td>720 宽的正文列与滚动</td><td><code>PageColumn</code></td></tr>
+                <tr><td>页面上的指令带</td><td><code>Toolbar</code></td></tr>
+                <tr><td>底部状态带</td><td><code>StatusBar</code> + <code>StatusItem</code> / <code>StatusSpacer</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <section class="doc" id="shell" aria-labelledby="shell-title">
+            <div class="doc-head">
+              <h2 id="shell-title">Shell</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#shell" aria-label="链接到 Shell">#</a>
+            </div>
+            <p class="doc-lead">把窗口的四条带到 <code>body</code> 周围：顶部标题栏、底部状态带、内容上方的指令带，以及内容前缘的导航侧栏。带子保持固定高度，内容只拿剩下的空间，所以再忙的页面也挤不掉边缘。返回标题栏是否绘制。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Shell(c *ui.Context, p ShellProps, body func()) bool</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">drawn := vui.Shell(c, vui.ShellProps{
+	TitleBar: &amp;vui.TitleBarProps{Title: "示例程序"},
+	Toolbar: func() {
+		vui.Toolbar(c, vui.ToolbarProps{Label: "页面操作"}, func() {
+			vui.SecondaryButton(c, "筛选")
+		})
+	},
+	Status: func() {
+		vui.StatusItem(c, "就绪", "", nil)
+		vui.StatusSpacer(c)
+		vui.StatusItem(c, "已保存", "", nil)
+	},
+}, func() {
+	vui.PageHeader(c, vui.PageColumnWidth, "设置", "更改会立即生效", nil)
+	vui.PageColumn(c, func() {
+		vui.Section(c, "常规", "", func() {
+			// The page body.
+		})
+	})
+})
+
+if !drawn {
+	// Full screen has no title bar; reset state that depends on it.
+	menuOpen = false
+}</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>TitleBar</td><td>*TitleBarProps</td><td>顶部横条；<code>nil</code> 不画。</td></tr>
+                  <tr><td>Nav</td><td>func()</td><td>内容前缘的导航槽，通常在里面调用 <code>NavPane</code>；<code>nil</code> 不画。</td></tr>
+                  <tr><td>Toolbar</td><td>func()</td><td>内容上方的指令带；<code>nil</code> 不画。</td></tr>
+                  <tr><td>Status</td><td>func()</td><td>底部状态带；<code>nil</code> 不画。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>每个槽位都可选；<code>Shell</code> 只画调用方给的东西，且不知道页面与导航模型（L-004）。</li>
+              <li>返回值的含义与 <code>TitleBar</code> 相同：全屏时为 <code>false</code>。</li>
+              <li><code>Nav</code> 槽里的 <code>NavPane</code> 自己决定宽度与折叠；不要在外层再包宽度。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Shell">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="titlebar" aria-labelledby="titlebar-title">
+            <div class="doc-head">
+              <h2 id="titlebar-title">TitleBar</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#titlebar" aria-label="链接到 TitleBar">#</a>
+            </div>
+            <p class="doc-lead">程序接管的窗口横条，同时保留系统窗口按钮。它知道窗口按钮占去多少位置并让开，也负责拖动窗口；程序名、项目名和操作都从参数与槽位进来。返回横条是否绘制。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func TitleBar(c *ui.Context, p TitleBarProps) bool</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">drawn := vui.TitleBar(c, vui.TitleBarProps{
+	Mark:    vui.Icon("star"),
+	Title:   "示例程序",
+	Context: projectName,
+	Actions: func() {
+		vui.ActionIcon(c, vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
+	},
+})
+if !drawn {
+	titleMenuOpen = false
+}</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Mark</td><td>*ui.SVG</td><td>前缘的产品标记；<code>nil</code> 不画。</td></tr>
+                  <tr><td>Title</td><td>string</td><td>程序名，纯文本。</td></tr>
+                  <tr><td>Context</td><td>string</td><td>第二行身份，例如当前项目名；空字符串连同分隔符一起隐藏。</td></tr>
+                  <tr><td>ContextWidth</td><td>float32</td><td><code>Context</code> 的宽度上限；零值取 320。</td></tr>
+                  <tr><td>Actions</td><td>func()</td><td>尾部条目，从右边缘开始；<code>nil</code> 不画。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>全屏时没有窗口按钮也没有横条，返回 <code>false</code>；打开着的标题栏菜单要在此时复位（L-014 的同类处理）。</li>
+              <li>窗口按钮的宽度由基座给出；不要固定横条的内边距。</li>
+              <li>导航、页面和菜单不属于标题栏；这里只放身份和少量全局操作。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TitleBar">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="titlebarroom" aria-labelledby="titlebarroom-title">
+            <div class="doc-head">
+              <h2 id="titlebarroom-title">TitleBarRoom</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#titlebarroom" aria-label="链接到 TitleBarRoom">#</a>
+            </div>
+            <p class="doc-lead">窗口按钮在上边缘占去的高度：取按钮带的高度，不足时取 <code>TitleBarHeight</code>。全屏时为零。需要避开窗口按钮的浮层用它在按钮下方开始。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func TitleBarRoom(c *ui.Context) float32</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">// Start a top-docked overlay below the window buttons.
+ui.Column(c).PaddingTop(vui.TitleBarRoom(c)).Children(func() {
+	// overlay content
+})</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>只在自绘标题栏时非零；系统标题栏或全屏时为 0，可以直接用。</li>
+              <li>普通页面内容不需要调用它；<code>Shell</code> 已经让出这部分。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TitleBarRoom">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="pageheader" aria-labelledby="pageheader-title">
+            <div class="doc-head">
+              <h2 id="pageheader-title">PageHeader</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#pageheader" aria-label="链接到 PageHeader">#</a>
+            </div>
+            <p class="doc-lead">页面唯一的标题行：48 高，标题旁可带一行说明，随后是一条 1px 分隔线。<code>width</code> 是正文列宽，让标题与正文对齐；全出血的正文传 <code>PageFullWidth</code>。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func PageHeader(c *ui.Context, width float32, title, subtitle string, actions func())</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.PageHeader(c, vui.PageColumnWidth, "设置", "更改会立即生效", func() {
+	vui.PrimaryButton(c, "保存")
+})</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li><code>actions</code> 为 <code>nil</code> 时右侧留空；通常放一个主操作或图标按钮。</li>
+              <li>页头在滚动区之外；<code>PageColumn</code> 只滚动正文。</li>
+              <li><code>subtitle</code> 为空时不画说明行。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PageHeader">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="pagecolumn" aria-labelledby="pagecolumn-title">
+            <div class="doc-head">
+              <h2 id="pagecolumn-title">PageColumn</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#pagecolumn" aria-label="链接到 PageColumn">#</a>
+            </div>
+            <p class="doc-lead">项目页面共用的 720 宽单列：在内容区居中，自带滚动，并在最后一行下面留一段空白，让最终的保存操作不会贴住折叠线。页面自己画页头，所以列从正文开始。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func PageColumn(c *ui.Context, body func())</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.PageColumn(c, func() {
+	vui.Section(c, "常规", "", func() {
+		vui.Field(c, vui.FieldProps{Label: "名称"}, func() {
+			vui.Input(c, &amp;name, vui.InputProps{})
+		})
+	})
+})</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>列宽是库的令牌 <code>PageColumnWidth</code>；不要在外层再限制宽度。</li>
+              <li>滚动属于列，不属于窗口；页头和指令带因此在滚动时保持可见。</li>
+              <li>全出血的表格或画布可以不用 <code>PageColumn</code>，直接放在内容区。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/layout.go">源码 ui/layout.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PageColumn">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="toolbar" aria-labelledby="toolbar-title">
+            <div class="doc-head">
+              <h2 id="toolbar-title">Toolbar</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#toolbar" aria-label="链接到 Toolbar">#</a>
+            </div>
+            <p class="doc-lead">页面的指令带：44 高的横向区域，装调用方给的一排控件。MyGo 负责键盘、焦点、溢出菜单和无障碍的 toolbar 角色；库负责表面、内边距和底部分隔线。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Toolbar(c *ui.Context, p ToolbarProps, body func()) ui.Element</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.Toolbar(c, vui.ToolbarProps{Label: "页面操作"}, func() {
+	vui.ActionIcon(c, vui.Icon("plus"), vui.ActionIconProps{
+		Title: "新建",
+		Size:  vui.Small,
+	})
+	vui.SecondaryButton(c, "筛选")
+})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Label</td><td>string</td><td>指令带的无障碍名称；空字符串不命名。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>里面的控件保持自己的外观：用 <code>SecondaryButton</code>、<code>ActionIcon</code>、<code>MenuButton</code> 等构造。</li>
+              <li>控件保持在 32 高或以下。<code>ActionIcon</code> 默认中号盒子 36，会溢出内容盒，请传 <code>Size: Small</code> 或 <code>BlockSize: 32</code>。</li>
+              <li>MyGo 追加的溢出（更多）按钮保留基座外观，因为它在构建时就被基座样式化。</li>
+              <li><code>body</code> 为 <code>nil</code> 时画一条空带。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/toolbar.go">源码 ui/toolbar.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Toolbar">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="statusbar" aria-labelledby="statusbar-title">
+            <div class="doc-head">
+              <h2 id="statusbar-title">StatusBar</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#statusbar" aria-label="链接到 StatusBar">#</a>
+            </div>
+            <p class="doc-lead">窗口底部的安静状态带，由 <code>body</code> 填条目。它是框，不是账本：写什么、分几组、点不点得动，都是程序的事（L-004）。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func StatusBar(c *ui.Context, body func())</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.StatusBar(c, func() {
+	vui.StatusItem(c, "就绪", "", nil)
+	vui.StatusSpacer(c)
+	vui.StatusItemColor(c, "已连接", "网络正常", theme.Of(c).Success, nil)
+})</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>在 <code>Shell</code> 的 <code>Status</code> 槽里调用，或直接放在窗口底部。</li>
+              <li>带高 28；条目高 24，上下各留 2 的空气。</li>
+              <li>省略号式的进度、计数和临时提示都属于调用方。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusBar">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="statusitem" aria-labelledby="statusitem-title">
+            <div class="doc-head">
+              <h2 id="statusitem-title">StatusItem</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#statusitem" aria-label="链接到 StatusItem">#</a>
+            </div>
+            <p class="doc-lead">状态带里的一行可点文字，用安静的文字色。动作传 <code>nil</code> 时保持为纯文本。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func StatusItem(c *ui.Context, label, tooltip string, onClick func())</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.StatusItem(c, "12 项", "当前页面的条目数", nil)
+vui.StatusItem(c, "同步", "打开同步面板", func() { syncOpen = true })</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li><code>tooltip</code> 为空时不挂提示。</li>
+              <li>点击回调在点击发生的帧执行；创建新面板时翻转调用方的状态。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusItem">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="statusitemcolor" aria-labelledby="statusitemcolor-title">
+            <div class="doc-head">
+              <h2 id="statusitemcolor-title">StatusItemColor</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#statusitemcolor" aria-label="链接到 StatusItemColor">#</a>
+            </div>
+            <p class="doc-lead"><code>StatusItem</code> 指定文字颜色，用于承载成功或问题的状态条目。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func StatusItemColor(c *ui.Context, label, tooltip string, col ui.Color, onClick func())</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.StatusItemColor(c, "同步失败", "点击查看详情", theme.Of(c).Error, openSyncLog)
+vui.StatusItemColor(c, "已保存", "", theme.Of(c).Success, nil)</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>颜色取令牌；状态色已经为暗色页降低过饱和。</li>
+              <li>颜色不是唯一的信息：文字本身要说出状态。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusItemColor">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="statusspacer" aria-labelledby="statusspacer-title">
+            <div class="doc-head">
+              <h2 id="statusspacer-title">StatusSpacer</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#statusspacer" aria-label="链接到 StatusSpacer">#</a>
+            </div>
+            <p class="doc-lead">可伸展的空隙，把状态带分成左右两组。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func StatusSpacer(c *ui.Context)</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.StatusBar(c, func() {
+	vui.StatusItem(c, "就绪", "", nil)
+	vui.StatusSpacer(c)
+	vui.StatusItem(c, "100%", "", nil)
+})</code></pre></div>
+            </div>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusSpacer">pkg.go.dev 完整签名</a></p>
+          </section>
+
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="../index.html" aria-label="Vleny UI 首页">
+            <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+              <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
+              <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Vleny UI</span>
+          </a>
+          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>文档</h4>
+          <ul>
+            <li><a href="../components.html">组件文档</a></li>
+            <li><a href="../index.html#tokens">设计令牌</a></li>
+            <li><a href="../index.html#start">快速开始</a></li>
+            <li><a href="../llms.txt">llms.txt</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>项目</h4>
+          <ul>
+            <li><a href="https://github.com/vleny/vleny-ui">GitHub</a></li>
+            <li><a href="https://github.com/vleny/vleny-ui/releases">发布记录</a></li>
+            <li><a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui">pkg.go.dev</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>参考</h4>
+          <ul>
+            <li><a href="https://github.com/egoist/mygo">MyGo</a></li>
+            <li><a href="https://lucide.dev">Lucide</a></li>
+            <li><a href="../index.html">首页</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span data-year>2026</span> Vleny UI</span>
+        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

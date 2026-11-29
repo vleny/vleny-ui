@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>主题与图标 — Vleny UI 组件文档</title>
+  <meta name="description" content="Vleny UI 主题与图标：theme.Of、Theme、DarkTokens、Palette、主题变体、令牌结构与内嵌 Lucide 图标的用法。">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#121317">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="text/plain" href="../llms.txt" title="LLM 摘要">
+  <link rel="stylesheet" href="../assets/site.css">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="主题与图标 — Vleny UI 组件文档">
+  <meta property="og:description" content="从当前上下文取色、编译变体与内嵌图标的站内文档。">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../index.html" aria-label="Vleny UI 首页">
+        <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+          <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
+          <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Vleny UI</span>
+      </a>
+
+      <nav class="site-nav" aria-label="主导航">
+        <a href="../components.html" aria-current="page">组件</a>
+        <a href="../index.html#tokens">令牌</a>
+        <a href="../index.html#scope">范围</a>
+        <a href="../index.html#start">开始</a>
+      </nav>
+
+      <div class="header-meta">
+        <a class="ver-badge" href="https://github.com/vleny/vleny-ui/releases" title="查看发布记录">v0.1.1</a>
+        <a class="icon-link" href="https://github.com/vleny/vleny-ui" aria-label="GitHub 仓库" title="GitHub">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/>
+            <path d="M9 18c-4.51 2-5-2-7-2"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <div class="page-head">
+      <div class="wrap">
+        <p class="eyebrow">组件 · 主题与图标 · Theme</p>
+        <h1>主题与图标</h1>
+        <p class="page-lead">所有控件只从 <code>theme.Of(c)</code> 取色，所以放进 <code>Themed</code> 子树就会跟着子树走。图标是内嵌的 Lucide SVG，按名字取，缺失的名字是编程错误。示例默认写在 <code>func view(c *ui.Context)</code> 里。</p>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="docs-layout">
+        <aside class="docs-side">
+          <p class="side-label">家族</p>
+          <nav aria-label="组件家族">
+            <a class="side-link" href="page.html">页面骨架</a>
+            <a class="side-link" href="buttons.html">按钮</a>
+            <a class="side-link" href="forms.html">表单</a>
+            <a class="side-link" href="overlay.html">选择与浮层</a>
+            <a class="side-link" href="navigation.html">导航与展开</a>
+            <a class="side-link" href="tags.html">筛选与标签</a>
+            <a class="side-link" href="display.html">展示与反馈</a>
+            <a class="side-link" href="layout.html">布局与文本</a>
+            <a class="side-link is-active" href="theme.html" aria-current="page">主题与图标</a>
+          </nav>
+          <p class="side-label">本页</p>
+          <nav aria-label="本页条目">
+            <a class="side-link" href="#theme-of">theme.Of</a>
+            <a class="side-link" href="#theme">Theme</a>
+            <a class="side-link" href="#darktokens">DarkTokens</a>
+            <a class="side-link" href="#palette">Palette</a>
+            <a class="side-link" href="#tokens">theme.Tokens</a>
+            <a class="side-link" href="#compile">theme.Compile</a>
+            <a class="side-link" href="#dark">theme.Dark</a>
+            <a class="side-link" href="#mix">theme.Mix</a>
+            <a class="side-link" href="#elevation">Elevation</a>
+            <a class="side-link" href="#icon">Icon</a>
+            <a class="side-link" href="#iconnames">IconNames</a>
+            <a class="side-link" href="#lucide">Lucide</a>
+          </nav>
+          <p class="side-note">不要改共享的主题指针。要换肤就新建一份 <code>theme.Tokens</code>，用 <code>theme.Compile</code> 编译一次并保留结果。</p>
+        </aside>
+
+        <div class="docs-main">
+
+          <figure class="family-preview">
+            <img src="../assets/previews/icons.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的图标页：按名称排列的 Lucide 内嵌图标。">
+            <figcaption>图标页。名字与 Lucide 的文件名一致，去掉扩展名；整套图标内嵌在二进制里。</figcaption>
+          </figure>
+
+          <h2 class="visually-hidden">怎么选</h2>
+          <div class="guide-wrap">
+            <table class="guide">
+              <thead><tr><th>场景</th><th>入口</th></tr></thead>
+              <tbody>
+                <tr><td>组件里取颜色与圆角</td><td><code>theme.Of(c)</code></td></tr>
+                <tr><td>交给 MyGo 原生控件</td><td><code>vui.Theme()</code></td></tr>
+                <tr><td>做一份变体</td><td>新建 <code>theme.Tokens</code>，<code>theme.Compile</code> 一次</td></tr>
+                <tr><td>按名字拿 SVG</td><td><code>Icon</code>（返回 <code>*ui.SVG</code>）</td></tr>
+                <tr><td>直接画一个图标</td><td><code>Lucide</code></td></tr>
+                <tr><td>图标选择器</td><td><code>IconNames</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <section class="doc" id="theme-of" aria-labelledby="of-title">
+            <div class="doc-head">
+              <h2 id="of-title">theme.Of</h2>
+              <span class="doc-kind">函数 · theme</span>
+              <a class="doc-anchor" href="#theme-of" aria-label="链接到 theme.Of">#</a>
+            </div>
+            <p class="doc-lead">返回当前正在构建的控件所处主题的令牌副本。窗口是库的主题时读库的暗色调色板；在 <code>Themed</code> 子树里则读那棵子树的主题。返回的是副本，改了也不会影响共享状态；但也不要把它当成可变配置传来传去。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Of(c *ui.Context) *Tokens</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">tk := theme.Of(c)
+ui.Text(c, "已同步").TextColor(tk.SuccessText)
+ui.Box(c).Background(tk.BgContainer).Border(1, tk.Border).Radius(tk.BorderRadiusLG)</code></pre></div>
+            </div>
+
+            <ul class="doc-notes">
+              <li>这是组件代码取令牌的唯一入口；不要直接读 <code>vui.Palette</code>，那是一个固定快照。</li>
+              <li>每次调用都返回新副本，频繁调用没有共享写入风险。</li>
+              <li>库没有编译过的主题仍会读到暗色调色板，所以自建主题的子树不会突然失去颜色。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/theme/theme.go">源码 theme/theme.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Of">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="theme" aria-labelledby="theme-title">
+            <div class="doc-head">
+              <h2 id="theme-title">Theme</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#theme" aria-label="链接到 Theme">#</a>
+            </div>
+            <p class="doc-lead">返回库编译好的暗色检查主题，在视图里用 <code>c.SetTheme</code> 交给 MyGo。主题是共享的，调用方不得修改；需要变体时新建调色板并 <code>theme.Compile</code>。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Theme() *ui.Theme</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">main.go</span></div>
+              <div class="code-body"><pre><code class="language-go">view := func(c *ui.Context) {
+	c.SetTheme(vui.Theme())
+	// ...
+}</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>同一主题值被所有调用方共享；改它会让别处一起变。</li>
+              <li>库内部的 <code>themeValue</code> 由 <code>theme.Compile(Palette)</code> 生成。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/tokens.go">源码 ui/tokens.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Theme">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="darktokens" aria-labelledby="darktokens-title">
+            <div class="doc-head">
+              <h2 id="darktokens-title">DarkTokens</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#darktokens" aria-label="链接到 DarkTokens">#</a>
+            </div>
+            <p class="doc-lead">返回库的暗色调色板，是 <code>theme.Dark()</code> 的别名，保留应用已经在用的名字。拿到的是值拷贝，可以在此基础上改字段，再做变体。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func DarkTokens() theme.Tokens</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">main.go</span></div>
+              <div class="code-body"><pre><code class="language-go">t := vui.DarkTokens()
+t.BgBase = ui.RGB(24, 26, 32)
+th := theme.Compile(t) // Compile once and keep the result.
+// In the view: c.SetTheme(th)</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>改完必须 <code>theme.Compile</code>，否则新窗口拿不到这组值。</li>
+              <li>深色令牌刻意调低对比，改色前先看 <code>theme/tokens.go</code> 里的阶梯注释。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/tokens.go">源码 ui/tokens.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DarkTokens">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="palette" aria-labelledby="palette-title">
+            <div class="doc-head">
+              <h2 id="palette-title">Palette</h2>
+              <span class="doc-kind">变量</span>
+              <a class="doc-anchor" href="#palette" aria-label="链接到 Palette">#</a>
+            </div>
+            <p class="doc-lead">库默认的暗色调色板值，等于 <code>DarkTokens()</code>。它是一份快照，不跟随 <code>Themed</code> 子树；组件里请用 <code>theme.Of(c)</code>。</p>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">main.go</span></div>
+              <div class="code-body"><pre><code class="language-go">base := vui.Palette
+base.Primary = ui.RGB(120, 160, 255)
+appTheme := theme.Compile(base)
+// In the view: c.SetTheme(appTheme)</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>导出变量，可读；但不要修改它本身，否则库的默认主题与快照会不一致。</li>
+              <li>需要派生时先拷贝（直接赋值即可，<code>Tokens</code> 是值类型）。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/tokens.go">源码 ui/tokens.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Palette">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="tokens" aria-labelledby="tokens-title">
+            <div class="doc-head">
+              <h2 id="tokens-title">theme.Tokens</h2>
+              <span class="doc-kind">类型 · theme</span>
+              <a class="doc-anchor" href="#tokens" aria-label="链接到 theme.Tokens">#</a>
+            </div>
+            <p class="doc-lead">库唯一的调色板与几何来源，结构对齐 Fluent 2 的 4 / 8 圆角和 4px 网格。<code>theme.Compile</code> 把它转成 MyGo 主题，同时记住映射，供 <code>theme.Of</code> 查找。手写一份 <code>Tokens</code> 时，没填的编译设置会取默认值。</p>
+
+            <h3>字段分组</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>组</th><th>字段</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>表面</td><td><code>BgBase</code>、<code>BgLayout</code>、<code>BgContainerSecondary</code>、<code>BgContainer</code>、<code>BgElevated</code>、<code>BgSpotlight</code></td><td>从画布向外逐级抬升；浮层用 elevated，选中态用 spotlight。</td></tr>
+                  <tr><td>填充</td><td><code>Fill</code>、<code>FillSecondary</code>、<code>FillTertiary</code></td><td>叠在表面上的悬停、按下与选中填充。</td></tr>
+                  <tr><td>边框</td><td><code>Border</code>、<code>BorderBg</code>、<code>BorderSecondary</code>、<code>BorderDisabled</code></td><td>承载面板结构，比几乎不可见的细线更亮。</td></tr>
+                  <tr><td>文字</td><td><code>Text</code>、<code>TextBase</code>、<code>TextHeading</code>、<code>TextSecondary</code>、<code>TextTertiary</code>、<code>TextQuaternary</code>、<code>TextDescription</code>、<code>TextLabel</code>、<code>TextDisabled</code>、<code>TextPlaceholder</code></td><td>从标题到占位逐级下降；低于 quaternary 的档位只给禁用标签和滚动条。</td></tr>
+                  <tr><td>图标</td><td><code>Icon</code>、<code>IconHover</code></td><td>图标的静止与悬停色。</td></tr>
+                  <tr><td>主操作</td><td><code>Primary</code>、<code>PrimaryHover</code>、<code>PrimaryActive</code>、<code>PrimaryText</code>、<code>PrimaryTextHover</code>、<code>PrimaryTextActive</code>、<code>PrimaryForeground</code>、<code>PrimaryBg</code>、<code>PrimaryBgHover</code>、<code>PrimaryBorder</code>、<code>PrimaryBorderHover</code></td><td>暗页上的浅色主按钮，不是纯白。</td></tr>
+                  <tr><td>状态</td><td><code>Success*</code>、<code>Error*</code>、<code>Warning*</code>、<code>Info</code>、<code>InfoBg</code>、<code>InfoBorder</code></td><td>降低饱和度但保留含义；着色背景与下方容器至少差一档。</td></tr>
+                  <tr><td>几何</td><td><code>BorderRadius</code>、<code>BorderRadiusXS</code>、<code>BorderRadiusSM</code>、<code>BorderRadiusMD</code>、<code>BorderRadiusLG</code>、<code>FontSize</code>、<code>FontSizeSM</code></td><td>控件、块级图标按钮与面板的圆角阶梯，以及两档字号。</td></tr>
+                  <tr><td>编译设置</td><td><code>Dark</code>、<code>Font</code>、<code>FocusRingWidth</code>、<code>FocusRingOffset</code>、<code>ScrollbarWidth</code>、<code>Spacing</code>、<code>TooltipDelay</code></td><td>零值由 <code>Compile</code> 补默认；默认字体是 Microsoft YaHei UI。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>新增一档颜色前先问是否已有组能表达；需要时按类别放进 <code>theme/tokens.go</code>，并在注释里说明为什么需要新的一档。</li>
+              <li>库的控件只读这里的字段，不写死颜色、字号或圆角。</li>
+              <li>状态色的 <code>*Text</code> 用在文字上，<code>*Bg</code> / <code>*Fill*</code> 用在表面上，两者不可互换。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/theme/tokens.go">源码 theme/tokens.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Tokens">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="compile" aria-labelledby="compile-title">
+            <div class="doc-head">
+              <h2 id="compile-title">theme.Compile</h2>
+              <span class="doc-kind">函数 · theme</span>
+              <a class="doc-anchor" href="#compile" aria-label="链接到 theme.Compile">#</a>
+            </div>
+            <p class="doc-lead">把令牌转成 MyGo 原生控件绘制时使用的主题，并记住令牌，让 <code>theme.Of</code> 找得到。每份调色板编译一次并保留结果：返回的主题由所有调用方共享。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Compile(t Tokens) *ui.Theme</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">main.go</span></div>
+              <div class="code-body"><pre><code class="language-go">t := vui.DarkTokens()
+t.BgBase = ui.RGB(24, 26, 32)
+appTheme := theme.Compile(t)
+
+view := func(c *ui.Context) {
+	c.SetTheme(appTheme)
+	ui.Themed(c, appTheme).Children(func() {
+		// theme.Of(c) reads the same tokens here.
+	})
+}</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>零值字段由 <code>Compile</code> 补默认，不必手填字体、焦点环和滚动条宽度。</li>
+              <li>每次编译都会新建并登记主题；不要在大循环里编译。</li>
+              <li><code>theme.Of</code> 返回的副本来自编译时登记的那份令牌。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/theme/theme.go">源码 theme/theme.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Compile">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="dark" aria-labelledby="dark-title">
+            <div class="doc-head">
+              <h2 id="dark-title">theme.Dark</h2>
+              <span class="doc-kind">函数 · theme</span>
+              <a class="doc-anchor" href="#dark" aria-label="链接到 theme.Dark">#</a>
+            </div>
+            <p class="doc-lead">返回库的暗色调色板值。<code>vui.DarkTokens()</code> 是它在 <code>ui</code> 包里的别名。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Dark() Tokens</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">main.go</span></div>
+              <div class="code-body"><pre><code class="language-go">t := theme.Dark()
+t.Primary = ui.RGB(120, 160, 255)</code></pre></div>
+            </div>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/theme/tokens.go">源码 theme/tokens.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Dark">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="mix" aria-labelledby="mix-title">
+            <div class="doc-head">
+              <h2 id="mix-title">theme.Mix</h2>
+              <span class="doc-kind">函数 · theme</span>
+              <a class="doc-anchor" href="#mix" aria-label="链接到 theme.Mix">#</a>
+            </div>
+            <p class="doc-lead">按权重把 <code>a</code> 混向 <code>b</code>，权重按 alpha 计算，和库的悬停与按下状态做法一致。<code>t</code> 被夹在 <code>[0,1]</code>；两者都透明时返回透明。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Mix(a, b ui.Color, t float32) ui.Color</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">tk := theme.Of(c)
+edge := theme.Mix(tk.Border, tk.Text, 0.2)</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>混合按 alpha 加权，半透明颜色不会因直接插值而发灰。</li>
+              <li>派生悬停边框也可以直接用 <code>tk.BorderHover(lift)</code>。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/theme/theme.go">源码 theme/theme.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Mix">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="elevation" aria-labelledby="elevation-title">
+            <div class="doc-head">
+              <h2 id="elevation-title">Elevation</h2>
+              <span class="doc-kind">类型 · theme</span>
+              <a class="doc-anchor" href="#elevation" aria-label="链接到 Elevation">#</a>
+            </div>
+            <p class="doc-lead">库的阴影层级：对话框最高，浮层居中，tooltip 最低。用 <code>tk.Elevate(e, level)</code> 给一个元素加上对应层级的阴影。</p>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>取值</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>ElevationDialog</td><td>零值；对话框面板，最高一层。</td></tr>
+                  <tr><td>ElevationOverlay</td><td>浮出面板，例如 popover 与 select 弹层。</td></tr>
+                  <tr><td>ElevationTooltip</td><td>tooltip，最低一层。</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">panel := ui.Column(c).Background(theme.Of(c).BgElevated).Radius(8)
+theme.Of(c).Elevate(panel, theme.ElevationOverlay)</code></pre></div>
+            </div>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/theme/theme.go">源码 theme/theme.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Elevation">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="icon" aria-labelledby="icon-title">
+            <div class="doc-head">
+              <h2 id="icon-title">Icon</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#icon" aria-label="链接到 Icon">#</a>
+            </div>
+            <p class="doc-lead">按文件名（不带扩展名）取一个内嵌的 Lucide 图标，返回 <code>*ui.SVG</code>，可直接交给接受图标的控件，例如 <code>TagProps.Icon</code>、<code>ActionIconProps.Icon</code>。第一次取某个名字时解析并缓存；整套图标内嵌在二进制里，缺失的名字是编程错误，会 panic。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Icon(name string) *ui.SVG</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.ActionIcon(c, vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
+vui.Tag(c, "已归档", vui.TagProps{Icon: vui.Icon("archive")})</code></pre></div>
+            </div>
+
+            <ul class="doc-notes">
+              <li>名字取 Lucide 的文件名，例如 <code>circle-check</code>、<code>chevron-right</code>、<code>trash-2</code>。</li>
+              <li>名字来自代码常量，不是用户输入；做图标选择器时先用 <code>IconNames</code> 校验。</li>
+              <li>名字列表在第一次调用时读取目录，不解析任何 SVG；解析按需发生。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/icon.go">源码 ui/icon.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Icon">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="iconnames" aria-labelledby="iconnames-title">
+            <div class="doc-head">
+              <h2 id="iconnames-title">IconNames</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#iconnames" aria-label="链接到 IconNames">#</a>
+            </div>
+            <p class="doc-lead">返回全部内嵌图标名，按字母排序，供选择器或搜索框使用。返回的是新副本，改它不会影响图标集合。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func IconNames() []string</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">for _, name := range vui.IconNames() {
+	if !strings.Contains(name, query) {
+		continue
+	}
+	vui.Chip(c, name, vui.ChipProps{Icon: vui.Icon(name)})
+}</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>返回顺序稳定，适合直接做列表或索引。</li>
+              <li>只读名字不解析 SVG，列一整套图标也不会付出解析成本。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/icon.go">源码 ui/icon.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#IconNames">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="lucide" aria-labelledby="lucide-title">
+            <div class="doc-head">
+              <h2 id="lucide-title">Lucide</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#lucide" aria-label="链接到 Lucide">#</a>
+            </div>
+            <p class="doc-lead">直接画一个内嵌 Lucide 图标，带颜色和尺寸。它等价于 <code>ui.Icon(c, Icon(name)).Size(size, size).TextColor(col)</code>，适合单独放一个图标而不是交给别的控件。</p>
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Lucide(c *ui.Context, name string, size float32, col ui.Color) ui.Element</code></pre></div>
+            </div>
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">vui.Lucide(c, "circle-check", vui.IconSize, theme.Of(c).SuccessText)
+vui.Lucide(c, "info", 14, theme.Of(c).TextSecondary)</code></pre></div>
+            </div>
+            <ul class="doc-notes">
+              <li>尺寸单位是 DIP；通常给 <code>IconSize</code>（18）或更小的一档。</li>
+              <li>装饰性图标不要让读屏软件读；需要语义时给外层控件命名。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/icon.go">源码 ui/icon.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Lucide">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <div class="doc-callout">
+            <strong>已弃用</strong>
+            <p><code>PrimaryInk</code> 与 <code>TextStrong</code> 是固定快照，不跟随 <code>Themed</code> 子树。新代码请读 <code>theme.Of(c)</code> 的 <code>PrimaryForeground</code> 与 <code>Text</code>。</p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="../index.html" aria-label="Vleny UI 首页">
+            <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+              <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
+              <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Vleny UI</span>
+          </a>
+          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>文档</h4>
+          <ul>
+            <li><a href="../components.html">组件文档</a></li>
+            <li><a href="../index.html#tokens">设计令牌</a></li>
+            <li><a href="../index.html#start">快速开始</a></li>
+            <li><a href="../llms.txt">llms.txt</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>项目</h4>
+          <ul>
+            <li><a href="https://github.com/vleny/vleny-ui">GitHub</a></li>
+            <li><a href="https://github.com/vleny/vleny-ui/releases">发布记录</a></li>
+            <li><a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui">pkg.go.dev</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>参考</h4>
+          <ul>
+            <li><a href="https://github.com/egoist/mygo">MyGo</a></li>
+            <li><a href="https://lucide.dev">Lucide</a></li>
+            <li><a href="../index.html">首页</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span data-year>2026</span> Vleny UI</span>
+        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

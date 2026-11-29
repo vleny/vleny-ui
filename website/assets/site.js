@@ -1,9 +1,10 @@
 /*
  * Vleny UI — site behaviour
  *
- * Progressive enhancement only: both pages read fully without JavaScript.
- * This file adds copy buttons, catalog filtering, the current family in the
- * sidebar, and the footer year. No dependencies, no build step.
+ * Progressive enhancement only: every page reads fully without JavaScript.
+ * This file adds copy buttons, catalog filtering, the current section in the
+ * sidebar, Go syntax highlighting and the footer year. No dependencies, no
+ * build step.
  */
 
 (() => {
@@ -39,13 +40,39 @@
     if (!copied) throw new Error("copy failed");
   }
 
-  for (const button of document.querySelectorAll("[data-copy]")) {
+  // Documentation code cards get a copy button without repeating its markup
+  // in every example. A page without JavaScript still shows the code.
+  function copyButton() {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "copy";
+    button.setAttribute("aria-label", "复制代码");
+    button.title = "复制";
+    button.innerHTML = `
+      <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+        <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+      </svg>
+      <svg class="icon-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M20 6 9 17l-5-5"/>
+      </svg>`;
+    return button;
+  }
+
+  for (const head of document.querySelectorAll(".doc-code .code-head")) {
+    if (!head.querySelector(".copy")) head.append(copyButton());
+  }
+
+  for (const button of document.querySelectorAll("[data-copy], .doc-code .copy")) {
     const label = button.querySelector(".copy-text");
     const original = label ? label.textContent : "";
     let timer;
 
     button.addEventListener("click", async () => {
-      const target = document.querySelector(button.dataset.copy);
+      const selector = button.dataset.copy;
+      const target = selector
+        ? document.querySelector(selector)
+        : button.closest(".code-card")?.querySelector("pre code");
       if (!target) return;
 
       try {
@@ -74,6 +101,48 @@
     });
   }
 
+  /* ------------------------------- highlight ------------------------------- */
+
+  // A small Go highlighter for documentation examples. It runs on the text
+  // content, so the static HTML is already complete and escaped; without this
+  // script the same code is still readable, just uncoloured.
+  const goTokens =
+    /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(`[^`]*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(package|import|func|var|const|type|struct|interface|map|chan|go|defer|return|if|else|for|range|switch|case|default|select|break|continue|fallthrough|goto|nil|true|false|iota)\b|\b(\d+(?:\.\d+)?)\b|([A-Z][A-Za-z0-9_]*)(?=\s*\()/g;
+
+  function highlightGo(code) {
+    const source = code.textContent;
+    if (!source) return;
+
+    const fragment = document.createDocumentFragment();
+    let last = 0;
+    let match;
+
+    while ((match = goTokens.exec(source)) !== null) {
+      if (match.index > last) {
+        fragment.append(document.createTextNode(source.slice(last, match.index)));
+      }
+
+      const span = document.createElement("span");
+      if (match[1]) span.className = "tok-c";
+      else if (match[2]) span.className = "tok-s";
+      else if (match[3]) span.className = "tok-k";
+      else if (match[4]) span.className = "tok-n";
+      else span.className = "tok-f";
+      span.textContent = match[0];
+      fragment.append(span);
+      last = goTokens.lastIndex;
+    }
+
+    if (last < source.length) {
+      fragment.append(document.createTextNode(source.slice(last)));
+    }
+    code.replaceChildren(fragment);
+  }
+
+  for (const code of document.querySelectorAll("code.language-go")) {
+    highlightGo(code);
+  }
+
   /* -------------------------------- catalog -------------------------------- */
 
   const search = document.getElementById("catalog-search");
@@ -100,8 +169,10 @@
         family.hidden = family.querySelector(".entry:not([hidden])") === null;
       }
 
-      // Keep the family navigation honest while a filter is active.
+      // Keep the family navigation honest while a filter is active. Links to
+      // other pages have no hash and are left alone.
       for (const link of document.querySelectorAll(".side-link, .family-jump a")) {
+        if (!link.hash) continue;
         const target = document.querySelector(link.hash);
         if (target === null || !target.classList.contains("family")) continue;
         link.hidden = target.hidden;
@@ -143,7 +214,9 @@
 
   /* ------------------------------ sidebar state ------------------------------ */
 
-  const sideLinks = Array.from(document.querySelectorAll(".side-link"));
+  const sideLinks = Array.from(document.querySelectorAll(".side-link")).filter(
+    (link) => link.hash.length > 1,
+  );
 
   if (sideLinks.length > 0 && "IntersectionObserver" in window) {
     const sections = sideLinks
