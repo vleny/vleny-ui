@@ -248,7 +248,7 @@ vui.StyleButton(c, trigger, "更多操作", vui.ButtonProps{})</code></pre></div
               <li>等价于 <code>Button(c, label, ButtonProps{Variant: Primary})</code>。</li>
               <li>放在页面标题行、区块底部或对话框页脚，和次要操作并排。</li>
             </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PrimaryButton">pkg.go.dev 完整签名</a></p>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PrimaryButton">pkg.go.dev 完整签名</a></p>
           </section>
 
           <section class="doc" id="secondarybutton" aria-labelledby="secondarybutton-title">
@@ -269,7 +269,7 @@ vui.StyleButton(c, trigger, "更多操作", vui.ButtonProps{})</code></pre></div
               <div class="code-body"><pre><code class="language-go">vui.PrimaryButton(c, "保存")
 vui.SecondaryButton(c, "取消")</code></pre></div>
             </div>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SecondaryButton">pkg.go.dev 完整签名</a></p>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SecondaryButton">pkg.go.dev 完整签名</a></p>
           </section>
 
           <section class="doc" id="ghostbutton" aria-labelledby="ghostbutton-title">
@@ -290,7 +290,7 @@ vui.SecondaryButton(c, "取消")</code></pre></div>
               <div class="code-body"><pre><code class="language-go">vui.GhostButton(c, "更多")
 vui.GhostButton(c, "刷新")</code></pre></div>
             </div>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#GhostButton">pkg.go.dev 完整签名</a></p>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#GhostButton">pkg.go.dev 完整签名</a></p>
           </section>
 
           <section class="doc" id="smallghostbutton" aria-labelledby="smallghostbutton-title">
@@ -311,7 +311,7 @@ vui.GhostButton(c, "刷新")</code></pre></div>
               <div class="code-body"><pre><code class="language-go">// Sits on the section-title row, beside the title.
 vui.SmallGhostButton(c, "查看全部")</code></pre></div>
             </div>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SmallGhostButton">pkg.go.dev 完整签名</a></p>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SmallGhostButton">pkg.go.dev 完整签名</a></p>
           </section>
 
           <section class="doc" id="ghostbuttoncolor" aria-labelledby="ghostbuttoncolor-title">
@@ -336,7 +336,7 @@ vui.GhostButtonColor(c, "稍后处理", theme.Of(c).Warning)</code></pre></div>
               <li>颜色取 <code>vui.Palette</code> 或 <code>theme.Of(c)</code> 的令牌，不要写裸色值。</li>
               <li>颜色只是强化；文字本身要说清楚动作。</li>
             </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#GhostButtonColor">pkg.go.dev 完整签名</a></p>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#GhostButtonColor">pkg.go.dev 完整签名</a></p>
           </section>
 
           <section class="doc" id="dangerbutton" aria-labelledby="dangerbutton-title">
@@ -365,7 +365,7 @@ vui.Confirm(c, &amp;confirmOpen, vui.ConfirmProps{
 	Danger:       true,
 })</code></pre></div>
             </div>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DangerButton">pkg.go.dev 完整签名</a></p>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DangerButton">pkg.go.dev 完整签名</a></p>
           </section>
 
           <section class="doc" id="dangerconfirmbutton" aria-labelledby="dangerconfirmbutton-title">
@@ -392,7 +392,7 @@ if vui.DangerConfirmButton(c, "永久删除").Clicked() {
               <li>只在确认对话框已经说明后果之后使用；不要在首次入口直接放它。</li>
               <li>文案要写出结果，例如“永久删除”，不要只写“确定”。</li>
             </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DangerConfirmButton">pkg.go.dev 完整签名</a></p>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DangerConfirmButton">pkg.go.dev 完整签名</a></p>
           </section>
 
           <section class="doc" id="actionicon" aria-labelledby="actionicon-title">
