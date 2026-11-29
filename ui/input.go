@@ -44,13 +44,25 @@ func Input(c *ui.Context, value *string, p InputProps) ui.Element {
 	return in
 }
 
+// controlTransition fades a control's border and fill as it goes hovered,
+// focused, invalid or open, on the button's tempo and curve. Colors only: a
+// field must not animate its own bounds as the focus arrives.
+var controlTransition = ui.ElementTransition{
+	Duration: MotionFast,
+	Ease:     EaseStandard,
+	Colors:   true,
+}
+
 // controlBox applies the kit's control surface to e: the inset, corner, fill,
 // border, type and text tone. Every single-line control builds on this recipe,
 // so an input, a select's trigger and a color field line up. The caller sets
-// the height, or a minimum for a field that grows.
+// the height, or a minimum for a field that grows. The border fades between
+// states, so a control that MyGo brightens on hover or focus does not flash
+// while a button beside it eases.
 func controlBox(e ui.Element, tk *theme.Tokens, m inputMetric, bg, border, fg ui.Color) ui.Element {
 	return e.Padding(m.padY, m.padX).Radius(m.radius).Background(bg).
-		Border(1, border).FontSize(tk.FontSize).TextColor(fg)
+		Border(1, border).FontSize(tk.FontSize).TextColor(fg).
+		Transition(controlTransition)
 }
 
 // inputLook is the surface, text and placeholder tones of a text control: a
