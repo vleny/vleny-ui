@@ -79,16 +79,8 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 	if p.Cursor == nil {
 		panic("uikit: CommandPalette needs a non-nil cursor pointer")
 	}
-	tk := theme.Of(c)
 	m := paletteMetricsOf(p)
-	// The backdrop must be keyed before MyGo builds it (L-014).
-	if *open {
-		c.Key(open)
-	}
-	return ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
-		panel.Key(open)
-		backdrop.Background(tk.BgBase.Alpha(DialogScrimAlpha))
-
+	return modalOverlay(c, open, func(panel ui.Element, tk *theme.Tokens) {
 		panel.Width(m.width).MaxWidthPercent(100).
 			Padding(CommandPalettePadding).Gap(CommandPaletteGap).
 			Radius(tk.BorderRadiusLG).Background(tk.BgElevated).

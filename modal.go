@@ -1,0 +1,77 @@
+package uikit
+
+import (
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
+)
+
+// modalFrame is the frame Dialog, Drawer and CommandPalette share: the panel's
+// inset and the gaps between its header, body and footer. A modal's own width
+// or placement stays with that modal.
+type modalFrame struct {
+	padY, padX, sectionGap, headerGap, footerGap float32
+}
+
+// defaultModalFrame is the one modal frame the kit's panels use.
+func defaultModalFrame() modalFrame {
+	return modalFrame{
+		padY:       DialogPaddingY,
+		padX:       DialogPaddingX,
+		sectionGap: DialogSectionGap,
+		headerGap:  DialogHeaderGap,
+		footerGap:  DialogFooterGap,
+	}
+}
+
+// modalOverlay builds the keyed, dimmed overlay every modal panel shares. The
+// backdrop and the panel are keyed to open before MyGo reads their state
+// (L-014). build draws the panel on the elevated surface.
+func modalOverlay(c *ui.Context, open *bool, build func(panel ui.Element, tk *theme.Tokens)) ui.Element {
+	if *open {
+		c.Key(open)
+	}
+	return ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
+		panel.Key(open)
+		tk := theme.Of(c)
+		backdrop.Background(tk.BgBase.Alpha(DialogScrimAlpha))
+		build(panel, tk)
+	})
+}
+
+// modalName names the panel after its heading. RoleDialog does not take its
+// name from its content, so the panel takes the title, or the description when
+// there is no title.
+func modalName(panel ui.Element, title, description string) {
+	if title != "" {
+		panel.Label(title)
+	} else if description != "" {
+		panel.Label(description)
+	}
+}
+
+// modalContent draws the header, body and footer a modal panel holds. The
+// header appears only with a title or a description; a nil body and footer
+// draw nothing.
+func modalContent(c *ui.Context, panel ui.Element, tk *theme.Tokens, m modalFrame, title, description string, body, footer func()) {
+	panel.Children(func() {
+		if title != "" || description != "" {
+			ui.Column(c).Gap(m.headerGap).Children(func() {
+				if title != "" {
+					ui.Text(c, title).FontSize(TitleSize).
+						FontWeight(FontWeightSemibold).TextColor(tk.TextHeading)
+				}
+				if description != "" {
+					ui.Text(c, description).FontSize(tk.FontSizeSM).
+						TextColor(tk.TextDescription)
+				}
+			})
+		}
+		if body != nil {
+			body()
+		}
+		if footer != nil {
+			ui.Row(c).FillWidth().Gap(m.footerGap).Justify(ui.End).Children(footer)
+		}
+	})
+}
