@@ -95,7 +95,7 @@ func main() {
 | 页面骨架 | `Shell`、`TitleBar`、`StatusBar`、`PageHeader`、`PageColumn`、`Toolbar`、`NavPane` |
 | 按钮 | `Button`、`PrimaryButton`、`SecondaryButton`、`GhostButton`、`DangerButton`、`IconButton`、`ActionIcon`、`PickerButton`、`SplitButton` |
 | 表单 | `Field`、`Input`、`TextArea`、`SearchField`、`DateField`、`Calendar`、`TimeField`、`ColorField`、`NumberField`、`Stepper`、`TokenField`、`Checkbox`、`CheckboxGroup`、`Switch`、`RadioGroup`、`Slider`、`RangeSlider` |
-| 选择与浮层 | `Select`、`Combobox`、`Popover`、`Menu`、`MenuButton`、`ContextMenu`、`Dialog`、`Confirm`、`Drawer`、`ToastViewport`、`Tooltip` |
+| 选择与浮层 | `Select`、`Combobox`、`Popover`、`Menu`、`MenuButton`、`ContextMenu`、`Dialog`、`Confirm`、`Drawer`、`CommandPalette`、`ToastViewport`、`Tooltip` |
 | 导航与展开 | `NavItem`、`NavFoldButton`、`NavAutoFolded`、`Tabs`、`Segmented`、`Collapsible`、`Accordion`、`Tree` |
 | 筛选与标签 | `Chip`、`Tag` |
 | 展示与反馈 | `Badge`、`Progress`、`Avatar`、`Empty`、`Spinner`、`Skeleton`、`MessageBar`、`MetricCard`、`TableHeader`、`TableRow`、`TableCell` |
