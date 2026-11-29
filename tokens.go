@@ -434,6 +434,20 @@ const (
 	MenuSeparatorGap float32 = 4
 )
 
+// The command palette. The panel is the dialog's raised surface with a tighter
+// inset; the query field spans it, a hairline parts it from the list, and the
+// list caps its height so a long set scrolls rather than runs down the window.
+// A row takes the inline height, so it lines up with the menu and select rows.
+// The empty line holds a 48 band, enough for one line of guidance without the
+// panel collapsing to the field. The 16 icon is the menu row's glyph step.
+const (
+	CommandPalettePadding     float32 = 8
+	CommandPaletteGap         float32 = 8
+	CommandPaletteMaxHeight   float32 = 320
+	CommandPaletteEmptyHeight float32 = 48
+	CommandPaletteIconSize    float32 = 16
+)
+
 // The empty and placeholder family. An empty state stacks its slots 8 apart
 // and stops its content at 320, so one line of guidance does not run across a
 // wide window; its icon takes the 32 step, above the largest control glyph,
