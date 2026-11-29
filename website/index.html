@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Vleny UI — 纯 Go 的桌面界面基座</title>
-  <meta name="description" content="基于 MyGo 的 Go 原生界面库：暗色设计令牌、窗口骨架与常用控件。页面、导航与业务状态留在调用方，直接依赖只有 MyGo。">
+  <title>Vleny UI — 纯 Go 的桌面界面库</title>
+  <meta name="description" content="基于 MyGo 的 Go 桌面界面库：暗色主题、窗口骨架与常用控件。依赖只有标准库、MyGo 和本模块。">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#121317">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="assets/site.css">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
-  <meta property="og:title" content="Vleny UI — 纯 Go 的桌面界面基座">
-  <meta property="og:description" content="暗色设计令牌、窗口骨架与常用控件。依赖只有 MyGo。">
+  <meta property="og:title" content="Vleny UI — 纯 Go 的桌面界面库">
+  <meta property="og:description" content="暗色主题、窗口骨架与常用控件。依赖只有 MyGo。">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -22,7 +22,7 @@
         "@type": "WebSite",
         "name": "Vleny UI",
         "inLanguage": "zh-Hans",
-        "description": "基于 MyGo 的 Go 原生界面库。"
+        "description": "基于 MyGo 的 Go 桌面界面库。"
       },
       {
         "@type": "SoftwareSourceCode",
@@ -31,7 +31,7 @@
         "programmingLanguage": "Go",
         "runtimePlatform": "Go 1.27.3",
         "version": "0.1.1",
-        "description": "暗色设计令牌、窗口骨架与常用控件；页面、导航结构与业务状态留在调用方。"
+        "description": "暗色主题、窗口骨架与常用控件。"
       }
     ]
   }
@@ -76,11 +76,11 @@
       <div class="wrap hero-grid">
         <div>
           <p class="eyebrow">Go · MyGo · Fluent 2</p>
-          <h1 class="hero-title" id="hero-title">纯 Go 的桌面<br>界面基座</h1>
-          <p class="hero-lead">一套暗色设计令牌、窗口骨架与常用控件。页面、导航结构与业务状态留在调用方，直接依赖只有 MyGo。</p>
+          <h1 class="hero-title" id="hero-title">纯 Go 的桌面<br>界面库</h1>
+          <p class="hero-lead">窗口、控件和绘制都在 Go 里完成，不经过 WebView。颜色、字号与间距来自一套令牌；页面和业务状态由你的程序管理。</p>
 
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#start">开始使用</a>
+            <a class="btn btn-primary" href="#start">快速开始</a>
             <a class="btn btn-secondary" href="components.html">
               浏览组件
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
@@ -106,7 +106,7 @@
           <ul class="hero-meta">
             <li>Go 1.27.3+</li>
             <li>MyGo v0.10.0</li>
-            <li>零 WebView</li>
+            <li>无 WebView</li>
           </ul>
         </div>
 
@@ -155,7 +155,7 @@
                 </div>
 
                 <div class="w-section">
-                  <div class="w-section-head"><b>按钮</b><span>默认与安静</span></div>
+                  <div class="w-section-head"><b>按钮</b><span>四种层级</span></div>
                   <div class="w-row">
                     <span class="w-btn primary">主要</span>
                     <span class="w-btn secondary">次要</span>
@@ -165,7 +165,7 @@
                 </div>
 
                 <div class="w-section">
-                  <div class="w-section-head"><b>消息</b><span>一种语气一层色</span></div>
+                  <div class="w-section-head"><b>消息</b><span>按严重程度取色</span></div>
                   <div class="w-msg info">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
                     信息消息
@@ -185,7 +185,7 @@
                 </div>
 
                 <div class="w-section">
-                  <div class="w-section-head"><b>指标</b><span>带上下文的一格</span></div>
+                  <div class="w-section-head"><b>指标</b><span>数值与上下文</span></div>
                   <div class="w-metrics">
                     <div class="w-metric"><b>128</b><span>条目</span><em>4 个分组</em></div>
                     <div class="w-metric"><b>92%</b><span>完成</span><em>上升 4 点</em></div>
@@ -201,7 +201,7 @@
               <span class="ok">已连接</span>
             </div>
           </div>
-          <figcaption>组件画廊 · 按库令牌用 HTML/CSS 重绘</figcaption>
+          <figcaption>组件画廊示意 · 用 HTML/CSS 按库中样式重绘</figcaption>
         </figure>
       </div>
     </section>
@@ -212,18 +212,18 @@
       <div class="wrap principles-grid">
         <div class="principle">
           <span class="num">01</span>
-          <h3>纯 Go 绘制</h3>
-          <p>库不使用 WebView、JavaScript 或 Python；窗口、控件与绘制都在 Go 里完成。</p>
+          <h3>不使用 WebView</h3>
+          <p>窗口、控件与绘制都在 Go 中完成。</p>
         </div>
         <div class="principle">
           <span class="num">02</span>
-          <h3>依赖边界由测试守护</h3>
-          <p>允许的依赖只有标准库、MyGo 与本模块；<code>dependency_test.go</code> 让越界变成会失败的测试。</p>
+          <h3>依赖有限</h3>
+          <p>只允许标准库、MyGo 与本模块；<code>dependency_test.go</code> 把越界变成失败的测试。</p>
         </div>
         <div class="principle">
           <span class="num">03</span>
-          <h3>令牌是唯一来源</h3>
-          <p>颜色、字号、圆角来自 <code>theme/tokens.go</code>；度量在 <code>ui/tokens.go</code>；动效在 <code>ui/motion.go</code>。</p>
+          <h3>令牌集中</h3>
+          <p>颜色与圆角在 <code>theme/tokens.go</code>，度量与字号在 <code>ui/tokens.go</code>，动效在 <code>ui/motion.go</code>。</p>
         </div>
       </div>
     </section>
@@ -233,9 +233,9 @@
       <div class="wrap">
         <div class="section-head">
           <div>
-            <p class="eyebrow">01 · 能力</p>
-            <h2 id="capabilities-title">骨架、控件与图标</h2>
-            <p class="section-lead">九个家族覆盖窗口骨架、输入、浮层、导航、展示与布局。外壳只给槽位，不替你决定页面、导航或菜单。</p>
+            <p class="eyebrow">01 · 组件</p>
+            <h2 id="capabilities-title">九组控件</h2>
+            <p class="section-lead">从窗口骨架到输入、浮层、导航与表格。每组都有站内文档。</p>
           </div>
           <a class="more" href="components.html">
             全部组件
@@ -290,8 +290,8 @@
         <div class="section-head">
           <div>
             <p class="eyebrow">02 · 令牌</p>
-            <h2 id="tokens-title">一套暗色，只在一个地方调整</h2>
-            <p class="section-lead">表面从画布小步抬升，文字避开两端，状态色降低饱和。控件不写裸值；换肤就是换一份 <code>theme.Tokens</code>。</p>
+            <h2 id="tokens-title">颜色、字号与间距</h2>
+            <p class="section-lead">控件不写裸值。换主题只需换一份 <code>theme.Tokens</code>。</p>
           </div>
           <a class="more" href="https://github.com/vleny/vleny-ui/blob/main/theme/tokens.go">
             源码
@@ -302,7 +302,7 @@
         <div class="tokens">
           <div class="token-card">
             <h3>表面与文字</h3>
-            <p class="tnote">填充分层表达层级；描边只用于状态与浮层。</p>
+            <p class="tnote">五层表面，五级文字。</p>
 
             <div class="token-group">
               <h4>表面</h4>
@@ -330,7 +330,7 @@
 
           <div class="token-card">
             <h3>状态与主操作</h3>
-            <p class="tnote">状态色保留含义，但降一档饱和；主按钮是暗色页上的浅色块。</p>
+            <p class="tnote">四种状态色；主按钮是浅色块。</p>
             <div class="status-grid">
               <div class="status s-info"><span>信息</span><code>#4CB3FF</code></div>
               <div class="status s-success"><span>成功</span><code>#7CB98A</code></div>
@@ -351,12 +351,12 @@
               </div>
             </div>
 
-            <p class="token-foot">深色令牌刻意调低对比；改色先看 <code>tokens.go</code> 的阶梯注释。</p>
+            <p class="token-foot">深色令牌刻意压低对比；改色前先看 <code>tokens.go</code> 的阶梯注释。</p>
           </div>
 
           <div class="token-card">
             <h3>字号阶梯</h3>
-            <p class="tnote">应用里的每一级字号都来自这五对数值。</p>
+            <p class="tnote">五级字号，字号与行高成对。</p>
             <div class="type-list">
               <div class="type-row"><span class="type-sample type-28">界面 Aa</span><span class="type-meta">显示 28 / 36</span></div>
               <div class="type-row"><span class="type-sample type-20">界面 Aa</span><span class="type-meta">页面 20 / 28</span></div>
@@ -368,7 +368,7 @@
 
           <div class="token-card">
             <h3>几何与动效</h3>
-            <p class="tnote">4/8 圆角、4px 网格，动效借用 WinUI 3 的节奏。</p>
+            <p class="tnote">四档圆角，4px 间距网格，三档动效。</p>
             <div class="geo">
               <div class="radii" aria-label="圆角阶梯">
                 <div class="radius"><i class="r2"></i><span>2</span></div>
@@ -394,7 +394,7 @@
           <div>
             <p class="eyebrow">03 · 范围</p>
             <h2 id="scope-title">库与程序的边界</h2>
-            <p class="section-lead">系列软件共享的是底层控件与皮肤，不是页面和信息架构。边界让第二款软件不必背第一款的结构。</p>
+            <p class="section-lead">库提供控件和皮肤，不提供页面与信息架构。第二个程序可以换一套页面，同时复用同一套控件。</p>
           </div>
         </div>
 
@@ -406,17 +406,17 @@
               <li>页面骨架、标题栏与状态栏</li>
               <li>通用控件与只读表格</li>
               <li>图标集与无障碍约定</li>
-              <li>组件结构与可填槽位</li>
+              <li>控件结构与插槽</li>
             </ul>
           </div>
           <div class="scope-col">
             <h3><span class="dot"></span>不属于本库</h3>
             <ul class="scope-list">
               <li>某个软件的页面与布局</li>
-              <li>导航结构与信息架构（IA）</li>
+              <li>导航结构与信息架构</li>
               <li>业务状态、项目模型与数据库</li>
               <li>菜单项、工具与具体交互</li>
-              <li>硬编码的产品名与提示文案</li>
+              <li>产品名与提示文案</li>
             </ul>
           </div>
         </div>
@@ -429,8 +429,8 @@
         <div class="section-head">
           <div>
             <p class="eyebrow">04 · 开始</p>
-            <h2 id="start-title">三步起一个窗口</h2>
-            <p class="section-lead">取模块、设置主题、叠外壳。下面是完整程序；标题栏、页面列与字段都由库提供，业务状态仍在你手里。</p>
+            <h2 id="start-title">快速开始</h2>
+            <p class="section-lead">取模块、设主题、套 <code>Shell</code>。下面是完整程序。</p>
           </div>
           <a class="more" href="https://github.com/vleny/vleny-ui/blob/main/README.md#快速开始">
             README
@@ -442,7 +442,7 @@
           <div class="start-steps">
             <div class="step">
               <div class="step-head"><span>01</span><h3>取模块</h3></div>
-              <p>生产使用请 pin 精确版本；当前 tag 为 <code>v0.1.1</code>。</p>
+              <p>生产环境请 pin 精确版本；当前 tag 是 <code>v0.1.1</code>。</p>
               <div class="install">
                 <span class="prompt" aria-hidden="true">$</span>
                 <code id="install-cmd-2">go get github.com/vleny/vleny-ui@v0.1.1</code>
@@ -460,12 +460,12 @@
 
             <div class="step">
               <div class="step-head"><span>02</span><h3>设置主题</h3></div>
-              <p>在视图里调用 <code>c.SetTheme(vui.Theme())</code>。不调用它，MyGo 自带控件仍用系统主题，和本库令牌对不上。</p>
+              <p>在视图里调用 <code>c.SetTheme(vui.Theme())</code>。不调用时，MyGo 自带控件仍用系统主题。</p>
             </div>
 
             <div class="step">
               <div class="step-head"><span>03</span><h3>叠外壳</h3></div>
-              <p><code>Shell</code> 堆叠标题栏、内容区与状态栏；<code>PageColumn</code> 自带滚动和 720 宽的居中列。</p>
+              <p><code>Shell</code> 组合标题栏、内容区与状态栏；<code>PageColumn</code> 提供 720 宽的居中滚动列。</p>
             </div>
           </div>
 
@@ -571,7 +571,7 @@
             </svg>
             <span>Vleny UI</span>
           </a>
-          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+          <p>基于 MyGo 的 Go 桌面界面库。</p>
         </div>
 
         <div class="footer-col">
@@ -605,7 +605,7 @@
 
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> Vleny UI</span>
-        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+        <span>纯 HTML / CSS / JavaScript · 无构建 · 无外部字体 · 无追踪</span>
       </div>
     </div>
   </footer>

@@ -53,7 +53,7 @@
       <div class="wrap">
         <p class="eyebrow">组件 · 展示与反馈 · Display</p>
         <h1>展示与反馈</h1>
-        <p class="page-lead">把状态、进度、空态、加载占位和数据表说清楚。状态色来自同一组消息令牌，所以同一个严重程度在徽标、标签、消息条和进度条上读起来一致。示例默认写在 <code>func view(c *ui.Context)</code> 里。</p>
+        <p class="page-lead">状态、进度、空态、加载占位与数据表。状态色来自同一组消息令牌，同一个严重程度在徽标、标签、消息条和进度条上一致。</p>
       </div>
     </div>
 
@@ -95,14 +95,14 @@
             <a class="side-link" href="#tablerule">TableRule</a>
             <a class="side-link" href="#sizetablecolumn">SizeTableColumn</a>
           </nav>
-          <p class="side-note">状态不只靠颜色：文字本身要说出状态。数字和名称都由调用方提供，库不带业务数据或默认文案。</p>
+          <p class="side-note">状态不只靠颜色，文字本身要说出状态。数字和名称由调用方提供。</p>
         </aside>
 
         <div class="docs-main">
 
           <figure class="family-preview">
             <img src="../assets/previews/status.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的状态与反馈页：消息条、进度、加载占位与空态。">
-            <figcaption>状态与反馈页。四种严重程度共享同一套消息表面，换页面不会换色调。</figcaption>
+            <figcaption>状态与反馈页。四种严重程度共享同一套消息表面。</figcaption>
           </figure>
 
           <h2 id="guide-title" class="guide-title">怎么选</h2>
@@ -129,7 +129,7 @@
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#badge" aria-label="链接到 Badge">#</a>
             </div>
-            <p class="doc-lead">把文字画成小胶囊：色调的填充与文字色、小圆角、说明级的 12 / 18 字号。文字就是它的无障碍名称，所以必须说出它标记的是什么。<code>Tone</code> 超出集合时退回中性，不会 panic。</p>
+            <p class="doc-lead">把文字画成小胶囊：色调填充与文字色、小圆角、12 / 18 字号。文字就是无障碍名称。<code>Tone</code> 超出集合时退回中性，不会 panic。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -169,7 +169,7 @@ vui.Badge(c, "失败", vui.BadgeProps{Tone: vui.ToneError}).AlignSelf(ui.Center)
               <span class="doc-kind">类型</span>
               <a class="doc-anchor" href="#tone" aria-label="链接到 Tone">#</a>
             </div>
-            <p class="doc-lead">状态标记的含义色，徽标、标签和进度条共用。零值是中性；其它取值复用消息条的颜色角色，所以同一状态在页面上任何标记里读起来一样。</p>
+            <p class="doc-lead">状态标记的含义色，徽标、标签和进度条共用。零值是中性；其它取值复用消息条的颜色角色。</p>
             <div class="api-wrap">
               <table class="api">
                 <thead><tr><th>取值</th><th>含义</th><th>说明</th></tr></thead>
@@ -184,7 +184,7 @@ vui.Badge(c, "失败", vui.BadgeProps{Tone: vui.ToneError}).AlignSelf(ui.Center)
             </div>
             <ul class="doc-notes">
               <li>颜色只是强化；文字本身必须说出状态。</li>
-              <li>取值取常量，不要自己写整数。</li>
+              <li>用常量，不要写整数。</li>
             </ul>
           </section>
 
@@ -194,7 +194,7 @@ vui.Badge(c, "失败", vui.BadgeProps{Tone: vui.ToneError}).AlignSelf(ui.Center)
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#progress" aria-label="链接到 Progress">#</a>
             </div>
-            <p class="doc-lead">确定进度条，按 <code>value</code> 填充：色调的前景叠在三级填充上，圆角是高度的一半。值被夹在 <code>[0,1]</code>；负数或 NaN 画空条，不会画库的不确定动画。用 <code>Label</code> 命名。</p>
+            <p class="doc-lead">确定进度条，按 <code>value</code> 填充：色调前景叠在三级填充上，圆角是高度的一半。值被夹在 <code>[0,1]</code>；负数或 NaN 画空条。用 <code>Label</code> 命名。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -219,9 +219,9 @@ vui.Badge(c, "失败", vui.BadgeProps{Tone: vui.ToneError}).AlignSelf(ui.Center)
             </div>
 
             <ul class="doc-notes">
-              <li>MyGo 负责 role 和范围：辅助技术看到 0 到 1 的进度指示器；库只替换轨道与填充色。</li>
+              <li>role 和范围由 MyGo 提供：辅助技术看到 0 到 1 的进度指示器；库只替换轨道与填充色。</li>
               <li>条带取父布局给的宽度；放在单独一行里让它伸展或填满。</li>
-              <li>时长未知时用 <code>Spinner</code>，不要画不确定进度条。</li>
+              <li>时长未知时用 <code>Spinner</code>。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/progress.go">源码 ui/progress.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Progress">pkg.go.dev 完整签名</a></p>
           </section>
@@ -270,7 +270,7 @@ vui.Avatar(c, "Grace Hopper", nil, vui.AvatarProps{Size: 40})</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#messagebar" aria-label="链接到 MessageBar">#</a>
             </div>
-            <p class="doc-lead">共享的消息表面：严重程度的填充、边缘、图标和色调；<code>body</code> 添加消息与操作。编辑器横幅、最近列表的问题行和导出状态都用它，所以同一严重程度不会在另一个页面换色。</p>
+            <p class="doc-lead">共享的消息表面：严重程度的填充、边缘、图标和色调；<code>body</code> 添加消息与操作。同一严重程度在不同页面不会换色。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -308,7 +308,6 @@ vui.Avatar(c, "Grace Hopper", nil, vui.AvatarProps{Size: 40})</code></pre></div>
             <ul class="doc-notes">
               <li><code>body</code> 的参数 <code>fg</code> 是该程度的文字色；给正文文字用它，保证对比。</li>
               <li>消息条不自动消失；需要自动关闭的短提示用通知。</li>
-              <li>行动作放在 <code>body</code> 里，用小型安静按钮。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#MessageBar">pkg.go.dev 完整签名</a></p>
           </section>
@@ -349,7 +348,7 @@ ui.Box(c).Background(tone.BG).Border(1, tone.Edge).Children(func() {
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#empty" aria-label="链接到 Empty">#</a>
             </div>
-            <p class="doc-lead">区域还没有内容时的空状态：可选图标、标题、说明和操作，纵向居中堆叠。堆叠填满父布局给的宽度，内容最多到 <code>EmptyMaxWidth</code>，所以一行说明不会横穿宽窗口。它填满父布局，作为固定高度或填充区域的唯一内容时会在垂直方向居中。</p>
+            <p class="doc-lead">空状态：可选图标、标题、说明和操作，纵向居中堆叠。堆叠填满父布局给的宽度，内容最多 <code>EmptyMaxWidth</code>（320）。作为固定高度或填充区域的唯一内容时，在垂直方向居中。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -385,8 +384,8 @@ ui.Box(c).Background(tone.BG).Border(1, tone.Edge).Children(func() {
 
             <ul class="doc-notes">
               <li>所有字段都为空时什么都不画。</li>
-              <li>图标、标题、说明和按钮文案都来自调用方；库不带默认空态文案。</li>
-              <li>内容最多 320 宽，堆叠间距 8。</li>
+              <li>图标、标题、说明和按钮文案都来自调用方。</li>
+              <li>堆叠间距 8。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/empty.go">源码 ui/empty.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Empty">pkg.go.dev 完整签名</a></p>
           </section>
@@ -411,8 +410,7 @@ vui.Spinner(c, 32)</code></pre></div>
             </div>
             <ul class="doc-notes">
               <li><code>size</code> 是宽高（DIP）；零或负数取 <code>IconSize</code>。</li>
-              <li>把它放进带文字的已命名状态区域，让读屏软件知道它在忙什么。</li>
-              <li>已知进度用 <code>Progress</code>。</li>
+              <li>放进带文字的已命名状态区域，读屏软件才知道它在忙什么。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/spinner.go">源码 ui/spinner.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Spinner">pkg.go.dev 完整签名</a></p>
           </section>
@@ -423,7 +421,7 @@ vui.Spinner(c, 32)</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#skeleton" aria-label="链接到 Skeleton">#</a>
             </div>
-            <p class="doc-lead">内容到达前的占位条：三级填充、小圆角。宽或高为零 / 负数时什么都不画。它是静态填充；脉动会让一个只需撑住布局的占位每帧重绘和分配，所以库暂时不加动效。</p>
+            <p class="doc-lead">内容到达前的占位条：三级填充、小圆角。宽或高为零 / 负数时什么都不画。它是静态填充，不做脉动动画。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -444,7 +442,7 @@ vui.Skeleton(c, 160, 16)</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#skeletontext" aria-label="链接到 SkeletonText">#</a>
             </div>
-            <p class="doc-lead">多行占位段落：每行和父布局同宽、高 <code>SkeletonTextLineHeight</code>，行间 <code>SkeletonTextGap</code>。行数为零或负数时什么都不画。条和间距合起来正好是正文行高，所以占位与替换后的文字占同样的高度。</p>
+            <p class="doc-lead">多行占位段落：每行与父布局同宽、高 <code>SkeletonTextLineHeight</code>，行间 <code>SkeletonTextGap</code>。行数为零或负数时什么都不画。条与间距之和等于正文行高。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -464,7 +462,7 @@ vui.Skeleton(c, 160, 16)</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#metriccard" aria-label="链接到 MetricCard">#</a>
             </div>
-            <p class="doc-lead">概览页的一个数字：大号数值、名称和一行上下文。带 <code>onClick</code> 的卡片是指向数字背后视图的链接：可获得焦点、显示目的指针、悬停时提亮；<code>nil</code> 保持普通卡片。</p>
+            <p class="doc-lead">概览页的一个数字：大号数值、名称和一行上下文。带 <code>onClick</code> 的卡片可聚焦、显示目的指针、悬停提亮；<code>nil</code> 保持普通卡片。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -479,8 +477,7 @@ vui.Skeleton(c, 160, 16)</code></pre></div>
 vui.MetricCard(c, "92%", "完成", "比上周高 4 点", "", nil)</code></pre></div>
             </div>
             <ul class="doc-notes">
-              <li>Fluent 2 的静态卡片靠填充分层，不靠描边；描边留给选中、焦点和浮在图片上的面板。</li>
-              <li>卡片高 120、内边距 20；<code>tooltip</code> 为空时不挂提示。</li>
+              <li>卡片高 120、内边距 20，靠填充分层而非描边；<code>tooltip</code> 为空时不挂提示。</li>
               <li>数值和说明的文字都由调用方给；库不格式化数字。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#MetricCard">pkg.go.dev 完整签名</a></p>
@@ -488,7 +485,7 @@ vui.MetricCard(c, "92%", "完成", "比上周高 4 点", "", nil)</code></pre></
 
           <figure class="family-preview">
             <img src="../assets/previews/data.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的数据展示页：徽标、标签、头像、指标卡与数据表。">
-            <figcaption>数据展示页：指标卡与数据表。表格只构建可见行，长列表滚动时不会一次建完。</figcaption>
+            <figcaption>数据展示页：指标卡与数据表。表格只构建可见行。</figcaption>
           </figure>
 
           <section class="doc" id="datatable" aria-labelledby="datatable-title">
@@ -497,7 +494,7 @@ vui.MetricCard(c, "92%", "完成", "比上周高 4 点", "", nil)</code></pre></
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#datatable" aria-label="链接到 DataTable">#</a>
             </div>
-            <p class="doc-lead">库的数据表：MyGo 的 <code>Table</code> 加上库的行高、表面与名称。它只构建视口内的行，所以长数据滚动时不会一次建完整张表；用户可以调宽 / 移动列、点可排序表头，并通过 <code>s</code> 选择行。单元格可以构建任意元素，例如文本、输入框或按钮，所以表格能就地编辑。</p>
+            <p class="doc-lead">库的数据表：MyGo 的 <code>Table</code> 加行高、表面与名称。只构建视口内的行，长数据滚动时不会一次建完整张表。用户可以调宽 / 移动列、点可排序表头，并通过 <code>s</code> 选择行。单元格可以构建任意元素，因此能就地编辑。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -606,7 +603,7 @@ vui.TableHeader(c, cols)</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#tablerow" aria-label="链接到 TableRow">#</a>
             </div>
-            <p class="doc-lead">按列宽画一行。调用方给行 key，因为表格会随数据增删；<code>last</code> 为真时省掉闭合分隔线。</p>
+            <p class="doc-lead">按列宽画一行。<code>key</code> 在兄弟行之间唯一，<code>last</code> 为真时省掉闭合分隔线。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -627,8 +624,7 @@ vui.TableHeader(c, cols)</code></pre></div>
 }</code></pre></div>
             </div>
             <ul class="doc-notes">
-              <li>key 在兄弟行之间必须唯一；重复 key 是编程错误。</li>
-              <li>动态列表的每一行都要给 key，否则增删行会让状态错位。</li>
+              <li>动态列表的每一行都要给唯一的 key；重复 key 是编程错误，增删行也会让状态错位。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/table.go">源码 ui/table.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TableRow">pkg.go.dev 完整签名</a></p>
           </section>
@@ -770,7 +766,7 @@ vui.TableCell(c, cols[1], f.Size, tk.TextSecondary)</code></pre></div>
             </svg>
             <span>Vleny UI</span>
           </a>
-          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+          <p>基于 MyGo 的 Go 桌面界面库。</p>
         </div>
 
         <div class="footer-col">
@@ -804,7 +800,7 @@ vui.TableCell(c, cols[1], f.Size, tk.TextSecondary)</code></pre></div>
 
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> Vleny UI</span>
-        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+        <span>纯 HTML / CSS / JavaScript · 无构建 · 无外部字体 · 无追踪</span>
       </div>
     </div>
   </footer>

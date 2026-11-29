@@ -53,7 +53,7 @@
       <div class="wrap">
         <p class="eyebrow">组件 · 表单 · Forms</p>
         <h1>表单</h1>
-        <p class="page-lead">输入与选择：文本、搜索、令牌、数值、日期、颜色、复选、单选和滑块。控件只拿数据指针，编辑、焦点、输入法和无障碍语义由 MyGo 负责；库统一盒子、表面、描边与无效态。示例默认写在 <code>func view(c *ui.Context)</code> 里。</p>
+        <p class="page-lead">文本、搜索、令牌、数值、日期、颜色、复选、单选与滑块。值以指针传入；编辑、焦点、输入法与无障碍语义由 MyGo 提供，库统一盒子、表面、描边与无效态。</p>
       </div>
     </div>
 
@@ -93,7 +93,7 @@
             <a class="side-link" href="#radiogroup">RadioGroup</a>
             <a class="side-link" href="#reasonline">ReasonLine</a>
           </nav>
-          <p class="side-note">所有值都用指针传入；指针为空是编程错误，除特别说明外会 panic。控件不保存业务状态，状态留在调用方。</p>
+          <p class="side-note">值指针为空是编程错误，除特别说明外会 panic。控件不保存状态。</p>
         </aside>
 
         <div class="docs-main">
@@ -131,7 +131,7 @@
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#field" aria-label="链接到 Field">#</a>
             </div>
-            <p class="doc-lead">把控件包进库的字段：控件上方的标签，控件下方的说明与错误行。MyGo 负责标签的激活、两行文字的字号和控件的无效态；库只补颜色。字段的颜色会向下级联到 <code>body</code> 里没有自己设色的文字。</p>
+            <p class="doc-lead">把控件包进字段：上方标签，下方说明与错误行。标签的激活、两行文字的字号和控件的无效态由 MyGo 提供，库补颜色。字段颜色会向下级联到 <code>body</code> 里没有自己设色的文字。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -177,7 +177,7 @@
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#input" aria-label="链接到 Input">#</a>
             </div>
-            <p class="doc-lead">单行文本输入，编辑 <code>*value</code>。MyGo 负责编辑、输入法、撤销、选择和悬停 / 焦点 / 无效描边；库设置盒子、表面和占位文字色。焦点环是 MyGo 主题的两 DIP 信息色。</p>
+            <p class="doc-lead">单行文本输入，编辑 <code>*value</code>。编辑、输入法、撤销、选择和悬停 / 焦点 / 无效描边由 MyGo 提供；库设置盒子、表面和占位文字色。焦点环是 MyGo 主题的两 DIP 信息色。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -221,7 +221,7 @@ vui.Input(c, &amp;email, vui.InputProps{Invalid: true})</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#textarea" aria-label="链接到 TextArea">#</a>
             </div>
-            <p class="doc-lead">多行文本输入。编辑、滚动、输入法、撤销和描边状态都由 MyGo 负责；库只设置盒子与表面。最小高度 80，文字从比单行控件低一步的位置开始。</p>
+            <p class="doc-lead">多行文本输入。编辑、滚动、输入法与撤销由 MyGo 提供；库设置盒子与表面。最小高度 80，文字从比单行控件低一步的位置开始。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -252,7 +252,7 @@ type TextAreaProps = InputProps</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#searchfield" aria-label="链接到 SearchField">#</a>
             </div>
-            <p class="doc-lead">包住 MyGo 的搜索框，编辑 <code>*query</code>：放大镜、清除按钮、Escape 清空、Enter 提交和搜索语义都属于基座；库让盒子和表面与 <code>Input</code> 对齐。可见文字由调用方给，库不写文案。</p>
+            <p class="doc-lead">包住 MyGo 的搜索框，编辑 <code>*query</code>：放大镜、清除按钮、Escape 清空、Enter 提交和搜索语义都在基座；库让盒子和表面与 <code>Input</code> 对齐。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -292,7 +292,7 @@ if query != lastQuery {
 
             <ul class="doc-notes">
               <li>Escape 清空、Enter 提交由基座处理，不需要另写键盘代码。</li>
-              <li>占位文字属于调用方；库不提供默认搜索文案（L-008）。</li>
+              <li>占位文字属于调用方。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/searchfield.go">源码 ui/searchfield.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SearchField">pkg.go.dev 完整签名</a></p>
           </section>
@@ -303,7 +303,7 @@ if query != lastQuery {
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#tokenfield" aria-label="链接到 TokenField">#</a>
             </div>
-            <p class="doc-lead">把 <code>*tokens</code> 包进一组芯片，例如标签或收件人。MyGo 负责芯片、每个移除按钮、建议、Enter 与逗号添加、空输入时 Backspace 删除最后一个、焦点和 combo box 语义；库只让外层字段和 <code>Input</code> 对齐表面。</p>
+            <p class="doc-lead">把 <code>*tokens</code> 包进一组芯片，例如标签或收件人。芯片、移除按钮、建议、Enter 与逗号添加、空输入时 Backspace 删除最后一个和 combo box 语义由 MyGo 提供；库只让外层字段与 <code>Input</code> 对齐表面。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -338,7 +338,7 @@ if query != lastQuery {
 
             <ul class="doc-notes">
               <li>令牌必须唯一：基座用令牌本身作为芯片的 key，重复值在 Tester 里会因重复 key 而 panic。</li>
-              <li>字段要保持“字段”形态：芯片会换行，基座管理间距。调用方给宽度，不要给高度。</li>
+              <li>芯片会换行，基座管理间距；给宽度，不要给高度。</li>
               <li><code>Placeholder</code> 通过基座字段传给内部输入。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/tokenfield.go">源码 ui/tokenfield.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TokenField">pkg.go.dev 完整签名</a></p>
@@ -350,7 +350,7 @@ if query != lastQuery {
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#numberfield" aria-label="链接到 NumberField">#</a>
             </div>
-            <p class="doc-lead">把 <code>*value</code> 编辑成 <code>[lo, hi]</code> 内的数字，按 <code>step</code> 步进：一个文本输入后接减、加两个按钮。输入的位数一旦组成范围内的数字就生效，Up / Down 与按钮同样步进。MyGo 负责输入、按钮、按键、焦点和无障碍范围；库只把行对齐到控件高度并命名。</p>
+            <p class="doc-lead">在 <code>[lo, hi]</code> 内编辑 <code>*value</code>，按 <code>step</code> 步进：一个文本输入后接减、加两个按钮。输入的数字一旦落在范围内就生效，Up / Down 与按钮同样步进。输入、按钮、按键与范围语义由 MyGo 提供；库把行对齐到控件高度并命名。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -393,7 +393,7 @@ if query != lastQuery {
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#stepper" aria-label="链接到 Stepper">#</a>
             </div>
-            <p class="doc-lead">一对增减箭头，按 <code>step</code> 在 <code>[lo, hi]</code> 内改变 <code>*value</code>，用在数值字段旁边。点击走一步，按住持续步进，聚焦时 Up / Down 也步进。MyGo 负责箭头、按住、按键、焦点和无障碍 spin button；库只对齐控件高度并取宽度。</p>
+            <p class="doc-lead">一对增减箭头，按 <code>step</code> 在 <code>[lo, hi]</code> 内改变 <code>*value</code>，用在数值字段旁边。点击走一步，按住持续步进，聚焦时 Up / Down 也步进。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -435,7 +435,7 @@ if query != lastQuery {
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#slider" aria-label="链接到 Slider">#</a>
             </div>
-            <p class="doc-lead">在 <code>[lo, hi]</code> 内设置 <code>*value</code>。MyGo 负责拖动、方向键、Home / End、焦点、无障碍范围和方向；库画轨道、已填部分与滑块，两端各留半个滑块，所以滑块不会越出边缘。</p>
+            <p class="doc-lead">在 <code>[lo, hi]</code> 内设置 <code>*value</code>。拖动、方向键、Home / End 与范围语义由 MyGo 提供；库画轨道、已填部分与滑块，两端各留半个滑块，所以滑块不会越出边缘。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -505,7 +505,7 @@ if query != lastQuery {
             <ul class="doc-notes">
               <li>两个指针任一为空都是编程错误，会 panic。</li>
               <li>超出范围或顺序交叉的一对值由基座校正。</li>
-              <li>轨道和旋钮由基座按编译好的主题绘制，库不画第二套。</li>
+              <li>轨道和旋钮由基座按编译好的主题绘制。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/rangeslider.go">源码 ui/rangeslider.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RangeSlider">pkg.go.dev 完整签名</a></p>
           </section>
@@ -521,7 +521,7 @@ if query != lastQuery {
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#datefield" aria-label="链接到 DateField">#</a>
             </div>
-            <p class="doc-lead">通过 MyGo 的日期输入编辑 <code>*date</code>。点击、Enter 或 Space 打开日历：方向键移动日历游标，Enter / Space 选择当天，Page Up / Page Down 翻月，Escape 关闭。字段和输入框共用盒子和表面，因此表单里的两种控件能对齐。</p>
+            <p class="doc-lead">通过 MyGo 的日期输入编辑 <code>*date</code>。点击、Enter 或 Space 打开日历：方向键移动游标，Enter / Space 选择当天，Page Up / Page Down 翻月，Escape 关闭。字段与 <code>Input</code> 共用盒子和表面。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -608,7 +608,7 @@ if query != lastQuery {
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#calendar" aria-label="链接到 Calendar">#</a>
             </div>
-            <p class="doc-lead">独立的一个月历，选择 <code>*date</code>：按窗口语言显示，周的起始日跟随区域。点击选日，方向键在日期间移动，Page Up / Page Down 或按钮翻月，Home / End 到当月首尾。MyGo 负责网格、按键、翻月、焦点和无障碍表格；库给独立月历补上页面需要的抬高表面。</p>
+            <p class="doc-lead">独立月历，选择 <code>*date</code>：按窗口语言显示，周的起始日跟随区域。点击选日，方向键移动，Page Up / Page Down 或按钮翻月，Home / End 到当月首尾。网格、按键与表格语义由 MyGo 提供；库补抬高表面。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -650,7 +650,7 @@ vui.Calendar(c, &amp;day, vui.CalendarProps{Label: "选择日期", Browse: true}
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#colorfield" aria-label="链接到 ColorField">#</a>
             </div>
-            <p class="doc-lead">通过触发器编辑 <code>*color</code>：触发器显示色块和十六进制值，浮层里是 MyGo 的取色器，包含饱和度 / 明度方块、色相与不透明度滑块、可编辑的十六进制字段和色板行。取色器的按键、焦点和无障碍角色属于基座；库负责触发器、浮层表面和间距。</p>
+            <p class="doc-lead">通过触发器编辑 <code>*color</code>：触发器显示色块和十六进制值，浮层里是 MyGo 的取色器，含饱和度 / 明度方块、色相与不透明度滑块、十六进制字段和色板行。取色器的按键与焦点属于基座；库负责触发器、浮层表面与间距。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -698,7 +698,7 @@ vui.Calendar(c, &amp;day, vui.CalendarProps{Label: "选择日期", Browse: true}
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#checkbox" aria-label="链接到 Checkbox">#</a>
             </div>
-            <p class="doc-lead">切换 <code>*checked</code> 的复选格，可带标签。标签为空时只画盒子。基座负责指针、Space、焦点和无障碍状态；调用方可以禁用结果，并用 <code>DisabledTip</code> 解释原因。</p>
+            <p class="doc-lead">切换 <code>*checked</code> 的复选格，可带标签；标签为空时只画盒子。指针、Space、焦点和状态由 MyGo 提供。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -727,7 +727,7 @@ vui.DisabledTip(c, "需要管理员权限", func() ui.Element {
               <span class="doc-kind">函数 · 泛型</span>
               <a class="doc-anchor" href="#checkboxgroup" aria-label="链接到 CheckboxGroup">#</a>
             </div>
-            <p class="doc-lead">一组互不排斥的选项，选中值写回 <code>*selected</code>。每个复选格都是自己的 Tab 停靠点，和单选组“整组一个停靠点”不同。MyGo 负责盒子、Space、焦点和无障碍分组；调用方持有选中的值；不在 <code>options</code> 里的值不会画出。</p>
+            <p class="doc-lead">一组互不排斥的选项，选中值写回 <code>*selected</code>。每个复选格都是自己的 Tab 停靠点，和单选组“整组一个停靠点”不同。不在 <code>options</code> 里的值不会画出。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -773,7 +773,7 @@ vui.CheckboxGroup(c, &amp;topics, []vui.CheckboxOption[string]{
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#switch" aria-label="链接到 Switch">#</a>
             </div>
-            <p class="doc-lead">切换 <code>*on</code> 的开关，没有可见标签。用返回元素的 <code>Label</code> 命名，或者放在一个带标签的 <code>Field</code> 里。基座负责指针、Space、焦点和无障碍开关状态。</p>
+            <p class="doc-lead">切换 <code>*on</code> 的开关，没有可见标签。用返回元素的 <code>Label</code> 命名，或放进带标签的 <code>Field</code>。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -786,7 +786,6 @@ vui.CheckboxGroup(c, &amp;topics, []vui.CheckboxOption[string]{
             </div>
             <ul class="doc-notes">
               <li><code>on</code> 为空指针是编程错误，会 panic。</li>
-              <li>开关立即生效；如果需要“保存后生效”，用 <code>Checkbox</code> 或额外说明。</li>
               <li>轨道 36×20，旋钮 16，高度和复选格一致，所以同一行里的控件保持一条线。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/switch.go">源码 ui/switch.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Switch">pkg.go.dev 完整签名</a></p>
@@ -798,7 +797,7 @@ vui.CheckboxGroup(c, &amp;topics, []vui.CheckboxOption[string]{
               <span class="doc-kind">函数 · 泛型</span>
               <a class="doc-anchor" href="#radiogroup" aria-label="链接到 RadioGroup">#</a>
             </div>
-            <p class="doc-lead">互斥的一组选项。整组是一个 Tab 停靠点：方向键、Home / End 在选项之间移动（跳过禁用项），Space 选择当前焦点项。MyGo 负责行为和无障碍分组；调用方持有选中值，选中值不在选项中时该组没有选择。</p>
+            <p class="doc-lead">互斥的一组选项。整组是一个 Tab 停靠点：方向键、Home / End 在选项之间移动（跳过禁用项），Space 选择当前焦点项。选中值不在选项中时该组没有选择。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -833,7 +832,6 @@ vui.RadioGroup(c, &amp;size, []vui.RadioOption[string]{
 
             <ul class="doc-notes">
               <li>选项非空而 <code>selected</code> 为空指针时会 panic；选项为空时画空组。</li>
-              <li>选项少、需要一眼看全时用单选组；选项多时用 <code>Select</code>。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/radio.go">源码 ui/radio.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RadioGroup">pkg.go.dev 完整签名</a></p>
           </section>
@@ -844,7 +842,7 @@ vui.RadioGroup(c, &amp;size, []vui.RadioOption[string]{
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#reasonline" aria-label="链接到 ReasonLine">#</a>
             </div>
-            <p class="doc-lead">放在禁用按钮旁边的一行说明：告诉读者为什么现在不能点，以及缺什么。</p>
+            <p class="doc-lead">禁用按钮旁边的一行常驻说明。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -858,7 +856,7 @@ vui.ReasonLine(c, "填写名称后即可保存。")</code></pre></div>
             </div>
             <ul class="doc-notes">
               <li>禁用按钮自己不会画 tooltip；<code>ReasonLine</code> 是常驻说明，<code>DisabledTip</code> 是悬停提示。</li>
-              <li>文案来自调用方；库不提供默认理由。</li>
+              <li>文案来自调用方。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/layout.go">源码 ui/layout.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ReasonLine">pkg.go.dev 完整签名</a></p>
           </section>
@@ -880,7 +878,7 @@ vui.ReasonLine(c, "填写名称后即可保存。")</code></pre></div>
             </svg>
             <span>Vleny UI</span>
           </a>
-          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+          <p>基于 MyGo 的 Go 桌面界面库。</p>
         </div>
 
         <div class="footer-col">
@@ -914,7 +912,7 @@ vui.ReasonLine(c, "填写名称后即可保存。")</code></pre></div>
 
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> Vleny UI</span>
-        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+        <span>纯 HTML / CSS / JavaScript · 无构建 · 无外部字体 · 无追踪</span>
       </div>
     </div>
   </footer>

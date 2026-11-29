@@ -53,7 +53,7 @@
       <div class="wrap">
         <p class="eyebrow">组件 · 布局与文本 · Layout</p>
         <h1>布局与文本</h1>
-        <p class="page-lead">页面里的区块、分隔和分成两半的工作区，加上一组小辅助件：行里的安静按钮和主按钮、选择行的填充与指示条、键帽、说明列表、提示和省略文字。它们本身不携带业务含义，只把 MyGo 的布局元素按库的令牌包一层。示例默认写在 <code>func view(c *ui.Context)</code> 里。</p>
+        <p class="page-lead">页面里的区块、分隔与分栏，以及一组行内辅助件：幽灵按钮与主按钮、选择行的填充与指示条、键帽、说明列表、提示与省略文字。它们不带业务含义，只把 MyGo 的布局元素按库的令牌包一层。</p>
       </div>
     </div>
 
@@ -96,7 +96,7 @@
 
           <figure class="family-preview">
             <img src="../assets/previews/layout.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的布局页：区块标题、分隔线、分栏和设置行。">
-            <figcaption>布局页：标题加细分隔线构成区块，设置行右侧放安静按钮，按键提示用键帽。</figcaption>
+            <figcaption>布局页：标题加细分隔线构成区块，设置行右侧放常规按钮，按键提示用键帽。</figcaption>
           </figure>
 
           <h2 id="guide-title" class="guide-title">怎么选</h2>
@@ -153,7 +153,7 @@
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#divider" aria-label="链接到 Divider">#</a>
             </div>
-            <p class="doc-lead">横跨可用宽度的一条 1 DIP 细线，颜色取 <code>Border</code>。它不参与收缩，所以父布局变窄时仍保持 1 DIP，不会被压没。</p>
+            <p class="doc-lead">横跨可用宽度的 1 DIP 细线，颜色取 <code>Border</code>。不参与收缩，父布局变窄时仍是 1 DIP。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -178,7 +178,7 @@ vui.PrimaryButton(c, "开始导出")</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#splitpane" aria-label="链接到 SplitPane">#</a>
             </div>
-            <p class="doc-lead">把两个区域并排放，或上下叠放，中间是一条可拖动、也可用方向键移动的分隔条。<code>size</code> 指向第一栏的尺寸，单位由 <code>Percent</code> 决定。MyGo 负责拖动、按键、焦点、分隔条的角色与范围以及主题色；库只选方向和单位，并应用双击复位。</p>
+            <p class="doc-lead">把两个区域并排或上下叠放，中间是可拖动、也可用方向键移动的分隔条。<code>size</code> 指向第一栏的尺寸，单位由 <code>Percent</code> 决定。拖动、按键、焦点、分隔条角色与范围由 MyGo 提供；库选方向与单位，并应用双击复位。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -234,7 +234,7 @@ vui.SplitPane(c, &amp;split, vui.SplitPaneProps{Reset: 280},
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#columnrule" aria-label="链接到 ColumnRule">#</a>
             </div>
-            <p class="doc-lead">在一行里分开两组操作：1 DIP 竖线，两侧各留 12 的空，所以两组读起来是两块，又不用再加一层间距。高度取 <code>ColumnRuleHeight</code>（18），与行内的 32 高控件对齐。</p>
+            <p class="doc-lead">在一行里分开两组操作：1 DIP 竖线，两侧各留 12。高度取 <code>ColumnRuleHeight</code>（18），与行内 32 高控件对齐。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -262,7 +262,7 @@ vui.SplitPane(c, &amp;split, vui.SplitPaneProps{Reset: 280},
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#rowaction" aria-label="链接到 RowAction">#</a>
             </div>
-            <p class="doc-lead">区块或设置行末尾的安静按钮：<code>ButtonVariant</code> 的 <code>Default</code>、中号、最小宽 72。固定最小宽是为了让一列操作保持同一条右边缘。</p>
+            <p class="doc-lead">区块或设置行末尾的常规按钮：<code>Default</code> 变体、中号、最小宽 72，让一列操作保持同一条右边缘。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -285,7 +285,7 @@ vui.SplitPane(c, &amp;split, vui.SplitPaneProps{Reset: 280},
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#rowprimary" aria-label="链接到 RowPrimary">#</a>
             </div>
-            <p class="doc-lead">页面唯一的主焦点动作：主色按钮、中号、最小宽 96。一个页面只放一个，其余操作都用 <code>RowAction</code> 或 <code>SecondaryButton</code>。</p>
+            <p class="doc-lead">页面唯一的主焦点动作：主色按钮、中号、最小宽 96。一个页面只放一个。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -412,7 +412,7 @@ ui.Row(c).Background(bg).Transition(vui.RowTransition)</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#notelist" aria-label="链接到 NoteList">#</a>
             </div>
-            <p class="doc-lead">把 <code>NoteLine</code> 拆成每项一条规则：每行前有 4 DIP 圆点，行间 2，点与文字间 8。几条规则因此读作列表，而不是一段话。<code>NoteList</code> 是 <code>NoteListStyled</code> 用 12 / 18 和次要色调用。</p>
+            <p class="doc-lead">把说明拆成每项一条：行前 4 DIP 圆点，行间 2，点与文字间 8。<code>NoteList</code> 用 12 / 18 和次要色调用 <code>NoteListStyled</code>。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -526,7 +526,7 @@ vui.EllipsisText(c, f.Path, 0).Grow(1)</code></pre></div>
             </svg>
             <span>Vleny UI</span>
           </a>
-          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+          <p>基于 MyGo 的 Go 桌面界面库。</p>
         </div>
 
         <div class="footer-col">
@@ -560,7 +560,7 @@ vui.EllipsisText(c, f.Path, 0).Grow(1)</code></pre></div>
 
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> Vleny UI</span>
-        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+        <span>纯 HTML / CSS / JavaScript · 无构建 · 无外部字体 · 无追踪</span>
       </div>
     </div>
   </footer>

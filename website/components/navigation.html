@@ -53,7 +53,7 @@
       <div class="wrap">
         <p class="eyebrow">组件 · 导航与展开 · Navigation</p>
         <h1>导航与展开</h1>
-        <p class="page-lead">在页面之间切换，或把一个页面折成几层。库只给框架与行：页面清单、导航结构和顺序都属于调用方（L-004）。键盘、焦点、首字母跳转和树的无障碍语义由 MyGo 负责。示例默认写在 <code>func view(c *ui.Context)</code> 里。</p>
+        <p class="page-lead">在页面之间切换，或把一页折成几层。库给框架与行；页面清单、导航结构和顺序由调用方决定。键盘、焦点、首字母跳转和树语义由 MyGo 提供。</p>
       </div>
     </div>
 
@@ -117,7 +117,7 @@
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#navpane" aria-label="链接到 NavPane">#</a>
             </div>
-            <p class="doc-lead">导航侧栏的框架：固定宽度、8 的内边距、2 的组间距、容器表面，以及父布局留给它的全高。<code>body</code> 构建分组与条目，<code>*selected</code> 是当前选中项的 ID。MyGo 负责点击与按键选择、首字母跳转、树角色和行的选中 / 悬停填充；调用方决定分组、条目、图标和顺序（L-004、L-012）。</p>
+            <p class="doc-lead">导航侧栏的框架：固定宽度、8 的内边距、2 的组间距、容器表面，以及父布局留给它的全高。<code>body</code> 构建分组与条目，<code>*selected</code> 是当前选中项的 ID。点击与按键选择、首字母跳转、树角色和行的填充由 MyGo 提供。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -166,7 +166,7 @@
             <ul class="doc-notes">
               <li>折叠的侧栏是 56 宽的轨道：每行一个居中图标，标签作为提示和无障碍名称。</li>
               <li>折叠时不显示分组标题：给 <code>NavSection</code> 传空标题，或者不建分组。</li>
-              <li>库不保存折叠状态；调用方持有标志，需要开关时用 <code>NavFoldButton</code>，窄窗口可用 <code>NavAutoFolded</code>。</li>
+              <li>折叠状态由调用方持有；需要开关时用 <code>NavFoldButton</code>，窄窗口用 <code>NavAutoFolded</code>。</li>
               <li><code>selected</code> 为空指针是编程错误，会 panic；侧栏总要有一个选择。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/navpane.go">源码 ui/navpane.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavPane">pkg.go.dev 完整签名</a></p>
@@ -178,7 +178,7 @@
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#navsection" aria-label="链接到 NavSection">#</a>
             </div>
-            <p class="doc-lead">标题下的一个条目分组，<code>*open</code> 为真时显示；<code>nil</code> 表示保持展开。MyGo 负责标题的切换、辅助技术层级，以及第一个分组之后的上间距。</p>
+            <p class="doc-lead">标题下的一个条目分组，<code>*open</code> 为真时显示；<code>nil</code> 表示保持展开。标题切换、层级语义和第一个分组之后的上间距由 MyGo 提供。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -207,7 +207,7 @@ vui.NavSection(c, "数据", &amp;dataOpen, func() {
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#navitem" aria-label="链接到 NavItem">#</a>
             </div>
-            <p class="doc-lead">侧栏里的一行，点击后把 <code>id</code> 写进侧栏的选中指针，并显示 <code>label</code>（可有前导图标）。行高、圆角和 8 的间距与其它控件行相同。选中与悬停填充、选中文字色和点击行为都属于 MyGo；库不覆盖，保持选中行的对比。</p>
+            <p class="doc-lead">侧栏里的一行，点击后把 <code>id</code> 写进侧栏的选中指针，并显示 <code>label</code>（可有前导图标）。行高、圆角和 8 的间距与其它控件行相同。选中与悬停填充、选中文字色和点击行为由 MyGo 提供，库不覆盖。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -252,7 +252,7 @@ vui.NavSection(c, "数据", &amp;dataOpen, func() {
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#navfoldbutton" aria-label="链接到 NavFoldButton">#</a>
             </div>
-            <p class="doc-lead">放在工具栏或状态栏里的图标按钮，用来折叠 / 展开侧栏：<code>*folded</code> 为假时显示折叠图标，为真时显示展开图标，点击翻转标志。图标由库选；两个无障碍名称都由调用方给（L-008）。</p>
+            <p class="doc-lead">放在工具栏或状态栏里的图标按钮：<code>*folded</code> 为假时显示折叠图标，为真时显示展开图标，点击翻转标志。图标由库选，两个无障碍名称由调用方给。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -276,7 +276,7 @@ vui.NavSection(c, "数据", &amp;dataOpen, func() {
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#navautofolded" aria-label="链接到 NavAutoFolded">#</a>
             </div>
-            <p class="doc-lead">回答窗口是否窄到应该自动折叠侧栏：窄于 <code>NavFoldWidth</code>（1280）时为 <code>true</code>。调用方把它和自己的手动标志组合，例如用户手动展开的侧栏不应该被窗口宽度强行折回去。</p>
+            <p class="doc-lead">回答窗口是否窄到应该自动折叠侧栏：窄于 <code>NavFoldWidth</code>（1280）时为 <code>true</code>。调用方把它和自己的手动标志组合。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -301,7 +301,7 @@ folded := foldedByUser || (vui.NavAutoFolded(c) &amp;&amp; !userUnfolded)</code>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#tabs" aria-label="链接到 Tabs">#</a>
             </div>
-            <p class="doc-lead">一排标签页，<code>*selected</code> 是当前选中项的下标。点击选择，聚焦时方向键、Home / End 也移动选择（跳过禁用项），焦点跟随选择。MyGo 负责行为和无障碍 tab list；库负责条带的盒子和颜色。</p>
+            <p class="doc-lead">一排标签页，<code>*selected</code> 是选中项的下标。点击选择，聚焦时方向键、Home / End 也移动选择（跳过禁用项），焦点跟随选择。行为与 tab 角色由 MyGo 提供；库负责条带的盒子和颜色。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -331,7 +331,6 @@ vui.Tabs(c, &amp;tab, []string{"常规", "高级", "关于"}, vui.TabsProps{
             <ul class="doc-notes">
               <li>条带非空时，基座会把 <code>*selected</code> 夹到标签范围内。</li>
               <li>返回元素用调用方的 <code>Label</code> 命名；库不提供可见或无障碍文字。</li>
-              <li>标签是页面级切换；两三个视图模式更常用 <code>Segmented</code>。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/tabs.go">源码 ui/tabs.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tabs">pkg.go.dev 完整签名</a></p>
           </section>
@@ -342,7 +341,7 @@ vui.Tabs(c, &amp;tab, []string{"常规", "高级", "关于"}, vui.TabsProps{
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#segmented" aria-label="链接到 Segmented">#</a>
             </div>
-            <p class="doc-lead">分段控件，<code>*selected</code> 是选中段的下标，用作视图之间的开关。点击选择，聚焦时方向键也选择。MyGo 负责行为、焦点和无障碍 radio group；库负责轨道盒子和段表面。</p>
+            <p class="doc-lead">分段控件，<code>*selected</code> 是选中段的下标，用作视图之间的开关。点击选择，聚焦时方向键也选择。行为与 radio group 角色由 MyGo 提供；库负责轨道和段表面。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -368,7 +367,7 @@ vui.Segmented(c, &amp;viewMode, []string{"列表", "网格"}).Label("视图")</c
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#collapsible" aria-label="链接到 Collapsible">#</a>
             </div>
-            <p class="doc-lead">一个可展开区块：触发器被 MyGo 变成无障碍 disclosure，面板在 <code>*open</code> 为真时显示 <code>body</code>。点击、Enter 或 Space 切换，箭头从下转为上。MyGo 负责行为和面板高度动画；库负责触发器行和面板缩进。</p>
+            <p class="doc-lead">可展开区块：触发器是无障碍 disclosure，面板在 <code>*open</code> 为真时显示 <code>body</code>。点击、Enter 或 Space 切换，箭头从下转为上。面板高度动画由 MyGo 提供；库负责触发器行和面板缩进。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -403,7 +402,7 @@ vui.Segmented(c, &amp;viewMode, []string{"列表", "网格"}).Label("视图")</c
             <ul class="doc-notes">
               <li><code>open</code> 为 <code>nil</code> 时由库保存区块自己的状态，初始折叠；基座本身会解引用空指针，库替你接住。</li>
               <li><code>body</code> 为 <code>nil</code> 时画空面板。</li>
-              <li>多个各自开合的区块用 <code>Accordion</code>，不要手写一堆 <code>Collapsible</code>。</li>
+              <li>多个各自开合的区块用 <code>Accordion</code>。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/collapsible.go">源码 ui/collapsible.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Collapsible">pkg.go.dev 完整签名</a></p>
           </section>
@@ -414,7 +413,7 @@ vui.Segmented(c, &amp;viewMode, []string{"列表", "网格"}).Label("视图")</c
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#accordion" aria-label="链接到 Accordion">#</a>
             </div>
-            <p class="doc-lead">堆叠多个各自开合的 disclosure：每个标题都是无障碍 disclosure，点击、Enter 或 Space 切换，Up / Down / Home / End 在标题之间移动焦点。MyGo 负责这些键和面板高度动画；库负责触发器行和面板，与 <code>Collapsible</code> 共用，所以两种形态不会漂移。</p>
+            <p class="doc-lead">堆叠多个各自开合的 disclosure：每个标题都能点击、Enter 或 Space 切换，Up / Down / Home / End 在标题之间移动焦点。行为与面板动画由 MyGo 提供；触发器行和面板与 <code>Collapsible</code> 共用。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -467,7 +466,7 @@ vui.Segmented(c, &amp;viewMode, []string{"列表", "网格"}).Label("视图")</c
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#tree" aria-label="链接到 Tree">#</a>
             </div>
-            <p class="doc-lead">层级列表，<code>*selected</code> 保存选中行 ID 时显示选中。MyGo 负责焦点、Tab、方向键、Home / End、首字母跳转、展开 / 收起，以及带层级和状态的无障碍树；库负责行的盒子、颜色和箭头。点击行、Enter 或 Space 会把该行 ID 写进 <code>*selected</code>，然后调用 <code>onPick</code>。</p>
+            <p class="doc-lead">层级列表，<code>*selected</code> 保存选中行 ID 时显示选中。焦点、Tab、方向键、Home / End、首字母跳转、展开 / 收起和树语义由 MyGo 提供；库负责行的盒子、颜色和箭头。点击行、Enter 或 Space 会把该行 ID 写进 <code>*selected</code>，再调用 <code>onPick</code>。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -532,7 +531,7 @@ vui.Tree(c, &amp;selectedID, items, func(id string) {
             </svg>
             <span>Vleny UI</span>
           </a>
-          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+          <p>基于 MyGo 的 Go 桌面界面库。</p>
         </div>
 
         <div class="footer-col">
@@ -566,7 +565,7 @@ vui.Tree(c, &amp;selectedID, items, func(id string) {
 
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> Vleny UI</span>
-        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+        <span>纯 HTML / CSS / JavaScript · 无构建 · 无外部字体 · 无追踪</span>
       </div>
     </div>
   </footer>

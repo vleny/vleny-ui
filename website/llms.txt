@@ -1,12 +1,12 @@
 # Vleny UI
 
-> Vleny UI 是基于 MyGo 的 Go 原生桌面界面库：一套暗色设计令牌、窗口骨架、常用控件与内嵌 Lucide 图标。页面、导航结构与业务状态留在调用方，模块的直接依赖只有 MyGo。站内组件文档覆盖全部导出函数与关键类型，包含用途、签名、Go 示例、零值含义、键盘与无障碍行为及已知限制。
+> Vleny UI 是基于 MyGo 的 Go 桌面界面库：暗色设计令牌、窗口骨架、常用控件与内嵌 Lucide 图标。页面、导航结构与业务状态由调用方管理，模块的直接依赖只有 MyGo。站内文档覆盖每个导出的用途、签名、Go 示例、零值含义、键盘与无障碍行为及已知限制。
 
 模块 `github.com/vleny/vleny-ui`；控件包 `github.com/vleny/vleny-ui/ui`（包名 `vlenyui`）；主题包 `github.com/vleny/vleny-ui/theme`。当前版本 `v0.1.1`，需要 Go 1.27.3+ 与 MyGo v0.10.0。
 
 ## 组件文档
 
-先从 [组件目录](components.html) 按家族定位，再读对应家族页。每个条目都能直接照抄：
+先从 [组件目录](components.html) 按家族定位，再读对应家族页。每个条目都带签名、示例、参数与行为说明：
 
 - [页面骨架](components/page.html)：Shell、TitleBar、PageHeader、PageColumn、Toolbar、StatusBar。
 - [按钮](components/buttons.html)：Button 与变体、ActionIcon、IconButton、PickerButton、SplitButton。
@@ -37,7 +37,7 @@
 - 纯 Go：不使用 WebView、JavaScript 或 Python。
 - 依赖边界：只允许标准库、`github.com/egoist/mygo` 与本模块；`dependency_test.go` 让越界变成失败的测试。
 - 令牌唯一来源：`theme/tokens.go` 管颜色、字号基数与圆角；`ui/tokens.go` 管 DIP 度量与字号阶梯；`ui/motion.go` 管动效。
-- 外壳只给槽位：不提供页面、信息架构、导航结构、菜单项、业务状态或产品文案。
+- 外壳不提供页面、信息架构、导航结构、菜单项、业务状态或产品文案。
 - 图标：217 个内嵌 Lucide SVG；`Icon("name")` 按去扩展名的文件名取用，缺失即 panic；`IconNames()` 列出全集。
 - 暗色主题：`c.SetTheme(vui.Theme())` 把本库令牌交给 MyGo；`Theme()` 返回共享指针，不得修改。
 
@@ -50,4 +50,4 @@
 
 ## 本站
 
-纯 HTML、CSS 与少量 JavaScript；无构建步骤、无外部字体、无追踪。禁用 JavaScript 时内容、目录与代码示例仍然完整可读。
+纯 HTML、CSS 与少量 JavaScript；无构建、无外部字体、无追踪。禁用 JavaScript 时内容、目录与代码示例仍然完整可读。
