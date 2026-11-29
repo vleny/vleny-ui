@@ -25,6 +25,7 @@ CI（`.github/workflows/ci.yml`）在 push 和 PR 上跑 build、vet、test。
 | `ui/tokens.go` | DIP 度量、字号/行高阶梯、共享主题 `Theme()` |
 | `theme/tokens.go` | 颜色、字号基数、圆角、主题编译设置 |
 | `ui/motion.go` | 时长、曲线、入场位移 |
+| `cmd/gallery/` | 演示程序：组件画廊，不属于库 API |
 | 根 `dependency_test.go` | 遍历模块内所有包，守住依赖边界 |
 
 不维护逐文件清单；以 `go doc` 和源码为准。
@@ -66,6 +67,7 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 - 可变长列表每项给 `c.Key`；重复 Key 在 Tester 里 panic。
 - 渲染函数里不同步解码或读图。
 - build、vet、test 必须全过。
+- 新增或改动控件后跑 `go run ./cmd/gallery` 看它和邻居是否一致；`-page` 与 `-png` 可渲染单页给评审看，不当作像素快照。
 
 ## 动效
 
