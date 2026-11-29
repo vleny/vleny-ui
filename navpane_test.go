@@ -195,3 +195,95 @@ func TestNavItemBadgeKeepsNameAndRowHeight(t *testing.T) {
 			badged.Bounds.H, plain.Bounds.H)
 	}
 }
+
+// A folded pane is a rail: the kit's rail width, one centered icon row per
+// item, no label text, and the label as the row's name, tip and title.
+func TestNavFoldedRail(t *testing.T) {
+	selected := "inbox"
+	body := func(c *ui.Context) {
+		NavItem(c, "inbox", "Inbox", NavItemProps{
+			Icon: Icon("check"), Selected: &selected, Folded: true,
+		})
+		NavItem(c, "sent", "Sent", NavItemProps{
+			Icon: Icon("x"), Selected: &selected, Folded: true, Badge: "3",
+		})
+	}
+	tt := navPaneView(&selected, NavPaneProps{Label: "Mailboxes", Folded: true}, body, nil)
+
+	tree := navTree(t, tt, "Mailboxes")
+	if !near(tree.Bounds.W, SidebarRailWidth) {
+		t.Errorf("folded pane width = %v, want the rail token %v", tree.Bounds.W, SidebarRailWidth)
+	}
+	if tt.HasText("3") {
+		t.Error("the folded pane drew a badge")
+	}
+	info, ok := tt.AccessByRole(ui.RoleTreeItem, "Inbox")
+	if !ok {
+		t.Fatal("the folded row is not named by its label")
+	}
+	if info.Description != "Inbox" {
+		t.Errorf("folded row description = %q, want the label as its tip", info.Description)
+	}
+	if !near(info.Bounds.W, SidebarRailWidth-2*NavPanePadding) {
+		t.Errorf("folded row width = %v, want the rail less the pane inset", info.Bounds.W)
+	}
+
+	if err := tt.Click("Sent"); err != nil {
+		t.Fatal(err)
+	}
+	if selected != "sent" {
+		t.Errorf("clicking the rail row left selected at %q, want sent", selected)
+	}
+}
+
+// The fold button flips the caller's flag and takes the name of the action it
+// offers: fold while open, unfold while folded.
+func TestNavFoldButtonTogglesFlag(t *testing.T) {
+	folded := false
+	tt := ui.NewTester(func(c *ui.Context) {
+		NavFoldButton(c, &folded, "Collapse", "Expand")
+	}, 200, 100)
+
+	if err := tt.Click("Collapse"); err != nil {
+		t.Fatal(err)
+	}
+	if !folded {
+		t.Fatal("the fold button did not fold the pane")
+	}
+	if err := tt.Click("Expand"); err != nil {
+		t.Fatal(err)
+	}
+	if folded {
+		t.Fatal("the unfold button did not unfold the pane")
+	}
+}
+
+// A nil folded pointer cannot be toggled, so it is a programming error.
+func TestNavFoldButtonNilPanics(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Fatal("a nil folded pointer did not panic")
+		}
+	}()
+	tt := ui.NewTester(func(c *ui.Context) {
+		NavFoldButton(c, nil, "Collapse", "Expand")
+	}, 200, 100)
+	tt.Frame()
+}
+
+// A narrow window folds on its own and a wide one does not.
+func TestNavAutoFolded(t *testing.T) {
+	var auto bool
+	tt := ui.NewTester(func(c *ui.Context) {
+		auto = NavAutoFolded(c)
+	}, 360, 400)
+	tt.Frame()
+	if !auto {
+		t.Errorf("a 360 window did not auto-fold under the %v token", NavFoldWidth)
+	}
+	tt.SetSize(int(NavFoldWidth)+100, 400)
+	tt.Frame()
+	if auto {
+		t.Errorf("a window past the %v token folded on its own", NavFoldWidth)
+	}
+}
