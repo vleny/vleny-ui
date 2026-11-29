@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vleny UI — 纯 Go 的桌面界面基座</title>
+  <meta name="description" content="基于 MyGo 的 Go 原生界面库：暗色设计令牌、窗口骨架与常用控件。页面、导航与业务状态留在调用方，直接依赖只有 MyGo。">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#121317">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM 摘要">
+  <link rel="stylesheet" href="assets/site.css">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="Vleny UI — 纯 Go 的桌面界面基座">
+  <meta property="og:description" content="暗色设计令牌、窗口骨架与常用控件。依赖只有 MyGo。">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Vleny UI",
+        "inLanguage": "zh-Hans",
+        "description": "基于 MyGo 的 Go 原生界面库。"
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "Vleny UI",
+        "codeRepository": "https://github.com/vleny/vleny-ui",
+        "programmingLanguage": "Go",
+        "runtimePlatform": "Go 1.27.3",
+        "version": "0.1.1",
+        "description": "暗色设计令牌、窗口骨架与常用控件；页面、导航结构与业务状态留在调用方。"
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="index.html" aria-label="Vleny UI 首页">
+        <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+          <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
+          <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Vleny UI</span>
+      </a>
+
+      <nav class="site-nav" aria-label="主导航">
+        <a href="components.html">组件</a>
+        <a href="#tokens">令牌</a>
+        <a href="#scope">范围</a>
+        <a href="#start">开始</a>
+      </nav>
+
+      <div class="header-meta">
+        <a class="ver-badge" href="https://github.com/vleny/vleny-ui/releases" title="查看发布记录">v0.1.1</a>
+        <a class="icon-link" href="https://github.com/vleny/vleny-ui" aria-label="GitHub 仓库" title="GitHub">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/>
+            <path d="M9 18c-4.51 2-5-2-7-2"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- Hero: position, install, and a preview drawn from the kit's tokens. -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div>
+          <p class="eyebrow">Go · MyGo · Fluent 2</p>
+          <h1 class="hero-title" id="hero-title">纯 Go 的桌面<br>界面基座</h1>
+          <p class="hero-lead">一套暗色设计令牌、窗口骨架与常用控件。页面、导航结构与业务状态留在调用方，直接依赖只有 MyGo。</p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#start">开始使用</a>
+            <a class="btn btn-secondary" href="components.html">
+              浏览组件
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M7 7h10v10"/><path d="M7 17 17 7"/>
+              </svg>
+            </a>
+          </div>
+
+          <div class="install">
+            <span class="prompt" aria-hidden="true">$</span>
+            <code id="install-cmd">go get github.com/vleny/vleny-ui@v0.1.1</code>
+            <button class="copy" type="button" data-copy="#install-cmd" aria-label="复制安装命令" title="复制">
+              <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+              </svg>
+              <svg class="icon-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M20 6 9 17l-5-5"/>
+              </svg>
+            </button>
+          </div>
+
+          <ul class="hero-meta">
+            <li>Go 1.27.3+</li>
+            <li>MyGo v0.10.0</li>
+            <li>零 WebView</li>
+          </ul>
+        </div>
+
+        <!-- Decorative: the same tokens, redrawn in HTML/CSS rather than a screenshot. -->
+        <figure class="preview">
+          <div class="window" aria-hidden="true">
+            <div class="window-bar">
+              <span class="window-title"><strong>Vleny</strong> · 组件</span>
+              <span class="window-menu">
+                菜单
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+            </div>
+
+            <div class="window-body">
+              <div class="window-rail">
+                <span class="rail-item is-active" title="外观">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+                    <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+                  </svg>
+                </span>
+                <span class="rail-item" title="布局">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>
+                  </svg>
+                </span>
+                <span class="rail-item" title="设置">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </span>
+                <span class="rail-item" title="图像">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                  </svg>
+                </span>
+              </div>
+
+              <div class="window-main">
+                <div class="w-pagehead">
+                  <span class="w-pagehead-title">组件</span>
+                  <span class="w-note">默认尺寸</span>
+                  <span class="w-btn primary w-save">保存</span>
+                </div>
+
+                <div class="w-section">
+                  <div class="w-section-head"><b>按钮</b><span>默认与安静</span></div>
+                  <div class="w-row">
+                    <span class="w-btn primary">主要</span>
+                    <span class="w-btn secondary">次要</span>
+                    <span class="w-btn ghost">幽灵</span>
+                    <span class="w-btn danger">删除</span>
+                  </div>
+                </div>
+
+                <div class="w-section">
+                  <div class="w-section-head"><b>消息</b><span>一种语气一层色</span></div>
+                  <div class="w-msg info">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                    信息消息
+                  </div>
+                  <div class="w-msg success">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></svg>
+                    成功消息
+                  </div>
+                  <div class="w-msg warning">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                    警告消息
+                  </div>
+                  <div class="w-msg error">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+                    错误消息
+                  </div>
+                </div>
+
+                <div class="w-section">
+                  <div class="w-section-head"><b>指标</b><span>带上下文的一格</span></div>
+                  <div class="w-metrics">
+                    <div class="w-metric"><b>128</b><span>条目</span><em>4 个分组</em></div>
+                    <div class="w-metric"><b>92%</b><span>完成</span><em>上升 4 点</em></div>
+                    <div class="w-metric"><b>3</b><span>问题</span><em>无需处理</em></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="window-status">
+              <span>就绪</span>
+              <span class="spacer"></span>
+              <span class="ok">已连接</span>
+            </div>
+          </div>
+          <figcaption>组件画廊 · 按库令牌用 HTML/CSS 重绘</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Three stances that explain most API decisions. -->
+    <section class="principles">
+      <h2 class="visually-hidden">设计立场</h2>
+      <div class="wrap principles-grid">
+        <div class="principle">
+          <span class="num">01</span>
+          <h3>纯 Go 绘制</h3>
+          <p>库不使用 WebView、JavaScript 或 Python；窗口、控件与绘制都在 Go 里完成。</p>
+        </div>
+        <div class="principle">
+          <span class="num">02</span>
+          <h3>依赖边界由测试守护</h3>
+          <p>允许的依赖只有标准库、MyGo 与本模块；<code>dependency_test.go</code> 让越界变成会失败的测试。</p>
+        </div>
+        <div class="principle">
+          <span class="num">03</span>
+          <h3>令牌是唯一来源</h3>
+          <p>颜色、字号、圆角来自 <code>theme/tokens.go</code>；度量在 <code>ui/tokens.go</code>；动效在 <code>ui/motion.go</code>。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 — capability families. The full list lives on the components page. -->
+    <section class="section" id="capabilities" aria-labelledby="capabilities-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">01 · 能力</p>
+            <h2 id="capabilities-title">骨架、控件与图标</h2>
+            <p class="section-lead">九个家族覆盖窗口骨架、输入、浮层、导航、展示与布局。外壳只给槽位，不替你决定页面、导航或菜单。</p>
+          </div>
+          <a class="more" href="components.html">
+            全部组件
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+          </a>
+        </div>
+
+        <div class="caps">
+          <div class="cap">
+            <h3>页面骨架</h3>
+            <p class="names">Shell<span class="sep">·</span>TitleBar<span class="sep">·</span>StatusBar<span class="sep">·</span>PageHeader<span class="sep">·</span>PageColumn<span class="sep">·</span>Toolbar</p>
+          </div>
+          <div class="cap">
+            <h3>按钮</h3>
+            <p class="names">Button<span class="sep">·</span>PrimaryButton<span class="sep">·</span>DangerButton<span class="sep">·</span>IconButton<span class="sep">·</span>SplitButton</p>
+          </div>
+          <div class="cap">
+            <h3>表单</h3>
+            <p class="names">Field<span class="sep">·</span>Input<span class="sep">·</span>TextArea<span class="sep">·</span>DateField<span class="sep">·</span>ColorField<span class="sep">·</span>NumberField<span class="sep">·</span>Checkbox<span class="sep">·</span>RadioGroup<span class="sep">·</span>Slider</p>
+          </div>
+          <div class="cap">
+            <h3>选择与浮层</h3>
+            <p class="names">Select<span class="sep">·</span>Combobox<span class="sep">·</span>Menu<span class="sep">·</span>Dialog<span class="sep">·</span>Drawer<span class="sep">·</span>CommandPalette<span class="sep">·</span>ToastViewport</p>
+          </div>
+          <div class="cap">
+            <h3>导航与展开</h3>
+            <p class="names">NavPane<span class="sep">·</span>Tabs<span class="sep">·</span>Segmented<span class="sep">·</span>Collapsible<span class="sep">·</span>Accordion<span class="sep">·</span>Tree</p>
+          </div>
+          <div class="cap">
+            <h3>筛选与标签</h3>
+            <p class="names">Chip<span class="sep">·</span>Tag <span class="hint">可切换的胶囊与静态标签</span></p>
+          </div>
+          <div class="cap">
+            <h3>展示与反馈</h3>
+            <p class="names">Badge<span class="sep">·</span>Progress<span class="sep">·</span>Avatar<span class="sep">·</span>Empty<span class="sep">·</span>MessageBar<span class="sep">·</span>DataTable</p>
+          </div>
+          <div class="cap">
+            <h3>布局与文本</h3>
+            <p class="names">Section<span class="sep">·</span>SplitPane<span class="sep">·</span>Divider<span class="sep">·</span>NoteList<span class="sep">·</span>Keycap<span class="sep">·</span>RowAction</p>
+          </div>
+          <div class="cap">
+            <h3>主题与图标</h3>
+            <p class="names">Theme<span class="sep">·</span>theme.Of<span class="sep">·</span>Icon<span class="sep">·</span>Lucide <span class="hint">217 个内嵌 Lucide 图标</span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 — the token layer, shown as the specimens the library ships. -->
+    <section class="section" id="tokens" aria-labelledby="tokens-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">02 · 令牌</p>
+            <h2 id="tokens-title">一套暗色，只在一个地方调整</h2>
+            <p class="section-lead">表面从画布小步抬升，文字避开两端，状态色降低饱和。控件不写裸值；换肤就是换一份 <code>theme.Tokens</code>。</p>
+          </div>
+          <a class="more" href="https://github.com/vleny/vleny-ui/blob/main/theme/tokens.go">
+            源码
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+          </a>
+        </div>
+
+        <div class="tokens">
+          <div class="token-card">
+            <h3>表面与文字</h3>
+            <p class="tnote">填充分层表达层级；描边只用于状态与浮层。</p>
+
+            <div class="token-group">
+              <h4>表面</h4>
+              <div class="swatches">
+                <div class="swatch"><i class="sw-base"></i><b>BgBase</b><span>#121317</span></div>
+                <div class="swatch"><i class="sw-secondary"></i><b>BgContainerSecondary</b><span>#17181D</span></div>
+                <div class="swatch"><i class="sw-container"></i><b>BgContainer</b><span>#1C1E23</span></div>
+                <div class="swatch"><i class="sw-elevated"></i><b>BgElevated</b><span>#26282E</span></div>
+                <div class="swatch"><i class="sw-spotlight"></i><b>BgSpotlight</b><span>#303239</span></div>
+                <div class="swatch"><i class="sw-fill"></i><b>FillSecondary</b><span>白 10%</span></div>
+              </div>
+            </div>
+
+            <div class="token-group">
+              <h4>文字</h4>
+              <div class="text-list">
+                <p class="text-row"><span class="sample c-text">正文 Aa</span><code>Text · #D3D6DC</code></p>
+                <p class="text-row"><span class="sample c-secondary">次要 Aa</span><code>TextSecondary · #9FA3AB</code></p>
+                <p class="text-row"><span class="sample c-tertiary">说明 Aa</span><code>TextTertiary · #858992</code></p>
+                <p class="text-row"><span class="sample c-quaternary">占位 Aa</span><code>TextQuaternary · #64686F</code></p>
+                <p class="text-row"><span class="sample c-disabled">禁用 Aa</span><code>TextDisabled · #5A5E66</code></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="token-card">
+            <h3>状态与主操作</h3>
+            <p class="tnote">状态色保留含义，但降一档饱和；主按钮是暗色页上的浅色块。</p>
+            <div class="status-grid">
+              <div class="status s-info"><span>信息</span><code>#4CB3FF</code></div>
+              <div class="status s-success"><span>成功</span><code>#7CB98A</code></div>
+              <div class="status s-warning"><span>警告</span><code>#D8A85F</code></div>
+              <div class="status s-error"><span>错误</span><code>#DC6B70</code></div>
+            </div>
+            <div class="primary-demo">
+              <span class="btn btn-primary">主操作</span>
+              <code>Primary · #CDD1D8</code>
+            </div>
+
+            <div class="token-group">
+              <h4>描边</h4>
+              <div class="stroke-grid">
+                <div class="stroke"><i class="st-border"></i><b>Border</b><code>#3A3D44</code></div>
+                <div class="stroke"><i class="st-border-secondary"></i><b>BorderSecondary</b><code>#2B2E33</code></div>
+                <div class="stroke"><i class="st-border-disabled"></i><b>BorderDisabled</b><code>#555A62</code></div>
+              </div>
+            </div>
+
+            <p class="token-foot">深色令牌刻意调低对比；改色先看 <code>tokens.go</code> 的阶梯注释。</p>
+          </div>
+
+          <div class="token-card">
+            <h3>字号阶梯</h3>
+            <p class="tnote">应用里的每一级字号都来自这五对数值。</p>
+            <div class="type-list">
+              <div class="type-row"><span class="type-sample type-28">界面 Aa</span><span class="type-meta">显示 28 / 36</span></div>
+              <div class="type-row"><span class="type-sample type-20">界面 Aa</span><span class="type-meta">页面 20 / 28</span></div>
+              <div class="type-row"><span class="type-sample type-16">界面 Aa</span><span class="type-meta">区块 16 / 24</span></div>
+              <div class="type-row"><span class="type-sample type-14">界面 Aa</span><span class="type-meta">正文 14 / 22</span></div>
+              <div class="type-row"><span class="type-sample type-12">界面 Aa</span><span class="type-meta">说明 12 / 18</span></div>
+            </div>
+          </div>
+
+          <div class="token-card">
+            <h3>几何与动效</h3>
+            <p class="tnote">4/8 圆角、4px 网格，动效借用 WinUI 3 的节奏。</p>
+            <div class="geo">
+              <div class="radii" aria-label="圆角阶梯">
+                <div class="radius"><i class="r2"></i><span>2</span></div>
+                <div class="radius"><i class="r4"></i><span>4</span></div>
+                <div class="radius"><i class="r6"></i><span>6</span></div>
+                <div class="radius"><i class="r8"></i><span>8</span></div>
+              </div>
+              <div>
+                <div class="meta-line"><span>间距网格</span><code>4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48</code></div>
+                <div class="meta-line"><span>动效</span><code>83 · 167 · 250 ms</code></div>
+                <div class="meta-line"><span>页面列</span><code>720</code></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 — the boundary that keeps the library reusable. -->
+    <section class="section" id="scope" aria-labelledby="scope-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">03 · 范围</p>
+            <h2 id="scope-title">库与程序的边界</h2>
+            <p class="section-lead">系列软件共享的是底层控件与皮肤，不是页面和信息架构。边界让第二款软件不必背第一款的结构。</p>
+          </div>
+        </div>
+
+        <div class="scope">
+          <div class="scope-col">
+            <h3><span class="dot ok"></span>属于本库</h3>
+            <ul class="scope-list">
+              <li>设计令牌、主题、字号与间距</li>
+              <li>页面骨架、标题栏与状态栏</li>
+              <li>通用控件与只读表格</li>
+              <li>图标集与无障碍约定</li>
+              <li>组件结构与可填槽位</li>
+            </ul>
+          </div>
+          <div class="scope-col">
+            <h3><span class="dot"></span>不属于本库</h3>
+            <ul class="scope-list">
+              <li>某个软件的页面与布局</li>
+              <li>导航结构与信息架构（IA）</li>
+              <li>业务状态、项目模型与数据库</li>
+              <li>菜单项、工具与具体交互</li>
+              <li>硬编码的产品名与提示文案</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 — the shortest working program. -->
+    <section class="section" id="start" aria-labelledby="start-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">04 · 开始</p>
+            <h2 id="start-title">三步起一个窗口</h2>
+            <p class="section-lead">取模块、设置主题、叠外壳。下面是完整程序；标题栏、页面列与字段都由库提供，业务状态仍在你手里。</p>
+          </div>
+          <a class="more" href="https://github.com/vleny/vleny-ui/blob/main/README.md#快速开始">
+            README
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+          </a>
+        </div>
+
+        <div class="start-grid">
+          <div class="start-steps">
+            <div class="step">
+              <div class="step-head"><span>01</span><h3>取模块</h3></div>
+              <p>生产使用请 pin 精确版本；当前 tag 为 <code>v0.1.1</code>。</p>
+              <div class="install">
+                <span class="prompt" aria-hidden="true">$</span>
+                <code id="install-cmd-2">go get github.com/vleny/vleny-ui@v0.1.1</code>
+                <button class="copy" type="button" data-copy="#install-cmd-2" aria-label="复制安装命令" title="复制">
+                  <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                  </svg>
+                  <svg class="icon-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M20 6 9 17l-5-5"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="step">
+              <div class="step-head"><span>02</span><h3>设置主题</h3></div>
+              <p>在视图里调用 <code>c.SetTheme(vui.Theme())</code>。不调用它，MyGo 自带控件仍用系统主题，和本库令牌对不上。</p>
+            </div>
+
+            <div class="step">
+              <div class="step-head"><span>03</span><h3>叠外壳</h3></div>
+              <p><code>Shell</code> 堆叠标题栏、内容区与状态栏；<code>PageColumn</code> 自带滚动和 720 宽的居中列。</p>
+            </div>
+          </div>
+
+          <aside class="start-aside">
+            <p class="note">使用默认系统标题栏时 <code>c.TitleBar().Height == 0</code>，标题栏不画；依附它的状态要在此时复位。</p>
+
+            <div class="aside-links">
+              <h3>另见</h3>
+              <ul>
+                <li>
+                  <a class="more" href="https://github.com/vleny/vleny-ui/blob/main/README.md#快速开始">
+                    README 快速开始
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+                  </a>
+                </li>
+                <li>
+                  <a class="more" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui">
+                    pkg.go.dev
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+                  </a>
+                </li>
+                <li>
+                  <a class="more" href="components.html">
+                    组件目录
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </aside>
+
+          <div class="code-card">
+            <div class="code-head">
+              <span class="file">main.go</span>
+              <button class="copy" type="button" data-copy="#quickstart-code" aria-label="复制示例代码" title="复制">
+                <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                </svg>
+                <svg class="icon-done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M20 6 9 17l-5-5"/>
+                </svg>
+                <span class="copy-text">复制</span>
+              </button>
+            </div>
+            <div class="code-body">
+<pre><code id="quickstart-code"><span class="tok-k">package</span> main
+
+<span class="tok-k">import</span> (
+	<span class="tok-s">"log"</span>
+
+	<span class="tok-s">"github.com/egoist/mygo"</span>
+	<span class="tok-s">"github.com/egoist/mygo/ui"</span>
+	vui <span class="tok-s">"github.com/vleny/vleny-ui/ui"</span>
+)
+
+<span class="tok-k">func</span> main() {
+	name := <span class="tok-s">"Vleny"</span>
+
+	view := <span class="tok-k">func</span>(c *ui.Context) {
+		c.SetTheme(vui.Theme())
+		vui.Shell(c, vui.ShellProps{
+			TitleBar: &amp;vui.TitleBarProps{Title: <span class="tok-s">"示例"</span>},
+		}, <span class="tok-k">func</span>() {
+			vui.PageHeader(c, vui.PageColumnWidth, <span class="tok-s">"设置"</span>, <span class="tok-s">"一行说明"</span>, <span class="tok-k">nil</span>)
+			vui.PageColumn(c, <span class="tok-k">func</span>() {
+				vui.Section(c, <span class="tok-s">"常规"</span>, <span class="tok-s">""</span>, <span class="tok-k">func</span>() {
+					vui.Field(c, vui.FieldProps{
+						Label:       <span class="tok-s">"名称"</span>,
+						Description: <span class="tok-s">"显示在标题栏"</span>,
+					}, <span class="tok-k">func</span>() {
+						vui.Input(c, &amp;name, vui.InputProps{Placeholder: <span class="tok-s">"输入名称"</span>})
+					})
+					vui.PrimaryButton(c, <span class="tok-s">"保存"</span>)
+				})
+			})
+		})
+	}
+
+	mygo.App.WhenReady(<span class="tok-k">func</span>() {
+		mygo.NewWindow(mygo.WindowOptions{
+			Title:         <span class="tok-s">"示例程序"</span>,
+			Width:         1100,
+			Height:        760,
+			TitleBarStyle: mygo.TitleBarHidden,
+			Content:       ui.View(view),
+		})
+	})
+	<span class="tok-k">if</span> err := mygo.App.Run(); err != <span class="tok-k">nil</span> {
+		log.Fatal(err)
+	}
+}</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="index.html" aria-label="Vleny UI 首页">
+            <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+              <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
+              <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Vleny UI</span>
+          </a>
+          <p>基于 MyGo 的 Go 原生界面库。暗色令牌、窗口骨架与常用控件；页面和业务状态留在你的程序里。</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>项目</h4>
+          <ul>
+            <li><a href="https://github.com/vleny/vleny-ui">GitHub</a></li>
+            <li><a href="https://github.com/vleny/vleny-ui/releases">发布记录</a></li>
+            <li><a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui">pkg.go.dev</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>文档</h4>
+          <ul>
+            <li><a href="https://github.com/vleny/vleny-ui/blob/main/README.md">README</a></li>
+            <li><a href="https://github.com/vleny/vleny-ui/blob/main/docs/DEVELOPMENT.md">开发指南</a></li>
+            <li><a href="https://github.com/vleny/vleny-ui/blob/main/docs/DECISIONS.md">决策记录</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>参考</h4>
+          <ul>
+            <li><a href="https://github.com/egoist/mygo">MyGo</a></li>
+            <li><a href="https://lucide.dev">Lucide</a></li>
+            <li><a href="llms.txt">llms.txt</a></li>
+            <li><a href="components.html">组件目录</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span data-year>2026</span> Vleny UI</span>
+        <span>纯 HTML / CSS / JS · 无构建步骤 · 无外部字体 · 无追踪脚本</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/site.js" defer></script>
+</body>
+</html>
