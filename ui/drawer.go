@@ -65,13 +65,34 @@ func drawerMetricsOf(size float32) drawerMetrics {
 // Escape sets *open to false.
 //
 // It returns the panel, or an empty element while closed, so Dismissed reports
-// a backdrop or Escape dismissal, as with Dialog. The panel slides in from its
-// edge; MyGo drops the overlay in the same frame the flag turns false, so there
-// is no exit to hook (L-014).
+// a backdrop or Escape dismissal, as with Dialog. The panel slides both ways:
+// MyGo drops the overlay the frame the flag turns false (L-014), so the drawer
+// keeps its own presence and stays built until the slide out ends.
 func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
+	if open == nil {
+		panic("vlenyui: Drawer needs a non-nil open pointer")
+	}
+	st := ui.Local(ui.Box(c).Absolute().Size(0, 0), open, func() drawerPresence {
+		return drawerPresence{}
+	})
+	if *open {
+		st.shown, st.closing = true, false
+	} else if st.shown {
+		st.closing = true
+	}
+	if !st.shown {
+		return ui.Element{}
+	}
 	m := drawerMetricsOf(p.Size)
 	side := drawerSideOf(p.Side)
-	return modalOverlay(c, open, func(panel ui.Element, tk *theme.Tokens) {
+	gone := false
+	c.Key(open)
+	panel := ui.DialogBase(c, &st.shown, func(backdrop, panel ui.Element) {
+		panel.Key(open)
+		tk := theme.Of(c)
+		// The backdrop dims with the panel on the way out, so the two leave
+		// together instead of the scrim vanishing under a moving panel.
+		dim := float32(1)
 		panel.Absolute().Padding(m.padY, m.padX).Gap(m.sectionGap)
 		modalSurface(panel, tk)
 		switch side {
@@ -82,11 +103,47 @@ func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 		default:
 			panel.Right(0).Top(0).Bottom(0).Width(m.size).MaxWidthPercent(100)
 		}
-		drawerEnter(c, panel, side)
+		if st.closing {
+			panel.IgnoreInput(true)
+			if !st.exiting {
+				st.exiting = true
+				panel.Jump(drawerSlideKey, 1)
+			}
+			dim = panel.AnimateTo(drawerSlideKey, 0, drawerExitAnimation)
+			away := 100 * (1 - dim)
+			switch side {
+			case DrawerLeft:
+				panel.TranslatePercent(-away, 0)
+			case DrawerBottom:
+				panel.TranslatePercent(0, away)
+			default:
+				panel.TranslatePercent(away, 0)
+			}
+			panel.Opacity(dim)
+			gone = dim <= 0.001
+		} else {
+			drawerEnter(c, panel, side)
+		}
+		backdrop.Background(tk.BgBase.Alpha(DialogScrimAlpha * dim))
 		modalName(panel, p.Title, p.Description)
 		modalContent(c, panel, tk, m.modalFrame, p.Title, p.Description, body, p.Footer)
 	})
+	if gone {
+		st.shown, st.closing, st.exiting = false, false, false
+		c.Invalidate()
+	}
+	return panel
 }
+
+// drawerPresence keeps a drawer built through its exit. The flag MyGo watches
+// stays true until the slide out ends, so the overlay does not drop under it.
+type drawerPresence struct {
+	shown, closing, exiting bool
+}
+
+const drawerSlideKey = "drawer-slide"
+
+var drawerExitAnimation = ui.Animation{Duration: MotionFast, Ease: EaseExit}
 
 // drawerEnter brings the panel in from its edge: the frame that first shows it
 // draws it shifted outward and faded, and asks for one more frame, which

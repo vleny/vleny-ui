@@ -32,20 +32,22 @@ func RadioGroup[T comparable](c *ui.Context, selected *T, options []RadioOption[
 		panic("vlenyui: RadioGroup needs a non-nil selected pointer")
 	}
 	g := ui.RadioGroup(c, func() {
-		for i, opt := range options {
-			row := radioRow(c, selected, opt, i)
+		for _, opt := range options {
+			row := radioRow(c, selected, opt)
 			row.Disabled(opt.Disabled)
 		}
 	})
 	return applyGroupLook(g, p.Label, p.Horizontal)
 }
 
-// radioRow builds one choice of a group. key keys the row by its place, since
-// the group grows and shrinks with the options.
-func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T], key int) ui.Element {
+// radioRow builds one choice of a group. The option's value keys the row, not
+// its place: when the list shrinks, the rows that remain keep the focus, hover
+// and animation state they had. Options of a group must therefore have
+// distinct values, as a choice list does.
+func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T]) ui.Element {
 	tk := theme.Of(c)
 	on := *selected == opt.Value
-	row := ui.RadioBase(c.Key(key), selected, opt.Value).
+	row := ui.RadioBase(c.Key(opt.Value), selected, opt.Value).
 		Gap(ChoiceGap).AlignItems(ui.Center).FocusRing(false)
 	row.Children(func() {
 		dot := ui.Box(c).Size(ChoiceBoxSize, ChoiceBoxSize).
