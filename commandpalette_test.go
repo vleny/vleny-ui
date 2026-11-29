@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"slices"
@@ -220,8 +220,8 @@ func TestCommandPaletteNilPointersPanic(t *testing.T) {
 			t.Errorf("a nil %s pointer did not panic", name)
 			continue
 		}
-		if !strings.HasPrefix(msg, "uikit: ") {
-			t.Errorf("the nil %s panic = %q, want the uikit prefix", name, msg)
+		if !strings.HasPrefix(msg, "vlenyui: ") {
+			t.Errorf("the nil %s panic = %q, want the vlenyui prefix", name, msg)
 		}
 	}
 }

@@ -19,7 +19,7 @@ CI（`.github/workflows/ci.yml`）在 push 和 PR 上跑 build、vet、test。
 
 | 位置 | 职责 |
 |---|---|
-| 根包 `uikit` | 页面骨架、控件、布局辅助 |
+| 根包 `vlenyui` | 页面骨架、控件、布局辅助 |
 | `theme/` | 调色板、主题编译、`theme.Of(c)`、阴影层级 |
 | `icons/` | 内嵌的 Lucide SVG 子集 |
 | 根 `tokens.go` | DIP 度量、字号/行高阶梯、共享主题 `Theme()` |
@@ -93,3 +93,4 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 - `docs/DEVELOPMENT.md`：贡献者。本文件。
 - `docs/DECISIONS.md`：只记仍约束未来的决定；细节在代码注释。
 - `AGENTS.md`：Agent 每次任务都要用的规则，≤3,000 字符。
+- 代码示例一律以 `vui` 别名引用本包（`vui "github.com/vleny/vleny-ui"`），不直接写包名 `vlenyui`。

@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -37,7 +37,7 @@ type SearchFieldProps struct {
 // focuses the input.
 func SearchField(c *ui.Context, query *string, p SearchFieldProps) ui.Element {
 	if query == nil {
-		panic("uikit: SearchField needs a non-nil query pointer")
+		panic("vlenyui: SearchField needs a non-nil query pointer")
 	}
 	tk := theme.Of(c)
 	m := searchFieldMetrics(tk)

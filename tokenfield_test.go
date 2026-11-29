@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"slices"
@@ -170,8 +170,8 @@ func TestTokenFieldNilTokensPanics(t *testing.T) {
 	if !panicked {
 		t.Fatal("TokenField with a nil tokens pointer did not panic")
 	}
-	if !strings.HasPrefix(msg, "uikit: ") || !strings.Contains(msg, "TokenField") {
-		t.Fatalf("panic message = %q, want it to start with uikit: and name TokenField", msg)
+	if !strings.HasPrefix(msg, "vlenyui: ") || !strings.Contains(msg, "TokenField") {
+		t.Fatalf("panic message = %q, want it to start with vlenyui: and name TokenField", msg)
 	}
 }
 

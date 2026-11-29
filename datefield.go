@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"time"
@@ -36,7 +36,7 @@ type DateFieldProps struct {
 // A nil date pointer is a programming error and panics.
 func DateField(c *ui.Context, date *time.Time, p DateFieldProps) ui.Element {
 	if date == nil {
-		panic("uikit: DateField needs a non-nil date pointer")
+		panic("vlenyui: DateField needs a non-nil date pointer")
 	}
 	tk := theme.Of(c)
 	m := inputMetrics(tk)

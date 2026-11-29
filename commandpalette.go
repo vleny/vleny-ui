@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"strings"
@@ -71,13 +71,13 @@ type CommandPaletteProps struct {
 // draws the rows.
 func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(id string)) ui.Element {
 	if open == nil {
-		panic("uikit: CommandPalette needs a non-nil open pointer")
+		panic("vlenyui: CommandPalette needs a non-nil open pointer")
 	}
 	if p.Query == nil {
-		panic("uikit: CommandPalette needs a non-nil query pointer")
+		panic("vlenyui: CommandPalette needs a non-nil query pointer")
 	}
 	if p.Cursor == nil {
-		panic("uikit: CommandPalette needs a non-nil cursor pointer")
+		panic("vlenyui: CommandPalette needs a non-nil cursor pointer")
 	}
 	m := paletteMetricsOf(p)
 	return modalOverlay(c, open, func(panel ui.Element, tk *theme.Tokens) {

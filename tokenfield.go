@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -51,7 +51,7 @@ func tokenFieldMetrics(tk *theme.Tokens) inputMetric {
 // the Tester as a duplicate key.
 func TokenField(c *ui.Context, tokens *[]string, p TokenFieldProps) ui.Element {
 	if tokens == nil {
-		panic("uikit: TokenField needs a non-nil tokens pointer")
+		panic("vlenyui: TokenField needs a non-nil tokens pointer")
 	}
 	tk := theme.Of(c)
 	m := tokenFieldMetrics(tk)

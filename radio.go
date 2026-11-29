@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -29,7 +29,7 @@ type RadioGroupProps struct {
 // an empty group.
 func RadioGroup[T comparable](c *ui.Context, selected *T, options []RadioOption[T], p RadioGroupProps) ui.Element {
 	if len(options) > 0 && selected == nil {
-		panic("uikit: RadioGroup needs a non-nil selected pointer")
+		panic("vlenyui: RadioGroup needs a non-nil selected pointer")
 	}
 	g := ui.RadioGroup(c, func() {
 		for i, opt := range options {

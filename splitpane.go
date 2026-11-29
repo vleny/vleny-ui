@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -36,7 +36,7 @@ type SplitPaneProps struct {
 // from its parts.
 func SplitPane(c *ui.Context, size *float32, p SplitPaneProps, first, second func()) ui.Element {
 	if size == nil {
-		panic("uikit: SplitPane needs a non-nil size pointer")
+		panic("vlenyui: SplitPane needs a non-nil size pointer")
 	}
 	if first == nil {
 		first = func() {}

@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -22,7 +22,7 @@ type SliderProps struct {
 // value outside [lo, hi] draws at that end. Name it with Label.
 func Slider(c *ui.Context, value *float64, lo, hi float64, p SliderProps) ui.Element {
 	if value == nil {
-		panic("uikit: Slider needs a non-nil value pointer")
+		panic("vlenyui: Slider needs a non-nil value pointer")
 	}
 	tk := theme.Of(c)
 	// The base mirrors the input for right to left but, as the toolkit's

@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -40,7 +40,7 @@ type NavPaneProps struct {
 // a choice. A nil body draws an empty pane.
 func NavPane(c *ui.Context, selected *string, p NavPaneProps, body func()) ui.Element {
 	if selected == nil {
-		panic("uikit: NavPane needs a non-nil selected pointer")
+		panic("vlenyui: NavPane needs a non-nil selected pointer")
 	}
 	if body == nil {
 		body = func() {}
@@ -159,7 +159,7 @@ func navIndicator(c *ui.Context, tk *theme.Tokens, selected *string) {
 // A nil folded pointer is a programming error and panics.
 func NavFoldButton(c *ui.Context, folded *bool, foldLabel, unfoldLabel string) ui.Element {
 	if folded == nil {
-		panic("uikit: NavFoldButton needs a non-nil folded pointer")
+		panic("vlenyui: NavFoldButton needs a non-nil folded pointer")
 	}
 	name, label := "panel-left-close", foldLabel
 	if *folded {

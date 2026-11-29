@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -19,7 +19,7 @@ var switchKnobMotion = ui.Animation{
 // the focus and the accessible switch state.
 func Switch(c *ui.Context, on *bool) ui.Element {
 	if on == nil {
-		panic("uikit: Switch needs a non-nil on pointer")
+		panic("vlenyui: Switch needs a non-nil on pointer")
 	}
 	tk := theme.Of(c)
 	sw := ui.SwitchBase(c, on).Size(SwitchWidth, SwitchHeight).

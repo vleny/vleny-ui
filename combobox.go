@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"math"
@@ -40,7 +40,7 @@ type ComboboxProps struct {
 // ignores case and surrounding spaces.
 func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui.Element {
 	if text == nil {
-		panic("uikit: Combobox needs a non-nil text pointer")
+		panic("vlenyui: Combobox needs a non-nil text pointer")
 	}
 	tk := theme.Of(c)
 	cb := ui.ComboboxBase(c, text)

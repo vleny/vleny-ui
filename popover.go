@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -21,7 +21,7 @@ type PopoverProps struct {
 // panel.
 func Popover(c *ui.Context, anchor ui.Element, open *bool, p PopoverProps, body func()) ui.Element {
 	if open == nil {
-		panic("uikit: Popover needs a non-nil open pointer")
+		panic("vlenyui: Popover needs a non-nil open pointer")
 	}
 	if body == nil {
 		body = func() {}

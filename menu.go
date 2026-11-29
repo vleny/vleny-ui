@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -63,7 +63,7 @@ type MenuItemProps struct {
 // MenuButton is the same for a labelled button that holds its own open state.
 func Menu(c *ui.Context, open *bool, items []MenuItemProps, onPick func(i int)) ui.Element {
 	if open == nil {
-		panic("uikit: Menu needs a non-nil open pointer")
+		panic("vlenyui: Menu needs a non-nil open pointer")
 	}
 	tk := theme.Of(c)
 	m := ui.MenuBase(c, open)

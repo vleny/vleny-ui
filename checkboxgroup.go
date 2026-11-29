@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"slices"
@@ -40,7 +40,7 @@ type checkboxGroupState struct {
 // that box with CheckboxStateBase over the same slice.
 func CheckboxGroup[T comparable](c *ui.Context, selected *[]T, options []CheckboxOption[T], p CheckboxGroupProps) ui.Element {
 	if len(options) > 0 && selected == nil {
-		panic("uikit: CheckboxGroup needs a non-nil selected pointer")
+		panic("vlenyui: CheckboxGroup needs a non-nil selected pointer")
 	}
 	g := applyGroupLook(ui.Column(c).Shrink(0).Role(ui.RoleGroup), p.Label, p.Horizontal)
 	g.Children(func() {

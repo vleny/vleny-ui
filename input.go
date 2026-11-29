@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -29,7 +29,7 @@ type inputMetric struct {
 // focus ring is MyGo's theme ring: two DIPs of Info.
 func Input(c *ui.Context, value *string, p InputProps) ui.Element {
 	if value == nil {
-		panic("uikit: Input: nil value")
+		panic("vlenyui: Input: nil value")
 	}
 	tk := theme.Of(c)
 	bg, fg, placeholder := inputLook(tk, p.ReadOnly)

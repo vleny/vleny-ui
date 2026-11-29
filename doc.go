@@ -1,4 +1,4 @@
-// Package uikit is the Vleny interface kit: the design tokens every Vleny
+// Package vlenyui is the Vleny interface kit: the design tokens every Vleny
 // application shares and the primitives drawn from them.
 //
 // The kit is a thin layer over MyGo (github.com/egoist/mygo/ui). It does not
@@ -16,4 +16,4 @@
 // Applications consume this module at a tagged version and adapt themselves to
 // it (L-001). They may keep a local alias file for short names, but the values,
 // the drawing and the API belong here.
-package uikit
+package vlenyui

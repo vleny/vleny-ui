@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"fmt"
@@ -37,7 +37,7 @@ type colorFieldState struct{}
 // A nil color pointer is a programming error and panics.
 func ColorField(c *ui.Context, color *ui.Color, p ColorFieldProps) ui.Element {
 	if color == nil {
-		panic("uikit: ColorField needs a non-nil color pointer")
+		panic("vlenyui: ColorField needs a non-nil color pointer")
 	}
 	tk := theme.Of(c)
 	m := inputMetrics(tk)

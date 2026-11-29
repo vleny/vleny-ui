@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -29,7 +29,7 @@ func tabDisabled(p TabsProps, i int) bool {
 // name; the kit supplies none.
 func Tabs(c *ui.Context, selected *int, labels []string, p TabsProps) ui.Element {
 	if selected == nil {
-		panic("uikit: Tabs needs a non-nil selected pointer")
+		panic("vlenyui: Tabs needs a non-nil selected pointer")
 	}
 	tk := theme.Of(c)
 	tabs := ui.TabsBase(c, selected, len(labels))

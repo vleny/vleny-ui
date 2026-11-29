@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"time"
@@ -36,7 +36,7 @@ type TimeFieldProps struct {
 // A nil time pointer is a programming error and panics.
 func TimeField(c *ui.Context, tm *time.Time, p TimeFieldProps) ui.Element {
 	if tm == nil {
-		panic("uikit: TimeField needs a non-nil time pointer")
+		panic("vlenyui: TimeField needs a non-nil time pointer")
 	}
 	tk := theme.Of(c)
 	m := inputMetrics(tk)
