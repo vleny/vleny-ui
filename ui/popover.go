@@ -50,7 +50,9 @@ type popupRowProps struct {
 
 // stylePopupRow gives row the kit's popup row surface. The select popup, the
 // combobox list and the menu draw the same row, so a change to the recipe
-// cannot reach one surface and miss another.
+// cannot reach one surface and miss another. The highlight fades in and out
+// as the pointer or the keys move, on the same transition as the kit's other
+// rows.
 func stylePopupRow(row ui.Element, tk *theme.Tokens, p popupRowProps) ui.Element {
 	bg := ui.Transparent
 	if p.highlighted {
@@ -58,7 +60,7 @@ func stylePopupRow(row ui.Element, tk *theme.Tokens, p popupRowProps) ui.Element
 	}
 	return row.Padding(SelectItemPadY, SelectItemPadX).Radius(tk.BorderRadiusSM).
 		Gap(p.gap).AlignItems(ui.Center).FontSize(tk.FontSize).
-		Background(bg).TextColor(p.fg)
+		Background(bg).TextColor(p.fg).Transition(RowTransition)
 }
 
 // panelMetrics is a floating panel's box: its inset, the bounds a short panel
