@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -17,9 +19,9 @@ func inlineLabel(c *ui.Context, text string) ui.Element {
 func drawOverview(g *gallery, c *ui.Context) {
 	tk := theme.Of(c)
 	ui.Row(c).FillWidth().Gap(12).Children(func() {
-		vui.MetricCard(c, "21", "图标", "内嵌 Lucide 子集", "图标数量", nil)
+		vui.MetricCard(c, fmt.Sprint(len(vui.IconNames())), "图标", "内嵌 Lucide 图标", "图标数量", nil)
 		vui.MetricCard(c, "10", "控件家族", "从表单到浮层", "", nil)
-		vui.MetricCard(c, "9", "画廊页面", "按家族分页", "", nil)
+		vui.MetricCard(c, "10", "画廊页面", "按家族分页", "", nil)
 		vui.MetricCard(c, "100%", "Go", "不使用 WebView", "", nil)
 	})
 

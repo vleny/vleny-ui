@@ -21,7 +21,7 @@ CI（`.github/workflows/ci.yml`）在 push 和 PR 上跑 build、vet、test。
 |---|---|
 | `ui/`（包 `vlenyui`） | 页面骨架、控件、布局辅助；模块内唯一的控件包 |
 | `theme/` | 调色板、主题编译、`theme.Of(c)`、阴影层级 |
-| `ui/icons/` | 内嵌的 Lucide SVG 子集 |
+| `ui/icons/` | 内嵌的常用 Lucide SVG 图标 |
 | `ui/tokens.go` | DIP 度量、字号/行高阶梯、共享主题 `Theme()` |
 | `theme/tokens.go` | 颜色、字号基数、圆角、主题编译设置 |
 | `ui/motion.go` | 时长、曲线、入场位移 |

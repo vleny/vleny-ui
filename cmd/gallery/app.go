@@ -41,6 +41,7 @@ var navGroups = []navGroup{
 			},
 		},
 		{id: "buttons", label: "按钮", title: "按钮", subtitle: "动作的层级、尺寸、图标与组合形态。", icon: "square", draw: drawButtons},
+		{id: "icons", label: "图标", title: "图标", subtitle: "内嵌的 Lucide 常用集合，搜索后点击卡片复制代码。", icon: "star", draw: drawIcons},
 	}},
 	{title: "表单", pages: []pageDef{
 		{id: "inputs", label: "文本输入", title: "文本输入", subtitle: "字段、输入框、搜索、数字、令牌与颜色。", icon: "list-checks", draw: drawInputs},
@@ -54,7 +55,7 @@ var navGroups = []navGroup{
 	{title: "数据与布局", pages: []pageDef{
 		{id: "data", label: "数据展示", title: "数据展示", subtitle: "徽标、标签、头像、指标与表格。", icon: "chart-no-axes-column", draw: drawData},
 		{id: "status", label: "状态与反馈", title: "状态与反馈", subtitle: "消息条、进度、加载占位与空态。", icon: "circle-alert", draw: drawStatusPage},
-		{id: "layout", label: "布局与排版", title: "布局与排版", subtitle: "字体阶梯、令牌、分栏、分隔与图标。", icon: "tags", draw: drawLayout},
+		{id: "layout", label: "布局与排版", title: "布局与排版", subtitle: "字体阶梯、令牌、分栏与分隔。", icon: "tags", draw: drawLayout},
 	}},
 }
 
@@ -106,6 +107,7 @@ type gallery struct {
 
 	// Layout.
 	splitSize float32
+	iconQuery string
 }
 
 // newGallery starts the tour at the overview with representative values, so
