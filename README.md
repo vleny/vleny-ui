@@ -97,7 +97,7 @@ func main() {
 | 按钮 | `Button`、`PrimaryButton`、`SecondaryButton`、`GhostButton`、`DangerButton`、`IconButton`、`ActionIcon`、`PickerButton`、`SplitButton` |
 | 表单 | `Field`、`Input`、`TextArea`、`SearchField`、`DateField`、`Calendar`、`TimeField`、`ColorField`、`NumberField`、`Stepper`、`TokenField`、`Checkbox`、`CheckboxGroup`、`Switch`、`RadioGroup`、`Slider`、`RangeSlider` |
 | 选择与浮层 | `Select`、`Combobox`、`Popover`、`Menu`、`MenuButton`、`ContextMenu`、`Dialog`、`Confirm`、`Drawer`、`ToastViewport`、`Tooltip` |
-| 导航与展开 | `Tabs`、`Segmented`、`Collapsible`、`Accordion`、`Tree` |
+| 导航与展开 | `NavItem`、`NavFoldButton`、`NavAutoFolded`、`Tabs`、`Segmented`、`Collapsible`、`Accordion`、`Tree` |
 | 筛选与标签 | `Chip`、`Tag` |
 | 展示与反馈 | `Badge`、`Progress`、`Avatar`、`Empty`、`Spinner`、`Skeleton`、`MessageBar`、`MetricCard`、`TableHeader`、`TableRow`、`TableCell` |
 | 布局与文本 | `Section`、`SplitPane`、`Divider`、`ColumnRule`、`NoteLine`、`NoteList`、`Hint`、`RowAction`、`RowPrimary`、`Keycap` |
