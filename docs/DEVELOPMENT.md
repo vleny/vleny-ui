@@ -19,12 +19,13 @@ CI（`.github/workflows/ci.yml`）在 push 和 PR 上跑 build、vet、test。
 
 | 位置 | 职责 |
 |---|---|
-| 根包 `vlenyui` | 页面骨架、控件、布局辅助 |
+| `ui/`（包 `vlenyui`） | 页面骨架、控件、布局辅助；模块内唯一的控件包 |
 | `theme/` | 调色板、主题编译、`theme.Of(c)`、阴影层级 |
-| `icons/` | 内嵌的 Lucide SVG 子集 |
-| 根 `tokens.go` | DIP 度量、字号/行高阶梯、共享主题 `Theme()` |
+| `ui/icons/` | 内嵌的 Lucide SVG 子集 |
+| `ui/tokens.go` | DIP 度量、字号/行高阶梯、共享主题 `Theme()` |
 | `theme/tokens.go` | 颜色、字号基数、圆角、主题编译设置 |
-| `motion.go` | 时长、曲线、入场位移 |
+| `ui/motion.go` | 时长、曲线、入场位移 |
+| 根 `dependency_test.go` | 遍历模块内所有包，守住依赖边界 |
 
 不维护逐文件清单；以 `go doc` 和源码为准。
 
@@ -33,7 +34,7 @@ CI（`.github/workflows/ci.yml`）在 push 和 PR 上跑 build、vet、test。
 1. **先找基座**：MyGo 是否已有行为、焦点、键盘与无障碍？有就薄封装。
 2. **决定封装方式**（L-010）：能从返回元素改外观就薄封装；基座把外观写死时才用 Element 组合纯视觉外壳。不要复制基座行为。
 3. **定 API**：首参 `*ui.Context`；两个以上字段用 `Props`；可选回调接受 `nil`；零值可用；只有编程错误可以 panic；需要报告是否绘制时返回 `bool`。
-4. **取令牌**：颜色、字号基数、圆角用 `theme.Of(c)`；DIP 度量用根 `tokens.go`；动效用 `motion.go`。不要写裸值；新增一档先说明理由。
+4. **取令牌**：颜色、字号基数、圆角用 `theme.Of(c)`；DIP 度量用 `ui/tokens.go`；动效用 `ui/motion.go`。不要写裸值；新增一档先说明理由。
 5. **写注释**：英文，解释为什么和边界，不重复代码。调用方须知写进导出函数的 doc comment。
 6. **补测试**：用 `ui.Tester` 驱动点击、键盘、布局与状态；纯几何或状态逻辑用表驱动；不写像素快照。依赖边界由 `dependency_test.go` 守护。
 7. **记决策**：只有会约束未来代码的跨控件选择才写进 `docs/DECISIONS.md`；不写实现细节、PR 编号或变更史。
@@ -52,8 +53,8 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 ## 令牌
 
 - 颜色、字号基数、圆角：`theme/tokens.go`，通过 `theme.Of(c)` 读取。不要修改 `Theme()` 的返回值；需要变体时新建 `theme.Tokens` 并 `theme.Compile`。
-- DIP 度量与字号/行高：根 `tokens.go`，按家族分块。
-- 动效：`motion.go`。
+- DIP 度量与字号/行高：`ui/tokens.go`，按家族分块。
+- 动效：`ui/motion.go`。
 - 组件内只保留以调用方尺寸为基准的比例与插值（如 `avatarInitialScale`、`radioDotRectAt`），它们不是独立的一档。
 - 改颜色前先读 `theme/tokens.go` 的阶梯注释；深色令牌刻意调低对比，不要只改一个值。
 
@@ -93,4 +94,4 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 - `docs/DEVELOPMENT.md`：贡献者。本文件。
 - `docs/DECISIONS.md`：只记仍约束未来的决定；细节在代码注释。
 - `AGENTS.md`：Agent 每次任务都要用的规则，≤3,000 字符。
-- 代码示例一律以 `vui` 别名引用本包（`vui "github.com/vleny/vleny-ui"`），不直接写包名 `vlenyui`。
+- 代码示例一律以 `vui` 别名引用本包（`vui "github.com/vleny/vleny-ui/ui"`），不直接写包名 `vlenyui`。
