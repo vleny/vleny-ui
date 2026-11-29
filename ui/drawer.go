@@ -91,7 +91,8 @@ func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 		panel.Key(open)
 		tk := theme.Of(c)
 		// The backdrop dims with the panel on the way out, so the two leave
-		// together instead of the scrim vanishing under a moving panel.
+		// together instead of the scrim vanishing under a moving panel; on the
+		// way in it fades with the panel's own entry.
 		dim := float32(1)
 		panel.Absolute().Padding(m.padY, m.padX).Gap(m.sectionGap)
 		modalSurface(panel, tk)
@@ -123,6 +124,7 @@ func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 			gone = dim <= 0.001
 		} else {
 			drawerEnter(c, panel, side)
+			dim = scrimAmount(c, panel)
 		}
 		backdrop.Background(tk.BgBase.Alpha(DialogScrimAlpha * dim))
 		modalName(panel, p.Title, p.Description)
