@@ -10,7 +10,7 @@
 
 需要 Go 1.27.3+；直接依赖 MyGo v0.10.0+。
 
-模块路径 `github.com/vleny/vleny-ui`，包名 `vlenyui`：
+模块路径 `github.com/vleny/vleny-ui`，包名 `vlenyui`；本文示例统一以 `vui` 别名引用：
 
 ```sh
 go get github.com/vleny/vleny-ui@latest
