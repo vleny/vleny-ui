@@ -85,7 +85,7 @@ func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *stri
 		Radius(tk.BorderRadiusSM).FontSize(tk.FontSize).
 		MinHeight(TreeRowMinHeight).
 		Background(bg).TextColor(fg).Cursor(ui.CursorPointer).
-		AccessSelected(chosen)
+		Transition(RowTransition).AccessSelected(chosen)
 	// A badge would otherwise join the row's name, so a badged row takes its
 	// Label explicitly; without a badge the text child already names it alone.
 	if it.Badge != "" {
@@ -98,10 +98,12 @@ func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *stri
 		if *it.Open {
 			target = 1
 		}
-		// Only the chevron animates: the group below shows and hides with the
-		// open state in one frame, so opening never keeps the rows from being
-		// laid out while a transition runs. The trade-off is a chevron that
-		// turns at the fast tempo while its children appear at once.
+		// The chevron turns over the turn tempo, while the group below shows
+		// and hides with the open state in one frame, so opening never keeps
+		// the rows from being laid out while a transition runs. The row's fill
+		// fades on the kit's row transition, which is colors only and does not
+		// hold the layout up. The trade-off is a chevron that turns while its
+		// children appear at once.
 		progress = row.Animate(treeOpen{}, target, treeChevronTurn)
 	}
 	row.Children(func() {

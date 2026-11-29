@@ -73,7 +73,7 @@ MyGo 提供框架、控件行为与无障碍；本库只固定 Vleny 的选择�
 
 ## L-011 折叠与树的状态归属
 
-`Collapsible`、`Accordion` 的 nil `Open` 由库自持，初始收起；`AccordionItem.Key` 让自持状态跟随条目而不是位置。`Tree` 把选中的 ID 写回 `*selected` 再回调，与 `Select`、`Tabs`、`Segmented` 一致；树仍不保存业务数据。展开箭头放在行尾，与 `Collapsible` 的披露标记同一位置。`Tree` 只有箭头有过渡，子行随 `open` 同帧出现或消失；`Collapsible`/`Accordion` 的面板高度由基座动画。
+`Collapsible`、`Accordion` 的 nil `Open` 由库自持，初始收起；`AccordionItem.Key` 让自持状态跟随条目而不是位置。`Tree` 把选中的 ID 写回 `*selected` 再回调，与 `Select`、`Tabs`、`Segmented` 一致；树仍不保存业务数据。展开箭头放在行尾，与 `Collapsible` 的披露标记同一位置。`Tree` 的箭头与行底色有过渡，子行随 `open` 同帧出现或消失；`Collapsible`/`Accordion` 的面板高度由基座动画。
 
 ## L-012 导航侧栏只给壳
 
