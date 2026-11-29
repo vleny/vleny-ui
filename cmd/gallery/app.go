@@ -212,18 +212,17 @@ func (g *gallery) view(c *ui.Context) {
 	if c.Shortcut(ui.Cmd, ui.KeyK) {
 		g.openPalette()
 	}
-	// A narrow window folds the pane whether or not the user did, and the
-	// pane then offers no unfold: unfolding it would leave no room for the
-	// page. The manual flag is only read here, never written back.
-	autoFolded := vui.NavAutoFolded(c)
-	folded := g.folded || autoFolded
+	// Only the compact layout forces the pane folded: below 720 the page has
+	// no room beside it, so the pane stays a rail and offers no unfold. At
+	// 720 and wider the pane follows the user's manual choice.
+	folded := g.folded || compact(c)
 	props := vui.ShellProps{
 		TitleBar: &vui.TitleBarProps{
 			Mark:    vui.Icon("package"),
 			Title:   "Vleny UI",
 			Context: "组件画廊",
 			Actions: func() {
-				if !autoFolded {
+				if !compact(c) {
 					vui.NavFoldButton(c, &g.folded, "折叠导航栏", "展开导航栏")
 				}
 			},
@@ -297,8 +296,9 @@ func (g *gallery) drawNav(c *ui.Context, folded bool) {
 func (g *gallery) drawToolbar(c *ui.Context) {
 	vui.Toolbar(c, vui.ToolbarProps{Label: "画廊工具栏"}, func() {
 		// A browser window has no title bar to hold the fold button, so the
-		// toolbar carries it. A pane folded by width offers no unfold.
-		if vui.TitleBarRoom(c) == 0 && !vui.NavAutoFolded(c) {
+		// toolbar carries it. The compact layout has no room to unfold into,
+		// so it offers no toggle.
+		if vui.TitleBarRoom(c) == 0 && !compact(c) {
 			vui.NavFoldButton(c, &g.folded, "折叠导航栏", "展开导航栏")
 		}
 		if vui.SecondaryButton(c, "命令面板").Clicked() {
@@ -398,15 +398,16 @@ func (g *gallery) drawOverlays(c *ui.Context) {
 			EmptyText:   "没有匹配的命令",
 			Query:       &g.paletteQuery,
 			Cursor:      &g.paletteCursor,
-			Commands:    g.commands(),
+			Commands:    g.commands(c),
 		}, func(id string) {
 			g.runCommand(c, id)
 		})
 	}
 }
 
-// commands lists the pages plus two window actions for the palette.
-func (g *gallery) commands() []vui.Command {
+// commands lists the pages plus the window actions for the palette. The
+// compact layout has no room to unfold into, so it leaves out the toggle.
+func (g *gallery) commands(c *ui.Context) []vui.Command {
 	var cmds []vui.Command
 	for _, group := range navGroups {
 		for _, p := range group.pages {
@@ -418,8 +419,10 @@ func (g *gallery) commands() []vui.Command {
 			})
 		}
 	}
+	if !compact(c) {
+		cmds = append(cmds, vui.Command{ID: "toggle-nav", Label: "折叠或展开导航栏", Keywords: "侧栏 导航 折叠", Icon: vui.Icon("panel-left-close")})
+	}
 	return append(cmds,
-		vui.Command{ID: "toggle-nav", Label: "折叠或展开导航栏", Keywords: "侧栏 导航 折叠", Icon: vui.Icon("panel-left-close")},
 		vui.Command{ID: "toast", Label: "显示示例通知", Keywords: "通知 toast 消息", Icon: vui.Icon("info")},
 	)
 }
