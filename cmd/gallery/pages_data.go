@@ -337,18 +337,6 @@ func drawLayout(g *gallery, c *ui.Context) {
 		})
 	})
 
-	vui.Section(c, "图标", "内嵌的 Lucide 子集，缺失图标名会 panic", func() {
-		ui.Row(c).Wrap().Gap(8).Children(func() {
-			for _, name := range iconNames {
-				ui.Row(c).Width(190).Height(36).PaddingX(8).Gap(8).AlignItems(ui.Center).
-					Radius(tk.BorderRadiusSM).Background(tk.BgContainer).Children(func() {
-					vui.Lucide(c, name, 16, tk.TextSecondary)
-					ui.Text(c, name).FontSize(vui.MetaSize).
-						FixedLineHeight(vui.MetaLine).TextColor(tk.TextSecondary).SingleLine()
-				})
-			}
-		})
-	})
 }
 
 // splitPanel is one side of the split-pane demonstration.
@@ -360,14 +348,4 @@ func splitPanel(c *ui.Context, title, note string) {
 			FixedLineHeight(vui.ControlTextLine).TextColor(tk.Text)
 		vui.NoteLine(c, note)
 	})
-}
-
-// iconNames mirrors ui/icons. The gallery lists them so a missing or added
-// icon is visible without reading the directory.
-var iconNames = []string{
-	"chart-no-axes-column", "check", "chevron-down", "chevron-right",
-	"circle-alert", "circle-check", "image", "images", "info",
-	"lasso-select", "list-checks", "package", "panel-left-close",
-	"panel-left-open", "rotate-cw", "settings", "square", "tags",
-	"triangle-alert", "wrench", "x",
 }

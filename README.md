@@ -116,7 +116,7 @@ go run ./cmd/gallery -page data -png gallery-data.png
 | 筛选与标签 | `Chip`、`Tag` |
 | 展示与反馈 | `Badge`、`Progress`、`Avatar`、`Empty`、`Spinner`、`Skeleton`、`MessageBar`、`MetricCard`、`DataTable`、`DataText`、`TableHeader`、`TableRow`、`TableCell` |
 | 布局与文本 | `Section`、`SplitPane`、`Divider`、`ColumnRule`、`NoteLine`、`NoteList`、`Hint`、`RowAction`、`RowPrimary`、`Keycap` |
-| 主题与图标 | `Theme()`、`theme.Of(c)`、`Icon(name)`、`Lucide(c, ...)` |
+| 主题与图标 | `Theme()`、`theme.Of(c)`、`Icon(name)`、`IconNames()`、`Lucide(c, ...)` |
 
 自定义绘制时，用 `theme.Of(c)` 取当前主题的颜色、字号和圆角（包路径 `github.com/vleny/vleny-ui/theme`）；DIP 度量是包级常量，完整列表以 `go doc` 为准。
 
@@ -136,13 +136,23 @@ go run ./cmd/gallery -page data -png gallery-data.png
 
 ## 图标
 
-`ui/icons/` 来自 [Lucide](https://lucide.dev)，许可证见 `ui/icons/LICENSE`。图标按去扩展名的文件名取用：
+`ui/icons/` 来自 [Lucide](https://lucide.dev)，收录一组覆盖界面常用场景的图标，许可证见 `ui/icons/LICENSE`。图标按去扩展名的文件名取用：
 
 ```go
 vui.Icon("check") // 取 *ui.SVG
 ```
 
 `Lucide(c, name, size, color)` 直接画在页面上。缺失的图标名是编程错误，会 panic。
+
+`IconNames()` 返回按名称排序的全部图标名，适合做选择器或搜索：
+
+```go
+for _, name := range vui.IconNames() {
+	// name 可直接交给 Icon、Lucide
+}
+```
+
+画廊的「图标」页可以按名称搜索全部图标，点击卡片把对应的 `vui.Icon("...")` 代码复制到剪贴板。
 
 ## 开发
 
