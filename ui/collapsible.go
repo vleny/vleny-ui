@@ -59,7 +59,8 @@ func Collapsible(c *ui.Context, open *bool, p CollapsibleProps, body func()) ui.
 func disclosureTrigger(c *ui.Context, tk *theme.Tokens, parts ui.CollapsibleParts, label, description string) {
 	tr := parts.Trigger.FillWidth().AlignItems(ui.Center).
 		Gap(CollapsibleGlyphGap).Padding(CollapsiblePadY, CollapsiblePadX).
-		Radius(tk.BorderRadiusSM).Cursor(ui.CursorPointer).Label(label)
+		Radius(tk.BorderRadiusSM).Cursor(ui.CursorPointer).Label(label).
+		Transition(RowTransition)
 	if tr.Hovered() {
 		tr.Background(tk.FillTertiary)
 	}
