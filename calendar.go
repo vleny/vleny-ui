@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"time"
@@ -34,7 +34,7 @@ type CalendarProps struct {
 // A nil date pointer is a programming error and panics.
 func Calendar(c *ui.Context, date *time.Time, p CalendarProps) ui.Element {
 	if date == nil {
-		panic("uikit: Calendar needs a non-nil date pointer")
+		panic("vlenyui: Calendar needs a non-nil date pointer")
 	}
 	tk := theme.Of(c)
 	panel := ui.Column(c).Shrink(0).Padding(CalendarPadding).

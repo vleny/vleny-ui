@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"strings"
@@ -150,8 +150,8 @@ func TestNavPaneNilSelectedPanics(t *testing.T) {
 	if !panicked {
 		t.Fatal("a pane with a nil selected pointer did not panic")
 	}
-	if !strings.HasPrefix(msg, "uikit: ") {
-		t.Fatalf("panic message = %q, want the uikit prefix", msg)
+	if !strings.HasPrefix(msg, "vlenyui: ") {
+		t.Fatalf("panic message = %q, want the vlenyui prefix", msg)
 	}
 }
 

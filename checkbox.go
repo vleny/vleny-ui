@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -12,7 +12,7 @@ import (
 // DisabledTip.
 func Checkbox(c *ui.Context, checked *bool, label string) ui.Element {
 	if checked == nil {
-		panic("uikit: Checkbox needs a non-nil checked pointer")
+		panic("vlenyui: Checkbox needs a non-nil checked pointer")
 	}
 	return styleCheckboxRow(c, ui.CheckboxBase(c, checked), checked, label)
 }

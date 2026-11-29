@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -24,7 +24,7 @@ import (
 func ContextMenu(c *ui.Context, target ui.Element, items []MenuItemProps, onPick func(int)) ui.Element {
 	open := ui.Local(target, contextMenuOpenState{}, func() bool { return false })
 	if open == nil {
-		panic("uikit: ContextMenu needs a target built in the current frame")
+		panic("vlenyui: ContextMenu needs a target built in the current frame")
 	}
 	tk := theme.Of(c)
 	m := ui.ContextMenuBase(c, target, open)

@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"slices"

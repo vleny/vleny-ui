@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -22,7 +22,7 @@ type textAreaMetric struct {
 // focus ring is MyGo's theme ring: two DIPs of Info.
 func TextArea(c *ui.Context, value *string, p TextAreaProps) ui.Element {
 	if value == nil {
-		panic("uikit: TextArea: nil value")
+		panic("vlenyui: TextArea: nil value")
 	}
 	tk := theme.Of(c)
 	bg, fg, placeholder := inputLook(tk, p.ReadOnly)

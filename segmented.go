@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -15,7 +15,7 @@ import (
 // supplies none.
 func Segmented(c *ui.Context, selected *int, labels []string) ui.Element {
 	if selected == nil {
-		panic("uikit: Segmented needs a non-nil selected pointer")
+		panic("vlenyui: Segmented needs a non-nil selected pointer")
 	}
 	tk := theme.Of(c)
 	parts := ui.SegmentedBase(c, selected, len(labels))

@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -29,7 +29,7 @@ type RangeSliderProps struct {
 // crossed over is put in order by the base.
 func RangeSlider(c *ui.Context, low, high *float64, lo, hi float64, p RangeSliderProps) ui.Element {
 	if low == nil || high == nil {
-		panic("uikit: RangeSlider needs non-nil low and high pointers")
+		panic("vlenyui: RangeSlider needs non-nil low and high pointers")
 	}
 	s := ui.RangeSlider(c, low, high, lo, hi, p.Step).Disabled(p.Disabled)
 	if p.Label != "" {

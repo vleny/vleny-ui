@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -94,7 +94,7 @@ func selectBorder(tk *theme.Tokens, active bool) ui.Color {
 // surface. An empty options list draws an empty popup.
 func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T], p SelectProps) ui.Element {
 	if selected == nil {
-		panic("uikit: Select needs a non-nil selected pointer")
+		panic("vlenyui: Select needs a non-nil selected pointer")
 	}
 	tk := theme.Of(c)
 	m := selectMetrics(tk)

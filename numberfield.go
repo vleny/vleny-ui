@@ -1,4 +1,4 @@
-package uikit
+package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
@@ -29,7 +29,7 @@ type NumberFieldProps struct {
 // panics.
 func NumberField(c *ui.Context, value *float64, lo, hi, step float64, p NumberFieldProps) ui.Element {
 	if value == nil {
-		panic("uikit: NumberField needs a non-nil value pointer")
+		panic("vlenyui: NumberField needs a non-nil value pointer")
 	}
 	row := ui.NumberInput(c, value, lo, hi, step).Height(InlineHeight).Disabled(p.Disabled)
 	return withWidth(withLabel(row, p.Label), p.Width)
@@ -59,7 +59,7 @@ type StepperProps struct {
 // panics.
 func Stepper(c *ui.Context, value *float64, lo, hi, step float64, p StepperProps) ui.Element {
 	if value == nil {
-		panic("uikit: Stepper needs a non-nil value pointer")
+		panic("vlenyui: Stepper needs a non-nil value pointer")
 	}
 	s := ui.Stepper(c, value, lo, hi, step).Height(InlineHeight).Disabled(p.Disabled)
 	return withWidth(withLabel(s, p.Label), p.Width)
