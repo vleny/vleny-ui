@@ -85,6 +85,35 @@ func TestSplitButtonActionWinsOverOnPick(t *testing.T) {
 	}
 }
 
+// Both variants stand on the kit's height ladder, so a split button lines up
+// with the buttons beside it, primary included.
+func TestSplitButtonMatchesButtonHeight(t *testing.T) {
+	var plain, primary, split, splitPrimary ui.Rect
+	tr := ui.NewTester(func(c *ui.Context) {
+		ui.Row(c).Gap(8).Children(func() {
+			plain = Button(c, "Plain", ButtonProps{}).Bounds()
+			primary = Button(c, "Primary", ButtonProps{Variant: Primary}).Bounds()
+			split = SplitButton(c, "Split", SplitButtonProps{}).Bounds()
+			splitPrimary = SplitButton(c, "Split primary", SplitButtonProps{Primary: true}).Bounds()
+		})
+	}, 480, 300)
+	tr.Frame()
+	tr.Frame()
+	for _, tc := range []struct {
+		name string
+		box  ui.Rect
+	}{
+		{"plain button", plain},
+		{"primary button", primary},
+		{"split button", split},
+		{"primary split button", splitPrimary},
+	} {
+		if !near(tc.box.H, ButtonHeightMiddle) {
+			t.Errorf("%s is %v high, want the ButtonHeightMiddle token %v", tc.name, tc.box.H, ButtonHeightMiddle)
+		}
+	}
+}
+
 // The arrow takes the caller's name when one is given.
 func TestSplitButtonNamesArrow(t *testing.T) {
 	tr := ui.NewTester(func(c *ui.Context) {
