@@ -561,3 +561,58 @@ const (
 	TreeGap                  = MenuItemGap
 	TreeRowMinHeight         = 2*TreeRowPadY + BadgeLine + 2*BadgePadY
 )
+
+// The dock layout. A tabset header is 40 high: the 32 tab sits inside 4 of air
+// above and below, so a tab lines up with the kit's other 32-high controls and
+// leaves room for the 4 corner. A tab gaps 2 and pads 10 at both ends, one step
+// inside the kit's tab strip, because a dock tab also carries a close button.
+// The tab caps at 220 so a long title does not push its neighbours out; a pinned
+// tab takes 36 and shows its icon alone. The header's actions are 24 boxes with
+// a 14 glyph, the step of a small icon button.
+//
+// A border keeps a 32 rail (28 along the top or bottom) and opens to 240; a
+// floating panel starts at 360 by 260 and never shrinks below 180 by 140. The
+// 6 resize handle is the same grip the split divider takes; the four corner
+// handles share it. A new panel starts 40 in from the corner and steps 24 from
+// the one before, so panels do not cover each other.
+//
+// A move marks where it would land: a 2-wide bar in a tab strip, 6 inside its
+// edges, and a 1-wide outline over a 14 percent wash in a body, while the rest
+// of a body merely dragged over takes a 10 percent wash so its content stays
+// readable.
+const (
+	DockTabStripHeight float32 = 40
+	DockTabStripInset  float32 = 4
+	DockTabStripGap    float32 = 2
+	DockTabHeight              = InlineHeight
+	DockTabPaddingX    float32 = 10
+	DockTabGap         float32 = 6
+	DockTabGlyphSize   float32 = 14
+	DockTabMaxWidth    float32 = 220
+	DockTabMinWidth    float32 = 72
+	DockTabPinnedWidth float32 = 36
+	DockTabCloseSize   float32 = 18
+	DockTabCloseGlyph  float32 = 12
+	DockGroupDotSize   float32 = 6
+
+	DockHeaderActionSize  float32 = 24
+	DockHeaderActionGlyph float32 = 14
+
+	DockBorderRail float32 = 32
+	DockBorderBar  float32 = 28
+	DockBorderSize float32 = 240
+
+	DockFloatWidth     float32 = 360
+	DockFloatHeight    float32 = 260
+	DockFloatMinWidth  float32 = 180
+	DockFloatMinHeight float32 = 140
+	DockFloatHandle    float32 = 6
+
+	DockDropBar       float32 = 2
+	DockDropInset     float32 = 6
+	DockDropFillAlpha float32 = 0.14
+	DockDropTintAlpha float32 = 0.10
+
+	DockFloatCascadeStart float32 = 40
+	DockFloatCascade      float32 = 24
+)

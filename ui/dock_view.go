@@ -1,0 +1,697 @@
+package vlenyui
+
+import (
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
+)
+
+// tabset draws one leaf of the tree: its header strip and the chosen tab's
+// body.
+func (s *dockRenderState) tabset(n *DockNode) {
+	if n == nil {
+		return
+	}
+	host := dockHostOfNode(n)
+	col := ui.Column(s.c).Fill().Clip().Key(dockNodeKey(n))
+	col.Children(func() {
+		s.tabsetHeader(n, host)
+		s.tabsetBody(n, host)
+	})
+}
+
+// tabsetHeader draws the strip and its trailing actions.
+func (s *dockRenderState) tabsetHeader(n *DockNode, host dockHost) {
+	tk := s.tk
+	if s.props.WrapTabs {
+		header := ui.Column(s.c).Shrink(0).FillWidth().
+			Background(tk.BgContainerSecondary)
+		header.Children(func() {
+			// Every tab shows when they wrap, so only the maximize action
+			// has a place here.
+			s.stripRow(host, true)
+			ui.Row(s.c).Shrink(0).FillWidth().PaddingX(DockTabStripInset).
+				Gap(DockTabStripGap).Justify(ui.End).Children(func() {
+				s.maximizeAction(n)
+			})
+		})
+		s.headerDrag(header, host)
+		s.headerRule(header)
+		return
+	}
+	header := ui.Row(s.c).Height(DockTabStripHeight).Shrink(0).FillWidth().
+		Background(tk.BgContainerSecondary).AlignItems(ui.Center)
+	var res dockStripRow
+	var view ui.Element
+	header.Children(func() {
+		view = ui.ScrollHorizontal(s.c).Grow(1).Height(DockTabStripHeight)
+		view.Children(func() {
+			res = s.stripRow(host, false)
+		})
+		// The trailing actions keep their room while the strip scrolls.
+		ui.Row(s.c).Shrink(0).PaddingX(DockTabStripInset).Gap(DockTabStripGap).
+			AlignItems(ui.Center).Children(func() {
+			s.overflowAction(header, host, view, res)
+			s.maximizeAction(n)
+		})
+	})
+	s.headerDrag(header, host)
+	s.headerRule(header)
+}
+
+// headerDrag lets the empty room of a header drag the whole tabset, and
+// floats it when let go where nothing takes it.
+func (s *dockRenderState) headerDrag(header ui.Element, host dockHost) {
+	if len(host.tabs()) == 0 {
+		return
+	}
+	header.Drag(dockDrag{host: host, whole: true})
+	if at, ok := header.DragMissed(); ok {
+		if pt, outside := s.dockFloatPoint(at); outside {
+			s.queue(dockAction{kind: dockActFloat, host: host, point: pt})
+		}
+	}
+}
+
+// headerRule draws the hairline under a tabset header.
+func (s *dockRenderState) headerRule(header ui.Element) {
+	header.Draw(func(pl *ui.Painter, r ui.Rect) {
+		pl.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - RuleHeight, W: r.W, H: RuleHeight}, s.tk.Border, 0)
+	})
+}
+
+// overflowAction draws the button that lists tabs the strip cannot show.
+func (s *dockRenderState) overflowAction(header ui.Element, host dockHost, view ui.Element, res dockStripRow) {
+	if s.props.Labels.Overflow == "" || len(res.tabs) == 0 {
+		return
+	}
+	hidden := s.hiddenTabs(view, res)
+	if len(hidden) == 0 {
+		return
+	}
+	items := make([]MenuItemProps, 0, len(hidden))
+	for _, model := range hidden {
+		if model < 0 || model >= len(res.data) {
+			continue
+		}
+		// The strip's snapshot names the tab; its place is looked up when
+		// the row is chosen, since a close may have shifted the model.
+		t := res.data[model]
+		items = append(items, MenuItemProps{Label: t.Title, Action: func() {
+			at := model
+			if t.ID != "" {
+				at = dockTabIndex(host.tabs(), t.ID)
+			}
+			if at < 0 || at >= len(host.tabs()) {
+				return
+			}
+			if *host.selectedPtr() != at {
+				*host.selectedPtr() = at
+				s.changed = true
+			}
+			s.scrollTab(host, at)
+		}})
+	}
+	open := ui.Local(header, dockOverflowKey{}, func() bool { return false })
+	trig := Menu(s.c, open, items, nil)
+	StyleActionIcon(s.c, trig, Icon("ellipsis"), ActionIconProps{
+		BlockSize: DockHeaderActionSize,
+		GlyphSize: DockHeaderActionGlyph,
+		Title:     s.props.Labels.Overflow,
+	})
+}
+
+// dockOverflowKey keys a tabset header's overflow menu.
+type dockOverflowKey struct{}
+
+// hiddenTabs returns the model indexes of tabs that fall outside the
+// scroller's view.
+func (s *dockRenderState) hiddenTabs(view ui.Element, res dockStripRow) []int {
+	vb := view.LayoutBounds()
+	if vb.W <= 0 {
+		return nil
+	}
+	var hidden []int
+	for i, e := range res.tabs {
+		b := e.LayoutBounds()
+		if b.W <= 0 {
+			continue
+		}
+		if b.X+b.W <= vb.X || b.X >= vb.X+vb.W {
+			hidden = append(hidden, res.order[i])
+		}
+	}
+	return hidden
+}
+
+// maximizeAction draws the button that shows one tabset alone.
+func (s *dockRenderState) maximizeAction(n *DockNode) {
+	if dockTabsets(s.layout.Root) < 2 {
+		return
+	}
+	on := n.ID != "" && s.layout.Maximized == n.ID
+	label := s.props.Labels.Maximize
+	icon := "maximize"
+	if on {
+		// A program that names only Maximize still gets a way back.
+		label = s.props.Labels.Restore
+		if label == "" {
+			label = s.props.Labels.Maximize
+		}
+		icon = "minimize"
+	}
+	if label == "" {
+		return
+	}
+	b := ActionIcon(s.c, Icon(icon), ActionIconProps{
+		BlockSize: DockHeaderActionSize,
+		GlyphSize: DockHeaderActionGlyph,
+		Title:     label,
+	})
+	if b.Clicked() {
+		s.toggleMaximize(dockHostOfNode(n))
+	}
+}
+
+// toggleMaximize shows host's tabset alone, or puts the layout back.
+func (s *dockRenderState) toggleMaximize(host dockHost) {
+	if host.kind != dockHostNode || host.node == nil || dockTabsets(s.layout.Root) < 2 {
+		return
+	}
+	n := host.node
+	if n.ID != "" && s.layout.Maximized == n.ID {
+		s.layout.Maximized = ""
+		s.changed = true
+		return
+	}
+	if n.ID == "" {
+		n.ID = dockNextID(s.layout, "dock-tabset-")
+	}
+	s.layout.Maximized = n.ID
+	s.changed = true
+}
+
+// tabsetBody draws the chosen tab's body, or the placeholder of an empty
+// tabset.
+func (s *dockRenderState) tabsetBody(n *DockNode, host dockHost) {
+	tk := s.tk
+	body := ui.Column(s.c).Grow(1).FillWidth().Clip().
+		Background(tk.BgContainer)
+	if len(n.Tabs) == 0 {
+		body.Children(func() {
+			if s.props.Empty != nil {
+				before := len(n.Tabs)
+				s.props.Empty(s.c, n)
+				if len(n.Tabs) != before {
+					s.changed = true
+					s.c.Invalidate()
+				}
+			}
+		})
+	} else {
+		n.Selected = dockClampIndex(n.Selected, len(n.Tabs))
+		t := n.Tabs[n.Selected]
+		body.Children(func() { s.tabBody(t, n.Selected, true) })
+	}
+	s.bodyDropTarget(host, body)
+}
+
+// tabBody draws a tab's content as the accessible panel.
+func (s *dockRenderState) tabBody(t DockTab, i int, fill bool) {
+	panel := ui.Column(s.c).Key(dockBodyKey(t, i)).Role(ui.RoleTabPanel).
+		Label(t.Title)
+	if fill {
+		panel.Fill()
+	} else {
+		panel.FillWidth()
+	}
+	panel.Children(func() {
+		if s.props.Content != nil {
+			s.props.Content(s.c, t)
+		}
+	})
+}
+
+// bodyDropTarget makes body take a dragged tab: its center adds the tab to
+// the tabset, an edge splits the tabset there. bodyZone is the zone the
+// pointer is in now.
+func (s *dockRenderState) bodyDropTarget(host dockHost, body ui.Element) {
+	if v, ok := ui.Drop[dockDrag](body); ok {
+		s.queue(dockAction{kind: dockActDrop, host: host, drag: v,
+			zone: s.bodyZone(body), at: -1})
+		return
+	}
+	if _, ok := ui.DragOver[dockDrag](body); !ok {
+		return
+	}
+	s.dropIndicator(body, s.bodyZone(body))
+}
+
+// bodyZone returns where the pointer is in body, or the center when it is
+// not over it.
+func (s *dockRenderState) bodyZone(body ui.Element) dockZone {
+	b := body.LayoutBounds()
+	x, y, over := body.PointerPosition()
+	if !over {
+		return dockZoneCenter
+	}
+	return dockZoneAt(x, y, b.W, b.H)
+}
+
+// border draws an edge border: its rail, and its open panel when it does
+// not overlay the layout.
+func (s *dockRenderState) border(b *DockBorder, vertical bool) {
+	if b == nil || len(b.Tabs) == 0 {
+		return
+	}
+	b.Selected = dockClampIndex(b.Selected, len(b.Tabs))
+	if b.AutoHide && b.Open {
+		s.borderAutoHide(b)
+	}
+	open := b.Open && !b.Overlay
+	if vertical {
+		w := DockBorderRail
+		if open {
+			w += b.Size
+		}
+		box := ui.Row(s.c).Width(w).FillHeight().Shrink(0).
+			AlignItems(ui.Stretch)
+		box.Children(func() {
+			// The rail sits on the window's edge, the panel inside it.
+			if b.Edge == DockRight {
+				if open {
+					s.borderBody(b, b.Size)
+				}
+				s.borderRail(b, true)()
+				return
+			}
+			s.borderRail(b, true)()
+			if open {
+				s.borderBody(b, b.Size)
+			}
+		})
+		return
+	}
+	// A top or bottom border stacks its rail and its panel.
+	h := DockBorderBar
+	if open {
+		h += b.Size
+	}
+	box := ui.Column(s.c).Height(h).Shrink(0).FillWidth()
+	box.Children(func() {
+		if b.Edge == DockTop {
+			s.borderRail(b, false)()
+			if open {
+				s.borderBody(b, b.Size)
+			}
+		} else {
+			if open {
+				s.borderBody(b, b.Size)
+			}
+			s.borderRail(b, false)()
+		}
+	})
+}
+
+// borderAutoHide puts an open border back to its rail when the pointer is
+// outside it.
+func (s *dockRenderState) borderAutoHide(b *DockBorder) {
+	db := s.dock.LayoutBounds()
+	x, y, over := s.dock.PointerPosition()
+	if db.W <= 0 || db.H <= 0 {
+		return
+	}
+	rail, size := DockBorderRail, b.Size
+	if b.Edge == DockTop || b.Edge == DockBottom {
+		rail = DockBorderBar
+	}
+	var inside bool
+	if over {
+		switch b.Edge {
+		case DockLeft:
+			inside = x < rail+size
+		case DockRight:
+			inside = x > db.W-rail-size
+		case DockTop:
+			inside = y < rail+size
+		case DockBottom:
+			inside = y > db.H-rail-size
+		}
+	}
+	if !inside {
+		b.Open = false
+		s.changed = true
+	}
+}
+
+// borderRail returns a builder for the strip of tab buttons along an edge.
+func (s *dockRenderState) borderRail(b *DockBorder, vertical bool) func() {
+	return func() {
+		host := dockHostOfBorder(b)
+		tk := s.tk
+		var rail ui.Element
+		if vertical {
+			rail = ui.Column(s.c).Width(DockBorderRail).FillHeight().Shrink(0).
+				Padding(DockTabStripInset).Gap(DockTabStripGap).
+				AlignItems(ui.Center).Background(tk.BgContainerSecondary)
+		} else {
+			rail = ui.Row(s.c).Height(DockBorderBar).FillWidth().Shrink(0).
+				PaddingX(DockTabStripInset).Gap(DockTabStripGap).
+				AlignItems(ui.Center).Background(tk.BgContainerSecondary)
+		}
+		rail.Role(ui.RoleTabList)
+		rail.Children(func() {
+			for i, t := range b.Tabs {
+				s.borderTab(host, i, t, vertical)
+			}
+		})
+		rail.Draw(func(pl *ui.Painter, r ui.Rect) {
+			// The rail meets the content on its inner edge.
+			if vertical {
+				x := r.X + r.W - 1
+				if b.Edge == DockRight {
+					x = r.X
+				}
+				pl.Fill(ui.Rect{X: x, Y: r.Y, W: RuleHeight, H: r.H}, tk.Border, 0)
+			} else {
+				y := r.Y + r.H - RuleHeight
+				if b.Edge == DockBottom {
+					y = r.Y
+				}
+				pl.Fill(ui.Rect{X: r.X, Y: y, W: r.W, H: RuleHeight}, tk.Border, 0)
+			}
+		})
+		s.borderDrop(host, rail)
+	}
+}
+
+// borderTab draws one button of a border rail.
+func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bool) {
+	c, tk := s.c, s.tk
+	on := host.border.Selected == i && host.border.Open
+	btn := ui.ButtonBase(c).Focusable().Role(ui.RoleTab).Label(t.Title).
+		Selected(on).PositionInSet(i+1, len(host.tabs())).
+		Transition(RowTransition).Shrink(0)
+	if vertical {
+		btn.Size(DockBorderRail-2*DockTabStripInset, DockBorderRail-2*DockTabStripInset)
+	} else {
+		btn.Height(DockBorderBar - 2*DockTabStripInset).
+			PaddingX(DockTabPaddingX).Gap(DockTabGap)
+	}
+	if on {
+		btn.Background(tk.FillSecondary)
+	} else if btn.Hovered() {
+		btn.Background(tk.FillTertiary)
+	}
+	btn.Children(func() {
+		if t.Icon != "" {
+			Lucide(c, t.Icon, DockTabGlyphSize, choiceTextColor(tk, on, btn.Hovered(), false)).Shrink(0)
+		}
+		if !vertical {
+			ui.Text(c, t.Title).FontSize(tk.FontSize).FixedLineHeight(tk.FontSize * 1.5).
+				SingleLine().MaxWidth(DockTabMaxWidth).
+				TextColor(choiceTextColor(tk, on, btn.Hovered(), false))
+		}
+	})
+	if btn.Clicked() {
+		// The open tab closes its panel; another one opens the panel on it.
+		if on {
+			host.border.Open = false
+		} else {
+			host.border.Selected = i
+			host.border.Open = true
+		}
+		s.changed = true
+	}
+	if vertical {
+		// A rail tab shows its icon alone, so the tip names it.
+		Tooltip(c, btn, t.Title)
+	}
+	btn.Drag(dockDrag{host: host, indexes: []int{i}})
+	if at, ok := btn.DragMissed(); ok {
+		if pt, outside := s.dockFloatPoint(at); outside {
+			s.queue(dockAction{kind: dockActFloat, host: host, point: pt,
+				drag: dockDrag{indexes: []int{i}}})
+		}
+	}
+	if items := s.tabMenu(host, i, t); len(items) > 0 {
+		ContextMenu(c, btn, items, nil)
+	}
+}
+
+// borderBody draws an open border's panel.
+func (s *dockRenderState) borderBody(b *DockBorder, size float32) {
+	tk := s.tk
+	host := dockHostOfBorder(b)
+	body := ui.Column(s.c).Clip()
+	if b.Edge == DockLeft || b.Edge == DockRight {
+		body.Width(size).FillHeight().Background(tk.BgContainer)
+	} else {
+		body.Height(size).FillWidth().Background(tk.BgContainer)
+	}
+	if len(b.Tabs) > 0 {
+		b.Selected = dockClampIndex(b.Selected, len(b.Tabs))
+		t := b.Tabs[b.Selected]
+		body.Children(func() { s.tabBody(t, b.Selected, true) })
+	}
+	s.borderDrop(host, body)
+}
+
+// borderPanel draws an open border whose panel overlays the layout.
+func (s *dockRenderState) borderPanel(b *DockBorder) {
+	if b == nil || !b.Open || !b.Overlay || len(b.Tabs) == 0 {
+		return
+	}
+	tk := s.tk
+	host := dockHostOfBorder(b)
+	b.Selected = dockClampIndex(b.Selected, len(b.Tabs))
+	panel := ui.Column(s.c).Clip().Background(tk.BgElevated).
+		Border(RuleHeight, tk.Border)
+	switch b.Edge {
+	case DockRight:
+		panel.Absolute().Right(0).Top(0).Bottom(0).Width(b.Size)
+	case DockTop:
+		panel.Absolute().Left(0).Right(0).Top(0).Height(b.Size)
+	case DockBottom:
+		panel.Absolute().Left(0).Right(0).Bottom(0).Height(b.Size)
+	default:
+		panel.Absolute().Left(0).Top(0).Bottom(0).Width(b.Size)
+	}
+	tk.Elevate(panel, theme.ElevationOverlay)
+	t := b.Tabs[b.Selected]
+	panel.Children(func() { s.tabBody(t, b.Selected, true) })
+	s.borderDrop(host, panel)
+}
+
+// borderDrop makes a border rail or panel take a dragged tab.
+func (s *dockRenderState) borderDrop(host dockHost, e ui.Element) {
+	if v, ok := ui.Drop[dockDrag](e); ok {
+		s.queue(dockAction{kind: dockActDrop, host: host, drag: v,
+			zone: dockZoneCenter, at: len(host.tabs())})
+		return
+	}
+	if _, ok := ui.DragOver[dockDrag](e); !ok {
+		return
+	}
+	s.dropOver(e)
+}
+
+// dropOver tints the body a dragged tab would enter, without moving what is
+// inside it.
+func (s *dockRenderState) dropOver(e ui.Element) {
+	e.Draw(func(pl *ui.Painter, r ui.Rect) {
+		pl.Fill(r, s.tk.Primary.Alpha(DockDropTintAlpha), 0)
+	})
+}
+
+// floats draws the floating panels above the tree.
+func (s *dockRenderState) floats() {
+	db := s.dock.LayoutBounds()
+	raise := -1
+	for i := range s.layout.Floating {
+		f := &s.layout.Floating[i]
+		if len(f.Tabs) == 0 {
+			continue
+		}
+		// Keep the panel reachable without shrinking the size the caller
+		// stored: a narrow window must not flatten it for good.
+		if db.W > 0 {
+			f.X = max(0, min(f.X, db.W-min(f.W, db.W)))
+		}
+		if db.H > 0 {
+			f.Y = max(0, min(f.Y, db.H-min(f.H, db.H)))
+		}
+		f.Selected = dockClampIndex(f.Selected, len(f.Tabs))
+		if s.floatPanel(f, i) {
+			raise = i
+		}
+	}
+	if raise >= 0 && raise < len(s.layout.Floating)-1 {
+		f := s.layout.Floating[raise]
+		copy(s.layout.Floating[raise:], s.layout.Floating[raise+1:])
+		s.layout.Floating[len(s.layout.Floating)-1] = f
+		s.changed = true
+	}
+}
+
+// dockFloatHandle names one resize grip of a floating panel.
+type dockFloatHandle struct {
+	x, y, w, h float32
+	cursor     ui.Cursor
+	left       bool
+	right      bool
+	top        bool
+	bottom     bool
+}
+
+// floatPanel draws one floating panel and reports whether the pointer
+// pressed it, so the caller may raise it.
+func (s *dockRenderState) floatPanel(f *DockFloat, i int) bool {
+	c, tk := s.c, s.tk
+	host := dockHostOfFloat(f)
+	key := any(f.ID)
+	if f.ID == "" {
+		key = i
+	}
+	// The dock may be narrower than the stored panel; draw the part that
+	// fits without changing the caller's size.
+	w, h := f.W, f.H
+	db := s.dock.LayoutBounds()
+	if db.W > 0 {
+		w = min(w, db.W)
+	}
+	if db.H > 0 {
+		h = min(h, db.H)
+	}
+	panel := ui.Column(c).Key(key).Absolute().Left(f.X).Top(f.Y).
+		Width(w).Height(h).Clip().Radius(tk.BorderRadiusLG).
+		Background(tk.BgElevated).Border(RuleHeight, tk.Border)
+	tk.Elevate(panel, theme.ElevationOverlay)
+	panel.Children(func() {
+		s.floatHeader(f, host)
+		// The header's actions may close or pop out the chosen tab while
+		// the frame is built; read the list again before using it.
+		if len(f.Tabs) == 0 {
+			return
+		}
+		f.Selected = dockClampIndex(f.Selected, len(f.Tabs))
+		body := ui.Column(c).Grow(1).FillWidth().Clip().
+			Background(tk.BgContainer)
+		body.Children(func() { s.tabBody(f.Tabs[f.Selected], f.Selected, true) })
+		if v, ok := ui.Drop[dockDrag](body); ok {
+			s.queue(dockAction{kind: dockActDrop, host: host, drag: v,
+				zone: dockZoneCenter, at: len(f.Tabs)})
+		} else if _, ok := ui.DragOver[dockDrag](body); ok {
+			s.dropOver(body)
+		}
+		s.floatHandles(f, w, h)
+	})
+	return panel.PressedInside()
+}
+
+// floatHeader draws a floating panel's tab strip and the drag that moves
+// the panel.
+func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost) {
+	c, tk := s.c, s.tk
+	header := ui.Row(c).Height(DockTabStripHeight).Shrink(0).FillWidth().
+		Background(tk.BgElevated).AlignItems(ui.Center).Cursor(ui.CursorDefault)
+	header.Children(func() {
+		ui.ScrollHorizontal(c).Grow(1).Height(DockTabStripHeight).Children(func() {
+			s.stripRow(host, false)
+		})
+		f.Selected = dockClampIndex(f.Selected, len(f.Tabs))
+		if t := f.Tabs[f.Selected]; s.showsPopout(t) {
+			b := ActionIcon(c, Icon("external-link"), ActionIconProps{
+				BlockSize: DockHeaderActionSize,
+				GlyphSize: DockHeaderActionGlyph,
+				Title:     s.props.Labels.PopoutTab(t),
+			})
+			if b.Clicked() {
+				s.props.OnPopout(t)
+			}
+		}
+	})
+	header.Draw(func(pl *ui.Painter, r ui.Rect) {
+		pl.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - RuleHeight, W: r.W, H: RuleHeight}, tk.Border, 0)
+	})
+	// Dragging the header moves the panel. Dragged reports this frame's
+	// movement, so the box moves by it each frame.
+	if dx, dy, held := header.Dragged(); held && (dx != 0 || dy != 0) {
+		f.X += dx
+		f.Y += dy
+		s.changed = true
+	}
+}
+
+// floatHandles draws the eight resize grips around a floating panel.
+func (s *dockRenderState) floatHandles(f *DockFloat, w, h float32) {
+	g := DockFloatHandle
+	handles := []dockFloatHandle{
+		{x: 0, y: g, w: g, h: h - 2*g, cursor: ui.CursorResizeW, left: true},
+		{x: w - g, y: g, w: g, h: h - 2*g, cursor: ui.CursorResizeE, right: true},
+		{x: g, y: 0, w: w - 2*g, h: g, cursor: ui.CursorResizeN, top: true},
+		{x: g, y: h - g, w: w - 2*g, h: g, cursor: ui.CursorResizeS, bottom: true},
+		{x: 0, y: 0, w: g, h: g, cursor: ui.CursorResizeNWSE, left: true, top: true},
+		{x: w - g, y: 0, w: g, h: g, cursor: ui.CursorResizeNESW, right: true, top: true},
+		{x: 0, y: h - g, w: g, h: g, cursor: ui.CursorResizeNESW, left: true, bottom: true},
+		{x: w - g, y: h - g, w: g, h: g, cursor: ui.CursorResizeNWSE, right: true, bottom: true},
+	}
+	for _, g := range handles {
+		handle := ui.Box(s.c).Absolute().Left(g.x).Top(g.y).
+			Width(g.w).Height(g.h).Cursor(g.cursor)
+		dx, dy, held := handle.Dragged()
+		if !held || (dx == 0 && dy == 0) {
+			continue
+		}
+		// The grip moves its edge; the edge opposite stays put, the float
+		// keeps its least size, and a leading edge stops at the dock's.
+		if g.left {
+			dx = max(dx, -f.X)
+			if f.W-dx >= DockFloatMinWidth {
+				f.X += dx
+				f.W -= dx
+			}
+		}
+		if g.right {
+			f.W = max(DockFloatMinWidth, f.W+dx)
+		}
+		if g.top {
+			dy = max(dy, -f.Y)
+			if f.H-dy >= DockFloatMinHeight {
+				f.Y += dy
+				f.H -= dy
+			}
+		}
+		if g.bottom {
+			f.H = max(DockFloatMinHeight, f.H+dy)
+		}
+		s.changed = true
+	}
+}
+
+// emptyRoot is the room of a layout with no tree: a drop target, so a tab
+// dragged from a border or a floating panel can start one.
+func (s *dockRenderState) emptyRoot() {
+	body := ui.Column(s.c).Fill().AlignItems(ui.Stretch).Justify(ui.Center)
+	body.Children(func() {
+		if s.props.Empty != nil {
+			// The empty workspace offers what a tabset without tabs does,
+			// and a tab it adds starts the tree.
+			n := &DockNode{Type: DockTabsetNode}
+			s.props.Empty(s.c, n)
+			if len(n.Tabs) > 0 {
+				s.layout.Root = n
+				s.changed = true
+				s.c.Invalidate()
+				return
+			}
+		}
+		if v, ok := ui.Drop[dockDrag](body); ok {
+			s.queue(dockAction{kind: dockActEmpty, drag: v})
+			return
+		}
+		if _, ok := ui.DragOver[dockDrag](body); ok {
+			s.dropIndicator(body, dockZoneCenter)
+		}
+	})
+}

@@ -1,0 +1,499 @@
+package vlenyui
+
+import (
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
+)
+
+// dockStripRow is a row of tabs: the tab elements in visual order, the model
+// index behind each one, and the tab snapshot they were built from. Pinned
+// tabs come first, each group keeping the model's order.
+type dockStripRow struct {
+	tabs  []ui.Element
+	order []int
+	data  []DockTab
+}
+
+// stripRow builds the tab row of host. wrap lets the row wrap instead of
+// scrolling. The caller wraps the row in a scroller, or in a column when
+// wrap is set.
+func (s *dockRenderState) stripRow(host dockHost, wrap bool) dockStripRow {
+	tk := s.tk
+	// Work from a snapshot: OnClose runs while this row is built, and a
+	// caller that removes the tab may rewrite the model midsentence.
+	data := append([]DockTab(nil), host.tabs()...)
+	order := dockVisualOrder(data)
+	row := ui.Row(s.c).Shrink(0).Gap(DockTabStripGap).
+		PaddingX(DockTabStripInset).AlignItems(ui.Center).
+		Role(ui.RoleTabList)
+	if wrap {
+		row.Wrap().PaddingY(DockTabStripInset)
+	} else {
+		row.Height(DockTabStripHeight)
+	}
+	res := dockStripRow{order: order, data: data}
+	row.Children(func() {
+		pinned, parted := false, false
+		for pos, model := range order {
+			t := data[model]
+			if t.Pinned {
+				pinned = true
+			} else if pinned && !parted {
+				// A rule parts the pinned tabs from the rest, once.
+				ui.Box(s.c).Width(RuleHeight).Height(DockTabHeight - 2*DockTabStripInset).
+					Background(tk.Border).MarginX(DockTabStripGap).Shrink(0)
+				parted = true
+			}
+			res.tabs = append(res.tabs, s.tabElement(host, model, t, pos, order, wrap))
+		}
+	})
+	if !wrap {
+		visualSelected := dockVisualIndex(order, *host.selectedPtr())
+		slideChoicePill(row, res.tabs, visualSelected, tk.FillSecondary,
+			func(pl *ui.Painter, r ui.Rect, x, w float32) {
+				pl.Fill(ui.Rect{X: r.X + x, Y: r.Y, W: w, H: DockTabHeight},
+					tk.FillSecondary, tk.BorderRadiusSM)
+			})
+	}
+	s.stripDropTarget(host, row, res)
+	return res
+}
+
+// dockVisualOrder returns the model indexes in visual order: pinned tabs
+// first, then the rest, each keeping the model's order.
+func dockVisualOrder(tabs []DockTab) []int {
+	order := make([]int, 0, len(tabs))
+	for i, t := range tabs {
+		if t.Pinned {
+			order = append(order, i)
+		}
+	}
+	for i, t := range tabs {
+		if !t.Pinned {
+			order = append(order, i)
+		}
+	}
+	return order
+}
+
+// dockVisualIndex returns the place of model index i in order, or -1.
+func dockVisualIndex(order []int, i int) int {
+	for pos, model := range order {
+		if model == i {
+			return pos
+		}
+	}
+	return -1
+}
+
+// tabElement builds one tab, its close button, its drag and its menu. t is
+// the row's snapshot of the tab, so a caller closing it while the frame is
+// built does not shift the tabs built after it.
+func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, pos int, order []int, wrap bool) ui.Element {
+	c, tk, p := s.c, s.tk, s.props
+	on := *host.selectedPtr() == model
+
+	key := dockBodyKey(t, model)
+	tab := ui.Row(c).Key(key).Height(DockTabHeight).MinWidth(DockTabMinWidth).
+		Shrink(0).PaddingX(DockTabPaddingX).Gap(DockTabGap).
+		AlignItems(ui.Center).Radius(tk.BorderRadiusSM).
+		Cursor(ui.CursorPointer).Focusable().Role(ui.RoleTab).
+		Label(t.Title).Selected(on).PositionInSet(pos+1, len(order)).
+		Transition(RowTransition)
+	compactPinned := t.Pinned && t.Icon != ""
+	if compactPinned {
+		tab.Width(DockTabPinnedWidth).PaddingX(0).Justify(ui.Center)
+	}
+	tab.Children(func() {
+		if g, ok := p.Groups[t.Group]; ok && g.Color.A > 0 {
+			ui.Box(c).Size(DockGroupDotSize, DockGroupDotSize).
+				Radius(DockGroupDotSize / 2).Background(g.Color).Shrink(0)
+		}
+		if t.Icon != "" {
+			Lucide(c, t.Icon, DockTabGlyphSize,
+				choiceTextColor(tk, on, tab.Hovered(), false)).Shrink(0)
+		}
+		if !compactPinned {
+			ui.Text(c, t.Title).FontSize(tk.FontSize).
+				FixedLineHeight(BodyLine).SingleLine().
+				MaxWidth(DockTabMaxWidth).
+				TextColor(choiceTextColor(tk, on, tab.Hovered(), false))
+		}
+		if s.showsClose(t) {
+			close := StyleActionIcon(c, ui.ButtonBase(c), Icon("x"), ActionIconProps{
+				Size:      Small,
+				BlockSize: DockTabCloseSize,
+				GlyphSize: DockTabCloseGlyph,
+				Title:     p.Labels.CloseTab(t),
+			}).TabStop(false).Shrink(0)
+			if !on && !tab.Hovered() {
+				close.Opacity(0).IgnoreInput(true)
+			}
+			if close.Clicked() {
+				p.OnClose(t)
+			}
+		}
+	})
+	if wrap && on {
+		// A wrapping row has no pill to slide, so the chosen tab keeps a
+		// plain fill.
+		tab.Background(tk.FillSecondary)
+	}
+	if !on && tab.Hovered() {
+		tab.Background(tk.FillTertiary)
+	}
+	if on {
+		tab.FontWeight(FontWeightMedium)
+	}
+	if compactPinned {
+		// The pinned tab shows its icon alone, so the tip names it.
+		Tooltip(c, tab, t.Title)
+	}
+
+	next := func(pos int) {
+		pos = max(0, min(pos, len(order)-1))
+		target := order[pos]
+		if *host.selectedPtr() != target {
+			*host.selectedPtr() = target
+			s.changed = true
+		}
+		s.focusTab(host, target)
+		s.scrollTab(host, target)
+	}
+	switch {
+	case tab.Shortcut(0, ui.KeyRight):
+		next(pos + 1)
+	case tab.Shortcut(0, ui.KeyLeft):
+		next(pos - 1)
+	case tab.Shortcut(0, ui.KeyHome):
+		next(0)
+	case tab.Shortcut(0, ui.KeyEnd):
+		next(len(order) - 1)
+	}
+	if s.showsClose(t) && tab.Shortcut(0, ui.KeyDelete) {
+		p.OnClose(t)
+	}
+	if tab.Clicked() && *host.selectedPtr() != model {
+		*host.selectedPtr() = model
+		s.changed = true
+	}
+	if tab.DoubleClicked() && !t.Pinned {
+		s.toggleMaximize(host)
+	}
+	if s.takesFocus(host, model) {
+		tab.Focus()
+	}
+	if s.takesScroll(host, model) {
+		tab.ScrollIntoView()
+	}
+	tab.Drag(dockDrag{host: host, indexes: []int{model}})
+	if at, ok := tab.DragMissed(); ok {
+		if pt, outside := s.dockFloatPoint(at); outside {
+			s.queue(dockAction{kind: dockActFloat, host: host, point: pt,
+				drag: dockDrag{indexes: []int{model}}})
+		}
+	}
+	if items := s.tabMenu(host, model, t); len(items) > 0 {
+		tab = ContextMenu(c, tab, items, nil)
+	}
+	return tab
+}
+
+func (s *dockRenderState) showsClose(t DockTab) bool {
+	return s.props.OnClose != nil && s.props.Labels.CloseTab != nil &&
+		!t.Pinned && !t.NoClose
+}
+
+func (s *dockRenderState) showsPopout(t DockTab) bool {
+	return s.props.OnPopout != nil && s.props.Labels.PopoutTab != nil &&
+		!t.Pinned && !t.NoPopout
+}
+
+// tabMenu is a tab's right-click menu: closing, popping out, floating, and
+// docking against an edge. It gives the keyboard the moves drag gives the
+// pointer.
+func (s *dockRenderState) tabMenu(host dockHost, model int, t DockTab) []MenuItemProps {
+	p := s.props
+	var items []MenuItemProps
+	if s.showsClose(t) {
+		items = append(items,
+			MenuItemProps{Label: p.Labels.CloseTab(t), Action: func() { p.OnClose(t) }})
+	}
+	if s.showsPopout(t) {
+		items = append(items,
+			MenuItemProps{Label: p.Labels.PopoutTab(t), Action: func() { p.OnPopout(t) }})
+	}
+	if t.Pinned {
+		if p.Labels.UnpinTab != "" {
+			items = append(items, MenuItemProps{Label: p.Labels.UnpinTab, Action: func() {
+				s.queue(dockAction{kind: dockActPin, host: host, model: model})
+			}})
+		}
+	} else if p.Labels.PinTab != "" {
+		items = append(items, MenuItemProps{Label: p.Labels.PinTab, Action: func() {
+			s.queue(dockAction{kind: dockActPin, host: host, model: model, pin: true})
+		}})
+	}
+	if p.Labels.FloatTab != nil {
+		items = append(items, MenuItemProps{Label: p.Labels.FloatTab(t), Action: func() {
+			s.queue(dockAction{kind: dockActFloatTab, host: host, model: model})
+		}})
+	}
+	var moves []MenuItemProps
+	add := func(label string, edge DockEdge) {
+		if label != "" {
+			moves = append(moves, MenuItemProps{Label: label, Action: func() {
+				s.queue(dockAction{kind: dockActEdge, host: host, model: model, edge: edge})
+			}})
+		}
+	}
+	add(p.Labels.MoveLeft, DockLeft)
+	add(p.Labels.MoveRight, DockRight)
+	add(p.Labels.MoveTop, DockTop)
+	add(p.Labels.MoveBottom, DockBottom)
+	if p.Labels.MoveTo != "" && len(moves) > 0 {
+		items = append(items, MenuItemProps{Separator: true},
+			MenuItemProps{Label: p.Labels.MoveTo, Submenu: moves})
+	}
+	return items
+}
+
+// dockFocusKey keys the tab a strip should focus.
+type dockFocusKey struct{}
+
+// dockScrollKey keys the tab a strip should scroll into view.
+type dockScrollKey struct{}
+
+// focusTab asks the next frame to move the keyboard focus to tab.
+func (s *dockRenderState) focusTab(host dockHost, tab int) {
+	m := ui.Local(s.dock, dockFocusKey{}, func() map[dockHost]int {
+		return map[dockHost]int{}
+	})
+	(*m)[host] = tab
+}
+
+// takesFocus reports whether tab should take the focus this frame, and
+// clears the request.
+func (s *dockRenderState) takesFocus(host dockHost, tab int) bool {
+	m := ui.Local(s.dock, dockFocusKey{}, func() map[dockHost]int {
+		return map[dockHost]int{}
+	})
+	if v, ok := (*m)[host]; ok && v == tab {
+		delete(*m, host)
+		return true
+	}
+	return false
+}
+
+// scrollTab asks the next frame to scroll tab into view.
+func (s *dockRenderState) scrollTab(host dockHost, tab int) {
+	m := ui.Local(s.dock, dockScrollKey{}, func() map[dockHost]int {
+		return map[dockHost]int{}
+	})
+	(*m)[host] = tab
+}
+
+// takesScroll reports whether tab was asked to come into view.
+func (s *dockRenderState) takesScroll(host dockHost, tab int) bool {
+	m := ui.Local(s.dock, dockScrollKey{}, func() map[dockHost]int {
+		return map[dockHost]int{}
+	})
+	if v, ok := (*m)[host]; ok && v == tab {
+		delete(*m, host)
+		return true
+	}
+	return false
+}
+
+// stripDropTarget makes row take a dragged tab, and paints where it would
+// land.
+func (s *dockRenderState) stripDropTarget(host dockHost, row ui.Element, res dockStripRow) {
+	if v, ok := ui.Drop[dockDrag](row); ok {
+		at := dockInsertSlot(res.data, v, s.stripInsertIndex(row, res))
+		s.queue(dockAction{kind: dockActDrop, host: host, drag: v, zone: dockZoneCenter, at: at})
+		return
+	}
+	v, ok := ui.DragOver[dockDrag](row)
+	if !ok {
+		return
+	}
+	s.drawInsertBar(row, res, dockInsertSlot(res.data, v, s.stripInsertIndex(row, res)))
+}
+
+// dockInsertSlot keeps a strip insertion where the dragged tab may land:
+// pinned tabs stay at the leading edge, so an unpinned tab goes after them
+// and a pinned one before the rest.
+func dockInsertSlot(tabs []DockTab, d dockDrag, at int) int {
+	if d.whole {
+		return at
+	}
+	pinned := 0
+	for _, t := range tabs {
+		if t.Pinned {
+			pinned++
+		}
+	}
+	dragged := -1
+	for _, i := range d.indexes {
+		if i >= 0 && i < len(tabs) {
+			dragged = i
+			break
+		}
+	}
+	if dragged < 0 {
+		return at
+	}
+	if tabs[dragged].Pinned {
+		return min(at, pinned)
+	}
+	return max(at, pinned)
+}
+
+// stripInsertIndex returns where a pointer over a strip would insert: the
+// place of the first tab whose middle the pointer is before. A wrapping row
+// chooses the row under the pointer first, then the place in it.
+func (s *dockRenderState) stripInsertIndex(row ui.Element, res dockStripRow) int {
+	x, y, _ := row.PointerPosition()
+	rb := row.LayoutBounds()
+	if rb.W <= 0 {
+		return len(res.tabs)
+	}
+	if rb.H > DockTabStripHeight {
+		after := -1
+		for i, e := range res.tabs {
+			b := e.LayoutBounds()
+			if b.W <= 0 {
+				continue
+			}
+			top := b.Y - rb.Y
+			if y < top || y > top+b.H {
+				continue
+			}
+			if x < b.X-rb.X+b.W/2 {
+				return i
+			}
+			after = i + 1
+		}
+		if after >= 0 {
+			return after
+		}
+	}
+	for i, e := range res.tabs {
+		b := e.LayoutBounds()
+		if b.W <= 0 {
+			continue
+		}
+		if x < b.X-rb.X+b.W/2 {
+			return i
+		}
+	}
+	return len(res.tabs)
+}
+
+// drawInsertBar paints a line where the dragged tab would land.
+func (s *dockRenderState) drawInsertBar(row ui.Element, res dockStripRow, at int) {
+	rb := row.LayoutBounds()
+	if rb.W <= 0 {
+		return
+	}
+	x := float32(DockTabStripInset)
+	if at < len(res.tabs) && res.tabs[at].LayoutBounds().W > 0 {
+		x = res.tabs[at].LayoutBounds().X - rb.X
+	} else if len(res.tabs) > 0 {
+		b := res.tabs[len(res.tabs)-1].LayoutBounds()
+		if b.W > 0 {
+			x = b.X - rb.X + b.W
+		}
+	}
+	row.Children(func() {
+		ui.Box(s.c).Absolute().Left(x - DockDropBar/2).Top(DockTabStripInset - DockDropBar/2).
+			Width(DockDropBar).Bottom(DockTabStripInset - DockDropBar/2).Radius(DockDropBar / 2).
+			Background(s.tk.Primary).IgnoreInput(true)
+	})
+}
+
+// dockDrag is the value a tab or a whole tabset drags. Indexes name the
+// tabs by their place in the host's Tabs; whole drags every one of them.
+type dockDrag struct {
+	host    dockHost
+	indexes []int
+	whole   bool
+}
+
+// dockZone is where a dragged tab is dropped on a tabset body.
+type dockZone uint8
+
+const (
+	dockZoneCenter dockZone = iota
+	dockZoneLeft
+	dockZoneRight
+	dockZoneTop
+	dockZoneBottom
+)
+
+// dockZoneAt returns where (x, y) inside a box of w by h lies: the center,
+// or the edge band its point is in. A corner takes the nearer side.
+func dockZoneAt(x, y, w, h float32) dockZone {
+	const band = 0.25
+	if w <= 0 || h <= 0 {
+		return dockZoneCenter
+	}
+	l := x < w*band
+	r := x > w*(1-band)
+	t := y < h*band
+	b := y > h*(1-band)
+	switch {
+	case l && !t && !b:
+		return dockZoneLeft
+	case r && !t && !b:
+		return dockZoneRight
+	case t && !l && !r:
+		return dockZoneTop
+	case b && !l && !r:
+		return dockZoneBottom
+	}
+	if l || r || t || b {
+		if min(x, w-x) < min(y, h-y) {
+			if l {
+				return dockZoneLeft
+			}
+			return dockZoneRight
+		}
+		if t {
+			return dockZoneTop
+		}
+		return dockZoneBottom
+	}
+	return dockZoneCenter
+}
+
+// dropIndicator paints where a drop on body would land.
+func (s *dockRenderState) dropIndicator(body ui.Element, zone dockZone) {
+	b := body.LayoutBounds()
+	if b.W <= 0 || b.H <= 0 {
+		return
+	}
+	const inset = DockDropInset
+	var x, y, w, h float32
+	switch zone {
+	case dockZoneLeft:
+		x, y, w, h = inset, inset, b.W/2-inset, b.H-2*inset
+	case dockZoneRight:
+		w, h = b.W/2-inset, b.H-2*inset
+		x, y = b.W-inset-w, inset
+	case dockZoneTop:
+		x, y, w, h = inset, inset, b.W-2*inset, b.H/2-inset
+	case dockZoneBottom:
+		w, h = b.W-2*inset, b.H/2-inset
+		x, y = inset, b.H-inset-h
+	default:
+		x, y, w, h = inset, inset, b.W-2*inset, b.H-2*inset
+	}
+	body.Children(func() {
+		ui.Box(s.c).Absolute().Left(x).Top(y).Width(w).Height(h).
+			Radius(theme.Of(s.c).BorderRadiusSM).
+			Background(s.tk.Primary.Alpha(DockDropFillAlpha)).
+			Border(RuleHeight, s.tk.Primary).IgnoreInput(true)
+	})
+}

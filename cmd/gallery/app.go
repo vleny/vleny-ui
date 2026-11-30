@@ -65,6 +65,7 @@ var navGroups = []navGroup{
 		{id: "data", label: "数据展示", title: "数据展示", subtitle: "徽标、标签、头像、指标与表格。", icon: "chart-no-axes-column", draw: drawData},
 		{id: "status", label: "状态与反馈", title: "状态与反馈", subtitle: "消息条、进度、加载占位与空态。", icon: "circle-alert", draw: drawStatusPage},
 		{id: "layout", label: "布局与排版", title: "布局与排版", subtitle: "字体阶梯、令牌、分栏与分隔。", icon: "tags", draw: drawLayout},
+		{id: "dock", label: "停靠布局", title: "停靠布局", subtitle: "可拖动的分栏、标签与浮窗，树由调用方持有。", icon: "layout-dashboard", draw: drawDock},
 	}},
 }
 
@@ -137,8 +138,9 @@ type gallery struct {
 	alarms                             []industrial.Alarm
 
 	// Layout.
-	splitSize float32
-	iconQuery string
+	splitSize  float32
+	iconQuery  string
+	dockLayout *vui.DockLayout
 }
 
 // newGallery starts the tour at the overview with representative values, so
@@ -190,8 +192,9 @@ func newGallery() *gallery {
 		setpoint:    bind.Local(90.0),
 		pump:        bind.Local(true),
 
-		tableRow:  -1,
-		splitSize: 240,
+		tableRow:   -1,
+		splitSize:  240,
+		dockLayout: galleryDock(),
 	}
 	g.alarms = []industrial.Alarm{{
 		ID: "startup", Level: industrial.AlarmWarning,

@@ -166,6 +166,7 @@ go run ./cmd/plant -page trends -png plant-trends.png
 | 筛选与标签 | `Chip`、`Tag` |
 | 展示与反馈 | `Badge`、`Progress`、`Avatar`、`Empty`、`Spinner`、`Skeleton`、`MessageBar`、`MetricCard`、`DataTable`、`DataText`、`TableHeader`、`TableRow`、`TableCell` |
 | 布局与文本 | `Section`、`SplitPane`、`Divider`、`ColumnRule`、`NoteLine`、`NoteList`、`Hint`、`RowAction`、`RowPrimary`、`Keycap` |
+| 停靠布局 | `Dock`、`DockLayout`、`NewDockTabset`、`NewDockSplit`、`DockBorder`、`DockFloat` |
 | 主题与图标 | `Theme()`、`theme.Of(c)`、`Icon(name)`、`IconNames()`、`Lucide(c, ...)` |
 | 工业与绑定 | `bind.Tag`、`bind.Source`、`bind.Binding`、`industrial.Gauge`、`Knob`、`LED`、`Tank`、`Thermometer`、`SevenSegment`、`AlarmBanner` |
 
