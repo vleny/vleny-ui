@@ -53,13 +53,16 @@ func drawControlPage(g *app, c *ui.Context) {
 				mode = 1
 			}
 			ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
-				vui.Segmented(c, &mode, []string{"自动", "手动"})
-				if (mode == 0) != g.m.Auto() {
+				vui.Segmented(c, &mode, []string{"自动", "手动"}).Disabled(!online)
+				if online && (mode == 0) != g.m.Auto() {
 					g.m.SetAuto(mode == 0)
 					showToast(c, "运行方式已切换", modeLabel(mode == 0), "info")
 				}
 				inlineLabel(c, "切换会写入操作记录。")
 			})
+			if !online {
+				vui.Hint(c, "通信中断：运行方式与手动输出只读，恢复后重新可用。")
+			}
 			heater := g.m.Reading(pHeater)
 			if g.m.Auto() {
 				ui.Column(c).Gap(6).MaxWidth(520).Children(func() {
@@ -86,8 +89,9 @@ func drawControlPage(g *app, c *ui.Context) {
 						TextColor(tk.Text)
 				})
 				vui.Slider(c, &manual, 0, 100, vui.SliderProps{Step: 5}).
-					Label("手动加热输出")
-				if manual != g.m.HeaterManual() {
+					Label("手动加热输出").
+					Disabled(!online)
+				if online && manual != g.m.HeaterManual() {
 					g.m.SetHeater(manual)
 				}
 				vui.Hint(c, "手动输出不会被自动回路覆盖；切回自动后由控制器重新接管。")

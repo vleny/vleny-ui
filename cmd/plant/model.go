@@ -429,7 +429,13 @@ func (m *model) Step(now time.Time) {
 		dt = 2
 	}
 	if !m.online {
+		// The link is down, the HMI is not: keep waking the frame so the clock,
+		// uptime and reading ages move while the values stay frozen.
+		wake := m.wake
 		m.mu.Unlock()
+		if wake != nil {
+			wake()
+		}
 		return
 	}
 	m.applyPending(now)
@@ -661,10 +667,15 @@ func (m *model) AgitatorLocked() bool {
 	return m.state.temp >= 112
 }
 
-// SetAuto switches between closed-loop and manual heat output.
+// SetAuto switches between closed-loop and manual heat output. A lost link
+// refuses the change; the page disables the control too, so this is the guard
+// for anything that writes around it.
 func (m *model) SetAuto(on bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if !m.online {
+		return
+	}
 	m.auto = on
 	m.recordWrite(m.clock(), pHeater, modeValue(on), "操作员设定", true)
 }
@@ -673,6 +684,9 @@ func (m *model) SetAuto(on bool) {
 func (m *model) SetHeater(v float64) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if !m.online {
+		return
+	}
 	m.heaterManual = clamp(v, 0, 100)
 }
 
