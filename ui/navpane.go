@@ -144,7 +144,7 @@ func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element {
 // are one; Fly paints it over the rows in between, out of the row's clip.
 func navIndicator(c *ui.Context, tk *theme.Tokens, selected *string) {
 	travel := ui.Animation{Duration: MotionNormal, Ease: EaseEnter}
-	RowIndicator(c, tk).Key("nav-indicator").Transition(ui.ElementTransition{
+	rowIndicator(c, tk).Key("nav-indicator").Transition(ui.ElementTransition{
 		Animation: &travel,
 		Match:     selected,
 		Fly:       true,

@@ -25,7 +25,7 @@ func TestToneColorsOf(t *testing.T) {
 	}
 	for _, tc := range status {
 		bg, fg := toneColorsOf(&tk, tc.tone)
-		want := MessageToneOf(&tk, tc.kind)
+		want := messageToneOf(&tk, tc.kind)
 		if bg != want.BG || fg != want.FG {
 			t.Errorf("tone %v = %v/%v, want the message tone %v/%v",
 				tc.tone, bg, fg, want.BG, want.FG)

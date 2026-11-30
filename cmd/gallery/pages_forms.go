@@ -96,13 +96,11 @@ func drawColor(g *gallery, c *ui.Context) {
 }
 
 func drawTextHelp(g *gallery, c *ui.Context) {
-	tk := theme.Of(c)
 	ui.Column(c).Gap(10).Children(func() {
 		vui.EllipsisText(c, "这是一段很长很长、窄于容器时会被省略并保留完整提示的文字。", 260)
 		vui.Hint(c, "Hint：更安静的解释文字。")
 		vui.NoteLine(c, "NoteLine：次级说明文字，会随列宽自动换行。")
 		vui.NoteList(c, "第一条规则", "第二条规则", "第三条规则")
-		vui.NoteListStyled(c, vui.TitleSize, 0, tk.TextSecondary, "放大一档的规则", "行高随字号取 1.5 倍")
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 			inlineLabel(c, "快捷键")
 			vui.Keycap(c, "Ctrl")

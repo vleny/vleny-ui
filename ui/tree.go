@@ -78,7 +78,7 @@ func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *stri
 	}
 	// The chosen row keeps the stronger fill, so it never reads as a hover
 	// when the pointer passes over it.
-	bg := RowTone(tk, chosen, row.Hovered())
+	bg := rowTone(tk, chosen, row.Hovered())
 	row.Gap(TreeGap).AlignItems(ui.Center).
 		Padding(TreeRowPadY, TreeRowPadX).
 		PaddingStart(TreeRowPadX + TreeIndent*float32(item.Depth())).
