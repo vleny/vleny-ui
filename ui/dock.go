@@ -1,0 +1,612 @@
+package vlenyui
+
+import (
+	"fmt"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
+)
+
+// DockNodeType says what a DockNode holds: a split of two children, or a
+// tabset of tabs.
+type DockNodeType string
+
+const (
+	// DockSplitNode divides the room between First and Second along the
+	// node's axis, with a divider the user drags.
+	DockSplitNode DockNodeType = "split"
+	// DockTabsetNode stacks tabs over the body of the chosen one.
+	DockTabsetNode DockNodeType = "tabset"
+)
+
+// DockTab is one tab of a docking layout. The kit draws the tab and asks
+// DockProps.Content for its body, so a tab carries identity rather than
+// business state.
+type DockTab struct {
+	// ID identifies the tab across frames and persists it. IDs are unique
+	// across the whole layout; two tabs sharing a non-empty ID are a
+	// programming error. A tab without an ID keeps its content state by
+	// position, so it loses it when the tab moves.
+	ID string `json:"id,omitempty"`
+	// Title is the tab's label, shown in the strip and read by assistive
+	// technology. The kit supplies no title of its own (L-008).
+	Title string `json:"title"`
+	// Icon is an embedded Lucide icon name, empty for none. A name that is
+	// not embedded is a programming error and panics (L-007).
+	Icon string `json:"icon,omitempty"`
+	// Pinned keeps the tab at the leading edge of its strip, drawn as an
+	// icon, and hides its close button.
+	Pinned bool `json:"pinned,omitempty"`
+	// Group names a DockGroup; the strip marks the tab with the group's
+	// color. An empty name leaves the tab ungrouped.
+	Group string `json:"group,omitempty"`
+	// NoClose hides this tab's close button even when the dock has an
+	// OnClose and a close label. A pinned tab hides it too.
+	NoClose bool `json:"noClose,omitempty"`
+	// NoPopout hides this tab's popout entry even when the dock has an
+	// OnPopout and a popout label.
+	NoPopout bool `json:"noPopout,omitempty"`
+}
+
+// DockNode is one node of the dock tree. The zero value draws nothing: a
+// tabset without tabs. A split's Ratio is the first child's share of the
+// room in percent; zero or less takes 50.
+type DockNode struct {
+	Type DockNodeType `json:"type,omitempty"`
+	// ID identifies the tabset across frames and lets Maximized name it. A
+	// split has no ID of its own.
+	ID       string  `json:"id,omitempty"`
+	Vertical bool    `json:"vertical,omitempty"`
+	Ratio    float32 `json:"ratio,omitempty"`
+
+	// First and Second are a split's children: First at the leading edge,
+	// or the top, and Second after the divider.
+	First  *DockNode `json:"first,omitempty"`
+	Second *DockNode `json:"second,omitempty"`
+
+	// Tabs and Selected are a tabset's tabs and the index of the chosen
+	// one.
+	Tabs     []DockTab `json:"tabs,omitempty"`
+	Selected int       `json:"selected,omitempty"`
+}
+
+// NewDockTabset returns a tabset node over tabs.
+func NewDockTabset(tabs ...DockTab) *DockNode {
+	return &DockNode{Type: DockTabsetNode, Tabs: tabs}
+}
+
+// NewDockSplit returns a split node. Ratio is the First child's share in
+// percent; zero or less takes 50.
+func NewDockSplit(vertical bool, ratio float32, first, second *DockNode) *DockNode {
+	return &DockNode{
+		Type: DockSplitNode, Vertical: vertical, Ratio: ratio,
+		First: first, Second: second,
+	}
+}
+
+// DockEdge is a side of the layout a border docks to, or the side of a
+// tabset a dragged tab splits off.
+type DockEdge string
+
+const (
+	DockLeft   DockEdge = "left"
+	DockRight  DockEdge = "right"
+	DockTop    DockEdge = "top"
+	DockBottom DockEdge = "bottom"
+)
+
+// DockBorder is a tabset along one edge of the layout. The rail of tab
+// buttons stays in view; the open tab's body takes Size when Open, and
+// shrinks the layout, or overlays it when Overlay is set. AutoHide puts the
+// border back to its rail when the pointer leaves it.
+type DockBorder struct {
+	// Edge is the side the border docks to; an empty edge reads as
+	// DockLeft.
+	Edge DockEdge `json:"edge,omitempty"`
+	// Size is the open panel's width or height in DIPs; zero takes
+	// DockBorderSize.
+	Size     float32   `json:"size,omitempty"`
+	Tabs     []DockTab `json:"tabs,omitempty"`
+	Selected int       `json:"selected,omitempty"`
+	Open     bool      `json:"open,omitempty"`
+	AutoHide bool      `json:"autoHide,omitempty"`
+	Overlay  bool      `json:"overlay,omitempty"`
+}
+
+// DockFloat is a floating tabset inside the dock's box. X and Y are its
+// top-left corner from the dock's top-left, in DIPs; W and H its size.
+type DockFloat struct {
+	ID       string    `json:"id,omitempty"`
+	X        float32   `json:"x,omitempty"`
+	Y        float32   `json:"y,omitempty"`
+	W        float32   `json:"w,omitempty"`
+	H        float32   `json:"h,omitempty"`
+	Tabs     []DockTab `json:"tabs,omitempty"`
+	Selected int       `json:"selected,omitempty"`
+}
+
+// DockGroup is a tab group's look. The kit draws a dot of Color ahead of a
+// grouped tab's title.
+type DockGroup struct {
+	Title string
+	Color ui.Color
+}
+
+// DockLayout is a whole docking layout: the tree of splits and tabsets, the
+// edge borders, the floating tabsets, and the tabset shown alone while it is
+// maximized. The caller owns it and may serialize it with encoding/json.
+type DockLayout struct {
+	Root      *DockNode    `json:"root,omitempty"`
+	Borders   []DockBorder `json:"borders,omitempty"`
+	Floating  []DockFloat  `json:"floating,omitempty"`
+	Maximized string       `json:"maximized,omitempty"`
+}
+
+// DockLabels are the words the kit draws itself in a dock. Every one is the
+// caller's (L-008): an empty label hides the control that would otherwise be
+// unnamed.
+type DockLabels struct {
+	// CloseTab names a tab's close button. It draws no close buttons when
+	// nil, and is used only with DockProps.OnClose.
+	CloseTab func(tab DockTab) string
+	// PopoutTab names a tab's popout entry, opening a window of its own.
+	// It draws none when nil, and is used only with DockProps.OnPopout.
+	PopoutTab func(tab DockTab) string
+	// FloatTab names the entry that moves a tab into a floating panel.
+	FloatTab func(tab DockTab) string
+	// Maximize and Restore name the button that shows one tabset alone and
+	// the one that puts the layout back. Both empty hide it.
+	Maximize string
+	Restore  string
+	// Overflow names the button that lists tabs that do not fit.
+	Overflow string
+	// MoveTo names the submenu that docks a tab against an edge; the four
+	// edges name its rows. An empty MoveTo or edge hides that row.
+	MoveTo     string
+	MoveLeft   string
+	MoveRight  string
+	MoveTop    string
+	MoveBottom string
+}
+
+// DockProps is what a program supplies around the layout: the tab bodies,
+// the labels, and the two actions the kit cannot take itself.
+type DockProps struct {
+	// Content draws a tab's body. A nil Content draws empty bodies.
+	Content func(c *ui.Context, tab DockTab)
+	// Empty draws a tabset with no tabs, as one whose last tab was closed.
+	// It may add a tab to the tabset; nil draws nothing.
+	Empty func(c *ui.Context, tabset *DockNode)
+	// OnClose runs when a tab's close button is chosen. The kit calls it
+	// and leaves the model alone: removing the tab, asking to save, and
+	// refusing when the tab is dirty are the program's decisions. No close
+	// buttons are drawn without it and DockLabels.CloseTab.
+	OnClose func(tab DockTab)
+	// OnPopout runs when a tab is popped out to a window of the app's own.
+	// No popout entries are drawn without it and DockLabels.PopoutTab.
+	OnPopout func(tab DockTab)
+	// Labels are the kit's own words.
+	Labels DockLabels
+	// Groups is the look of each tab group, by the name DockTab.Group
+	// carries.
+	Groups map[string]DockGroup
+	// WrapTabs wraps the strip to more rows instead of scrolling sideways.
+	WrapTabs bool
+}
+
+// Dock draws layout: the tree's splits and tabsets, the edge borders, and
+// the floating tabsets above them. The dock fills the box its parent gives
+// it, so give it a height of its own, as a Grow child of a sized column.
+//
+// MyGo owns the splitters (drag, arrows, focus and the accessible role) and
+// the value drag that moves tabs. The kit owns the tab strips, the drop
+// targets, the borders and the floating panels. The caller owns the layout
+// tree and supplies every tab's title and body: the kit keeps no page list
+// and no business state (L-004, L-008).
+//
+// A drop moves tabs by rewriting the caller's tree: a tab dropped on a
+// body's center joins its tabset, one dropped on an edge splits the tabset
+// off, one dropped on a tab strip takes that place in the strip, and one
+// dropped outside the dock becomes a floating panel. Closing a tab and
+// popping it out are reported instead, since both may depend on unsaved
+// state. A nil layout, or two tabs sharing a non-empty ID, is a programming
+// error and panics.
+func Dock(c *ui.Context, layout *DockLayout, p DockProps) ui.Element {
+	if layout == nil {
+		panic("vlenyui: Dock needs a non-nil layout")
+	}
+	tk := theme.Of(c)
+	dockNormalize(layout)
+	dock := ui.Column(c).Fill().Clip().Background(tk.BgLayout)
+	state := &dockRenderState{c: c, tk: tk, layout: layout, props: p, dock: dock}
+	state.pending = ui.Local(dock, dockPendingKey{}, func() dockPending {
+		return dockPending{}
+	})
+	dock.Children(func() {
+		state.frame()
+	})
+	// Floating panels sit above the split tree, as their own children of
+	// the dock, so they stay inside its box instead of the window's.
+	state.floats()
+	// Moves found while building land now, when no frame is reading the
+	// tree, and ask for the frame that shows them.
+	state.flush()
+	return dock
+}
+
+// dockNormalize repairs what the renderer needs and the caller may leave
+// zero: node types, ratios, chosen indexes, border sizes and floating
+// boxes. It also reports duplicate tab IDs, which would give two tabs one
+// identity.
+func dockNormalize(l *DockLayout) {
+	l.Root = dockNormalizeNode(l.Root)
+	if l.Root == nil {
+		l.Maximized = ""
+	} else if l.Maximized != "" && dockTabset(l.Root, l.Maximized) == nil {
+		l.Maximized = ""
+	}
+	// A floating panel without tabs draws nothing and cannot be reached, so
+	// a move that emptied it leaves no entry behind. A border without tabs
+	// stays: the caller may fill it again.
+	floats := l.Floating[:0]
+	for _, f := range l.Floating {
+		if len(f.Tabs) > 0 {
+			floats = append(floats, f)
+		}
+	}
+	l.Floating = floats
+	for i := range l.Borders {
+		b := &l.Borders[i]
+		if b.Edge != DockRight && b.Edge != DockTop && b.Edge != DockBottom {
+			b.Edge = DockLeft
+		}
+		if b.Size <= 0 {
+			b.Size = DockBorderSize
+		}
+		b.Selected = dockClampIndex(b.Selected, len(b.Tabs))
+	}
+	for i := range l.Floating {
+		f := &l.Floating[i]
+		if f.W <= 0 {
+			f.W = DockFloatWidth
+		}
+		if f.H <= 0 {
+			f.H = DockFloatHeight
+		}
+		if f.X < 0 {
+			f.X = 0
+		}
+		if f.Y < 0 {
+			f.Y = 0
+		}
+		f.Selected = dockClampIndex(f.Selected, len(f.Tabs))
+	}
+	dockCheckIDs(l)
+}
+
+func dockNormalizeNode(n *DockNode) *DockNode {
+	if n == nil {
+		return nil
+	}
+	if n.Type == "" {
+		if n.First != nil || n.Second != nil {
+			n.Type = DockSplitNode
+		} else {
+			n.Type = DockTabsetNode
+		}
+	}
+	if n.Type == DockSplitNode {
+		n.First = dockNormalizeNode(n.First)
+		n.Second = dockNormalizeNode(n.Second)
+		switch {
+		case n.First == nil:
+			return n.Second
+		case n.Second == nil:
+			return n.First
+		}
+		if n.Ratio <= 0 || n.Ratio > 100 {
+			n.Ratio = 50
+		}
+		return n
+	}
+	n.Type = DockTabsetNode
+	n.First, n.Second = nil, nil
+	n.Selected = dockClampIndex(n.Selected, len(n.Tabs))
+	return n
+}
+
+func dockClampIndex(i, n int) int {
+	if n <= 0 {
+		return 0
+	}
+	return max(0, min(i, n-1))
+}
+
+// dockCheckIDs reports the duplicate ID that would leave two tabs or two
+// tabsets with one identity.
+func dockCheckIDs(l *DockLayout) {
+	seen := map[string]bool{}
+	check := func(id string) {
+		if id == "" {
+			return
+		}
+		if seen[id] {
+			panic("vlenyui: duplicate dock ID " + id)
+		}
+		seen[id] = true
+	}
+	var walk func(*DockNode)
+	walk = func(n *DockNode) {
+		if n == nil {
+			return
+		}
+		if n.Type == DockSplitNode {
+			walk(n.First)
+			walk(n.Second)
+			return
+		}
+		check(n.ID)
+		for _, t := range n.Tabs {
+			check(t.ID)
+		}
+	}
+	walk(l.Root)
+	for i := range l.Borders {
+		for _, t := range l.Borders[i].Tabs {
+			check(t.ID)
+		}
+	}
+	for i := range l.Floating {
+		check(l.Floating[i].ID)
+		for _, t := range l.Floating[i].Tabs {
+			check(t.ID)
+		}
+	}
+}
+
+// dockTabset returns the tabset node with id, or nil.
+func dockTabset(n *DockNode, id string) *DockNode {
+	if n == nil || id == "" {
+		return nil
+	}
+	if n.Type == DockSplitNode {
+		if t := dockTabset(n.First, id); t != nil {
+			return t
+		}
+		return dockTabset(n.Second, id)
+	}
+	if n.ID == id {
+		return n
+	}
+	return nil
+}
+
+// dockTabsets counts the tabsets of a tree.
+func dockTabsets(n *DockNode) int {
+	if n == nil {
+		return 0
+	}
+	if n.Type == DockSplitNode {
+		return dockTabsets(n.First) + dockTabsets(n.Second)
+	}
+	return 1
+}
+
+// dockNextID returns a fresh ID with prefix, unused by any tabset or tab.
+func dockNextID(l *DockLayout, prefix string) string {
+	seen := map[string]bool{}
+	var walk func(*DockNode)
+	walk = func(n *DockNode) {
+		if n == nil {
+			return
+		}
+		if n.Type == DockSplitNode {
+			walk(n.First)
+			walk(n.Second)
+			return
+		}
+		seen[n.ID] = true
+		for _, t := range n.Tabs {
+			seen[t.ID] = true
+		}
+	}
+	walk(l.Root)
+	for i := range l.Borders {
+		for _, t := range l.Borders[i].Tabs {
+			seen[t.ID] = true
+		}
+	}
+	for i := range l.Floating {
+		seen[l.Floating[i].ID] = true
+		for _, t := range l.Floating[i].Tabs {
+			seen[t.ID] = true
+		}
+	}
+	for i := 1; ; i++ {
+		id := fmt.Sprintf("%s%d", prefix, i)
+		if !seen[id] {
+			return id
+		}
+	}
+}
+
+// dockHost names the tabset a tab lives in: a tree node, an edge border or
+// a floating panel. The pointers are the caller's model.
+type dockHost struct {
+	kind   dockHostKind
+	node   *DockNode
+	border *DockBorder
+	float  *DockFloat
+}
+
+type dockHostKind uint8
+
+const (
+	dockHostNode dockHostKind = iota
+	dockHostBorder
+	dockHostFloat
+)
+
+func dockHostOfNode(n *DockNode) dockHost     { return dockHost{kind: dockHostNode, node: n} }
+func dockHostOfBorder(b *DockBorder) dockHost { return dockHost{kind: dockHostBorder, border: b} }
+func dockHostOfFloat(f *DockFloat) dockHost   { return dockHost{kind: dockHostFloat, float: f} }
+
+func (h dockHost) tabs() []DockTab {
+	switch h.kind {
+	case dockHostBorder:
+		return h.border.Tabs
+	case dockHostFloat:
+		return h.float.Tabs
+	default:
+		return h.node.Tabs
+	}
+}
+
+func (h dockHost) setTabs(tabs []DockTab) {
+	switch h.kind {
+	case dockHostBorder:
+		h.border.Tabs = tabs
+		h.border.Selected = dockClampIndex(h.border.Selected, len(tabs))
+	case dockHostFloat:
+		h.float.Tabs = tabs
+		h.float.Selected = dockClampIndex(h.float.Selected, len(tabs))
+	default:
+		h.node.Tabs = tabs
+		h.node.Selected = dockClampIndex(h.node.Selected, len(tabs))
+	}
+}
+
+func (h dockHost) selectedPtr() *int {
+	switch h.kind {
+	case dockHostBorder:
+		return &h.border.Selected
+	case dockHostFloat:
+		return &h.float.Selected
+	default:
+		return &h.node.Selected
+	}
+}
+
+// dockRenderState is one frame's view of a dock: the model, the caller's
+// props and the theme.
+type dockRenderState struct {
+	c       *ui.Context
+	tk      *theme.Tokens
+	layout  *DockLayout
+	props   DockProps
+	dock    ui.Element
+	pending *dockPending
+}
+
+// frame draws the borders, the split tree and, when a tabset is maximized,
+// only that tabset.
+func (s *dockRenderState) frame() {
+	top, bottom := s.borderAt(DockTop), s.borderAt(DockBottom)
+	left, right := s.borderAt(DockLeft), s.borderAt(DockRight)
+	center := func() {
+		ui.Column(s.c).Grow(1).FillWidth().AlignItems(ui.Stretch).Children(func() {
+			if top != nil {
+				s.border(top, false)
+			}
+			ui.Column(s.c).Grow(1).FillWidth().Clip().Children(func() {
+				s.tree()
+				if top != nil && top.Overlay {
+					s.borderPanel(top)
+				}
+				if bottom != nil && bottom.Overlay {
+					s.borderPanel(bottom)
+				}
+				if left != nil && left.Overlay {
+					s.borderPanel(left)
+				}
+				if right != nil && right.Overlay {
+					s.borderPanel(right)
+				}
+			})
+			if bottom != nil {
+				s.border(bottom, false)
+			}
+		})
+	}
+	if left == nil && right == nil {
+		center()
+		return
+	}
+	ui.Row(s.c).Fill().AlignItems(ui.Stretch).Children(func() {
+		if left != nil {
+			s.border(left, true)
+		}
+		center()
+		if right != nil {
+			s.border(right, true)
+		}
+	})
+}
+
+// borderAt returns the border on edge, or nil.
+func (s *dockRenderState) borderAt(edge DockEdge) *DockBorder {
+	for i := range s.layout.Borders {
+		if s.layout.Borders[i].Edge == edge {
+			return &s.layout.Borders[i]
+		}
+	}
+	return nil
+}
+
+// tree draws the split tree, or the maximized tabset alone.
+func (s *dockRenderState) tree() {
+	if s.layout.Maximized != "" {
+		if n := dockTabset(s.layout.Root, s.layout.Maximized); n != nil {
+			s.tabset(n)
+			return
+		}
+	}
+	if s.layout.Root == nil {
+		s.emptyRoot()
+		return
+	}
+	s.node(s.layout.Root)
+}
+
+// node draws a split or a tabset.
+func (s *dockRenderState) node(n *DockNode) {
+	if n == nil {
+		return
+	}
+	if n.Type == DockSplitNode {
+		s.split(n)
+		return
+	}
+	s.tabset(n)
+}
+
+func (s *dockRenderState) split(n *DockNode) {
+	first := func() { s.node(n.First) }
+	second := func() { s.node(n.Second) }
+	var e ui.Element
+	if n.Vertical {
+		e = ui.SplitVerticalPercent(s.c, &n.Ratio, first, second)
+	} else {
+		e = ui.SplitPercent(s.c, &n.Ratio, first, second)
+	}
+	e.Fill().SplitReset(50)
+}
+
+// dockBodyKey keys a tab body by its tab, so a tab keeps its content state
+// when its place in the strip changes.
+func dockBodyKey(t DockTab, i int) any {
+	if t.ID != "" {
+		return t.ID
+	}
+	return i
+}
+
+// dockNodeKey keys a tabset's column by its ID, or by the node when it has
+// none, so the column survives a reload of the same IDs.
+func dockNodeKey(n *DockNode) any {
+	if n.ID != "" {
+		return n.ID
+	}
+	return n
+}
