@@ -89,7 +89,7 @@
 
 | 角色 | 值 |
 |---|---|
-| canvas | `#F5F6F8` |
+| canvas | `#F0F2F5` |
 | surface | `#FFFFFF` |
 | raised | `#FFFFFF` |
 | overlay | `#FFFFFF` |

@@ -233,22 +233,22 @@ const (
 // Fluent 2 (D-032): display 28, page title 20, section title 16, body 14,
 // caption 12.
 const (
-	LauncherSize    float32 = 28
-	LauncherLine    float32 = 36
-	PageTitleSize   float32 = 20
-	PageTitleLine   float32 = 28
-	MetricSize      float32 = 28
-	MetricLine      float32 = 36
-	TitleSize       float32 = 16
-	TitleLine       float32 = 24
-	BodySize        float32 = 14
-	BodyLine        float32 = 22
-	MetaSize        float32 = 12
-	MetaLine        float32 = 18
-	ControlTextSize float32 = 12
-	// Controls and badges share the caption's 12/18 pair, so a 12px label
-	// keeps one height whether it sits in a form control or in a badge.
-	ControlTextLine float32 = MetaLine
+	LauncherSize  float32 = 28
+	LauncherLine  float32 = 36
+	PageTitleSize float32 = 20
+	PageTitleLine float32 = 28
+	MetricSize    float32 = 28
+	MetricLine    float32 = 36
+	TitleSize     float32 = 16
+	TitleLine     float32 = 24
+	BodySize      float32 = 14
+	BodyLine      float32 = 22
+	MetaSize      float32 = 12
+	MetaLine      float32 = 18
+	// Control labels run one step above the caption: a button, a table cell
+	// and a menu row share 13/18, while a badge stays at 12/18.
+	ControlTextSize float32 = 13
+	ControlTextLine float32 = 18
 	BadgeSize       float32 = 12
 	BadgeLine       float32 = MetaLine
 )
@@ -384,7 +384,7 @@ const (
 	ColumnRuleHeight float32 = 18
 	ColumnRuleGap    float32 = 12
 
-	RowIndicatorWidth  float32 = 3
+	RowIndicatorWidth  float32 = 2
 	RowIndicatorHeight float32 = 16
 
 	MessageBarGap   float32 = 8
@@ -399,7 +399,7 @@ const (
 	MetricCardPadding float32 = 20
 	MetricCardGap     float32 = 4
 
-	SectionGap       float32 = 20
+	SectionGap       float32 = 28
 	SectionHeaderGap float32 = 8
 	SectionTitleGap  float32 = 12
 

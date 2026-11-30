@@ -108,7 +108,7 @@ func TestLightPaletteIsFrozen(t *testing.T) {
 	want := Tokens{
 		Dark: false,
 
-		Canvas:         ui.RGB(245, 246, 248),
+		Canvas:         ui.RGB(240, 242, 245),
 		Surface:        ui.RGB(255, 255, 255),
 		SurfaceRaised:  ui.RGB(255, 255, 255),
 		SurfaceOverlay: ui.RGB(255, 255, 255),

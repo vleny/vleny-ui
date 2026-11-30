@@ -24,19 +24,19 @@ func ColumnRule(c *ui.Context) {
 func RowTone(tk *theme.Tokens, selected, hovered bool) ui.Color {
 	switch {
 	case selected:
-		return tk.FillStrong
+		return tk.AccentSubtle
 	case hovered:
 		return tk.FillSubtle
 	}
 	return ui.Transparent
 }
 
-// RowIndicator is the 3px bar at the leading edge inside a chosen row. It is
-// attached, so marking a row never moves the row's content, and it stays inside
-// the row: the row padding keeps it off the icon.
+// RowIndicator is the 2px accent bar at the leading edge inside a chosen row.
+// It is attached, so marking a row never moves the row's content, and it stays
+// inside the row: the row padding keeps it off the icon.
 func RowIndicator(c *ui.Context, tk *theme.Tokens) ui.Element {
 	return ui.Box(c).Size(RowIndicatorWidth, RowIndicatorHeight).Radius(tk.RadiusXS).
-		Attach(ui.AnchorLeft, ui.AnchorLeft).Background(tk.TextTertiary).
+		Attach(ui.AnchorLeft, ui.AnchorLeft).Background(tk.Accent).
 		IgnoreInput(true)
 }
 
@@ -353,7 +353,6 @@ func Section(c *ui.Context, title, note string, body func()) {
 						TextColor(tk.TextSecondary).MaxLines(1)
 				}
 			})
-			Divider(c)
 		})
 		body()
 	})
