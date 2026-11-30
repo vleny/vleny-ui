@@ -15,6 +15,19 @@ gofmt -l .
 
 CI（`.github/workflows/ci.yml`）在 push 和 PR 上跑 build、vet、test。
 
+根目录的 `justfile` 把常用命令收成一组 recipe，`just --list` 列出全部：
+
+```sh
+just check    # fmt-check、build、vet、test，合并前的完整门槛
+just gallery  # 打开组件画廊
+just png data out.png  # 渲染单页 PNG，尾部可再给宽高
+just previews # 重新生成 website/assets/previews/
+just website  # 本地预览静态站点
+just web      # 浏览器里跑画廊（mygo dev）
+```
+
+`just check` 比 CI 多一道 `gofmt` 检查。CI 不依赖 just，仍直接调用 `go`。脚本 recipe 以 sh 运行，Windows 上需要 PATH 里有 sh（Git Bash 自带）。
+
 ## 代码分工
 
 | 位置 | 职责 |
@@ -85,7 +98,7 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 - 一个 PR 只做一件事。
 - 提交信息用中文，前缀 `feat:` `fix:` `refactor:` `perf:` `test:` `docs:` `style:` `chore:`。
 - 提交、PR、文档不加 AI 署名或 `Co-Authored-By`。
-- 合并前 `go build ./...`、`go vet ./...`、`go test ./...`、`gofmt -l .` 通过；CI 会再跑一遍 build、vet、test。
+- 合并前跑 `just check`（即 `gofmt -l .`、build、vet、test）并全过；CI 会再跑一遍 build、vet、test。
 
 ## 发布
 

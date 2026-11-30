@@ -211,3 +211,11 @@ for _, name := range vui.IconNames() {
 ## 开发
 
 修改本库见 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)。
+
+仓库根目录的 `justfile` 提供常用命令（需要 [just](https://github.com/casey/just)）：
+
+```sh
+just check     # gofmt、build、vet、test
+just gallery   # 打开组件画廊
+just previews  # 重新生成站点预览图
+```
