@@ -44,7 +44,7 @@
 
 ## 文档
 
-- [README](https://github.com/vleny/vleny-ui/blob/main/README.md)：安装、快速开始、能力分组、范围。
+- [README](https://github.com/vleny/vleny-ui/blob/main/README.md)：仓库概览、安装、最小程序与演示入口。
 - [开发指南](https://github.com/vleny/vleny-ui/blob/main/docs/DEVELOPMENT.md)：贡献者做法。
 - [决策记录](https://github.com/vleny/vleny-ui/blob/main/docs/DECISIONS.md)：仍约束未来的跨控件选择。
 - [API 文档](https://pkg.go.dev/github.com/vleny/vleny-ui/ui)：站内文档的补充，用于逐字核对签名。
