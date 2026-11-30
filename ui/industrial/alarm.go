@@ -112,7 +112,7 @@ func AlarmBanner(c *ui.Context, p AlarmBannerProps) ui.Element {
 func alarmRow(c *ui.Context, a Alarm, p AlarmBannerProps) {
 	tk := theme.Of(c)
 	vui.MessageBar(c, vui.MessageBarProps{
-		Kind: a.Level.MessageKind(), Radius: 6, PadX: 12, PadY: 8, Center: true,
+		Kind: a.Level.MessageKind(), Radius: tk.RadiusSM, PadX: 12, PadY: 8, Center: true,
 	}, func(fg ui.Color) {
 		ui.Row(c).Grow(1).Gap(12).AlignItems(ui.Center).Children(func() {
 			ui.Column(c).Grow(1).Gap(2).Children(func() {
