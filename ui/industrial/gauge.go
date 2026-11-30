@@ -157,7 +157,7 @@ func drawGauge(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, p GaugeProps,
 		if i%5 == 0 {
 			color = tk.TextTertiary
 		}
-		pl.Line(x0, y0, x1, y1, 1, color)
+		strokeSegment(pl, x0, y0, x1, y1, 1, color)
 	}
 
 	frac = max(0, min(frac, 1))
@@ -179,7 +179,7 @@ func drawGauge(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, p GaugeProps,
 
 	angle := gaugeAngle(frac)
 	nx, ny := gaugePoint(cx, cy, radius*0.78, angle)
-	pl.Line(cx, cy, nx, ny, vui.GaugeNeedleWidth,
+	strokeSegment(pl, cx, cy, nx, ny, vui.GaugeNeedleWidth,
 		qualityText(tk, reading.Quality))
 	hub := max(3, radius*0.06)
 	pl.Fill(ui.Rect{X: cx - hub, Y: cy - hub, W: 2 * hub, H: 2 * hub},
@@ -211,6 +211,12 @@ func gaugeAngle(frac float32) float64 {
 func gaugePoint(cx, cy, radius float32, angle float64) (float32, float32) {
 	rad := angle * math.Pi / 180
 	return cx + radius*float32(math.Cos(rad)), cy + radius*float32(math.Sin(rad))
+}
+
+// strokeSegment draws one round-capped line between two points. Painter.Line
+// only draws axis-aligned lines, so radial ticks and needles need a polyline.
+func strokeSegment(pl *ui.Painter, x0, y0, x1, y1, width float32, color ui.Color) {
+	pl.StrokePolyline([][2]float32{{x0, y0}, {x1, y1}}, width, color)
 }
 
 // strokeArc draws a round arc as a polyline. The step keeps a 270 degree dial
