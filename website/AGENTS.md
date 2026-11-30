@@ -11,7 +11,7 @@
 - 文案中文，技术术语保留英文；不写产品名、夸张宣传或 AI 署名。
 - 组件文档在站内：`components.html` 只是索引，名称链接到 `components/<family>.html#anchor`，每个导出条目要有用途、签名、Go 示例、参数表和已知限制。pkg.go.dev 只作为补充链接。
 - 增删或改名组件时同步家族页、`components.html` 的索引、`index.html` 的能力表与 `llms.txt`；新增导出必须有站内条目，不能只靠 pkg.go.dev。
-- 预览图放在 `assets/previews/`，由 `go run ./cmd/gallery -page <id> -png <path>` 生成；不要手绘或引用外部图片。
+- 预览图放在 `assets/previews/`：组件页由 `go run ./cmd/gallery -page <id> -png <path>` 生成；首页 `quickstart.png` 是示例程序的实际窗口截图。都不要手绘或引用外部图片。
 - 发布新 tag 时同步全部页面的版本徽标、安装命令、JSON-LD 与 `llms.txt` 的版本号。
 - 样式进 `assets/site.css`，脚本进 `assets/site.js`；不写内联样式，不新增页面级脚本。
 - 预览：`python -m http.server 8000 -d website`。

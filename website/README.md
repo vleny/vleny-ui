@@ -17,7 +17,7 @@ python -m http.server 8000 -d website
 | `index.html` | 首页：定位、能力、令牌、边界与快速开始 |
 | `components.html` | 组件索引：按家族列出全部导出，条目链接到家族页的具体段落 |
 | `components/*.html` | 十个家族页：用途、签名、Go 示例、参数、行为与已知限制 |
-| `assets/previews/*.png` | 由 `cmd/gallery` 无头渲染的预览图，每页一张 |
+| `assets/previews/*.png` | 组件页的预览图由 `cmd/gallery` 无头渲染；`quickstart.png` 是首页快速开始示例程序的实际窗口截图 |
 | `assets/site.css` | 令牌层与版式；顶部变量镜像库的令牌 |
 | `assets/site.js` | 复制、目录筛选、家族高亮、Go 语法高亮与年份；全部为渐进增强 |
 | `assets/favicon.svg` | 站点图标 |
@@ -32,6 +32,8 @@ python -m http.server 8000 -d website
 ```sh
 go run ./cmd/gallery -page status -png website/assets/previews/status.png
 ```
+
+首页的 `quickstart.png` 例外：它是快速开始示例程序在 Windows 上实际运行的窗口截图，含系统窗口按钮，不是无头渲染。改示例代码后要在有窗口的环境重新截取。
 
 画廊页 ID 与文件名的对应关系见 `cmd/gallery`；改了控件外观后重新生成受影响的图。`website/` 内的相对路径都以站点根为准。
 

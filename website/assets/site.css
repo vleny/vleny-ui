@@ -1480,6 +1480,12 @@ svg {
   gap: var(--space-8);
 }
 
+/* The example window's screenshot spans both columns under the code. */
+.start-grid .start-preview {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 .aside-links {
   padding-top: var(--space-3);
   border-top: 1px solid var(--border-secondary);
