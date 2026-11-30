@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"encoding/json"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -27,6 +28,8 @@ func dockSampleProps() DockProps {
 		Labels: DockLabels{
 			CloseTab:   func(t DockTab) string { return "Close " + t.Title },
 			FloatTab:   func(t DockTab) string { return "Float " + t.Title },
+			PinTab:     "Pin",
+			UnpinTab:   "Unpin",
 			Maximize:   "Maximize",
 			Restore:    "Restore",
 			MoveTo:     "Move to",
@@ -313,17 +316,26 @@ func TestDockDragMovesWholeTabset(t *testing.T) {
 	}
 }
 
-// A tab let go where nothing takes it becomes a floating panel.
+// A tab let go outside the dock becomes a floating panel.
 func TestDockDragFloatsTab(t *testing.T) {
 	node := NewDockTabset(
 		DockTab{ID: "a", Title: "Alpha"},
 		DockTab{ID: "b", Title: "Beta"},
 	)
 	dock := &DockLayout{Root: node}
-	tt := dockTester(dock, dockSampleProps(), 800, 300)
+	// The dock shares the window with a box on its right, so there is room
+	// outside it to drop in.
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Row(c).Fill().Children(func() {
+			ui.Column(c).Grow(1).Children(func() {
+				Dock(c, dock, dockSampleProps())
+			})
+			ui.Box(c).Width(120)
+		})
+	}, 800, 300)
 	from := dockTab(t, tt, "Beta")
-	// The maximize action has no drop target.
-	target := ui.Rect{X: 790, Y: from.Y, W: 1, H: 1}
+	// The box beside the dock takes no drop.
+	target := ui.Rect{X: 760, Y: from.Y, W: 1, H: 1}
 	dockDragTo(tt, from, target)
 	if len(dock.Floating) != 1 {
 		t.Fatalf("floating = %d after the drag out, want 1", len(dock.Floating))
@@ -556,5 +568,294 @@ func TestDockZoneAt(t *testing.T) {
 		if got := dockZoneAt(step.x, step.y, 100, 100); got != step.want {
 			t.Errorf("zone at (%v, %v) = %v, want %v", step.x, step.y, got, step.want)
 		}
+	}
+}
+
+// hasText reports whether the tester draws want somewhere.
+func dockHasText(tt *ui.Tester, want string) bool {
+	return slices.Contains(tt.Texts(), want)
+}
+
+// A floating panel is drawn inside the dock's box, below whatever the
+// parent puts above the dock.
+func TestDockFloatsStayInsideTheDock(t *testing.T) {
+	layout := &DockLayout{
+		Root: NewDockTabset(DockTab{ID: "a", Title: "Alpha"}),
+		Floating: []DockFloat{{
+			ID: "f1", X: 50, Y: 50, W: 300, H: 200,
+			Tabs: []DockTab{{ID: "y", Title: "Output"}},
+		}},
+	}
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Column(c).Fill().Children(func() {
+			ui.Box(c).Height(100).FillWidth()
+			ui.Column(c).Grow(1).Children(func() {
+				Dock(c, layout, dockSampleProps())
+			})
+		})
+	}, 900, 600)
+	info, ok := tt.AccessByRole(ui.RoleTab, "Output")
+	if !ok {
+		t.Fatal("the floating panel's tab is not shown")
+	}
+	if info.Bounds.Y < 140 {
+		t.Errorf("float tab at y=%v, want it below the 100-high box above the dock", info.Bounds.Y)
+	}
+}
+
+// A caller that compacts the tab slice in place while the close button
+// reports still gets a strip without the closed tab and no duplicate keys.
+func TestDockCloseThreeTabsInPlace(t *testing.T) {
+	node := NewDockTabset(
+		DockTab{ID: "a", Title: "Alpha"},
+		DockTab{ID: "b", Title: "Beta"},
+		DockTab{ID: "c", Title: "Gamma"},
+	)
+	p := dockSampleProps()
+	p.OnClose = func(tab DockTab) {
+		tabs := node.Tabs[:0]
+		for _, have := range node.Tabs {
+			if have.ID != tab.ID {
+				tabs = append(tabs, have)
+			}
+		}
+		node.Tabs = tabs
+	}
+	tt := dockTester(&DockLayout{Root: node}, p, 800, 400)
+	if err := tt.Click("Close Alpha"); err != nil {
+		t.Fatal(err)
+	}
+	ids := make([]string, 0, len(node.Tabs))
+	for _, tab := range node.Tabs {
+		ids = append(ids, tab.ID)
+	}
+	if !reflect.DeepEqual(ids, []string{"b", "c"}) {
+		t.Fatalf("tabs = %v after the close, want [b c]", ids)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTab, "Gamma"); !ok {
+		t.Error("the tab built after the closed one is missing")
+	}
+}
+
+// Closing the chosen tab of a floating panel leaves the next one shown.
+func TestDockFloatCloseChosenTab(t *testing.T) {
+	layout := &DockLayout{
+		Root: NewDockTabset(DockTab{ID: "a", Title: "Alpha"}),
+		Floating: []DockFloat{{
+			ID: "f1", X: 400, Y: 100, W: 300, H: 200,
+			Tabs: []DockTab{
+				{ID: "y", Title: "Output"},
+				{ID: "z", Title: "Log"},
+			},
+		}},
+	}
+	p := dockSampleProps()
+	p.OnClose = func(tab DockTab) { DockRemoveTab(layout, tab.ID) }
+	tt := dockTester(layout, p, 900, 600)
+	if err := tt.Click("Close Output"); err != nil {
+		t.Fatal(err)
+	}
+	f := layout.Floating[0]
+	if len(f.Tabs) != 1 || f.Tabs[0].ID != "z" {
+		t.Fatalf("the float holds %+v after the close, want Log", f.Tabs)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTabPanel, "Log"); !ok {
+		t.Error("the remaining tab's body is not shown")
+	}
+}
+
+// A tab let go inside the dock where nothing takes it stays where it was.
+func TestDockMissInsideDockCancels(t *testing.T) {
+	layout := dockSample()
+	tt := dockTester(layout, dockSampleProps(), 800, 600)
+	from := dockTab(t, tt, "Beta")
+	target := ui.Rect{X: from.X + from.W + 200, Y: from.Y, W: 1, H: 1}
+	dockDragTo(tt, from, target)
+	if len(layout.Floating) != 0 {
+		t.Fatalf("floating = %d after a miss inside the dock, want 0", len(layout.Floating))
+	}
+	if n := len(layout.Root.First.Tabs); n != 2 {
+		t.Errorf("the left tabset has %d tabs, want the model left alone with 2", n)
+	}
+}
+
+// A strip insertion keeps pinned tabs first, whatever place the pointer is
+// over.
+func TestDockInsertSlotKeepsPinnedFirst(t *testing.T) {
+	tabs := []DockTab{
+		{ID: "a", Title: "Alpha", Pinned: true},
+		{ID: "b", Title: "Beta"},
+		{ID: "c", Title: "Gamma"},
+	}
+	if got := dockInsertSlot(tabs, dockDrag{indexes: []int{2}}, 0); got != 1 {
+		t.Errorf("an unpinned tab inserts at %d, want 1 after the pinned one", got)
+	}
+	if got := dockInsertSlot(tabs, dockDrag{indexes: []int{0}}, 3); got != 1 {
+		t.Errorf("a pinned tab inserts at %d, want at most 1", got)
+	}
+}
+
+// A wrapping header still offers the maximize action.
+func TestDockWrapTabsKeepsMaximize(t *testing.T) {
+	layout := dockSample()
+	p := dockSampleProps()
+	p.WrapTabs = true
+	tt := dockTester(layout, p, 800, 600)
+	if _, ok := tt.AccessByRole(ui.RoleButton, "Maximize"); !ok {
+		t.Fatalf("the wrapping header has no maximize button; it shows %q", tt.Texts())
+	}
+	if err := tt.Click("Maximize"); err != nil {
+		t.Fatal(err)
+	}
+	if layout.Maximized == "" {
+		t.Error("the maximize button did not show one tabset alone")
+	}
+}
+
+// Only one border may dock to an edge; a second is a programming error.
+func TestDockDuplicateBorderEdgePanics(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Fatal("a second border on one edge did not panic")
+		}
+	}()
+	layout := &DockLayout{
+		Root: NewDockTabset(DockTab{ID: "a", Title: "Alpha"}),
+		Borders: []DockBorder{
+			{Edge: DockLeft, Tabs: []DockTab{{ID: "x", Title: "Explorer"}}},
+			{Edge: DockLeft, Tabs: []DockTab{{ID: "y", Title: "Outline"}}},
+		},
+	}
+	dockTester(layout, dockSampleProps(), 800, 400)
+}
+
+// An empty layout offers the Empty slot, and a tab it adds starts the tree.
+func TestDockEmptyRootOffersEmptySlot(t *testing.T) {
+	layout := &DockLayout{}
+	calls := 0
+	p := dockSampleProps()
+	p.Empty = func(c *ui.Context, tabset *DockNode) {
+		calls++
+		ui.Text(c, "Nothing open")
+	}
+	tt := dockTester(layout, p, 800, 400)
+	if calls == 0 {
+		t.Fatal("Empty did not run for a layout without a tree")
+	}
+	if !dockHasText(tt, "Nothing open") {
+		t.Errorf("the empty slot drew nothing; the dock shows %q", tt.Texts())
+	}
+
+	start := &DockLayout{}
+	p.Empty = func(c *ui.Context, tabset *DockNode) {
+		tabset.Tabs = append(tabset.Tabs, DockTab{ID: "welcome", Title: "Welcome"})
+	}
+	tt = dockTester(start, p, 800, 400)
+	if start.Root == nil || len(start.Root.Tabs) != 1 || start.Root.Tabs[0].ID != "welcome" {
+		t.Fatalf("the tree = %+v, want the tab the empty slot added", start.Root)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTab, "Welcome"); !ok {
+		t.Error("the tab added by the empty slot is not in the strip")
+	}
+}
+
+// DockRemoveTab takes a tab from the tree, a border or a float, collapsing
+// what it leaves empty.
+func TestDockRemoveTab(t *testing.T) {
+	layout := &DockLayout{
+		Root: NewDockSplit(false, 50,
+			NewDockTabset(DockTab{ID: "a", Title: "Alpha"}),
+			NewDockTabset(DockTab{ID: "b", Title: "Beta"}),
+		),
+		Borders: []DockBorder{{
+			Edge: DockLeft,
+			Tabs: []DockTab{{ID: "x", Title: "Explorer"}},
+		}},
+		Floating: []DockFloat{{
+			ID: "f1", X: 10, Y: 10, W: 300, H: 200,
+			Tabs: []DockTab{{ID: "y", Title: "Output"}},
+		}},
+	}
+	if !DockRemoveTab(layout, "a") {
+		t.Fatal("DockRemoveTab did not find a tree tab")
+	}
+	if layout.Root.Type != DockTabsetNode || len(layout.Root.Tabs) != 1 ||
+		layout.Root.Tabs[0].ID != "b" {
+		t.Fatalf("root = %+v after removing a, want Beta alone", layout.Root)
+	}
+	if !DockRemoveTab(layout, "x") {
+		t.Fatal("DockRemoveTab did not find a border tab")
+	}
+	if len(layout.Borders[0].Tabs) != 0 {
+		t.Errorf("the border holds %+v, want it left empty", layout.Borders[0].Tabs)
+	}
+	if !DockRemoveTab(layout, "y") {
+		t.Fatal("DockRemoveTab did not find a floating tab")
+	}
+	if len(layout.Floating) != 0 {
+		t.Errorf("floating = %+v after removing its last tab, want none", layout.Floating)
+	}
+	if DockRemoveTab(layout, "missing") {
+		t.Error("DockRemoveTab reported a tab that is not in the layout")
+	}
+}
+
+// A narrow dock draws a floating panel clipped but leaves its size in the
+// caller's model.
+func TestDockFloatKeepsSizeInNarrowDock(t *testing.T) {
+	layout := &DockLayout{
+		Root: NewDockTabset(DockTab{ID: "a", Title: "Alpha"}),
+		Floating: []DockFloat{{
+			ID: "f1", X: 10, Y: 10, W: 360, H: 260,
+			Tabs: []DockTab{{ID: "y", Title: "Output"}},
+		}},
+	}
+	dockTester(layout, dockSampleProps(), 300, 400)
+	f := layout.Floating[0]
+	if f.W != 360 || f.H != 260 {
+		t.Errorf("float size = %v by %v after a narrow frame, want 360 by 260", f.W, f.H)
+	}
+}
+
+// A chosen tab is a layout change the dock reports.
+func TestDockOnChangeReportsSelection(t *testing.T) {
+	layout := dockSample()
+	changes := 0
+	p := dockSampleProps()
+	p.OnChange = func(*DockLayout) { changes++ }
+	tt := dockTester(layout, p, 800, 600)
+	dockClickTab(t, tt, "Beta")
+	if changes == 0 {
+		t.Fatal("OnChange did not run after a tab was chosen")
+	}
+	before := changes
+	// A second click elsewhere on the chosen tab chooses it again, which
+	// changes nothing. The point differs so it is not a double click.
+	r := dockTab(t, tt, "Beta")
+	tt.ClickAt(r.X+r.W/4, r.Y+r.H/2)
+	if changes != before {
+		t.Errorf("OnChange ran again with nothing changed: %d, want %d", changes, before)
+	}
+}
+
+// The tab menu pins a tab and unpins it.
+func TestDockTabMenuPins(t *testing.T) {
+	layout := &DockLayout{Root: NewDockTabset(DockTab{ID: "a", Title: "Alpha"})}
+	tt := dockTester(layout, dockSampleProps(), 800, 400)
+	r := dockTab(t, tt, "Alpha")
+	tt.RightClickAt(r.X+r.W/2, r.Y+r.H/2)
+	if err := tt.Click("Pin"); err != nil {
+		t.Fatal(err)
+	}
+	if !layout.Root.Tabs[0].Pinned {
+		t.Fatal("the menu entry did not pin the tab")
+	}
+	r = dockTab(t, tt, "Alpha")
+	tt.RightClickAt(r.X+r.W/2, r.Y+r.H/2)
+	if err := tt.Click("Unpin"); err != nil {
+		t.Fatal(err)
+	}
+	if layout.Root.Tabs[0].Pinned {
+		t.Error("the menu entry did not unpin the tab")
 	}
 }

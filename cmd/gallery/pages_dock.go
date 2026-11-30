@@ -18,7 +18,7 @@ var dockDemoNotes = map[string]string{
 	"output":   "拖动分栏线调整比例，双击回到一半。",
 	"problems": "关闭按钮只回报，删不删由调用方决定。",
 	"git":      "左侧边栏只在点开时占位。",
-	"ext":      "窄窗口下边栏的正文会更窄。",
+	"ext":      "第二个边栏标签，点开才显示正文。",
 	"outline":  "右侧边栏是浮层：指针移开就收回。",
 }
 
@@ -35,7 +35,7 @@ func galleryDock() *vui.DockLayout {
 				vui.NewDockTabset(
 					vui.DockTab{ID: "editor", Title: "main.go", Icon: "code", Group: "workspace"},
 					vui.DockTab{ID: "preview", Title: "预览", Icon: "eye", Group: "workspace"},
-					vui.DockTab{ID: "settings", Title: "设置", Icon: "settings", NoClose: true},
+					vui.DockTab{ID: "settings", Title: "设置", Icon: "settings", Pinned: true},
 				),
 				vui.NewDockTabset(
 					vui.DockTab{ID: "terminal", Title: "终端", Icon: "terminal"},
@@ -77,11 +77,13 @@ func drawDock(g *gallery, c *ui.Context) {
 						drawDockTab(c, tab)
 					},
 					OnClose: func(tab vui.DockTab) {
-						closeDockTab(g.dockLayout, tab.ID)
+						vui.DockRemoveTab(g.dockLayout, tab.ID)
 					},
 					Labels: vui.DockLabels{
 						CloseTab:   func(tab vui.DockTab) string { return "关闭 " + tab.Title },
 						FloatTab:   func(tab vui.DockTab) string { return "浮动 " + tab.Title },
+						PinTab:     "固定标签",
+						UnpinTab:   "取消固定",
 						Maximize:   "最大化",
 						Restore:    "还原",
 						Overflow:   "更多标签",
@@ -92,7 +94,7 @@ func drawDock(g *gallery, c *ui.Context) {
 						MoveBottom: "下方",
 					},
 					Groups: map[string]vui.DockGroup{
-						"workspace": {Title: "工作区", Color: tk.Primary},
+						"workspace": {Color: tk.Primary},
 					},
 				})
 			})
@@ -107,57 +109,4 @@ func drawDockTab(c *ui.Context, tab vui.DockTab) {
 			FixedLineHeight(vui.ControlTextLine).TextColor(tk.Text).SingleLine()
 		vui.NoteLine(c, dockDemoNotes[tab.ID])
 	})
-}
-
-// closeDockTab removes the tab from the tree, the borders and the panels.
-// The kit reports the close and leaves the model to the program, as it may
-// ask to save first, or refuse while the tab is dirty.
-func closeDockTab(l *vui.DockLayout, id string) {
-	l.Root = removeDockTab(l.Root, id)
-	for i := range l.Borders {
-		l.Borders[i].Tabs = withoutDockTab(l.Borders[i].Tabs, id)
-	}
-	for i := range l.Floating {
-		l.Floating[i].Tabs = withoutDockTab(l.Floating[i].Tabs, id)
-	}
-}
-
-// removeDockTab drops the tab from a tree, collapsing a split left with one
-// child and leaving out a tabset left with none.
-func removeDockTab(n *vui.DockNode, id string) *vui.DockNode {
-	if n == nil {
-		return nil
-	}
-	if n.Type == vui.DockSplitNode {
-		n.First = removeDockTab(n.First, id)
-		n.Second = removeDockTab(n.Second, id)
-		switch {
-		case n.First == nil:
-			return n.Second
-		case n.Second == nil:
-			return n.First
-		}
-		return n
-	}
-	tabs := withoutDockTab(n.Tabs, id)
-	if len(tabs) == len(n.Tabs) {
-		return n
-	}
-	n.Tabs = tabs
-	n.Selected = min(n.Selected, max(0, len(tabs)-1))
-	if len(tabs) == 0 {
-		return nil
-	}
-	return n
-}
-
-// withoutDockTab returns tabs without the one with id.
-func withoutDockTab(tabs []vui.DockTab, id string) []vui.DockTab {
-	out := tabs[:0]
-	for _, tab := range tabs {
-		if tab.ID != id {
-			out = append(out, tab)
-		}
-	}
-	return out
 }

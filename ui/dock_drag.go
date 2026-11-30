@@ -24,6 +24,7 @@ const (
 	dockActFloat
 	dockActFloatTab
 	dockActEdge
+	dockActPin
 )
 
 // dockAction is one move to apply after the frame: a drop on a host, on the
@@ -38,6 +39,7 @@ type dockAction struct {
 	point ui.Point
 	model int
 	edge  DockEdge
+	pin   bool
 }
 
 // queue takes a move until the frame is built. Every move rewrites the
@@ -47,6 +49,7 @@ func (s *dockRenderState) queue(a dockAction) {
 		return
 	}
 	s.pending.actions = append(s.pending.actions, a)
+	s.changed = true
 	s.c.Invalidate()
 }
 
@@ -75,7 +78,18 @@ func (s *dockRenderState) run(a dockAction) {
 		s.floatHostTab(a.host, a.model)
 	case dockActEdge:
 		s.moveTabToEdge(a.host, a.model, a.edge)
+	case dockActPin:
+		setPin(a.host, a.model, a.pin)
 	}
+}
+
+// setPin keeps tab model at the leading edge of host, or lets it move again.
+func setPin(host dockHost, model int, pin bool) {
+	tabs := host.tabs()
+	if model < 0 || model >= len(tabs) || tabs[model].Pinned == pin {
+		return
+	}
+	tabs[model].Pinned = pin
 }
 
 // applyDrop moves a dragged tab or tabset into dst. at is the insertion
@@ -361,22 +375,44 @@ func dockContains(root, n *DockNode) bool {
 	return dockContains(root.First, n) || dockContains(root.Second, n)
 }
 
+// dockFloatPoint reports where a drag let go, when it let go outside the
+// dock. A miss inside the dock found no drop target and is cancelled, so a
+// strip's empty end or a divider does not float a tab.
+func (s *dockRenderState) dockFloatPoint(at ui.Point) (ui.Point, bool) {
+	db := s.dock.LayoutBounds()
+	if db.W <= 0 || db.H <= 0 {
+		return at, true
+	}
+	x, y, ok := s.dock.WindowToLocal(at.X, at.Y)
+	if !ok {
+		return at, true
+	}
+	if x >= 0 && y >= 0 && x <= db.W && y <= db.H {
+		return at, false
+	}
+	return at, true
+}
+
 // floatFromDrag floats the tabs dragged out of the dock, where the pointer
 // let them go.
 func (s *dockRenderState) floatFromDrag(host dockHost, indexes []int, at ui.Point) {
 	if indexes == nil {
 		indexes = indexRange(len(host.tabs()))
 	}
-	x, y, ok := s.dock.WindowToLocal(at.X, at.Y)
-	if !ok {
-		x, y = at.X, at.Y
-	}
 	moved := dockDetach(host, indexes)
 	s.pruneHost(host)
 	if len(moved) == 0 {
 		return
 	}
-	s.addFloat(moved, x-DockFloatWidth/3, y-DockFloatHeight/3)
+	if x, y, ok := s.dock.WindowToLocal(at.X, at.Y); ok {
+		s.addFloat(moved, x-DockFloatWidth/3, y-DockFloatHeight/3)
+		return
+	}
+	// Without a local point the window's would place the panel wrongly; the
+	// next free cascade slot is a sure place.
+	n := float32(len(s.layout.Floating))
+	off := DockFloatCascadeStart + DockFloatCascade*n
+	s.addFloat(moved, off, off)
 }
 
 // floatHostTab moves one tab of host into a new floating panel.
