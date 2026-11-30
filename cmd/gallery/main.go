@@ -28,13 +28,14 @@ func main() {
 	page := flag.String("page", "overview", "page ID to open or render")
 	width := flag.Int("w", 1280, "window width in DIPs")
 	height := flag.Int("h", 860, "window height in DIPs")
+	scale := flag.Int("scale", 1, "device pixels per DIP for -png")
 	flag.Parse()
 
 	g := newGallery()
 	g.selectPage(*page)
 
 	if *out != "" {
-		if err := renderPNG(g, *width, *height, *out); err != nil {
+		if err := renderPNG(g, *width, *height, *scale, *out); err != nil {
 			log.Fatal(err)
 		}
 		return
@@ -63,9 +64,13 @@ func main() {
 }
 
 // renderPNG renders the gallery headlessly and writes one frame. The result is
-// for a person to look at; it is not a pixel snapshot (L-009).
-func renderPNG(g *gallery, width, height int, path string) error {
+// for a person to look at; it is not a pixel snapshot (L-009). scale sets the
+// device pixels per DIP, so 2 writes a preview for a HiDPI page.
+func renderPNG(g *gallery, width, height, scale int, path string) error {
 	tt := ui.NewTester(g.view, width, height)
+	if scale > 1 {
+		tt.SetScale(float32(scale))
+	}
 	tt.SetLocale("zh-CN")
 	tt.SetTitleBar(ui.TitleBar{Height: 35, Right: 140})
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
