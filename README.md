@@ -127,6 +127,31 @@ go run github.com/egoist/mygo/cmd/mygo@v0.10.0 build -platform web ./cmd/gallery
 
 画廊是演示程序，不属于库的 API；页面、导航结构和状态都在 `cmd/gallery` 里，正是调用方该做的事（L-004）。
 
+## 工业 HMI 演示
+
+`cmd/plant` 是另一个独立的演示程序：内置 R-101 反应釜单元的仿真，用工业控件和 `bind` 契约搭出一套可操作的 HMI。和画廊一样，它属于演示，不属于库 API。
+
+```sh
+go run ./cmd/plant
+```
+
+六个页面：
+
+- **总览**：工艺流程图、现场仪表（Gauge、Thermometer、Tank、SevenSegment、LED）、报警横幅与运行摘要。
+- **趋势**：每秒采样，支持 1/5/15 分钟窗口；坏值处断线，设定值叠加，纵轴自动量程。
+- **控制**：两个回路旋钮与设备开关；写回经 700 ms 设备确认，高温联锁禁用停搅拌器，紧急停止二次确认。
+- **报警**：活动列表、单项与全部确认、事件日志，以及可复现的过滤器差压报警。
+- **诊断**：测点质量表、通信断开、坏值与不确定注入、写回日志与重置。
+- **接入**：适配器骨架，以及把仿真换成真实协议的步骤。
+
+演示自带 250 ms 扫描循环，把读数 `Publish` 进 `bind.Tag`；画面只读缓存快照，过程时间加速 4 倍。断开通信会冻结读数并发布 `Bad`；注入故障可观察控件的置灰与状态点。真实协议只需替换适配器，页面不用改。
+
+单页渲染 PNG：
+
+```sh
+go run ./cmd/plant -page trends -png plant-trends.png
+```
+
 ## 能提供什么
 
 完整 API 见 `go doc` 或 [pkg.go.dev](https://pkg.go.dev/github.com/vleny/vleny-ui/ui)。

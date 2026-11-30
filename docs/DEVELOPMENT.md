@@ -28,6 +28,7 @@ CI（`.github/workflows/ci.yml`）在 push 和 PR 上跑 build、vet、test。
 | `theme/tokens.go` | 颜色、字号基数、圆角、主题编译设置 |
 | `ui/motion.go` | 时长、曲线、入场位移 |
 | `cmd/gallery/` | 演示程序：组件画廊，不属于库 API |
+| `cmd/plant/` | 演示程序：工业 HMI 与过程仿真，不属于库 API |
 | 根 `dependency_test.go` | 遍历模块内所有包，守住依赖边界 |
 
 不维护逐文件清单；以 `go doc` 和源码为准。
