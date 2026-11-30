@@ -95,11 +95,14 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, pos in
 	on := *host.selectedPtr() == model
 
 	key := dockBodyKey(t, model)
+	// AccessSelected, not Selected: the strip marks the chosen tab with its
+	// own pill and label tones, and Selected would also paint MyGo's accent
+	// fill, which the strip's text colors then hide.
 	tab := ui.Row(c).Key(key).Height(DockTabHeight).MinWidth(DockTabMinWidth).
 		Shrink(0).PaddingX(DockTabPaddingX).Gap(DockTabGap).
 		AlignItems(ui.Center).Radius(tk.BorderRadiusSM).
 		Cursor(ui.CursorPointer).Focusable().Role(ui.RoleTab).
-		Label(t.Title).Selected(on).PositionInSet(pos+1, len(order)).
+		Label(t.Title).AccessSelected(on).PositionInSet(pos+1, len(order)).
 		Transition(RowTransition)
 	compactPinned := t.Pinned && t.Icon != ""
 	if compactPinned {
