@@ -113,6 +113,12 @@ func run(srcDir, outDir string) error {
 	if len(model.Families) == 0 {
 		return fmt.Errorf("site.json has no families")
 	}
+	// components/ is removed before it is rebuilt. Refuse any output directory
+	// that does not look like the site, so a mistyped -out cannot delete an
+	// unrelated components directory.
+	if _, err := os.Stat(filepath.Join(outDir, "assets", "site.css")); err != nil {
+		return fmt.Errorf("%s is not the website directory: %w", outDir, err)
+	}
 
 	tmpl, err := template.New("").ParseFS(templateFS, "templates/*.html")
 	if err != nil {
