@@ -86,6 +86,8 @@ func main() {
 
 `PageColumn` 自带滚动和 720 宽的居中列；页头、工具栏等保持在滚动区之外。
 
+换品牌色用 `theme.WithAccent(theme.Dark(), ui.RGB(123, 97, 255))`，它一次派生整套 accent ramp 并同步 `Primary*`、`Info*`，再交给 `theme.Compile`。手改单个 `Accent` 字段会让主按钮、消息条和选中态分成几种颜色。
+
 ## 组件画廊
 
 仓库自带一个可运行的组件画廊：按控件家族分页，覆盖全部常用控件，每个控件都可以直接操作。

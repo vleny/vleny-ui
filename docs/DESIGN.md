@@ -112,10 +112,10 @@
 | border disabled | `black 5%` |
 | text primary | `#1B1D21` |
 | text secondary | `#5D626B` |
-| text tertiary | `#7C8189` |
+| text tertiary | `#686D75` |
 | text description | `#666B73` |
 | text label | `#3D4149` |
-| text placeholder | `#8A8F97` |
+| text placeholder | `#6E737B` |
 | text disabled | `#A2A6AD` |
 | icon | `#5D626B` |
 | icon hover | `#1B1D21` |
@@ -257,8 +257,9 @@ just scenes
 
 ### 定量
 
-- 正文对比度 ≥ 4.5:1；大字 ≥ 3:1；focus ring ≥ 3:1。
-- 相邻表面亮度差 ≥ 3 L*；边框与表面的反差控制在 1.3–1.8:1。
+- 正文与元信息 ≥ 4.5:1；禁用态与占位符 ≥ 3:1；大字 ≥ 3:1；focus ring ≥ 3:1。
+- 相邻表面靠填充、hairline 与阴影分层，不要求最小亮度差：Win11 亮色的 canvas `#F3F3F3` 与 raised `#F9F9F9` 只差约 2 L*，两条 1px 线（hairline 与控件边）才是分开它们的依据。
+- 边框与表面的反差控制在 1.1–1.8:1：hairline 只需看得出边界，控件边要比 hairline 重一档。
 - 每屏 accent ≤ 2 处；字号 ≤ 5 档。
 - 文本对比度与 token 取值由人工表核对；若加自动审计测试，单独评审。
 

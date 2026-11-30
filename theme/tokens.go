@@ -270,12 +270,16 @@ var lightTokens = Tokens{
 	BorderStrong:   ui.RGBA(0, 0, 0, 0.20),
 	BorderDisabled: ui.RGBA(0, 0, 0, 0.05),
 
+	// The light palette's quiet tones run darker than WinUI's text-fill
+	// alphas: #72000000 over white is 3.5:1, which misses the kit's own
+	// reading-contrast rule. These land at 4.7 and 4.3 on the canvas, above
+	// 4.5 inside a field's fill.
 	TextPrimary:     ui.RGB(27, 29, 33),
 	TextSecondary:   ui.RGB(93, 98, 107),
-	TextTertiary:    ui.RGB(124, 129, 137),
+	TextTertiary:    ui.RGB(104, 109, 117),
 	TextDescription: ui.RGB(102, 107, 115),
 	TextLabel:       ui.RGB(61, 65, 73),
-	TextPlaceholder: ui.RGB(138, 143, 151),
+	TextPlaceholder: ui.RGB(110, 115, 123),
 	TextDisabled:    ui.RGB(162, 166, 173),
 
 	Icon:      ui.RGB(93, 98, 107),

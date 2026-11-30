@@ -137,10 +137,10 @@ func TestLightPaletteIsFrozen(t *testing.T) {
 
 		TextPrimary:     ui.RGB(27, 29, 33),
 		TextSecondary:   ui.RGB(93, 98, 107),
-		TextTertiary:    ui.RGB(124, 129, 137),
+		TextTertiary:    ui.RGB(104, 109, 117),
 		TextDescription: ui.RGB(102, 107, 115),
 		TextLabel:       ui.RGB(61, 65, 73),
-		TextPlaceholder: ui.RGB(138, 143, 151),
+		TextPlaceholder: ui.RGB(110, 115, 123),
 		TextDisabled:    ui.RGB(162, 166, 173),
 
 		Icon:      ui.RGB(93, 98, 107),

@@ -18,8 +18,8 @@ func TestRadioFace(t *testing.T) {
 		bg, edge ui.Color
 		dot      ui.Color
 	}{
-		{"unselected", false, false, tk.Canvas, offBorder, ui.Transparent},
-		{"unselected hover", false, true, tk.Canvas, tk.Primary, ui.Transparent},
+		{"unselected", false, false, tk.ControlFill, offBorder, ui.Transparent},
+		{"unselected hover", false, true, tk.ControlFill, tk.Primary, ui.Transparent},
 		{"selected", true, false, tk.Primary, tk.Primary, tk.PrimaryForeground},
 		{"selected hover", true, true, tk.Primary, tk.Primary, tk.PrimaryForeground},
 	}

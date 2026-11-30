@@ -29,6 +29,98 @@ func (t *Tokens) BorderHover(lift float32) ui.Color {
 	return Mix(t.Border, t.TextPrimary, lift)
 }
 
+// WithAccent returns t with its whole accent ramp derived from c: the hover and
+// pressed steps, the state tint and border, and the text drawn on top. A
+// palette taking an application's brand color calls this instead of filling
+// the sixteen accent, primary and info fields by hand, where one missed field
+// leaves a button and a message bar in different colors.
+//
+// A transparent color leaves the palette alone: there is no hue to derive a
+// ramp from.
+func WithAccent(t Tokens, c ui.Color) Tokens {
+	if c.A == 0 {
+		return t
+	}
+	subtle, border := accentAlphas(t)
+	t.Accent = c
+	t.AccentHover = accentStep(c, t, 0.10)
+	t.AccentActive = accentStep(c, t, 0.18)
+	t.AccentForeground = accentText(c)
+	t.AccentSubtle = c.Alpha(subtle)
+	t.AccentBorder = c.Alpha(border)
+
+	t.Primary = t.Accent
+	t.PrimaryHover = t.AccentHover
+	t.PrimaryActive = t.AccentActive
+	t.PrimaryForeground = t.AccentForeground
+
+	t.Info = t.Accent
+	t.InfoHover = t.AccentHover
+	t.InfoActive = t.AccentActive
+	t.InfoForeground = t.AccentForeground
+	t.InfoSubtle = t.AccentSubtle
+	t.InfoBorder = t.AccentBorder
+	return t
+}
+
+// accentStep moves an accent toward the palette's backdrop by amount, which is
+// what WinUI's translucent accent brushes do to a filled button: darker on the
+// dark palette, paler on the light one.
+func accentStep(c ui.Color, t Tokens, amount float32) ui.Color {
+	if t.Dark {
+		return Mix(c, ui.RGB(t.Canvas.R, t.Canvas.G, t.Canvas.B), amount)
+	}
+	return Mix(c, ui.RGB(255, 255, 255), amount)
+}
+
+// accentText picks the text color with the better contrast on c. The palette's
+// own foreground stays right for its own accent; a brand color may be light on
+// a dark palette or dark on a light one, so the choice follows the color rather
+// than the theme.
+func accentText(c ui.Color) ui.Color {
+	black, white := ui.RGB(0, 0, 0), ui.RGB(255, 255, 255)
+	if contrast(black, c) >= contrast(white, c) {
+		return black
+	}
+	return white
+}
+
+// accentAlphas keeps the palette's own tint and border alphas, so a variant
+// that tuned them keeps that tuning; a palette with an opaque tint falls back
+// to the kit's step, which a solid tint would otherwise erase.
+func accentAlphas(t Tokens) (subtle, border float32) {
+	subtle, border = 0.12, 0.40
+	if !t.Dark {
+		subtle, border = 0.10, 0.32
+	}
+	if a := float32(t.AccentSubtle.A) / 255; a > 0 && a < 1 {
+		subtle = a
+	}
+	if a := float32(t.AccentBorder.A) / 255; a > 0 && a < 1 {
+		border = a
+	}
+	return subtle, border
+}
+
+// luminance is the relative luminance WCAG contrast is measured against.
+func luminance(c ui.Color) float64 {
+	ch := func(v uint8) float64 {
+		f := float64(v) / 255
+		if f <= 0.03928 {
+			return f / 12.92
+		}
+		return math.Pow((f+0.055)/1.055, 2.4)
+	}
+	return 0.2126*ch(c.R) + 0.7152*ch(c.G) + 0.0722*ch(c.B)
+}
+
+// contrast is the WCAG contrast ratio between two opaque colors.
+func contrast(a, b ui.Color) float64 {
+	la, lb := luminance(a), luminance(b)
+	hi, lo := max(la, lb), min(la, lb)
+	return (hi + 0.05) / (lo + 0.05)
+}
+
 // themes maps each compiled theme to the tokens it came from, so Of follows
 // whichever theme the widgets being built take: the window's, or that of a
 // Themed around them.

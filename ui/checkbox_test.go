@@ -20,8 +20,8 @@ func TestCheckboxFace(t *testing.T) {
 		bg, edge  ui.Color
 		glyph     ui.Color
 	}{
-		{"off", false, false, tk.Canvas, offBorder, ui.Transparent},
-		{"off hover", false, true, tk.Canvas, tk.Primary, ui.Transparent},
+		{"off", false, false, tk.ControlFill, offBorder, ui.Transparent},
+		{"off hover", false, true, tk.ControlFill, tk.Primary, ui.Transparent},
 		{"on", true, false, tk.Primary, tk.Primary, tk.PrimaryForeground},
 		{"on hover", true, true, tk.Primary, tk.Primary, tk.PrimaryForeground},
 	}
