@@ -14,61 +14,6 @@ import (
 	"github.com/vleny/vleny-ui/ui/industrial"
 )
 
-// pageDef is one page of the gallery. draw builds it under the shell; action
-// builds the trailing controls of its header.
-type pageDef struct {
-	id, label, title, subtitle, icon string
-	draw                             func(*gallery, *ui.Context)
-	action                           func(*gallery, *ui.Context)
-}
-
-// navGroup is a named set of pages in the navigation pane.
-type navGroup struct {
-	title string
-	pages []pageDef
-}
-
-// navGroups is the gallery's page list. The kit keeps no navigation model
-// (L-004), so the program owns the sections, the order and the icons.
-var navGroups = []navGroup{
-	{title: "基础", pages: []pageDef{
-		{
-			id: "overview", label: "概览", title: "概览",
-			subtitle: "Vleny UI 的组件画廊：按家族分页，所有控件都可以直接操作。",
-			icon:     "package", draw: drawOverview,
-			action: func(g *gallery, c *ui.Context) {
-				if vui.PrimaryButton(c, "打开命令面板").Clicked() {
-					g.openPalette()
-				}
-			},
-		},
-		{id: "buttons", label: "按钮", title: "按钮", subtitle: "动作的层级、尺寸、图标与组合形态。", icon: "square", draw: drawButtons},
-		{id: "icons", label: "图标", title: "图标", subtitle: "内嵌的 Lucide 常用集合，搜索后点击卡片复制代码。", icon: "star", draw: drawIcons},
-	}},
-	{title: "表单", pages: []pageDef{
-		{id: "inputs", label: "文本输入", title: "文本输入", subtitle: "字段、输入框、搜索、数字、令牌与颜色。", icon: "list-checks", draw: drawInputs},
-		{id: "choices", label: "选择控件", title: "选择控件", subtitle: "复选框、单选、开关、滑块、胶囊与分段。", icon: "circle-check", draw: drawChoices},
-		{id: "pickers", label: "选择器", title: "选择器", subtitle: "下拉、组合、日期、时间与月历。", icon: "settings", draw: drawPickers},
-	}},
-	{title: "导航与浮层", pages: []pageDef{
-		{id: "navigation", label: "导航与展开", title: "导航与展开", subtitle: "标签页、折叠、树与侧栏骨架。", icon: "panel-left-close", draw: drawNavigation},
-		{id: "overlays", label: "浮层", title: "浮层与菜单", subtitle: "菜单、弹出层、对话框、抽屉、命令面板与通知。", icon: "info", draw: drawOverlays},
-	}},
-	{title: "工业与绑定", pages: []pageDef{
-		{
-			id: "industrial", label: "工业控制", title: "工业控制",
-			subtitle: "过程读数、设定值与报警，共用一个可缓存、可写回的绑定。",
-			icon:     "gauge", draw: drawIndustrial,
-		},
-	}},
-	{title: "数据与布局", pages: []pageDef{
-		{id: "data", label: "数据展示", title: "数据展示", subtitle: "徽标、标签、头像、指标与表格。", icon: "chart-no-axes-column", draw: drawData},
-		{id: "status", label: "状态与反馈", title: "状态与反馈", subtitle: "消息条、进度、加载占位与空态。", icon: "circle-alert", draw: drawStatusPage},
-		{id: "layout", label: "布局与排版", title: "布局与排版", subtitle: "字体阶梯、令牌、分栏与分隔。", icon: "tags", draw: drawLayout},
-		{id: "dock", label: "停靠布局", title: "停靠布局", subtitle: "可拖动的分栏、标签与浮窗，树由调用方持有。", icon: "layout-dashboard", draw: drawDock},
-	}},
-}
-
 // compactWidth is the window width under which the gallery drops the pieces it
 // cannot fit at phone width: the status bar, the toolbar's secondary entries,
 // the page header's guidance line and the four-across metric row. It is the
@@ -86,8 +31,22 @@ func compact(c *ui.Context) bool {
 // gallery is the program's state. The kit holds none of it (L-004): every
 // flag below belongs to this demonstration program.
 type gallery struct {
-	page   string
+	// page is the sidebar row chosen: a component ID, or a page ID for a
+	// page that has no parts.
+	page string
+	// shown is page as of the last frame, so a new choice scrolls to its
+	// block once rather than pinning the view there.
+	shown string
+	// jump is the component the content scrolls to once, when the pane chose
+	// a component that is not already on screen.
+	jump   string
 	folded bool
+	// active is the one family whose section is open, by page ID; empty
+	// leaves them all closed. open holds each section's toggle state, which
+	// MyGo writes into, keyed by page ID.
+	active   string
+	open     map[string]*bool
+	lastFold bool
 	// light draws the light palette instead of the dark one.
 	light bool
 
@@ -151,6 +110,8 @@ func newGallery() *gallery {
 	now := time.Date(2026, time.November, 29, 10, 30, 0, 0, time.Local)
 	g := &gallery{
 		page:     "overview",
+		shown:    "overview",
+		open:     sectionToggles(),
 		name:     "Vleny",
 		email:    "hello@example.com",
 		readonly: "只读内容",
@@ -207,29 +168,94 @@ func newGallery() *gallery {
 	return g
 }
 
-// selectPage moves to id, or back to the overview when it names no page.
-func (g *gallery) selectPage(id string) {
-	for _, group := range navGroups {
-		for _, p := range group.pages {
-			if p.id == id {
-				g.page = id
-				return
-			}
+// sectionToggles gives every family with components a section toggle, closed
+// at first. The pointers are stable across frames because MyGo writes the
+// user's open and close into them; the gallery keeps the state, as the kit
+// keeps no fold state (L-012).
+func sectionToggles() map[string]*bool {
+	open := make(map[string]*bool, len(pages))
+	for _, p := range pages {
+		if len(p.parts) > 0 {
+			v := false
+			open[p.id] = &v
 		}
 	}
-	g.page = navGroups[0].pages[0].id
+	return open
 }
 
-// currentPage returns the page the navigation pane chose.
-func (g *gallery) currentPage() pageDef {
-	for _, group := range navGroups {
-		for _, p := range group.pages {
-			if p.id == g.page {
-				return p
-			}
+// syncFamily keeps one family open at a time, the submenu the pane offers.
+// MyGo wrote the user's toggle into the section pointers last frame; this
+// frame reads that choice and closes the others. Opening a family also
+// chooses its first component, so the page and the pane never disagree.
+func (g *gallery) syncFamily() {
+	if g.active != "" {
+		if open := g.open[g.active]; open != nil && !*open {
+			g.active = ""
 		}
 	}
-	return navGroups[0].pages[0]
+	for id, open := range g.open {
+		if *open && id != g.active {
+			g.active = id
+			if p, _ := selection(id); len(p.parts) > 0 {
+				// Reopening the family that holds the choice keeps it;
+				// another family opens on its first component.
+				if cur, _ := selection(g.page); cur.id != p.id {
+					g.page = p.parts[0].id
+				}
+			}
+			break
+		}
+	}
+	for id, open := range g.open {
+		*open = id == g.active
+	}
+}
+
+// selectPage moves to id. A page with components opens on its first one; an
+// unknown ID falls back to the overview, as a stale link should.
+func (g *gallery) selectPage(id string) {
+	p, _ := selection(id)
+	g.page = firstSelection(p)
+}
+
+// currentPage returns the page the chosen row belongs to.
+func (g *gallery) currentPage() pageDef {
+	p, _ := selection(g.page)
+	return p
+}
+
+// syncFold keeps the choice in the level the pane shows. A folded pane is a
+// rail of families, since a rail cannot show the section headings that would
+// group its components; unfolding returns to the family's first component.
+func (g *gallery) syncFold(folded bool) {
+	if folded {
+		if p, part := selection(g.page); part != nil {
+			g.page = p.id
+		}
+		g.lastFold = true
+		return
+	}
+	if g.lastFold {
+		g.lastFold = false
+		if p, _ := selection(g.page); len(p.parts) > 0 {
+			g.page = p.parts[0].id
+			g.revealFamily(g.page)
+		}
+	}
+}
+
+// revealFamily opens the family the pane chose and closes the rest, so a row
+// picked from the command palette shows up in the sidebar at once.
+func (g *gallery) revealFamily(id string) {
+	p, _ := selection(id)
+	if len(p.parts) == 0 {
+		g.active = ""
+	} else {
+		g.active = p.id
+	}
+	for id, open := range g.open {
+		*open = id == g.active
+	}
 }
 
 // openPalette starts a command session with a clean query and cursor.
@@ -271,6 +297,7 @@ func (g *gallery) drawThemeToggle(c *ui.Context) {
 // overlays the page opens.
 func (g *gallery) view(c *ui.Context) {
 	c.SetTheme(g.theme())
+	g.syncFamily()
 	if c.Shortcut(ui.Cmd, ui.KeyK) {
 		g.openPalette()
 	}
@@ -278,6 +305,7 @@ func (g *gallery) view(c *ui.Context) {
 	// no room beside it, so the pane stays a rail and offers no unfold. At
 	// 720 and wider the pane follows the user's manual choice.
 	folded := g.folded || compact(c)
+	g.syncFold(folded)
 	props := vui.ShellProps{
 		TitleBar: &vui.TitleBarProps{
 			Mark:    vui.Icon("package"),
@@ -308,6 +336,13 @@ func (g *gallery) view(c *ui.Context) {
 // drawPage builds the header and body of the chosen page.
 func (g *gallery) drawPage(c *ui.Context) {
 	p := g.currentPage()
+	if g.page != g.shown {
+		// A new row scrolls to its block once, and the pane opens the
+		// family that holds it.
+		g.shown = g.page
+		g.jump = g.page
+		g.revealFamily(g.page)
+	}
 	var action func()
 	if p.action != nil {
 		action = func() { p.action(g, c) }
@@ -323,35 +358,87 @@ func (g *gallery) drawPage(c *ui.Context) {
 	// pages starts at the top instead of inheriting the last offset.
 	c.Key("page:" + p.id)
 	vui.PageColumn(c, func() {
-		p.draw(g, c)
-	})
-}
-
-// drawNav builds the sidebar. A folded pane is a rail, so it leaves out the
-// section headings the rows no longer show (L-012). folded is the effective
-// flag: the user's choice or the narrow window's automatic fold.
-func (g *gallery) drawNav(c *ui.Context, folded bool) {
-	vui.NavPane(c, &g.page, vui.NavPaneProps{Label: "组件导航", Folded: folded}, func() {
-		if folded {
-			for _, group := range navGroups {
-				for _, p := range group.pages {
-					vui.NavItem(c, p.id, p.label, vui.NavItemProps{
-						Icon: vui.Icon(p.icon), Selected: &g.page, Folded: true,
-					})
-				}
+		if len(p.parts) == 0 {
+			if p.draw != nil {
+				p.draw(g, c)
 			}
 			return
 		}
-		for _, group := range navGroups {
-			vui.NavSection(c, group.title, nil, func() {
-				for _, p := range group.pages {
-					vui.NavItem(c, p.id, p.label, vui.NavItemProps{
-						Icon: vui.Icon(p.icon), Selected: &g.page,
-					})
+		for _, part := range p.parts {
+			g.drawPart(c, part)
+		}
+	})
+	// A row for another page consumes its jump there; dropping what is left
+	// keeps a stale target from firing on a later frame.
+	g.jump = ""
+}
+
+// specimenPad is the inset around a sample. It is the gallery's presentation
+// choice, not a kit metric: every control inside keeps its own size.
+const specimenPad float32 = 16
+
+// specimen sets a sample on the page's quiet surface, so one component reads
+// as one block without a stroke. Surface sits above the canvas and below the
+// raised cards some samples already draw.
+func specimen(c *ui.Context, body func()) {
+	tk := theme.Of(c)
+	ui.Column(c).FillWidth().Padding(specimenPad).Radius(tk.RadiusLG).
+		Background(tk.Surface).Children(body)
+}
+
+// drawPart draws one component: its title and note, then the sample, and
+// scrolls it into view when the pane chose it.
+func (g *gallery) drawPart(c *ui.Context, part partDef) {
+	block := ui.Column(c).FillWidth()
+	if g.jump == part.id {
+		block.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollStart})
+	}
+	block.Children(func() {
+		vui.Section(c, part.label, part.note, func() {
+			if part.plain {
+				part.body(g, c)
+				return
+			}
+			specimen(c, func() { part.body(g, c) })
+		})
+	})
+}
+
+// drawNav builds the sidebar: one section per family, one row per component.
+// A page without components is a row of its own. A folded pane is a rail, so
+// it leaves out the section headings the rows no longer show (L-012). folded
+// is the effective flag: the user's choice or the narrow window's fold.
+func (g *gallery) drawNav(c *ui.Context, folded bool) {
+	vui.NavPane(c, &g.page, vui.NavPaneProps{Label: "组件导航", Folded: folded}, func() {
+		if folded {
+			for _, p := range pages {
+				g.navRow(c, p.id, p.label, p.icon, true)
+			}
+			return
+		}
+		for _, p := range pages {
+			if len(p.parts) == 0 {
+				g.navRow(c, p.id, p.label, p.icon, false)
+				continue
+			}
+			vui.NavSection(c, p.label, g.open[p.id], func() {
+				for _, part := range p.parts {
+					g.navRow(c, part.id, part.label, part.icon, false)
 				}
 			})
 		}
 	})
+}
+
+// navRow is one sidebar row. A click asks the content to show the row's
+// block, even when the row was already the chosen one.
+func (g *gallery) navRow(c *ui.Context, id, label, icon string, folded bool) {
+	row := vui.NavItem(c, id, label, vui.NavItemProps{
+		Icon: vui.Icon(icon), Selected: &g.page, Folded: folded,
+	})
+	if row.Clicked() {
+		g.jump = id
+	}
 }
 
 // drawToolbar builds the command band above the page. Its controls stay 32
@@ -385,7 +472,7 @@ func (g *gallery) drawToolbar(c *ui.Context) {
 			g.lastAction = "工具栏的更多动作"
 		}
 		ui.Box(c).Grow(1)
-		vui.Hint(c, g.currentPage().title)
+		vui.Hint(c, selectedLabel(g.page))
 	})
 }
 
@@ -394,7 +481,11 @@ func (g *gallery) drawStatus(c *ui.Context) {
 	tk := theme.Of(c)
 	vui.StatusBar(c, func() {
 		vui.StatusItem(c, "Vleny UI", "组件画廊", nil)
-		vui.StatusItem(c, g.currentPage().label, "", nil)
+		p, part := selection(g.page)
+		vui.StatusItem(c, p.title, "", nil)
+		if part != nil {
+			vui.StatusItem(c, part.label, "", nil)
+		}
 		vui.StatusSpacer(c)
 		vui.StatusItem(c, shortcutLabel()+" K", "打开命令面板", nil)
 		vui.StatusItemColor(c, "MyGo", "底层框架", tk.Success, nil)
@@ -468,17 +559,26 @@ func (g *gallery) drawOverlays(c *ui.Context) {
 	}
 }
 
-// commands lists the pages plus the window actions for the palette. The
-// compact layout has no room to unfold into, so it leaves out the toggle.
+// commands lists every component plus the window actions for the palette.
+// The compact layout has no room to unfold into, so it leaves out the toggle.
 func (g *gallery) commands(c *ui.Context) []vui.Command {
 	var cmds []vui.Command
-	for _, group := range navGroups {
-		for _, p := range group.pages {
+	for _, p := range pages {
+		if len(p.parts) == 0 {
 			cmds = append(cmds, vui.Command{
 				ID:       "page:" + p.id,
 				Label:    p.label,
-				Keywords: group.title + " 页面 " + p.title,
+				Keywords: p.title + " " + p.subtitle,
 				Icon:     vui.Icon(p.icon),
+			})
+			continue
+		}
+		for _, part := range p.parts {
+			cmds = append(cmds, vui.Command{
+				ID:       "page:" + part.id,
+				Label:    part.label,
+				Keywords: p.title + " " + part.label + " " + part.note,
+				Icon:     vui.Icon(part.icon),
 			})
 		}
 	}
