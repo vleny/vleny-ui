@@ -10,6 +10,8 @@ import (
 
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
+	"github.com/vleny/vleny-ui/ui/bind"
+	"github.com/vleny/vleny-ui/ui/industrial"
 )
 
 // pageDef is one page of the gallery. draw builds it under the shell; action
@@ -51,6 +53,13 @@ var navGroups = []navGroup{
 	{title: "导航与浮层", pages: []pageDef{
 		{id: "navigation", label: "导航与展开", title: "导航与展开", subtitle: "标签页、折叠、树与侧栏骨架。", icon: "panel-left-close", draw: drawNavigation},
 		{id: "overlays", label: "浮层", title: "浮层与菜单", subtitle: "菜单、弹出层、对话框、抽屉、命令面板与通知。", icon: "info", draw: drawOverlays},
+	}},
+	{title: "工业与绑定", pages: []pageDef{
+		{
+			id: "industrial", label: "工业控制", title: "工业控制",
+			subtitle: "过程读数、设定值与报警，共用一个可缓存、可写回的绑定。",
+			icon:     "gauge", draw: drawIndustrial,
+		},
 	}},
 	{title: "数据与布局", pages: []pageDef{
 		{id: "data", label: "数据展示", title: "数据展示", subtitle: "徽标、标签、头像、指标与表格。", icon: "chart-no-axes-column", draw: drawData},
@@ -119,6 +128,14 @@ type gallery struct {
 	table    ui.ListState
 	tableRow int
 
+	// Industrial.
+	pressure, temperature, level, flow *bind.Tag[float64]
+	setpoint                           *bind.Tag[float64]
+	pump                               *bind.Tag[bool]
+	industrialQuality                  bind.Quality
+	industrialTick                     int
+	alarms                             []industrial.Alarm
+
 	// Layout.
 	splitSize float32
 	iconQuery string
@@ -166,9 +183,21 @@ func newGallery() *gallery {
 
 		tags: []string{"设计", "Go", "Fluent"},
 
+		pressure:    bind.Local(4.2),
+		temperature: bind.Local(86.0),
+		level:       bind.Local(62.0),
+		flow:        bind.Local(12.4),
+		setpoint:    bind.Local(90.0),
+		pump:        bind.Local(true),
+
 		tableRow:  -1,
 		splitSize: 240,
 	}
+	g.alarms = []industrial.Alarm{{
+		ID: "startup", Level: industrial.AlarmWarning,
+		Title: "过滤器压差偏高", Detail: "建议在下一批次前检查滤芯。",
+		At: time.Date(2026, time.November, 29, 10, 12, 0, 0, time.Local),
+	}}
 	g.table.Selected = &g.tableRow
 	return g
 }

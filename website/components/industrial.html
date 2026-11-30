@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>工业与绑定 — Vleny UI 组件文档</title>
+  <meta name="description" content="Vleny UI 工业与绑定：bind 的 Quality、Reading、Source、Sink、Binding、Tag 与 Local，以及 Gauge、Knob、LED、Tank、Thermometer、SevenSegment、AlarmBanner 的用法、参数与行为。">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#121317">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="text/plain" href="../llms.txt" title="LLM 摘要">
+  <link rel="stylesheet" href="../assets/site.css">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="工业与绑定 — Vleny UI 组件文档">
+  <meta property="og:description" content="读数质量、缓存快照与工业控件的站内文档。">
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../index.html" aria-label="Vleny UI 首页">
+        <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+          <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
+          <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Vleny UI</span>
+      </a>
+
+      <nav class="site-nav" aria-label="主导航">
+        <a href="../components.html" aria-current="page">组件</a>
+        <a href="../index.html#tokens">令牌</a>
+        <a href="../index.html#scope">范围</a>
+        <a href="../index.html#start">开始</a>
+      </nav>
+
+      <div class="header-meta">
+        <a class="ver-badge" href="https://github.com/vleny/vleny-ui/releases" title="查看发布记录">v0.1.1</a>
+        <a class="icon-link" href="https://github.com/vleny/vleny-ui" aria-label="GitHub 仓库" title="GitHub">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/>
+            <path d="M9 18c-4.51 2-5-2-7-2"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <div class="page-head">
+      <div class="wrap">
+        <p class="eyebrow">组件 · 工业与绑定 · Industrial</p>
+        <h1>工业与绑定</h1>
+        <p class="page-lead">过程读数、可写设定值与报警。控件只认缓存快照，不碰设备；协议客户端留在库外，把读数推进 <code>bind.Tag</code> 即可。</p>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="docs-layout">
+        <aside class="docs-side">
+          <p class="side-label">家族</p>
+          <nav aria-label="组件家族">
+            <a class="side-link" href="page.html">页面骨架</a>
+            <a class="side-link" href="buttons.html">按钮</a>
+            <a class="side-link" href="forms.html">表单</a>
+            <a class="side-link" href="overlay.html">选择与浮层</a>
+            <a class="side-link" href="navigation.html">导航与展开</a>
+            <a class="side-link" href="tags.html">筛选与标签</a>
+            <a class="side-link" href="display.html">展示与反馈</a>
+            <a class="side-link" href="layout.html">布局与文本</a>
+            <a class="side-link" href="theme.html">主题与图标</a>
+            <a class="side-link is-active" href="industrial.html" aria-current="page">工业与绑定</a>
+          </nav>
+          <p class="side-label">本页</p>
+          <nav aria-label="本页组件">
+            <a class="side-link" href="#quality">Quality</a>
+            <a class="side-link" href="#reading">Reading</a>
+            <a class="side-link" href="#source">Source / Sink / Binding</a>
+            <a class="side-link" href="#tag">Tag</a>
+            <a class="side-link" href="#local">Local</a>
+            <a class="side-link" href="#errreadonly">ErrReadOnly</a>
+            <a class="side-link" href="#limits">Limits</a>
+            <a class="side-link" href="#gauge">Gauge</a>
+            <a class="side-link" href="#knob">Knob</a>
+            <a class="side-link" href="#led">LED</a>
+            <a class="side-link" href="#tank">Tank</a>
+            <a class="side-link" href="#thermometer">Thermometer</a>
+            <a class="side-link" href="#sevensegment">SevenSegment</a>
+            <a class="side-link" href="#alarmlevel">AlarmLevel</a>
+            <a class="side-link" href="#alarm">Alarm</a>
+            <a class="side-link" href="#alarmbanner">AlarmBanner</a>
+          </nav>
+          <p class="side-note">控件只画调用方给的值与文案；读、写、质量和报警状态都不属于本库。</p>
+        </aside>
+
+        <div class="docs-main">
+
+          <figure class="family-preview">
+            <img src="../assets/previews/industrial.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的工业控制页：压力表、温度计、液位罐、七段数码管、指示灯、旋钮与报警横幅。">
+            <figcaption>工业控制页。同一份 <code>bind.Tag</code> 同时喂给指针、刻度、数码管和指示灯。</figcaption>
+          </figure>
+
+          <h2 id="guide-title" class="guide-title">怎么选</h2>
+          <div class="guide-wrap">
+            <table class="guide" aria-labelledby="guide-title">
+              <thead><tr><th>场景</th><th>入口</th></tr></thead>
+              <tbody>
+                <tr><td>保存最新读数、质量与时间</td><td><code>bind.Tag</code>，只读控件接收 <code>Source</code></td></tr>
+                <tr><td>指针式压力 / 转速表</td><td><code>industrial.Gauge</code></td></tr>
+                <tr><td>可写的温度 / 流量设定值</td><td><code>industrial.Knob</code>，接收 <code>Binding</code></td></tr>
+                <tr><td>泵、阀、工位的状态灯</td><td><code>industrial.LED</code></td></tr>
+                <tr><td>罐体或料仓液位</td><td><code>industrial.Tank</code></td></tr>
+                <tr><td>温度计式读数</td><td><code>industrial.Thermometer</code></td></tr>
+                <tr><td>固定位数的数字面板</td><td><code>industrial.SevenSegment</code></td></tr>
+                <tr><td>活动报警列表与确认</td><td><code>industrial.AlarmBanner</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <section class="doc" id="quality" aria-labelledby="quality-title">
+            <div class="doc-head">
+              <h2 id="quality-title">Quality</h2>
+              <span class="doc-kind">类型</span>
+              <a class="doc-anchor" href="#quality" aria-label="链接到 Quality">#</a>
+            </div>
+            <p class="doc-lead">一次读数有多可信。零值是 <code>Good</code>，所以“没有额外说明的读数”默认可用；<code>Uncertain</code> 表示可能过期或降级，<code>Bad</code> 表示不能当作测量值。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">type</span></div>
+              <div class="code-body"><pre><code class="language-go">type Quality uint8
+
+const (
+    Good Quality = iota
+    Uncertain
+    Bad
+)</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">tag.Publish(bind.Reading[float64]{Value: 62, Quality: bind.Uncertain, At: time.Now()})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>取值</th><th>含义</th><th>控件表现</th></tr></thead>
+                <tbody>
+                  <tr><td><code>Good</code></td><td>新鲜、可用</td><td>正常填色，弱化无状态点。</td></tr>
+                  <tr><td><code>Uncertain</code></td><td>可能过期或降级</td><td>填充向容器色靠拢，右上角画 Warning 色状态点。</td></tr>
+                  <tr><td><code>Bad</code></td><td>不能作为测量值</td><td>填充进一步变淡，画 Error 色状态点；指示灯边缘转红。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>质量只改变呈现，不篡改数值；数值仍是快照里的那个数。</li>
+              <li>颜色不是唯一信号：状态点同时出现，屏幕阅读器读到的仍是范围与数值。</li>
+              <li>应用把设备状态映射到这三档；本库不认识任何协议状态码。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/bind/bind.go">源码 ui/bind/bind.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/bind#Quality">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="reading" aria-labelledby="reading-title">
+            <div class="doc-head">
+              <h2 id="reading-title">Reading</h2>
+              <span class="doc-kind">类型</span>
+              <a class="doc-anchor" href="#reading" aria-label="链接到 Reading">#</a>
+            </div>
+            <p class="doc-lead">一个值连同质量与源时间。源时间用于判断“写入后是否有更新的回读”，不是界面上的时钟。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">type</span></div>
+              <div class="code-body"><pre><code class="language-go">type Reading[T any] struct {
+    Value   T
+    Quality Quality
+    At      time.Time
+}</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">r := pressure.Snapshot()
+if r.Quality != bind.Good {
+    // 界面会自行变淡并标出状态点；这里只决定是否记录或告警。
+}</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Value</td><td>T</td><td>读数本体；零值就是类型的零值。</td></tr>
+                  <tr><td>Quality</td><td>Quality</td><td>可信度；零值 <code>Good</code>。</td></tr>
+                  <tr><td>At</td><td>time.Time</td><td>源时间；零值表示未知。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>时间由发布方填写，控件不读系统时钟来补。</li>
+              <li><code>Knob</code> 用它区分“写入后设备已回读”和“仍是本地草稿”。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/bind/bind.go">源码 ui/bind/bind.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/bind#Reading">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="source" aria-labelledby="source-title">
+            <div class="doc-head">
+              <h2 id="source-title">Source / Sink / Binding</h2>
+              <span class="doc-kind">接口</span>
+              <a class="doc-anchor" href="#source" aria-label="链接到 Source">#</a>
+            </div>
+            <p class="doc-lead">读、写两种能力分开：只读控件只要 <code>Source</code>，可写控件才要 <code>Binding</code>。这样同一份 <code>Tag</code> 可以同时给只读与可写控件使用，也不会逼只读场景实现一个假的写入。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">type</span></div>
+              <div class="code-body"><pre><code class="language-go">type Source[T any] interface {
+    Snapshot() Reading[T]
+}
+
+type Sink[T any] interface {
+    Write(T) error
+}
+
+type Binding[T any] interface {
+    Source[T]
+    Sink[T]
+    Writable() bool
+}</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">// 只读：罐体液位只取快照。
+industrial.Tank(c, industrial.TankProps{
+    Source: level, Min: 0, Max: 100, Unit: "%", Title: "液位",
+})
+
+// 可写：同一份 Tag 也能交给旋钮，只要它有 Send。
+industrial.Knob(c, industrial.KnobProps{
+    Bind: setpoint, Min: 0, Max: 200, Step: 5, Unit: "°C", Title: "温度设定",
+})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>方法</th><th>返回</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td><code>Snapshot()</code></td><td><code>Reading[T]</code></td><td>取最新缓存；不得阻塞、不得做 I/O。</td></tr>
+                  <tr><td><code>Write(T)</code></td><td><code>error</code></td><td>把新值入队给适配器，不等待设备。</td></tr>
+                  <tr><td><code>Writable()</code></td><td><code>bool</code></td><td><code>false</code> 时可写控件画成禁用态。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li><strong>为什么叫 Snapshot 而不是 Read：</strong>界面每帧都会构建，<code>Snapshot</code> 只返回已经缓存的值；真正读设备的是适配器自己的订阅或轮询循环。叫 Read 会诱导在渲染函数里做同步 I/O，卡住整帧。</li>
+              <li><code>Write</code> 返回错误时，<code>Knob</code> 放弃本地草稿，下一次快照重新成为显示值。</li>
+              <li>自定义实现只需满足这两个方法；不必使用 <code>Tag</code>。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/bind/bind.go">源码 ui/bind/bind.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/bind#Source">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="tag" aria-labelledby="tag-title">
+            <div class="doc-head">
+              <h2 id="tag-title">Tag</h2>
+              <span class="doc-kind">类型</span>
+              <a class="doc-anchor" href="#tag" aria-label="链接到 Tag">#</a>
+            </div>
+            <p class="doc-lead">本库自带的绑定实现：一份线程安全的最新读数缓存，加上可选的写入函数。适配器在订阅或轮询循环里 <code>Publish</code>，控件在建帧时 <code>Snapshot</code>。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">type</span></div>
+              <div class="code-body"><pre><code class="language-go">type Tag[T any] struct {
+    Name   string
+    Unit   string
+    Send   func(T) error
+    Notify func()
+    // 含互斥量，未导出字段从略
+}
+
+func (t *Tag[T]) Publish(r Reading[T])
+func (t *Tag[T]) PublishValue(v T)
+func (t *Tag[T]) Snapshot() Reading[T]
+func (t *Tag[T]) Write(v T) error
+func (t *Tag[T]) Writable() bool</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">plant.go</span></div>
+              <div class="code-body"><pre><code class="language-go">// 适配器循环：把设备读数推入缓存，并安排下一帧。
+level.Notify = c.Invalidate // c 是应用保存的 *ui.Context
+level.Publish(bind.Reading[float64]{
+    Value: 62, Quality: bind.Good, At: time.Now(),
+})
+
+// 视图：每帧只取缓存。
+industrial.Tank(c, industrial.TankProps{
+    Source: level, Min: 0, Max: 100, Unit: "%", Title: "液位",
+})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>成员</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Name</td><td><code>string</code></td><td>给应用自己的点位标注；控件不读。</td></tr>
+                  <tr><td>Unit</td><td><code>string</code></td><td>给应用自己的单位标注；可见单位仍由 Props 传入。</td></tr>
+                  <tr><td>Send</td><td><code>func(T) error</code></td><td>写入设备的回调；<code>nil</code> 表示只读。</td></tr>
+                  <tr><td>Notify</td><td><code>func()</code></td><td>每次发布后调用，用于安排下一帧；<code>nil</code> 不通知。</td></tr>
+                  <tr><td><code>Publish</code></td><td><code>func(Reading[T])</code></td><td>替换缓存；任意 goroutine 可调用。</td></tr>
+                  <tr><td><code>PublishValue</code></td><td><code>func(T)</code></td><td>以 <code>Good</code> 和当前时间发布一个值。</td></tr>
+                  <tr><td><code>Snapshot</code></td><td><code>func() Reading[T]</code></td><td>读缓存；从未发布时返回 <code>Bad</code>。</td></tr>
+                  <tr><td><code>Write</code></td><td><code>func(T) error</code></td><td>调用 <code>Send</code>；没有 <code>Send</code> 时返回 <code>ErrReadOnly</code>。</td></tr>
+                  <tr><td><code>Writable</code></td><td><code>func() bool</code></td><td><code>Send != nil</code>。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li><strong>为什么首次发布前是 Bad：</strong>启动阶段零值 0 看起来像一个正常测量。报 <code>Bad</code> 让控件置灰，避免把“还没读到”伪装成“读到 0”。</li>
+              <li>传 <code>*Tag</code>，不要复制：它含互斥量。零值即可用。</li>
+              <li><code>Send</code> 可以在构造时设置；写入路径不加锁，运行中改它需要调用方自己保证同步。</li>
+              <li><code>Publish</code> 只替换缓存，本身不安排重绘；适配器把 <code>Notify</code> 设为 <code>c.Invalidate</code>，轮询线程的新读数才会及时显示。只靠用户操作驱动的演示可以不设。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/bind/bind.go">源码 ui/bind/bind.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/bind#Tag">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="local" aria-labelledby="local-title">
+            <div class="doc-head">
+              <h2 id="local-title">Local</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#local" aria-label="链接到 Local">#</a>
+            </div>
+            <p class="doc-lead">创建一个可写的内存 <code>Tag</code>：写入会立刻以 <code>Good</code> 发布回自己。只用于演示、测试和纯界面值，不用于现场数据。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Local[T any](v T) *Tag[T]</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">setpoint := bind.Local(90.0) // 演示或测试
+industrial.Knob(c, industrial.KnobProps{
+    Bind: setpoint, Min: 0, Max: 200, Step: 5, Unit: "°C", Title: "温度设定",
+})</code></pre></div>
+            </div>
+
+            <ul class="doc-notes">
+              <li>写入立即回读，因此旋钮的草稿在下一帧就被确认。</li>
+              <li>现场数据请用带 <code>Send</code> 的 <code>Tag</code>，由适配器负责设备往返。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/bind/bind.go">源码 ui/bind/bind.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/bind#Local">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="errreadonly" aria-labelledby="errreadonly-title">
+            <div class="doc-head">
+              <h2 id="errreadonly-title">ErrReadOnly</h2>
+              <span class="doc-kind">变量</span>
+              <a class="doc-anchor" href="#errreadonly" aria-label="链接到 ErrReadOnly">#</a>
+            </div>
+            <p class="doc-lead"><code>Tag.Write</code> 在 <code>Send == nil</code> 时返回的哨兵错误。可写控件通常先用 <code>Writable</code> 判断，而不是把写入错误当成正常路径。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">var</span></div>
+              <div class="code-body"><pre><code class="language-go">var ErrReadOnly = errors.New("bind: read-only tag")</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">if errors.Is(err, bind.ErrReadOnly) {
+    // 控件本应禁用；这里通常是配置错误。
+}</code></pre></div>
+            </div>
+
+            <ul class="doc-notes">
+              <li>用 <code>errors.Is</code> 判断，不要比较错误文本。</li>
+              <li>本库不会把这个错误弹给用户；调用方决定是否提示。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/bind/bind.go">源码 ui/bind/bind.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/bind#ErrReadOnly">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="limits" aria-labelledby="limits-title">
+            <div class="doc-head">
+              <h2 id="limits-title">Limits</h2>
+              <span class="doc-kind">类型</span>
+              <a class="doc-anchor" href="#limits" aria-label="链接到 Limits">#</a>
+            </div>
+            <p class="doc-lead">刻度的预警与危险阈值。指针弧带、液位填充和数字颜色都从这组值取色；<code>nil</code> 表示没有阈值。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">type</span></div>
+              <div class="code-body"><pre><code class="language-go">type Limits struct {
+    LoLo, Lo, Hi, HiHi float64
+}</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">industrial.Gauge(c, industrial.GaugeProps{
+    Source: pressure, Min: 0, Max: 10, Unit: "MPa",
+    Limits: &industrial.Limits{Hi: 7.5, HiHi: 9},
+})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>含义</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>LoLo</td><td>低低限</td><td>低于它用 Error 色。</td></tr>
+                  <tr><td>Lo</td><td>低限</td><td><code>LoLo..Lo</code> 是低预警带。</td></tr>
+                  <tr><td>Hi</td><td>高限</td><td><code>Hi..HiHi</code> 是高预警带。</td></tr>
+                  <tr><td>HiHi</td><td>高高限</td><td>达到或超过它用 Error 色。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>只设高限时把低端两个字段留在 0；不成对、或不递增的一对不画色带。</li>
+              <li>阈值不参与范围计算；范围仍由 <code>Min</code> / <code>Max</code> 决定。</li>
+              <li>色带只是强化；可访问值仍是数字。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/industrial/common.go">源码 ui/industrial/common.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#Limits">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="gauge" aria-labelledby="gauge-title">
+            <div class="doc-head">
+              <h2 id="gauge-title">Gauge</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#gauge" aria-label="链接到 Gauge">#</a>
+            </div>
+            <p class="doc-lead">270° 指针表：刻度、预警弧带、指针与数值。首次绘制直接落在读数上，之后数值变化用短动画过渡；它不会为了动画去等待设备。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Gauge(c *ui.Context, p GaugeProps) ui.Element</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">industrial.Gauge(c, industrial.GaugeProps{
+    Source: pressure, Min: 0, Max: 10, Unit: "MPa",
+    Title: "釜内压力",
+    Limits: &industrial.Limits{Hi: 7.5, HiHi: 9},
+    Format: func(v float64) string { return fmt.Sprintf("%.1f", v) },
+})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Value</td><td><code>float64</code></td><td><code>Source == nil</code> 时使用的字面值；零值画 0..100 的表。</td></tr>
+                  <tr><td>Source</td><td><code>bind.Source[float64]</code></td><td>有值时优先于 <code>Value</code>。</td></tr>
+                  <tr><td>Min, Max</td><td><code>float64</code></td><td>量程；空或倒置时回退 0..100。</td></tr>
+                  <tr><td>Unit</td><td><code>string</code></td><td>数值下方的单位；空串不画。</td></tr>
+                  <tr><td>Title</td><td><code>string</code></td><td>表盘上方的标题；空串不画。</td></tr>
+                  <tr><td>Label</td><td><code>string</code></td><td>无障碍名称；空串回退 <code>Title</code>。</td></tr>
+                  <tr><td>Limits</td><td><code>*Limits</code></td><td>预警与危险色带；<code>nil</code> 不画。</td></tr>
+                  <tr><td>Format</td><td><code>func(float64) string</code></td><td>数值与无障碍值文本；<code>nil</code> 用最短十进制。</td></tr>
+                  <tr><td>Size</td><td><code>float32</code></td><td>表盘边长（DIP）；0 取 <code>ui.GaugeSize</code>。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>无障碍角色是 progress indicator，范围与当前值来自 Props；超出量程时可访问值夹在端点，可见文本仍是原读数。</li>
+              <li>指针角度按 135° 到 405° 扫过，底部缺口放数值与单位；标题在表盘外。</li>
+              <li>没有趋势图：<code>Source</code> 只给最新快照，历史与回放由应用保存。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/industrial/gauge.go">源码 ui/industrial/gauge.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#Gauge">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="knob" aria-labelledby="knob-title">
+            <div class="doc-head">
+              <h2 id="knob-title">Knob</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#knob" aria-label="链接到 Knob">#</a>
+            </div>
+            <p class="doc-lead">可写旋钮：拖动上下（或左右）修改草稿，松手才写入一次；方向键、Home、End 立即步进并写入。只读、未接绑定或 <code>Disabled</code> 时画成禁用态。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Knob(c *ui.Context, p KnobProps) ui.Element</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">setpoint := &bind.Tag[float64]{
+    Send: func(v float64) error { return client.Write("TT-101.SP", v) },
+}
+setpoint.PublishValue(90)
+
+industrial.Knob(c, industrial.KnobProps{
+    Bind: setpoint, Min: 0, Max: 200, Step: 5,
+    Unit: "°C", Title: "温度设定",
+})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Bind</td><td><code>bind.Binding[float64]</code></td><td>读快照、写提交值；<code>nil</code> 或只读时禁用。</td></tr>
+                  <tr><td>Min, Max</td><td><code>float64</code></td><td>量程；空或倒置时回退 0..100。</td></tr>
+                  <tr><td>Step</td><td><code>float64</code></td><td>键盘与量化的步长；0 取量程的百分之一。</td></tr>
+                  <tr><td>Unit</td><td><code>string</code></td><td>数值后的单位；空串不画。</td></tr>
+                  <tr><td>Title</td><td><code>string</code></td><td>旋钮上方的标题。</td></tr>
+                  <tr><td>Label</td><td><code>string</code></td><td>无障碍名称；空串回退 <code>Title</code>。</td></tr>
+                  <tr><td>Format</td><td><code>func(float64) string</code></td><td>数值文本；<code>nil</code> 用最短十进制，返回空串隐藏数字。</td></tr>
+                  <tr><td>Size</td><td><code>float32</code></td><td>旋钮边长（DIP）；0 取 <code>ui.KnobSize</code>。</td></tr>
+                  <tr><td>Disabled</td><td><code>bool</code></td><td>阻止拖动与键盘，无需把绑定置空。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li><strong>草稿与回读：</strong>拖动期间只改本地草稿；写入后不立刻相信设备，直到出现源时间更新的快照。若两秒内没有回读，草稿让位给源值，避免界面永远停在未确认值。</li>
+              <li>写入返回错误时放弃草稿，下一帧显示缓存读数；调用方可以在自己的 <code>Send</code> 里记日志或提示。</li>
+              <li>无障碍角色是 slider，带范围、当前值与步长；键盘在点击或 Tab 聚焦后生效。</li>
+              <li>旋钮只发一个数字，不负责单位换算、权限或联锁；这些留在应用或适配器。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/industrial/knob.go">源码 ui/industrial/knob.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#Knob">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="led" aria-labelledby="led-title">
+            <div class="doc-head">
+              <h2 id="led-title">LED</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#led" aria-label="链接到 LED">#</a>
+            </div>
+            <p class="doc-lead">圆形状态灯：亮时用 Success 色并带一层淡光，灭时是安静的填充。它是指示器，不是按钮；输入请用 <code>Switch</code>。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func LED(c *ui.Context, p LEDProps) ui.Element</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">industrial.LED(c, industrial.LEDProps{Source: pumpRunning, Label: "泵运行"})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>On</td><td><code>bool</code></td><td><code>Source == nil</code> 时的状态。</td></tr>
+                  <tr><td>Source</td><td><code>bind.Source[bool]</code></td><td>有值时优先于 <code>On</code>。</td></tr>
+                  <tr><td>Label</td><td><code>string</code></td><td>无障碍名称；空串不命名。</td></tr>
+                  <tr><td>Size</td><td><code>float32</code></td><td>直径（DIP）；0 取 <code>ui.LEDSize</code>。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>无障碍角色是 switch，<code>Checked</code> 就是灯的状态；名字必须由调用方给出，否则屏幕阅读器只知道“开 / 关”。</li>
+              <li><code>Bad</code> 时边缘转 Error 色，<code>Uncertain</code> 时转 Warning 色；灯芯本身变淡。</li>
+              <li>没有内置闪烁；闪烁会干扰注意力，需要时由应用切 <code>On</code>。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/industrial/led.go">源码 ui/industrial/led.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#LED">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="tank" aria-labelledby="tank-title">
+            <div class="doc-head">
+              <h2 id="tank-title">Tank</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#tank" aria-label="链接到 Tank">#</a>
+            </div>
+            <p class="doc-lead">竖罐液位：外壳、从底部升起的填充、三条刻度线与数值行。填充色跟随 <code>Limits</code>，质量差时变淡并加状态点。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Tank(c *ui.Context, p TankProps) ui.Element</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">industrial.Tank(c, industrial.TankProps{
+    Source: level, Min: 0, Max: 100, Unit: "%", Title: "液位",
+    Limits: &industrial.Limits{Hi: 85, HiHi: 95},
+})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Value</td><td><code>float64</code></td><td><code>Source == nil</code> 时的字面值。</td></tr>
+                  <tr><td>Source</td><td><code>bind.Source[float64]</code></td><td>有值时优先于 <code>Value</code>。</td></tr>
+                  <tr><td>Min, Max</td><td><code>float64</code></td><td>量程；空或倒置时回退 0..100。</td></tr>
+                  <tr><td>Unit</td><td><code>string</code></td><td>数值后的单位。</td></tr>
+                  <tr><td>Title</td><td><code>string</code></td><td>罐体上方的标题。</td></tr>
+                  <tr><td>Label</td><td><code>string</code></td><td>无障碍名称；空串回退 <code>Title</code>。</td></tr>
+                  <tr><td>Limits</td><td><code>*Limits</code></td><td>填充色阈值；<code>nil</code> 只用 Primary。</td></tr>
+                  <tr><td>Format</td><td><code>func(float64) string</code></td><td>数值文本；<code>nil</code> 用最短十进制。</td></tr>
+                  <tr><td>Width, Height</td><td><code>float32</code></td><td>外框尺寸（DIP）；0 取 <code>ui.TankWidth</code> / <code>ui.TankHeight</code>。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>填充高度按夹紧后的比例；超出量程时罐体满或空，但数值行仍显示原读数。</li>
+              <li>无障碍角色是 progress indicator，范围与值来自 Props。</li>
+              <li>液位是参数，不是业务状态：本库不保存、不计算体积或密度。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/industrial/scale.go">源码 ui/industrial/scale.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#Tank">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="thermometer" aria-labelledby="thermometer-title">
+            <div class="doc-head">
+              <h2 id="thermometer-title">Thermometer</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#thermometer" aria-label="链接到 Thermometer">#</a>
+            </div>
+            <p class="doc-lead">温度计：细管接一个球泡，从底部填充。取值、配色与质量表现和 <code>Tank</code> 相同，只是轮廓换成了温度计。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func Thermometer(c *ui.Context, p ThermometerProps) ui.Element</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">industrial.Thermometer(c, industrial.ThermometerProps{
+    Source: temperature, Min: 0, Max: 200, Unit: "°C", Title: "温度",
+    Limits: &industrial.Limits{Hi: 150, HiHi: 180},
+})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Value</td><td><code>float64</code></td><td><code>Source == nil</code> 时的字面值。</td></tr>
+                  <tr><td>Source</td><td><code>bind.Source[float64]</code></td><td>有值时优先于 <code>Value</code>。</td></tr>
+                  <tr><td>Min, Max</td><td><code>float64</code></td><td>量程；空或倒置时回退 0..100。</td></tr>
+                  <tr><td>Unit</td><td><code>string</code></td><td>数值后的单位。</td></tr>
+                  <tr><td>Title</td><td><code>string</code></td><td>温度计上方的标题。</td></tr>
+                  <tr><td>Label</td><td><code>string</code></td><td>无障碍名称；空串回退 <code>Title</code>。</td></tr>
+                  <tr><td>Limits</td><td><code>*Limits</code></td><td>填充色阈值。</td></tr>
+                  <tr><td>Format</td><td><code>func(float64) string</code></td><td>数值文本；<code>nil</code> 用最短十进制。</td></tr>
+                  <tr><td>Width, Height</td><td><code>float32</code></td><td>外框尺寸（DIP）；0 取 <code>ui.ThermometerWidth</code> / <code>ui.ThermometerHeight</code>。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>球泡与管的填充是同一段颜色；液柱不会越过管口。</li>
+              <li>数值行决定标题下的宽度：默认 64 DIP 刚好容纳“86.0 °C”这类文本。</li>
+              <li>质量差时同样变淡并加状态点。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/industrial/scale.go">源码 ui/industrial/scale.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#Thermometer">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="sevensegment" aria-labelledby="sevensegment-title">
+            <div class="doc-head">
+              <h2 id="sevensegment-title">SevenSegment</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#sevensegment" aria-label="链接到 SevenSegment">#</a>
+            </div>
+            <p class="doc-lead">固定位数的七段数码面板。前导零默认留空；数值放不下、NaN 或无穷时画一排短横线，而不是截断成一个假数字。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func SevenSegment(c *ui.Context, p SevenSegmentProps) ui.Element</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">industrial.SevenSegment(c, industrial.SevenSegmentProps{
+    Source: flow, Digits: 4, Decimals: 1, Unit: "m³/h", Title: "流量",
+    Limits: &industrial.Limits{Hi: 18},
+})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Value</td><td><code>float64</code></td><td><code>Source == nil</code> 时的字面值。</td></tr>
+                  <tr><td>Source</td><td><code>bind.Source[float64]</code></td><td>有值时优先于 <code>Value</code>。</td></tr>
+                  <tr><td>Digits</td><td><code>int</code></td><td>总位数，含小数位；0 取 4，小于 1 抬到 1。</td></tr>
+                  <tr><td>Decimals</td><td><code>int</code></td><td>小数位数；夹紧到至少留一个整数位（负数还要留符号位）。</td></tr>
+                  <tr><td>PadZeros</td><td><code>bool</code></td><td>未用到的整数位填 0，而不是留空。</td></tr>
+                  <tr><td>Unit</td><td><code>string</code></td><td>面板下方的单位行；空串不画。</td></tr>
+                  <tr><td>Title</td><td><code>string</code></td><td>面板上方的标题。</td></tr>
+                  <tr><td>Label</td><td><code>string</code></td><td>无障碍名称；空串回退 <code>Title</code>。</td></tr>
+                  <tr><td>Limits</td><td><code>*Limits</code></td><td>亮段颜色阈值。</td></tr>
+                  <tr><td>Width, Height</td><td><code>float32</code></td><td>面板尺寸（DIP）；0 取 <code>ui.SevenSegmentWidth</code> / <code>ui.SevenSegmentHeight</code>。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>数码管没有 <code>Format</code>：小数位由 <code>Decimals</code> 固定，保证位数稳定；四舍五入使用 <code>strconv</code> 的定点格式。</li>
+              <li>小数点画在前一个数字格的右下角，不单独占一位。</li>
+              <li>屏幕阅读器读到的是精确数字（例如 <code>12345</code>），即使面板已经放不下、画成短横线。</li>
+              <li>面板按可用高度定尺寸，再按宽度等比缩小；不会裁剪字符。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/industrial/sevensegment.go">源码 ui/industrial/sevensegment.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#SevenSegment">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="alarmlevel" aria-labelledby="alarmlevel-title">
+            <div class="doc-head">
+              <h2 id="alarmlevel-title">AlarmLevel</h2>
+              <span class="doc-kind">类型</span>
+              <a class="doc-anchor" href="#alarmlevel" aria-label="链接到 AlarmLevel">#</a>
+            </div>
+            <p class="doc-lead">报警严重程度。零值是 <code>AlarmInfo</code>；排序时数值越大越靠前，颜色映射到消息条的 Info / Warning / Error。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">type</span></div>
+              <div class="code-body"><pre><code class="language-go">type AlarmLevel int
+
+const (
+    AlarmInfo AlarmLevel = iota
+    AlarmWarning
+    AlarmCritical
+)
+
+func (l AlarmLevel) MessageKind() vui.MessageKind</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">level := industrial.AlarmCritical
+kind := level.MessageKind() // 交给 MessageBar 的色调</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>取值</th><th>含义</th><th>消息条外观</th></tr></thead>
+                <tbody>
+                  <tr><td><code>AlarmInfo</code></td><td>提示</td><td>Info 色与信息图标。</td></tr>
+                  <tr><td><code>AlarmWarning</code></td><td>警告</td><td>Warning 色与三角图标。</td></tr>
+                  <tr><td><code>AlarmCritical</code></td><td>严重</td><td>Error 色与圆形警示图标。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>用常量，不要写整数。</li>
+              <li><code>MessageKind</code> 让报警复用库内统一的消息表面，而不是另起一套颜色。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/industrial/alarm.go">源码 ui/industrial/alarm.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#AlarmLevel">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="alarm" aria-labelledby="alarm-title">
+            <div class="doc-head">
+              <h2 id="alarm-title">Alarm</h2>
+              <span class="doc-kind">类型</span>
+              <a class="doc-anchor" href="#alarm" aria-label="链接到 Alarm">#</a>
+            </div>
+            <p class="doc-lead">一条活动报警。标题与详情都是调用方文案；<code>ID</code> 用于确认回调，<code>At</code> 用于排序。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">type</span></div>
+              <div class="code-body"><pre><code class="language-go">type Alarm struct {
+    ID     string
+    Level  AlarmLevel
+    Title  string
+    Detail string
+    At     time.Time
+    Acked  bool
+}</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">app.alarms = append(app.alarms, industrial.Alarm{
+    ID: "trip-1", Level: industrial.AlarmCritical,
+    Title: "冷却水流量低", Detail: "检查回流管路与泵状态。",
+    At: time.Now(),
+})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>ID</td><td><code>string</code></td><td>确认回调的参数；显示中的报警里应唯一。</td></tr>
+                  <tr><td>Level</td><td><code>AlarmLevel</code></td><td>严重程度；决定排序与色调。</td></tr>
+                  <tr><td>Title</td><td><code>string</code></td><td>一行标题。</td></tr>
+                  <tr><td>Detail</td><td><code>string</code></td><td>可选的第二行，最多两行。</td></tr>
+                  <tr><td>At</td><td><code>time.Time</code></td><td>发生时间；同级内新的在前，也交给 <code>FormatTime</code>。</td></tr>
+                  <tr><td>Acked</td><td><code>bool</code></td><td>已确认的报警不画。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li>结构体是值类型；横幅只读它，不修改 <code>Acked</code>。</li>
+              <li>确认动作由 <code>OnAck</code> 交给应用；本库不持久化报警历史。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/industrial/alarm.go">源码 ui/industrial/alarm.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#Alarm">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <section class="doc" id="alarmbanner" aria-labelledby="alarmbanner-title">
+            <div class="doc-head">
+              <h2 id="alarmbanner-title">AlarmBanner</h2>
+              <span class="doc-kind">函数</span>
+              <a class="doc-anchor" href="#alarmbanner" aria-label="链接到 AlarmBanner">#</a>
+            </div>
+            <p class="doc-lead">把未确认报警画成一列消息条：严重程度高的在前，同级里新的在前。每行可以带一个确认按钮；超过上限的数量由调用方文案说明。</p>
+
+            <h3>签名</h3>
+            <div class="code-card doc-code doc-sig">
+              <div class="code-head"><span class="file">func</span></div>
+              <div class="code-body"><pre><code class="language-go">func AlarmBanner(c *ui.Context, p AlarmBannerProps) ui.Element</code></pre></div>
+            </div>
+
+            <h3>用法</h3>
+            <div class="code-card doc-code">
+              <div class="code-head"><span class="file">view.go</span></div>
+              <div class="code-body"><pre><code class="language-go">industrial.AlarmBanner(c, industrial.AlarmBannerProps{
+    Alarms:   app.alarms,
+    AckLabel: "确认",
+    OnAck:    func(id string) { app.ack(id) },
+    MoreLabel: func(n int) string {
+        return fmt.Sprintf("还有 %d 条报警未显示", n)
+    },
+    FormatTime: func(t time.Time) string { return t.Format("15:04") },
+})</code></pre></div>
+            </div>
+
+            <h3>参数</h3>
+            <div class="api-wrap">
+              <table class="api">
+                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td>Alarms</td><td><code>[]Alarm</code></td><td>完整活动列表；已确认的跳过，排序在副本上进行。</td></tr>
+                  <tr><td>Max</td><td><code>int</code></td><td>行数上限；0 取 3，负数画全部。</td></tr>
+                  <tr><td>AckLabel</td><td><code>string</code></td><td>确认按钮文字；空串隐藏按钮。</td></tr>
+                  <tr><td>OnAck</td><td><code>func(string)</code></td><td>收到被确认报警的 <code>ID</code>；<code>nil</code> 隐藏按钮。</td></tr>
+                  <tr><td>MoreLabel</td><td><code>func(int) string</code></td><td>超出上限后的说明行，参数是隐藏数量；<code>nil</code> 不画。</td></tr>
+                  <tr><td>FormatTime</td><td><code>func(time.Time) string</code></td><td>标题旁的时间文本；<code>nil</code> 不画。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul class="doc-notes">
+              <li><strong>横幅不持有状态：</strong><code>OnAck</code> 只报告 ID；应用把对应 <code>Alarm.Acked</code> 置真，下一帧它自然消失。</li>
+              <li>所有可见文案由调用方给出，库内没有“确认”“更多”这类写死的字符串。</li>
+              <li>没有报警时返回一个空列，不占高度，也不画空态。</li>
+              <li>排序不会改动传入的切片；应用仍按自己的顺序保存报警。</li>
+            </ul>
+            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/industrial/alarm.go">源码 ui/industrial/alarm.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#AlarmBanner">pkg.go.dev 完整签名</a></p>
+          </section>
+
+          <h2 id="scope-title" class="guide-title">边界与接入</h2>
+          <div class="guide-wrap">
+            <table class="guide" aria-labelledby="scope-title">
+              <thead><tr><th>事项</th><th>归属</th></tr></thead>
+              <tbody>
+                <tr><td>OPC UA、Modbus、PLC、DAQ 客户端</td><td>应用或独立适配器；本库不导入</td></tr>
+                <tr><td>订阅、轮询、重连与超时</td><td>适配器；成功后 <code>Publish</code> 到 <code>Tag</code></td></tr>
+                <tr><td>点位表、权限、联锁、单位换算</td><td>应用；控件只收发已决定的数字与文案</td></tr>
+                <tr><td>报警历史、确认持久化</td><td>应用；横幅只画当前列表</td></tr>
+                <tr><td>趋势图与历史回放</td><td>不在本家族；<code>Source</code> 只约定最新快照，历史由应用保存</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <ul class="doc-notes">
+            <li>控件不启动 goroutine、不打开连接、不读文件；建帧路径只有缓存读取和绘制。</li>
+            <li><code>Publish</code> 线程安全，可以从任意适配器循环调用；界面下一帧读到新值。</li>
+            <li>需要新控件时优先组合这些基础件；只有跨控件的长期选择才写进 <code>docs/DECISIONS.md</code>。</li>
+          </ul>
+
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="../index.html" aria-label="Vleny UI 首页">
+            <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+              <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
+              <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Vleny UI</span>
+          </a>
+          <p>基于 MyGo 的 Go 桌面界面库。</p>
+        </div>
+
+        <div class="footer-col">
+          <h4>文档</h4>
+          <ul>
+            <li><a href="../components.html">组件文档</a></li>
+            <li><a href="../index.html#tokens">设计令牌</a></li>
+            <li><a href="../index.html#start">快速开始</a></li>
+            <li><a href="../llms.txt">llms.txt</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>项目</h4>
+          <ul>
+            <li><a href="https://github.com/vleny/vleny-ui">GitHub</a></li>
+            <li><a href="https://github.com/vleny/vleny-ui/releases">发布记录</a></li>
+            <li><a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui">pkg.go.dev</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>参考</h4>
+          <ul>
+            <li><a href="https://github.com/egoist/mygo">MyGo</a></li>
+            <li><a href="https://lucide.dev">Lucide</a></li>
+            <li><a href="../index.html">首页</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>© <span data-year>2026</span> Vleny UI</span>
+        <span>纯 HTML / CSS / JavaScript · 无构建 · 无外部字体 · 无追踪</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js" defer></script>
+</body>
+</html>

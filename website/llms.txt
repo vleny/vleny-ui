@@ -2,7 +2,7 @@
 
 > Vleny UI 是基于 MyGo 的 Go 桌面界面库：暗色设计令牌、窗口骨架、常用控件与内嵌 Lucide 图标。页面、导航结构与业务状态由调用方管理，模块的直接依赖只有 MyGo。站内文档覆盖每个导出的用途、签名、Go 示例、零值含义、键盘与无障碍行为及已知限制。
 
-模块 `github.com/vleny/vleny-ui`；控件包 `github.com/vleny/vleny-ui/ui`（包名 `vlenyui`）；主题包 `github.com/vleny/vleny-ui/theme`。当前版本 `v0.1.1`，需要 Go 1.27.3+ 与 MyGo v0.10.0。
+模块 `github.com/vleny/vleny-ui`；控件包 `github.com/vleny/vleny-ui/ui`（包名 `vlenyui`）；主题包 `github.com/vleny/vleny-ui/theme`；绑定包 `github.com/vleny/vleny-ui/ui/bind`；工业控件包 `github.com/vleny/vleny-ui/ui/industrial`。当前版本 `v0.1.1`，需要 Go 1.27.3+ 与 MyGo v0.10.0。
 
 ## 组件文档
 
@@ -17,6 +17,7 @@
 - [展示与反馈](components/display.html)：Badge、Tone、Progress、Avatar、MessageBar、Empty、Spinner、Skeleton、MetricCard、DataTable 与表格件。
 - [布局与文本](components/layout.html)：Section、Divider、SplitPane、行辅助件、Keycap、NoteList、Hint、EllipsisText。
 - [主题与图标](components/theme.html)：theme.Of、Theme、DarkTokens、Palette、Tokens、Compile、Mix、Elevation、Icon、IconNames、Lucide。
+- [工业与绑定](components/industrial.html)：Quality、Reading、Source / Sink / Binding、Tag、Local、ErrReadOnly、Limits、Gauge、Knob、LED、Tank、Thermometer、SevenSegment、AlarmLevel、Alarm、AlarmBanner。
 
 ## API 约定
 
@@ -30,7 +31,7 @@
 ## 页面
 
 - [首页](index.html)：定位、设计立场、能力家族、设计令牌、库与程序的边界、快速开始。
-- [组件目录](components.html)：九个家族的全部导出索引，条目链接到站内家族页的具体段落。
+- [组件目录](components.html)：十个家族的全部导出索引，条目链接到站内家族页的具体段落。
 
 ## 事实
 

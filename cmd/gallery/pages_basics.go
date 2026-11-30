@@ -22,10 +22,10 @@ func drawOverview(g *gallery, c *ui.Context) {
 		vui.MetricCard(c, fmt.Sprint(len(vui.IconNames())), "图标", "内嵌 Lucide 图标", "图标数量", nil)
 	}
 	familyCard := func() {
-		vui.MetricCard(c, "10", "控件家族", "从表单到浮层", "", nil)
+		vui.MetricCard(c, "10", "控件家族", "从表单到工业", "", nil)
 	}
 	pageCard := func() {
-		vui.MetricCard(c, "11", "画廊页面", "按家族分页", "", nil)
+		vui.MetricCard(c, "12", "画廊页面", "按家族分页", "", nil)
 	}
 	goCard := func() {
 		vui.MetricCard(c, "100%", "Go", "不使用 WebView", "", nil)

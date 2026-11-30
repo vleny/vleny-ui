@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>组件 — Vleny UI</title>
-  <meta name="description" content="Vleny UI 组件目录：九个家族，每个控件在家族页有签名、示例、参数与行为说明。">
+  <meta name="description" content="Vleny UI 组件目录：十个家族，每个控件在家族页有签名、示例、参数与行为说明。">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#121317">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -53,7 +53,7 @@
       <div class="wrap">
         <p class="eyebrow">组件 · Components</p>
         <h1>组件目录</h1>
-        <p class="page-lead">九个家族，覆盖全部导出函数与关键类型。每个条目在家族页有签名、示例、参数与行为说明；源码与 pkg.go.dev 作为补充。</p>
+        <p class="page-lead">十个家族，覆盖全部导出函数与关键类型。每个条目在家族页有签名、示例、参数与行为说明；源码与 pkg.go.dev 作为补充。</p>
       </div>
     </div>
 
@@ -79,6 +79,7 @@
         <a href="#display">展示与反馈</a>
         <a href="#layout">布局与文本</a>
         <a href="#theme">主题与图标</a>
+        <a href="#industrial">工业与绑定</a>
       </nav>
 
       <div class="catalog-layout">
@@ -94,6 +95,7 @@
             <a class="side-link" href="#display">展示与反馈</a>
             <a class="side-link" href="#layout">布局与文本</a>
             <a class="side-link" href="#theme">主题与图标</a>
+            <a class="side-link" href="#industrial">工业与绑定</a>
           </nav>
           <p class="side-note">条目名称跳到家族页的对应小节。</p>
         </aside>
@@ -617,6 +619,79 @@
               <li class="entry">
                 <a class="entry-name" href="components/theme.html#lucide">Lucide(c, name, size, color)</a>
                 <span class="entry-desc">直接画出一枚内嵌图标。</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="family" id="industrial" aria-labelledby="industrial-title">
+            <div class="family-head">
+              <h2 id="industrial-title">工业与绑定</h2>
+              <p>过程读数、可写设定值与报警 · <a href="components/industrial.html">阅读全文</a></p>
+            </div>
+            <ul class="catalog">
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#quality">bind.Quality</a>
+                <span class="entry-desc">读数的可信度：Good、Uncertain、Bad；零值是 Good。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#reading">bind.Reading</a>
+                <span class="entry-desc">值、质量与源时间；读取方据此判断回读。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#source">bind.Source / Sink / Binding</a>
+                <span class="entry-desc">只读快照、写入与两者合一；控件按需取用。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#tag">bind.Tag</a>
+                <span class="entry-desc">线程安全的缓存读数，加可选 Send；零值可用。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#local">bind.Local</a>
+                <span class="entry-desc">可写的内存 Tag，用于演示、测试与纯界面值。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#errreadonly">bind.ErrReadOnly</a>
+                <span class="entry-desc">Tag 没有 Send 时写入返回的哨兵错误。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#limits">industrial.Limits</a>
+                <span class="entry-desc">低低、低、高、高高四个阈值，驱动预警与危险色。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#gauge">industrial.Gauge</a>
+                <span class="entry-desc">270° 指针表，带刻度、预警弧带与数值。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#knob">industrial.Knob</a>
+                <span class="entry-desc">可写旋钮，拖动改草稿、释放写回一次。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#led">industrial.LED</a>
+                <span class="entry-desc">圆形状态灯；无障碍上是一个 switch。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#tank">industrial.Tank</a>
+                <span class="entry-desc">竖罐液位，填充从底部升起。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#thermometer">industrial.Thermometer</a>
+                <span class="entry-desc">细管加球泡的温度读数。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#sevensegment">industrial.SevenSegment</a>
+                <span class="entry-desc">固定位数的七段数码面板。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#alarmlevel">industrial.AlarmLevel</a>
+                <span class="entry-desc">信息、警告、严重；映射到消息条色调。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#alarm">industrial.Alarm</a>
+                <span class="entry-desc">一条活动报警：ID、级别、标题、详情、时间与确认。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/industrial.html#alarmbanner">industrial.AlarmBanner</a>
+                <span class="entry-desc">按严重程度排序的报警列，支持确认与溢出说明。</span>
               </li>
             </ul>
           </section>
