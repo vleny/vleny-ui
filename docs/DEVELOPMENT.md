@@ -53,9 +53,8 @@ just web      # 浏览器里跑画廊（mygo dev）
 3. **定 API**：首参 `*ui.Context`；两个以上字段用 `Props`；可选回调接受 `nil`；零值可用；只有编程错误可以 panic；需要报告是否绘制时返回 `bool`。
 4. **取令牌**：颜色、字号基数、圆角用 `theme.Of(c)`；DIP 度量用 `ui/tokens.go`；动效用 `ui/motion.go`。不要写裸值；新增一档先说明理由。
 5. **写注释**：英文，解释为什么和边界，不重复代码。调用方须知写进导出函数的 doc comment。
-6. **补测试**：用 `ui.Tester` 驱动点击、键盘、布局与状态；纯几何或状态逻辑用表驱动；不写像素快照。依赖边界由 `dependency_test.go` 守护。
-7. **记决策**：只有会约束未来代码的跨控件选择才写进 `docs/DECISIONS.md`；不写实现细节、PR 编号或变更史。
-8. **更新 README**：只有新增使用者可见的能力，才在「能提供什么」里补一行；不要加文件表。
+6. **记决策**：只有会约束未来代码的跨控件选择才写进 `docs/DECISIONS.md`；不写实现细节、PR 编号或变更史。
+7. **更新 README**：只有新增使用者可见的能力，才在「能提供什么」里补一行；不要加文件表。
 
 ### 基座构造器的挂载位置
 
@@ -96,7 +95,6 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 
 - 功能改动默认 `git worktree` + PR；单行文档等可直接提交 `main`。
 - 一个 PR 只做一件事。
-- 提交信息用中文，前缀 `feat:` `fix:` `refactor:` `perf:` `test:` `docs:` `style:` `chore:`。
 - 提交、PR、文档不加 AI 署名或 `Co-Authored-By`。
 - 合并前跑 `just check`（即 `gofmt -l .`、build、vet、test）并全过；CI 会再跑一遍 build、vet、test。
 

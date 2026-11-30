@@ -46,9 +46,9 @@ description: 多代理研发团队模式，支持 solo/duo/squad/full/audit 五�
 
 ## 工程约束（所有模式）
 
-- 遵循仓库 AGENTS.md：`go build ./...`、`go vet ./...`、`go test ./...` 必须通过；测试随功能同次提交且只测纯逻辑与依赖边界；代码注释英文、文档中文；不新增文档/进度清单；颜色尺寸取 `theme/tokens.go` 或 `theme.Of(c)`，不写死十六进制值；不加 AI 署名、Co-Authored-By。
+- 遵循仓库 AGENTS.md：`go build ./...`、`go vet ./...`、`go test ./...` 必须通过；测试只测纯逻辑与依赖边界；代码注释英文、文档中文；不新增文档/进度清单；颜色尺寸取 `theme/tokens.go` 或 `theme.Of(c)`，不写死十六进制值；不加 AI 署名、Co-Authored-By。
 - 守住库边界：不导入任何应用或领域包；不放业务状态、页面与 IA；不写死用户可见文案。
-- Windows + Git Bash，禁用 PowerShell；临时文件只放当前 worktree；禁止工作树外递归删除。
+- Windows + Git Bash，禁用 PowerShell；禁止工作树外递归删除。
 - 合并阈值：PR 状态 OPEN、base 为默认分支、head SHA 与审查时一致、mergeable、无失败 checks。默认 squash 合并（仓库允许时），禁止 merge commit；不 force、不 rebase、冲突即停。合并后删除远端分支。
 - 收尾：清理代理核验 main 与分支状态、列临时产物（主检出只列不删）、给跟踪 issue 留事实性评论；主理人给最终总结，含已合并 PR、已验证结论、剩余决策与风险。
 

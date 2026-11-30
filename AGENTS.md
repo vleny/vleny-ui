@@ -7,7 +7,6 @@
 - 只测行为、几何与依赖边界：用 `ui.Tester` 驱动交互与布局，不写像素级快照；build、vet、test 必须全过。
 - 功能改动默认 `git worktree` + PR；单行文档等可直提 `main`。
 - 一个 PR 只做一件事。
-- 提交信息用中文，前缀 `feat:` `fix:` `refactor:` `perf:` `test:` `docs:` `style:` `chore:`。
 - 提交、PR、文档不加 AI 署名或 `Co-Authored-By`。
 - 代码注释英文，文档中文。
 - 控件设计对齐 Fluent 2，但不做 1:1 复刻；综合主流框架的空间设计，保留本库 taste。
@@ -32,9 +31,8 @@
 
 1. 查 MyGo 基座；有就用，没有才组合。
 2. 定 API、取令牌、写英文注释。
-3. 用 `ui.Tester` 补行为与几何测试；不写像素快照。
-4. 只有跨控件的长期选择才写 `docs/DECISIONS.md`。
-5. 使用者可见的新能力才补 README 分组；不加文件表。
+3. 只有跨控件的长期选择才写 `docs/DECISIONS.md`。
+4. 使用者可见的新能力才补 README 分组；不加文件表。
 
 完整步骤见 `docs/DEVELOPMENT.md`。
 
