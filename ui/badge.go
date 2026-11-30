@@ -36,7 +36,7 @@ func toneColorsOf(tk *theme.Tokens, tone Tone) (bg, fg ui.Color) {
 	if !ok {
 		return tk.FillSubtle, tk.TextSecondary
 	}
-	t := MessageToneOf(tk, kind)
+	t := messageToneOf(tk, kind)
 	return t.BG, t.FG
 }
 

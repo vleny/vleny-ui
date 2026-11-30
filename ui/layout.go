@@ -44,13 +44,13 @@ func NoteLine(c *ui.Context, text string) ui.Element {
 // NoteList is NoteLine split into one rule per item, so several rules read as a
 // list instead of a paragraph.
 func NoteList(c *ui.Context, lines ...string) ui.Element {
-	return NoteListStyled(c, ControlTextSize, ControlTextLine,
+	return noteListStyled(c, ControlTextSize, ControlTextLine,
 		theme.Of(c).TextSecondary, lines...)
 }
 
-// NoteListStyled is NoteList at another type step and color. A zero line takes
+// noteListStyled is NoteList at another type step and color. A zero line takes
 // one and a half times the size, the height a bare Text would use.
-func NoteListStyled(c *ui.Context, size, line float32, col ui.Color, lines ...string) ui.Element {
+func noteListStyled(c *ui.Context, size, line float32, col ui.Color, lines ...string) ui.Element {
 	tk := theme.Of(c)
 	if line == 0 {
 		line = size * 1.5

@@ -30,8 +30,8 @@ func toastKind(typ string) MessageKind {
 	return MessageInfo
 }
 
-func toastTone(tk *theme.Tokens, typ string) MessageTone {
-	return MessageToneOf(tk, toastKind(typ))
+func toastTone(tk *theme.Tokens, typ string) messageTone {
+	return messageToneOf(tk, toastKind(typ))
 }
 
 // toastMetrics is a toast's frame, shared by every toast in the viewport.
