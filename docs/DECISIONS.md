@@ -140,3 +140,15 @@ MyGo 的 `Calendar` 只画网格与月份按钮，本身透明；`Calendar` 因�
 `CommandPalette` 复用 `DialogBase` 的遮罩、焦点陷阱与 Escape；查询、光标与开关都归调用方，库不保存命令表或键位，命令内容、快捷键文本与提示全部由调用方给（L-004、L-008）。查询匹配由库做：忽略大小写的子串，匹配 label 与 keywords；规则简单且不依赖领域，需要模糊匹配或分组排序的程序自己过滤后传入 `Commands`。
 
 键盘在查询框的 `OnTextKey` 上截获：Up/Down/Home/End 移动高亮，Enter 执行并关闭，Escape 关闭；焦点始终留在查询框，行只用 `ButtonBase` 接鼠标点击。行是 `RoleOption`，输入框的 `ActiveDescendant` 指向当前行，列表是 `RoleListBox`。高亮只在移动时 `ScrollIntoView`，避免每一帧把用户滚走的列表拉回来。
+
+## L-027 读数契约与工业控件分成两个包，协议留在库外
+
+`ui/bind` 只定义 `Quality`、`Reading`、`Source`/`Sink`/`Binding` 与现成的 `Tag`；`ui/industrial` 只拿这些接口画控件。分开是为了让以后的数据视图（例如趋势图）复用同一份读数契约，而不必导入工业控件；也让根 `ui` 包继续只依赖 MyGo。
+
+`Snapshot` 明确返回缓存，不叫 `Read`：界面每帧都会构建，若在渲染路径读设备就会卡住整帧。`Tag` 的零值报 `Bad` 而不是 `Good` 的零读数，避免启动阶段把「还没读到」画成正常的 0。可写控件只接受 `Binding`，只读控件只接受 `Source`，不给只读场景伪造写入的机会。
+
+`Tag.Notify` 是 `func()` 而不是直接依赖 `*ui.Context`：绑定包保持只依赖标准库，应用把 `c.Invalidate` 装进去即可让轮询线程安排下一帧；不设时只靠用户操作触发重绘。
+
+`Knob` 写回采用「本地草稿 + 回读确认」：拖动与按键只改草稿，释放或步进时写一次；直到出现源时间更新的快照才放弃草稿，两秒没有回读则让位给源值。这样慢 PLC 不会在写入途中把旋钮弹回，界面也不会永远停在一个未确认值。
+
+OPC UA、Modbus、PLC、DAQ 客户端、点位表、权限、联锁与报警历史都不进本库；适配器把读数 `Publish` 进 `Tag`，或实现自己的 `Source`。趋势图与历史回放同样不在本次范围：`Source` 只约定最新快照，历史由应用保存。

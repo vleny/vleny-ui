@@ -142,6 +142,9 @@ go run github.com/egoist/mygo/cmd/mygo@v0.10.0 build -platform web ./cmd/gallery
 | 展示与反馈 | `Badge`、`Progress`、`Avatar`、`Empty`、`Spinner`、`Skeleton`、`MessageBar`、`MetricCard`、`DataTable`、`DataText`、`TableHeader`、`TableRow`、`TableCell` |
 | 布局与文本 | `Section`、`SplitPane`、`Divider`、`ColumnRule`、`NoteLine`、`NoteList`、`Hint`、`RowAction`、`RowPrimary`、`Keycap` |
 | 主题与图标 | `Theme()`、`theme.Of(c)`、`Icon(name)`、`IconNames()`、`Lucide(c, ...)` |
+| 工业与绑定 | `bind.Tag`、`bind.Source`、`bind.Binding`、`industrial.Gauge`、`Knob`、`LED`、`Tank`、`Thermometer`、`SevenSegment`、`AlarmBanner` |
+
+工业与绑定拆成两个包：`ui/bind` 只定义读数质量、缓存快照与写回契约，`ui/industrial` 只画控件。协议客户端（OPC UA、Modbus、PLC、DAQ）留在库外，由适配器把读数推入 `Tag`。
 
 自定义绘制时，用 `theme.Of(c)` 取当前主题的颜色、字号和圆角（包路径 `github.com/vleny/vleny-ui/theme`）；DIP 度量是包级常量，完整列表以 `go doc` 为准。
 
@@ -152,6 +155,7 @@ go run github.com/egoist/mygo/cmd/mygo@v0.10.0 build -platform web ./cmd/gallery
 | 设计令牌、主题、字号与间距 | 某个软件的页面与布局 |
 | 页面骨架、标题栏/状态栏骨架 | 导航结构与信息架构（IA） |
 | 通用控件与只读表格 | 业务状态、项目模型、数据库 |
+| 缓存读数、质量与工业读数控件 | 协议客户端、设备连接、报警历史与联锁 |
 | 图标集与无障碍约定 | 画布、业务交互、具体工具 |
 | 组件结构与可填槽位 | 硬编码的产品名、菜单项、提示文案 |
 

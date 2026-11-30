@@ -16,7 +16,7 @@ python -m http.server 8000 -d website
 |---|---|
 | `index.html` | 首页：定位、能力、令牌、边界与快速开始 |
 | `components.html` | 组件索引：按家族列出全部导出，条目链接到家族页的具体段落 |
-| `components/*.html` | 九个家族页：用途、签名、Go 示例、参数、行为与已知限制 |
+| `components/*.html` | 十个家族页：用途、签名、Go 示例、参数、行为与已知限制 |
 | `assets/previews/*.png` | 由 `cmd/gallery` 无头渲染的预览图，每页一张 |
 | `assets/site.css` | 令牌层与版式；顶部变量镜像库的令牌 |
 | `assets/site.js` | 复制、目录筛选、家族高亮、Go 语法高亮与年份；全部为渐进增强 |
