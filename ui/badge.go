@@ -34,7 +34,7 @@ var toneMessageKind = map[Tone]MessageKind{
 func toneColorsOf(tk *theme.Tokens, tone Tone) (bg, fg ui.Color) {
 	kind, ok := toneMessageKind[tone]
 	if !ok {
-		return tk.FillTertiary, tk.TextSecondary
+		return tk.FillSubtle, tk.TextSecondary
 	}
 	t := MessageToneOf(tk, kind)
 	return t.BG, t.FG
@@ -69,7 +69,7 @@ func Badge(c *ui.Context, text string, p BadgeProps) ui.Element {
 	tk := theme.Of(c)
 	bg, fg := toneColorsOf(tk, p.Tone)
 	return ui.Box(c).Shrink(0).AlignSelf(ui.Start).Padding(BadgePadY, BadgePadX).
-		Radius(tk.BorderRadiusSM).Background(bg).Children(func() {
+		Radius(tk.RadiusSM).Background(bg).Children(func() {
 		ui.Text(c, text).FontSize(BadgeSize).FixedLineHeight(BadgeLine).
 			TextColor(fg).SingleLine()
 	})

@@ -55,7 +55,7 @@ func drawIntegrationPage(g *app, c *ui.Context) {
 					ui.Column(c).Grow(1).Gap(2).Children(func() {
 						ui.Text(c, s.title).FontSize(vui.BodySize).
 							FixedLineHeight(vui.BodyLine).FontWeight(vui.FontWeightSemibold).
-							TextColor(tk.Text)
+							TextColor(tk.TextPrimary)
 						ui.Text(c, s.detail).FontSize(vui.MetaSize).
 							FixedLineHeight(vui.MetaLine).TextColor(tk.TextSecondary).
 							Wrap().MaxLines(2)
@@ -104,7 +104,7 @@ func drawIntegrationPage(g *app, c *ui.Context) {
 func stepNumber(c *ui.Context, n int) {
 	tk := theme.Of(c)
 	ui.Column(c).Size(24, 24).Shrink(0).Radius(12).
-		Background(tk.BgContainer).AlignItems(ui.Center).Justify(ui.Center).
+		Background(tk.SurfaceRaised).AlignItems(ui.Center).Justify(ui.Center).
 		Children(func() {
 			ui.Text(c, fmt.Sprint(n)).FontSize(vui.MetaSize).
 				FixedLineHeight(vui.MetaLine).FontWeight(vui.FontWeightSemibold).
@@ -117,11 +117,11 @@ func stepNumber(c *ui.Context, n int) {
 func codeBlock(c *ui.Context, code string) {
 	tk := theme.Of(c)
 	ui.Column(c).FillWidth().Padding(16).Gap(2).
-		Radius(tk.BorderRadiusMD).Background(tk.BgContainer).
-		Border(1, tk.BorderSecondary).Children(func() {
+		Radius(tk.RadiusMD).Background(tk.SurfaceRaised).
+		Border(1, tk.BorderHairline).Children(func() {
 		for _, line := range splitLines(code) {
 			ui.Text(c, line).Font("monospace").FontSize(vui.MetaSize).
-				FixedLineHeight(vui.MetaLine).TextColor(tk.Text).SingleLine()
+				FixedLineHeight(vui.MetaLine).TextColor(tk.TextPrimary).SingleLine()
 		}
 	})
 }

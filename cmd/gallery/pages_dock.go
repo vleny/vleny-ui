@@ -71,7 +71,7 @@ func drawDock(g *gallery, c *ui.Context) {
 				vui.Hint(c, "关闭、浮动与停靠到边缘也可以从标签的右键菜单完成。")
 			})
 			ui.Column(c).FillWidth().Height(500).Clip().
-				Radius(tk.BorderRadiusMD).Border(1, tk.Border).Children(func() {
+				Radius(tk.RadiusMD).Border(1, tk.Border).Children(func() {
 				vui.Dock(c, g.dockLayout, vui.DockProps{
 					Content: func(c *ui.Context, tab vui.DockTab) {
 						drawDockTab(c, tab)
@@ -106,7 +106,7 @@ func drawDockTab(c *ui.Context, tab vui.DockTab) {
 	tk := theme.Of(c)
 	ui.Column(c).Fill().Padding(16).Gap(6).Children(func() {
 		ui.Text(c, tab.Title).FontSize(vui.ControlTextSize).
-			FixedLineHeight(vui.ControlTextLine).TextColor(tk.Text).SingleLine()
+			FixedLineHeight(vui.ControlTextLine).TextColor(tk.TextPrimary).SingleLine()
 		vui.NoteLine(c, dockDemoNotes[tab.ID])
 	})
 }

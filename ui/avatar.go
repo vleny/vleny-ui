@@ -35,7 +35,7 @@ func Avatar(c *ui.Context, name string, image *ui.Bitmap, p AvatarProps) ui.Elem
 	tk := theme.Of(c)
 	size := avatarSize(p)
 	a := ui.Box(c).Size(size, size).Radius(size / 2).Clip().Shrink(0).Center().
-		Background(tk.BgSpotlight).Role(ui.RoleImage).Label(name)
+		Background(tk.SurfaceOverlay).Role(ui.RoleImage).Label(name)
 	a.Children(func() {
 		if image != nil {
 			ui.Image(c, image).Fit(ui.Cover).Size(size, size)

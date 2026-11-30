@@ -37,7 +37,7 @@ just web      # 浏览器里跑画廊（mygo dev）
 | `ui/industrial/` | 工业读数控件：Gauge、Knob、LED、Tank、Thermometer、SevenSegment、AlarmBanner |
 | `theme/` | 调色板、主题编译、`theme.Of(c)`、阴影层级 |
 | `ui/icons/` | 内嵌的常用 Lucide SVG 图标 |
-| `ui/tokens.go` | DIP 度量、字号/行高阶梯、共享主题 `Theme()` |
+| `ui/tokens.go` | DIP 度量、字号/行高阶梯、共享主题 `Theme()` 与 `LightTheme()` |
 | `theme/tokens.go` | 颜色、字号基数、圆角、主题编译设置 |
 | `ui/motion.go` | 时长、曲线、入场位移 |
 | `cmd/gallery/` | 演示程序：组件画廊，不属于库 API |
@@ -72,7 +72,7 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 - DIP 度量与字号/行高：`ui/tokens.go`，按家族分块。
 - 动效：`ui/motion.go`。
 - 组件内只保留以调用方尺寸为基准的比例与插值（如 `avatarInitialScale`、`radioDotRectAt`），它们不是独立的一档。
-- 改颜色前先读 `theme/tokens.go` 的阶梯注释；深色令牌刻意调低对比，不要只改一个值。
+- 改颜色前先读 `docs/DESIGN.md` 的预算与阶梯，再看 `theme/tokens.go` 的注释；不要只改一个值。
 
 ## 测试
 
@@ -108,6 +108,7 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 
 - `README.md`：使用者。安装、快速开始、能力分组、范围、版本与图标。
 - `docs/DEVELOPMENT.md`：贡献者。本文件。
+- `docs/DESIGN.md`：视觉契约。颜色、字体、几何、材质与组件 recipe；改视觉前先读。
 - `docs/DECISIONS.md`：只记仍约束未来的决定；细节在代码注释。
 - `AGENTS.md`：Agent 每次任务都要用的规则，≤3,000 字符。
 - 代码示例一律以 `vui` 别名引用本包（`vui "github.com/vleny/vleny-ui/ui"`），不直接写包名 `vlenyui`。

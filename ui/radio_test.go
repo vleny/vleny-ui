@@ -10,7 +10,7 @@ import (
 
 func TestRadioFace(t *testing.T) {
 	tk := theme.Dark()
-	offBorder := theme.Mix(tk.Border, tk.Text, 0.25)
+	offBorder := theme.Mix(tk.Border, tk.TextPrimary, 0.25)
 	cases := []struct {
 		name     string
 		selected bool
@@ -18,8 +18,8 @@ func TestRadioFace(t *testing.T) {
 		bg, edge ui.Color
 		dot      ui.Color
 	}{
-		{"unselected", false, false, tk.BgLayout, offBorder, ui.Transparent},
-		{"unselected hover", false, true, tk.BgLayout, tk.Primary, ui.Transparent},
+		{"unselected", false, false, tk.Canvas, offBorder, ui.Transparent},
+		{"unselected hover", false, true, tk.Canvas, tk.Primary, ui.Transparent},
 		{"selected", true, false, tk.Primary, tk.Primary, tk.PrimaryForeground},
 		{"selected hover", true, true, tk.Primary, tk.Primary, tk.PrimaryForeground},
 	}

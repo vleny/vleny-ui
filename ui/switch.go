@@ -44,9 +44,9 @@ func Switch(c *ui.Context, on *bool) ui.Element {
 // The track follows the knob so the fill and the travel settle together; the
 // knob takes the state's color at once.
 func switchColors(tk *theme.Tokens, on bool, pos float32) (track, knob ui.Color) {
-	track = theme.Mix(tk.BgSpotlight, tk.Primary, pos)
+	track = theme.Mix(tk.SurfaceOverlay, tk.Accent, pos)
 	if on {
-		return track, tk.PrimaryForeground
+		return track, tk.AccentForeground
 	}
 	return track, tk.TextSecondary
 }

@@ -16,84 +16,94 @@
   color-scheme: dark;
 
   /* Surfaces climb in small steps away from the canvas. */
-  --bg-base: #121317;
-  --bg-layout: #121317;
-  --bg-container-secondary: #17181d;
-  --bg-container: #1c1e23;
-  --bg-elevated: #26282e;
-  --bg-spotlight: #303239;
+  --canvas: #0e1015;
+  --surface: #16191f;
+  --surface-raised: #1f232b;
+  --surface-overlay: #2a2f38;
+  --surface-input: #12151b;
 
   /* Fills layer over a surface for hover and selection. */
-  --fill: rgba(255, 255, 255, 0.16);
-  --fill-secondary: rgba(255, 255, 255, 0.1);
-  --fill-tertiary: rgba(255, 255, 255, 0.06);
+  --fill: rgba(255, 255, 255, 0.12);
+  --fill-secondary: rgba(255, 255, 255, 0.08);
+  --fill-tertiary: rgba(255, 255, 255, 0.05);
 
   /* Borders carry the panel structure. */
-  --border: #3a3d44;
-  --border-secondary: #2b2e33;
-  --border-disabled: #555a62;
+  --border: rgba(255, 255, 255, 0.1);
+  --border-hairline: rgba(255, 255, 255, 0.06);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-disabled: rgba(255, 255, 255, 0.07);
 
   /* Text avoids both ends of the grey range. */
-  --text: #d3d6dc;
-  --text-base: #e0e3e8;
-  --text-heading: #e0e3e8;
-  --text-secondary: #9fa3ab;
-  --text-tertiary: #858992;
-  --text-quaternary: #64686f;
-  --text-description: #8f939b;
-  --text-label: #b4b8c0;
-  --text-disabled: #5a5e66;
-  --text-placeholder: #6b6f76;
+  --text: #e6e8ed;
+  --text-base: #e6e8ed;
+  --text-heading: #e6e8ed;
+  --text-secondary: #a7acb6;
+  --text-tertiary: #7c828d;
+  --text-quaternary: #6e747e;
+  --text-description: #9aa0aa;
+  --text-label: #c3c7cf;
+  --text-disabled: #565c66;
+  --text-placeholder: #6e747e;
 
-  --icon: #8a8e96;
-  --icon-hover: #c6c9cf;
+  --icon: #9aa0aa;
+  --icon-hover: #e6e8ed;
+
+  /* The accent marks state; the primary action stays a neutral. */
+  --accent: #4cc2ff;
+  --accent-hover: #6bd2ff;
+  --accent-active: #2fa8e0;
+  --accent-fg: #061724;
+  --accent-subtle: rgba(76, 194, 255, 0.12);
+  --accent-border: rgba(76, 194, 255, 0.45);
 
   /* The primary action is a light button on the dark page. */
-  --primary: #cdd1d8;
-  --primary-hover: #dde0e5;
-  --primary-active: #b4b8c0;
-  --primary-fg: #17181c;
-  --primary-bg: #23252b;
-  --primary-bg-hover: #2b2d34;
-  --primary-text: #cdd1d8;
-  --primary-text-hover: #dde0e5;
-  --primary-border: #5b5f67;
-  --primary-border-hover: #7c8189;
+  --primary: #e8eaee;
+  --primary-hover: #f2f3f6;
+  --primary-active: #d2d5db;
+  --primary-fg: #0e1015;
+  --primary-bg: #1f232b;
+  --primary-bg-hover: #2a2f38;
+  --primary-text: #e6e8ed;
+  --primary-text-hover: #f2f3f6;
+  --primary-border: rgba(255, 255, 255, 0.16);
+  --primary-border-hover: rgba(255, 255, 255, 0.24);
 
   /* Status tones stay meaningful at a lower saturation. */
-  --success: #7cb98a;
-  --success-bg: #18231b;
-  --success-border: #34543d;
+  --success: #57c98a;
+  --success-bg: rgba(87, 201, 138, 0.10);
+  --success-border: rgba(87, 201, 138, 0.35);
 
-  --error: #dc6b70;
-  --error-bg: #251417;
-  --error-border: #603337;
+  --error: #ec6a70;
+  --error-bg: rgba(236, 106, 112, 0.10);
+  --error-border: rgba(236, 106, 112, 0.35);
 
-  --warning: #d8a85f;
-  --warning-bg: #251d11;
-  --warning-border: #5e4826;
+  --warning: #e3b25c;
+  --warning-bg: rgba(227, 178, 92, 0.10);
+  --warning-border: rgba(227, 178, 92, 0.35);
 
-  --info: #4cb3ff;
-  --info-bg: #001a35;
-  --info-border: #005389;
+  --info: #4cc2ff;
+  --info-bg: rgba(76, 194, 255, 0.10);
+  --info-border: rgba(76, 194, 255, 0.45);
 
   /* Geometry. */
   --radius-xs: 2px;
   --radius-sm: 4px;
-  --radius-md: 6px;
+  --radius-md: 4px;
   --radius-lg: 8px;
+  --radius-xl: 12px;
 
   /* Type. */
-  --font-ui: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC",
-    "Hiragino Sans GB", "Noto Sans CJK SC", "Segoe UI", system-ui, sans-serif;
+  --font-ui: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI",
+    "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC",
+    system-ui, sans-serif;
   --font-mono: "Cascadia Code", "SFMono-Regular", "JetBrains Mono", Consolas,
     "Liberation Mono", monospace;
 
   --text-meta: 12px;
   --text-body: 14px;
-  --text-title: 16px;
-  --text-page: 20px;
-  --text-display: 28px;
+  --text-title: 20px;
+  --text-page: 28px;
+  --text-display: 32px;
 
   /* Motion: three WinUI-derived steps. */
   --dur-fast: 83ms;
@@ -137,7 +147,7 @@ html {
 
 body {
   margin: 0;
-  background: var(--bg-base);
+  background: var(--canvas);
   color: var(--text);
   font: 400 var(--text-body) / 22px var(--font-ui);
   -webkit-font-smoothing: antialiased;
@@ -195,8 +205,8 @@ svg {
 }
 
 ::selection {
-  background: var(--info);
-  color: var(--info-bg);
+  background: var(--accent);
+  color: var(--accent-fg);
 }
 
 :focus-visible {
@@ -309,7 +319,7 @@ svg {
 }
 
 .btn-secondary:active {
-  background: var(--bg-container-secondary);
+  background: var(--surface);
 }
 
 .copy {
@@ -364,8 +374,8 @@ svg {
   top: 0;
   z-index: 50;
   height: var(--header-h);
-  border-bottom: 1px solid var(--border-secondary);
-  background: var(--bg-base);
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--canvas);
 }
 
 .site-header .wrap {
@@ -425,7 +435,7 @@ svg {
 
 .ver-badge {
   padding: 2px 8px;
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--border-hairline);
   border-radius: 99px;
   color: var(--text-tertiary);
   font: 400 11px / 16px var(--font-mono);
@@ -498,9 +508,9 @@ svg {
   max-width: 440px;
   margin-top: var(--space-6);
   padding: 5px 5px 5px 14px;
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
-  background: var(--bg-container-secondary);
+  background: var(--surface);
 }
 
 .install .prompt {
@@ -557,7 +567,7 @@ svg {
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--bg-base);
+  background: var(--canvas);
   box-shadow:
     0 24px 64px rgba(0, 0, 0, 0.55),
     0 2px 8px rgba(0, 0, 0, 0.4);
@@ -571,8 +581,8 @@ svg {
   gap: var(--space-2);
   height: 35px;
   padding: 0 var(--space-3);
-  border-bottom: 1px solid var(--border-secondary);
-  background: var(--bg-container-secondary);
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--surface);
 }
 
 .window-title {
@@ -593,9 +603,9 @@ svg {
   height: 24px;
   margin-left: auto;
   padding: 0 8px;
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
-  background: var(--bg-container);
+  background: var(--surface-raised);
   color: var(--text-secondary);
   font-size: 11px;
 }
@@ -619,8 +629,8 @@ svg {
   gap: var(--space-1);
   width: var(--rail);
   padding: var(--space-2);
-  border-right: 1px solid var(--border-secondary);
-  background: var(--bg-container-secondary);
+  border-right: 1px solid var(--border-hairline);
+  background: var(--surface);
 }
 
 .rail-item {
@@ -653,7 +663,7 @@ svg {
   align-items: center;
   gap: var(--space-2);
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--border-secondary);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .w-pagehead-title {
@@ -681,7 +691,7 @@ svg {
   align-items: baseline;
   gap: var(--space-2);
   padding-bottom: 6px;
-  border-bottom: 1px solid var(--border-secondary);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .w-section-head b {
@@ -785,7 +795,7 @@ svg {
 .w-metric {
   padding: 8px 10px;
   border-radius: var(--radius-sm);
-  background: var(--bg-container);
+  background: var(--surface-raised);
 }
 
 .w-metric b {
@@ -815,8 +825,8 @@ svg {
   gap: 10px;
   height: 28px;
   padding: 0 10px;
-  border-top: 1px solid var(--border-secondary);
-  background: var(--bg-container-secondary);
+  border-top: 1px solid var(--border-hairline);
+  background: var(--surface);
   color: var(--text-tertiary);
   font-size: 10px;
 }
@@ -859,7 +869,7 @@ svg {
 /* -------------------------------- principles -------------------------------- */
 
 .principles {
-  border-block: 1px solid var(--border-secondary);
+  border-block: 1px solid var(--border-hairline);
 }
 
 .principles-grid {
@@ -880,7 +890,7 @@ svg {
 }
 
 .principle + .principle {
-  border-left: 1px solid var(--border-secondary);
+  border-left: 1px solid var(--border-hairline);
 }
 
 .principle .num {
@@ -906,7 +916,7 @@ svg {
 
 .section {
   padding: 72px 0;
-  border-top: 1px solid var(--border-secondary);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .section-head {
@@ -962,7 +972,7 @@ svg {
 /* ------------------------------- capabilities ------------------------------- */
 
 .caps {
-  border-top: 1px solid var(--border-secondary);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .cap {
@@ -971,7 +981,7 @@ svg {
   gap: var(--space-8);
   align-items: baseline;
   padding: 18px 0;
-  border-bottom: 1px solid var(--border-secondary);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .cap h3 {
@@ -1023,9 +1033,9 @@ svg {
 .token-card {
   min-width: 0;
   padding: var(--space-6);
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  background: var(--bg-container-secondary);
+  background: var(--surface);
 }
 
 .token-card h3 {
@@ -1044,7 +1054,7 @@ svg {
 .token-group + .token-group {
   margin-top: var(--space-5);
   padding-top: var(--space-5);
-  border-top: 1px solid var(--border-secondary);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .token-group h4 {
@@ -1068,7 +1078,7 @@ svg {
 .swatch i {
   display: block;
   height: 40px;
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
 }
 
@@ -1089,23 +1099,23 @@ svg {
 }
 
 .sw-base {
-  background: var(--bg-base);
+  background: var(--canvas);
 }
 
 .sw-secondary {
-  background: var(--bg-container-secondary);
+  background: var(--surface);
 }
 
 .sw-container {
-  background: var(--bg-container);
+  background: var(--surface-raised);
 }
 
 .sw-elevated {
-  background: var(--bg-elevated);
+  background: var(--surface-overlay);
 }
 
-.sw-spotlight {
-  background: var(--bg-spotlight);
+.sw-input {
+  background: var(--surface-input);
 }
 
 .sw-fill {
@@ -1207,7 +1217,7 @@ svg {
   gap: var(--space-3);
   margin-top: var(--space-5);
   padding-top: var(--space-5);
-  border-top: 1px solid var(--border-secondary);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .primary-demo code {
@@ -1252,18 +1262,18 @@ svg {
   background: var(--border);
 }
 
-.st-border-secondary {
-  background: var(--border-secondary);
+.st-border-hairline {
+  background: var(--border-hairline);
 }
 
-.st-border-disabled {
-  background: var(--border-disabled);
+.st-border-strong {
+  background: var(--border-strong);
 }
 
 .token-foot {
   margin-top: var(--space-5);
   padding-top: var(--space-4);
-  border-top: 1px solid var(--border-secondary);
+  border-top: 1px solid var(--border-hairline);
   color: var(--text-tertiary);
   font-size: 12px;
   line-height: 18px;
@@ -1283,7 +1293,7 @@ svg {
   justify-content: space-between;
   gap: var(--space-4);
   padding: 10px 0;
-  border-bottom: 1px solid var(--border-secondary);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .type-row:last-child {
@@ -1293,6 +1303,11 @@ svg {
 .type-sample {
   color: var(--text-heading);
   letter-spacing: -0.01em;
+}
+
+.type-32 {
+  font-size: 32px;
+  line-height: 40px;
 }
 
 .type-28 {
@@ -1348,7 +1363,7 @@ svg {
   width: 44px;
   height: 44px;
   border: 1px solid var(--border);
-  background: var(--bg-elevated);
+  background: var(--surface-overlay);
 }
 
 .radius span {
@@ -1366,12 +1381,12 @@ svg {
   border-radius: var(--radius-sm);
 }
 
-.r6 {
-  border-radius: var(--radius-md);
-}
-
 .r8 {
   border-radius: var(--radius-lg);
+}
+
+.r12 {
+  border-radius: var(--radius-xl);
 }
 
 .meta-line {
@@ -1380,7 +1395,7 @@ svg {
   justify-content: space-between;
   gap: var(--space-4);
   padding: 7px 0;
-  border-top: 1px solid var(--border-secondary);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .meta-line span {
@@ -1406,18 +1421,18 @@ svg {
 .scope {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-top: 1px solid var(--border-secondary);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .scope-col {
   padding: var(--space-6) var(--space-8) var(--space-6) 0;
-  border-bottom: 1px solid var(--border-secondary);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .scope-col + .scope-col {
   padding-right: 0;
   padding-left: var(--space-8);
-  border-left: 1px solid var(--border-secondary);
+  border-left: 1px solid var(--border-hairline);
 }
 
 .scope-col h3 {
@@ -1482,7 +1497,7 @@ svg {
 
 .aside-links {
   padding-top: var(--space-3);
-  border-top: 1px solid var(--border-secondary);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .aside-links h3 {
@@ -1503,7 +1518,7 @@ svg {
 
 .step {
   padding-top: var(--space-3);
-  border-top: 1px solid var(--border-secondary);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .step-head {
@@ -1558,9 +1573,9 @@ svg {
   width: 100%;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  background: var(--bg-container-secondary);
+  background: var(--surface);
 }
 
 .code-head {
@@ -1569,8 +1584,8 @@ svg {
   gap: var(--space-2);
   height: 40px;
   padding: 0 var(--space-2) 0 14px;
-  border-bottom: 1px solid var(--border-secondary);
-  background: var(--bg-container);
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--surface-raised);
 }
 
 .code-head .file {
@@ -1610,7 +1625,7 @@ svg {
 
 .page-head {
   padding: 56px 0 var(--space-8);
-  border-bottom: 1px solid var(--border-secondary);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .page-head h1 {
@@ -1652,9 +1667,9 @@ svg {
   max-width: 360px;
   height: 36px;
   padding: 0 10px;
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
-  background: var(--bg-container-secondary);
+  background: var(--surface);
   transition: border-color var(--dur-fast) var(--ease-out);
 }
 
@@ -1698,7 +1713,7 @@ svg {
 
 .family-jump a {
   padding: 4px 10px;
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--border-hairline);
   border-radius: 99px;
   color: var(--text-secondary);
   font-size: 12px;
@@ -1754,7 +1769,7 @@ svg {
 .side-note {
   margin-top: var(--space-4);
   padding-top: var(--space-4);
-  border-top: 1px solid var(--border-secondary);
+  border-top: 1px solid var(--border-hairline);
   color: var(--text-tertiary);
   font-size: 11px;
   line-height: 18px;
@@ -1774,7 +1789,7 @@ svg {
   align-items: baseline;
   gap: var(--space-3);
   padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border-secondary);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .family-head h2 {
@@ -1798,7 +1813,7 @@ svg {
 .entry {
   min-width: 0;
   padding: 14px 0;
-  border-bottom: 1px solid var(--border-secondary);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .entry-name {
@@ -1836,7 +1851,7 @@ svg {
 
 .site-footer {
   padding: 56px 0 var(--space-8);
-  border-top: 1px solid var(--border-secondary);
+  border-top: 1px solid var(--border-hairline);
 }
 
 .footer-grid {
@@ -1880,7 +1895,7 @@ svg {
   gap: var(--space-4);
   margin-top: var(--space-10);
   padding-top: var(--space-5);
-  border-top: 1px solid var(--border-secondary);
+  border-top: 1px solid var(--border-hairline);
   color: var(--text-tertiary);
   font-size: 12px;
 }
@@ -1976,7 +1991,7 @@ svg {
   }
 
   .principle + .principle {
-    border-top: 1px solid var(--border-secondary);
+    border-top: 1px solid var(--border-hairline);
     border-left: 0;
   }
 
@@ -2173,9 +2188,9 @@ svg {
 .family-preview img {
   width: 100%;
   height: auto;
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  background: var(--bg-container-secondary);
+  background: var(--surface);
 }
 
 .family-preview figcaption {
@@ -2195,7 +2210,7 @@ svg {
 .guide-wrap {
   margin-top: var(--space-2);
   overflow-x: auto;
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
 }
 
@@ -2208,8 +2223,8 @@ svg {
 
 .guide th {
   padding: 8px 12px;
-  border-bottom: 1px solid var(--border-secondary);
-  background: var(--bg-container);
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--surface-raised);
   color: var(--text-tertiary);
   font: 600 11px / 16px var(--font-mono);
   letter-spacing: 0.06em;
@@ -2219,7 +2234,7 @@ svg {
 
 .guide td {
   padding: 8px 12px;
-  border-bottom: 1px solid var(--border-secondary);
+  border-bottom: 1px solid var(--border-hairline);
   color: var(--text-secondary);
   vertical-align: top;
 }
@@ -2243,7 +2258,7 @@ svg {
   align-items: baseline;
   gap: var(--space-2);
   padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--border-secondary);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .doc-head h2 {
@@ -2253,7 +2268,7 @@ svg {
 
 .doc-kind {
   padding: 1px 6px;
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-xs);
   color: var(--text-tertiary);
   font: 400 10px / 16px var(--font-mono);
@@ -2309,7 +2324,7 @@ svg {
 .api-wrap {
   margin-top: var(--space-2);
   overflow-x: auto;
-  border: 1px solid var(--border-secondary);
+  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
 }
 
@@ -2322,8 +2337,8 @@ svg {
 
 .api th {
   padding: 8px 12px;
-  border-bottom: 1px solid var(--border-secondary);
-  background: var(--bg-container);
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--surface-raised);
   color: var(--text-tertiary);
   font: 600 11px / 16px var(--font-mono);
   letter-spacing: 0.06em;
@@ -2333,7 +2348,7 @@ svg {
 
 .api td {
   padding: 8px 12px;
-  border-bottom: 1px solid var(--border-secondary);
+  border-bottom: 1px solid var(--border-hairline);
   color: var(--text-secondary);
   vertical-align: top;
 }
@@ -2420,14 +2435,14 @@ svg {
   gap: var(--space-3);
   margin-top: var(--space-4);
   padding-top: var(--space-3);
-  border-top: 1px dashed var(--border-secondary);
+  border-top: 1px dashed var(--border-hairline);
   color: var(--text-tertiary);
   font: 400 11px / 18px var(--font-mono);
 }
 
 .doc-source a {
   color: var(--text-secondary);
-  border-bottom: 1px solid var(--border-secondary);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 .doc-source a:hover {
@@ -2462,7 +2477,7 @@ svg {
     padding-right: 0;
     margin-bottom: var(--space-6);
     padding-bottom: var(--space-4);
-    border-bottom: 1px solid var(--border-secondary);
+    border-bottom: 1px solid var(--border-hairline);
   }
 
   .docs-side nav {
@@ -2474,7 +2489,7 @@ svg {
   .docs-side .side-link {
     height: 28px;
     padding: 0 8px;
-    border: 1px solid var(--border-secondary);
+    border: 1px solid var(--border-hairline);
     font-size: 12px;
   }
 

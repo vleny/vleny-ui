@@ -71,7 +71,7 @@ func qualityText(tk *theme.Tokens, q bind.Quality) ui.Color {
 	case bind.Bad:
 		return tk.TextDisabled
 	}
-	return tk.Text
+	return tk.TextPrimary
 }
 
 // qualityFill pulls a fill toward the container when the reading is not good,
@@ -79,9 +79,9 @@ func qualityText(tk *theme.Tokens, q bind.Quality) ui.Color {
 func qualityFill(tk *theme.Tokens, fill ui.Color, q bind.Quality) ui.Color {
 	switch q {
 	case bind.Uncertain:
-		return theme.Mix(fill, tk.BgContainer, 0.35)
+		return theme.Mix(fill, tk.SurfaceRaised, 0.35)
 	case bind.Bad:
-		return theme.Mix(fill, tk.BgContainer, 0.65)
+		return theme.Mix(fill, tk.SurfaceRaised, 0.65)
 	}
 	return fill
 }

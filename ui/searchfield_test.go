@@ -192,7 +192,7 @@ func TestSearchFieldMetrics(t *testing.T) {
 	if m.padY != ControlPadY || m.padX != ControlPadX {
 		t.Errorf("field padding = %v,%v, want ControlPadY,ControlPadX %v,%v", m.padY, m.padX, ControlPadY, ControlPadX)
 	}
-	if m.radius != tk.BorderRadiusSM {
-		t.Errorf("field radius = %v, want the BorderRadiusSM token %v", m.radius, tk.BorderRadiusSM)
+	if m.radius != tk.RadiusSM {
+		t.Errorf("field radius = %v, want the BorderRadiusSM token %v", m.radius, tk.RadiusSM)
 	}
 }

@@ -156,12 +156,12 @@ func trendCard(g *app, c *ui.Context, spec trendSpec) {
 		lineColor = tk.TextTertiary
 	}
 
-	ui.Column(c).FillWidth().Padding(16).Radius(tk.BorderRadiusLG).
-		Background(tk.BgContainer).Children(func() {
+	ui.Column(c).FillWidth().Padding(16).Radius(tk.RadiusLG).
+		Background(tk.SurfaceRaised).Children(func() {
 		ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
 			ui.Text(c, spec.label).FontSize(vui.BodySize).
 				FixedLineHeight(vui.BodyLine).FontWeight(vui.FontWeightSemibold).
-				TextColor(tk.Text)
+				TextColor(tk.TextPrimary)
 			ui.Box(c).Grow(1)
 			ui.Text(c, fmt.Sprintf("%.4g–%.4g %s · %s", y.Lo, y.Hi, spec.unit, win.label)).
 				FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
@@ -176,15 +176,15 @@ func trendCard(g *app, c *ui.Context, spec trendSpec) {
 					TextColor(tk.TextTertiary)
 			},
 		}, func(area ui.Element) {
-			area.Background(tk.BgLayout).Radius(tk.BorderRadiusSM)
+			area.Background(tk.Canvas).Radius(tk.RadiusSM)
 			area.Draw(func(p *ui.Painter, r ui.Rect) {
 				for _, t := range yTicks {
 					y := chart.Y(r, t.At)
-					p.Line(r.X, y, r.X+r.W, y, 1, tk.BorderSecondary)
+					p.Line(r.X, y, r.X+r.W, y, 1, tk.BorderHairline)
 				}
 				for _, t := range xTicks {
 					x := chart.X(r, t.At)
-					p.Line(x, r.Y, x, r.Y+r.H, 1, tk.BorderSecondary.Alpha(0.6))
+					p.Line(x, r.Y, x, r.Y+r.H, 1, tk.BorderHairline.Alpha(0.6))
 				}
 				if limitHi {
 					ly := chart.Y(r, y.At(spec.limits.Hi))

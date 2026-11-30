@@ -41,5 +41,5 @@ func TextArea(c *ui.Context, value *string, p TextAreaProps) ui.Element {
 // textAreaMetrics is the text area's box: 80 at the least, 6 by 10 of padding
 // and the small corner token.
 func textAreaMetrics(tk *theme.Tokens) textAreaMetric {
-	return textAreaMetric{TextAreaMinHeight, TextAreaPadY, ControlPadX, tk.BorderRadiusSM}
+	return textAreaMetric{TextAreaMinHeight, TextAreaPadY, ControlPadX, tk.RadiusSM}
 }

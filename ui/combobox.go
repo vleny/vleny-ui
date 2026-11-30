@@ -53,7 +53,7 @@ func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui
 	// clear of its slot.
 	left, right := comboboxPads(rtl)
 	m := inputMetrics(tk)
-	in = controlBox(in, tk, m, tk.BgContainer, controlBorder(tk, active), tk.Text).
+	in = controlBox(in, tk, m, tk.SurfaceRaised, controlBorder(tk, active), tk.TextPrimary).
 		Height(m.height).Padding(ControlPadY, right, ControlPadY, left).
 		PlaceholderColor(tk.TextPlaceholder).
 		AutoComplete(ui.AutoCompleteList).Disabled(p.Disabled).
@@ -118,7 +118,7 @@ func comboboxItem(c *ui.Context, tk *theme.Tokens, cb ui.ComboboxParts, option s
 	item := cb.Item(option)
 	stylePopupRow(item, tk, popupRowProps{
 		gap:         SelectGap,
-		fg:          tk.Text,
+		fg:          tk.TextPrimary,
 		highlighted: item.Highlighted(),
 	}).Label(option)
 	item.Children(func() { ui.Text(c, option).SingleLine() })

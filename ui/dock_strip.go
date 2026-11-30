@@ -50,10 +50,10 @@ func (s *dockRenderState) stripRow(host dockHost, wrap bool) dockStripRow {
 	})
 	if !wrap {
 		visualSelected := dockVisualIndex(order, *host.selectedPtr())
-		slideChoicePill(row, res.tabs, visualSelected, tk.FillSecondary,
+		slideChoicePill(row, res.tabs, visualSelected, tk.FillStrong,
 			func(pl *ui.Painter, r ui.Rect, x, w float32) {
 				pl.Fill(ui.Rect{X: r.X + x, Y: r.Y, W: w, H: DockTabHeight},
-					tk.FillSecondary, tk.BorderRadiusSM)
+					tk.FillStrong, tk.RadiusSM)
 			})
 	}
 	s.stripDropTarget(host, row, res)
@@ -100,7 +100,7 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, pos in
 	// fill, which the strip's text colors then hide.
 	tab := ui.Row(c).Key(key).Height(DockTabHeight).MinWidth(DockTabMinWidth).
 		Shrink(0).PaddingX(DockTabPaddingX).Gap(DockTabGap).
-		AlignItems(ui.Center).Radius(tk.BorderRadiusSM).
+		AlignItems(ui.Center).Radius(tk.RadiusSM).
 		Cursor(ui.CursorPointer).Focusable().Role(ui.RoleTab).
 		Label(t.Title).AccessSelected(on).PositionInSet(pos+1, len(order)).
 		Transition(RowTransition)
@@ -141,10 +141,10 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, pos in
 	if wrap && on {
 		// A wrapping row has no pill to slide, so the chosen tab keeps a
 		// plain fill.
-		tab.Background(tk.FillSecondary)
+		tab.Background(tk.FillStrong)
 	}
 	if !on && tab.Hovered() {
-		tab.Background(tk.FillTertiary)
+		tab.Background(tk.FillSubtle)
 	}
 	if on {
 		tab.FontWeight(FontWeightMedium)
@@ -495,7 +495,7 @@ func (s *dockRenderState) dropIndicator(body ui.Element, zone dockZone) {
 	}
 	body.Children(func() {
 		ui.Box(s.c).Absolute().Left(x).Top(y).Width(w).Height(h).
-			Radius(theme.Of(s.c).BorderRadiusSM).
+			Radius(theme.Of(s.c).RadiusSM).
 			Background(s.tk.Primary.Alpha(DockDropFillAlpha)).
 			Border(RuleHeight, s.tk.Primary).IgnoreInput(true)
 	})

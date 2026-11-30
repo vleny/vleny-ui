@@ -6,126 +6,114 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// Tokens is the Vleny dark palette and the single source every component
-// draws from. The structure follows Fluent 2 (4/8 corners, a 4px grid); the
-// values are the kit's own tuning: surfaces climb in small steps away from the
-// canvas, text greys stay off both ends, and status colors drop their
-// saturation so a tinted background stays a step away from the container.
+// Tokens is one palette and the single source every component draws from.
+//
+// The model is semantic, not a copy of the raw ramp: surfaces say where an
+// element sits, borders carry one of three weights, and the accent is reserved
+// for state. The structure follows Fluent 2 (4/8 corners, a 4px grid); the
+// values are the kit's own tuning. See docs/DESIGN.md for the budget.
 type Tokens struct {
 	Dark bool
 
-	// Surfaces climb in small steps away from the canvas.
-	BgBase               ui.Color
-	BgLayout             ui.Color
-	BgContainerSecondary ui.Color
-	BgContainer          ui.Color
-	BgElevated           ui.Color
-	BgSpotlight          ui.Color
+	// Surfaces. A window climbs from the canvas to a raised panel and an
+	// overlay; the input well sits below its surface.
+	Canvas         ui.Color
+	Surface        ui.Color
+	SurfaceRaised  ui.Color
+	SurfaceOverlay ui.Color
+	SurfaceInput   ui.Color
 
-	// Fills layer over a surface for hover, pressed and selected states.
-	Fill          ui.Color
-	FillSecondary ui.Color
-	FillTertiary  ui.Color
+	// Fills layer over a surface for hover, selected and pressed states.
+	FillSubtle ui.Color
+	Fill       ui.Color
+	FillStrong ui.Color
 
-	// Borders carry the panel structure, so they are brighter than a
-	// near-invisible rule.
-	Border          ui.Color
-	BorderBg        ui.Color
-	BorderSecondary ui.Color
-	BorderDisabled  ui.Color
+	// Borders carry one of three weights: a rule, a control's edge, and the
+	// stronger edge a hover or a selection takes.
+	BorderHairline ui.Color
+	Border         ui.Color
+	BorderStrong   ui.Color
+	BorderDisabled ui.Color
 
-	// Text runs from a heading down to a placeholder. The greys above the
-	// quaternary step stay above 4.5:1 on a container; the lower steps are
-	// for disabled labels and scrollbars.
-	Text            ui.Color
-	TextBase        ui.Color
-	TextHeading     ui.Color
+	// Text runs from a heading down to a placeholder.
+	TextPrimary     ui.Color
 	TextSecondary   ui.Color
 	TextTertiary    ui.Color
-	TextQuaternary  ui.Color
 	TextDescription ui.Color
 	TextLabel       ui.Color
-	TextDisabled    ui.Color
 	TextPlaceholder ui.Color
+	TextDisabled    ui.Color
 
 	Icon      ui.Color
 	IconHover ui.Color
 
-	// The primary action is a light button on the dark page, not a white one.
-	Primary            ui.Color
-	PrimaryHover       ui.Color
-	PrimaryActive      ui.Color
-	PrimaryText        ui.Color
-	PrimaryTextHover   ui.Color
-	PrimaryTextActive  ui.Color
-	PrimaryForeground  ui.Color
-	PrimaryBg          ui.Color
-	PrimaryBgHover     ui.Color
-	PrimaryBorder      ui.Color
-	PrimaryBorderHover ui.Color
+	// The accent marks state: focus, selection, a checked control. It never
+	// fills a primary button.
+	Accent           ui.Color
+	AccentHover      ui.Color
+	AccentActive     ui.Color
+	AccentForeground ui.Color
+	AccentSubtle     ui.Color
+	AccentBorder     ui.Color
 
-	// Status tones keep their meaning at a lower saturation, and each tinted
-	// background stays a step away from the container under it.
-	Success               ui.Color
-	SuccessHover          ui.Color
-	SuccessActive         ui.Color
-	SuccessText           ui.Color
-	SuccessTextHover      ui.Color
-	SuccessTextActive     ui.Color
-	SuccessBg             ui.Color
-	SuccessBgHover        ui.Color
-	SuccessBorder         ui.Color
-	SuccessBorderHover    ui.Color
-	SuccessFillTertiary   ui.Color
-	SuccessFillQuaternary ui.Color
+	// The primary action is a high-contrast neutral: near white on the dark
+	// palette, near black on the light one.
+	Primary           ui.Color
+	PrimaryHover      ui.Color
+	PrimaryActive     ui.Color
+	PrimaryForeground ui.Color
 
-	Error               ui.Color
-	ErrorHover          ui.Color
-	ErrorActive         ui.Color
-	ErrorText           ui.Color
-	ErrorTextHover      ui.Color
-	ErrorTextActive     ui.Color
-	ErrorAffix          ui.Color
-	ErrorBg             ui.Color
-	ErrorBgHover        ui.Color
-	ErrorBorder         ui.Color
-	ErrorBorderHover    ui.Color
-	ErrorFillTertiary   ui.Color
-	ErrorFillQuaternary ui.Color
+	// Status tones keep their meaning at a lower saturation. The tinted
+	// backgrounds are alpha, so they sit on any surface.
+	Success           ui.Color
+	SuccessHover      ui.Color
+	SuccessActive     ui.Color
+	SuccessForeground ui.Color
+	SuccessSubtle     ui.Color
+	SuccessBorder     ui.Color
 
-	Warning               ui.Color
-	WarningHover          ui.Color
-	WarningActive         ui.Color
-	WarningText           ui.Color
-	WarningTextHover      ui.Color
-	WarningTextActive     ui.Color
-	WarningAffix          ui.Color
-	WarningBg             ui.Color
-	WarningBgHover        ui.Color
-	WarningBorder         ui.Color
-	WarningBorderHover    ui.Color
-	WarningFillTertiary   ui.Color
-	WarningFillQuaternary ui.Color
+	Warning           ui.Color
+	WarningHover      ui.Color
+	WarningActive     ui.Color
+	WarningForeground ui.Color
+	WarningSubtle     ui.Color
+	WarningBorder     ui.Color
 
-	// Info and the focus ring keep their saturated blue: they mark focus and
-	// information, and a washed blue would read as disabled.
-	Info       ui.Color
-	InfoBg     ui.Color
-	InfoBorder ui.Color
+	Error           ui.Color
+	ErrorHover      ui.Color
+	ErrorActive     ui.Color
+	ErrorForeground ui.Color
+	ErrorSubtle     ui.Color
+	ErrorBorder     ui.Color
+	// ErrorFill is the solid surface of a destructive commit, with its own
+	// three states so the fill stays readable under white text.
+	ErrorFill       ui.Color
+	ErrorFillHover  ui.Color
+	ErrorFillActive ui.Color
+	ErrorOnFill     ui.Color
+
+	// Info is the accent; a separate information hue would add a second
+	// saturated color for no new meaning.
+	Info           ui.Color
+	InfoHover      ui.Color
+	InfoActive     ui.Color
+	InfoForeground ui.Color
+	InfoSubtle     ui.Color
+	InfoBorder     ui.Color
 
 	// Geometry.
-	BorderRadius   float32
-	BorderRadiusSM float32
-	// BorderRadiusMD is the step between a control's 4 and a panel's 8: a
-	// block-sized icon button takes it.
-	BorderRadiusMD float32
-	BorderRadiusLG float32
-	BorderRadiusXS float32
-	FontSize       float32
-	FontSizeSM     float32
+	RadiusXS float32
+	RadiusSM float32
+	// RadiusMD is the icon button's corner; it shares the control step.
+	RadiusMD float32
+	RadiusLG float32
+	// RadiusXL is the largest floating container, such as a dock window.
+	RadiusXL float32
 
-	// The compiled theme's own settings. A palette that leaves one zero takes
-	// the kit's default in Compile, so a hand-built Tokens still compiles.
+	FontSize   float32
+	FontSizeSM float32
+
+	// The compiled theme's own settings.
 	Font            string
 	FocusRingWidth  float32
 	FocusRingOffset float32
@@ -136,7 +124,7 @@ type Tokens struct {
 
 // The compiled theme's defaults, used when a palette leaves a field zero.
 const (
-	defaultFont                    = "Microsoft YaHei UI"
+	defaultFont                    = "Segoe UI Variable, Segoe UI, Microsoft YaHei UI"
 	defaultFocusRingWidth  float32 = 2
 	defaultFocusRingOffset float32 = 2
 	defaultScrollbarWidth  float32 = 6
@@ -147,100 +135,174 @@ const (
 var darkTokens = Tokens{
 	Dark: true,
 
-	BgBase:               ui.RGB(18, 19, 23),
-	BgLayout:             ui.RGB(18, 19, 23),
-	BgContainerSecondary: ui.RGB(23, 24, 29),
-	BgContainer:          ui.RGB(28, 30, 35),
-	BgElevated:           ui.RGB(38, 40, 46),
-	BgSpotlight:          ui.RGB(48, 50, 57),
+	Canvas:         ui.RGB(14, 16, 21),
+	Surface:        ui.RGB(22, 25, 31),
+	SurfaceRaised:  ui.RGB(31, 35, 43),
+	SurfaceOverlay: ui.RGB(42, 47, 56),
+	SurfaceInput:   ui.RGB(18, 21, 27),
 
-	Fill:          ui.RGBA(255, 255, 255, 0.16),
-	FillSecondary: ui.RGBA(255, 255, 255, 0.10),
-	FillTertiary:  ui.RGBA(255, 255, 255, 0.06),
+	FillSubtle: ui.RGBA(255, 255, 255, 0.05),
+	Fill:       ui.RGBA(255, 255, 255, 0.08),
+	FillStrong: ui.RGBA(255, 255, 255, 0.12),
 
-	Border:          ui.RGB(58, 61, 68),
-	BorderBg:        ui.RGB(28, 30, 35),
-	BorderSecondary: ui.RGB(43, 46, 51),
-	BorderDisabled:  ui.RGB(85, 90, 98),
+	BorderHairline: ui.RGBA(255, 255, 255, 0.06),
+	Border:         ui.RGBA(255, 255, 255, 0.10),
+	BorderStrong:   ui.RGBA(255, 255, 255, 0.16),
+	BorderDisabled: ui.RGBA(255, 255, 255, 0.07),
 
-	Text:            ui.RGB(211, 214, 220),
-	TextBase:        ui.RGB(224, 227, 232),
-	TextHeading:     ui.RGB(224, 227, 232),
-	TextSecondary:   ui.RGB(159, 163, 171),
-	TextTertiary:    ui.RGB(133, 137, 146),
-	TextQuaternary:  ui.RGB(100, 104, 111),
-	TextDescription: ui.RGB(143, 147, 155),
-	TextLabel:       ui.RGB(180, 184, 192),
-	TextDisabled:    ui.RGB(90, 94, 102),
-	TextPlaceholder: ui.RGB(107, 111, 118),
+	TextPrimary:     ui.RGB(230, 232, 237),
+	TextSecondary:   ui.RGB(167, 172, 182),
+	TextTertiary:    ui.RGB(124, 130, 141),
+	TextDescription: ui.RGB(154, 160, 170),
+	TextLabel:       ui.RGB(195, 199, 207),
+	TextPlaceholder: ui.RGB(110, 116, 126),
+	TextDisabled:    ui.RGB(86, 92, 102),
 
-	Icon:      ui.RGB(138, 142, 150),
-	IconHover: ui.RGB(198, 201, 207),
+	Icon:      ui.RGB(154, 160, 170),
+	IconHover: ui.RGB(230, 232, 237),
 
-	Primary:            ui.RGB(205, 209, 216),
-	PrimaryHover:       ui.RGB(221, 224, 229),
-	PrimaryActive:      ui.RGB(180, 184, 192),
-	PrimaryText:        ui.RGB(205, 209, 216),
-	PrimaryTextHover:   ui.RGB(221, 224, 229),
-	PrimaryTextActive:  ui.RGB(180, 184, 192),
-	PrimaryForeground:  ui.RGB(23, 24, 28),
-	PrimaryBg:          ui.RGB(35, 37, 43),
-	PrimaryBgHover:     ui.RGB(43, 45, 52),
-	PrimaryBorder:      ui.RGB(91, 95, 103),
-	PrimaryBorderHover: ui.RGB(124, 129, 137),
+	Accent:           ui.RGB(76, 194, 255),
+	AccentHover:      ui.RGB(107, 210, 255),
+	AccentActive:     ui.RGB(47, 168, 224),
+	AccentForeground: ui.RGB(6, 23, 36),
+	AccentSubtle:     ui.RGBA(76, 194, 255, 0.12),
+	AccentBorder:     ui.RGBA(76, 194, 255, 0.45),
 
-	Success:               ui.RGB(124, 185, 138),
-	SuccessHover:          ui.RGB(156, 203, 166),
-	SuccessActive:         ui.RGB(99, 161, 113),
-	SuccessText:           ui.RGB(124, 185, 138),
-	SuccessTextHover:      ui.RGB(156, 203, 166),
-	SuccessTextActive:     ui.RGB(99, 161, 113),
-	SuccessBg:             ui.RGB(24, 35, 27),
-	SuccessBgHover:        ui.RGB(31, 46, 34),
-	SuccessBorder:         ui.RGB(52, 84, 61),
-	SuccessBorderHover:    ui.RGB(67, 106, 76),
-	SuccessFillTertiary:   ui.RGBA(124, 185, 138, 0.08),
-	SuccessFillQuaternary: ui.RGBA(124, 185, 138, 0.04),
+	Primary:           ui.RGB(232, 234, 238),
+	PrimaryHover:      ui.RGB(242, 243, 246),
+	PrimaryActive:     ui.RGB(210, 213, 219),
+	PrimaryForeground: ui.RGB(14, 16, 21),
 
-	Error:               ui.RGB(220, 107, 112),
-	ErrorHover:          ui.RGB(235, 146, 150),
-	ErrorActive:         ui.RGB(191, 86, 93),
-	ErrorText:           ui.RGB(220, 107, 112),
-	ErrorTextHover:      ui.RGB(235, 146, 150),
-	ErrorTextActive:     ui.RGB(191, 86, 93),
-	ErrorAffix:          ui.RGB(220, 107, 112),
-	ErrorBg:             ui.RGB(37, 20, 23),
-	ErrorBgHover:        ui.RGB(47, 25, 28),
-	ErrorBorder:         ui.RGB(96, 51, 55),
-	ErrorBorderHover:    ui.RGB(122, 68, 72),
-	ErrorFillTertiary:   ui.RGBA(220, 107, 112, 0.08),
-	ErrorFillQuaternary: ui.RGBA(220, 107, 112, 0.04),
+	Success:           ui.RGB(87, 201, 138),
+	SuccessHover:      ui.RGB(116, 214, 160),
+	SuccessActive:     ui.RGB(67, 172, 111),
+	SuccessForeground: ui.RGB(6, 20, 11),
+	SuccessSubtle:     ui.RGBA(87, 201, 138, 0.10),
+	SuccessBorder:     ui.RGBA(87, 201, 138, 0.35),
 
-	Warning:               ui.RGB(216, 168, 95),
-	WarningHover:          ui.RGB(234, 197, 140),
-	WarningActive:         ui.RGB(185, 138, 64),
-	WarningText:           ui.RGB(216, 168, 95),
-	WarningTextHover:      ui.RGB(234, 197, 140),
-	WarningTextActive:     ui.RGB(185, 138, 64),
-	WarningAffix:          ui.RGB(216, 168, 95),
-	WarningBg:             ui.RGB(37, 29, 17),
-	WarningBgHover:        ui.RGB(48, 37, 23),
-	WarningBorder:         ui.RGB(94, 72, 38),
-	WarningBorderHover:    ui.RGB(118, 91, 49),
-	WarningFillTertiary:   ui.RGBA(216, 168, 95, 0.08),
-	WarningFillQuaternary: ui.RGBA(216, 168, 95, 0.04),
+	Warning:           ui.RGB(227, 178, 92),
+	WarningHover:      ui.RGB(240, 199, 124),
+	WarningActive:     ui.RGB(201, 149, 68),
+	WarningForeground: ui.RGB(26, 17, 3),
+	WarningSubtle:     ui.RGBA(227, 178, 92, 0.10),
+	WarningBorder:     ui.RGBA(227, 178, 92, 0.35),
 
-	Info:       ui.RGB(76, 179, 255),
-	InfoBg:     ui.RGB(0, 26, 53),
-	InfoBorder: ui.RGB(0, 83, 137),
+	Error:           ui.RGB(236, 106, 112),
+	ErrorHover:      ui.RGB(244, 138, 143),
+	ErrorActive:     ui.RGB(213, 82, 90),
+	ErrorForeground: ui.RGB(26, 5, 7),
+	ErrorSubtle:     ui.RGBA(236, 106, 112, 0.10),
+	ErrorBorder:     ui.RGBA(236, 106, 112, 0.35),
+	ErrorFill:       ui.RGB(196, 58, 67),
+	ErrorFillHover:  ui.RGB(213, 82, 90),
+	ErrorFillActive: ui.RGB(168, 43, 51),
+	ErrorOnFill:     ui.RGB(255, 255, 255),
 
-	BorderRadius:   4,
-	BorderRadiusSM: 4,
-	BorderRadiusMD: 6,
-	BorderRadiusLG: 8,
-	BorderRadiusXS: 2,
-	FontSize:       14,
-	FontSizeSM:     12,
+	Info:           ui.RGB(76, 194, 255),
+	InfoHover:      ui.RGB(107, 210, 255),
+	InfoActive:     ui.RGB(47, 168, 224),
+	InfoForeground: ui.RGB(6, 23, 36),
+	InfoSubtle:     ui.RGBA(76, 194, 255, 0.12),
+	InfoBorder:     ui.RGBA(76, 194, 255, 0.45),
+
+	RadiusXS: 2,
+	RadiusSM: 4,
+	RadiusMD: 4,
+	RadiusLG: 8,
+	RadiusXL: 12,
+
+	FontSize:   14,
+	FontSizeSM: 12,
+
+	Font:            defaultFont,
+	FocusRingWidth:  defaultFocusRingWidth,
+	FocusRingOffset: defaultFocusRingOffset,
+	ScrollbarWidth:  defaultScrollbarWidth,
+	Spacing:         defaultSpacing,
+	TooltipDelay:    defaultTooltipDelay,
+}
+
+var lightTokens = Tokens{
+	Dark: false,
+
+	Canvas:         ui.RGB(240, 242, 245),
+	Surface:        ui.RGB(255, 255, 255),
+	SurfaceRaised:  ui.RGB(255, 255, 255),
+	SurfaceOverlay: ui.RGB(255, 255, 255),
+	SurfaceInput:   ui.RGB(255, 255, 255),
+
+	FillSubtle: ui.RGBA(0, 0, 0, 0.04),
+	Fill:       ui.RGBA(0, 0, 0, 0.06),
+	FillStrong: ui.RGBA(0, 0, 0, 0.09),
+
+	BorderHairline: ui.RGBA(0, 0, 0, 0.07),
+	Border:         ui.RGBA(0, 0, 0, 0.14),
+	BorderStrong:   ui.RGBA(0, 0, 0, 0.24),
+	BorderDisabled: ui.RGBA(0, 0, 0, 0.08),
+
+	TextPrimary:     ui.RGB(23, 26, 31),
+	TextSecondary:   ui.RGB(91, 97, 107),
+	TextTertiary:    ui.RGB(126, 132, 142),
+	TextDescription: ui.RGB(102, 108, 118),
+	TextLabel:       ui.RGB(60, 66, 75),
+	TextPlaceholder: ui.RGB(138, 144, 153),
+	TextDisabled:    ui.RGB(166, 171, 179),
+
+	Icon:      ui.RGB(91, 97, 107),
+	IconHover: ui.RGB(23, 26, 31),
+
+	Accent:           ui.RGB(15, 108, 189),
+	AccentHover:      ui.RGB(17, 94, 163),
+	AccentActive:     ui.RGB(12, 74, 130),
+	AccentForeground: ui.RGB(255, 255, 255),
+	AccentSubtle:     ui.RGBA(15, 108, 189, 0.08),
+	AccentBorder:     ui.RGBA(15, 108, 189, 0.32),
+
+	Primary:           ui.RGB(26, 29, 35),
+	PrimaryHover:      ui.RGB(42, 46, 53),
+	PrimaryActive:     ui.RGB(14, 16, 21),
+	PrimaryForeground: ui.RGB(255, 255, 255),
+
+	Success:           ui.RGB(31, 122, 70),
+	SuccessHover:      ui.RGB(42, 143, 85),
+	SuccessActive:     ui.RGB(23, 96, 56),
+	SuccessForeground: ui.RGB(255, 255, 255),
+	SuccessSubtle:     ui.RGBA(31, 122, 70, 0.08),
+	SuccessBorder:     ui.RGBA(31, 122, 70, 0.30),
+
+	Warning:           ui.RGB(138, 90, 18),
+	WarningHover:      ui.RGB(160, 106, 28),
+	WarningActive:     ui.RGB(112, 72, 13),
+	WarningForeground: ui.RGB(255, 255, 255),
+	WarningSubtle:     ui.RGBA(138, 90, 18, 0.08),
+	WarningBorder:     ui.RGBA(138, 90, 18, 0.30),
+
+	Error:           ui.RGB(176, 42, 51),
+	ErrorHover:      ui.RGB(196, 58, 67),
+	ErrorActive:     ui.RGB(143, 31, 39),
+	ErrorForeground: ui.RGB(255, 255, 255),
+	ErrorSubtle:     ui.RGBA(176, 42, 51, 0.08),
+	ErrorBorder:     ui.RGBA(176, 42, 51, 0.30),
+	ErrorFill:       ui.RGB(176, 42, 51),
+	ErrorFillHover:  ui.RGB(196, 58, 67),
+	ErrorFillActive: ui.RGB(143, 31, 39),
+	ErrorOnFill:     ui.RGB(255, 255, 255),
+
+	Info:           ui.RGB(15, 108, 189),
+	InfoHover:      ui.RGB(17, 94, 163),
+	InfoActive:     ui.RGB(12, 74, 130),
+	InfoForeground: ui.RGB(255, 255, 255),
+	InfoSubtle:     ui.RGBA(15, 108, 189, 0.08),
+	InfoBorder:     ui.RGBA(15, 108, 189, 0.32),
+
+	RadiusXS: 2,
+	RadiusSM: 4,
+	RadiusMD: 4,
+	RadiusLG: 8,
+	RadiusXL: 12,
+
+	FontSize:   14,
+	FontSizeSM: 12,
 
 	Font:            defaultFont,
 	FocusRingWidth:  defaultFocusRingWidth,
@@ -253,4 +315,9 @@ var darkTokens = Tokens{
 // Dark returns the kit's dark palette.
 func Dark() Tokens {
 	return darkTokens
+}
+
+// Light returns the kit's light palette.
+func Light() Tokens {
+	return lightTokens
 }

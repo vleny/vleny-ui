@@ -6,7 +6,7 @@
   <title>布局与文本 — Vleny UI 组件文档</title>
   <meta name="description" content="Vleny UI 布局与文本：Section、Divider、SplitPane、行辅助件、Keycap、NoteList、Hint 与 EllipsisText 的用法、参数与行为。">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#121317">
+  <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate" type="text/plain" href="../llms.txt" title="LLM 摘要">
   <link rel="stylesheet" href="../assets/site.css">
@@ -22,8 +22,8 @@
     <div class="wrap">
       <a class="brand" href="../index.html" aria-label="Vleny UI 首页">
         <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
-          <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
-          <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect width="22" height="22" rx="5" fill="#E8EAEE"/>
+          <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#0E1015" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <span>Vleny UI</span>
       </a>
@@ -123,7 +123,7 @@
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#section" aria-label="链接到 Section">#</a>
             </div>
-            <p class="doc-lead">无边框的页面区块：标题、标题旁的说明（可选）、间距 8 后的一条 1 DIP 分隔线，再隔 20 是正文。标题 16 / 24 半粗，说明 12 / 18 次要色且单行。</p>
+            <p class="doc-lead">无边框的页面区块：标题与标题旁的说明（可选），区块之间靠 40 间距分组，不再画通栏分隔线。标题 20 / 28 半粗，说明 12 / 18 次要色且单行。</p>
 
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
@@ -309,7 +309,7 @@ vui.SplitPane(c, &amp;split, vui.SplitPaneProps{Reset: 280},
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#rowindicator" aria-label="链接到 RowIndicator">#</a>
             </div>
-            <p class="doc-lead">选中行前缘的 3 × 16 竖条，取 <code>TextTertiary</code>、圆角 <code>BorderRadiusXS</code>。它用 <code>Attach</code> 贴在行的左侧内部，所以标记一行不会让行内容位移，行的内边距也让它离图标有距离。它忽略输入，不抢行的点击。</p>
+            <p class="doc-lead">选中行前缘的 3 × 16 竖条，取 <code>TextTertiary</code>、圆角 <code>RadiusXS</code>。它用 <code>Attach</code> 贴在行的左侧内部，所以标记一行不会让行内容位移，行的内边距也让它离图标有距离。它忽略输入，不抢行的点击。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -339,7 +339,7 @@ ui.Row(c).FillWidth().Padding(0, 8).Background(vui.RowTone(tk, selected[i], hove
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#rowtone" aria-label="链接到 RowTone">#</a>
             </div>
-            <p class="doc-lead">可被指针经过或被选中的行的填充：选中用 <code>FillSecondary</code>，悬停用 <code>FillTertiary</code>，其余透明。选中的填充更强，所以选中行永远压过悬停行。</p>
+            <p class="doc-lead">可被指针经过或被选中的行的填充：选中用 <code>Fill</code>，悬停用 <code>FillSubtle</code>，其余透明。选中的填充更强，所以选中行永远压过悬停行。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -365,7 +365,7 @@ ui.Row(c).Background(bg).Transition(vui.RowTransition)</code></pre></div>
               <span class="doc-kind">函数</span>
               <a class="doc-anchor" href="#keycap" aria-label="链接到 Keycap">#</a>
             </div>
-            <p class="doc-lead">键盘键帽：11 号字、16 高、<code>FillTertiary</code> 底、中号字重，横向内边距 6、最小宽 16，居中。用文字画键名，不依赖系统字体的符号覆盖。</p>
+            <p class="doc-lead">键盘键帽：11 号字、16 高、<code>FillSubtle</code> 底、中号字重，横向内边距 6、最小宽 16，居中。用文字画键名，不依赖系统字体的符号覆盖。</p>
             <h3>签名</h3>
             <div class="code-card doc-code doc-sig">
               <div class="code-head"><span class="file">func</span></div>
@@ -522,8 +522,8 @@ vui.EllipsisText(c, f.Path, 0).Grow(1)</code></pre></div>
         <div class="footer-brand">
           <a class="brand" href="../index.html" aria-label="Vleny UI 首页">
             <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
-              <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
-              <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect width="22" height="22" rx="5" fill="#E8EAEE"/>
+              <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#0E1015" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <span>Vleny UI</span>
           </a>

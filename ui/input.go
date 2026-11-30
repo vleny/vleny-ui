@@ -69,13 +69,13 @@ func controlBox(e ui.Element, tk *theme.Tokens, m inputMetric, bg, border, fg ui
 // read-only control sits a step back with its text dimmed.
 func inputLook(tk *theme.Tokens, readOnly bool) (bg, fg, placeholder ui.Color) {
 	if readOnly {
-		return tk.BgContainerSecondary, tk.TextSecondary, tk.TextPlaceholder
+		return tk.Surface, tk.TextSecondary, tk.TextPlaceholder
 	}
-	return tk.BgContainer, tk.Text, tk.TextPlaceholder
+	return tk.SurfaceInput, tk.TextPrimary, tk.TextPlaceholder
 }
 
 // inputMetrics is the input's box: the inline height, the shared control
 // padding and the small corner token.
 func inputMetrics(tk *theme.Tokens) inputMetric {
-	return inputMetric{InlineHeight, ControlPadY, ControlPadX, tk.BorderRadiusSM}
+	return inputMetric{InlineHeight, ControlPadY, ControlPadX, tk.RadiusSM}
 }

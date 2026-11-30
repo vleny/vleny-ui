@@ -33,7 +33,7 @@ func TestToneColorsOf(t *testing.T) {
 	}
 	for _, tone := range []Tone{ToneNeutral, Tone(99)} {
 		bg, fg := toneColorsOf(&tk, tone)
-		if bg != tk.FillTertiary || fg != tk.TextSecondary {
+		if bg != tk.FillSubtle || fg != tk.TextSecondary {
 			t.Errorf("tone %v = %v/%v, want the neutral fill and text", tone, bg, fg)
 		}
 	}

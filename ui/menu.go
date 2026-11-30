@@ -190,7 +190,7 @@ func menuItemColor(tk *theme.Tokens, p MenuItemProps) ui.Color {
 	if p.Danger {
 		return tk.Error
 	}
-	return tk.Text
+	return tk.TextPrimary
 }
 
 // menuOpenState keys a menu button's own open state.

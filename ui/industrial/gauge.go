@@ -143,7 +143,7 @@ func drawGauge(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, p GaugeProps,
 	}
 
 	strokeArc(pl, cx, cy, radius, gaugeStartDeg, gaugeSweepDeg,
-		vui.GaugeArcWidth, tk.FillTertiary)
+		vui.GaugeArcWidth, tk.FillSubtle)
 
 	for i := 0; i <= 10; i++ {
 		angle := gaugeAngle(float32(i) / 10)
@@ -183,7 +183,7 @@ func drawGauge(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, p GaugeProps,
 		qualityText(tk, reading.Quality))
 	hub := max(3, radius*0.06)
 	pl.Fill(ui.Rect{X: cx - hub, Y: cy - hub, W: 2 * hub, H: 2 * hub},
-		tk.BgElevated, hub)
+		tk.SurfaceRaised, hub)
 	pl.Stroke(ui.Rect{X: cx - hub, Y: cy - hub, W: 2 * hub, H: 2 * hub},
 		tk.Border, hub, 1)
 

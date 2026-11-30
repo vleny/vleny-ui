@@ -26,7 +26,7 @@ func styleCheckboxRow(c *ui.Context, row ui.Element, checked *bool, label string
 	row.Gap(ChoiceGap).AlignItems(ui.Center).FocusRing(false)
 	row.Children(func() {
 		box := ui.Box(c).Size(ChoiceBoxSize, ChoiceBoxSize).
-			Radius(tk.BorderRadiusSM).Shrink(0)
+			Radius(tk.RadiusSM).Shrink(0)
 		// One amount drives the face and the mark, so a box part way through
 		// the toggle reads as one state instead of a fill that steps and a
 		// mark that lags behind it.
@@ -40,8 +40,8 @@ func styleCheckboxRow(c *ui.Context, row ui.Element, checked *bool, label string
 			}
 			if row.FocusVisible() {
 				radius := [4]float32{
-					tk.BorderRadiusSM, tk.BorderRadiusSM,
-					tk.BorderRadiusSM, tk.BorderRadiusSM,
+					tk.RadiusSM, tk.RadiusSM,
+					tk.RadiusSM, tk.RadiusSM,
 				}
 				p.FocusRing(r, radius)
 			}

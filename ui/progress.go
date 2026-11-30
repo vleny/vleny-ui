@@ -27,7 +27,7 @@ func Progress(c *ui.Context, value float32, p ProgressProps) ui.Element {
 	_, fg := toneColorsOf(tk, p.Tone)
 	return ui.Progress(c, clampProgress(value)).
 		Height(ProgressHeight).Radius(ProgressHeight / 2).
-		Background(tk.FillTertiary).TextColor(fg)
+		Background(tk.FillSubtle).TextColor(fg)
 }
 
 // clampProgress keeps value in [0,1]. NaN and infinities fall to an end of the

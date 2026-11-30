@@ -19,12 +19,12 @@ func TestInputLook(t *testing.T) {
 		{
 			"editable",
 			false,
-			tk.BgContainer, tk.Text, tk.TextPlaceholder,
+			tk.SurfaceInput, tk.TextPrimary, tk.TextPlaceholder,
 		},
 		{
 			"read only",
 			true,
-			tk.BgContainerSecondary, tk.TextSecondary, tk.TextPlaceholder,
+			tk.Surface, tk.TextSecondary, tk.TextPlaceholder,
 		},
 	}
 	for _, tt := range tests {
@@ -44,8 +44,8 @@ func TestInputMetrics(t *testing.T) {
 	if m.height != InlineHeight {
 		t.Fatalf("input height = %v, want the InlineHeight token %v", m.height, InlineHeight)
 	}
-	if m.radius != tk.BorderRadiusSM {
-		t.Fatalf("input radius = %v, want the BorderRadiusSM token %v", m.radius, tk.BorderRadiusSM)
+	if m.radius != tk.RadiusSM {
+		t.Fatalf("input radius = %v, want the BorderRadiusSM token %v", m.radius, tk.RadiusSM)
 	}
 }
 

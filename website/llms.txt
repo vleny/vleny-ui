@@ -1,6 +1,6 @@
 # Vleny UI
 
-> Vleny UI 是基于 MyGo 的 Go 桌面界面库：暗色设计令牌、窗口骨架、常用控件与内嵌 Lucide 图标。页面、导航结构与业务状态由调用方管理，模块的直接依赖只有 MyGo。站内文档覆盖每个导出的用途、签名、Go 示例、零值含义、键盘与无障碍行为及已知限制。
+> Vleny UI 是基于 MyGo 的 Go 桌面界面库：暗色与亮色设计令牌、窗口骨架、常用控件与内嵌 Lucide 图标。页面、导航结构与业务状态由调用方管理，模块的直接依赖只有 MyGo。站内文档覆盖每个导出的用途、签名、Go 示例、零值含义、键盘与无障碍行为及已知限制。
 
 模块 `github.com/vleny/vleny-ui`；控件包 `github.com/vleny/vleny-ui/ui`（包名 `vlenyui`）；主题包 `github.com/vleny/vleny-ui/theme`；绑定包 `github.com/vleny/vleny-ui/ui/bind`；工业控件包 `github.com/vleny/vleny-ui/ui/industrial`。当前版本 `v0.1.1`，需要 Go 1.27.3+ 与 MyGo v0.10.0。
 
@@ -16,7 +16,7 @@
 - [筛选与标签](components/tags.html)：Chip、Tag。
 - [展示与反馈](components/display.html)：Badge、Tone、Progress、Avatar、MessageBar、Empty、Spinner、Skeleton、MetricCard、DataTable 与表格件。
 - [布局与文本](components/layout.html)：Section、Divider、SplitPane、行辅助件、Keycap、NoteList、Hint、EllipsisText。
-- [主题与图标](components/theme.html)：theme.Of、Theme、DarkTokens、Palette、Tokens、Compile、Mix、Elevation、Icon、IconNames、Lucide。
+- [主题与图标](components/theme.html)：theme.Of、Theme、LightTheme、Dark、Light、Tokens、Compile、Mix、Elevation、Icon、IconNames、Lucide。
 - [工业与绑定](components/industrial.html)：Quality、Reading、Source / Sink / Binding、Tag、Local、ErrReadOnly、Limits、Gauge、Knob、LED、Tank、Thermometer、SevenSegment、AlarmLevel、Alarm、AlarmBanner。
 
 ## API 约定
@@ -40,7 +40,7 @@
 - 令牌唯一来源：`theme/tokens.go` 管颜色、字号基数与圆角；`ui/tokens.go` 管 DIP 度量与字号阶梯；`ui/motion.go` 管动效。
 - 外壳不提供页面、信息架构、导航结构、菜单项、业务状态或产品文案。
 - 图标：217 个内嵌 Lucide SVG；`Icon("name")` 按去扩展名的文件名取用，缺失即 panic；`IconNames()` 列出全集。
-- 暗色主题：`c.SetTheme(vui.Theme())` 把本库令牌交给 MyGo；`Theme()` 返回共享指针，不得修改。
+- 主题：`c.SetTheme(vui.Theme())` 用暗色，`vui.LightTheme()` 用亮色；两个返回值都是共享指针，不得修改。
 
 ## 文档
 

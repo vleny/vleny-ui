@@ -243,7 +243,7 @@ func Dock(c *ui.Context, layout *DockLayout, p DockProps) ui.Element {
 	}
 	tk := theme.Of(c)
 	dockNormalize(layout)
-	dock := ui.Column(c).Fill().Clip().Background(tk.BgLayout)
+	dock := ui.Column(c).Fill().Clip().Background(tk.Canvas)
 	state := &dockRenderState{c: c, tk: tk, layout: layout, props: p, dock: dock}
 	state.pending = ui.Local(dock, dockPendingKey{}, func() dockPending {
 		return dockPending{}

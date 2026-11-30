@@ -41,8 +41,8 @@ func Tooltip(c *ui.Context, anchor ui.Element, text string) ui.Element {
 		tip.AttachTo(anchor, ui.AnchorTop, ui.AnchorBottom).Margin(0, 0, PopoverGap, 0).AttachedOrigin()
 		// A tip caps at the floating panel's width: it is a short read, and
 		// past that a long hint belongs in the page, not over it.
-		tip.Padding(TooltipPaddingY, TooltipPaddingX).Radius(tk.BorderRadiusSM).MaxWidth(PopoverMaxWidth).
-			Background(tk.BgElevated).TextColor(tk.TextLabel).FontSize(tk.FontSizeSM).
+		tip.Padding(TooltipPaddingY, TooltipPaddingX).Radius(tk.RadiusSM).MaxWidth(PopoverMaxWidth).
+			Background(tk.SurfaceRaised).TextColor(tk.TextLabel).FontSize(tk.FontSizeSM).
 			Transition(tipTransition)
 		tk.Elevate(tip, theme.ElevationTooltip)
 		tip.Children(func() {

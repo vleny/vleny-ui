@@ -88,7 +88,7 @@ func drawInputs(g *gallery, c *ui.Context) {
 				})
 				ui.Column(c).Gap(4).Children(func() {
 					inlineLabel(c, "当前值")
-					ui.Box(c).Width(120).Height(32).Radius(tk.BorderRadius).Background(g.color).
+					ui.Box(c).Width(120).Height(32).Radius(tk.RadiusSM).Background(g.color).
 						Border(1, tk.Border)
 					ui.Text(c, hexColor(g.color)).FontSize(vui.MetaSize).
 						FixedLineHeight(vui.MetaLine).TextColor(tk.TextTertiary)
@@ -231,7 +231,7 @@ func drawPickers(g *gallery, c *ui.Context) {
 		// goes below it instead of into a column only a few pixels wide.
 		details := func() {
 			ui.Text(c, g.calendar.Format("2006 年 1 月 2 日")).FontSize(vui.TitleSize).
-				FixedLineHeight(vui.TitleLine).TextColor(tk.Text)
+				FixedLineHeight(vui.TitleLine).TextColor(tk.TextPrimary)
 			vui.NoteLine(c, "点击选择日期，方向键在日期间移动，Page Up/Down 换月。")
 			vui.Hint(c, "月表保留自己的月份与年份名称，包装层只提供分组名。")
 		}

@@ -20,7 +20,7 @@ func DialogSection(c *ui.Context, title string, body func()) {
 		ui.Row(c).FillWidth().Gap(DialogSectionTitleGap).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, title).FontSize(MetaSize).FixedLineHeight(MetaLine).
 				FontWeight(FontWeightSemibold).TextColor(tk.TextSecondary).SingleLine()
-			ui.Box(c).Height(RuleHeight).Grow(1).Background(tk.BorderSecondary)
+			ui.Box(c).Height(RuleHeight).Grow(1).Background(tk.BorderHairline)
 		})
 		body()
 	})
@@ -70,7 +70,7 @@ func TableRow(c *ui.Context, key string, cols []TableCol, last bool, cell func(c
 			}
 		})
 		if !last {
-			TableRule(c, tk.BorderSecondary)
+			TableRule(c, tk.BorderHairline)
 		}
 	})
 }
@@ -78,7 +78,7 @@ func TableRow(c *ui.Context, key string, cols []TableCol, last bool, cell func(c
 // TableCell is one value of a TableRow, sized and aligned to its column. A value
 // that does not fit is truncated; TableCellWrap keeps its text.
 func TableCell(c *ui.Context, col TableCol, text string, color ui.Color) {
-	cell := EllipsisText(c, text, 0).FontSize(MetaSize).FixedLineHeight(MetaLine).
+	cell := EllipsisText(c, text, 0).FontSize(ControlTextSize).FixedLineHeight(ControlTextLine).
 		TextColor(color).TextAlign(col.Align)
 	SizeTableColumn(cell, col)
 }
@@ -86,7 +86,7 @@ func TableCell(c *ui.Context, col TableCol, text string, color ui.Color) {
 // TableCellWrap is TableCell for a value that may run over more than one line,
 // such as the reason a file failed.
 func TableCellWrap(c *ui.Context, col TableCol, text string, color ui.Color) {
-	cell := ui.Text(c, text).FontSize(MetaSize).FixedLineHeight(MetaLine).
+	cell := ui.Text(c, text).FontSize(ControlTextSize).FixedLineHeight(ControlTextLine).
 		TextColor(color).Wrap().MaxLines(2).TextAlign(col.Align)
 	SizeTableColumn(cell, col)
 }

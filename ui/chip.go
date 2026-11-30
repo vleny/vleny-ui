@@ -69,19 +69,19 @@ func Chip(c *ui.Context, text string, p ChipProps) ui.Element {
 // instead of keeping a bright state the pointer cannot reach.
 func chipColors(tk *theme.Tokens, selected, hovered, pressed, disabled bool) (bg, border, fg ui.Color) {
 	if disabled {
-		return ui.Transparent, tk.BorderSecondary, tk.TextDisabled
+		return ui.Transparent, tk.BorderHairline, tk.TextDisabled
 	}
 	switch {
 	case selected && pressed:
-		return tk.Fill, tk.Border, tk.Text
+		return tk.FillStrong, tk.Border, tk.TextPrimary
 	case selected && hovered:
-		return tk.FillSecondary, tk.Border, tk.Text
+		return tk.FillStrong, tk.Border, tk.TextPrimary
 	case selected:
-		return tk.BgSpotlight, tk.Border, tk.Text
+		return tk.SurfaceOverlay, tk.Border, tk.TextPrimary
 	case pressed:
-		return tk.Fill, tk.Border, tk.Text
+		return tk.FillStrong, tk.Border, tk.TextPrimary
 	case hovered:
-		return tk.FillSecondary, tk.Border, tk.Text
+		return tk.FillStrong, tk.Border, tk.TextPrimary
 	}
 	return ui.Transparent, tk.Border, tk.TextSecondary
 }

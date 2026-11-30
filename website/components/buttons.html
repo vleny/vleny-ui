@@ -6,7 +6,7 @@
   <title>按钮 — Vleny UI 组件文档</title>
   <meta name="description" content="Vleny UI 按钮家族：Button、主次动作、幽灵按钮、图标按钮、选择按钮与 SplitButton 的用法、参数与行为。">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#121317">
+  <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate" type="text/plain" href="../llms.txt" title="LLM 摘要">
   <link rel="stylesheet" href="../assets/site.css">
@@ -22,8 +22,8 @@
     <div class="wrap">
       <a class="brand" href="../index.html" aria-label="Vleny UI 首页">
         <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
-          <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
-          <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect width="22" height="22" rx="5" fill="#E8EAEE"/>
+          <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#0E1015" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <span>Vleny UI</span>
       </a>
@@ -334,7 +334,7 @@ vui.SmallGhostButton(c, "查看全部")</code></pre></div>
 vui.GhostButtonColor(c, "稍后处理", theme.Of(c).Warning)</code></pre></div>
             </div>
             <ul class="doc-notes">
-              <li>颜色取 <code>vui.Palette</code> 或 <code>theme.Of(c)</code> 的令牌，不要写裸色值。</li>
+              <li>颜色取 <code>theme.Of(c)</code> 的令牌，不要写裸色值。</li>
               <li>颜色只是强化；文字本身要说清楚动作。</li>
             </ul>
             <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#GhostButtonColor">pkg.go.dev 完整签名</a></p>
@@ -624,8 +624,8 @@ vui.PickerButtonMarked(c, "未修改", false, "")</code></pre></div>
         <div class="footer-brand">
           <a class="brand" href="../index.html" aria-label="Vleny UI 首页">
             <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
-              <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
-              <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect width="22" height="22" rx="5" fill="#E8EAEE"/>
+              <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#0E1015" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <span>Vleny UI</span>
           </a>

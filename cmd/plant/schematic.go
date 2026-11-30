@@ -50,7 +50,7 @@ func drawSchematic(p *ui.Painter, r ui.Rect, tk *theme.Tokens, v schematicValues
 	if r.W < 120 || r.H < 80 {
 		return
 	}
-	p.Fill(r, tk.BgContainer, tk.BorderRadiusLG)
+	p.Fill(r, tk.SurfaceRaised, tk.RadiusLG)
 
 	pad := max(14, r.W*0.018)
 	x0 := r.X + pad
@@ -75,7 +75,7 @@ func drawSchematic(p *ui.Painter, r ui.Rect, tk *theme.Tokens, v schematicValues
 	pipeOff := v.pump.Value
 	pipeColor := tk.Border
 	if pipeOff {
-		pipeColor = theme.Mix(tk.Primary, tk.BgContainer, 0.35)
+		pipeColor = theme.Mix(tk.Primary, tk.SurfaceRaised, 0.35)
 	}
 
 	// Feed pipe.
@@ -116,7 +116,7 @@ func drawSchematic(p *ui.Painter, r ui.Rect, tk *theme.Tokens, v schematicValues
 	if v.pump.Quality != bind.Good {
 		ring = qualityColor(tk, v.pump.Quality)
 	}
-	p.Fill(ui.Rect{X: pcx - pw/2, Y: pcy - pw/2 + rh*0.18, W: pw, H: pw}, tk.BgElevated, pw/2)
+	p.Fill(ui.Rect{X: pcx - pw/2, Y: pcy - pw/2 + rh*0.18, W: pw, H: pw}, tk.SurfaceRaised, pw/2)
 	p.Stroke(ui.Rect{X: pcx - pw/2, Y: pcy - pw/2 + rh*0.18, W: pw, H: pw}, ring, pw/2, 2)
 	if v.pump.Value {
 		tip := pw * 0.20
@@ -161,7 +161,7 @@ func drawVessel(p *ui.Painter, tk *theme.Tokens, rect ui.Rect, level bind.Readin
 		return
 	}
 	radius := min(rect.W, rect.H) * 0.14
-	p.Fill(rect, tk.BgLayout, radius)
+	p.Fill(rect, tk.Canvas, radius)
 	edge := tk.Border
 	if level.Quality == bind.Bad {
 		edge = tk.Error
@@ -178,9 +178,9 @@ func drawVessel(p *ui.Painter, tk *theme.Tokens, rect ui.Rect, level bind.Readin
 			W: rect.W - 2*inset, H: rect.H - 2*inset}
 		fill := scaleColor(tk, limits, level.Value)
 		if level.Quality == bind.Uncertain {
-			fill = theme.Mix(fill, tk.BgLayout, 0.35)
+			fill = theme.Mix(fill, tk.Canvas, 0.35)
 		} else if level.Quality == bind.Bad {
-			fill = theme.Mix(fill, tk.BgLayout, 0.7)
+			fill = theme.Mix(fill, tk.Canvas, 0.7)
 		}
 		p.Clip(inner, max(0, radius-inset), func() {
 			h := inner.H * frac
@@ -191,7 +191,7 @@ func drawVessel(p *ui.Painter, tk *theme.Tokens, rect ui.Rect, level bind.Readin
 	if reactor {
 		// A stirrer shaft: the vessel reads as a reactor, not a silo.
 		p.Line(rect.X+rect.W/2, rect.Y+rect.H*0.04, rect.X+rect.W/2,
-			rect.Y+rect.H*0.96, 1, tk.BorderSecondary)
+			rect.Y+rect.H*0.96, 1, tk.BorderHairline)
 	}
 }
 
@@ -268,7 +268,7 @@ func qualityInk(tk *theme.Tokens, q bind.Quality) ui.Color {
 	case bind.Uncertain:
 		return tk.TextSecondary
 	}
-	return tk.Text
+	return tk.TextPrimary
 }
 
 func runText(on bool) string {

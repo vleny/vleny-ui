@@ -60,11 +60,11 @@ func ColorField(c *ui.Context, color *ui.Color, p ColorFieldProps) ui.Element {
 	}
 	trig.Label(name).Value(hex)
 	active := *open || trig.FocusVisible() || trig.Hovered()
-	controlBox(trig, tk, m, tk.BgContainer, controlBorder(tk, active), tk.Text)
+	controlBox(trig, tk, m, tk.SurfaceRaised, controlBorder(tk, active), tk.TextPrimary)
 	withWidth(trig, p.Width)
 	trig.Children(func() {
 		ui.Box(c).Size(ColorSwatchSize, ColorSwatchSize).
-			Radius(tk.BorderRadiusXS).Shrink(0).
+			Radius(tk.RadiusXS).Shrink(0).
 			Background(*color).Border(1, tk.Border).AccessHidden(true)
 		ui.Text(c, hex).SingleLine().Grow(1)
 		selectChevron(c, tk, SelectGlyphSize)

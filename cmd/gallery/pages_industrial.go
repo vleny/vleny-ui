@@ -24,7 +24,7 @@ func drawIndustrial(g *gallery, c *ui.Context) {
 	vui.Section(c, "过程读数", "同一份绑定喂给指针、液位、温度、数码管与指示灯", func() {
 		ui.Column(c).Gap(16).Children(func() {
 			ui.Row(c).FillWidth().Wrap().Gap(28).Padding(16).
-				Radius(tk.BorderRadiusMD).Background(tk.BgContainer).
+				Radius(tk.RadiusMD).Background(tk.SurfaceRaised).
 				AlignItems(ui.Start).Children(func() {
 				industrial.Gauge(c, industrial.GaugeProps{
 					Source: g.pressure, Min: 0, Max: 10, Unit: "MPa",

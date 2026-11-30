@@ -83,7 +83,7 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 	return modalOverlay(c, open, func(panel ui.Element, tk *theme.Tokens) {
 		panel.Width(m.width).MaxWidthPercent(100).
 			Padding(CommandPalettePadding).Gap(CommandPaletteGap).
-			Radius(tk.BorderRadiusLG)
+			Radius(tk.RadiusLG)
 		modalSurface(panel, tk)
 		panelEnter(c, panel, MotionDialogY, MotionDialogScale)
 		withLabel(panel, p.Label)
@@ -221,21 +221,21 @@ func commandRow(
 	c *ui.Context, tk *theme.Tokens, cmd Command,
 	chosen, jumped bool, run func(string), open *bool,
 ) ui.Element {
-	fg := tk.Text
+	fg := tk.TextPrimary
 	if cmd.Disabled {
 		fg = tk.TextDisabled
 	}
 	row := ui.ButtonBase(c).Key(cmd.ID).Label(cmd.Label).
 		Height(InlineHeight).FillWidth().Padding(0, SelectItemPadX).
-		Radius(tk.BorderRadiusSM).AlignItems(ui.Center).Gap(MenuItemGap).
+		Radius(tk.RadiusSM).AlignItems(ui.Center).Gap(MenuItemGap).
 		Role(ui.RoleOption).Checked(chosen).Transition(RowTransition).
 		Disabled(cmd.Disabled)
 	switch {
 	case cmd.Disabled:
 	case chosen:
-		row.Background(tk.FillSecondary)
+		row.Background(tk.FillStrong)
 	case row.Hovered():
-		row.Background(tk.FillTertiary)
+		row.Background(tk.FillSubtle)
 	}
 	if jumped && chosen {
 		row.ScrollIntoView()

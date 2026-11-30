@@ -5,7 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
-	vui "github.com/vleny/vleny-ui/ui"
+	"github.com/vleny/vleny-ui/theme"
 	"github.com/vleny/vleny-ui/ui/bind"
 )
 
@@ -83,7 +83,7 @@ func TestTankGeometry(t *testing.T) {
 // at zero is the documented way to set only high limits, so a negative reading
 // on a signed scale is still normal.
 func TestScaleColorOneSidedLimits(t *testing.T) {
-	tk := vui.DarkTokens()
+	tk := theme.Dark()
 	high := &Limits{Hi: 10, HiHi: 20}
 	cases := []struct {
 		name  string

@@ -25,7 +25,7 @@ func (s *dockRenderState) tabsetHeader(n *DockNode, host dockHost) {
 	tk := s.tk
 	if s.props.WrapTabs {
 		header := ui.Column(s.c).Shrink(0).FillWidth().
-			Background(tk.BgContainerSecondary)
+			Background(tk.Surface)
 		header.Children(func() {
 			// Every tab shows when they wrap, so only the maximize action
 			// has a place here.
@@ -40,7 +40,7 @@ func (s *dockRenderState) tabsetHeader(n *DockNode, host dockHost) {
 		return
 	}
 	header := ui.Row(s.c).Height(DockTabStripHeight).Shrink(0).FillWidth().
-		Background(tk.BgContainerSecondary).AlignItems(ui.Center)
+		Background(tk.Surface).AlignItems(ui.Center)
 	var res dockStripRow
 	var view ui.Element
 	header.Children(func() {
@@ -196,7 +196,7 @@ func (s *dockRenderState) toggleMaximize(host dockHost) {
 func (s *dockRenderState) tabsetBody(n *DockNode, host dockHost) {
 	tk := s.tk
 	body := ui.Column(s.c).Grow(1).FillWidth().Clip().
-		Background(tk.BgContainer)
+		Background(tk.SurfaceRaised)
 	if len(n.Tabs) == 0 {
 		body.Children(func() {
 			if s.props.Empty != nil {
@@ -353,11 +353,11 @@ func (s *dockRenderState) borderRail(b *DockBorder, vertical bool) func() {
 		if vertical {
 			rail = ui.Column(s.c).Width(DockBorderRail).FillHeight().Shrink(0).
 				Padding(DockTabStripInset).Gap(DockTabStripGap).
-				AlignItems(ui.Center).Background(tk.BgContainerSecondary)
+				AlignItems(ui.Center).Background(tk.Surface)
 		} else {
 			rail = ui.Row(s.c).Height(DockBorderBar).FillWidth().Shrink(0).
 				PaddingX(DockTabStripInset).Gap(DockTabStripGap).
-				AlignItems(ui.Center).Background(tk.BgContainerSecondary)
+				AlignItems(ui.Center).Background(tk.Surface)
 		}
 		rail.Role(ui.RoleTabList)
 		rail.Children(func() {
@@ -399,9 +399,9 @@ func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bo
 			PaddingX(DockTabPaddingX).Gap(DockTabGap)
 	}
 	if on {
-		btn.Background(tk.FillSecondary)
+		btn.Background(tk.FillStrong)
 	} else if btn.Hovered() {
-		btn.Background(tk.FillTertiary)
+		btn.Background(tk.FillSubtle)
 	}
 	btn.Children(func() {
 		if t.Icon != "" {
@@ -445,9 +445,9 @@ func (s *dockRenderState) borderBody(b *DockBorder, size float32) {
 	host := dockHostOfBorder(b)
 	body := ui.Column(s.c).Clip()
 	if b.Edge == DockLeft || b.Edge == DockRight {
-		body.Width(size).FillHeight().Background(tk.BgContainer)
+		body.Width(size).FillHeight().Background(tk.SurfaceRaised)
 	} else {
-		body.Height(size).FillWidth().Background(tk.BgContainer)
+		body.Height(size).FillWidth().Background(tk.SurfaceRaised)
 	}
 	if len(b.Tabs) > 0 {
 		b.Selected = dockClampIndex(b.Selected, len(b.Tabs))
@@ -465,7 +465,7 @@ func (s *dockRenderState) borderPanel(b *DockBorder) {
 	tk := s.tk
 	host := dockHostOfBorder(b)
 	b.Selected = dockClampIndex(b.Selected, len(b.Tabs))
-	panel := ui.Column(s.c).Clip().Background(tk.BgElevated).
+	panel := ui.Column(s.c).Clip().Background(tk.SurfaceRaised).
 		Border(RuleHeight, tk.Border)
 	switch b.Edge {
 	case DockRight:
@@ -564,8 +564,8 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int) bool {
 		h = min(h, db.H)
 	}
 	panel := ui.Column(c).Key(key).Absolute().Left(f.X).Top(f.Y).
-		Width(w).Height(h).Clip().Radius(tk.BorderRadiusLG).
-		Background(tk.BgElevated).Border(RuleHeight, tk.Border)
+		Width(w).Height(h).Clip().Radius(tk.RadiusLG).
+		Background(tk.SurfaceRaised).Border(RuleHeight, tk.Border)
 	tk.Elevate(panel, theme.ElevationOverlay)
 	panel.Children(func() {
 		s.floatHeader(f, host)
@@ -576,7 +576,7 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int) bool {
 		}
 		f.Selected = dockClampIndex(f.Selected, len(f.Tabs))
 		body := ui.Column(c).Grow(1).FillWidth().Clip().
-			Background(tk.BgContainer)
+			Background(tk.SurfaceRaised)
 		body.Children(func() { s.tabBody(f.Tabs[f.Selected], f.Selected, true) })
 		if v, ok := ui.Drop[dockDrag](body); ok {
 			s.queue(dockAction{kind: dockActDrop, host: host, drag: v,
@@ -594,7 +594,7 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int) bool {
 func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost) {
 	c, tk := s.c, s.tk
 	header := ui.Row(c).Height(DockTabStripHeight).Shrink(0).FillWidth().
-		Background(tk.BgElevated).AlignItems(ui.Center).Cursor(ui.CursorDefault)
+		Background(tk.SurfaceRaised).AlignItems(ui.Center).Cursor(ui.CursorDefault)
 	header.Children(func() {
 		ui.ScrollHorizontal(c).Grow(1).Height(DockTabStripHeight).Children(func() {
 			s.stripRow(host, false)

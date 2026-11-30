@@ -126,7 +126,7 @@ func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 			drawerEnter(c, panel, side)
 			dim = scrimAmount(c, panel)
 		}
-		backdrop.Background(tk.BgBase.Alpha(DialogScrimAlpha * dim))
+		backdrop.Background(tk.Canvas.Alpha(DialogScrimAlpha * dim))
 		modalName(panel, p.Title, p.Description)
 		modalContent(c, panel, tk, m.modalFrame, p.Title, p.Description, body, p.Footer)
 	})

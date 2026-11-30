@@ -18,12 +18,12 @@ func TestChipColors(t *testing.T) {
 		wantBG, wantBorder, wantFG      ui.Color
 	}{
 		{"rest", false, false, false, false, ui.Transparent, tk.Border, tk.TextSecondary},
-		{"hover", false, true, false, false, tk.FillSecondary, tk.Border, tk.Text},
-		{"pressed", false, false, true, false, tk.Fill, tk.Border, tk.Text},
-		{"selected", true, false, false, false, tk.BgSpotlight, tk.Border, tk.Text},
-		{"selected hover", true, true, false, false, tk.FillSecondary, tk.Border, tk.Text},
-		{"selected pressed", true, false, true, false, tk.Fill, tk.Border, tk.Text},
-		{"disabled", true, true, true, true, ui.Transparent, tk.BorderSecondary, tk.TextDisabled},
+		{"hover", false, true, false, false, tk.FillStrong, tk.Border, tk.TextPrimary},
+		{"pressed", false, false, true, false, tk.FillStrong, tk.Border, tk.TextPrimary},
+		{"selected", true, false, false, false, tk.SurfaceOverlay, tk.Border, tk.TextPrimary},
+		{"selected hover", true, true, false, false, tk.FillStrong, tk.Border, tk.TextPrimary},
+		{"selected pressed", true, false, true, false, tk.FillStrong, tk.Border, tk.TextPrimary},
+		{"disabled", true, true, true, true, ui.Transparent, tk.BorderHairline, tk.TextDisabled},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

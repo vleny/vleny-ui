@@ -56,9 +56,9 @@ type popupRowProps struct {
 func stylePopupRow(row ui.Element, tk *theme.Tokens, p popupRowProps) ui.Element {
 	bg := ui.Transparent
 	if p.highlighted {
-		bg = tk.FillTertiary
+		bg = tk.FillSubtle
 	}
-	return row.Padding(SelectItemPadY, SelectItemPadX).Radius(tk.BorderRadiusSM).
+	return row.Padding(SelectItemPadY, SelectItemPadX).Radius(tk.RadiusSM).
 		Gap(p.gap).AlignItems(ui.Center).FontSize(tk.FontSize).
 		Background(bg).TextColor(p.fg).Transition(RowTransition)
 }
@@ -79,7 +79,7 @@ func popoverMetrics(tk *theme.Tokens) panelMetrics {
 		padding:   PopoverPadding,
 		minWidth:  PopoverMinWidth,
 		maxWidth:  PopoverMaxWidth,
-		radius:    tk.BorderRadiusLG,
+		radius:    tk.RadiusLG,
 		elevation: theme.ElevationOverlay,
 	}
 }
@@ -89,7 +89,7 @@ func popoverMetrics(tk *theme.Tokens) panelMetrics {
 func popupMetrics(tk *theme.Tokens) panelMetrics {
 	return panelMetrics{
 		padding:   SelectPopupPadding,
-		radius:    tk.BorderRadiusLG,
+		radius:    tk.RadiusLG,
 		elevation: theme.ElevationOverlay,
 	}
 }
@@ -110,8 +110,8 @@ func applyPanel(panel ui.Element, key any, tk *theme.Tokens, m panelMetrics) {
 	if key != nil {
 		panel.Key(key)
 	}
-	panel.Padding(m.padding).Background(tk.BgElevated).Radius(m.radius).
-		TextColor(tk.Text)
+	panel.Padding(m.padding).Background(tk.SurfaceRaised).Radius(m.radius).
+		TextColor(tk.TextPrimary)
 	if m.minWidth > 0 {
 		panel.MinWidth(m.minWidth)
 	}

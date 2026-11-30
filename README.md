@@ -1,6 +1,6 @@
 # Vleny UI
 
-基于 [MyGo](https://github.com/egoist/mygo) 的 Go 原生界面库。提供一套暗色设计令牌、页面骨架和常用控件；页面、导航结构和业务状态留在调用方。
+基于 [MyGo](https://github.com/egoist/mygo) 的 Go 原生界面库。提供一套暗色与亮色设计令牌、页面骨架和常用控件；页面、导航结构和业务状态留在调用方。
 
 - 纯 Go：不使用 WebView、JavaScript 或 Python。
 - 直接依赖只有 MyGo，不引入应用或领域包。
@@ -80,7 +80,7 @@ func main() {
 }
 ```
 
-`c.SetTheme(vui.Theme())` 把库的暗色主题交给 MyGo。不调用它，MyGo 自带控件仍用系统主题，和本库令牌对不上。
+`c.SetTheme(vui.Theme())` 把库的暗色主题交给 MyGo，`vui.LightTheme()` 是同一套几何与字号的亮色版本。不调用它，MyGo 自带控件仍用系统主题，和本库令牌对不上。
 
 `TitleBarStyle: mygo.TitleBarHidden` 保留系统窗口按钮并让页面铺满窗口；`Shell` 堆叠标题栏、内容区和状态栏，`TitleBar` 画标题栏横条并给按钮留位。使用默认标题栏时 `c.TitleBar().Height == 0`，标题栏不画；`Shell` 和 `TitleBar` 都返回 `false`，依附标题栏的状态要在此时复位。
 
@@ -167,7 +167,7 @@ go run ./cmd/plant -page trends -png plant-trends.png
 | 展示与反馈 | `Badge`、`Progress`、`Avatar`、`Empty`、`Spinner`、`Skeleton`、`MessageBar`、`MetricCard`、`DataTable`、`DataText`、`TableHeader`、`TableRow`、`TableCell` |
 | 布局与文本 | `Section`、`SplitPane`、`Divider`、`ColumnRule`、`NoteLine`、`NoteList`、`Hint`、`RowAction`、`RowPrimary`、`Keycap` |
 | 停靠布局 | `Dock`、`DockLayout`、`NewDockTabset`、`NewDockSplit`、`DockBorder`、`DockFloat` |
-| 主题与图标 | `Theme()`、`theme.Of(c)`、`Icon(name)`、`IconNames()`、`Lucide(c, ...)` |
+| 主题与图标 | `Theme()`、`LightTheme()`、`theme.Of(c)`、`Icon(name)`、`IconNames()`、`Lucide(c, ...)` |
 | 工业与绑定 | `bind.Tag`、`bind.Source`、`bind.Binding`、`industrial.Gauge`、`Knob`、`LED`、`Tank`、`Thermometer`、`SevenSegment`、`AlarmBanner` |
 
 工业与绑定拆成两个包：`ui/bind` 只定义读数质量、缓存快照与写回契约，`ui/industrial` 只画控件。协议客户端（OPC UA、Modbus、PLC、DAQ）留在库外，由适配器把读数推入 `Tag`。

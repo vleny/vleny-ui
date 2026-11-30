@@ -51,7 +51,7 @@ func selectMetrics(tk *theme.Tokens) selectMetric {
 		itemPadX:    SelectItemPadX,
 		gap:         SelectGap,
 		glyph:       SelectGlyphSize,
-		radius:      tk.BorderRadiusSM,
+		radius:      tk.RadiusSM,
 		fontSize:    tk.FontSize,
 	}
 }
@@ -103,7 +103,7 @@ func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T],
 	trig := sel.Trigger
 
 	text, chosenIndex := selectText(options, *selected, p.Placeholder)
-	fg := tk.Text
+	fg := tk.TextPrimary
 	if chosenIndex < 0 {
 		fg = tk.TextPlaceholder
 	}
@@ -115,7 +115,7 @@ func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T],
 		// placeholder.
 		Value(text)
 	box := inputMetric{padY: m.triggerPadY, padX: m.triggerPadX, radius: m.radius}
-	controlBox(trig, tk, box, tk.BgContainer, controlBorder(tk, active), fg)
+	controlBox(trig, tk, box, tk.SurfaceRaised, controlBorder(tk, active), fg)
 	withWidth(trig, p.Width)
 	trig.Children(func() {
 		// An empty text still takes the free space, so the chevron stays at
@@ -144,14 +144,14 @@ func selectItem[T comparable](c *ui.Context, tk *theme.Tokens, sel ui.SelectPart
 	item := sel.Item(opt.Value)
 	stylePopupRow(item, tk, popupRowProps{
 		gap:         m.gap,
-		fg:          tk.Text,
+		fg:          tk.TextPrimary,
 		highlighted: item.Highlighted(),
 	}).Label(opt.Label).Disabled(opt.Disabled).AccessSelected(chosen)
 	item.Children(func() {
 		ui.Text(c, opt.Label).SingleLine().Grow(1)
 		if chosen {
 			ui.Icon(c, Icon("check")).Size(m.glyph, m.glyph).
-				TextColor(tk.Text).Shrink(0).AccessHidden(true)
+				TextColor(tk.TextPrimary).Shrink(0).AccessHidden(true)
 		}
 	})
 }

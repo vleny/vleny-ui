@@ -26,7 +26,7 @@ func Mix(a, b ui.Color, t float32) ui.Color {
 // BorderHover lifts a border toward the text color by lift, as a control's
 // hover state does.
 func (t *Tokens) BorderHover(lift float32) ui.Color {
-	return Mix(t.Border, t.Text, lift)
+	return Mix(t.Border, t.TextPrimary, lift)
 }
 
 // themes maps each compiled theme to the tokens it came from, so Of follows
@@ -64,32 +64,32 @@ func Compile(t Tokens) *ui.Theme {
 	}
 	th := &ui.Theme{
 		Dark:            t.Dark,
-		Background:      t.BgLayout,
-		Surface:         t.FillTertiary,
-		SurfaceHover:    t.FillSecondary,
-		SurfacePressed:  t.Fill,
+		Background:      t.Canvas,
+		Surface:         t.FillSubtle,
+		SurfaceHover:    t.Fill,
+		SurfacePressed:  t.FillStrong,
 		Border:          t.Border,
-		Text:            t.Text,
+		Text:            t.TextPrimary,
 		TextMuted:       t.TextSecondary,
-		Accent:          t.Primary,
-		AccentHover:     t.PrimaryHover,
-		AccentPressed:   t.PrimaryActive,
-		AccentText:      t.PrimaryForeground,
-		InactiveAccent:  t.Primary,
+		Accent:          t.Accent,
+		AccentHover:     t.AccentHover,
+		AccentPressed:   t.AccentActive,
+		AccentText:      t.AccentForeground,
+		InactiveAccent:  t.Accent,
 		Danger:          t.Error,
 		Warning:         t.Warning,
 		Success:         t.Success,
-		Selection:       t.Info.Alpha(0.35),
-		Focus:           t.Info.Alpha(0.9),
+		Selection:       t.Accent.Alpha(0.25),
+		Focus:           t.Accent.Alpha(0.9),
 		FocusRingWidth:  focusRingWidth,
 		FocusRingOffset: focusRingOffset,
-		Scrollbar:       t.TextQuaternary,
+		Scrollbar:       t.TextTertiary,
 		ScrollbarWidth:  scrollbarWidth,
-		Radius:          t.BorderRadius,
+		Radius:          t.RadiusSM,
 		Spacing:         spacing,
 		FontSize:        t.FontSize,
-		Inverse:         t.BgElevated,
-		InverseText:     t.Text,
+		Inverse:         t.SurfaceOverlay,
+		InverseText:     t.TextPrimary,
 		Font:            font,
 		TooltipDelay:    tooltipDelay,
 	}
@@ -101,8 +101,8 @@ func Compile(t Tokens) *ui.Theme {
 }
 
 // Of returns a copy of the tokens of the theme the widgets being built take.
-// A theme the kit did not compile still reads the kit's palette, so a Themed
-// subtree or an application theme keeps one look.
+// A theme the kit did not compile still reads the kit's dark palette, so a
+// Themed subtree or an application theme keeps one look.
 func Of(c *ui.Context) *Tokens {
 	if tk, ok := themes.Load(c.Theme()); ok {
 		t := *tk.(*Tokens)
@@ -122,32 +122,32 @@ const (
 	ElevationTooltip
 )
 
-type shadowLayer struct{ y, blur, spread, light, dark float32 }
+type shadowLayer struct{ y, blur, alpha float32 }
 
-var shadowLayers = map[Elevation][]shadowLayer{
-	ElevationDialog: {
-		{40, 80, 0, 0.06, 0.09}, {20, 40, 0, 0.05, 0.08}, {10, 20, 0, 0.04, 0.06},
-		{5, 10, 0, 0.03, 0.05}, {2, 4, 0, 0.02, 0.03},
-	},
-	ElevationOverlay: {
-		{17.5, 23.4, 0, 0.04, 0.06}, {9.4, 12.5, 0, 0.03, 0.05}, {5.25, 7, 0, 0.02, 0.03},
-		{2.8, 3.7, -2, 0.01, 0.02}, {1.2, 1.5, 0, 0.01, 0.02},
-	},
-	ElevationTooltip: {{1, 2, 0, 0.04, 0.06}, {2, 4, 0, 0.02, 0.03}},
+// The shadows are two soft layers, not a ring: the panel's own border draws
+// the edge, and the shadow carries the depth. A dark palette needs a heavier
+// alpha than a light one to read at all.
+var darkShadows = map[Elevation][]shadowLayer{
+	ElevationDialog:  {{y: 24, blur: 64, alpha: 0.50}, {y: 4, blur: 16, alpha: 0.20}},
+	ElevationOverlay: {{y: 8, blur: 24, alpha: 0.32}, {y: 2, blur: 6, alpha: 0.16}},
+	ElevationTooltip: {{y: 4, blur: 12, alpha: 0.28}, {y: 1, blur: 3, alpha: 0.14}},
 }
 
-// Elevate gives e the shadow of level and a one-pixel ring around it: light
-// on dark, so a floating panel reads over the page.
+var lightShadows = map[Elevation][]shadowLayer{
+	ElevationDialog:  {{y: 24, blur: 64, alpha: 0.20}, {y: 4, blur: 16, alpha: 0.08}},
+	ElevationOverlay: {{y: 8, blur: 24, alpha: 0.12}, {y: 2, blur: 6, alpha: 0.06}},
+	ElevationTooltip: {{y: 4, blur: 12, alpha: 0.10}, {y: 1, blur: 3, alpha: 0.05}},
+}
+
+// Elevate gives e the shadow of level. The panel draws its own edge, so a
+// floating surface reads as a layer, not as an outline.
 func (t *Tokens) Elevate(e ui.Element, level Elevation) ui.Element {
-	for _, l := range shadowLayers[level] {
-		alpha := l.light
-		if t.Dark {
-			alpha = l.dark
-		}
-		e.Shadow(0, l.y, l.blur, l.spread, ui.RGBA(0, 0, 0, alpha))
+	layers := darkShadows[level]
+	if !t.Dark {
+		layers = lightShadows[level]
 	}
-	if t.Dark {
-		return e.Shadow(0, 0, 0, 1, ui.RGBA(255, 255, 255, 0.18))
+	for _, l := range layers {
+		e.Shadow(0, l.y, l.blur, 0, ui.RGBA(0, 0, 0, l.alpha))
 	}
-	return e.Shadow(0, 0, 0, 1, ui.RGBA(0, 0, 0, 0.05))
+	return e
 }

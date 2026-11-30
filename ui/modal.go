@@ -36,7 +36,7 @@ func modalOverlay(c *ui.Context, open *bool, build func(panel ui.Element, tk *th
 	return ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
 		panel.Key(open)
 		tk := theme.Of(c)
-		backdrop.Background(tk.BgBase.Alpha(DialogScrimAlpha * scrimAmount(c, panel)))
+		backdrop.Background(tk.Canvas.Alpha(DialogScrimAlpha * scrimAmount(c, panel)))
 		build(panel, tk)
 	})
 }
@@ -45,7 +45,7 @@ func modalOverlay(c *ui.Context, open *bool, build func(panel ui.Element, tk *th
 // fill, the secondary edge and the dialog shadow tier. A modal sets its own
 // inset, corner and placement.
 func modalSurface(panel ui.Element, tk *theme.Tokens) {
-	panel.Background(tk.BgElevated).Border(1, tk.BorderSecondary)
+	panel.Background(tk.SurfaceRaised).Border(1, tk.BorderHairline)
 	tk.Elevate(panel, theme.ElevationDialog)
 }
 
@@ -69,7 +69,7 @@ func modalContent(c *ui.Context, panel ui.Element, tk *theme.Tokens, m modalFram
 			ui.Column(c).Gap(m.headerGap).Children(func() {
 				if title != "" {
 					ui.Text(c, title).FontSize(TitleSize).
-						FontWeight(FontWeightSemibold).TextColor(tk.TextHeading)
+						FontWeight(FontWeightSemibold).TextColor(tk.TextPrimary)
 				}
 				if description != "" {
 					ui.Text(c, description).FontSize(tk.FontSizeSM).

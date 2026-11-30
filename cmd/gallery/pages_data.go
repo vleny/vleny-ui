@@ -129,7 +129,7 @@ func drawData(g *gallery, c *ui.Context) {
 				vui.TableRow(c, fmt.Sprintf("artifact-%d", i), cols, i == len(rows)-1, func(col int) {
 					switch col {
 					case 0:
-						vui.TableCell(c, cols[col], row.name, tk.Text)
+						vui.TableCell(c, cols[col], row.name, tk.TextPrimary)
 					case 1:
 						vui.TableCell(c, cols[col], row.size, tk.TextSecondary)
 					case 2:
@@ -272,8 +272,8 @@ func drawStatusPage(g *gallery, c *ui.Context) {
 	})
 
 	vui.Section(c, "空态", "图标、标题、说明与动作都来自调用方", func() {
-		ui.Column(c).Height(220).FillWidth().Radius(tk.BorderRadiusLG).
-			Background(tk.BgContainer).Children(func() {
+		ui.Column(c).Height(220).FillWidth().Radius(tk.RadiusLG).
+			Background(tk.SurfaceRaised).Children(func() {
 			vui.Empty(c, vui.EmptyProps{
 				Icon:        "package",
 				Title:       "这里还没有内容",
@@ -309,7 +309,7 @@ func drawLayout(g *gallery, c *ui.Context) {
 			} {
 				ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(12).Children(func() {
 					ui.Text(c, "Vleny 组件画廊").FontSize(step.size).
-						FixedLineHeight(step.line).TextColor(tk.Text)
+						FixedLineHeight(step.line).TextColor(tk.TextPrimary)
 					ui.Box(c).Grow(1)
 					ui.Text(c, fmt.Sprintf("%s · %.0f/%.0f", step.name, step.size, step.line)).
 						FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
@@ -319,26 +319,27 @@ func drawLayout(g *gallery, c *ui.Context) {
 		})
 	})
 
-	vui.Section(c, "调色板", "颜色只来自 theme/tokens.go，深浅阶刻意收敛", func() {
+	vui.Section(c, "调色板", "颜色只来自 theme/tokens.go，表面四级、边框三档", func() {
 		ui.Row(c).Wrap().Gap(12).Children(func() {
 			for _, token := range []struct {
 				name string
 				col  ui.Color
 			}{
-				{"BgBase", tk.BgBase},
-				{"BgLayout", tk.BgLayout},
-				{"BgContainerSecondary", tk.BgContainerSecondary},
-				{"BgContainer", tk.BgContainer},
-				{"BgElevated", tk.BgElevated},
-				{"BgSpotlight", tk.BgSpotlight},
+				{"Canvas", tk.Canvas},
+				{"Surface", tk.Surface},
+				{"SurfaceRaised", tk.SurfaceRaised},
+				{"SurfaceOverlay", tk.SurfaceOverlay},
+				{"SurfaceInput", tk.SurfaceInput},
+				{"FillSubtle", tk.FillSubtle},
 				{"Fill", tk.Fill},
-				{"FillSecondary", tk.FillSecondary},
-				{"FillTertiary", tk.FillTertiary},
+				{"FillStrong", tk.FillStrong},
+				{"BorderHairline", tk.BorderHairline},
 				{"Border", tk.Border},
-				{"BorderSecondary", tk.BorderSecondary},
-				{"Text", tk.Text},
+				{"BorderStrong", tk.BorderStrong},
+				{"TextPrimary", tk.TextPrimary},
 				{"TextSecondary", tk.TextSecondary},
 				{"TextTertiary", tk.TextTertiary},
+				{"Accent", tk.Accent},
 				{"Primary", tk.Primary},
 				{"Success", tk.Success},
 				{"Warning", tk.Warning},
@@ -346,10 +347,10 @@ func drawLayout(g *gallery, c *ui.Context) {
 				{"Info", tk.Info},
 			} {
 				ui.Column(c).Width(150).Gap(2).Children(func() {
-					ui.Box(c).Height(28).FillWidth().Radius(tk.BorderRadiusSM).
+					ui.Box(c).Height(28).FillWidth().Radius(tk.RadiusSM).
 						Background(token.col).Border(1, tk.Border)
 					ui.Text(c, token.name).FontSize(vui.MetaSize).
-						FixedLineHeight(vui.MetaLine).TextColor(tk.Text).SingleLine()
+						FixedLineHeight(vui.MetaLine).TextColor(tk.TextPrimary).SingleLine()
 					ui.Text(c, hexColor(token.col)).FontSize(vui.MetaSize).
 						FixedLineHeight(vui.MetaLine).TextColor(tk.TextTertiary).SingleLine()
 				})
@@ -412,9 +413,9 @@ func drawLayout(g *gallery, c *ui.Context) {
 func splitPanel(c *ui.Context, title, note string) {
 	tk := theme.Of(c)
 	ui.Column(c).Height(180).FillWidth().Padding(12).Gap(4).
-		Background(tk.BgContainerSecondary).Children(func() {
+		Background(tk.Surface).Children(func() {
 		ui.Text(c, title).FontSize(vui.ControlTextSize).
-			FixedLineHeight(vui.ControlTextLine).TextColor(tk.Text)
+			FixedLineHeight(vui.ControlTextLine).TextColor(tk.TextPrimary)
 		vui.NoteLine(c, note)
 	})
 }
