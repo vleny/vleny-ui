@@ -4,7 +4,7 @@
 
 - 纯 Go：不使用 WebView、JavaScript 或 Python。
 - 直接依赖只有 MyGo，不引入应用或领域包。
-- 控件结构对齐 Fluent 2，空间、配色和动效保留本库的选择。
+- 控件结构对齐 WinUI 3 / Fluent 2，空间、配色和动效保留本库的选择。
 
 ## 环境与安装
 

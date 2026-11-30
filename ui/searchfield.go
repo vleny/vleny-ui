@@ -42,8 +42,9 @@ func SearchField(c *ui.Context, query *string, p SearchFieldProps) ui.Element {
 	tk := theme.Of(c)
 	m := searchFieldMetrics(tk)
 
-	f := controlBox(ui.SearchField(c, query), tk, m, tk.SurfaceRaised, tk.Border, tk.TextPrimary).
+	f := controlBox(ui.SearchField(c, query), tk, m, tk.ControlFill, tk.Border, tk.TextPrimary).
 		Height(m.height).Placeholder(p.Placeholder)
+	f = fieldEdge(f, tk, f.FocusVisible(), false)
 	return withWidth(withLabel(f.Disabled(p.Disabled), p.Label), p.Width)
 }
 

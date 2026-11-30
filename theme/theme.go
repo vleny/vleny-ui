@@ -125,18 +125,19 @@ const (
 type shadowLayer struct{ y, blur, alpha float32 }
 
 // The shadows are two soft layers, not a ring: the panel's own border draws
-// the edge, and the shadow carries the depth. A dark palette needs a heavier
-// alpha than a light one to read at all.
+// the edge, and the shadow carries the depth. The alphas stay close to
+// WinUI's flyout and dialog shadows; a dark palette needs a heavier one than a
+// light palette to read at all.
 var darkShadows = map[Elevation][]shadowLayer{
-	ElevationDialog:  {{y: 24, blur: 64, alpha: 0.50}, {y: 4, blur: 16, alpha: 0.20}},
-	ElevationOverlay: {{y: 8, blur: 24, alpha: 0.32}, {y: 2, blur: 6, alpha: 0.16}},
-	ElevationTooltip: {{y: 4, blur: 12, alpha: 0.28}, {y: 1, blur: 3, alpha: 0.14}},
+	ElevationDialog:  {{y: 20, blur: 48, alpha: 0.42}, {y: 4, blur: 12, alpha: 0.18}},
+	ElevationOverlay: {{y: 8, blur: 24, alpha: 0.30}, {y: 2, blur: 6, alpha: 0.14}},
+	ElevationTooltip: {{y: 4, blur: 12, alpha: 0.24}, {y: 1, blur: 3, alpha: 0.10}},
 }
 
 var lightShadows = map[Elevation][]shadowLayer{
-	ElevationDialog:  {{y: 24, blur: 64, alpha: 0.20}, {y: 4, blur: 16, alpha: 0.08}},
-	ElevationOverlay: {{y: 8, blur: 24, alpha: 0.12}, {y: 2, blur: 6, alpha: 0.06}},
-	ElevationTooltip: {{y: 4, blur: 12, alpha: 0.10}, {y: 1, blur: 3, alpha: 0.05}},
+	ElevationDialog:  {{y: 20, blur: 48, alpha: 0.18}, {y: 4, blur: 12, alpha: 0.07}},
+	ElevationOverlay: {{y: 8, blur: 24, alpha: 0.11}, {y: 2, blur: 6, alpha: 0.05}},
+	ElevationTooltip: {{y: 4, blur: 12, alpha: 0.08}, {y: 1, blur: 3, alpha: 0.04}},
 }
 
 // Elevate gives e the shadow of level. The panel draws its own edge, so a

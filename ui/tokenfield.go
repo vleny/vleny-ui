@@ -56,7 +56,8 @@ func TokenField(c *ui.Context, tokens *[]string, p TokenFieldProps) ui.Element {
 	tk := theme.Of(c)
 	m := tokenFieldMetrics(tk)
 	f := controlBox(ui.TokenField(c, tokens, p.Suggestions), tk, m,
-		tk.SurfaceRaised, tk.Border, tk.TextPrimary).MinHeight(m.height)
+		tk.ControlFill, tk.Border, tk.TextPrimary).MinHeight(m.height)
+	f = fieldEdge(f, tk, f.FocusVisible() || f.Focused(), false)
 	if p.Placeholder != "" {
 		f.Placeholder(p.Placeholder)
 	}

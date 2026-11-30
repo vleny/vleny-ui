@@ -19,7 +19,7 @@ func drawOverviewPage(g *app, c *ui.Context) {
 	vui.Section(c, "当前报警", fmt.Sprintf("活动 %d 条 · 未确认 %d 条", len(active), unacked), func() {
 		if len(active) == 0 {
 			vui.MessageBar(c, vui.MessageBarProps{
-				Kind: vui.MessageSuccess, Radius: 6, PadX: 12, PadY: 8, Center: true,
+				Kind: vui.MessageSuccess, Radius: theme.Of(c).RadiusSM, PadX: 12, PadY: 8, Center: true,
 			}, func(fg ui.Color) {
 				bodyText(c, "无活动报警，所有工艺参数在正常范围内。", fg)
 			})

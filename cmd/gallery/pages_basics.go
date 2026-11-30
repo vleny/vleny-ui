@@ -120,7 +120,7 @@ func drawOverview(g *gallery, c *ui.Context) {
 }
 
 func overviewMessage(c *ui.Context, kind vui.MessageKind, text string) {
-	vui.MessageBar(c, vui.MessageBarProps{Kind: kind, Radius: 6, PadX: 12, PadY: 10}, func(fg ui.Color) {
+	vui.MessageBar(c, vui.MessageBarProps{Kind: kind, Radius: theme.Of(c).RadiusSM, PadX: 12, PadY: 10}, func(fg ui.Color) {
 		ui.Text(c, text).FontSize(vui.ControlTextSize).
 			FixedLineHeight(vui.ControlTextLine).TextColor(fg)
 	})

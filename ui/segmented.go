@@ -21,7 +21,7 @@ func Segmented(c *ui.Context, selected *int, labels []string) ui.Element {
 	parts := ui.SegmentedBase(c, selected, len(labels))
 	track := parts.Track.Height(InlineHeight).
 		Padding(SegmentedPadding).Gap(SegmentedGap).
-		Radius(tk.RadiusSM).Background(tk.SurfaceRaised).
+		Radius(tk.RadiusSM).Background(tk.FillSubtle).
 		AlignItems(ui.Center)
 	segmentHeight := InlineHeight - 2*SegmentedPadding
 	// The segment's corner stays concentric with the track's, whatever the
@@ -40,14 +40,16 @@ func Segmented(c *ui.Context, selected *int, labels []string) ui.Element {
 		}
 	})
 	// The pill slides under the chosen segment and takes its width, inside the
-	// track's padding. Before any layout box is known, the chosen segment
-	// keeps its own fill for one frame.
-	slideChoicePill(track, segments, *selected, tk.SurfaceRaised,
+	// track's padding. The track is the subtle wash and the pill the control
+	// fill, so the chosen segment reads as a raised tab as on Windows 11.
+	// Before any layout box is known, the chosen segment keeps its own fill
+	// for one frame.
+	slideChoicePill(track, segments, *selected, tk.ControlFill,
 		func(pl *ui.Painter, r ui.Rect, x, w float32) {
 			pl.Fill(ui.Rect{
 				X: r.X + x, Y: r.Y + SegmentedPadding,
 				W: w, H: segmentHeight,
-			}, tk.SurfaceRaised, segmentRadius)
+			}, tk.ControlFill, segmentRadius)
 		})
 	return track
 }

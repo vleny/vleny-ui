@@ -31,7 +31,8 @@ func RowTone(tk *theme.Tokens, selected, hovered bool) ui.Color {
 	return ui.Transparent
 }
 
-// RowIndicator is the 2px accent bar at the leading edge inside a chosen row.
+// RowIndicator is the short accent pill at the leading edge inside a chosen
+// row, as Win11's navigation view draws its selection.
 // It is attached, so marking a row never moves the row's content, and it stays
 // inside the row: the row padding keeps it off the icon.
 func RowIndicator(c *ui.Context, tk *theme.Tokens) ui.Element {
@@ -111,15 +112,21 @@ type MessageBarProps struct {
 // list's issue line and the export status all use it, so a severity never picks
 // a different color on another page.
 func MessageBar(c *ui.Context, p MessageBarProps, body func(fg ui.Color)) ui.Element {
-	tone := MessageToneOf(theme.Of(c), p.Kind)
+	tk := theme.Of(c)
+	tone := MessageToneOf(tk, p.Kind)
+	// Win11's InfoBar: a tinted fill inside a one-pixel edge of the same tone,
+	// with the small control corner. The edge is what keeps a tinted strip
+	// from dissolving into a card of a similar tone.
 	bar := ui.Row(c).Shrink(0).FillWidth().Gap(MessageBarGap).
-		Padding(p.PadY, p.PadX).Background(tone.BG)
+		Padding(p.PadY, p.PadX).Background(tone.BG).Border(1, tone.Edge)
 	if p.Height > 0 {
 		bar.Height(p.Height)
 	}
-	if p.Radius > 0 {
-		bar.Radius(p.Radius)
+	radius := p.Radius
+	if radius <= 0 {
+		radius = tk.RadiusSM
 	}
+	bar.Radius(radius)
 	if p.Center {
 		bar.AlignItems(ui.Center)
 	} else {
@@ -146,9 +153,10 @@ func MessageBar(c *ui.Context, p MessageBarProps, body func(fg ui.Color)) ui.Ele
 // a full-bleed grid rather than a centred text column.
 const PageFullWidth float32 = 0
 
-// PageHeader is the one title row of a page: 48 high, an optional guidance line
-// beside the title, then a 1px rule. width is the body column the title lines
-// up with; PageFullWidth follows a full-bleed body.
+// PageHeader is the one title row of a page: the title, an optional guidance
+// line, and the air below it. It draws no rule, as Win11's page headers do not;
+// the page's spacing groups the header with its body. width is the body column
+// the title lines up with; PageFullWidth follows a full-bleed body.
 func PageHeader(c *ui.Context, width float32, title, subtitle string, actions func()) {
 	tk := theme.Of(c)
 	head := func() {
@@ -175,7 +183,6 @@ func PageHeader(c *ui.Context, width float32, title, subtitle string, actions fu
 				PaddingX(PageSidePadding).Justify(ui.Center).Gap(PageHeaderStackGap).Children(head)
 		})
 	}
-	Divider(c)
 }
 
 // EllipsisText is one line of text that keeps its whole value in a tooltip when
@@ -297,7 +304,8 @@ func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func(
 	if onClick == nil {
 		ui.Column(c).Grow(1).MinWidth(0).Height(MetricCardHeight).
 			Padding(MetricCardPadding).Gap(MetricCardGap).
-			Radius(tk.RadiusLG).Background(tk.SurfaceRaised).Children(func() {
+			Radius(tk.RadiusLG).Background(tk.SurfaceRaised).
+			Border(1, tk.BorderHairline).Children(func() {
 			metricCardText(c, value, label, note)
 		})
 		return
@@ -305,7 +313,8 @@ func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func(
 	card := ui.ButtonBase(c).Grow(1).Shrink(1).MinWidth(0).Height(MetricCardHeight).Column().
 		AlignItems(ui.Stretch).Justify(ui.Start).
 		Padding(MetricCardPadding).Gap(MetricCardGap).
-		Radius(tk.RadiusLG).Background(tk.SurfaceRaised).Cursor(ui.CursorPointer).
+		Radius(tk.RadiusLG).Background(tk.SurfaceRaised).
+		Border(1, tk.BorderHairline).Cursor(ui.CursorPointer).
 		Transition(RowTransition)
 	// A button is a leaf role, so its text children never reach assistive
 	// technology: the name carries the figure and its context instead.
