@@ -1,0 +1,56 @@
+<p class="doc-lead">堆叠标题栏、指令带、内容区和状态栏。四个槽位都可选，返回标题栏是否绘制。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Shell(c *ui.Context, p ShellProps, body func()) bool</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">drawn := vui.Shell(c, vui.ShellProps{
+	TitleBar: &amp;vui.TitleBarProps{Title: "示例程序"},
+	Toolbar: func() {
+		vui.Toolbar(c, vui.ToolbarProps{Label: "页面操作"}, func() {
+			vui.SecondaryButton(c, "筛选")
+		})
+	},
+	Status: func() {
+		vui.StatusItem(c, "就绪", "", nil)
+		vui.StatusSpacer(c)
+		vui.StatusItem(c, "已保存", "", nil)
+	},
+}, func() {
+	vui.PageHeader(c, vui.PageColumnWidth, "设置", "更改会立即生效", nil)
+	vui.PageColumn(c, func() {
+		vui.Section(c, "常规", "", func() {
+			// The page body.
+		})
+	})
+})
+
+if !drawn {
+	// Full screen has no title bar; reset state that depends on it.
+	menuOpen = false
+}</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>TitleBar</td><td>*TitleBarProps</td><td>顶部横条；<code>nil</code> 不画。</td></tr>
+      <tr><td>Nav</td><td>func()</td><td>内容前缘的导航槽，通常在里面调用 <code>NavPane</code>；<code>nil</code> 不画。</td></tr>
+      <tr><td>Toolbar</td><td>func()</td><td>内容上方的指令带；<code>nil</code> 不画。</td></tr>
+      <tr><td>Status</td><td>func()</td><td>底部状态带；<code>nil</code> 不画。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>返回值与 <code>TitleBar</code> 相同：全屏时为 <code>false</code>。</li>
+  <li><code>Nav</code> 槽里通常放 <code>NavPane</code>；它自己决定宽度与折叠，不要在外层再包宽度。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Shell">pkg.go.dev 完整签名</a></p>

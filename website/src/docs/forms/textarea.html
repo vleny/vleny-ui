@@ -1,0 +1,23 @@
+<p class="doc-lead">多行文本输入。编辑、滚动、输入法与撤销由 MyGo 提供；库设置盒子与表面。最小高度 80，文字从比单行控件低一步的位置开始。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func TextArea(c *ui.Context, value *string, p TextAreaProps) ui.Element
+
+type TextAreaProps = InputProps</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.Field(c, vui.FieldProps{Label: "简介"}, func() {
+	vui.TextArea(c, &amp;bio, vui.TextAreaProps{Placeholder: "写一段介绍"})
+})</code></pre></div>
+</div>
+
+<ul class="doc-notes">
+  <li><code>TextAreaProps</code> 就是 <code>InputProps</code>，占位、只读和无效标记的含义相同。</li>
+  <li>高度随内容增长；如果需要固定高度，在外层限制。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/textarea.go">源码 ui/textarea.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TextArea">pkg.go.dev 完整签名</a></p>

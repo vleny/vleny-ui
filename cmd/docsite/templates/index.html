@@ -1,0 +1,52 @@
+{{define "index-body"}}
+    <div class="page-head">
+      <div class="wrap">
+        <p class="eyebrow">组件 · Components</p>
+        <h1>组件目录</h1>
+        {{.IndexLead}}
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="catalog-tools">
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+          </svg>
+          <span class="visually-hidden">筛选组件</span>
+          <input id="catalog-search" type="search" placeholder="筛选名称或说明，按 / 聚焦" autocomplete="off" spellcheck="false">
+        </label>
+        <p class="search-count" id="catalog-count" aria-live="polite">全部组件</p>
+      </div>
+
+      <nav class="family-jump" aria-label="跳到组件家族">
+        {{range .Families}}<a href="#{{.Anchor}}">{{.Name}}</a>
+        {{end}}</nav>
+
+      <div class="catalog-layout">
+        <aside class="catalog-side">
+          <p class="side-label">家族</p>
+          <nav aria-label="组件家族">
+            {{range .Families}}<a class="side-link" href="#{{.Anchor}}">{{.Name}}</a>
+            {{end}}</nav>
+          <p class="side-note">条目名称打开该组件的独立页面。</p>
+        </aside>
+
+        <div class="catalog-main">
+          {{range .Families}}<section class="family" id="{{.Anchor}}" aria-labelledby="{{.Anchor}}-title">
+            <div class="family-head">
+              <h2 id="{{.Anchor}}-title">{{.Name}}</h2>
+              <p>{{.Blurb}} · <a href="{{.URL}}">阅读全文</a></p>
+            </div>
+            <ul class="catalog">
+              {{range .Links}}<li class="entry">
+                <a class="entry-name" href="{{.URL}}">{{.Name}}</a>
+                <span class="entry-desc">{{.Summary}}</span>
+              </li>
+              {{end}}</ul>
+          </section>
+          {{end}}<p class="catalog-empty" id="catalog-empty">没有匹配的组件。试试 Select、Dialog 或表格。</p>
+        </div>
+      </div>
+    </div>
+{{end}}

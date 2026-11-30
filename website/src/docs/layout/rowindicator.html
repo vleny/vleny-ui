@@ -1,0 +1,22 @@
+<p class="doc-lead">选中行前缘的 3 × 16 竖条，取 <code>TextTertiary</code>、圆角 <code>RadiusXS</code>。它用 <code>Attach</code> 贴在行的左侧内部，所以标记一行不会让行内容位移，行的内边距也让它离图标有距离。它忽略输入，不抢行的点击。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func RowIndicator(c *ui.Context, tk *theme.Tokens) ui.Element</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">tk := theme.Of(c)
+ui.Row(c).FillWidth().Padding(0, 8).Background(vui.RowTone(tk, selected[i], hovered[i])).Children(func() {
+	if selected[i] {
+		vui.RowIndicator(c, tk)
+	}
+	ui.Text(c, item.Label)
+})</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>只在选中时画；行本身的填充由 <code>RowTone</code> 给。</li>
+  <li>指示条用 <code>Attach</code> 脱离布局流，插在行里的哪个位置都不改变外观。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RowIndicator">pkg.go.dev 完整签名</a></p>

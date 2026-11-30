@@ -1,0 +1,22 @@
+<p class="doc-lead">给自己构建的单元格设置列宽：列宽大于零时用该宽度，否则伸展并允许收缩，分享其余列留下的空间。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func SizeTableColumn(e ui.Element, col TableCol)</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.TableRow(c, f.ID, cols, false, func(col int) {
+	cell := ui.Row(c).AlignItems(ui.Center).Children(func() {
+		vui.Avatar(c, f.Owner, nil, vui.AvatarProps{Size: 24})
+		ui.Text(c, f.OwnerName)
+	})
+	vui.SizeTableColumn(cell, cols[col])
+})</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li><code>TableHeader</code>、<code>TableRow</code> 和 <code>TableCell</code> 内部已经调用它；只有自己画单元格时才需要。</li>
+  <li>列宽为零会让元素伸展；固定宽度的单元格不会分享剩余空间。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/table.go">源码 ui/table.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SizeTableColumn">pkg.go.dev 完整签名</a></p>

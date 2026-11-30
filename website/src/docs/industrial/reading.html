@@ -1,0 +1,38 @@
+<p class="doc-lead">一个值连同质量与源时间。源时间用于判断“写入后是否有更新的回读”，不是界面上的时钟。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">type</span></div>
+  <div class="code-body"><pre><code class="language-go">type Reading[T any] struct {
+    Value   T
+    Quality Quality
+    At      time.Time
+}</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">r := pressure.Snapshot()
+if r.Quality != bind.Good {
+    // 界面会自行变淡并标出状态点；这里只决定是否记录或告警。
+}</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Value</td><td>T</td><td>读数本体；零值就是类型的零值。</td></tr>
+      <tr><td>Quality</td><td>Quality</td><td>可信度；零值 <code>Good</code>。</td></tr>
+      <tr><td>At</td><td>time.Time</td><td>源时间；零值表示未知。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>时间由发布方填写，控件不读系统时钟来补。</li>
+  <li><code>Knob</code> 用它区分“写入后设备已回读”和“仍是本地草稿”。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/bind/bind.go">源码 ui/bind/bind.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/bind#Reading">pkg.go.dev 完整签名</a></p>

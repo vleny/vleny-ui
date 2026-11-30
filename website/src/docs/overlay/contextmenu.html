@@ -1,0 +1,22 @@
+<p class="doc-lead">给 <code>target</code> 一个右键菜单，返回同一个 <code>target</code>。次键按下、macOS 的 Control 点击、菜单键或 Shift+F10 都能打开；Escape、点击外部和菜单角色由 MyGo 提供，库提供面板与行外观。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func ContextMenu(c *ui.Context, target ui.Element, items []MenuItemProps, onPick func(i int)) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">row := ui.Box(c).Focusable().Children(func() {
+	ui.Text(c, note.title)
+})
+vui.ContextMenu(c, row, items, func(i int) { pick(i) })</code></pre></div>
+</div>
+
+<ul class="doc-notes">
+  <li>开合状态存在 <code>target</code> 上，所以目标必须在本帧已经构建；零元素是编程错误。</li>
+  <li>空 <code>items</code> 画空面板；子菜单行为与 <code>Menu</code> 相同。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/contextmenu.go">源码 ui/contextmenu.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ContextMenu">pkg.go.dev 完整签名</a></p>

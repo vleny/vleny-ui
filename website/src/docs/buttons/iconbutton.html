@@ -1,0 +1,18 @@
+<p class="doc-lead">页头里的图标操作：32 盒子、16 字形、控件圆角，与页头的 32 高按钮同高。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func IconButton(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.PageHeader(c, vui.PageColumnWidth, "设置", "", func() {
+	vui.IconButton(c, ui.ButtonBase(c), vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
+})</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>传入的 <code>b</code> 通常是 <code>ui.ButtonBase(c)</code>；它提供键盘与焦点。</li>
+  <li><code>p</code> 的盒子被固定为 32，其它字段照 <code>ActionIcon</code> 生效。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#IconButton">pkg.go.dev 完整签名</a></p>

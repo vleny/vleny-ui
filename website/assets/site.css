@@ -2253,19 +2253,6 @@ svg {
   scroll-margin-top: calc(var(--header-h) + var(--space-4));
 }
 
-.doc-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  padding-bottom: var(--space-2);
-  border-bottom: 1px solid var(--border-hairline);
-}
-
-.doc-head h2 {
-  font: 500 20px / 28px var(--font-mono);
-  letter-spacing: -0.01em;
-}
-
 .doc-kind {
   padding: 1px 6px;
   border: 1px solid var(--border-hairline);
@@ -2276,19 +2263,6 @@ svg {
   text-transform: uppercase;
 }
 
-.doc-anchor {
-  margin-left: auto;
-  color: var(--text-quaternary);
-  font-family: var(--font-mono);
-  opacity: 0;
-  transition: opacity var(--dur-fast) var(--ease-out);
-}
-
-.doc:hover .doc-anchor,
-.doc-anchor:focus-visible {
-  opacity: 1;
-}
-
 .doc-lead {
   max-width: var(--prose-max);
   margin-top: var(--space-3);
@@ -2297,7 +2271,7 @@ svg {
   line-height: 22px;
 }
 
-.doc h3 {
+.doc h2 {
   margin-top: var(--space-6);
   margin-bottom: var(--space-2);
   color: var(--text-tertiary);
@@ -2463,9 +2437,216 @@ svg {
   color: var(--info);
 }
 
+/* ------------------------------ component tree ------------------------------ */
+
+.side-tree {
+  display: flex;
+  flex-direction: column;
+}
+
+.side-home {
+  margin-bottom: var(--space-2);
+}
+
+.side-group > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 32px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 13px;
+  list-style: none;
+}
+
+.side-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.side-group > summary::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 4px solid currentColor;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  opacity: 0.5;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.side-group[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.side-group > summary:hover {
+  background: var(--fill-tertiary);
+  color: var(--text-heading);
+}
+
+.side-count {
+  margin-left: auto;
+  color: var(--text-quaternary);
+  font: 400 10px / 16px var(--font-mono);
+}
+
+.side-items {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 var(--space-2) 10px;
+  padding-left: 10px;
+  border-left: 1px solid var(--border-hairline);
+}
+
+.side-items .side-link {
+  height: 28px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+.side-chips {
+  display: none;
+}
+
+/* ------------------------------ component page ------------------------------ */
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-quaternary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.crumbs a {
+  color: var(--text-secondary);
+}
+
+.crumbs a:hover {
+  color: var(--text-heading);
+}
+
+.crumbs [aria-current="page"] {
+  color: var(--text);
+}
+
+.page-head h1 .doc-kind {
+  margin-left: var(--space-2);
+  vertical-align: middle;
+}
+
+.doc-page {
+  padding-top: 0;
+}
+
+.block-title {
+  margin-top: var(--space-8);
+  margin-bottom: var(--space-2);
+  color: var(--text-tertiary);
+  font: 600 11px / 16px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.component-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-2);
+  margin-top: var(--space-10);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-hairline);
+}
+
+.component-prev,
+.component-next {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  transition: background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.component-prev:hover,
+.component-next:hover {
+  border-color: var(--border);
+  background: var(--fill-tertiary);
+}
+
+.component-next {
+  text-align: right;
+}
+
+.nav-dir {
+  color: var(--text-tertiary);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.nav-name {
+  overflow: hidden;
+  color: var(--text-heading);
+  font: 400 13px / 20px var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.component-home {
+  align-self: center;
+  padding: 0 var(--space-3);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.component-home:hover {
+  color: var(--text-heading);
+}
+
+/* --------------------------------- to top ---------------------------------- */
+
+.to-top {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  transition: background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.to-top:hover {
+  background: var(--surface-overlay);
+  color: var(--text-heading);
+}
+
+.to-top svg {
+  width: 16px;
+  height: 16px;
+}
+
+.to-top[hidden] {
+  display: none;
+}
+
 @media (max-width: 1100px) {
   .docs-layout {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 
   /* The sidebar becomes a wrapping link cloud above the article, so a narrow
@@ -2484,6 +2665,16 @@ svg {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
+  }
+
+  /* The nested tree would push the article far down on a narrow screen, so
+     the current family turns into a wrapping chip row instead. */
+  .docs-side .side-tree {
+    display: none;
+  }
+
+  .docs-side .side-chips {
+    display: flex;
   }
 
   .docs-side .side-link {
@@ -2509,14 +2700,6 @@ svg {
     width: 44%;
   }
 
-  .doc-head {
-    flex-wrap: wrap;
-  }
-
-  .doc-anchor {
-    margin-left: 0;
-  }
-
   .doc-source {
     display: block;
   }
@@ -2524,5 +2707,19 @@ svg {
   .doc-source a {
     display: inline-block;
     margin-top: 4px;
+  }
+
+  .component-nav {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .component-home {
+    order: -1;
+    justify-self: start;
+  }
+
+  .to-top {
+    right: 16px;
+    bottom: 16px;
   }
 }

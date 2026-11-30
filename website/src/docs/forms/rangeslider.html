@@ -1,0 +1,35 @@
+<p class="doc-lead">设置 <code>*low</code> 与 <code>*high</code> 的区间，例如价格或置信范围。每个旋钮都能获得焦点，Tab 在两者之间移动，方向键、Home / End 移动聚焦的旋钮；按轨道会把最近的旋钮移过去。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func RangeSlider(c *ui.Context, low, high *float64, lo, hi float64, p RangeSliderProps) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.RangeSlider(c, &amp;priceLow, &amp;priceHigh, 0, 1000, vui.RangeSliderProps{
+	Step:  10,
+	Label: "价格",
+})</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Step</td><td>float64</td><td>步长并画出刻度；零值连续移动。</td></tr>
+      <tr><td>Label</td><td>string</td><td>无障碍名称；基座会给每个旋钮追加角色，例如“价格 最小值”。</td></tr>
+      <tr><td>Disabled</td><td>bool</td><td>禁止拖动和按键。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>两个指针任一为空都是编程错误，会 panic。</li>
+  <li>超出范围或顺序交叉的一对值由基座校正。</li>
+  <li>轨道和旋钮由基座按编译好的主题绘制。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/rangeslider.go">源码 ui/rangeslider.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RangeSlider">pkg.go.dev 完整签名</a></p>

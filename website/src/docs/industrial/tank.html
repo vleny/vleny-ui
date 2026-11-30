@@ -1,0 +1,41 @@
+<p class="doc-lead">竖罐液位：外壳、从底部升起的填充、三条刻度线与数值行。填充色跟随 <code>Limits</code>，质量差时变淡并加状态点。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Tank(c *ui.Context, p TankProps) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">industrial.Tank(c, industrial.TankProps{
+    Source: level, Min: 0, Max: 100, Unit: "%", Title: "液位",
+    Limits: &industrial.Limits{Hi: 85, HiHi: 95},
+})</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Value</td><td><code>float64</code></td><td><code>Source == nil</code> 时的字面值。</td></tr>
+      <tr><td>Source</td><td><code>bind.Source[float64]</code></td><td>有值时优先于 <code>Value</code>。</td></tr>
+      <tr><td>Min, Max</td><td><code>float64</code></td><td>量程；空或倒置时回退 0..100。</td></tr>
+      <tr><td>Unit</td><td><code>string</code></td><td>数值后的单位。</td></tr>
+      <tr><td>Title</td><td><code>string</code></td><td>罐体上方的标题。</td></tr>
+      <tr><td>Label</td><td><code>string</code></td><td>无障碍名称；空串回退 <code>Title</code>。</td></tr>
+      <tr><td>Limits</td><td><code>*Limits</code></td><td>填充色阈值；<code>nil</code> 只用 Primary。</td></tr>
+      <tr><td>Format</td><td><code>func(float64) string</code></td><td>数值文本；<code>nil</code> 用最短十进制。</td></tr>
+      <tr><td>Width, Height</td><td><code>float32</code></td><td>外框尺寸（DIP）；0 取 <code>ui.TankWidth</code> / <code>ui.TankHeight</code>。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>填充高度按夹紧后的比例；超出量程时罐体满或空，但数值行仍显示原读数。</li>
+  <li>无障碍角色是 progress indicator，范围与值来自 Props。</li>
+  <li>液位是参数，不是业务状态：本库不保存、不计算体积或密度。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/industrial/scale.go">源码 ui/industrial/scale.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#Tank">pkg.go.dev 完整签名</a></p>

@@ -1,0 +1,16 @@
+<p class="doc-lead"><code>PickerButton</code> 加一个小圆点，表示背后的选择已改变页面内容。<code>markedName</code> 是同一事实的文字版本，只在 <code>marked</code> 为真时追加到无障碍名称。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func PickerButtonMarked(c *ui.Context, label string, marked bool, markedName string) ui.Element</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.PickerButtonMarked(c, "已修改", true, "有未保存更改")
+vui.PickerButtonMarked(c, "未修改", false, "")</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li><code>markedName</code> 为空时，读屏软件读不到这个圆点。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PickerButtonMarked">pkg.go.dev 完整签名</a></p>

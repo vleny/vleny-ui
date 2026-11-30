@@ -1,0 +1,15 @@
+<p class="doc-lead">页面唯一的主焦点动作：主色按钮、中号、最小宽 96。一个页面只放一个。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func RowPrimary(c *ui.Context, label string) ui.Element</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">ui.Row(c).Justify(ui.End).Gap(8).Children(func() {
+	vui.SecondaryButton(c, "取消")
+	vui.RowPrimary(c, "保存更改").OnClick(save)
+})</code></pre></div>
+</div>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/layout.go">源码 ui/layout.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RowPrimary">pkg.go.dev 完整签名</a></p>

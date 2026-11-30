@@ -1,0 +1,23 @@
+<p class="doc-lead">720 宽的居中单列，自带滚动和底部留白。页面自己画页头，所以列从正文开始。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func PageColumn(c *ui.Context, body func())</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.PageColumn(c, func() {
+	vui.Section(c, "常规", "", func() {
+		vui.Field(c, vui.FieldProps{Label: "名称"}, func() {
+			vui.Input(c, &amp;name, vui.InputProps{})
+		})
+	})
+})</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>列宽是令牌 <code>PageColumnWidth</code>，不要在外层再限制宽度。</li>
+  <li>滚动属于列；页头和指令带因此在滚动时保持可见。</li>
+  <li>全出血的表格或画布可以不套 <code>PageColumn</code>。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/layout.go">源码 ui/layout.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PageColumn">pkg.go.dev 完整签名</a></p>

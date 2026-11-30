@@ -1,0 +1,17 @@
+<p class="doc-lead">把任意按钮元素套上 <code>ActionIcon</code> 的外观，用于菜单触发器或基座给的按钮。它不创建元素，只改外观并放入图标。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func StyleActionIcon(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">trigger := vui.Menu(c, &amp;menuOpen, items, pick)
+vui.StyleActionIcon(c, trigger, vui.Icon("ellipsis"), vui.ActionIconProps{Title: "更多"})</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>外形参数和 <code>ActionIcon</code> 相同。</li>
+  <li>禁用、焦点和键盘行为仍属于传入元素。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StyleActionIcon">pkg.go.dev 完整签名</a></p>

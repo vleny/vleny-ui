@@ -1,0 +1,17 @@
+<p class="doc-lead">状态带里的一行文字，可带提示与点击。<code>onClick</code> 为 <code>nil</code> 时是纯文本。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func StatusItem(c *ui.Context, label, tooltip string, onClick func())</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.StatusItem(c, "12 项", "当前页面的条目数", nil)
+vui.StatusItem(c, "同步", "打开同步面板", func() { syncOpen = true })</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li><code>tooltip</code> 为空时不挂提示。</li>
+  <li>回调在点击发生的帧执行。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusItem">pkg.go.dev 完整签名</a></p>

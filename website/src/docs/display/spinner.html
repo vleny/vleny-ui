@@ -1,0 +1,17 @@
+<p class="doc-lead">时长未知的工作指示：MyGo 的旋转辐条，按库的图标色调绘制。辅助技术看到的是未知长度的进度指示器，名字由周围文字提供。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Spinner(c *ui.Context, size float32) ui.Element</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.Spinner(c, 0) // zero takes IconSize (18)
+vui.Spinner(c, 32)</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li><code>size</code> 是宽高（DIP）；零或负数取 <code>IconSize</code>。</li>
+  <li>放进带文字的已命名状态区域，读屏软件才知道它在忙什么。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/spinner.go">源码 ui/spinner.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Spinner">pkg.go.dev 完整签名</a></p>

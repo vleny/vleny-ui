@@ -3,8 +3,8 @@
  *
  * Progressive enhancement only: every page reads fully without JavaScript.
  * This file adds copy buttons, catalog filtering, the current section in the
- * sidebar, Go syntax highlighting and the footer year. No dependencies, no
- * build step.
+ * sidebar, Go syntax highlighting, a back-to-top button and the footer year.
+ * No dependencies, no build step.
  */
 
 (() => {
@@ -212,6 +212,22 @@
     });
   }
 
+  /* ---------------------------- old anchor links ---------------------------- */
+
+  // A family page used to hold every component as an in-page section, so old
+  // links look like buttons.html#splitbutton. Send them to the component page
+  // when this family has one under that id.
+  const legacyId = window.location.hash.slice(1);
+
+  if (legacyId !== "") {
+    for (const link of document.querySelectorAll(".docs-main .entry-name")) {
+      if (link.getAttribute("href").endsWith(`/${legacyId}.html`)) {
+        window.location.replace(link.href);
+        break;
+      }
+    }
+  }
+
   /* ------------------------------ sidebar state ------------------------------ */
 
   const sideLinks = Array.from(document.querySelectorAll(".side-link")).filter(
@@ -244,6 +260,24 @@
     );
 
     for (const section of sections) observer.observe(section);
+  }
+
+  /* ---------------------------------- to top -------------------------------- */
+
+  const toTop = document.querySelector(".to-top");
+
+  if (toTop) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    const sync = () => {
+      toTop.hidden = window.scrollY < 600;
+    };
+
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    toTop.addEventListener("click", () => {
+      window.scrollTo({ top: 0, behavior: reduced.matches ? "auto" : "smooth" });
+    });
   }
 
   /* ---------------------------------- year ---------------------------------- */

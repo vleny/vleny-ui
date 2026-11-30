@@ -1,0 +1,19 @@
+<p class="doc-lead">返回库编译好的暗色主题，在视图里用 <code>c.SetTheme</code> 交给 MyGo。主题共享，调用方不得修改；需要变体时新建调色板并 <code>theme.Compile</code>。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Theme() *ui.Theme</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">main.go</span></div>
+  <div class="code-body"><pre><code class="language-go">view := func(c *ui.Context) {
+	c.SetTheme(vui.Theme())
+	// ...
+}</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>同一主题值被所有调用方共享；改它会让别处一起变。</li>
+  <li>库内部的 <code>darkTheme</code> 由 <code>theme.Compile(theme.Dark())</code> 在包初始化时生成。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/tokens.go">源码 ui/tokens.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Theme">pkg.go.dev 完整签名</a></p>

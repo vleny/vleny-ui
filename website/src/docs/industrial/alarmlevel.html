@@ -1,0 +1,40 @@
+<p class="doc-lead">报警严重程度。零值是 <code>AlarmInfo</code>；排序时数值越大越靠前，颜色映射到消息条的 Info / Warning / Error。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">type</span></div>
+  <div class="code-body"><pre><code class="language-go">type AlarmLevel int
+
+const (
+    AlarmInfo AlarmLevel = iota
+    AlarmWarning
+    AlarmCritical
+)
+
+func (l AlarmLevel) MessageKind() vui.MessageKind</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">level := industrial.AlarmCritical
+kind := level.MessageKind() // 交给 MessageBar 的色调</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>取值</th><th>含义</th><th>消息条外观</th></tr></thead>
+    <tbody>
+      <tr><td><code>AlarmInfo</code></td><td>提示</td><td>Info 色与信息图标。</td></tr>
+      <tr><td><code>AlarmWarning</code></td><td>警告</td><td>Warning 色与三角图标。</td></tr>
+      <tr><td><code>AlarmCritical</code></td><td>严重</td><td>Error 色与圆形警示图标。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>用常量，不要写整数。</li>
+  <li><code>MessageKind</code> 让报警复用库内统一的消息表面，而不是另起一套颜色。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/industrial/alarm.go">源码 ui/industrial/alarm.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#AlarmLevel">pkg.go.dev 完整签名</a></p>

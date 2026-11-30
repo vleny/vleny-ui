@@ -1,0 +1,32 @@
+<p class="doc-lead">一排标签页，<code>*selected</code> 是选中项的下标。点击选择，聚焦时方向键、Home / End 也移动选择（跳过禁用项），焦点跟随选择。行为与 tab 角色由 MyGo 提供；库负责条带的盒子和颜色。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Tabs(c *ui.Context, selected *int, labels []string, p TabsProps) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">tab := 0
+vui.Tabs(c, &amp;tab, []string{"常规", "高级", "关于"}, vui.TabsProps{
+	Disabled: []bool{false, true},
+}).Label("设置分类")</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Disabled</td><td>[]bool</td><td>与标签同下标的禁用标志；切片较短时，余下的标签保持可用。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>条带非空时，基座会把 <code>*selected</code> 夹到标签范围内。</li>
+  <li>返回元素用调用方的 <code>Label</code> 命名；库不提供可见或无障碍文字。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/tabs.go">源码 ui/tabs.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tabs">pkg.go.dev 完整签名</a></p>

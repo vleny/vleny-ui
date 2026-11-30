@@ -13,7 +13,7 @@ go test ./...
 gofmt -l .
 ```
 
-CI（`.github/workflows/ci.yml`）在 push 和 PR 上跑 build、vet、test。
+CI（`.github/workflows/ci.yml`）在 push 和 PR 上跑 build、vet、test，并重跑站点生成器确认产物是最新的。
 
 根目录的 `justfile` 把常用命令收成一组 recipe，`just --list` 列出全部：
 
@@ -22,7 +22,8 @@ just check    # fmt-check、build、vet、test，合并前的完整门槛
 just gallery  # 打开组件画廊
 just png data out.png  # 渲染单页 PNG，尾部可再给宽高
 just previews # 重新生成 website/assets/previews/
-just website  # 本地预览静态站点
+just docs     # 从 website/src 重建组件文档
+just website  # 重建组件文档并本地预览静态站点
 just web      # 浏览器里跑画廊（mygo dev）
 ```
 
@@ -42,6 +43,7 @@ just web      # 浏览器里跑画廊（mygo dev）
 | `ui/motion.go` | 时长、曲线、入场位移 |
 | `cmd/gallery/` | 演示程序：组件画廊，不属于库 API |
 | `cmd/plant/` | 演示程序：工业 HMI 与过程仿真，不属于库 API |
+| `cmd/docsite/` | 站点生成器：把 `website/src/` 渲染成组件页，不属于库 API |
 | 根 `dependency_test.go` | 遍历模块内所有包，守住依赖边界 |
 
 不维护逐文件清单；以 `go doc` 和源码为准。
