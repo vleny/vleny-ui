@@ -44,11 +44,11 @@
 
 ## 文档
 
-- [README](https://github.com/vleny/vleny-ui/blob/main/README.md)：安装、快速开始、能力分组、范围。
+- [README](https://github.com/vleny/vleny-ui/blob/main/README.md)：仓库概览、安装、最小程序与演示入口。
 - [开发指南](https://github.com/vleny/vleny-ui/blob/main/docs/DEVELOPMENT.md)：贡献者做法。
 - [决策记录](https://github.com/vleny/vleny-ui/blob/main/docs/DECISIONS.md)：仍约束未来的跨控件选择。
 - [API 文档](https://pkg.go.dev/github.com/vleny/vleny-ui/ui)：站内文档的补充，用于逐字核对签名。
 
 ## 本站
 
-产物是纯 HTML、CSS 与少量 JavaScript；由 `cmd/docsite` 从 `website/src/` 生成，无外部字体、无追踪。禁用 JavaScript 时内容、目录与代码示例仍然完整可读。
+站内文档由 `cmd/docsite` 从 `website/src/` 生成；禁用 JavaScript 时内容、目录与代码示例仍然完整可读。

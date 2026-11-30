@@ -32,7 +32,7 @@
 1. 查 MyGo 基座；有就用，没有才组合。
 2. 定 API、取令牌、写英文注释。
 3. 只有跨控件的长期选择才写 `docs/DECISIONS.md`。
-4. 使用者可见的新能力才补 README 分组；不加文件表。
+4. 控件文档进 `website/src/docs/`；只有新家族才动 README。
 
 完整步骤见 `docs/DEVELOPMENT.md`。
 
