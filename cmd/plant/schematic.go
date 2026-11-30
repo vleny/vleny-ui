@@ -143,7 +143,7 @@ func drawSchematic(p *ui.Painter, r ui.Rect, tk *theme.Tokens, v schematicValues
 		ax := rx + rw/2
 		ay := ry + rh*0.73
 		p.Line(ax, ry+rh*0.30, ax, ay-5, 2, tk.TextTertiary)
-		p.Line(ax-7, ay-9, ax+7, ay-1, 2, tk.TextTertiary)
+		strokeSegment(p, ax-7, ay-9, ax+7, ay-1, 2, tk.TextTertiary)
 	}
 }
 
@@ -220,9 +220,16 @@ func drawFlow(p *ui.Painter, x0, x1, y float32, color ui.Color, width float32) {
 		if x+5 > x1 || x-5 < x0 {
 			continue
 		}
-		p.Line(x-5, y-4, x, y, width, color)
-		p.Line(x, y, x-5, y+4, width, color)
+		strokeSegment(p, x-5, y-4, x, y, width, color)
+		strokeSegment(p, x, y, x-5, y+4, width, color)
 	}
+}
+
+// strokeSegment draws one round-capped line between two points. Painter.Line
+// only draws axis-aligned lines, so chevrons and slanted parts need a
+// polyline.
+func strokeSegment(p *ui.Painter, x0, y0, x1, y1, width float32, color ui.Color) {
+	p.StrokePolyline([][2]float32{{x0, y0}, {x1, y1}}, width, color)
 }
 
 // drawNote draws a left-aligned caption at x, clipped to width.

@@ -191,7 +191,7 @@ func drawKnob(pl *ui.Painter, r ui.Rect, tk *theme.Tokens,
 		angle := gaugeAngle(at)
 		x0, y0 := gaugePoint(cx, cy, radius-vui.KnobArcWidth*1.5, angle)
 		x1, y1 := gaugePoint(cx, cy, radius-vui.KnobArcWidth*0.5, angle)
-		pl.Line(x0, y0, x1, y1, 1, tk.Border)
+		strokeSegment(pl, x0, y0, x1, y1, 1, tk.Border)
 	}
 
 	disc := radius * 0.70
@@ -201,7 +201,7 @@ func drawKnob(pl *ui.Painter, r ui.Rect, tk *theme.Tokens,
 
 	angle := gaugeAngle(frac)
 	px, py := gaugePoint(cx, cy, disc*0.72, angle)
-	pl.Line(cx, cy, px, py, 2, qualityText(tk, q))
+	strokeSegment(pl, cx, cy, px, py, 2, qualityText(tk, q))
 	pl.Fill(ui.Rect{X: cx - 2, Y: cy - 2, W: 4, H: 4}, tk.TextSecondary, 2)
 
 	if focused {
