@@ -48,6 +48,53 @@ just web      # 浏览器里跑画廊（mygo dev）
 
 不维护逐文件清单；以 `go doc` 和源码为准。
 
+## 演示程序
+
+仓库里有两个演示，都不属于库 API：
+
+```sh
+go run ./cmd/gallery   # 组件画廊，按控件家族分页，每个控件都可直接操作
+go run ./cmd/plant     # 工业 HMI，R-101 反应釜仿真
+```
+
+无头渲染单页 PNG，用于评审或站点预览图：
+
+```sh
+go run ./cmd/gallery -page data -png gallery-data.png
+go run ./cmd/plant -page trends -png plant-trends.png
+```
+
+### 在浏览器运行
+
+MyGo 自带 web 后端，画廊可以跑在浏览器里。开发时用 dev 命令：它编译成 WebAssembly，在 `http://localhost:5174` 起静态服务并打开页面，Go 代码变化后自动重编译、刷新：
+
+```sh
+go run github.com/egoist/mygo/cmd/mygo@v0.10.0 dev -web ./cmd/gallery
+```
+
+端口冲突时加 `-port 5185` 换成别的端口。
+
+构建可部署的静态站：
+
+```sh
+go run github.com/egoist/mygo/cmd/mygo@v0.10.0 build -platform web ./cmd/gallery
+```
+
+产物在 `cmd/gallery/dist/web/`：`index.html`、`wasm_exec.js` 和约 15 MB 的 `*.wasm`。这是纯静态目录，可以交给任意 Web 服务器；需要保证 `.wasm` 以 `application/wasm` 返回，否则 `WebAssembly.instantiateStreaming` 会拒绝加载，浏览器还需要支持 WebGL 2。部署时建议对 wasm 开启 gzip，传输体积会明显下降。`.github/workflows/pages.yml` 在 `cmd/gallery/` 变更时自动构建并部署到 GitHub Pages。
+
+浏览器后端还有几处限制，画廊已针对它们做了适配：
+
+- 没有应用标题栏，`c.TitleBar().Height` 为 0，`TitleBar` 不绘制；画廊把导航折叠按钮放进工具栏。
+- 没有桌面通知、原生文件对话框和全局快捷键。
+- 读屏软件读不到画布里的原生 UI。
+- 宽度小于 720 时导航折叠成图标轨道，状态栏和工具栏的次要动作也会收起。
+
+### 工业 HMI 演示
+
+`cmd/plant` 内置 R-101 反应釜单元的仿真，六个页面：总览（工艺流程图、现场仪表、报警横幅）、趋势（1/5/15 分钟窗口，坏值断线）、控制（旋钮与设备开关，700 ms 设备确认，高温联锁）、报警（活动列表、确认与事件日志）、诊断（测点质量、通信断开、故障注入）、接入（适配器骨架与换真实协议的步骤）。
+
+演示自带 250 ms 扫描循环，把读数 `Publish` 进 `bind.Tag`；画面只读缓存快照，过程时间加速 4 倍。断开通信会冻结读数并发布 `Bad`；注入故障可观察控件的置灰与状态点。真实协议只需替换适配器，页面不用改。
+
 ## 新增控件
 
 1. **先找基座**：MyGo 是否已有行为、焦点、键盘与无障碍？有就薄封装。
@@ -56,7 +103,7 @@ just web      # 浏览器里跑画廊（mygo dev）
 4. **取令牌**：颜色、字号基数、圆角用 `theme.Of(c)`；DIP 度量用 `ui/tokens.go`；动效用 `ui/motion.go`。不要写裸值；新增一档先说明理由。
 5. **写注释**：英文，解释为什么和边界，不重复代码。调用方须知写进导出函数的 doc comment。
 6. **记决策**：只有会约束未来代码的跨控件选择才写进 `docs/DECISIONS.md`；不写实现细节、PR 编号或变更史。
-7. **更新 README**：只有新增使用者可见的能力，才在「能提供什么」里补一行；不要加文件表。
+7. **更新文档**：控件文档写在 `website/src/docs/`，重跑生成器；只有出现新的控件家族或改变定位的能力，才动 README；不要加文件表。
 
 ### 基座构造器的挂载位置
 
@@ -108,7 +155,7 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 
 ## 文档
 
-- `README.md`：使用者。安装、快速开始、能力分组、范围、版本与图标。
+- `README.md`：使用者。仓库宣传、安装、快速开始、文档与演示入口、范围与版本；细节交给文档站和本文件。
 - `docs/DEVELOPMENT.md`：贡献者。本文件。
 - `docs/DESIGN.md`：视觉契约。颜色、字体、几何、材质与组件 recipe；改视觉前先读。
 - `docs/DECISIONS.md`：只记仍约束未来的决定；细节在代码注释。
