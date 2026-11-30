@@ -1,0 +1,39 @@
+<p class="doc-lead">把 <code>*tokens</code> 包进一组芯片，例如标签或收件人。芯片、移除按钮、建议、Enter 与逗号添加、空输入时 Backspace 删除最后一个和 combo box 语义由 MyGo 提供；库只让外层字段与 <code>Input</code> 对齐表面。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func TokenField(c *ui.Context, tokens *[]string, p TokenFieldProps) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.Field(c, vui.FieldProps{Label: "收件人"}, func() {
+	vui.TokenField(c, &amp;recipients, vui.TokenFieldProps{
+		Suggestions: people,
+		Placeholder: "输入姓名或地址",
+	})
+})</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Suggestions</td><td>[]string</td><td>输入时给出的候选；已经是令牌的值会被排除。空列表让内部输入退化为普通文本框。</td></tr>
+      <tr><td>Placeholder</td><td>string</td><td>内部输入为空时的提示。</td></tr>
+      <tr><td>Width</td><td>float32</td><td>字段宽度；零值交给父布局。</td></tr>
+      <tr><td>Disabled</td><td>bool</td><td>禁用芯片、移除按钮、输入和建议。</td></tr>
+      <tr><td>Label</td><td>string</td><td>内部输入的无障碍名称；库不画可见标题。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>令牌必须唯一：基座用令牌本身作为芯片的 key，重复值在 Tester 里会因重复 key 而 panic。</li>
+  <li>芯片会换行，基座管理间距；给宽度，不要给高度。</li>
+  <li><code>Placeholder</code> 通过基座字段传给内部输入。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/tokenfield.go">源码 ui/tokenfield.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TokenField">pkg.go.dev 完整签名</a></p>

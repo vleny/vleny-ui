@@ -6,7 +6,7 @@
 
 ## 组件文档
 
-先从 [组件目录](components.html) 按家族定位，再读对应家族页。每个条目都带签名、示例、参数与行为说明：
+先从 [组件目录](components.html) 按家族定位，再读家族概览或某个组件的独立页面（`components/<family>/<id>.html`）。每个组件页都带签名、示例、参数与行为说明：
 
 - [页面骨架](components/page.html)：Shell、TitleBar、PageHeader、PageColumn、Toolbar、StatusBar。
 - [按钮](components/buttons.html)：Button 与变体、ActionIcon、IconButton、PickerButton、SplitButton。
@@ -31,7 +31,7 @@
 ## 页面
 
 - [首页](index.html)：定位、设计立场、能力家族、设计令牌、库与程序的边界、快速开始。
-- [组件目录](components.html)：十个家族的全部导出索引，条目链接到站内家族页的具体段落。
+- [组件目录](components.html)：十个家族的全部组件索引，每个条目打开该组件的独立页面。
 
 ## 事实
 
@@ -51,4 +51,4 @@
 
 ## 本站
 
-纯 HTML、CSS 与少量 JavaScript；无构建、无外部字体、无追踪。禁用 JavaScript 时内容、目录与代码示例仍然完整可读。
+产物是纯 HTML、CSS 与少量 JavaScript；由 `cmd/docsite` 从 `website/src/` 生成，无外部字体、无追踪。禁用 JavaScript 时内容、目录与代码示例仍然完整可读。

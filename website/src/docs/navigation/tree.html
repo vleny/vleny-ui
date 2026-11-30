@@ -1,0 +1,46 @@
+<p class="doc-lead">层级列表，<code>*selected</code> 保存选中行 ID 时显示选中。焦点、Tab、方向键、Home / End、首字母跳转、展开 / 收起和树语义由 MyGo 提供；库负责行的盒子、颜色和箭头。点击行、Enter 或 Space 会把该行 ID 写进 <code>*selected</code>，再调用 <code>onPick</code>。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Tree(c *ui.Context, selected *string, items []TreeItem, onPick func(id string)) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">items := []vui.TreeItem{
+	{ID: "src", Label: "src", Icon: "package", Open: &amp;srcOpen, Children: []vui.TreeItem{
+		{ID: "src-main", Label: "main.go", Icon: "info"},
+		{ID: "src-ui", Label: "ui.go", Icon: "info"},
+	}},
+	{ID: "readme", Label: "README.md", Icon: "info", Badge: "M"},
+}
+
+vui.Tree(c, &amp;selectedID, items, func(id string) {
+	openFile(c, id)
+}).Label("文件")</code></pre></div>
+</div>
+
+<h2>TreeItem</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>ID</td><td>string</td><td>行的 key，在同一棵树里必须唯一。</td></tr>
+      <tr><td>Label</td><td>string</td><td>行文字与无障碍名称。</td></tr>
+      <tr><td>Icon</td><td>string</td><td>内嵌图标名，空字符串不画；不存在的名字是编程错误，会 panic。</td></tr>
+      <tr><td>Open</td><td>*bool</td><td>非 <code>nil</code> 时把该项变成分支，<code>Children</code> 只在展开时构建；方向键和箭头会设置它。</td></tr>
+      <tr><td>Children</td><td>[]TreeItem</td><td>子项；<code>Open</code> 为 <code>nil</code> 的叶节点不会构建它们。</td></tr>
+      <tr><td>Badge</td><td>string</td><td>行尾的视觉提示，对辅助技术隐藏；重要计数写进 <code>Label</code>。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li><code>selected</code> 可以和 <code>onPick</code> 一起为 <code>nil</code>：树仍可导航，只是没有选中行或不报告。</li>
+  <li>每个 item 要有自己的 ID；重复 ID 是重复 key，Tester 会 panic，应用会记日志。</li>
+  <li>没有子项的分支不画箭头；它没有可展开的内容，看起来仍是普通行。</li>
+  <li>返回根元素用调用方的 <code>Label</code> 命名整棵树。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/tree.go">源码 ui/tree.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tree">pkg.go.dev 完整签名</a></p>

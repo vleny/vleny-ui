@@ -1,0 +1,16 @@
+<p class="doc-lead">放在工具栏或状态栏里的图标按钮：<code>*folded</code> 为假时显示折叠图标，为真时显示展开图标，点击翻转标志。图标由库选，两个无障碍名称由调用方给。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func NavFoldButton(c *ui.Context, folded *bool, foldLabel, unfoldLabel string) ui.Element</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.NavFoldButton(c, &amp;foldedByUser, "折叠导航", "展开导航")</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li><code>folded</code> 为空指针是编程错误，会 panic。</li>
+  <li>按钮只翻转状态；侧栏宽度、条目标签和标题由调用方按标志调整。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/navpane.go">源码 ui/navpane.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavFoldButton">pkg.go.dev 完整签名</a></p>

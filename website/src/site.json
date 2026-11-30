@@ -1,0 +1,893 @@
+{
+  "version": "v0.1.1",
+  "indexDescription": "Vleny UI 组件目录：十个家族，每个组件有独立页面，含签名、示例、参数与行为说明。",
+  "indexLead": "十个家族，覆盖全部导出函数与关键类型。每个组件都有独立页面，含签名、示例、参数与行为说明；源码与 pkg.go.dev 作为补充。",
+  "families": [
+    {
+      "slug": "page",
+      "anchor": "page",
+      "name": "页面骨架",
+      "latin": "Page frame",
+      "blurb": "窗口横条、页面列与指令带",
+      "description": "Vleny UI 页面骨架：Shell、TitleBar、PageHeader、PageColumn、Toolbar 与 StatusBar 的用法、参数与行为。",
+      "components": [
+        {
+          "id": "shell",
+          "name": "Shell",
+          "kind": "函数",
+          "summary": "堆叠标题栏、指令带、内容区与状态栏；返回标题栏是否绘制。"
+        },
+        {
+          "id": "titlebar",
+          "name": "TitleBar",
+          "kind": "函数",
+          "summary": "程序接管的窗口横条，给窗口按钮留位；全屏时返回 false。"
+        },
+        {
+          "id": "titlebarroom",
+          "name": "TitleBarRoom",
+          "kind": "函数",
+          "summary": "窗口按钮占去的高度；浮层用它避开按钮。"
+        },
+        {
+          "id": "pageheader",
+          "name": "PageHeader",
+          "kind": "函数",
+          "summary": "48 高的页面标题行，含说明与右侧操作。"
+        },
+        {
+          "id": "pagecolumn",
+          "name": "PageColumn",
+          "kind": "函数",
+          "summary": "720 宽的居中页面列，自带滚动与底部留白。"
+        },
+        {
+          "id": "toolbar",
+          "name": "Toolbar",
+          "kind": "函数",
+          "summary": "44 高的页面指令带，承载一排控件与溢出菜单。"
+        },
+        {
+          "id": "statusbar",
+          "name": "StatusBar",
+          "kind": "函数",
+          "summary": "窗口底部状态带，条目由调用方填充。"
+        },
+        {
+          "id": "statusitem",
+          "name": "StatusItem",
+          "kind": "函数",
+          "summary": "状态带里的一行文字，可带提示与点击。"
+        },
+        {
+          "id": "statusitemcolor",
+          "name": "StatusItemColor",
+          "kind": "函数",
+          "summary": "带颜色的状态条目，用于成功或问题。"
+        },
+        {
+          "id": "statusspacer",
+          "name": "StatusSpacer",
+          "kind": "函数",
+          "summary": "推开状态带左右两组内容。"
+        }
+      ]
+    },
+    {
+      "slug": "buttons",
+      "anchor": "buttons",
+      "name": "按钮",
+      "latin": "Buttons",
+      "blurb": "动作层级、图标与组合按钮",
+      "description": "Vleny UI 按钮家族：Button、主次动作、幽灵按钮、图标按钮、选择按钮与 SplitButton 的用法、参数与行为。",
+      "components": [
+        {
+          "id": "button",
+          "name": "Button",
+          "kind": "函数",
+          "summary": "基础按钮，六种表面与三档尺寸。"
+        },
+        {
+          "id": "stylebutton",
+          "name": "StyleButton",
+          "kind": "函数",
+          "summary": "把任意按钮元素套上 Button 的外观。"
+        },
+        {
+          "id": "primarybutton",
+          "name": "PrimaryButton",
+          "kind": "函数",
+          "summary": "区域里的主操作。"
+        },
+        {
+          "id": "secondarybutton",
+          "name": "SecondaryButton",
+          "kind": "函数",
+          "summary": "常规操作，带描边。"
+        },
+        {
+          "id": "ghostbutton",
+          "name": "GhostButton",
+          "kind": "函数",
+          "summary": "无边框按钮，悬停时出现填充。"
+        },
+        {
+          "id": "smallghostbutton",
+          "name": "SmallGhostButton",
+          "kind": "函数",
+          "summary": "小一号的幽灵按钮，放在区块标题行。"
+        },
+        {
+          "id": "ghostbuttoncolor",
+          "name": "GhostButtonColor",
+          "kind": "函数",
+          "summary": "指定文字颜色的幽灵按钮。"
+        },
+        {
+          "id": "dangerbutton",
+          "name": "DangerButton",
+          "kind": "函数",
+          "summary": "破坏性操作的入口，通常打开确认框。"
+        },
+        {
+          "id": "dangerconfirmbutton",
+          "name": "DangerConfirmButton",
+          "kind": "函数",
+          "summary": "直接提交破坏性动作，红色保留三态。"
+        },
+        {
+          "id": "actionicon",
+          "name": "ActionIcon",
+          "kind": "函数",
+          "summary": "只显示一个图标的按钮，三种表面。"
+        },
+        {
+          "id": "styleactionicon",
+          "name": "StyleActionIcon",
+          "kind": "函数",
+          "summary": "把任意按钮元素套上图标按钮的外观。"
+        },
+        {
+          "id": "iconbutton",
+          "name": "IconButton",
+          "kind": "函数",
+          "summary": "页头里的 32 盒子图标操作。"
+        },
+        {
+          "id": "pickerbutton",
+          "name": "PickerButton",
+          "kind": "函数",
+          "summary": "带箭头的选择按钮，点开列表而不是立即执行。"
+        },
+        {
+          "id": "pickerbuttonmarked",
+          "name": "PickerButtonMarked",
+          "kind": "函数",
+          "summary": "带变化圆点的选择按钮。"
+        },
+        {
+          "id": "splitbutton",
+          "name": "SplitButton",
+          "kind": "函数",
+          "summary": "主动作与相关菜单并排。"
+        }
+      ]
+    },
+    {
+      "slug": "forms",
+      "anchor": "forms",
+      "name": "表单",
+      "latin": "Forms",
+      "blurb": "文本、数值、日期与选择输入",
+      "description": "Vleny UI 表单家族：Field、文本输入、搜索、令牌、数值、日期、颜色、复选、单选与滑块的用法、参数与行为。",
+      "components": [
+        {
+          "id": "field",
+          "name": "Field",
+          "kind": "函数",
+          "summary": "标签、控件、说明与错误行的组合。"
+        },
+        {
+          "id": "input",
+          "name": "Input",
+          "kind": "函数",
+          "summary": "单行文本输入，支持只读与无效态。"
+        },
+        {
+          "id": "textarea",
+          "name": "TextArea",
+          "kind": "函数",
+          "summary": "多行文本输入。"
+        },
+        {
+          "id": "searchfield",
+          "name": "SearchField",
+          "kind": "函数",
+          "summary": "带清除与提交语义的搜索框。"
+        },
+        {
+          "id": "tokenfield",
+          "name": "TokenField",
+          "kind": "函数",
+          "summary": "芯片形式的标签集合输入。"
+        },
+        {
+          "id": "numberfield",
+          "name": "NumberField",
+          "kind": "函数",
+          "summary": "带加减按钮的数值输入。"
+        },
+        {
+          "id": "stepper",
+          "name": "Stepper",
+          "kind": "函数",
+          "summary": "一对增减箭头。"
+        },
+        {
+          "id": "slider",
+          "name": "Slider",
+          "kind": "函数",
+          "summary": "单值滑块，可带刻度。"
+        },
+        {
+          "id": "rangeslider",
+          "name": "RangeSlider",
+          "kind": "函数",
+          "summary": "双端区间滑块。"
+        },
+        {
+          "id": "datefield",
+          "name": "DateField",
+          "kind": "函数",
+          "summary": "日期输入，日历由基座弹出。"
+        },
+        {
+          "id": "timefield",
+          "name": "TimeField",
+          "kind": "函数",
+          "summary": "一天中的时间输入。"
+        },
+        {
+          "id": "calendar",
+          "name": "Calendar",
+          "kind": "函数",
+          "summary": "独立月历面板。"
+        },
+        {
+          "id": "colorfield",
+          "name": "ColorField",
+          "kind": "函数",
+          "summary": "颜色输入，触发器加取色浮层。"
+        },
+        {
+          "id": "checkbox",
+          "name": "Checkbox",
+          "kind": "函数",
+          "summary": "复选格，可附标签。"
+        },
+        {
+          "id": "checkboxgroup",
+          "name": "CheckboxGroup",
+          "kind": "函数 · 泛型",
+          "summary": "一列独立复选选项。"
+        },
+        {
+          "id": "switch",
+          "name": "Switch",
+          "kind": "函数",
+          "summary": "无可见标签的开关。"
+        },
+        {
+          "id": "radiogroup",
+          "name": "RadioGroup",
+          "kind": "函数 · 泛型",
+          "summary": "互斥单选组，整组一个 Tab 停靠点。"
+        },
+        {
+          "id": "reasonline",
+          "name": "ReasonLine",
+          "kind": "函数",
+          "summary": "禁用按钮旁边的理由说明。"
+        }
+      ]
+    },
+    {
+      "slug": "overlay",
+      "anchor": "overlay",
+      "name": "选择与浮层",
+      "latin": "Overlays",
+      "blurb": "下拉、菜单、对话框与提示",
+      "description": "Vleny UI 选择与浮层：Select、Combobox、Popover、Tooltip、Menu、Dialog、Drawer、CommandPalette 与 Toast 的用法、参数与行为。",
+      "components": [
+        {
+          "id": "select",
+          "name": "Select",
+          "kind": "函数 · 泛型",
+          "summary": "下拉选择，触发器与输入同高。"
+        },
+        {
+          "id": "combobox",
+          "name": "Combobox",
+          "kind": "函数",
+          "summary": "可输入并筛选的下拉。"
+        },
+        {
+          "id": "popover",
+          "name": "Popover",
+          "kind": "函数",
+          "summary": "锚定在元素下方的浮层面板。"
+        },
+        {
+          "id": "tooltip",
+          "name": "Tooltip",
+          "kind": "函数",
+          "summary": "悬停或聚焦时出现的一行说明。"
+        },
+        {
+          "id": "disabledtip",
+          "name": "DisabledTip",
+          "kind": "函数",
+          "summary": "给禁用控件补一条可读的说明。"
+        },
+        {
+          "id": "menu",
+          "name": "Menu",
+          "kind": "函数",
+          "summary": "由调用方持有开合状态的菜单，支持子菜单。"
+        },
+        {
+          "id": "menubutton",
+          "name": "MenuButton",
+          "kind": "函数",
+          "summary": "自己管理开合的菜单按钮。"
+        },
+        {
+          "id": "contextmenu",
+          "name": "ContextMenu",
+          "kind": "函数",
+          "summary": "右键菜单，包住任意目标。"
+        },
+        {
+          "id": "dialog",
+          "name": "Dialog",
+          "kind": "函数",
+          "summary": "带遮罩与焦点陷阱的对话框。"
+        },
+        {
+          "id": "dialogsection",
+          "name": "DialogSection",
+          "kind": "函数",
+          "summary": "对话框里的带标题区块。"
+        },
+        {
+          "id": "confirm",
+          "name": "Confirm",
+          "kind": "函数",
+          "summary": "确认对话框，返回用户是否确认。"
+        },
+        {
+          "id": "drawer",
+          "name": "Drawer",
+          "kind": "函数",
+          "summary": "贴边的抽屉，复用对话框的遮罩与焦点。"
+        },
+        {
+          "id": "commandpalette",
+          "name": "CommandPalette",
+          "kind": "函数",
+          "summary": "查询框加命令列表，只筛选与绘制。"
+        },
+        {
+          "id": "toastviewport",
+          "name": "ToastViewport",
+          "kind": "函数",
+          "summary": "窗口右下角的提示堆栈。"
+        }
+      ]
+    },
+    {
+      "slug": "navigation",
+      "anchor": "nav",
+      "name": "导航与展开",
+      "latin": "Navigation",
+      "blurb": "侧栏、标签页、折叠与树",
+      "description": "Vleny UI 导航与展开：NavPane、NavSection、NavItem、Tabs、Segmented、Collapsible、Accordion 与 Tree 的用法、参数与行为。",
+      "components": [
+        {
+          "id": "navpane",
+          "name": "NavPane",
+          "kind": "函数",
+          "summary": "导航侧栏的框架：宽度、内边距与表面。"
+        },
+        {
+          "id": "navsection",
+          "name": "NavSection",
+          "kind": "函数",
+          "summary": "侧栏里的一个分组。"
+        },
+        {
+          "id": "navitem",
+          "name": "NavItem",
+          "kind": "函数",
+          "summary": "侧栏的一行，折叠时只画居中图标。"
+        },
+        {
+          "id": "navfoldbutton",
+          "name": "NavFoldButton",
+          "kind": "函数",
+          "summary": "只翻转调用方的折叠状态。"
+        },
+        {
+          "id": "navautofolded",
+          "name": "NavAutoFolded",
+          "kind": "函数",
+          "summary": "回答窗口是否窄于折叠阈值。"
+        },
+        {
+          "id": "tabs",
+          "name": "Tabs",
+          "kind": "函数",
+          "summary": "标签页条，选择跟随方向键。"
+        },
+        {
+          "id": "segmented",
+          "name": "Segmented",
+          "kind": "函数",
+          "summary": "分段控件，切换视图。"
+        },
+        {
+          "id": "collapsible",
+          "name": "Collapsible",
+          "kind": "函数",
+          "summary": "一个可展开区块。"
+        },
+        {
+          "id": "accordion",
+          "name": "Accordion",
+          "kind": "函数",
+          "summary": "各自独立开合的折叠组。"
+        },
+        {
+          "id": "tree",
+          "name": "Tree",
+          "kind": "函数",
+          "summary": "树形列表，选中 ID 写回调用方。"
+        }
+      ]
+    },
+    {
+      "slug": "tags",
+      "anchor": "tags",
+      "name": "筛选与标签",
+      "latin": "Labels",
+      "blurb": "可切换胶囊与静态标签",
+      "description": "Vleny UI 筛选与标签：可切换的 Chip 与静态 Tag 的用法、参数与行为。",
+      "components": [
+        {
+          "id": "chip",
+          "name": "Chip",
+          "kind": "函数",
+          "summary": "可切换的胶囊按钮。"
+        },
+        {
+          "id": "tag",
+          "name": "Tag",
+          "kind": "函数",
+          "summary": "静态标签，可附圆点、图标与移除按钮。"
+        }
+      ]
+    },
+    {
+      "slug": "display",
+      "anchor": "display",
+      "name": "展示与反馈",
+      "latin": "Display",
+      "blurb": "状态、进度、指标与只读表格",
+      "description": "Vleny UI 展示与反馈：Badge、Progress、Avatar、MessageBar、Empty、Spinner、Skeleton、MetricCard 与只读表格的用法、参数与行为。",
+      "components": [
+        {
+          "id": "badge",
+          "name": "Badge",
+          "kind": "函数",
+          "summary": "小号胶囊文字，标明状态或数量。"
+        },
+        {
+          "id": "tone",
+          "name": "Tone",
+          "kind": "类型",
+          "summary": "状态含义色：中性、成功、错误、警告与信息。"
+        },
+        {
+          "id": "progress",
+          "name": "Progress",
+          "kind": "函数",
+          "summary": "确定进度条，值被夹在 0 到 1。"
+        },
+        {
+          "id": "avatar",
+          "name": "Avatar",
+          "kind": "函数",
+          "summary": "头像或姓名首字母。"
+        },
+        {
+          "id": "messagebar",
+          "name": "MessageBar",
+          "kind": "函数",
+          "summary": "按严重程度取色的消息条。"
+        },
+        {
+          "id": "messagetoneof",
+          "name": "MessageToneOf",
+          "kind": "函数",
+          "summary": "从令牌读出一档消息的前景、背景与描边。"
+        },
+        {
+          "id": "empty",
+          "name": "Empty",
+          "kind": "函数",
+          "summary": "区域尚无内容时的空状态。"
+        },
+        {
+          "id": "spinner",
+          "name": "Spinner",
+          "kind": "函数",
+          "summary": "未知时长的工作指示。"
+        },
+        {
+          "id": "skeleton",
+          "name": "Skeleton",
+          "kind": "函数",
+          "summary": "内容到达前的占位条。"
+        },
+        {
+          "id": "skeletontext",
+          "name": "SkeletonText",
+          "kind": "函数",
+          "summary": "多行占位文本。"
+        },
+        {
+          "id": "metriccard",
+          "name": "MetricCard",
+          "kind": "函数",
+          "summary": "概览页的一个指标卡，可成为链接。"
+        },
+        {
+          "id": "datatable",
+          "name": "DataTable",
+          "kind": "函数",
+          "summary": "数据表，只构建可见行，可排序、选行并就地编辑。"
+        },
+        {
+          "id": "datatext",
+          "name": "DataText",
+          "kind": "函数",
+          "summary": "表格单元格里的单行省略文本。"
+        },
+        {
+          "id": "tableheader",
+          "name": "TableHeader",
+          "kind": "函数",
+          "summary": "列标题与下方分隔线。"
+        },
+        {
+          "id": "tablerow",
+          "name": "TableRow",
+          "kind": "函数",
+          "summary": "按列宽画出一行。"
+        },
+        {
+          "id": "tablecell",
+          "name": "TableCell",
+          "kind": "函数",
+          "summary": "一个单元格，按列对齐并可截断。"
+        },
+        {
+          "id": "tablecellwrap",
+          "name": "TableCellWrap",
+          "kind": "函数",
+          "summary": "允许换行的单元格。"
+        },
+        {
+          "id": "tablecaption",
+          "name": "TableCaption",
+          "kind": "函数",
+          "summary": "表格上方的一行说明。"
+        },
+        {
+          "id": "tablerule",
+          "name": "TableRule",
+          "kind": "函数",
+          "summary": "表格里的一条分隔线。"
+        },
+        {
+          "id": "sizetablecolumn",
+          "name": "SizeTableColumn",
+          "kind": "函数",
+          "summary": "给单元格列宽，或让出其余列留下的空间。"
+        }
+      ]
+    },
+    {
+      "slug": "layout",
+      "anchor": "layout",
+      "name": "布局与文本",
+      "latin": "Layout",
+      "blurb": "区块、分隔、行操作与说明文字",
+      "description": "Vleny UI 布局与文本：Section、Divider、SplitPane、行辅助件、Keycap、NoteList、Hint 与 EllipsisText 的用法、参数与行为。",
+      "components": [
+        {
+          "id": "section",
+          "name": "Section",
+          "kind": "函数",
+          "summary": "无边框页面区块：标题、说明、分隔与正文。"
+        },
+        {
+          "id": "divider",
+          "name": "Divider",
+          "kind": "函数",
+          "summary": "一条横向分隔线。"
+        },
+        {
+          "id": "splitpane",
+          "name": "SplitPane",
+          "kind": "函数",
+          "summary": "可拖动的双栏或上下分栏。"
+        },
+        {
+          "id": "columnrule",
+          "name": "ColumnRule",
+          "kind": "函数",
+          "summary": "动作行里的短竖线。"
+        },
+        {
+          "id": "rowaction",
+          "name": "RowAction",
+          "kind": "函数",
+          "summary": "设置行末尾的常规按钮。"
+        },
+        {
+          "id": "rowprimary",
+          "name": "RowPrimary",
+          "kind": "函数",
+          "summary": "设置行末尾的主操作。"
+        },
+        {
+          "id": "rowindicator",
+          "name": "RowIndicator",
+          "kind": "函数",
+          "summary": "选中行前缘的 3px 指示条。"
+        },
+        {
+          "id": "rowtone",
+          "name": "RowTone",
+          "kind": "函数",
+          "summary": "悬停或选中行的填充色。"
+        },
+        {
+          "id": "keycap",
+          "name": "Keycap",
+          "kind": "函数",
+          "summary": "不依赖字体覆盖的键帽。"
+        },
+        {
+          "id": "noteline",
+          "name": "NoteLine",
+          "kind": "函数",
+          "summary": "次要说明文字。"
+        },
+        {
+          "id": "notelist",
+          "name": "NoteList",
+          "kind": "函数",
+          "summary": "逐条分行的说明列表。"
+        },
+        {
+          "id": "noteliststyled",
+          "name": "NoteListStyled",
+          "kind": "函数",
+          "summary": "自定字号与颜色的说明列表。"
+        },
+        {
+          "id": "hint",
+          "name": "Hint",
+          "kind": "函数",
+          "summary": "单行次要提示。"
+        },
+        {
+          "id": "ellipsistext",
+          "name": "EllipsisText",
+          "kind": "函数",
+          "summary": "单行省略文本，完整值留在提示里。"
+        }
+      ]
+    },
+    {
+      "slug": "theme",
+      "anchor": "theme",
+      "name": "主题与图标",
+      "latin": "Theme",
+      "blurb": "共享主题、调色板与内嵌图标",
+      "description": "Vleny UI 主题与图标：theme.Of、Theme、LightTheme、暗色与亮色调色板、主题变体、令牌结构与内嵌 Lucide 图标的用法。",
+      "components": [
+        {
+          "id": "theme-of",
+          "name": "theme.Of",
+          "kind": "函数 · theme",
+          "summary": "从当前上下文取颜色、字号与圆角。"
+        },
+        {
+          "id": "theme",
+          "name": "Theme",
+          "kind": "函数",
+          "summary": "返回库编译好的共享主题指针，不得修改。"
+        },
+        {
+          "id": "lighttheme",
+          "name": "LightTheme",
+          "kind": "函数",
+          "summary": "返回库编译好的共享亮色主题指针。"
+        },
+        {
+          "id": "tokens",
+          "name": "theme.Tokens",
+          "kind": "类型 · theme",
+          "summary": "库唯一的调色板与几何来源，结构对齐 WinUI 3 / Fluent 2 的 4 / 8 圆角和 4px 网格。"
+        },
+        {
+          "id": "compile",
+          "name": "theme.Compile",
+          "kind": "函数 · theme",
+          "summary": "把令牌转成 MyGo 原生控件绘制时使用的主题，并记住令牌，让 theme.Of 找得到。"
+        },
+        {
+          "id": "dark",
+          "name": "theme.Dark",
+          "kind": "函数 · theme",
+          "summary": "返回两套调色板的值拷贝，可派生变体。"
+        },
+        {
+          "id": "light",
+          "name": "theme.Light",
+          "kind": "函数 · theme",
+          "summary": "返回库的亮色调色板值。"
+        },
+        {
+          "id": "mix",
+          "name": "theme.Mix",
+          "kind": "函数 · theme",
+          "summary": "按权重把 a 混向 b，权重按 alpha 计算，和库的悬停与按下状态做法一致。"
+        },
+        {
+          "id": "elevation",
+          "name": "Elevation",
+          "kind": "类型 · theme",
+          "summary": "库的阴影层级：对话框最高，浮层居中，tooltip 最低。"
+        },
+        {
+          "id": "icon",
+          "name": "Icon",
+          "kind": "函数",
+          "summary": "按文件名取一枚内嵌 Lucide 图标。"
+        },
+        {
+          "id": "iconnames",
+          "name": "IconNames",
+          "kind": "函数",
+          "summary": "按名称排序列出全部图标。"
+        },
+        {
+          "id": "lucide",
+          "name": "Lucide",
+          "kind": "函数",
+          "summary": "直接画出一枚内嵌图标。"
+        }
+      ]
+    },
+    {
+      "slug": "industrial",
+      "anchor": "industrial",
+      "name": "工业与绑定",
+      "latin": "Industrial",
+      "blurb": "过程读数、可写设定值与报警",
+      "description": "Vleny UI 工业与绑定：bind 的 Quality、Reading、Source、Sink、Binding、Tag 与 Local，以及 Gauge、Knob、LED、Tank、Thermometer、SevenSegment、AlarmBanner 的用法、参数与行为。",
+      "components": [
+        {
+          "id": "quality",
+          "name": "Quality",
+          "kind": "类型",
+          "summary": "读数的可信度：Good、Uncertain、Bad；零值是 Good。"
+        },
+        {
+          "id": "reading",
+          "name": "Reading",
+          "kind": "类型",
+          "summary": "值、质量与源时间；读取方据此判断回读。"
+        },
+        {
+          "id": "source",
+          "name": "Source / Sink / Binding",
+          "kind": "接口",
+          "summary": "只读快照、写入与两者合一；控件按需取用。"
+        },
+        {
+          "id": "tag",
+          "name": "Tag",
+          "kind": "类型",
+          "summary": "线程安全的缓存读数，加可选 Send；零值可用。"
+        },
+        {
+          "id": "local",
+          "name": "Local",
+          "kind": "函数",
+          "summary": "可写的内存 Tag，用于演示、测试与纯界面值。"
+        },
+        {
+          "id": "errreadonly",
+          "name": "ErrReadOnly",
+          "kind": "变量",
+          "summary": "Tag 没有 Send 时写入返回的哨兵错误。"
+        },
+        {
+          "id": "limits",
+          "name": "Limits",
+          "kind": "类型",
+          "summary": "低低、低、高、高高四个阈值，驱动预警与危险色。"
+        },
+        {
+          "id": "gauge",
+          "name": "Gauge",
+          "kind": "函数",
+          "summary": "270° 指针表，带刻度、预警弧带与数值。"
+        },
+        {
+          "id": "knob",
+          "name": "Knob",
+          "kind": "函数",
+          "summary": "可写旋钮，拖动改草稿、释放写回一次。"
+        },
+        {
+          "id": "led",
+          "name": "LED",
+          "kind": "函数",
+          "summary": "圆形状态灯；无障碍上是一个 switch。"
+        },
+        {
+          "id": "tank",
+          "name": "Tank",
+          "kind": "函数",
+          "summary": "竖罐液位，填充从底部升起。"
+        },
+        {
+          "id": "thermometer",
+          "name": "Thermometer",
+          "kind": "函数",
+          "summary": "细管加球泡的温度读数。"
+        },
+        {
+          "id": "sevensegment",
+          "name": "SevenSegment",
+          "kind": "函数",
+          "summary": "固定位数的七段数码面板。"
+        },
+        {
+          "id": "alarmlevel",
+          "name": "AlarmLevel",
+          "kind": "类型",
+          "summary": "信息、警告、严重；映射到消息条色调。"
+        },
+        {
+          "id": "alarm",
+          "name": "Alarm",
+          "kind": "类型",
+          "summary": "一条活动报警：ID、级别、标题、详情、时间与确认。"
+        },
+        {
+          "id": "alarmbanner",
+          "name": "AlarmBanner",
+          "kind": "函数",
+          "summary": "按严重程度排序的报警列，支持确认与溢出说明。"
+        }
+      ]
+    }
+  ]
+}

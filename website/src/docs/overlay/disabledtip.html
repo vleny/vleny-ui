@@ -1,0 +1,20 @@
+<p class="doc-lead">给禁用控件挂一条紧贴它的说明。禁用元素自己不画 tooltip；这个包装保持控件原有的大小与位置。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func DisabledTip(c *ui.Context, tip string, control func() ui.Element) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.DisabledTip(c, "需要管理员权限", func() ui.Element {
+	return vui.PrimaryButton(c, "应用").Disabled(true)
+})</code></pre></div>
+</div>
+
+<ul class="doc-notes">
+  <li><code>control</code> 必须返回已经禁用的元素；包装只负责说明。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DisabledTip">pkg.go.dev 完整签名</a></p>

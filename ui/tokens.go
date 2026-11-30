@@ -163,18 +163,14 @@ const (
 	TooltipPaddingX float32 = 8
 )
 
-// Dialog widths. Eight tiers exist because each dialog's content was measured
+// Dialog widths. Four tiers exist because each dialog's content was measured
 // at its width; the ladder is named by the kind of content it holds, not by a
 // step, so a dialog never takes a neighbour's width by accident.
 const (
-	DialogWidthConfirm  float32 = 420 // one question and its two actions
-	DialogWidthForm     float32 = 460 // a short form or a reason list
-	DialogWidthCompact  float32 = 480 // a compact chooser or a wizard step
-	DialogWidthSettings float32 = 500 // the settings dialog
-	DialogWidthDefault  float32 = 520 // lists and record dialogs
-	DialogWidthWide     float32 = 560 // options with a table
-	DialogWidthReport   float32 = 620 // a report or a copy dialog
-	DialogWidthHelp     float32 = 880 // the help overlay
+	DialogWidthConfirm float32 = 420 // one question and its two actions
+	DialogWidthForm    float32 = 460 // a short form or a reason list
+	DialogWidthDefault float32 = 520 // lists and record dialogs
+	DialogWidthWide    float32 = 560 // options with a table
 )
 
 // The dialog frame. The panel pads 16 above and below and 20 at the sides, so
@@ -233,8 +229,6 @@ const (
 // Fluent 2 (D-032): title 28, subtitle 20, body 14, control 14, caption 12,
 // with a 32 display for a figure.
 const (
-	LauncherSize  float32 = 32
-	LauncherLine  float32 = 40
 	PageTitleSize float32 = 28
 	PageTitleLine float32 = 36
 	MetricSize    float32 = 32

@@ -6,14 +6,14 @@
   <title>导航与展开 — Vleny UI 组件文档</title>
   <meta name="description" content="Vleny UI 导航与展开：NavPane、NavSection、NavItem、Tabs、Segmented、Collapsible、Accordion 与 Tree 的用法、参数与行为。">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#1F2124">
+  <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate" type="text/plain" href="../llms.txt" title="LLM 摘要">
   <link rel="stylesheet" href="../assets/site.css">
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="导航与展开 — Vleny UI 组件文档">
-  <meta property="og:description" content="侧栏、标签页、分段、折叠和树的站内文档。">
+  <meta property="og:description" content="侧栏、标签页、折叠与树">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -48,7 +48,6 @@
   </header>
 
   <main id="main">
-
     <div class="page-head">
       <div class="wrap">
         <p class="eyebrow">组件 · 导航与展开 · Navigation</p>
@@ -60,466 +59,287 @@
     <div class="wrap">
       <div class="docs-layout">
         <aside class="docs-side">
-          <p class="side-label">家族</p>
-          <nav aria-label="组件家族">
-            <a class="side-link" href="page.html">页面骨架</a>
-            <a class="side-link" href="buttons.html">按钮</a>
-            <a class="side-link" href="forms.html">表单</a>
-            <a class="side-link" href="overlay.html">选择与浮层</a>
-            <a class="side-link is-active" href="navigation.html" aria-current="page">导航与展开</a>
-            <a class="side-link" href="tags.html">筛选与标签</a>
-            <a class="side-link" href="display.html">展示与反馈</a>
-            <a class="side-link" href="layout.html">布局与文本</a>
-            <a class="side-link" href="theme.html">主题与图标</a>
-            <a class="side-link" href="industrial.html">工业与绑定</a>
-          </nav>
-          <p class="side-label">本页</p>
-          <nav aria-label="本页组件">
-            <a class="side-link" href="#navpane">NavPane</a>
-            <a class="side-link" href="#navsection">NavSection</a>
-            <a class="side-link" href="#navitem">NavItem</a>
-            <a class="side-link" href="#navfoldbutton">NavFoldButton</a>
-            <a class="side-link" href="#navautofolded">NavAutoFolded</a>
-            <a class="side-link" href="#tabs">Tabs</a>
-            <a class="side-link" href="#segmented">Segmented</a>
-            <a class="side-link" href="#collapsible">Collapsible</a>
-            <a class="side-link" href="#accordion">Accordion</a>
-            <a class="side-link" href="#tree">Tree</a>
-          </nav>
-          <p class="side-note">库不保存折叠状态、选中页或树的展开状态；这些指针都在调用方手里。折叠时 <code>NavSection</code> 请传空标题。</p>
-        </aside>
+          <p class="side-label">组件</p>
+          <nav class="side-tree" aria-label="组件导航">
+            <a class="side-link side-home" href="../components.html">组件目录</a>
+            <details class="side-group">
+              <summary><span class="side-name">页面骨架</span><span class="side-count">10</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/page.html">概览</a>
+                <a class="side-link" href="../components/page/shell.html">Shell</a>
+                <a class="side-link" href="../components/page/titlebar.html">TitleBar</a>
+                <a class="side-link" href="../components/page/titlebarroom.html">TitleBarRoom</a>
+                <a class="side-link" href="../components/page/pageheader.html">PageHeader</a>
+                <a class="side-link" href="../components/page/pagecolumn.html">PageColumn</a>
+                <a class="side-link" href="../components/page/toolbar.html">Toolbar</a>
+                <a class="side-link" href="../components/page/statusbar.html">StatusBar</a>
+                <a class="side-link" href="../components/page/statusitem.html">StatusItem</a>
+                <a class="side-link" href="../components/page/statusitemcolor.html">StatusItemColor</a>
+                <a class="side-link" href="../components/page/statusspacer.html">StatusSpacer</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">按钮</span><span class="side-count">15</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/buttons.html">概览</a>
+                <a class="side-link" href="../components/buttons/button.html">Button</a>
+                <a class="side-link" href="../components/buttons/stylebutton.html">StyleButton</a>
+                <a class="side-link" href="../components/buttons/primarybutton.html">PrimaryButton</a>
+                <a class="side-link" href="../components/buttons/secondarybutton.html">SecondaryButton</a>
+                <a class="side-link" href="../components/buttons/ghostbutton.html">GhostButton</a>
+                <a class="side-link" href="../components/buttons/smallghostbutton.html">SmallGhostButton</a>
+                <a class="side-link" href="../components/buttons/ghostbuttoncolor.html">GhostButtonColor</a>
+                <a class="side-link" href="../components/buttons/dangerbutton.html">DangerButton</a>
+                <a class="side-link" href="../components/buttons/dangerconfirmbutton.html">DangerConfirmButton</a>
+                <a class="side-link" href="../components/buttons/actionicon.html">ActionIcon</a>
+                <a class="side-link" href="../components/buttons/styleactionicon.html">StyleActionIcon</a>
+                <a class="side-link" href="../components/buttons/iconbutton.html">IconButton</a>
+                <a class="side-link" href="../components/buttons/pickerbutton.html">PickerButton</a>
+                <a class="side-link" href="../components/buttons/pickerbuttonmarked.html">PickerButtonMarked</a>
+                <a class="side-link" href="../components/buttons/splitbutton.html">SplitButton</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">表单</span><span class="side-count">18</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/forms.html">概览</a>
+                <a class="side-link" href="../components/forms/field.html">Field</a>
+                <a class="side-link" href="../components/forms/input.html">Input</a>
+                <a class="side-link" href="../components/forms/textarea.html">TextArea</a>
+                <a class="side-link" href="../components/forms/searchfield.html">SearchField</a>
+                <a class="side-link" href="../components/forms/tokenfield.html">TokenField</a>
+                <a class="side-link" href="../components/forms/numberfield.html">NumberField</a>
+                <a class="side-link" href="../components/forms/stepper.html">Stepper</a>
+                <a class="side-link" href="../components/forms/slider.html">Slider</a>
+                <a class="side-link" href="../components/forms/rangeslider.html">RangeSlider</a>
+                <a class="side-link" href="../components/forms/datefield.html">DateField</a>
+                <a class="side-link" href="../components/forms/timefield.html">TimeField</a>
+                <a class="side-link" href="../components/forms/calendar.html">Calendar</a>
+                <a class="side-link" href="../components/forms/colorfield.html">ColorField</a>
+                <a class="side-link" href="../components/forms/checkbox.html">Checkbox</a>
+                <a class="side-link" href="../components/forms/checkboxgroup.html">CheckboxGroup</a>
+                <a class="side-link" href="../components/forms/switch.html">Switch</a>
+                <a class="side-link" href="../components/forms/radiogroup.html">RadioGroup</a>
+                <a class="side-link" href="../components/forms/reasonline.html">ReasonLine</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">选择与浮层</span><span class="side-count">14</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/overlay.html">概览</a>
+                <a class="side-link" href="../components/overlay/select.html">Select</a>
+                <a class="side-link" href="../components/overlay/combobox.html">Combobox</a>
+                <a class="side-link" href="../components/overlay/popover.html">Popover</a>
+                <a class="side-link" href="../components/overlay/tooltip.html">Tooltip</a>
+                <a class="side-link" href="../components/overlay/disabledtip.html">DisabledTip</a>
+                <a class="side-link" href="../components/overlay/menu.html">Menu</a>
+                <a class="side-link" href="../components/overlay/menubutton.html">MenuButton</a>
+                <a class="side-link" href="../components/overlay/contextmenu.html">ContextMenu</a>
+                <a class="side-link" href="../components/overlay/dialog.html">Dialog</a>
+                <a class="side-link" href="../components/overlay/dialogsection.html">DialogSection</a>
+                <a class="side-link" href="../components/overlay/confirm.html">Confirm</a>
+                <a class="side-link" href="../components/overlay/drawer.html">Drawer</a>
+                <a class="side-link" href="../components/overlay/commandpalette.html">CommandPalette</a>
+                <a class="side-link" href="../components/overlay/toastviewport.html">ToastViewport</a>
+                </div>
+            </details>
+            <details class="side-group" open>
+              <summary><span class="side-name">导航与展开</span><span class="side-count">10</span></summary>
+              <div class="side-items">
+                <a class="side-link is-active" href="../components/navigation.html" aria-current="page">概览</a>
+                <a class="side-link" href="../components/navigation/navpane.html">NavPane</a>
+                <a class="side-link" href="../components/navigation/navsection.html">NavSection</a>
+                <a class="side-link" href="../components/navigation/navitem.html">NavItem</a>
+                <a class="side-link" href="../components/navigation/navfoldbutton.html">NavFoldButton</a>
+                <a class="side-link" href="../components/navigation/navautofolded.html">NavAutoFolded</a>
+                <a class="side-link" href="../components/navigation/tabs.html">Tabs</a>
+                <a class="side-link" href="../components/navigation/segmented.html">Segmented</a>
+                <a class="side-link" href="../components/navigation/collapsible.html">Collapsible</a>
+                <a class="side-link" href="../components/navigation/accordion.html">Accordion</a>
+                <a class="side-link" href="../components/navigation/tree.html">Tree</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">筛选与标签</span><span class="side-count">2</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/tags.html">概览</a>
+                <a class="side-link" href="../components/tags/chip.html">Chip</a>
+                <a class="side-link" href="../components/tags/tag.html">Tag</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">展示与反馈</span><span class="side-count">20</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/display.html">概览</a>
+                <a class="side-link" href="../components/display/badge.html">Badge</a>
+                <a class="side-link" href="../components/display/tone.html">Tone</a>
+                <a class="side-link" href="../components/display/progress.html">Progress</a>
+                <a class="side-link" href="../components/display/avatar.html">Avatar</a>
+                <a class="side-link" href="../components/display/messagebar.html">MessageBar</a>
+                <a class="side-link" href="../components/display/messagetoneof.html">MessageToneOf</a>
+                <a class="side-link" href="../components/display/empty.html">Empty</a>
+                <a class="side-link" href="../components/display/spinner.html">Spinner</a>
+                <a class="side-link" href="../components/display/skeleton.html">Skeleton</a>
+                <a class="side-link" href="../components/display/skeletontext.html">SkeletonText</a>
+                <a class="side-link" href="../components/display/metriccard.html">MetricCard</a>
+                <a class="side-link" href="../components/display/datatable.html">DataTable</a>
+                <a class="side-link" href="../components/display/datatext.html">DataText</a>
+                <a class="side-link" href="../components/display/tableheader.html">TableHeader</a>
+                <a class="side-link" href="../components/display/tablerow.html">TableRow</a>
+                <a class="side-link" href="../components/display/tablecell.html">TableCell</a>
+                <a class="side-link" href="../components/display/tablecellwrap.html">TableCellWrap</a>
+                <a class="side-link" href="../components/display/tablecaption.html">TableCaption</a>
+                <a class="side-link" href="../components/display/tablerule.html">TableRule</a>
+                <a class="side-link" href="../components/display/sizetablecolumn.html">SizeTableColumn</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">布局与文本</span><span class="side-count">14</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/layout.html">概览</a>
+                <a class="side-link" href="../components/layout/section.html">Section</a>
+                <a class="side-link" href="../components/layout/divider.html">Divider</a>
+                <a class="side-link" href="../components/layout/splitpane.html">SplitPane</a>
+                <a class="side-link" href="../components/layout/columnrule.html">ColumnRule</a>
+                <a class="side-link" href="../components/layout/rowaction.html">RowAction</a>
+                <a class="side-link" href="../components/layout/rowprimary.html">RowPrimary</a>
+                <a class="side-link" href="../components/layout/rowindicator.html">RowIndicator</a>
+                <a class="side-link" href="../components/layout/rowtone.html">RowTone</a>
+                <a class="side-link" href="../components/layout/keycap.html">Keycap</a>
+                <a class="side-link" href="../components/layout/noteline.html">NoteLine</a>
+                <a class="side-link" href="../components/layout/notelist.html">NoteList</a>
+                <a class="side-link" href="../components/layout/noteliststyled.html">NoteListStyled</a>
+                <a class="side-link" href="../components/layout/hint.html">Hint</a>
+                <a class="side-link" href="../components/layout/ellipsistext.html">EllipsisText</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">主题与图标</span><span class="side-count">12</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/theme.html">概览</a>
+                <a class="side-link" href="../components/theme/theme-of.html">theme.Of</a>
+                <a class="side-link" href="../components/theme/theme.html">Theme</a>
+                <a class="side-link" href="../components/theme/lighttheme.html">LightTheme</a>
+                <a class="side-link" href="../components/theme/tokens.html">theme.Tokens</a>
+                <a class="side-link" href="../components/theme/compile.html">theme.Compile</a>
+                <a class="side-link" href="../components/theme/dark.html">theme.Dark</a>
+                <a class="side-link" href="../components/theme/light.html">theme.Light</a>
+                <a class="side-link" href="../components/theme/mix.html">theme.Mix</a>
+                <a class="side-link" href="../components/theme/elevation.html">Elevation</a>
+                <a class="side-link" href="../components/theme/icon.html">Icon</a>
+                <a class="side-link" href="../components/theme/iconnames.html">IconNames</a>
+                <a class="side-link" href="../components/theme/lucide.html">Lucide</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">工业与绑定</span><span class="side-count">16</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/industrial.html">概览</a>
+                <a class="side-link" href="../components/industrial/quality.html">Quality</a>
+                <a class="side-link" href="../components/industrial/reading.html">Reading</a>
+                <a class="side-link" href="../components/industrial/source.html">Source / Sink / Binding</a>
+                <a class="side-link" href="../components/industrial/tag.html">Tag</a>
+                <a class="side-link" href="../components/industrial/local.html">Local</a>
+                <a class="side-link" href="../components/industrial/errreadonly.html">ErrReadOnly</a>
+                <a class="side-link" href="../components/industrial/limits.html">Limits</a>
+                <a class="side-link" href="../components/industrial/gauge.html">Gauge</a>
+                <a class="side-link" href="../components/industrial/knob.html">Knob</a>
+                <a class="side-link" href="../components/industrial/led.html">LED</a>
+                <a class="side-link" href="../components/industrial/tank.html">Tank</a>
+                <a class="side-link" href="../components/industrial/thermometer.html">Thermometer</a>
+                <a class="side-link" href="../components/industrial/sevensegment.html">SevenSegment</a>
+                <a class="side-link" href="../components/industrial/alarmlevel.html">AlarmLevel</a>
+                <a class="side-link" href="../components/industrial/alarm.html">Alarm</a>
+                <a class="side-link" href="../components/industrial/alarmbanner.html">AlarmBanner</a>
+                </div>
+            </details>
+            </nav>
+          <nav class="side-chips" aria-label="本家族组件">
+            <a class="side-link" href="../components.html">全部组件</a>
+            <a class="side-link is-active" href="../components/navigation.html">概览</a>
+            <a class="side-link" href="../components/navigation/navpane.html">NavPane</a>
+            <a class="side-link" href="../components/navigation/navsection.html">NavSection</a>
+            <a class="side-link" href="../components/navigation/navitem.html">NavItem</a>
+            <a class="side-link" href="../components/navigation/navfoldbutton.html">NavFoldButton</a>
+            <a class="side-link" href="../components/navigation/navautofolded.html">NavAutoFolded</a>
+            <a class="side-link" href="../components/navigation/tabs.html">Tabs</a>
+            <a class="side-link" href="../components/navigation/segmented.html">Segmented</a>
+            <a class="side-link" href="../components/navigation/collapsible.html">Collapsible</a>
+            <a class="side-link" href="../components/navigation/accordion.html">Accordion</a>
+            <a class="side-link" href="../components/navigation/tree.html">Tree</a>
+            </nav>
+<p class="side-note">库不保存折叠状态、选中页或树的展开状态；这些指针都在调用方手里。折叠时 <code>NavSection</code> 请传空标题。</p>
+</aside>
 
         <div class="docs-main">
-
           <figure class="family-preview">
-            <img src="../assets/previews/navigation.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的导航与展开页：标签页、折叠、树与侧栏骨架。">
-            <figcaption>组件画廊的导航页。左侧是 <code>NavPane</code>，页面内是标签页、折叠与树。</figcaption>
-          </figure>
+  <img src="../assets/previews/navigation.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的导航与展开页：标签页、折叠、树与侧栏骨架。">
+  <figcaption>组件画廊的导航页。左侧是 <code>NavPane</code>，页面内是标签页、折叠与树。</figcaption>
+</figure>
 
           <h2 id="guide-title" class="guide-title">怎么选</h2>
-          <div class="guide-wrap">
-            <table class="guide" aria-labelledby="guide-title">
-              <thead><tr><th>场景</th><th>入口</th></tr></thead>
-              <tbody>
-                <tr><td>常驻的导航侧栏</td><td><code>NavPane</code> + <code>NavSection</code> + <code>NavItem</code></td></tr>
-                <tr><td>折叠成图标轨，并跟随窗口宽度</td><td><code>NavFoldButton</code>、<code>NavAutoFolded</code></td></tr>
-                <tr><td>互斥的页面或视图标签</td><td><code>Tabs</code></td></tr>
-                <tr><td>两三个视图模式之间的开关</td><td><code>Segmented</code></td></tr>
-                <tr><td>一个可展开的区块</td><td><code>Collapsible</code></td></tr>
-                <tr><td>多个各自开合的区块</td><td><code>Accordion</code></td></tr>
-                <tr><td>有层级的列表或文件树</td><td><code>Tree</code></td></tr>
-              </tbody>
-            </table>
-          </div>
+<div class="guide-wrap">
+  <table class="guide" aria-labelledby="guide-title">
+    <thead><tr><th>场景</th><th>入口</th></tr></thead>
+    <tbody>
+      <tr><td>常驻的导航侧栏</td><td><code>NavPane</code> + <code>NavSection</code> + <code>NavItem</code></td></tr>
+      <tr><td>折叠成图标轨，并跟随窗口宽度</td><td><code>NavFoldButton</code>、<code>NavAutoFolded</code></td></tr>
+      <tr><td>互斥的页面或视图标签</td><td><code>Tabs</code></td></tr>
+      <tr><td>两三个视图模式之间的开关</td><td><code>Segmented</code></td></tr>
+      <tr><td>一个可展开的区块</td><td><code>Collapsible</code></td></tr>
+      <tr><td>多个各自开合的区块</td><td><code>Accordion</code></td></tr>
+      <tr><td>有层级的列表或文件树</td><td><code>Tree</code></td></tr>
+    </tbody>
+  </table>
+</div>
 
-          <section class="doc" id="navpane" aria-labelledby="navpane-title">
-            <div class="doc-head">
-              <h2 id="navpane-title">NavPane</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#navpane" aria-label="链接到 NavPane">#</a>
-            </div>
-            <p class="doc-lead">导航侧栏的框架：固定宽度、8 的内边距、2 的组间距、容器表面，以及父布局留给它的全高。<code>body</code> 构建分组与条目，<code>*selected</code> 是当前选中项的 ID。点击与按键选择、首字母跳转、树角色和行的填充由 MyGo 提供。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func NavPane(c *ui.Context, selected *string, p NavPaneProps, body func()) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.NavPane(c, &amp;selected, vui.NavPaneProps{
-	Label:  "主导航",
-	Folded: folded,
-}, func() {
-	title := "基础"
-	if folded {
-		title = ""
-	}
-	vui.NavSection(c, title, nil, func() {
-		vui.NavItem(c, "overview", "概览", vui.NavItemProps{
-			Icon:     vui.Icon("star"),
-			Selected: &amp;selected,
-			Folded:   folded,
-		})
-		vui.NavItem(c, "settings", "设置", vui.NavItemProps{
-			Icon:     vui.Icon("settings"),
-			Selected: &amp;selected,
-			Folded:   folded,
-		})
-	})
-})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Width</td><td>float32</td><td>侧栏宽度；零或负数取 <code>SidebarWidth</code>。折叠时忽略，取 <code>SidebarRailWidth</code>。</td></tr>
-                  <tr><td>Label</td><td>string</td><td>侧栏树的辅助技术名称；空字符串不命名。</td></tr>
-                  <tr><td>Folded</td><td>bool</td><td>把侧栏画成图标轨；各行要通过 <code>NavItemProps.Folded</code> 跟随同一标志。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>折叠的侧栏是 56 宽的轨道：每行一个居中图标，标签作为提示和无障碍名称。</li>
-              <li>折叠时不显示分组标题：给 <code>NavSection</code> 传空标题，或者不建分组。</li>
-              <li>折叠状态由调用方持有；需要开关时用 <code>NavFoldButton</code>，窄窗口用 <code>NavAutoFolded</code>。</li>
-              <li><code>selected</code> 为空指针是编程错误，会 panic；侧栏总要有一个选择。</li>
+          <h2 class="block-title">全部组件</h2>
+          <ul class="catalog">
+            <li class="entry">
+              <a class="entry-name" href="../components/navigation/navpane.html">NavPane</a>
+              <span class="entry-desc">导航侧栏的框架：宽度、内边距与表面。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/navigation/navsection.html">NavSection</a>
+              <span class="entry-desc">侧栏里的一个分组。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/navigation/navitem.html">NavItem</a>
+              <span class="entry-desc">侧栏的一行，折叠时只画居中图标。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/navigation/navfoldbutton.html">NavFoldButton</a>
+              <span class="entry-desc">只翻转调用方的折叠状态。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/navigation/navautofolded.html">NavAutoFolded</a>
+              <span class="entry-desc">回答窗口是否窄于折叠阈值。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/navigation/tabs.html">Tabs</a>
+              <span class="entry-desc">标签页条，选择跟随方向键。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/navigation/segmented.html">Segmented</a>
+              <span class="entry-desc">分段控件，切换视图。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/navigation/collapsible.html">Collapsible</a>
+              <span class="entry-desc">一个可展开区块。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/navigation/accordion.html">Accordion</a>
+              <span class="entry-desc">各自独立开合的折叠组。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/navigation/tree.html">Tree</a>
+              <span class="entry-desc">树形列表，选中 ID 写回调用方。</span>
+            </li>
             </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/navpane.go">源码 ui/navpane.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavPane">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="navsection" aria-labelledby="navsection-title">
-            <div class="doc-head">
-              <h2 id="navsection-title">NavSection</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#navsection" aria-label="链接到 NavSection">#</a>
-            </div>
-            <p class="doc-lead">标题下的一个条目分组，<code>*open</code> 为真时显示；<code>nil</code> 表示保持展开。标题切换、层级语义和第一个分组之后的上间距由 MyGo 提供。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func NavSection(c *ui.Context, title string, open *bool, body func()) ui.Element</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.NavSection(c, "基础", nil, func() {
-	vui.NavItem(c, "overview", "概览", vui.NavItemProps{Selected: &amp;selected, Icon: vui.Icon("star")})
-})
-vui.NavSection(c, "数据", &amp;dataOpen, func() {
-	vui.NavItem(c, "records", "记录", vui.NavItemProps{Selected: &amp;selected, Icon: vui.Icon("list-checks")})
-})</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li>空标题仍保留分组语义；折叠侧栏里传空字符串。</li>
-              <li><code>body</code> 为 <code>nil</code> 时画空分组，可以先出现分组再添加条目。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/navpane.go">源码 ui/navpane.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavSection">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="navitem" aria-labelledby="navitem-title">
-            <div class="doc-head">
-              <h2 id="navitem-title">NavItem</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#navitem" aria-label="链接到 NavItem">#</a>
-            </div>
-            <p class="doc-lead">侧栏里的一行，点击后把 <code>id</code> 写进侧栏的选中指针，并显示 <code>label</code>（可有前导图标）。行高、圆角和 8 的间距与其它控件行相同。选中与悬停填充、选中文字色和点击行为由 MyGo 提供，库不覆盖。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.NavItem(c, "inbox", "收件箱", vui.NavItemProps{
-	Icon:     vui.Icon("list-checks"),
-	Badge:    "12",
-	Selected: &amp;selected,
-	Folded:   folded,
-})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Icon</td><td>*ui.SVG</td><td>行首图标；<code>nil</code> 不画。</td></tr>
-                  <tr><td>Badge</td><td>string</td><td>行尾的计数提示；空字符串不画。它对辅助技术隐藏，重要计数要写进标签。</td></tr>
-                  <tr><td>Selected</td><td>*string</td><td>传给 <code>NavPane</code> 的同一个选中指针；当它等于 <code>id</code> 时画移动的选中指示条；<code>nil</code> 不画。</td></tr>
-                  <tr><td>Folded</td><td>bool</td><td>画成折叠轨道的行：只有居中图标，<code>label</code> 成为提示与无障碍名称。折叠行不显示计数，也不参与首字母跳转。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>折叠行如果没有图标就什么都不显示。</li>
-              <li>选中指示条是库画在行内前缘的 3px 竖条，不影响行内容的位置。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/navpane.go">源码 ui/navpane.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavItem">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="navfoldbutton" aria-labelledby="navfoldbutton-title">
-            <div class="doc-head">
-              <h2 id="navfoldbutton-title">NavFoldButton</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#navfoldbutton" aria-label="链接到 NavFoldButton">#</a>
-            </div>
-            <p class="doc-lead">放在工具栏或状态栏里的图标按钮：<code>*folded</code> 为假时显示折叠图标，为真时显示展开图标，点击翻转标志。图标由库选，两个无障碍名称由调用方给。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func NavFoldButton(c *ui.Context, folded *bool, foldLabel, unfoldLabel string) ui.Element</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.NavFoldButton(c, &amp;foldedByUser, "折叠导航", "展开导航")</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li><code>folded</code> 为空指针是编程错误，会 panic。</li>
-              <li>按钮只翻转状态；侧栏宽度、条目标签和标题由调用方按标志调整。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/navpane.go">源码 ui/navpane.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavFoldButton">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="navautofolded" aria-labelledby="navautofolded-title">
-            <div class="doc-head">
-              <h2 id="navautofolded-title">NavAutoFolded</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#navautofolded" aria-label="链接到 NavAutoFolded">#</a>
-            </div>
-            <p class="doc-lead">回答窗口是否窄到应该自动折叠侧栏：窄于 <code>NavFoldWidth</code>（1280）时为 <code>true</code>。调用方把它和自己的手动标志组合。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func NavAutoFolded(c *ui.Context) bool</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">// foldedByUser is the flag NavFoldButton toggles.
-folded := foldedByUser || (vui.NavAutoFolded(c) &amp;&amp; !userUnfolded)</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li>它只回答“窗口窄不窄”，不保存任何状态，也不画东西。</li>
-              <li>阈值是库的令牌；页面不要自己写 1280。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/navpane.go">源码 ui/navpane.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavAutoFolded">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="tabs" aria-labelledby="tabs-title">
-            <div class="doc-head">
-              <h2 id="tabs-title">Tabs</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#tabs" aria-label="链接到 Tabs">#</a>
-            </div>
-            <p class="doc-lead">一排标签页，<code>*selected</code> 是选中项的下标。点击选择，聚焦时方向键、Home / End 也移动选择（跳过禁用项），焦点跟随选择。行为与 tab 角色由 MyGo 提供；库负责条带的盒子和颜色。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Tabs(c *ui.Context, selected *int, labels []string, p TabsProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">tab := 0
-vui.Tabs(c, &amp;tab, []string{"常规", "高级", "关于"}, vui.TabsProps{
-	Disabled: []bool{false, true},
-}).Label("设置分类")</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Disabled</td><td>[]bool</td><td>与标签同下标的禁用标志；切片较短时，余下的标签保持可用。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>条带非空时，基座会把 <code>*selected</code> 夹到标签范围内。</li>
-              <li>返回元素用调用方的 <code>Label</code> 命名；库不提供可见或无障碍文字。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/tabs.go">源码 ui/tabs.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tabs">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="segmented" aria-labelledby="segmented-title">
-            <div class="doc-head">
-              <h2 id="segmented-title">Segmented</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#segmented" aria-label="链接到 Segmented">#</a>
-            </div>
-            <p class="doc-lead">分段控件，<code>*selected</code> 是选中段的下标，用作视图之间的开关。点击选择，聚焦时方向键也选择。行为与 radio group 角色由 MyGo 提供；库负责轨道和段表面。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Segmented(c *ui.Context, selected *int, labels []string) ui.Element</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">viewMode := 0
-vui.Segmented(c, &amp;viewMode, []string{"列表", "网格"}).Label("视图")</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li>空标签列表画空轨道。</li>
-              <li>返回轨道用调用方的 <code>Label</code> 命名；库不提供文字。</li>
-              <li>轨道高 32，与输入框和按钮同高。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/segmented.go">源码 ui/segmented.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Segmented">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="collapsible" aria-labelledby="collapsible-title">
-            <div class="doc-head">
-              <h2 id="collapsible-title">Collapsible</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#collapsible" aria-label="链接到 Collapsible">#</a>
-            </div>
-            <p class="doc-lead">可展开区块：触发器是无障碍 disclosure，面板在 <code>*open</code> 为真时显示 <code>body</code>。点击、Enter 或 Space 切换，箭头从下转为上。面板高度动画由 MyGo 提供；库负责触发器行和面板缩进。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Collapsible(c *ui.Context, open *bool, p CollapsibleProps, body func()) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Collapsible(c, &amp;advancedOpen, vui.CollapsibleProps{
-	Label:       "高级选项",
-	Description: "平时不需要修改",
-}, func() {
-	vui.Field(c, vui.FieldProps{Label: "超时"}, func() {
-		vui.NumberField(c, &amp;timeout, 1, 120, 1, vui.NumberFieldProps{})
-	})
-})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Label</td><td>string</td><td>触发器文字，也是 disclosure 的无障碍名称；空字符串不命名。</td></tr>
-                  <tr><td>Description</td><td>string</td><td>标签下的提示，只作视觉上下文；空字符串不画。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li><code>open</code> 为 <code>nil</code> 时由库保存区块自己的状态，初始折叠；基座本身会解引用空指针，库替你接住。</li>
-              <li><code>body</code> 为 <code>nil</code> 时画空面板。</li>
-              <li>多个各自开合的区块用 <code>Accordion</code>。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/collapsible.go">源码 ui/collapsible.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Collapsible">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="accordion" aria-labelledby="accordion-title">
-            <div class="doc-head">
-              <h2 id="accordion-title">Accordion</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#accordion" aria-label="链接到 Accordion">#</a>
-            </div>
-            <p class="doc-lead">堆叠多个各自开合的 disclosure：每个标题都能点击、Enter 或 Space 切换，Up / Down / Home / End 在标题之间移动焦点。行为与面板动画由 MyGo 提供；触发器行和面板与 <code>Collapsible</code> 共用。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Accordion(c *ui.Context, items []AccordionItem) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Accordion(c, []vui.AccordionItem{
-	{
-		Label: "常规",
-		Key:   "general",
-		Open:  &amp;generalOpen,
-		Body:  func() { drawGeneral(c) },
-	},
-	{
-		Label: "网络",
-		Key:   "network",
-		Body:  func() { drawNetwork(c) }, // nil Open: the section keeps its own state
-	},
-})</code></pre></div>
-            </div>
-
-            <h3>AccordionItem</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Label</td><td>string</td><td>标题文字与无障碍名称；空字符串不命名。</td></tr>
-                  <tr><td>Open</td><td>*bool</td><td>区块状态；<code>nil</code> 时由库保存，初始折叠。</td></tr>
-                  <tr><td>Key</td><td>any</td><td>在兄弟之间标识区块。没有 key 时库按位置保存 <code>nil Open</code> 的状态，列表重排后状态会跟错区块。</td></tr>
-                  <tr><td>Body</td><td>func()</td><td>展开时显示在标题下方；<code>nil</code> 画空面板。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>空 <code>items</code> 画空堆叠。</li>
-              <li>某个区块的 <code>Open</code> 为 <code>nil</code> 时，基座会解引用空指针；库在内部补一个状态，不 panic。</li>
-              <li>区块之间隔 4，因为触发器和标题都会画悬停填充，高亮不能相碰。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/accordion.go">源码 ui/accordion.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Accordion">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="tree" aria-labelledby="tree-title">
-            <div class="doc-head">
-              <h2 id="tree-title">Tree</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#tree" aria-label="链接到 Tree">#</a>
-            </div>
-            <p class="doc-lead">层级列表，<code>*selected</code> 保存选中行 ID 时显示选中。焦点、Tab、方向键、Home / End、首字母跳转、展开 / 收起和树语义由 MyGo 提供；库负责行的盒子、颜色和箭头。点击行、Enter 或 Space 会把该行 ID 写进 <code>*selected</code>，再调用 <code>onPick</code>。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Tree(c *ui.Context, selected *string, items []TreeItem, onPick func(id string)) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">items := []vui.TreeItem{
-	{ID: "src", Label: "src", Icon: "package", Open: &amp;srcOpen, Children: []vui.TreeItem{
-		{ID: "src-main", Label: "main.go", Icon: "info"},
-		{ID: "src-ui", Label: "ui.go", Icon: "info"},
-	}},
-	{ID: "readme", Label: "README.md", Icon: "info", Badge: "M"},
-}
-
-vui.Tree(c, &amp;selectedID, items, func(id string) {
-	openFile(c, id)
-}).Label("文件")</code></pre></div>
-            </div>
-
-            <h3>TreeItem</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>ID</td><td>string</td><td>行的 key，在同一棵树里必须唯一。</td></tr>
-                  <tr><td>Label</td><td>string</td><td>行文字与无障碍名称。</td></tr>
-                  <tr><td>Icon</td><td>string</td><td>内嵌图标名，空字符串不画；不存在的名字是编程错误，会 panic。</td></tr>
-                  <tr><td>Open</td><td>*bool</td><td>非 <code>nil</code> 时把该项变成分支，<code>Children</code> 只在展开时构建；方向键和箭头会设置它。</td></tr>
-                  <tr><td>Children</td><td>[]TreeItem</td><td>子项；<code>Open</code> 为 <code>nil</code> 的叶节点不会构建它们。</td></tr>
-                  <tr><td>Badge</td><td>string</td><td>行尾的视觉提示，对辅助技术隐藏；重要计数写进 <code>Label</code>。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li><code>selected</code> 可以和 <code>onPick</code> 一起为 <code>nil</code>：树仍可导航，只是没有选中行或不报告。</li>
-              <li>每个 item 要有自己的 ID；重复 ID 是重复 key，Tester 会 panic，应用会记日志。</li>
-              <li>没有子项的分支不画箭头；它没有可展开的内容，看起来仍是普通行。</li>
-              <li>返回根元素用调用方的 <code>Label</code> 命名整棵树。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/tree.go">源码 ui/tree.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tree">pkg.go.dev 完整签名</a></p>
-          </section>
-
         </div>
       </div>
     </div>
-
-  </main>
+</main>
 
   <footer class="site-footer">
     <div class="wrap">
@@ -566,10 +386,16 @@ vui.Tree(c, &amp;selectedID, items, func(id string) {
 
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> Vleny UI</span>
-        <span>纯 HTML / CSS / JavaScript · 无构建 · 无外部字体 · 无追踪</span>
+        <span>纯 HTML / CSS / JavaScript · 无外部字体 · 无追踪</span>
       </div>
     </div>
   </footer>
+
+  <button class="to-top" type="button" aria-label="回到顶部" title="回到顶部" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+    </svg>
+  </button>
 
   <script src="../assets/site.js" defer></script>
 </body>

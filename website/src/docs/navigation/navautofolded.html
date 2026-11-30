@@ -1,0 +1,17 @@
+<p class="doc-lead">回答窗口是否窄到应该自动折叠侧栏：窄于 <code>NavFoldWidth</code>（1280）时为 <code>true</code>。调用方把它和自己的手动标志组合。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func NavAutoFolded(c *ui.Context) bool</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">// foldedByUser is the flag NavFoldButton toggles.
+folded := foldedByUser || (vui.NavAutoFolded(c) &amp;&amp; !userUnfolded)</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>它只回答“窗口窄不窄”，不保存任何状态，也不画东西。</li>
+  <li>阈值是库的令牌；页面不要自己写 1280。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/navpane.go">源码 ui/navpane.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavAutoFolded">pkg.go.dev 完整签名</a></p>

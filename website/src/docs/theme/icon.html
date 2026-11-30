@@ -1,0 +1,21 @@
+<p class="doc-lead">按文件名（不带扩展名）取一个内嵌的 Lucide 图标，返回 <code>*ui.SVG</code>，可直接交给接受图标的控件，例如 <code>TagProps.Icon</code>、<code>ChipProps.Icon</code>。第一次取某个名字时解析并缓存；整套图标内嵌在二进制里，缺失的名字是编程错误，会 panic。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Icon(name string) *ui.SVG</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.ActionIcon(c, vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
+vui.Tag(c, "已归档", vui.TagProps{Icon: vui.Icon("archive")})</code></pre></div>
+</div>
+
+<ul class="doc-notes">
+  <li>名字取 Lucide 的文件名，例如 <code>circle-check</code>、<code>chevron-right</code>、<code>trash-2</code>。</li>
+  <li>名字来自代码常量，不是用户输入；做图标选择器时先用 <code>IconNames</code> 校验。</li>
+  <li>名字列表在第一次调用时读取目录，不解析任何 SVG；解析按需发生。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/icon.go">源码 ui/icon.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Icon">pkg.go.dev 完整签名</a></p>

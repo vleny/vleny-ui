@@ -1,0 +1,22 @@
+<p class="doc-lead">把任意按钮元素 <code>b</code> 套上 <code>Button</code> 的外观。菜单触发器这类自己产生按钮元素、但需要库的表面的场合用它。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func StyleButton(c *ui.Context, b ui.Element, label string, p ButtonProps) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">// Menu returns only the trigger; it has no surface of its own.
+trigger := vui.Menu(c, &amp;menuOpen, items, pick)
+vui.StyleButton(c, trigger, "更多操作", vui.ButtonProps{})</code></pre></div>
+</div>
+
+<ul class="doc-notes">
+  <li>它不创建按钮，只改传入元素的高度、内边距、圆角、字体和随状态变化的颜色。</li>
+  <li>标签只在 <code>label</code> 非空时绘制；触发器自己的内容会保留。</li>
+  <li><code>p</code> 与 <code>Button</code> 相同，见上节的 <code>ButtonVariant</code> 与 <code>Size</code>。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StyleButton">pkg.go.dev 完整签名</a></p>

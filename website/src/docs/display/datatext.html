@@ -1,0 +1,17 @@
+<p class="doc-lead">表格单元格的文字：正文级字号、单行、列宽不足时省略。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func DataText(c *ui.Context, text string) ui.Element</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.DataTable(c, &amp;table, props, func(row, col int) {
+	vui.DataText(c, files[row].Cells[col])
+})</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>只做单行截断，不挂提示；需要悬停看完整值时，在单元格里用 <code>EllipsisText</code>。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/datatable.go">源码 ui/datatable.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DataText">pkg.go.dev 完整签名</a></p>

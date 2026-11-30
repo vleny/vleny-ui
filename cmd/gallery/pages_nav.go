@@ -10,87 +10,86 @@ import (
 	vui "github.com/vleny/vleny-ui/ui"
 )
 
-func drawNavigation(g *gallery, c *ui.Context) {
+func drawTabs(g *gallery, c *ui.Context) {
+	ui.Column(c).Gap(8).Children(func() {
+		labels := []string{"概览", "活动", "设置"}
+		vui.Tabs(c, &g.tab, labels, vui.TabsProps{Disabled: []bool{false, false, true}}).Label("示例标签页")
+		vui.NoteLine(c, "当前标签："+labels[g.tab])
+	})
+}
+
+func drawCollapsible(g *gallery, c *ui.Context) {
+	ui.Column(c).Gap(12).Children(func() {
+		vui.Collapsible(c, &g.disclosure, vui.CollapsibleProps{
+			Label:       "高级设置",
+			Description: "展开后显示更多选项",
+		}, func() {
+			vui.Field(c, vui.FieldProps{Label: "超时", Description: "秒"}, func() {
+				vui.NumberField(c, &g.quantity, 0, 100, 1, vui.NumberFieldProps{Label: "超时", Width: 160})
+			})
+		})
+		vui.Accordion(c, []vui.AccordionItem{
+			{Key: "general", Label: "常规", Body: func() {
+				vui.NoteLine(c, "常规设置：面板高度由基座动画。")
+			}},
+			{Key: "privacy", Label: "隐私", Body: func() {
+				vui.NoteLine(c, "隐私设置：每个条目独立开合。")
+			}},
+			{Key: "advanced", Label: "高级", Body: func() {
+				vui.NoteLine(c, "高级设置：nil Open 由库自持状态。")
+			}},
+		})
+	})
+}
+
+func drawTree(g *gallery, c *ui.Context) {
 	tk := theme.Of(c)
-	vui.Section(c, "标签页", "一个 Tab 停靠点，箭头与 Home/End 在其中移动", func() {
+	detail := func() {
+		inlineLabel(c, "当前选择")
+		ui.Text(c, treeLabel(g.treeItems(), g.treeSel)).FontSize(vui.BodySize).
+			FixedLineHeight(vui.BodyLine).TextColor(tk.TextPrimary)
+		vui.Hint(c, "箭头展开分支，首字母可以跳转。")
+	}
+	tree := func() {
+		vui.Tree(c, &g.treeSel, g.treeItems(), nil).Label("文件")
+	}
+	// A 220-wide detail column beside the tree leaves the rows a sliver
+	// at phone width, so the tree takes the page and the choice follows.
+	if compact(c) {
 		ui.Column(c).Gap(8).Children(func() {
-			labels := []string{"概览", "活动", "设置"}
-			vui.Tabs(c, &g.tab, labels, vui.TabsProps{Disabled: []bool{false, false, true}}).Label("示例标签页")
-			vui.NoteLine(c, "当前标签："+labels[g.tab])
+			tree()
+			ui.Column(c).Gap(6).Children(detail)
 		})
+		return
+	}
+	ui.Row(c).FillWidth().Gap(24).AlignItems(ui.Start).Children(func() {
+		ui.Column(c).Grow(1).MinWidth(0).Children(tree)
+		ui.Column(c).Width(220).Gap(6).Children(detail)
 	})
+}
 
-	vui.Section(c, "折叠面板", "Collapsible 与 Accordion 共用触发器与面板", func() {
-		ui.Column(c).Gap(12).Children(func() {
-			vui.Collapsible(c, &g.disclosure, vui.CollapsibleProps{
-				Label:       "高级设置",
-				Description: "展开后显示更多选项",
-			}, func() {
-				vui.Field(c, vui.FieldProps{Label: "超时", Description: "秒"}, func() {
-					vui.NumberField(c, &g.quantity, 0, 100, 1, vui.NumberFieldProps{Label: "超时", Width: 160})
-				})
-			})
-			vui.Accordion(c, []vui.AccordionItem{
-				{Key: "general", Label: "常规", Body: func() {
-					vui.NoteLine(c, "常规设置：面板高度由基座动画。")
-				}},
-				{Key: "privacy", Label: "隐私", Body: func() {
-					vui.NoteLine(c, "隐私设置：每个条目独立开合。")
-				}},
-				{Key: "advanced", Label: "高级", Body: func() {
-					vui.NoteLine(c, "高级设置：nil Open 由库自持状态。")
-				}},
-			})
-		})
-	})
-
-	vui.Section(c, "树", "分支靠 Open 指针识别，选择写回 selected", func() {
-		detail := func() {
-			inlineLabel(c, "当前选择")
-			ui.Text(c, treeLabel(g.treeItems(), g.treeSel)).FontSize(vui.BodySize).
-				FixedLineHeight(vui.BodyLine).TextColor(tk.TextPrimary)
-			vui.Hint(c, "箭头展开分支，首字母可以跳转。")
-		}
-		tree := func() {
-			vui.Tree(c, &g.treeSel, g.treeItems(), nil).Label("文件")
-		}
-		// A 220-wide detail column beside the tree leaves the rows a sliver
-		// at phone width, so the tree takes the page and the choice follows.
+func drawSideNav(g *gallery, c *ui.Context) {
+	tk := theme.Of(c)
+	ui.Column(c).Gap(12).Children(func() {
+		// A narrow window folds the demo pane whether the user did; the
+		// toggle goes away because unfolding it would leave no page.
+		folded := g.demoFolded || compact(c)
 		if compact(c) {
-			ui.Column(c).Gap(8).Children(func() {
-				tree()
-				ui.Column(c).Gap(6).Children(detail)
+			vui.Hint(c, "窄窗下示例侧栏自动折叠为图标轨道。")
+		} else {
+			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
+				vui.NavFoldButton(c, &g.demoFolded, "折叠示例侧栏", "展开示例侧栏")
+				inlineLabel(c, "折叠后是图标轨道，标签变成 tip 与无障碍名。")
 			})
-			return
 		}
-		ui.Row(c).FillWidth().Gap(24).AlignItems(ui.Start).Children(func() {
-			ui.Column(c).Grow(1).MinWidth(0).Children(tree)
-			ui.Column(c).Width(220).Gap(6).Children(detail)
-		})
-	})
-
-	vui.Section(c, "侧栏骨架", "NavPane 只固定宽度、内边距、表面与高度", func() {
-		ui.Column(c).Gap(12).Children(func() {
-			// A narrow window folds the demo pane whether the user did; the
-			// toggle goes away because unfolding it would leave no page.
-			folded := g.demoFolded || compact(c)
-			if compact(c) {
-				vui.Hint(c, "窄窗下示例侧栏自动折叠为图标轨道。")
-			} else {
-				ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-					vui.NavFoldButton(c, &g.demoFolded, "折叠示例侧栏", "展开示例侧栏")
-					inlineLabel(c, "折叠后是图标轨道，标签变成 tip 与无障碍名。")
-				})
-			}
-			ui.Row(c).Height(260).FillWidth().Gap(16).AlignItems(ui.Stretch).Children(func() {
-				demoPane(c, &g.demoNav, folded)
-				ui.Column(c).Grow(1).MinWidth(0).Padding(16).Gap(8).
-					Radius(tk.RadiusLG).Background(tk.SurfaceRaised).Children(func() {
-					ui.Text(c, "内容区").FontSize(vui.TitleSize).
-						FixedLineHeight(vui.TitleLine).TextColor(tk.TextPrimary)
-					vui.NoteLine(c, "侧栏只占自身宽度，内容区与页面结构由程序持有。")
-					vui.NoteLine(c, fmt.Sprintf("NavAutoFolded() = %v", vui.NavAutoFolded(c)))
-				})
+		ui.Row(c).Height(260).FillWidth().Gap(16).AlignItems(ui.Stretch).Children(func() {
+			demoPane(c, &g.demoNav, folded)
+			ui.Column(c).Grow(1).MinWidth(0).Padding(16).Gap(8).
+				Radius(tk.RadiusLG).Background(tk.SurfaceRaised).Children(func() {
+				ui.Text(c, "内容区").FontSize(vui.TitleSize).
+					FixedLineHeight(vui.TitleLine).TextColor(tk.TextPrimary)
+				vui.NoteLine(c, "侧栏只占自身宽度，内容区与页面结构由程序持有。")
+				vui.NoteLine(c, fmt.Sprintf("NavAutoFolded() = %v", vui.NavAutoFolded(c)))
 			})
 		})
 	})
@@ -174,85 +173,90 @@ func demoPane(c *ui.Context, selected *string, folded bool) {
 	})
 }
 
-func drawOverlays(g *gallery, c *ui.Context) {
-	tk := theme.Of(c)
-	vui.Section(c, "对话框与抽屉", "遮罩、焦点陷阱与 Escape 都由基座负责", func() {
-		ui.Column(c).Gap(10).Children(func() {
-			ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
-				if vui.SecondaryButton(c, "打开对话框").Clicked() {
-					g.dialogOpen = true
-				}
-				if vui.DangerButton(c, "确认删除").Clicked() {
-					g.confirmResult = ""
-					g.confirmOpen = true
-				}
-				if vui.SecondaryButton(c, "打开抽屉").Clicked() {
-					g.drawerOpen = true
-				}
-			})
-			if g.confirmResult != "" {
-				vui.NoteLine(c, g.confirmResult)
-			}
-		})
-	})
-
-	vui.Section(c, "菜单", "支持快捷键、复选、分隔、子菜单与危险色", func() {
-		ui.Column(c).Gap(10).Children(func() {
-			ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
-				vui.MenuButton(c, "菜单", demoMenuItems(g.menuChecked), g.pickMenuItem)
-				trigger := vui.Menu(c, &g.menuOpen, demoMenuItems(g.menuChecked), g.pickMenuItem)
-				vui.StyleButton(c, trigger, "托管打开状态", vui.ButtonProps{})
-			})
-			target := ui.Row(c).Height(40).FillWidth().PaddingX(12).AlignItems(ui.Center).
-				Radius(tk.RadiusSM).Background(tk.SurfaceRaised).Focusable().Children(func() {
-				ui.Text(c, "右键点击这一行，或用 Shift+F10 打开上下文菜单").
-					FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).TextColor(tk.TextSecondary)
-			})
-			vui.ContextMenu(c, target, []vui.MenuItemProps{
-				{Label: "复制", Shortcut: "Ctrl C", Action: func() { g.lastAction = "上下文菜单：复制" }},
-				{Label: "重命名", Action: func() { g.lastAction = "上下文菜单：重命名" }},
-				{Separator: true},
-				{Label: "删除", Danger: true, Action: func() { g.lastAction = "上下文菜单：删除" }},
-			}, nil)
-		})
-	})
-
-	vui.Section(c, "弹出层与提示", "Popover 定位与关闭交给基座，Tooltip 由指针或焦点触发", func() {
-		ui.Column(c).Gap(10).Children(func() {
-			ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
-				anchor := vui.SecondaryButton(c, "打开弹出层")
-				if anchor.Clicked() {
-					g.popoverOpen = !g.popoverOpen
-				}
-				vui.Popover(c, anchor, &g.popoverOpen, vui.PopoverProps{Label: "弹出层"}, func() {
-					ui.Column(c).Width(220).Gap(8).Children(func() {
-						ui.Text(c, "弹出层").FontSize(vui.TitleSize).
-							FixedLineHeight(vui.TitleLine).TextColor(tk.TextPrimary)
-						vui.NoteLine(c, "点击外部或按 Escape 关闭。")
-						ui.Row(c).Children(func() {
-							if vui.GhostButton(c, "关闭").Clicked() {
-								g.popoverOpen = false
-							}
-						})
-					})
-				})
-
-				tip := vui.SecondaryButton(c, "悬停查看提示")
-				vui.Tooltip(c, tip, "这是一个工具提示")
-			})
-		})
-	})
-
-	vui.Section(c, "命令面板", "查询、光标与开关由调用方持有", func() {
+func drawDialog(g *gallery, c *ui.Context) {
+	ui.Column(c).Gap(10).Children(func() {
 		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
-			if vui.PrimaryButton(c, "打开命令面板").Clicked() {
-				g.openPalette()
+			if vui.SecondaryButton(c, "打开对话框").Clicked() {
+				g.dialogOpen = true
 			}
-			vui.Hint(c, "也可以按 "+shortcutLabel()+" K。")
+			if vui.DangerButton(c, "确认删除").Clicked() {
+				g.confirmResult = ""
+				g.confirmOpen = true
+			}
+		})
+		if g.confirmResult != "" {
+			vui.NoteLine(c, g.confirmResult)
+		}
+	})
+}
+
+func drawDrawer(g *gallery, c *ui.Context) {
+	ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+		if vui.SecondaryButton(c, "打开抽屉").Clicked() {
+			g.drawerOpen = true
+		}
+		vui.Hint(c, "从右侧滑入，贴边不设圆角。")
+	})
+}
+
+func drawMenu(g *gallery, c *ui.Context) {
+	tk := theme.Of(c)
+	ui.Column(c).Gap(10).Children(func() {
+		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+			vui.MenuButton(c, "菜单", demoMenuItems(g.menuChecked), g.pickMenuItem)
+			trigger := vui.Menu(c, &g.menuOpen, demoMenuItems(g.menuChecked), g.pickMenuItem)
+			vui.StyleButton(c, trigger, "托管打开状态", vui.ButtonProps{})
+		})
+		target := ui.Row(c).Height(40).FillWidth().PaddingX(12).AlignItems(ui.Center).
+			Radius(tk.RadiusSM).Background(tk.SurfaceRaised).Focusable().Children(func() {
+			ui.Text(c, "右键点击这一行，或用 Shift+F10 打开上下文菜单").
+				FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).TextColor(tk.TextSecondary)
+		})
+		vui.ContextMenu(c, target, []vui.MenuItemProps{
+			{Label: "复制", Shortcut: "Ctrl C", Action: func() { g.lastAction = "上下文菜单：复制" }},
+			{Label: "重命名", Action: func() { g.lastAction = "上下文菜单：重命名" }},
+			{Separator: true},
+			{Label: "删除", Danger: true, Action: func() { g.lastAction = "上下文菜单：删除" }},
+		}, nil)
+	})
+}
+
+func drawPopover(g *gallery, c *ui.Context) {
+	tk := theme.Of(c)
+	anchor := vui.SecondaryButton(c, "打开弹出层").AlignSelf(ui.Start)
+	if anchor.Clicked() {
+		g.popoverOpen = !g.popoverOpen
+	}
+	vui.Popover(c, anchor, &g.popoverOpen, vui.PopoverProps{Label: "弹出层"}, func() {
+		ui.Column(c).Width(220).Gap(8).Children(func() {
+			ui.Text(c, "弹出层").FontSize(vui.TitleSize).
+				FixedLineHeight(vui.TitleLine).TextColor(tk.TextPrimary)
+			vui.NoteLine(c, "点击外部或按 Escape 关闭。")
+			ui.Row(c).Children(func() {
+				if vui.GhostButton(c, "关闭").Clicked() {
+					g.popoverOpen = false
+				}
+			})
 		})
 	})
+}
 
-	vui.Section(c, "通知", "通知的类型决定色调与图标，关闭按钮由调用方命名", func() {
+func drawTooltip(g *gallery, c *ui.Context) {
+	tip := vui.SecondaryButton(c, "悬停查看提示").AlignSelf(ui.Start)
+	vui.Tooltip(c, tip, "这是一个工具提示")
+}
+
+func drawPaletteDemo(g *gallery, c *ui.Context) {
+	ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+		if vui.PrimaryButton(c, "打开命令面板").Clicked() {
+			g.openPalette()
+		}
+		vui.Hint(c, "也可以按 "+shortcutLabel()+" K。")
+	})
+}
+
+func drawToastDemo(g *gallery, c *ui.Context) {
+	ui.Column(c).Gap(10).Children(func() {
 		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
 			for _, toast := range []struct{ label, typ, title string }{
 				{"信息", "info", "这是一条信息通知"},
@@ -269,9 +273,8 @@ func drawOverlays(g *gallery, c *ui.Context) {
 				}
 			}
 		})
+		if g.lastAction != "" {
+			vui.NoteLine(c, "最近动作："+g.lastAction)
+		}
 	})
-
-	if g.lastAction != "" {
-		vui.NoteLine(c, "最近动作："+g.lastAction)
-	}
 }

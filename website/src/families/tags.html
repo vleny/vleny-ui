@@ -1,0 +1,25 @@
+<!-- lead -->
+<p class="page-lead">两种小标签：可切换的 <code>Chip</code> 和只读的 <code>Tag</code>。Chip 是按钮，按下表示筛选；Tag 是静态标记，可带移除按钮。文字都由调用方提供。</p>
+
+<!-- preview -->
+<figure class="family-preview">
+  <img src="../assets/previews/choices.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的选择控件页：底部是一排可切换的胶囊和分段控件。">
+  <figcaption>一排胶囊用来多选筛选条件；互斥的二三选一用 <code>Segmented</code>。</figcaption>
+</figure>
+
+<!-- guide -->
+<h2 id="guide-title" class="guide-title">怎么选</h2>
+<div class="guide-wrap">
+  <table class="guide" aria-labelledby="guide-title">
+    <thead><tr><th>场景</th><th>入口</th></tr></thead>
+    <tbody>
+      <tr><td>可同时选中的筛选条件</td><td><code>Chip</code>，调用方翻转 <code>Selected</code></td></tr>
+      <tr><td>静态分类、状态或来源</td><td><code>Tag</code></td></tr>
+      <tr><td>可移除的标签（收件人、过滤条件）</td><td><code>Tag</code> 同时给 <code>OnRemove</code> 与 <code>RemoveLabel</code></td></tr>
+      <tr><td>两三个互斥视图</td><td><code>Segmented</code>，不是 Chip</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- note -->
+<p class="side-note">会切换的用 <code>Chip</code>，只读的用 <code>Tag</code>。移除按钮只在同时给了回调与名称时出现。</p>

@@ -1,0 +1,18 @@
+<p class="doc-lead"><code>TableRow</code> 里的一个值：按列宽定尺寸和对齐；放不下时截断。<code>TableCellWrap</code> 保留换行。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func TableCell(c *ui.Context, col TableCol, text string, color ui.Color)</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">tk := theme.Of(c)
+vui.TableCell(c, cols[0], f.Name, tk.TextPrimary)
+vui.TableCell(c, cols[1], f.Size, tk.TextSecondary)</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>中间截断，并自动把完整文字放进 tooltip；颜色取 <code>theme.Of(c)</code> 的令牌，状态色用 <code>tk.Success</code>、<code>tk.Error</code> 等。</li>
+  <li>需要输入框或按钮时，直接在该单元格里构建控件，不必用 <code>TableCell</code>。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/table.go">源码 ui/table.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TableCell">pkg.go.dev 完整签名</a></p>

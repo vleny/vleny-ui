@@ -1,0 +1,20 @@
+<p class="doc-lead">窗口底部的状态带，条目由 <code>body</code> 填。写什么、分几组、能否点击都由调用方决定。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func StatusBar(c *ui.Context, body func())</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.StatusBar(c, func() {
+	vui.StatusItem(c, "就绪", "", nil)
+	vui.StatusSpacer(c)
+	vui.StatusItemColor(c, "已连接", "网络正常", theme.Of(c).Success, nil)
+})</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>在 <code>Shell</code> 的 <code>Status</code> 槽里调用，或直接放在窗口底部。</li>
+  <li>带高 28，条目高 24，上下各留 2。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusBar">pkg.go.dev 完整签名</a></p>

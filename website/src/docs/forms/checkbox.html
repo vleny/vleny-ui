@@ -1,0 +1,21 @@
+<p class="doc-lead">切换 <code>*checked</code> 的复选格，可带标签；标签为空时只画盒子。指针、Space、焦点和状态由 MyGo 提供。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Checkbox(c *ui.Context, checked *bool, label string) ui.Element</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.Checkbox(c, &amp;remember, "记住这台设备")
+
+// Disable it and explain why.
+vui.DisabledTip(c, "需要管理员权限", func() ui.Element {
+	return vui.Checkbox(c, &amp;systemWide, "应用到所有用户").Disabled(true)
+})</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li><code>checked</code> 为空指针是编程错误，会 panic。</li>
+  <li>单独的复选格是 Tab 停靠点；一组独立的复选用 <code>CheckboxGroup</code>。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/checkbox.go">源码 ui/checkbox.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Checkbox">pkg.go.dev 完整签名</a></p>

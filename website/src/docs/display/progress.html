@@ -1,0 +1,30 @@
+<p class="doc-lead">确定进度条，按 <code>value</code> 填充：色调前景叠在三级填充上，圆角是高度的一半。值被夹在 <code>[0,1]</code>；负数或 NaN 画空条。用 <code>Label</code> 命名。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Progress(c *ui.Context, value float32, p ProgressProps) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.Progress(c, float32(done)/float32(total), vui.ProgressProps{Tone: vui.ToneSuccess}).Label("导出进度")</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Tone</td><td>Tone</td><td>进度色；零值中性。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>role 和范围由 MyGo 提供：辅助技术看到 0 到 1 的进度指示器；库只替换轨道与填充色。</li>
+  <li>条带取父布局给的宽度；放在单独一行里让它伸展或填满。</li>
+  <li>时长未知时用 <code>Spinner</code>。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/progress.go">源码 ui/progress.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Progress">pkg.go.dev 完整签名</a></p>

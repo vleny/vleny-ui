@@ -1,0 +1,26 @@
+<p class="doc-lead">把令牌转成 MyGo 原生控件绘制时使用的主题，并记住令牌，让 <code>theme.Of</code> 找得到。每份调色板编译一次并保留结果：返回的主题由所有调用方共享。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Compile(t Tokens) *ui.Theme</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">main.go</span></div>
+  <div class="code-body"><pre><code class="language-go">t := theme.Dark()
+t.Canvas = ui.RGB(14, 16, 21)
+appTheme := theme.Compile(t)
+
+view := func(c *ui.Context) {
+	c.SetTheme(appTheme)
+	ui.Themed(c, appTheme).Children(func() {
+		// theme.Of(c) reads the same tokens here.
+	})
+}</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>零值字段由 <code>Compile</code> 补默认，不必手填字体、焦点环和滚动条宽度。</li>
+  <li>每次编译都会新建并登记主题；不要在大循环里编译。</li>
+  <li><code>theme.Of</code> 返回的副本来自编译时登记的那份令牌。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/theme/theme.go">源码 theme/theme.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Compile">pkg.go.dev 完整签名</a></p>

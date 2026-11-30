@@ -1,0 +1,45 @@
+<p class="doc-lead">一条活动报警。标题与详情都是调用方文案；<code>ID</code> 用于确认回调，<code>At</code> 用于排序。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">type</span></div>
+  <div class="code-body"><pre><code class="language-go">type Alarm struct {
+    ID     string
+    Level  AlarmLevel
+    Title  string
+    Detail string
+    At     time.Time
+    Acked  bool
+}</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">app.alarms = append(app.alarms, industrial.Alarm{
+    ID: "trip-1", Level: industrial.AlarmCritical,
+    Title: "冷却水流量低", Detail: "检查回流管路与泵状态。",
+    At: time.Now(),
+})</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>ID</td><td><code>string</code></td><td>确认回调的参数；显示中的报警里应唯一。</td></tr>
+      <tr><td>Level</td><td><code>AlarmLevel</code></td><td>严重程度；决定排序与色调。</td></tr>
+      <tr><td>Title</td><td><code>string</code></td><td>一行标题。</td></tr>
+      <tr><td>Detail</td><td><code>string</code></td><td>可选的第二行，最多两行。</td></tr>
+      <tr><td>At</td><td><code>time.Time</code></td><td>发生时间；同级内新的在前，也交给 <code>FormatTime</code>。</td></tr>
+      <tr><td>Acked</td><td><code>bool</code></td><td>已确认的报警不画。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>结构体是值类型；横幅只读它，不修改 <code>Acked</code>。</li>
+  <li>确认动作由 <code>OnAck</code> 交给应用；本库不持久化报警历史。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/industrial/alarm.go">源码 ui/industrial/alarm.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#Alarm">pkg.go.dev 完整签名</a></p>

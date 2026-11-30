@@ -6,14 +6,14 @@
   <title>展示与反馈 — Vleny UI 组件文档</title>
   <meta name="description" content="Vleny UI 展示与反馈：Badge、Progress、Avatar、MessageBar、Empty、Spinner、Skeleton、MetricCard 与只读表格的用法、参数与行为。">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#1F2124">
+  <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate" type="text/plain" href="../llms.txt" title="LLM 摘要">
   <link rel="stylesheet" href="../assets/site.css">
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="展示与反馈 — Vleny UI 组件文档">
-  <meta property="og:description" content="状态、进度、指标与只读表格的站内文档。">
+  <meta property="og:description" content="状态、进度、指标与只读表格">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -48,7 +48,6 @@
   </header>
 
   <main id="main">
-
     <div class="page-head">
       <div class="wrap">
         <p class="eyebrow">组件 · 展示与反馈 · Display</p>
@@ -60,701 +59,339 @@
     <div class="wrap">
       <div class="docs-layout">
         <aside class="docs-side">
-          <p class="side-label">家族</p>
-          <nav aria-label="组件家族">
-            <a class="side-link" href="page.html">页面骨架</a>
-            <a class="side-link" href="buttons.html">按钮</a>
-            <a class="side-link" href="forms.html">表单</a>
-            <a class="side-link" href="overlay.html">选择与浮层</a>
-            <a class="side-link" href="navigation.html">导航与展开</a>
-            <a class="side-link" href="tags.html">筛选与标签</a>
-            <a class="side-link is-active" href="display.html" aria-current="page">展示与反馈</a>
-            <a class="side-link" href="layout.html">布局与文本</a>
-            <a class="side-link" href="theme.html">主题与图标</a>
-            <a class="side-link" href="industrial.html">工业与绑定</a>
-          </nav>
-          <p class="side-label">本页</p>
-          <nav aria-label="本页组件">
-            <a class="side-link" href="#badge">Badge</a>
-            <a class="side-link" href="#tone">Tone</a>
-            <a class="side-link" href="#progress">Progress</a>
-            <a class="side-link" href="#avatar">Avatar</a>
-            <a class="side-link" href="#messagebar">MessageBar</a>
-            <a class="side-link" href="#messagetoneof">MessageToneOf</a>
-            <a class="side-link" href="#empty">Empty</a>
-            <a class="side-link" href="#spinner">Spinner</a>
-            <a class="side-link" href="#skeleton">Skeleton</a>
-            <a class="side-link" href="#skeletontext">SkeletonText</a>
-            <a class="side-link" href="#metriccard">MetricCard</a>
-            <a class="side-link" href="#datatable">DataTable</a>
-            <a class="side-link" href="#datatext">DataText</a>
-            <a class="side-link" href="#tableheader">TableHeader</a>
-            <a class="side-link" href="#tablerow">TableRow</a>
-            <a class="side-link" href="#tablecell">TableCell</a>
-            <a class="side-link" href="#tablecellwrap">TableCellWrap</a>
-            <a class="side-link" href="#tablecaption">TableCaption</a>
-            <a class="side-link" href="#tablerule">TableRule</a>
-            <a class="side-link" href="#sizetablecolumn">SizeTableColumn</a>
-          </nav>
-          <p class="side-note">状态不只靠颜色，文字本身要说出状态。数字和名称由调用方提供。</p>
-        </aside>
+          <p class="side-label">组件</p>
+          <nav class="side-tree" aria-label="组件导航">
+            <a class="side-link side-home" href="../components.html">组件目录</a>
+            <details class="side-group">
+              <summary><span class="side-name">页面骨架</span><span class="side-count">10</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/page.html">概览</a>
+                <a class="side-link" href="../components/page/shell.html">Shell</a>
+                <a class="side-link" href="../components/page/titlebar.html">TitleBar</a>
+                <a class="side-link" href="../components/page/titlebarroom.html">TitleBarRoom</a>
+                <a class="side-link" href="../components/page/pageheader.html">PageHeader</a>
+                <a class="side-link" href="../components/page/pagecolumn.html">PageColumn</a>
+                <a class="side-link" href="../components/page/toolbar.html">Toolbar</a>
+                <a class="side-link" href="../components/page/statusbar.html">StatusBar</a>
+                <a class="side-link" href="../components/page/statusitem.html">StatusItem</a>
+                <a class="side-link" href="../components/page/statusitemcolor.html">StatusItemColor</a>
+                <a class="side-link" href="../components/page/statusspacer.html">StatusSpacer</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">按钮</span><span class="side-count">15</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/buttons.html">概览</a>
+                <a class="side-link" href="../components/buttons/button.html">Button</a>
+                <a class="side-link" href="../components/buttons/stylebutton.html">StyleButton</a>
+                <a class="side-link" href="../components/buttons/primarybutton.html">PrimaryButton</a>
+                <a class="side-link" href="../components/buttons/secondarybutton.html">SecondaryButton</a>
+                <a class="side-link" href="../components/buttons/ghostbutton.html">GhostButton</a>
+                <a class="side-link" href="../components/buttons/smallghostbutton.html">SmallGhostButton</a>
+                <a class="side-link" href="../components/buttons/ghostbuttoncolor.html">GhostButtonColor</a>
+                <a class="side-link" href="../components/buttons/dangerbutton.html">DangerButton</a>
+                <a class="side-link" href="../components/buttons/dangerconfirmbutton.html">DangerConfirmButton</a>
+                <a class="side-link" href="../components/buttons/actionicon.html">ActionIcon</a>
+                <a class="side-link" href="../components/buttons/styleactionicon.html">StyleActionIcon</a>
+                <a class="side-link" href="../components/buttons/iconbutton.html">IconButton</a>
+                <a class="side-link" href="../components/buttons/pickerbutton.html">PickerButton</a>
+                <a class="side-link" href="../components/buttons/pickerbuttonmarked.html">PickerButtonMarked</a>
+                <a class="side-link" href="../components/buttons/splitbutton.html">SplitButton</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">表单</span><span class="side-count">18</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/forms.html">概览</a>
+                <a class="side-link" href="../components/forms/field.html">Field</a>
+                <a class="side-link" href="../components/forms/input.html">Input</a>
+                <a class="side-link" href="../components/forms/textarea.html">TextArea</a>
+                <a class="side-link" href="../components/forms/searchfield.html">SearchField</a>
+                <a class="side-link" href="../components/forms/tokenfield.html">TokenField</a>
+                <a class="side-link" href="../components/forms/numberfield.html">NumberField</a>
+                <a class="side-link" href="../components/forms/stepper.html">Stepper</a>
+                <a class="side-link" href="../components/forms/slider.html">Slider</a>
+                <a class="side-link" href="../components/forms/rangeslider.html">RangeSlider</a>
+                <a class="side-link" href="../components/forms/datefield.html">DateField</a>
+                <a class="side-link" href="../components/forms/timefield.html">TimeField</a>
+                <a class="side-link" href="../components/forms/calendar.html">Calendar</a>
+                <a class="side-link" href="../components/forms/colorfield.html">ColorField</a>
+                <a class="side-link" href="../components/forms/checkbox.html">Checkbox</a>
+                <a class="side-link" href="../components/forms/checkboxgroup.html">CheckboxGroup</a>
+                <a class="side-link" href="../components/forms/switch.html">Switch</a>
+                <a class="side-link" href="../components/forms/radiogroup.html">RadioGroup</a>
+                <a class="side-link" href="../components/forms/reasonline.html">ReasonLine</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">选择与浮层</span><span class="side-count">14</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/overlay.html">概览</a>
+                <a class="side-link" href="../components/overlay/select.html">Select</a>
+                <a class="side-link" href="../components/overlay/combobox.html">Combobox</a>
+                <a class="side-link" href="../components/overlay/popover.html">Popover</a>
+                <a class="side-link" href="../components/overlay/tooltip.html">Tooltip</a>
+                <a class="side-link" href="../components/overlay/disabledtip.html">DisabledTip</a>
+                <a class="side-link" href="../components/overlay/menu.html">Menu</a>
+                <a class="side-link" href="../components/overlay/menubutton.html">MenuButton</a>
+                <a class="side-link" href="../components/overlay/contextmenu.html">ContextMenu</a>
+                <a class="side-link" href="../components/overlay/dialog.html">Dialog</a>
+                <a class="side-link" href="../components/overlay/dialogsection.html">DialogSection</a>
+                <a class="side-link" href="../components/overlay/confirm.html">Confirm</a>
+                <a class="side-link" href="../components/overlay/drawer.html">Drawer</a>
+                <a class="side-link" href="../components/overlay/commandpalette.html">CommandPalette</a>
+                <a class="side-link" href="../components/overlay/toastviewport.html">ToastViewport</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">导航与展开</span><span class="side-count">10</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/navigation.html">概览</a>
+                <a class="side-link" href="../components/navigation/navpane.html">NavPane</a>
+                <a class="side-link" href="../components/navigation/navsection.html">NavSection</a>
+                <a class="side-link" href="../components/navigation/navitem.html">NavItem</a>
+                <a class="side-link" href="../components/navigation/navfoldbutton.html">NavFoldButton</a>
+                <a class="side-link" href="../components/navigation/navautofolded.html">NavAutoFolded</a>
+                <a class="side-link" href="../components/navigation/tabs.html">Tabs</a>
+                <a class="side-link" href="../components/navigation/segmented.html">Segmented</a>
+                <a class="side-link" href="../components/navigation/collapsible.html">Collapsible</a>
+                <a class="side-link" href="../components/navigation/accordion.html">Accordion</a>
+                <a class="side-link" href="../components/navigation/tree.html">Tree</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">筛选与标签</span><span class="side-count">2</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/tags.html">概览</a>
+                <a class="side-link" href="../components/tags/chip.html">Chip</a>
+                <a class="side-link" href="../components/tags/tag.html">Tag</a>
+                </div>
+            </details>
+            <details class="side-group" open>
+              <summary><span class="side-name">展示与反馈</span><span class="side-count">20</span></summary>
+              <div class="side-items">
+                <a class="side-link is-active" href="../components/display.html" aria-current="page">概览</a>
+                <a class="side-link" href="../components/display/badge.html">Badge</a>
+                <a class="side-link" href="../components/display/tone.html">Tone</a>
+                <a class="side-link" href="../components/display/progress.html">Progress</a>
+                <a class="side-link" href="../components/display/avatar.html">Avatar</a>
+                <a class="side-link" href="../components/display/messagebar.html">MessageBar</a>
+                <a class="side-link" href="../components/display/messagetoneof.html">MessageToneOf</a>
+                <a class="side-link" href="../components/display/empty.html">Empty</a>
+                <a class="side-link" href="../components/display/spinner.html">Spinner</a>
+                <a class="side-link" href="../components/display/skeleton.html">Skeleton</a>
+                <a class="side-link" href="../components/display/skeletontext.html">SkeletonText</a>
+                <a class="side-link" href="../components/display/metriccard.html">MetricCard</a>
+                <a class="side-link" href="../components/display/datatable.html">DataTable</a>
+                <a class="side-link" href="../components/display/datatext.html">DataText</a>
+                <a class="side-link" href="../components/display/tableheader.html">TableHeader</a>
+                <a class="side-link" href="../components/display/tablerow.html">TableRow</a>
+                <a class="side-link" href="../components/display/tablecell.html">TableCell</a>
+                <a class="side-link" href="../components/display/tablecellwrap.html">TableCellWrap</a>
+                <a class="side-link" href="../components/display/tablecaption.html">TableCaption</a>
+                <a class="side-link" href="../components/display/tablerule.html">TableRule</a>
+                <a class="side-link" href="../components/display/sizetablecolumn.html">SizeTableColumn</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">布局与文本</span><span class="side-count">14</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/layout.html">概览</a>
+                <a class="side-link" href="../components/layout/section.html">Section</a>
+                <a class="side-link" href="../components/layout/divider.html">Divider</a>
+                <a class="side-link" href="../components/layout/splitpane.html">SplitPane</a>
+                <a class="side-link" href="../components/layout/columnrule.html">ColumnRule</a>
+                <a class="side-link" href="../components/layout/rowaction.html">RowAction</a>
+                <a class="side-link" href="../components/layout/rowprimary.html">RowPrimary</a>
+                <a class="side-link" href="../components/layout/rowindicator.html">RowIndicator</a>
+                <a class="side-link" href="../components/layout/rowtone.html">RowTone</a>
+                <a class="side-link" href="../components/layout/keycap.html">Keycap</a>
+                <a class="side-link" href="../components/layout/noteline.html">NoteLine</a>
+                <a class="side-link" href="../components/layout/notelist.html">NoteList</a>
+                <a class="side-link" href="../components/layout/noteliststyled.html">NoteListStyled</a>
+                <a class="side-link" href="../components/layout/hint.html">Hint</a>
+                <a class="side-link" href="../components/layout/ellipsistext.html">EllipsisText</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">主题与图标</span><span class="side-count">12</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/theme.html">概览</a>
+                <a class="side-link" href="../components/theme/theme-of.html">theme.Of</a>
+                <a class="side-link" href="../components/theme/theme.html">Theme</a>
+                <a class="side-link" href="../components/theme/lighttheme.html">LightTheme</a>
+                <a class="side-link" href="../components/theme/tokens.html">theme.Tokens</a>
+                <a class="side-link" href="../components/theme/compile.html">theme.Compile</a>
+                <a class="side-link" href="../components/theme/dark.html">theme.Dark</a>
+                <a class="side-link" href="../components/theme/light.html">theme.Light</a>
+                <a class="side-link" href="../components/theme/mix.html">theme.Mix</a>
+                <a class="side-link" href="../components/theme/elevation.html">Elevation</a>
+                <a class="side-link" href="../components/theme/icon.html">Icon</a>
+                <a class="side-link" href="../components/theme/iconnames.html">IconNames</a>
+                <a class="side-link" href="../components/theme/lucide.html">Lucide</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">工业与绑定</span><span class="side-count">16</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/industrial.html">概览</a>
+                <a class="side-link" href="../components/industrial/quality.html">Quality</a>
+                <a class="side-link" href="../components/industrial/reading.html">Reading</a>
+                <a class="side-link" href="../components/industrial/source.html">Source / Sink / Binding</a>
+                <a class="side-link" href="../components/industrial/tag.html">Tag</a>
+                <a class="side-link" href="../components/industrial/local.html">Local</a>
+                <a class="side-link" href="../components/industrial/errreadonly.html">ErrReadOnly</a>
+                <a class="side-link" href="../components/industrial/limits.html">Limits</a>
+                <a class="side-link" href="../components/industrial/gauge.html">Gauge</a>
+                <a class="side-link" href="../components/industrial/knob.html">Knob</a>
+                <a class="side-link" href="../components/industrial/led.html">LED</a>
+                <a class="side-link" href="../components/industrial/tank.html">Tank</a>
+                <a class="side-link" href="../components/industrial/thermometer.html">Thermometer</a>
+                <a class="side-link" href="../components/industrial/sevensegment.html">SevenSegment</a>
+                <a class="side-link" href="../components/industrial/alarmlevel.html">AlarmLevel</a>
+                <a class="side-link" href="../components/industrial/alarm.html">Alarm</a>
+                <a class="side-link" href="../components/industrial/alarmbanner.html">AlarmBanner</a>
+                </div>
+            </details>
+            </nav>
+          <nav class="side-chips" aria-label="本家族组件">
+            <a class="side-link" href="../components.html">全部组件</a>
+            <a class="side-link is-active" href="../components/display.html">概览</a>
+            <a class="side-link" href="../components/display/badge.html">Badge</a>
+            <a class="side-link" href="../components/display/tone.html">Tone</a>
+            <a class="side-link" href="../components/display/progress.html">Progress</a>
+            <a class="side-link" href="../components/display/avatar.html">Avatar</a>
+            <a class="side-link" href="../components/display/messagebar.html">MessageBar</a>
+            <a class="side-link" href="../components/display/messagetoneof.html">MessageToneOf</a>
+            <a class="side-link" href="../components/display/empty.html">Empty</a>
+            <a class="side-link" href="../components/display/spinner.html">Spinner</a>
+            <a class="side-link" href="../components/display/skeleton.html">Skeleton</a>
+            <a class="side-link" href="../components/display/skeletontext.html">SkeletonText</a>
+            <a class="side-link" href="../components/display/metriccard.html">MetricCard</a>
+            <a class="side-link" href="../components/display/datatable.html">DataTable</a>
+            <a class="side-link" href="../components/display/datatext.html">DataText</a>
+            <a class="side-link" href="../components/display/tableheader.html">TableHeader</a>
+            <a class="side-link" href="../components/display/tablerow.html">TableRow</a>
+            <a class="side-link" href="../components/display/tablecell.html">TableCell</a>
+            <a class="side-link" href="../components/display/tablecellwrap.html">TableCellWrap</a>
+            <a class="side-link" href="../components/display/tablecaption.html">TableCaption</a>
+            <a class="side-link" href="../components/display/tablerule.html">TableRule</a>
+            <a class="side-link" href="../components/display/sizetablecolumn.html">SizeTableColumn</a>
+            </nav>
+<p class="side-note">状态不只靠颜色，文字本身要说出状态。数字和名称由调用方提供。</p>
+</aside>
 
         <div class="docs-main">
-
           <figure class="family-preview">
-            <img src="../assets/previews/status.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的状态与反馈页：消息条、进度、加载占位与空态。">
-            <figcaption>状态与反馈页。四种严重程度共享同一套消息表面。</figcaption>
-          </figure>
+  <img src="../assets/previews/status.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的状态与反馈页：消息条、进度、加载占位与空态。">
+  <figcaption>状态与反馈页。四种严重程度共享同一套消息表面。</figcaption>
+</figure>
 
           <h2 id="guide-title" class="guide-title">怎么选</h2>
-          <div class="guide-wrap">
-            <table class="guide" aria-labelledby="guide-title">
-              <thead><tr><th>场景</th><th>入口</th></tr></thead>
-              <tbody>
-                <tr><td>状态或数量的短标记</td><td><code>Badge</code></td></tr>
-                <tr><td>已知比例的进度</td><td><code>Progress</code></td></tr>
-                <tr><td>人物或事物的圆形标记</td><td><code>Avatar</code></td></tr>
-                <tr><td>页面或区块级消息</td><td><code>MessageBar</code></td></tr>
-                <tr><td>区域没有内容</td><td><code>Empty</code></td></tr>
-                <tr><td>时长未知的工作</td><td><code>Spinner</code></td></tr>
-                <tr><td>内容到达前的占位</td><td><code>Skeleton</code>、<code>SkeletonText</code></td></tr>
-                <tr><td>概览页的一个数字</td><td><code>MetricCard</code></td></tr>
-                <tr><td>数据表（可排序、选行与就地编辑）</td><td><code>DataTable</code>；手写布局用 <code>TableHeader</code> / <code>TableRow</code> / <code>TableCell</code></td></tr>
-              </tbody>
-            </table>
-          </div>
+<div class="guide-wrap">
+  <table class="guide" aria-labelledby="guide-title">
+    <thead><tr><th>场景</th><th>入口</th></tr></thead>
+    <tbody>
+      <tr><td>状态或数量的短标记</td><td><code>Badge</code></td></tr>
+      <tr><td>已知比例的进度</td><td><code>Progress</code></td></tr>
+      <tr><td>人物或事物的圆形标记</td><td><code>Avatar</code></td></tr>
+      <tr><td>页面或区块级消息</td><td><code>MessageBar</code></td></tr>
+      <tr><td>区域没有内容</td><td><code>Empty</code></td></tr>
+      <tr><td>时长未知的工作</td><td><code>Spinner</code></td></tr>
+      <tr><td>内容到达前的占位</td><td><code>Skeleton</code>、<code>SkeletonText</code></td></tr>
+      <tr><td>概览页的一个数字</td><td><code>MetricCard</code></td></tr>
+      <tr><td>数据表（可排序、选行与就地编辑）</td><td><code>DataTable</code>；手写布局用 <code>TableHeader</code> / <code>TableRow</code> / <code>TableCell</code></td></tr>
+    </tbody>
+  </table>
+</div>
 
-          <section class="doc" id="badge" aria-labelledby="badge-title">
-            <div class="doc-head">
-              <h2 id="badge-title">Badge</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#badge" aria-label="链接到 Badge">#</a>
-            </div>
-            <p class="doc-lead">把文字画成小胶囊：色调填充与文字色、小圆角、12 / 18 字号。文字就是无障碍名称。<code>Tone</code> 超出集合时退回中性，不会 panic。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Badge(c *ui.Context, text string, p BadgeProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Badge(c, "草稿", vui.BadgeProps{})
-vui.Badge(c, "已发布", vui.BadgeProps{Tone: vui.ToneSuccess})
-vui.Badge(c, "失败", vui.BadgeProps{Tone: vui.ToneError}).AlignSelf(ui.Center)</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Tone</td><td>Tone</td><td>含义色；零值 <code>ToneNeutral</code>。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>空文字什么都不画。</li>
-              <li>胶囊对齐前缘，所以一列徽标不会被拉长；在居中行的行里，对返回元素调用 <code>AlignSelf(ui.Center)</code>。</li>
-              <li>MyGo 的 Badge 在构建时固定了子文字的字号，包装无法替换；库自己组合胶囊，以采用 12 / 18 的字号阶梯。</li>
+          <h2 class="block-title">全部组件</h2>
+          <ul class="catalog">
+            <li class="entry">
+              <a class="entry-name" href="../components/display/badge.html">Badge</a>
+              <span class="entry-desc">小号胶囊文字，标明状态或数量。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/tone.html">Tone</a>
+              <span class="entry-desc">状态含义色：中性、成功、错误、警告与信息。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/progress.html">Progress</a>
+              <span class="entry-desc">确定进度条，值被夹在 0 到 1。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/avatar.html">Avatar</a>
+              <span class="entry-desc">头像或姓名首字母。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/messagebar.html">MessageBar</a>
+              <span class="entry-desc">按严重程度取色的消息条。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/messagetoneof.html">MessageToneOf</a>
+              <span class="entry-desc">从令牌读出一档消息的前景、背景与描边。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/empty.html">Empty</a>
+              <span class="entry-desc">区域尚无内容时的空状态。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/spinner.html">Spinner</a>
+              <span class="entry-desc">未知时长的工作指示。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/skeleton.html">Skeleton</a>
+              <span class="entry-desc">内容到达前的占位条。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/skeletontext.html">SkeletonText</a>
+              <span class="entry-desc">多行占位文本。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/metriccard.html">MetricCard</a>
+              <span class="entry-desc">概览页的一个指标卡，可成为链接。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/datatable.html">DataTable</a>
+              <span class="entry-desc">数据表，只构建可见行，可排序、选行并就地编辑。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/datatext.html">DataText</a>
+              <span class="entry-desc">表格单元格里的单行省略文本。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/tableheader.html">TableHeader</a>
+              <span class="entry-desc">列标题与下方分隔线。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/tablerow.html">TableRow</a>
+              <span class="entry-desc">按列宽画出一行。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/tablecell.html">TableCell</a>
+              <span class="entry-desc">一个单元格，按列对齐并可截断。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/tablecellwrap.html">TableCellWrap</a>
+              <span class="entry-desc">允许换行的单元格。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/tablecaption.html">TableCaption</a>
+              <span class="entry-desc">表格上方的一行说明。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/tablerule.html">TableRule</a>
+              <span class="entry-desc">表格里的一条分隔线。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/sizetablecolumn.html">SizeTableColumn</a>
+              <span class="entry-desc">给单元格列宽，或让出其余列留下的空间。</span>
+            </li>
             </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/badge.go">源码 ui/badge.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Badge">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="tone" aria-labelledby="tone-title">
-            <div class="doc-head">
-              <h2 id="tone-title">Tone</h2>
-              <span class="doc-kind">类型</span>
-              <a class="doc-anchor" href="#tone" aria-label="链接到 Tone">#</a>
-            </div>
-            <p class="doc-lead">状态标记的含义色，徽标、标签和进度条共用。零值是中性；其它取值复用消息条的颜色角色。</p>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>取值</th><th>含义</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>ToneNeutral</td><td>中性</td><td>零值；不携带好坏。</td></tr>
-                  <tr><td>ToneSuccess</td><td>成功</td><td>完成、通过、已连接。</td></tr>
-                  <tr><td>ToneError</td><td>错误</td><td>失败、冲突、需要处理。</td></tr>
-                  <tr><td>ToneWarning</td><td>警告</td><td>可以继续，但有风险。</td></tr>
-                  <tr><td>ToneInfo</td><td>信息</td><td>提示或参考。</td></tr>
-                </tbody>
-              </table>
-            </div>
-            <ul class="doc-notes">
-              <li>颜色只是强化；文字本身必须说出状态。</li>
-              <li>用常量，不要写整数。</li>
-            </ul>
-          </section>
-
-          <section class="doc" id="progress" aria-labelledby="progress-title">
-            <div class="doc-head">
-              <h2 id="progress-title">Progress</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#progress" aria-label="链接到 Progress">#</a>
-            </div>
-            <p class="doc-lead">确定进度条，按 <code>value</code> 填充：色调前景叠在三级填充上，圆角是高度的一半。值被夹在 <code>[0,1]</code>；负数或 NaN 画空条。用 <code>Label</code> 命名。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Progress(c *ui.Context, value float32, p ProgressProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Progress(c, float32(done)/float32(total), vui.ProgressProps{Tone: vui.ToneSuccess}).Label("导出进度")</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Tone</td><td>Tone</td><td>进度色；零值中性。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>role 和范围由 MyGo 提供：辅助技术看到 0 到 1 的进度指示器；库只替换轨道与填充色。</li>
-              <li>条带取父布局给的宽度；放在单独一行里让它伸展或填满。</li>
-              <li>时长未知时用 <code>Spinner</code>。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/progress.go">源码 ui/progress.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Progress">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="avatar" aria-labelledby="avatar-title">
-            <div class="doc-head">
-              <h2 id="avatar-title">Avatar</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#avatar" aria-label="链接到 Avatar">#</a>
-            </div>
-            <p class="doc-lead">画一个名为 <code>name</code> 的人或事物：图片裁成圆形，或者姓名首字母叠在 spotlight 填充上。辅助技术看到一张名为 <code>name</code> 的图片。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Avatar(c *ui.Context, name string, image *ui.Bitmap, p AvatarProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Avatar(c, "Ada Lovelace", nil, vui.AvatarProps{})
-vui.Avatar(c, "Grace Hopper", nil, vui.AvatarProps{Size: 40})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Size</td><td>float32</td><td>直径（DIP）；零或负数取 <code>AvatarSize</code>（32）。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>空名称且没有图片时什么都不画，而不是画一个无名的图片节点。</li>
-              <li>MyGo 的 Avatar 在构建时固定直径、子图大小、首字母字号和名称派生色，返回元素无法替换；库自己组合圆形，以遵循 <code>Size</code> 和库的填充与文字令牌。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/avatar.go">源码 ui/avatar.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Avatar">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="messagebar" aria-labelledby="messagebar-title">
-            <div class="doc-head">
-              <h2 id="messagebar-title">MessageBar</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#messagebar" aria-label="链接到 MessageBar">#</a>
-            </div>
-            <p class="doc-lead">共享的消息表面：严重程度的填充、边缘、图标和色调；<code>body</code> 添加消息与操作。同一严重程度在不同页面不会换色。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func MessageBar(c *ui.Context, p MessageBarProps, body func(fg ui.Color)) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.MessageBar(c, vui.MessageBarProps{Kind: vui.MessageWarning}, func(fg ui.Color) {
-	ui.Text(c, "连接较慢，部分内容可能延迟。").TextColor(fg)
-	vui.SmallGhostButton(c, "重试")
-})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Kind</td><td>MessageKind</td><td>严重程度：<code>MessageInfo</code>（零值）、<code>MessageSuccess</code>、<code>MessageWarning</code>、<code>MessageError</code>。</td></tr>
-                  <tr><td>Icon</td><td>*ui.SVG</td><td>覆盖默认图标；<code>nil</code> 用该程度的图标。</td></tr>
-                  <tr><td>NoIcon</td><td>bool</td><td>不画图标。</td></tr>
-                  <tr><td>IconSize</td><td>float32</td><td>图标大小；零值取 14。</td></tr>
-                  <tr><td>Height</td><td>float32</td><td>高度；零值让内容决定，所以同一条帮助既能作条带也能作内嵌行。</td></tr>
-                  <tr><td>PadX</td><td>float32</td><td>横向内边距；零值让内容决定。</td></tr>
-                  <tr><td>PadY</td><td>float32</td><td>纵向内边距；零值让内容决定。</td></tr>
-                  <tr><td>Radius</td><td>float32</td><td>圆角；零值用该形状的默认。</td></tr>
-                  <tr><td>Center</td><td>bool</td><td>内容垂直居中。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li><code>body</code> 的参数 <code>fg</code> 是该程度的文字色；给正文文字用它，保证对比。</li>
-              <li>消息条不自动消失；需要自动关闭的短提示用通知。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#MessageBar">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="messagetoneof" aria-labelledby="messagetoneof-title">
-            <div class="doc-head">
-              <h2 id="messagetoneof-title">MessageToneOf</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#messagetoneof" aria-label="链接到 MessageToneOf">#</a>
-            </div>
-            <p class="doc-lead">从当前主题令牌读出一档消息的前景、背景与边缘色，用于自己绘制、但仍要沿用消息语义的表面。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func MessageToneOf(tk *theme.Tokens, kind MessageKind) MessageTone</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">tone := vui.MessageToneOf(theme.Of(c), vui.MessageError)
-ui.Box(c).Background(tone.BG).Border(1, tone.Edge).Children(func() {
-	ui.Text(c, "同步失败").TextColor(tone.FG)
-})</code></pre></div>
-            </div>
-
-            <ul class="doc-notes">
-              <li><code>MessageTone</code> 的可导出字段是 <code>BG</code>、<code>FG</code> 和 <code>Edge</code>。</li>
-              <li>普通消息直接用 <code>MessageBar</code>；这里只给必须自己画结构的场合。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#MessageToneOf">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="empty" aria-labelledby="empty-title">
-            <div class="doc-head">
-              <h2 id="empty-title">Empty</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#empty" aria-label="链接到 Empty">#</a>
-            </div>
-            <p class="doc-lead">空状态：可选图标、标题、说明和操作，纵向居中堆叠。堆叠填满父布局给的宽度，内容最多 <code>EmptyMaxWidth</code>（320）。作为固定高度或填充区域的唯一内容时，在垂直方向居中。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Empty(c *ui.Context, p EmptyProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Empty(c, vui.EmptyProps{
-	Icon:        "bell",
-	Title:       "还没有消息",
-	Description: "新消息会出现在这里。",
-	Action: func() {
-		vui.PrimaryButton(c, "新建")
-	},
-})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Icon</td><td>string</td><td>标题上方的内嵌图标名；空字符串不画，缺失的名字是编程错误，会 panic。</td></tr>
-                  <tr><td>Title</td><td>string</td><td>标题；空字符串不画。</td></tr>
-                  <tr><td>Description</td><td>string</td><td>标题下的说明；空字符串不画。</td></tr>
-                  <tr><td>Action</td><td>func()</td><td>底部内容，例如一个按钮；<code>nil</code> 不画。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>所有字段都为空时什么都不画。</li>
-              <li>图标、标题、说明和按钮文案都来自调用方。</li>
-              <li>堆叠间距 8。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/empty.go">源码 ui/empty.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Empty">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="spinner" aria-labelledby="spinner-title">
-            <div class="doc-head">
-              <h2 id="spinner-title">Spinner</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#spinner" aria-label="链接到 Spinner">#</a>
-            </div>
-            <p class="doc-lead">时长未知的工作指示：MyGo 的旋转辐条，按库的图标色调绘制。辅助技术看到的是未知长度的进度指示器，名字由周围文字提供。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Spinner(c *ui.Context, size float32) ui.Element</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Spinner(c, 0) // zero takes IconSize (18)
-vui.Spinner(c, 32)</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li><code>size</code> 是宽高（DIP）；零或负数取 <code>IconSize</code>。</li>
-              <li>放进带文字的已命名状态区域，读屏软件才知道它在忙什么。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/spinner.go">源码 ui/spinner.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Spinner">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="skeleton" aria-labelledby="skeleton-title">
-            <div class="doc-head">
-              <h2 id="skeleton-title">Skeleton</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#skeleton" aria-label="链接到 Skeleton">#</a>
-            </div>
-            <p class="doc-lead">内容到达前的占位条：三级填充、小圆角。宽或高为零 / 负数时什么都不画。它是静态填充，不做脉动动画。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Skeleton(c *ui.Context, w, h float32) ui.Element</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Skeleton(c, 240, 16)
-vui.Skeleton(c, 160, 16)</code></pre></div>
-            </div>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/skeleton.go">源码 ui/skeleton.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Skeleton">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="skeletontext" aria-labelledby="skeletontext-title">
-            <div class="doc-head">
-              <h2 id="skeletontext-title">SkeletonText</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#skeletontext" aria-label="链接到 SkeletonText">#</a>
-            </div>
-            <p class="doc-lead">多行占位段落：每行与父布局同宽、高 <code>SkeletonTextLineHeight</code>，行间 <code>SkeletonTextGap</code>。行数为零或负数时什么都不画。条与间距之和等于正文行高。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func SkeletonText(c *ui.Context, lines int) ui.Element</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.SkeletonText(c, 3)</code></pre></div>
-            </div>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/skeleton.go">源码 ui/skeleton.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SkeletonText">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="metriccard" aria-labelledby="metriccard-title">
-            <div class="doc-head">
-              <h2 id="metriccard-title">MetricCard</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#metriccard" aria-label="链接到 MetricCard">#</a>
-            </div>
-            <p class="doc-lead">概览页的一个数字：大号数值、名称和一行上下文。带 <code>onClick</code> 的卡片可聚焦、显示目的指针、悬停提亮；<code>nil</code> 保持普通卡片。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func())</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.MetricCard(c, "128", "条目", "4 个分组", "当前库里的条目数", func() {
-	openList(c)
-})
-vui.MetricCard(c, "92%", "完成", "比上周高 4 点", "", nil)</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li>卡片高 120、内边距 20，靠填充分层而非描边；<code>tooltip</code> 为空时不挂提示。</li>
-              <li>数值和说明的文字都由调用方给；库不格式化数字。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#MetricCard">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <figure class="family-preview">
-            <img src="../assets/previews/data.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的数据展示页：徽标、标签、头像、指标卡与数据表。">
-            <figcaption>数据展示页：指标卡与数据表。表格只构建可见行。</figcaption>
-          </figure>
-
-          <section class="doc" id="datatable" aria-labelledby="datatable-title">
-            <div class="doc-head">
-              <h2 id="datatable-title">DataTable</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#datatable" aria-label="链接到 DataTable">#</a>
-            </div>
-            <p class="doc-lead">库的数据表：MyGo 的 <code>Table</code> 加行高、表面与名称。只构建视口内的行，长数据滚动时不会一次建完整张表。用户可以调宽 / 移动列、点可排序表头，并通过 <code>s</code> 选择行。单元格可以构建任意元素，因此能就地编辑。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func DataTable(c *ui.Context, s *ui.ListState, p DataTableProps, cell func(row, col int)) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.DataTable(c, &amp;table, vui.DataTableProps{
-	Columns: []ui.TableColumn{
-		{Title: "名称", ID: "name"},
-		{Title: "大小", ID: "size", Width: 100, Align: ui.End, Sortable: true},
-		{Title: "状态", ID: "status", Width: 90},
-	},
-	Rows:  len(files),
-	Label: "文件",
-}, func(row, col int) {
-	f := files[row]
-	switch col {
-	case 0:
-		vui.DataText(c, f.Name)
-	case 1:
-		vui.DataText(c, f.Size)
-	default:
-		vui.DataText(c, f.Status)
-	}
-})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Columns</td><td>[]ui.TableColumn</td><td>列定义，字段与 MyGo 的 Table 相同：标题、ID、宽度、对齐、可排序、固定、行头。调整、移动和排序点击由 MyGo 负责。</td></tr>
-                  <tr><td>Rows</td><td>int</td><td>行数；负数不画。</td></tr>
-                  <tr><td>Label</td><td>string</td><td>表格的无障碍名称；空字符串不命名。</td></tr>
-                  <tr><td>RowHeight</td><td>float32</td><td>每行高度；零值取 <code>InlineHeight</code>。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li><code>s</code> 为 <code>nil</code> 时沿用 MyGo 自己的列表状态和内容高行；传入状态可以保留选择、排序和行高。</li>
-              <li>包装会把 <code>RowHeight</code> 写进 <code>s</code>，因为 MyGo 从那里读行高。</li>
-              <li><code>cell</code> 为 <code>nil</code> 时画空单元格。</li>
-              <li>表格自身不给固定高度；需要滚动时把它放进有高度的列。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/datatable.go">源码 ui/datatable.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DataTable">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="datatext" aria-labelledby="datatext-title">
-            <div class="doc-head">
-              <h2 id="datatext-title">DataText</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#datatext" aria-label="链接到 DataText">#</a>
-            </div>
-            <p class="doc-lead">表格单元格的文字：正文级字号、单行、列宽不足时省略。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func DataText(c *ui.Context, text string) ui.Element</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.DataTable(c, &amp;table, props, func(row, col int) {
-	vui.DataText(c, files[row].Cells[col])
-})</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li>只做单行截断，不挂提示；需要悬停看完整值时，在单元格里用 <code>EllipsisText</code>。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/datatable.go">源码 ui/datatable.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DataText">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="tableheader" aria-labelledby="tableheader-title">
-            <div class="doc-head">
-              <h2 id="tableheader-title">TableHeader</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#tableheader" aria-label="链接到 TableHeader">#</a>
-            </div>
-            <p class="doc-lead">手写表格的列标题与下方分隔线。列用 <code>TableCol</code> 描述：标题、宽度（0 表示分享其余列留下的空间）和对齐。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func TableHeader(c *ui.Context, cols []TableCol)</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">cols := []vui.TableCol{
-	{Title: "名称"},
-	{Title: "大小", Width: 100, Align: ui.End},
-}
-vui.TableHeader(c, cols)</code></pre></div>
-            </div>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/table.go">源码 ui/table.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TableHeader">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="tablerow" aria-labelledby="tablerow-title">
-            <div class="doc-head">
-              <h2 id="tablerow-title">TableRow</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#tablerow" aria-label="链接到 TableRow">#</a>
-            </div>
-            <p class="doc-lead">按列宽画一行。<code>key</code> 在兄弟行之间唯一，<code>last</code> 为真时省掉闭合分隔线。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func TableRow(c *ui.Context, key string, cols []TableCol, last bool, cell func(col int))</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">for i, f := range files {
-	vui.TableRow(c, f.ID, cols, i == len(files)-1, func(col int) {
-		switch col {
-		case 0:
-			vui.TableCell(c, cols[col], f.Name, theme.Of(c).Text)
-		default:
-			vui.TableCell(c, cols[col], f.Size, theme.Of(c).TextSecondary)
-		}
-	})
-}</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li>动态列表的每一行都要给唯一的 key；重复 key 是编程错误，增删行也会让状态错位。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/table.go">源码 ui/table.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TableRow">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="tablecell" aria-labelledby="tablecell-title">
-            <div class="doc-head">
-              <h2 id="tablecell-title">TableCell</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#tablecell" aria-label="链接到 TableCell">#</a>
-            </div>
-            <p class="doc-lead"><code>TableRow</code> 里的一个值：按列宽定尺寸和对齐；放不下时截断。<code>TableCellWrap</code> 保留换行。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func TableCell(c *ui.Context, col TableCol, text string, color ui.Color)</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">tk := theme.Of(c)
-vui.TableCell(c, cols[0], f.Name, tk.TextPrimary)
-vui.TableCell(c, cols[1], f.Size, tk.TextSecondary)</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li>中间截断，并自动把完整文字放进 tooltip；颜色取 <code>theme.Of(c)</code> 的令牌，状态色用 <code>tk.Success</code>、<code>tk.Error</code> 等。</li>
-              <li>需要输入框或按钮时，直接在该单元格里构建控件，不必用 <code>TableCell</code>。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/table.go">源码 ui/table.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TableCell">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="tablecellwrap" aria-labelledby="tablecellwrap-title">
-            <div class="doc-head">
-              <h2 id="tablecellwrap-title">TableCellWrap</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#tablecellwrap" aria-label="链接到 TableCellWrap">#</a>
-            </div>
-            <p class="doc-lead"><code>TableCell</code> 的换行版本，用于可能跨行的值，例如文件失败的原因。最多两行，超出后截断。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func TableCellWrap(c *ui.Context, col TableCol, text string, color ui.Color)</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.TableCellWrap(c, cols[3], f.Note, theme.Of(c).TextSecondary)</code></pre></div>
-            </div>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/table.go">源码 ui/table.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TableCellWrap">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="tablecaption" aria-labelledby="tablecaption-title">
-            <div class="doc-head">
-              <h2 id="tablecaption-title">TableCaption</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#tablecaption" aria-label="链接到 TableCaption">#</a>
-            </div>
-            <p class="doc-lead">给对话框区块里的表格加一行名称。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func TableCaption(c *ui.Context, text string)</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.DialogSection(c, "失败的文件", func() {
-	vui.TableCaption(c, "3 个文件未能复制")
-	vui.TableHeader(c, cols)
-	// ...
-})</code></pre></div>
-            </div>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/table.go">源码 ui/table.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TableCaption">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="tablerule" aria-labelledby="tablerule-title">
-            <div class="doc-head">
-              <h2 id="tablerule-title">TableRule</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#tablerule" aria-label="链接到 TableRule">#</a>
-            </div>
-            <p class="doc-lead">表格表头与行之间、以及行与行之间的细线。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func TableRule(c *ui.Context, color ui.Color)</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.TableRule(c, theme.Of(c).BorderHairline)</code></pre></div>
-            </div>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/table.go">源码 ui/table.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TableRule">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="sizetablecolumn" aria-labelledby="sizetablecolumn-title">
-            <div class="doc-head">
-              <h2 id="sizetablecolumn-title">SizeTableColumn</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#sizetablecolumn" aria-label="链接到 SizeTableColumn">#</a>
-            </div>
-            <p class="doc-lead">给自己构建的单元格设置列宽：列宽大于零时用该宽度，否则伸展并允许收缩，分享其余列留下的空间。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func SizeTableColumn(e ui.Element, col TableCol)</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.TableRow(c, f.ID, cols, false, func(col int) {
-	cell := ui.Row(c).AlignItems(ui.Center).Children(func() {
-		vui.Avatar(c, f.Owner, nil, vui.AvatarProps{Size: 24})
-		ui.Text(c, f.OwnerName)
-	})
-	vui.SizeTableColumn(cell, cols[col])
-})</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li><code>TableHeader</code>、<code>TableRow</code> 和 <code>TableCell</code> 内部已经调用它；只有自己画单元格时才需要。</li>
-              <li>列宽为零会让元素伸展；固定宽度的单元格不会分享剩余空间。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/table.go">源码 ui/table.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SizeTableColumn">pkg.go.dev 完整签名</a></p>
-          </section>
-
         </div>
       </div>
     </div>
-
-  </main>
+</main>
 
   <footer class="site-footer">
     <div class="wrap">
@@ -801,10 +438,16 @@ vui.TableCell(c, cols[1], f.Size, tk.TextSecondary)</code></pre></div>
 
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> Vleny UI</span>
-        <span>纯 HTML / CSS / JavaScript · 无构建 · 无外部字体 · 无追踪</span>
+        <span>纯 HTML / CSS / JavaScript · 无外部字体 · 无追踪</span>
       </div>
     </div>
   </footer>
+
+  <button class="to-top" type="button" aria-label="回到顶部" title="回到顶部" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+    </svg>
+  </button>
 
   <script src="../assets/site.js" defer></script>
 </body>

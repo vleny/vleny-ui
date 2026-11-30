@@ -6,14 +6,14 @@
   <title>表单 — Vleny UI 组件文档</title>
   <meta name="description" content="Vleny UI 表单家族：Field、文本输入、搜索、令牌、数值、日期、颜色、复选、单选与滑块的用法、参数与行为。">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#1F2124">
+  <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate" type="text/plain" href="../llms.txt" title="LLM 摘要">
   <link rel="stylesheet" href="../assets/site.css">
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="表单 — Vleny UI 组件文档">
-  <meta property="og:description" content="文本、数值、日期与选择输入的站内文档。">
+  <meta property="og:description" content="文本、数值、日期与选择输入">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -48,7 +48,6 @@
   </header>
 
   <main id="main">
-
     <div class="page-head">
       <div class="wrap">
         <p class="eyebrow">组件 · 表单 · Forms</p>
@@ -60,813 +59,333 @@
     <div class="wrap">
       <div class="docs-layout">
         <aside class="docs-side">
-          <p class="side-label">家族</p>
-          <nav aria-label="组件家族">
-            <a class="side-link" href="page.html">页面骨架</a>
-            <a class="side-link" href="buttons.html">按钮</a>
-            <a class="side-link is-active" href="forms.html" aria-current="page">表单</a>
-            <a class="side-link" href="overlay.html">选择与浮层</a>
-            <a class="side-link" href="navigation.html">导航与展开</a>
-            <a class="side-link" href="tags.html">筛选与标签</a>
-            <a class="side-link" href="display.html">展示与反馈</a>
-            <a class="side-link" href="layout.html">布局与文本</a>
-            <a class="side-link" href="theme.html">主题与图标</a>
-            <a class="side-link" href="industrial.html">工业与绑定</a>
-          </nav>
-          <p class="side-label">本页</p>
-          <nav aria-label="本页组件">
-            <a class="side-link" href="#field">Field</a>
-            <a class="side-link" href="#input">Input</a>
-            <a class="side-link" href="#textarea">TextArea</a>
-            <a class="side-link" href="#searchfield">SearchField</a>
-            <a class="side-link" href="#tokenfield">TokenField</a>
-            <a class="side-link" href="#numberfield">NumberField</a>
-            <a class="side-link" href="#stepper">Stepper</a>
-            <a class="side-link" href="#slider">Slider</a>
-            <a class="side-link" href="#rangeslider">RangeSlider</a>
-            <a class="side-link" href="#datefield">DateField</a>
-            <a class="side-link" href="#timefield">TimeField</a>
-            <a class="side-link" href="#calendar">Calendar</a>
-            <a class="side-link" href="#colorfield">ColorField</a>
-            <a class="side-link" href="#checkbox">Checkbox</a>
-            <a class="side-link" href="#checkboxgroup">CheckboxGroup</a>
-            <a class="side-link" href="#switch">Switch</a>
-            <a class="side-link" href="#radiogroup">RadioGroup</a>
-            <a class="side-link" href="#reasonline">ReasonLine</a>
-          </nav>
-          <p class="side-note">值指针为空是编程错误，除特别说明外会 panic。控件不保存状态。</p>
-        </aside>
+          <p class="side-label">组件</p>
+          <nav class="side-tree" aria-label="组件导航">
+            <a class="side-link side-home" href="../components.html">组件目录</a>
+            <details class="side-group">
+              <summary><span class="side-name">页面骨架</span><span class="side-count">10</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/page.html">概览</a>
+                <a class="side-link" href="../components/page/shell.html">Shell</a>
+                <a class="side-link" href="../components/page/titlebar.html">TitleBar</a>
+                <a class="side-link" href="../components/page/titlebarroom.html">TitleBarRoom</a>
+                <a class="side-link" href="../components/page/pageheader.html">PageHeader</a>
+                <a class="side-link" href="../components/page/pagecolumn.html">PageColumn</a>
+                <a class="side-link" href="../components/page/toolbar.html">Toolbar</a>
+                <a class="side-link" href="../components/page/statusbar.html">StatusBar</a>
+                <a class="side-link" href="../components/page/statusitem.html">StatusItem</a>
+                <a class="side-link" href="../components/page/statusitemcolor.html">StatusItemColor</a>
+                <a class="side-link" href="../components/page/statusspacer.html">StatusSpacer</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">按钮</span><span class="side-count">15</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/buttons.html">概览</a>
+                <a class="side-link" href="../components/buttons/button.html">Button</a>
+                <a class="side-link" href="../components/buttons/stylebutton.html">StyleButton</a>
+                <a class="side-link" href="../components/buttons/primarybutton.html">PrimaryButton</a>
+                <a class="side-link" href="../components/buttons/secondarybutton.html">SecondaryButton</a>
+                <a class="side-link" href="../components/buttons/ghostbutton.html">GhostButton</a>
+                <a class="side-link" href="../components/buttons/smallghostbutton.html">SmallGhostButton</a>
+                <a class="side-link" href="../components/buttons/ghostbuttoncolor.html">GhostButtonColor</a>
+                <a class="side-link" href="../components/buttons/dangerbutton.html">DangerButton</a>
+                <a class="side-link" href="../components/buttons/dangerconfirmbutton.html">DangerConfirmButton</a>
+                <a class="side-link" href="../components/buttons/actionicon.html">ActionIcon</a>
+                <a class="side-link" href="../components/buttons/styleactionicon.html">StyleActionIcon</a>
+                <a class="side-link" href="../components/buttons/iconbutton.html">IconButton</a>
+                <a class="side-link" href="../components/buttons/pickerbutton.html">PickerButton</a>
+                <a class="side-link" href="../components/buttons/pickerbuttonmarked.html">PickerButtonMarked</a>
+                <a class="side-link" href="../components/buttons/splitbutton.html">SplitButton</a>
+                </div>
+            </details>
+            <details class="side-group" open>
+              <summary><span class="side-name">表单</span><span class="side-count">18</span></summary>
+              <div class="side-items">
+                <a class="side-link is-active" href="../components/forms.html" aria-current="page">概览</a>
+                <a class="side-link" href="../components/forms/field.html">Field</a>
+                <a class="side-link" href="../components/forms/input.html">Input</a>
+                <a class="side-link" href="../components/forms/textarea.html">TextArea</a>
+                <a class="side-link" href="../components/forms/searchfield.html">SearchField</a>
+                <a class="side-link" href="../components/forms/tokenfield.html">TokenField</a>
+                <a class="side-link" href="../components/forms/numberfield.html">NumberField</a>
+                <a class="side-link" href="../components/forms/stepper.html">Stepper</a>
+                <a class="side-link" href="../components/forms/slider.html">Slider</a>
+                <a class="side-link" href="../components/forms/rangeslider.html">RangeSlider</a>
+                <a class="side-link" href="../components/forms/datefield.html">DateField</a>
+                <a class="side-link" href="../components/forms/timefield.html">TimeField</a>
+                <a class="side-link" href="../components/forms/calendar.html">Calendar</a>
+                <a class="side-link" href="../components/forms/colorfield.html">ColorField</a>
+                <a class="side-link" href="../components/forms/checkbox.html">Checkbox</a>
+                <a class="side-link" href="../components/forms/checkboxgroup.html">CheckboxGroup</a>
+                <a class="side-link" href="../components/forms/switch.html">Switch</a>
+                <a class="side-link" href="../components/forms/radiogroup.html">RadioGroup</a>
+                <a class="side-link" href="../components/forms/reasonline.html">ReasonLine</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">选择与浮层</span><span class="side-count">14</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/overlay.html">概览</a>
+                <a class="side-link" href="../components/overlay/select.html">Select</a>
+                <a class="side-link" href="../components/overlay/combobox.html">Combobox</a>
+                <a class="side-link" href="../components/overlay/popover.html">Popover</a>
+                <a class="side-link" href="../components/overlay/tooltip.html">Tooltip</a>
+                <a class="side-link" href="../components/overlay/disabledtip.html">DisabledTip</a>
+                <a class="side-link" href="../components/overlay/menu.html">Menu</a>
+                <a class="side-link" href="../components/overlay/menubutton.html">MenuButton</a>
+                <a class="side-link" href="../components/overlay/contextmenu.html">ContextMenu</a>
+                <a class="side-link" href="../components/overlay/dialog.html">Dialog</a>
+                <a class="side-link" href="../components/overlay/dialogsection.html">DialogSection</a>
+                <a class="side-link" href="../components/overlay/confirm.html">Confirm</a>
+                <a class="side-link" href="../components/overlay/drawer.html">Drawer</a>
+                <a class="side-link" href="../components/overlay/commandpalette.html">CommandPalette</a>
+                <a class="side-link" href="../components/overlay/toastviewport.html">ToastViewport</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">导航与展开</span><span class="side-count">10</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/navigation.html">概览</a>
+                <a class="side-link" href="../components/navigation/navpane.html">NavPane</a>
+                <a class="side-link" href="../components/navigation/navsection.html">NavSection</a>
+                <a class="side-link" href="../components/navigation/navitem.html">NavItem</a>
+                <a class="side-link" href="../components/navigation/navfoldbutton.html">NavFoldButton</a>
+                <a class="side-link" href="../components/navigation/navautofolded.html">NavAutoFolded</a>
+                <a class="side-link" href="../components/navigation/tabs.html">Tabs</a>
+                <a class="side-link" href="../components/navigation/segmented.html">Segmented</a>
+                <a class="side-link" href="../components/navigation/collapsible.html">Collapsible</a>
+                <a class="side-link" href="../components/navigation/accordion.html">Accordion</a>
+                <a class="side-link" href="../components/navigation/tree.html">Tree</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">筛选与标签</span><span class="side-count">2</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/tags.html">概览</a>
+                <a class="side-link" href="../components/tags/chip.html">Chip</a>
+                <a class="side-link" href="../components/tags/tag.html">Tag</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">展示与反馈</span><span class="side-count">20</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/display.html">概览</a>
+                <a class="side-link" href="../components/display/badge.html">Badge</a>
+                <a class="side-link" href="../components/display/tone.html">Tone</a>
+                <a class="side-link" href="../components/display/progress.html">Progress</a>
+                <a class="side-link" href="../components/display/avatar.html">Avatar</a>
+                <a class="side-link" href="../components/display/messagebar.html">MessageBar</a>
+                <a class="side-link" href="../components/display/messagetoneof.html">MessageToneOf</a>
+                <a class="side-link" href="../components/display/empty.html">Empty</a>
+                <a class="side-link" href="../components/display/spinner.html">Spinner</a>
+                <a class="side-link" href="../components/display/skeleton.html">Skeleton</a>
+                <a class="side-link" href="../components/display/skeletontext.html">SkeletonText</a>
+                <a class="side-link" href="../components/display/metriccard.html">MetricCard</a>
+                <a class="side-link" href="../components/display/datatable.html">DataTable</a>
+                <a class="side-link" href="../components/display/datatext.html">DataText</a>
+                <a class="side-link" href="../components/display/tableheader.html">TableHeader</a>
+                <a class="side-link" href="../components/display/tablerow.html">TableRow</a>
+                <a class="side-link" href="../components/display/tablecell.html">TableCell</a>
+                <a class="side-link" href="../components/display/tablecellwrap.html">TableCellWrap</a>
+                <a class="side-link" href="../components/display/tablecaption.html">TableCaption</a>
+                <a class="side-link" href="../components/display/tablerule.html">TableRule</a>
+                <a class="side-link" href="../components/display/sizetablecolumn.html">SizeTableColumn</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">布局与文本</span><span class="side-count">14</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/layout.html">概览</a>
+                <a class="side-link" href="../components/layout/section.html">Section</a>
+                <a class="side-link" href="../components/layout/divider.html">Divider</a>
+                <a class="side-link" href="../components/layout/splitpane.html">SplitPane</a>
+                <a class="side-link" href="../components/layout/columnrule.html">ColumnRule</a>
+                <a class="side-link" href="../components/layout/rowaction.html">RowAction</a>
+                <a class="side-link" href="../components/layout/rowprimary.html">RowPrimary</a>
+                <a class="side-link" href="../components/layout/rowindicator.html">RowIndicator</a>
+                <a class="side-link" href="../components/layout/rowtone.html">RowTone</a>
+                <a class="side-link" href="../components/layout/keycap.html">Keycap</a>
+                <a class="side-link" href="../components/layout/noteline.html">NoteLine</a>
+                <a class="side-link" href="../components/layout/notelist.html">NoteList</a>
+                <a class="side-link" href="../components/layout/noteliststyled.html">NoteListStyled</a>
+                <a class="side-link" href="../components/layout/hint.html">Hint</a>
+                <a class="side-link" href="../components/layout/ellipsistext.html">EllipsisText</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">主题与图标</span><span class="side-count">12</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/theme.html">概览</a>
+                <a class="side-link" href="../components/theme/theme-of.html">theme.Of</a>
+                <a class="side-link" href="../components/theme/theme.html">Theme</a>
+                <a class="side-link" href="../components/theme/lighttheme.html">LightTheme</a>
+                <a class="side-link" href="../components/theme/tokens.html">theme.Tokens</a>
+                <a class="side-link" href="../components/theme/compile.html">theme.Compile</a>
+                <a class="side-link" href="../components/theme/dark.html">theme.Dark</a>
+                <a class="side-link" href="../components/theme/light.html">theme.Light</a>
+                <a class="side-link" href="../components/theme/mix.html">theme.Mix</a>
+                <a class="side-link" href="../components/theme/elevation.html">Elevation</a>
+                <a class="side-link" href="../components/theme/icon.html">Icon</a>
+                <a class="side-link" href="../components/theme/iconnames.html">IconNames</a>
+                <a class="side-link" href="../components/theme/lucide.html">Lucide</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">工业与绑定</span><span class="side-count">16</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/industrial.html">概览</a>
+                <a class="side-link" href="../components/industrial/quality.html">Quality</a>
+                <a class="side-link" href="../components/industrial/reading.html">Reading</a>
+                <a class="side-link" href="../components/industrial/source.html">Source / Sink / Binding</a>
+                <a class="side-link" href="../components/industrial/tag.html">Tag</a>
+                <a class="side-link" href="../components/industrial/local.html">Local</a>
+                <a class="side-link" href="../components/industrial/errreadonly.html">ErrReadOnly</a>
+                <a class="side-link" href="../components/industrial/limits.html">Limits</a>
+                <a class="side-link" href="../components/industrial/gauge.html">Gauge</a>
+                <a class="side-link" href="../components/industrial/knob.html">Knob</a>
+                <a class="side-link" href="../components/industrial/led.html">LED</a>
+                <a class="side-link" href="../components/industrial/tank.html">Tank</a>
+                <a class="side-link" href="../components/industrial/thermometer.html">Thermometer</a>
+                <a class="side-link" href="../components/industrial/sevensegment.html">SevenSegment</a>
+                <a class="side-link" href="../components/industrial/alarmlevel.html">AlarmLevel</a>
+                <a class="side-link" href="../components/industrial/alarm.html">Alarm</a>
+                <a class="side-link" href="../components/industrial/alarmbanner.html">AlarmBanner</a>
+                </div>
+            </details>
+            </nav>
+          <nav class="side-chips" aria-label="本家族组件">
+            <a class="side-link" href="../components.html">全部组件</a>
+            <a class="side-link is-active" href="../components/forms.html">概览</a>
+            <a class="side-link" href="../components/forms/field.html">Field</a>
+            <a class="side-link" href="../components/forms/input.html">Input</a>
+            <a class="side-link" href="../components/forms/textarea.html">TextArea</a>
+            <a class="side-link" href="../components/forms/searchfield.html">SearchField</a>
+            <a class="side-link" href="../components/forms/tokenfield.html">TokenField</a>
+            <a class="side-link" href="../components/forms/numberfield.html">NumberField</a>
+            <a class="side-link" href="../components/forms/stepper.html">Stepper</a>
+            <a class="side-link" href="../components/forms/slider.html">Slider</a>
+            <a class="side-link" href="../components/forms/rangeslider.html">RangeSlider</a>
+            <a class="side-link" href="../components/forms/datefield.html">DateField</a>
+            <a class="side-link" href="../components/forms/timefield.html">TimeField</a>
+            <a class="side-link" href="../components/forms/calendar.html">Calendar</a>
+            <a class="side-link" href="../components/forms/colorfield.html">ColorField</a>
+            <a class="side-link" href="../components/forms/checkbox.html">Checkbox</a>
+            <a class="side-link" href="../components/forms/checkboxgroup.html">CheckboxGroup</a>
+            <a class="side-link" href="../components/forms/switch.html">Switch</a>
+            <a class="side-link" href="../components/forms/radiogroup.html">RadioGroup</a>
+            <a class="side-link" href="../components/forms/reasonline.html">ReasonLine</a>
+            </nav>
+<p class="side-note">值指针为空是编程错误，除特别说明外会 panic。控件不保存状态。</p>
+</aside>
 
         <div class="docs-main">
-
           <figure class="family-preview">
-            <img src="../assets/previews/inputs.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的文本输入页：字段、单行输入、只读、多行文本与搜索。">
-            <figcaption>组件画廊的文本输入页。字段的标签、说明与错误行都由 <code>Field</code> 组织。</figcaption>
-          </figure>
+  <img src="../assets/previews/inputs.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的文本输入页：字段、单行输入、只读、多行文本与搜索。">
+  <figcaption>组件画廊的文本输入页。字段的标签、说明与错误行都由 <code>Field</code> 组织。</figcaption>
+</figure>
 
           <h2 id="guide-title" class="guide-title">怎么选</h2>
-          <div class="guide-wrap">
-            <table class="guide" aria-labelledby="guide-title">
-              <thead><tr><th>场景</th><th>入口</th></tr></thead>
-              <tbody>
-                <tr><td>标签、控件、说明与错误行</td><td><code>Field</code> 包住任意控件</td></tr>
-                <tr><td>单行文本</td><td><code>Input</code></td></tr>
-                <tr><td>多行文本</td><td><code>TextArea</code></td></tr>
-                <tr><td>带清除和提交语义的搜索</td><td><code>SearchField</code></td></tr>
-                <tr><td>一组标签（收件人、关键词）</td><td><code>TokenField</code></td></tr>
-                <tr><td>数值，带减加按钮</td><td><code>NumberField</code></td></tr>
-                <tr><td>只要一对箭头</td><td><code>Stepper</code></td></tr>
-                <tr><td>连续值</td><td><code>Slider</code></td></tr>
-                <tr><td>区间</td><td><code>RangeSlider</code></td></tr>
-                <tr><td>日期、时间或独立月历</td><td><code>DateField</code>、<code>TimeField</code>、<code>Calendar</code></td></tr>
-                <tr><td>颜色</td><td><code>ColorField</code></td></tr>
-                <tr><td>复选、开关、互斥选项</td><td><code>Checkbox</code>、<code>CheckboxGroup</code>、<code>Switch</code>、<code>RadioGroup</code></td></tr>
-                <tr><td>解释为什么不能操作</td><td><code>ReasonLine</code></td></tr>
-              </tbody>
-            </table>
-          </div>
+<div class="guide-wrap">
+  <table class="guide" aria-labelledby="guide-title">
+    <thead><tr><th>场景</th><th>入口</th></tr></thead>
+    <tbody>
+      <tr><td>标签、控件、说明与错误行</td><td><code>Field</code> 包住任意控件</td></tr>
+      <tr><td>单行文本</td><td><code>Input</code></td></tr>
+      <tr><td>多行文本</td><td><code>TextArea</code></td></tr>
+      <tr><td>带清除和提交语义的搜索</td><td><code>SearchField</code></td></tr>
+      <tr><td>一组标签（收件人、关键词）</td><td><code>TokenField</code></td></tr>
+      <tr><td>数值，带减加按钮</td><td><code>NumberField</code></td></tr>
+      <tr><td>只要一对箭头</td><td><code>Stepper</code></td></tr>
+      <tr><td>连续值</td><td><code>Slider</code></td></tr>
+      <tr><td>区间</td><td><code>RangeSlider</code></td></tr>
+      <tr><td>日期、时间或独立月历</td><td><code>DateField</code>、<code>TimeField</code>、<code>Calendar</code></td></tr>
+      <tr><td>颜色</td><td><code>ColorField</code></td></tr>
+      <tr><td>复选、开关、互斥选项</td><td><code>Checkbox</code>、<code>CheckboxGroup</code>、<code>Switch</code>、<code>RadioGroup</code></td></tr>
+      <tr><td>解释为什么不能操作</td><td><code>ReasonLine</code></td></tr>
+    </tbody>
+  </table>
+</div>
 
-          <section class="doc" id="field" aria-labelledby="field-title">
-            <div class="doc-head">
-              <h2 id="field-title">Field</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#field" aria-label="链接到 Field">#</a>
-            </div>
-            <p class="doc-lead">把控件包进字段：上方标签，下方说明与错误行。标签的激活、两行文字的字号和控件的无效态由 MyGo 提供，库补颜色。字段颜色会向下级联到 <code>body</code> 里没有自己设色的文字。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Field(c *ui.Context, p FieldProps, body func()) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Field(c, vui.FieldProps{
-	Label:       "邮箱",
-	Description: "用于接收通知",
-	Error:       emailError,
-}, func() {
-	vui.Input(c, &amp;email, vui.InputProps{Placeholder: "name@example.com"})
-})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Label</td><td>string</td><td>控件上方的标题，同时是无障碍名称；空字符串不画标题。</td></tr>
-                  <tr><td>Description</td><td>string</td><td>控件下方的提示行；空字符串不画。</td></tr>
-                  <tr><td>Error</td><td>string</td><td>控件下方的错误行，并让控件进入无效态；空字符串不改变控件。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>零值是“控件没有标题也没有辅助行”的字段。</li>
-              <li>级联只到调用方的纯文字；每个库控件自己设置表面和文字色。</li>
-              <li><code>body</code> 为 <code>nil</code> 时按空函数处理。</li>
+          <h2 class="block-title">全部组件</h2>
+          <ul class="catalog">
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/field.html">Field</a>
+              <span class="entry-desc">标签、控件、说明与错误行的组合。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/input.html">Input</a>
+              <span class="entry-desc">单行文本输入，支持只读与无效态。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/textarea.html">TextArea</a>
+              <span class="entry-desc">多行文本输入。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/searchfield.html">SearchField</a>
+              <span class="entry-desc">带清除与提交语义的搜索框。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/tokenfield.html">TokenField</a>
+              <span class="entry-desc">芯片形式的标签集合输入。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/numberfield.html">NumberField</a>
+              <span class="entry-desc">带加减按钮的数值输入。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/stepper.html">Stepper</a>
+              <span class="entry-desc">一对增减箭头。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/slider.html">Slider</a>
+              <span class="entry-desc">单值滑块，可带刻度。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/rangeslider.html">RangeSlider</a>
+              <span class="entry-desc">双端区间滑块。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/datefield.html">DateField</a>
+              <span class="entry-desc">日期输入，日历由基座弹出。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/timefield.html">TimeField</a>
+              <span class="entry-desc">一天中的时间输入。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/calendar.html">Calendar</a>
+              <span class="entry-desc">独立月历面板。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/colorfield.html">ColorField</a>
+              <span class="entry-desc">颜色输入，触发器加取色浮层。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/checkbox.html">Checkbox</a>
+              <span class="entry-desc">复选格，可附标签。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/checkboxgroup.html">CheckboxGroup</a>
+              <span class="entry-desc">一列独立复选选项。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/switch.html">Switch</a>
+              <span class="entry-desc">无可见标签的开关。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/radiogroup.html">RadioGroup</a>
+              <span class="entry-desc">互斥单选组，整组一个 Tab 停靠点。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/forms/reasonline.html">ReasonLine</a>
+              <span class="entry-desc">禁用按钮旁边的理由说明。</span>
+            </li>
             </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/field.go">源码 ui/field.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Field">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="input" aria-labelledby="input-title">
-            <div class="doc-head">
-              <h2 id="input-title">Input</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#input" aria-label="链接到 Input">#</a>
-            </div>
-            <p class="doc-lead">单行文本输入，编辑 <code>*value</code>。编辑、输入法、撤销、选择和悬停 / 焦点 / 无效描边由 MyGo 提供；库设置盒子、表面和占位文字色。焦点环是 MyGo 主题的两 DIP 信息色。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Input(c *ui.Context, value *string, p InputProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Field(c, vui.FieldProps{Label: "名称"}, func() {
-	vui.Input(c, &amp;name, vui.InputProps{Placeholder: "输入名称"})
-})
-vui.Input(c, &amp;id, vui.InputProps{ReadOnly: true})
-vui.Input(c, &amp;email, vui.InputProps{Invalid: true})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Placeholder</td><td>string</td><td>值为空时的占位文字；空字符串不画。</td></tr>
-                  <tr><td>ReadOnly</td><td>bool</td><td>可选择、可复制，但不能编辑。</td></tr>
-                  <tr><td>Invalid</td><td>bool</td><td>描边用错误色，并向辅助技术报告值无效。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>零值是“可编辑、有效、无占位”的输入。</li>
-              <li>和 <code>Field</code> 一起用时，<code>Label</code> 会命名控件。</li>
-              <li><code>value</code> 为空指针是编程错误，会 panic。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/input.go">源码 ui/input.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Input">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="textarea" aria-labelledby="textarea-title">
-            <div class="doc-head">
-              <h2 id="textarea-title">TextArea</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#textarea" aria-label="链接到 TextArea">#</a>
-            </div>
-            <p class="doc-lead">多行文本输入。编辑、滚动、输入法与撤销由 MyGo 提供；库设置盒子与表面。最小高度 80，文字从比单行控件低一步的位置开始。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func TextArea(c *ui.Context, value *string, p TextAreaProps) ui.Element
-
-type TextAreaProps = InputProps</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Field(c, vui.FieldProps{Label: "简介"}, func() {
-	vui.TextArea(c, &amp;bio, vui.TextAreaProps{Placeholder: "写一段介绍"})
-})</code></pre></div>
-            </div>
-
-            <ul class="doc-notes">
-              <li><code>TextAreaProps</code> 就是 <code>InputProps</code>，占位、只读和无效标记的含义相同。</li>
-              <li>高度随内容增长；如果需要固定高度，在外层限制。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/textarea.go">源码 ui/textarea.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TextArea">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="searchfield" aria-labelledby="searchfield-title">
-            <div class="doc-head">
-              <h2 id="searchfield-title">SearchField</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#searchfield" aria-label="链接到 SearchField">#</a>
-            </div>
-            <p class="doc-lead">包住 MyGo 的搜索框，编辑 <code>*query</code>：放大镜、清除按钮、Escape 清空、Enter 提交和搜索语义都在基座；库让盒子和表面与 <code>Input</code> 对齐。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func SearchField(c *ui.Context, query *string, p SearchFieldProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.SearchField(c, &amp;query, vui.SearchFieldProps{
-	Placeholder: "搜索组件",
-	Label:       "搜索组件",
-})
-
-// The caller filters its own data on input or submit.
-if query != lastQuery {
-	results = filter(query)
-	lastQuery = query
-}</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Placeholder</td><td>string</td><td>查询为空时的提示；空字符串连基座本地化的提示也不画。</td></tr>
-                  <tr><td>Width</td><td>float32</td><td>字段宽度；零值不限制，跟随父布局。</td></tr>
-                  <tr><td>Disabled</td><td>bool</td><td>禁止输入、清除按钮和焦点。</td></tr>
-                  <tr><td>Label</td><td>string</td><td>无障碍名称，也用于测试查找；空字符串不命名。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="doc-callout"><b>已知限制：</b>可见盒子是 32 高，但里面的无障碍输入只有一行高。MyGo 把内边距和描边放在外层字段上，公开 API 不能调整；点击字段内任意位置（包括内边距）都会聚焦输入。</div>
-
-            <ul class="doc-notes">
-              <li>Escape 清空、Enter 提交由基座处理，不需要另写键盘代码。</li>
-              <li>占位文字属于调用方。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/searchfield.go">源码 ui/searchfield.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SearchField">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="tokenfield" aria-labelledby="tokenfield-title">
-            <div class="doc-head">
-              <h2 id="tokenfield-title">TokenField</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#tokenfield" aria-label="链接到 TokenField">#</a>
-            </div>
-            <p class="doc-lead">把 <code>*tokens</code> 包进一组芯片，例如标签或收件人。芯片、移除按钮、建议、Enter 与逗号添加、空输入时 Backspace 删除最后一个和 combo box 语义由 MyGo 提供；库只让外层字段与 <code>Input</code> 对齐表面。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func TokenField(c *ui.Context, tokens *[]string, p TokenFieldProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Field(c, vui.FieldProps{Label: "收件人"}, func() {
-	vui.TokenField(c, &amp;recipients, vui.TokenFieldProps{
-		Suggestions: people,
-		Placeholder: "输入姓名或地址",
-	})
-})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Suggestions</td><td>[]string</td><td>输入时给出的候选；已经是令牌的值会被排除。空列表让内部输入退化为普通文本框。</td></tr>
-                  <tr><td>Placeholder</td><td>string</td><td>内部输入为空时的提示。</td></tr>
-                  <tr><td>Width</td><td>float32</td><td>字段宽度；零值交给父布局。</td></tr>
-                  <tr><td>Disabled</td><td>bool</td><td>禁用芯片、移除按钮、输入和建议。</td></tr>
-                  <tr><td>Label</td><td>string</td><td>内部输入的无障碍名称；库不画可见标题。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>令牌必须唯一：基座用令牌本身作为芯片的 key，重复值在 Tester 里会因重复 key 而 panic。</li>
-              <li>芯片会换行，基座管理间距；给宽度，不要给高度。</li>
-              <li><code>Placeholder</code> 通过基座字段传给内部输入。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/tokenfield.go">源码 ui/tokenfield.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TokenField">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="numberfield" aria-labelledby="numberfield-title">
-            <div class="doc-head">
-              <h2 id="numberfield-title">NumberField</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#numberfield" aria-label="链接到 NumberField">#</a>
-            </div>
-            <p class="doc-lead">在 <code>[lo, hi]</code> 内编辑 <code>*value</code>，按 <code>step</code> 步进：一个文本输入后接减、加两个按钮。输入的数字一旦落在范围内就生效，Up / Down 与按钮同样步进。输入、按钮、按键与范围语义由 MyGo 提供；库把行对齐到控件高度并命名。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func NumberField(c *ui.Context, value *float64, lo, hi, step float64, p NumberFieldProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.NumberField(c, &amp;count, 1, 99, 1, vui.NumberFieldProps{
-	Label: "数量",
-	Width: 140,
-})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Label</td><td>string</td><td>输入的无障碍名称；空字符串时基座用显示的数字命名。</td></tr>
-                  <tr><td>Width</td><td>float32</td><td>整行宽度（输入与步进按钮）；零值用基座内容宽。</td></tr>
-                  <tr><td>Disabled</td><td>bool</td><td>禁止输入、方向键和按钮。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>基座的输入和按钮读取库编译好的主题，所以表面、描边和文字色已经一致；库不再包第二层盒子。</li>
-              <li><code>value</code> 为空指针是编程错误，会 panic。</li>
-              <li>输入超出范围的数字不会被接受；按钮在边界处停住。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/numberfield.go">源码 ui/numberfield.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NumberField">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="stepper" aria-labelledby="stepper-title">
-            <div class="doc-head">
-              <h2 id="stepper-title">Stepper</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#stepper" aria-label="链接到 Stepper">#</a>
-            </div>
-            <p class="doc-lead">一对增减箭头，按 <code>step</code> 在 <code>[lo, hi]</code> 内改变 <code>*value</code>，用在数值字段旁边。点击走一步，按住持续步进，聚焦时 Up / Down 也步进。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Stepper(c *ui.Context, value *float64, lo, hi, step float64, p StepperProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Stepper(c, &amp;zoom, 50, 400, 10, vui.StepperProps{
-	Label: "缩放",
-	Width: 96,
-})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Label</td><td>string</td><td>无障碍名称；空字符串不命名。</td></tr>
-                  <tr><td>Width</td><td>float32</td><td>宽度；零值保留基座的窄列，适合放在字段旁。</td></tr>
-                  <tr><td>Disabled</td><td>bool</td><td>禁止箭头和按键。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>基座已经用库主题绘制输入表面、描边和圆角。</li>
-              <li><code>value</code> 为空指针是编程错误，会 panic。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/numberfield.go">源码 ui/numberfield.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Stepper">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="slider" aria-labelledby="slider-title">
-            <div class="doc-head">
-              <h2 id="slider-title">Slider</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#slider" aria-label="链接到 Slider">#</a>
-            </div>
-            <p class="doc-lead">在 <code>[lo, hi]</code> 内设置 <code>*value</code>。拖动、方向键、Home / End 与范围语义由 MyGo 提供；库画轨道、已填部分与滑块，两端各留半个滑块，所以滑块不会越出边缘。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Slider(c *ui.Context, value *float64, lo, hi float64, p SliderProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Slider(c, &amp;volume, 0, 100, vui.SliderProps{Step: 5}).Label("音量")</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Step</td><td>float64</td><td>取值从 <code>lo</code> 起按 <code>Step</code> 取倍数，方向键在这些值之间移动；零值连续，按范围的百分之一步进。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li><code>value</code> 为空指针是编程错误，会 panic；超出范围的值画在端点。</li>
-              <li>用返回元素的 <code>Label</code> 命名，不是 <code>SliderProps</code> 字段。</li>
-              <li>最小宽度 80，避免放在行里时被挤成滑块宽度。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/slider.go">源码 ui/slider.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Slider">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="rangeslider" aria-labelledby="rangeslider-title">
-            <div class="doc-head">
-              <h2 id="rangeslider-title">RangeSlider</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#rangeslider" aria-label="链接到 RangeSlider">#</a>
-            </div>
-            <p class="doc-lead">设置 <code>*low</code> 与 <code>*high</code> 的区间，例如价格或置信范围。每个旋钮都能获得焦点，Tab 在两者之间移动，方向键、Home / End 移动聚焦的旋钮；按轨道会把最近的旋钮移过去。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func RangeSlider(c *ui.Context, low, high *float64, lo, hi float64, p RangeSliderProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.RangeSlider(c, &amp;priceLow, &amp;priceHigh, 0, 1000, vui.RangeSliderProps{
-	Step:  10,
-	Label: "价格",
-})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Step</td><td>float64</td><td>步长并画出刻度；零值连续移动。</td></tr>
-                  <tr><td>Label</td><td>string</td><td>无障碍名称；基座会给每个旋钮追加角色，例如“价格 最小值”。</td></tr>
-                  <tr><td>Disabled</td><td>bool</td><td>禁止拖动和按键。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>两个指针任一为空都是编程错误，会 panic。</li>
-              <li>超出范围或顺序交叉的一对值由基座校正。</li>
-              <li>轨道和旋钮由基座按编译好的主题绘制。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/rangeslider.go">源码 ui/rangeslider.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RangeSlider">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <figure class="family-preview">
-            <img src="../assets/previews/pickers.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的选择器页：下拉、组合框、日期、时间与月历。">
-            <figcaption>选择器页：日期、时间与月历的弹出层由 MyGo 绘制，字段盒子与输入框对齐。</figcaption>
-          </figure>
-
-          <section class="doc" id="datefield" aria-labelledby="datefield-title">
-            <div class="doc-head">
-              <h2 id="datefield-title">DateField</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#datefield" aria-label="链接到 DateField">#</a>
-            </div>
-            <p class="doc-lead">通过 MyGo 的日期输入编辑 <code>*date</code>。点击、Enter 或 Space 打开日历：方向键移动游标，Enter / Space 选择当天，Page Up / Page Down 翻月，Escape 关闭。字段与 <code>Input</code> 共用盒子和表面。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func DateField(c *ui.Context, date *time.Time, p DateFieldProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Field(c, vui.FieldProps{Label: "截止日期"}, func() {
-	vui.DateField(c, &amp;due, vui.DateFieldProps{Width: 160})
-})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Width</td><td>float32</td><td>字段宽度；零值保留基座 130 的最小宽度，更窄的值会被夹到该宽度。</td></tr>
-                  <tr><td>Disabled</td><td>bool</td><td>禁止字段、按键和日历。</td></tr>
-                  <tr><td>Label</td><td>string</td><td>无障碍名称；空字符串时基座用显示的日期命名。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="doc-callout"><b>已知限制：</b>日历弹层保留 MyGo 的面板外观，而不是库的 <code>applyPanel</code> 表面。基座自己构建这个弹层，没有暴露改样式的把手，所以库不再画第二个日历。</div>
-
-            <ul class="doc-notes">
-              <li>日期按用户区域格式显示，写回时保留原有时分与位置。</li>
-              <li><code>date</code> 为空指针是编程错误，会 panic。</li>
-              <li>指针可以指向零值 <code>time.Time</code>；需要“无日期”状态时由调用方另设标志。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/datefield.go">源码 ui/datefield.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DateField">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="timefield" aria-labelledby="timefield-title">
-            <div class="doc-head">
-              <h2 id="timefield-title">TimeField</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#timefield" aria-label="链接到 TimeField">#</a>
-            </div>
-            <p class="doc-lead">编辑 <code>*tm</code> 的一天中的时间。字段按用户的 12 / 24 小时制显示；小时、分钟和半天各自可获得焦点，Up / Down 循环步进聚焦的段，输入数字直接设置，Left / Right 在段之间移动。日期和位置保持不变。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func TimeField(c *ui.Context, tm *time.Time, p TimeFieldProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Field(c, vui.FieldProps{Label: "提醒时间"}, func() {
-	vui.TimeField(c, &amp;alarm, vui.TimeFieldProps{Width: 120})
-})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Width</td><td>float32</td><td>字段宽度；零值按内容宽度（小时、分钟和半天三段）。</td></tr>
-                  <tr><td>Disabled</td><td>bool</td><td>禁止字段、按键和分段。</td></tr>
-                  <tr><td>Label</td><td>string</td><td>无障碍名称；基座会给每段追加名称，例如“提醒时间 小时”。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="doc-callout"><b>已知限制：</b>基座用强调色填充聚焦的段（浅色底、深色字），且没有暴露段元素，库无法改这些段的样式。</div>
-
-            <ul class="doc-notes">
-              <li><code>tm</code> 为空指针是编程错误，会 panic。</li>
-              <li>值按用户的小时制显示，但写回的仍是完整时间。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/timefield.go">源码 ui/timefield.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TimeField">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="calendar" aria-labelledby="calendar-title">
-            <div class="doc-head">
-              <h2 id="calendar-title">Calendar</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#calendar" aria-label="链接到 Calendar">#</a>
-            </div>
-            <p class="doc-lead">独立月历，选择 <code>*date</code>：按窗口语言显示，周的起始日跟随区域。点击选日，方向键移动，Page Up / Page Down 或按钮翻月，Home / End 到当月首尾。网格、按键与表格语义由 MyGo 提供；库补抬高表面。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Calendar(c *ui.Context, date *time.Time, p CalendarProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Calendar(c, &amp;day, vui.CalendarProps{Label: "选择日期"})
-
-// The popup calendar: keys and paging move the cursor, not the choice.
-vui.Calendar(c, &amp;day, vui.CalendarProps{Label: "选择日期", Browse: true})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Label</td><td>string</td><td>命名整个分组；月表自己的年月名保留。</td></tr>
-                  <tr><td>Browse</td><td>bool</td><td>让按键和翻月按钮只移动游标、不选日，适合选中后立即关闭的弹出层；点击仍然选日。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>零值是无名、点击选日的月历。</li>
-              <li><code>date</code> 为空指针是编程错误，会 panic。</li>
-              <li>独立月历需要一层抬高表面；<code>DateField</code> 的弹层由基座负责。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/calendar.go">源码 ui/calendar.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Calendar">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="colorfield" aria-labelledby="colorfield-title">
-            <div class="doc-head">
-              <h2 id="colorfield-title">ColorField</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#colorfield" aria-label="链接到 ColorField">#</a>
-            </div>
-            <p class="doc-lead">通过触发器编辑 <code>*color</code>：触发器显示色块和十六进制值，浮层里是 MyGo 的取色器，含饱和度 / 明度方块、色相与不透明度滑块、十六进制字段和色板行。取色器的按键与焦点属于基座；库负责触发器、浮层表面与间距。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func ColorField(c *ui.Context, color *ui.Color, p ColorFieldProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Field(c, vui.FieldProps{Label: "强调色"}, func() {
-	vui.ColorField(c, &amp;accent, vui.ColorFieldProps{Width: 180})
-})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Label</td><td>string</td><td>无障碍名称；空字符串时用颜色的十六进制值命名。</td></tr>
-                  <tr><td>Width</td><td>float32</td><td>触发器宽度；零值按色块、十六进制和箭头取内容宽。</td></tr>
-                  <tr><td>Disabled</td><td>bool</td><td>禁止触发器并关闭取色器。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="doc-callout"><b>已知限制：</b>浮层里的取色器保留 MyGo 自己的方块、滑块和色板外观，没有暴露改样式的把手，所以库不再画第二个取色器。和 <code>DateField</code> 的日历是同一类限制。</div>
-
-            <ul class="doc-notes">
-              <li><code>color</code> 为空指针是编程错误，会 panic。</li>
-              <li>颜色用 <code>ui.Color</code>，可直接交给任何绘制代码。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/colorfield.go">源码 ui/colorfield.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ColorField">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <figure class="family-preview">
-            <img src="../assets/previews/choices.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的选择控件页：复选框、单选、开关、滑块、胶囊与分段控件。">
-            <figcaption>选择控件页：复选格、单选点与开关共用 16 的盒子，所以一列选择保持同一条前缘。</figcaption>
-          </figure>
-
-          <section class="doc" id="checkbox" aria-labelledby="checkbox-title">
-            <div class="doc-head">
-              <h2 id="checkbox-title">Checkbox</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#checkbox" aria-label="链接到 Checkbox">#</a>
-            </div>
-            <p class="doc-lead">切换 <code>*checked</code> 的复选格，可带标签；标签为空时只画盒子。指针、Space、焦点和状态由 MyGo 提供。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Checkbox(c *ui.Context, checked *bool, label string) ui.Element</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Checkbox(c, &amp;remember, "记住这台设备")
-
-// Disable it and explain why.
-vui.DisabledTip(c, "需要管理员权限", func() ui.Element {
-	return vui.Checkbox(c, &amp;systemWide, "应用到所有用户").Disabled(true)
-})</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li><code>checked</code> 为空指针是编程错误，会 panic。</li>
-              <li>单独的复选格是 Tab 停靠点；一组独立的复选用 <code>CheckboxGroup</code>。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/checkbox.go">源码 ui/checkbox.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Checkbox">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="checkboxgroup" aria-labelledby="checkboxgroup-title">
-            <div class="doc-head">
-              <h2 id="checkboxgroup-title">CheckboxGroup</h2>
-              <span class="doc-kind">函数 · 泛型</span>
-              <a class="doc-anchor" href="#checkboxgroup" aria-label="链接到 CheckboxGroup">#</a>
-            </div>
-            <p class="doc-lead">一组互不排斥的选项，选中值写回 <code>*selected</code>。每个复选格都是自己的 Tab 停靠点，和单选组“整组一个停靠点”不同。不在 <code>options</code> 里的值不会画出。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func CheckboxGroup[T comparable](c *ui.Context, selected *[]T, options []CheckboxOption[T], p CheckboxGroupProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">topics := []string{"go", "ui"}
-vui.CheckboxGroup(c, &amp;topics, []vui.CheckboxOption[string]{
-	{Value: "go", Label: "Go"},
-	{Value: "ui", Label: "界面"},
-	{Value: "data", Label: "数据", Disabled: true},
-}, vui.CheckboxGroupProps{Label: "关注领域", Horizontal: true})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Label</td><td>string</td><td>只用于无障碍命名，不绘制；可见标题留给调用方。</td></tr>
-                  <tr><td>Horizontal</td><td>bool</td><td>横向排列选项；零值是纵向。</td></tr>
-                  <tr><td>options[].Value</td><td>T</td><td>写进选中切片的可比较值。</td></tr>
-                  <tr><td>options[].Label</td><td>string</td><td>行的可见文字和无障碍名称。</td></tr>
-                  <tr><td>options[].Disabled</td><td>bool</td><td>禁用该选项。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>组不是 MyGo 的 <code>CheckboxGroup</code>，因为后者的标题是一个全选盒；需要全选时，调用方用同一个切片自己画 <code>CheckboxStateBase</code>。</li>
-              <li>选项非空而 <code>selected</code> 为空指针时会 panic；选项为空时画空组。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/checkboxgroup.go">源码 ui/checkboxgroup.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#CheckboxGroup">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="switch" aria-labelledby="switch-title">
-            <div class="doc-head">
-              <h2 id="switch-title">Switch</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#switch" aria-label="链接到 Switch">#</a>
-            </div>
-            <p class="doc-lead">切换 <code>*on</code> 的开关，没有可见标签。用返回元素的 <code>Label</code> 命名，或放进带标签的 <code>Field</code>。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Switch(c *ui.Context, on *bool) ui.Element</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Switch(c, &amp;autoSave).Label("自动保存")</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li><code>on</code> 为空指针是编程错误，会 panic。</li>
-              <li>轨道 36×20，旋钮 16，高度和复选格一致，所以同一行里的控件保持一条线。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/switch.go">源码 ui/switch.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Switch">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="radiogroup" aria-labelledby="radiogroup-title">
-            <div class="doc-head">
-              <h2 id="radiogroup-title">RadioGroup</h2>
-              <span class="doc-kind">函数 · 泛型</span>
-              <a class="doc-anchor" href="#radiogroup" aria-label="链接到 RadioGroup">#</a>
-            </div>
-            <p class="doc-lead">互斥的一组选项。整组是一个 Tab 停靠点：方向键、Home / End 在选项之间移动（跳过禁用项），Space 选择当前焦点项。选中值不在选项中时该组没有选择。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func RadioGroup[T comparable](c *ui.Context, selected *T, options []RadioOption[T], p RadioGroupProps) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">size := "m"
-vui.RadioGroup(c, &amp;size, []vui.RadioOption[string]{
-	{Value: "s", Label: "小"},
-	{Value: "m", Label: "中"},
-	{Value: "l", Label: "大"},
-}, vui.RadioGroupProps{Label: "尺寸", Horizontal: true})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Label</td><td>string</td><td>只用于无障碍命名，不绘制。</td></tr>
-                  <tr><td>Horizontal</td><td>bool</td><td>横向排列；零值纵向。</td></tr>
-                  <tr><td>options[].Value</td><td>T</td><td>写进 <code>selected</code> 的值。</td></tr>
-                  <tr><td>options[].Label</td><td>string</td><td>可见文字与无障碍名称。</td></tr>
-                  <tr><td>options[].Disabled</td><td>bool</td><td>禁用该选项。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>选项非空而 <code>selected</code> 为空指针时会 panic；选项为空时画空组。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/radio.go">源码 ui/radio.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RadioGroup">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="reasonline" aria-labelledby="reasonline-title">
-            <div class="doc-head">
-              <h2 id="reasonline-title">ReasonLine</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#reasonline" aria-label="链接到 ReasonLine">#</a>
-            </div>
-            <p class="doc-lead">禁用按钮旁边的一行常驻说明。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func ReasonLine(c *ui.Context, text string)</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.PrimaryButton(c, "保存").Disabled(name == "")
-vui.ReasonLine(c, "填写名称后即可保存。")</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li>禁用按钮自己不会画 tooltip；<code>ReasonLine</code> 是常驻说明，<code>DisabledTip</code> 是悬停提示。</li>
-              <li>文案来自调用方。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/layout.go">源码 ui/layout.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ReasonLine">pkg.go.dev 完整签名</a></p>
-          </section>
-
         </div>
       </div>
     </div>
-
-  </main>
+</main>
 
   <footer class="site-footer">
     <div class="wrap">
@@ -913,10 +432,16 @@ vui.ReasonLine(c, "填写名称后即可保存。")</code></pre></div>
 
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> Vleny UI</span>
-        <span>纯 HTML / CSS / JavaScript · 无构建 · 无外部字体 · 无追踪</span>
+        <span>纯 HTML / CSS / JavaScript · 无外部字体 · 无追踪</span>
       </div>
     </div>
   </footer>
+
+  <button class="to-top" type="button" aria-label="回到顶部" title="回到顶部" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+    </svg>
+  </button>
 
   <script src="../assets/site.js" defer></script>
 </body>

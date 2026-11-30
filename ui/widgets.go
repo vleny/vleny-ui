@@ -19,9 +19,9 @@ func ColumnRule(c *ui.Context) {
 		Margin(0, ColumnRuleGap, 0, ColumnRuleGap).Background(theme.Of(c).Border)
 }
 
-// RowTone is the fill of a row a pointer or a choice can mark: the chosen row
+// rowTone is the fill of a row a pointer or a choice can mark: the chosen row
 // takes the stronger fill, so it always reads above the hovered one.
-func RowTone(tk *theme.Tokens, selected, hovered bool) ui.Color {
+func rowTone(tk *theme.Tokens, selected, hovered bool) ui.Color {
 	switch {
 	case selected:
 		return tk.AccentSubtle
@@ -31,11 +31,11 @@ func RowTone(tk *theme.Tokens, selected, hovered bool) ui.Color {
 	return ui.Transparent
 }
 
-// RowIndicator is the short accent pill at the leading edge inside a chosen
+// rowIndicator is the short accent pill at the leading edge inside a chosen
 // row, as Win11's navigation view draws its selection.
 // It is attached, so marking a row never moves the row's content, and it stays
 // inside the row: the row padding keeps it off the icon.
-func RowIndicator(c *ui.Context, tk *theme.Tokens) ui.Element {
+func rowIndicator(c *ui.Context, tk *theme.Tokens) ui.Element {
 	return ui.Box(c).Size(RowIndicatorWidth, RowIndicatorHeight).Radius(tk.RadiusXS).
 		Attach(ui.AnchorLeft, ui.AnchorLeft).Background(tk.Accent).
 		IgnoreInput(true)
@@ -74,23 +74,23 @@ const (
 	MessageError
 )
 
-// MessageTone is the look of one message kind.
-type MessageTone struct {
+// messageTone is the look of one message kind.
+type messageTone struct {
 	BG, FG, Edge ui.Color
 	icon         *ui.SVG
 }
 
-// MessageToneOf reads a message kind's look from the tokens.
-func MessageToneOf(tk *theme.Tokens, kind MessageKind) MessageTone {
+// messageToneOf reads a message kind's look from the tokens.
+func messageToneOf(tk *theme.Tokens, kind MessageKind) messageTone {
 	switch kind {
 	case MessageSuccess:
-		return MessageTone{tk.SuccessSubtle, tk.Success, tk.SuccessBorder, Icon("circle-check")}
+		return messageTone{tk.SuccessSubtle, tk.Success, tk.SuccessBorder, Icon("circle-check")}
 	case MessageWarning:
-		return MessageTone{tk.WarningSubtle, tk.Warning, tk.WarningBorder, Icon("triangle-alert")}
+		return messageTone{tk.WarningSubtle, tk.Warning, tk.WarningBorder, Icon("triangle-alert")}
 	case MessageError:
-		return MessageTone{tk.ErrorSubtle, tk.Error, tk.ErrorBorder, Icon("circle-alert")}
+		return messageTone{tk.ErrorSubtle, tk.Error, tk.ErrorBorder, Icon("circle-alert")}
 	}
-	return MessageTone{tk.InfoSubtle, tk.Info, tk.InfoBorder, Icon("info")}
+	return messageTone{tk.InfoSubtle, tk.Info, tk.InfoBorder, Icon("info")}
 }
 
 // MessageBarProps is one message bar's geometry. Zero padding and height let the
@@ -113,7 +113,7 @@ type MessageBarProps struct {
 // a different color on another page.
 func MessageBar(c *ui.Context, p MessageBarProps, body func(fg ui.Color)) ui.Element {
 	tk := theme.Of(c)
-	tone := MessageToneOf(tk, p.Kind)
+	tone := messageToneOf(tk, p.Kind)
 	// Win11's InfoBar: a tinted fill inside a one-pixel edge of the same tone,
 	// with the small control corner. The edge is what keeps a tinted strip
 	// from dissolving into a card of a similar tone.
@@ -296,9 +296,8 @@ func DangerConfirmButton(c *ui.Context, label string) ui.Element {
 // figure: it takes the focus, points at its destination and lights up on hover.
 // A nil onClick keeps the plain card.
 //
-// Fluent 2 (D-032): a static card separates itself by fill, not by a stroke. A
-// stroke is kept for state (selection, focus) and for panels floating over the
-// picture, where the fill alone cannot tell the layer apart.
+// Win11's card is a raised fill inside a hairline: the stroke is what keeps a
+// card on the canvas from dissolving into it when the two fills sit close.
 func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func()) {
 	tk := theme.Of(c)
 	if onClick == nil {

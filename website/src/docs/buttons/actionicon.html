@@ -1,0 +1,54 @@
+<p class="doc-lead">只显示一枚图标的按钮。默认无边框，悬停才出现填充；三种表面、三档尺寸，也可按字形大小推导盒子。没有可见文字，<code>Title</code> 必须给。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func ActionIcon(c *ui.Context, svg *ui.SVG, p ActionIconProps) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.ActionIcon(c, vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
+vui.ActionIcon(c, vui.Icon("wrench"), vui.ActionIconProps{
+	Variant: vui.ActionIconFilled,
+	Title:   "工具",
+})
+vui.ActionIcon(c, vui.Icon("x"), vui.ActionIconProps{Danger: true, Title: "移除"})
+vui.ActionIcon(c, vui.Icon("check"), vui.ActionIconProps{Size: vui.Small, Title: "确认"})</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Variant</td><td>ActionIconVariant</td><td>表面；零值 <code>ActionIconBorderless</code>。</td></tr>
+      <tr><td>Size</td><td>Size</td><td>三档固定盒子；零值 <code>Middle</code>。</td></tr>
+      <tr><td>GlyphSize</td><td>float32</td><td>字形大小；盒子是它的 1.8 倍，圆角是盒子的六分之一。</td></tr>
+      <tr><td>BlockSize</td><td>float32</td><td>直接指定盒子大小，圆角按 6；优先于 <code>GlyphSize</code>。</td></tr>
+      <tr><td>Active</td><td>bool</td><td>保留悬停填充，表示已切换或菜单已打开。</td></tr>
+      <tr><td>Danger</td><td>bool</td><td>字形用错误色。</td></tr>
+      <tr><td>Title</td><td>string</td><td>无障碍名称，同时作为 tooltip；图标按钮必须给。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>ActionIconVariant</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>取值</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>ActionIconBorderless</td><td>零值；只有悬停或 Active 时出现填充。</td></tr>
+      <tr><td>ActionIconFilled</td><td>静止就有次级填充。</td></tr>
+      <tr><td>ActionIconOutlined</td><td>描边表面，靠近常规按钮。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>盒子固定 24 / 36 / 44（Small / Middle / Large）；页头的 32 盒子用 <code>IconButton</code>。</li>
+  <li><code>GlyphSize</code> 和 <code>BlockSize</code> 都为零时按 <code>Size</code> 取固定盒子。</li>
+  <li>工具栏里把盒子压到 32 或更小；中号 36 会溢出 44 高的指令带。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/button.go">源码 ui/button.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ActionIcon">pkg.go.dev 完整签名</a></p>

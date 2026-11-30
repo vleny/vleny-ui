@@ -1,0 +1,29 @@
+<!-- lead -->
+<p class="page-lead">页面里的区块、分隔与分栏，以及一组行内辅助件：幽灵按钮与主按钮、选择行的填充与指示条、键帽、说明列表、提示与省略文字。它们不带业务含义，只把 MyGo 的布局元素按库的令牌包一层。</p>
+
+<!-- preview -->
+<figure class="family-preview">
+  <img src="../assets/previews/layout.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的布局页：区块标题、分隔线、分栏和设置行。">
+  <figcaption>布局页：标题加细分隔线构成区块，设置行右侧放常规按钮，按键提示用键帽。</figcaption>
+</figure>
+
+<!-- guide -->
+<h2 id="guide-title" class="guide-title">怎么选</h2>
+<div class="guide-wrap">
+  <table class="guide" aria-labelledby="guide-title">
+    <thead><tr><th>场景</th><th>入口</th></tr></thead>
+    <tbody>
+      <tr><td>页面上的一组设置</td><td><code>Section</code></td></tr>
+      <tr><td>两个可拖动调整的工作区</td><td><code>SplitPane</code></td></tr>
+      <tr><td>一组操作里的分隔</td><td><code>Divider</code>（横）、<code>ColumnRule</code>（竖）</td></tr>
+      <tr><td>区块末尾的次要 / 主要操作</td><td><code>RowAction</code>、<code>RowPrimary</code></td></tr>
+      <tr><td>可选择的行</td><td><code>RowTone</code> 提填充，<code>RowIndicator</code> 画前缘条</td></tr>
+      <tr><td>快捷键提示</td><td><code>Keycap</code></td></tr>
+      <tr><td>多行说明</td><td><code>NoteList</code>；单行 <code>NoteLine</code> 或 <code>Hint</code></td></tr>
+      <tr><td>一行放不下、但完整值要可读</td><td><code>EllipsisText</code></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- note -->
+<p class="side-note">细分隔线统一 1 DIP；文本阶梯取 <code>ui/tokens.go</code>。辅助件只做视觉，焦点、按键和语义仍由底层控件提供。</p>

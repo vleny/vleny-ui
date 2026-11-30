@@ -1,0 +1,21 @@
+<p class="doc-lead"><code>Tag.Write</code> 在 <code>Send == nil</code> 时返回的哨兵错误。可写控件通常先用 <code>Writable</code> 判断，而不是把写入错误当成正常路径。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">var</span></div>
+  <div class="code-body"><pre><code class="language-go">var ErrReadOnly = errors.New("bind: read-only tag")</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">if errors.Is(err, bind.ErrReadOnly) {
+    // 控件本应禁用；这里通常是配置错误。
+}</code></pre></div>
+</div>
+
+<ul class="doc-notes">
+  <li>用 <code>errors.Is</code> 判断，不要比较错误文本。</li>
+  <li>本库不会把这个错误弹给用户；调用方决定是否提示。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/bind/bind.go">源码 ui/bind/bind.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/bind#ErrReadOnly">pkg.go.dev 完整签名</a></p>

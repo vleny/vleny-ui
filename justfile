@@ -82,9 +82,14 @@ scenes:
         done
     done
 
-# Serve the website at http://localhost:8000.
+# Rebuild the component pages from website/src.
 [group('site')]
-website:
+docs:
+    go run ./cmd/docsite
+
+# Rebuild the docs and serve the website at http://localhost:8000.
+[group('site')]
+website: docs
     python -m http.server 8000 -d website
 
 # Run the gallery in the browser with live reload.
