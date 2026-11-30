@@ -101,9 +101,9 @@
 
   --text-meta: 12px;
   --text-body: 14px;
-  --text-title: 16px;
-  --text-page: 20px;
-  --text-display: 28px;
+  --text-title: 20px;
+  --text-page: 28px;
+  --text-display: 32px;
 
   /* Motion: three WinUI-derived steps. */
   --dur-fast: 83ms;
@@ -1303,6 +1303,11 @@ svg {
 .type-sample {
   color: var(--text-heading);
   letter-spacing: -0.01em;
+}
+
+.type-32 {
+  font-size: 32px;
+  line-height: 40px;
 }
 
 .type-28 {

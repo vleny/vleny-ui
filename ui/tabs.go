@@ -49,13 +49,12 @@ func Tabs(c *ui.Context, selected *int, labels []string, p TabsProps) ui.Element
 			parts[i] = tab
 		}
 	})
-	// The pill slides under the chosen tab and takes its width. Before any
-	// layout box is known, the chosen tab keeps its own fill for one frame,
-	// so the strip never starts with no mark at all.
-	slideChoicePill(list, parts, *selected, tk.FillStrong,
+	// The accent rule slides under the chosen tab and takes its width. The
+	// rule is the only mark, so an idle tab never reads as the chosen one.
+	slideChoicePill(list, parts, *selected, ui.Transparent,
 		func(pl *ui.Painter, r ui.Rect, x, w float32) {
-			pl.Fill(ui.Rect{X: r.X + x, Y: r.Y, W: w, H: InlineHeight},
-				tk.FillStrong, tk.RadiusSM)
+			pl.Fill(ui.Rect{X: r.X + x, Y: r.Y + r.H - 2, W: w, H: 2},
+				tk.Accent, 1)
 		})
 	return list
 }

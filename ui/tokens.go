@@ -9,7 +9,7 @@ import (
 // The window frame: both bands stay fixed, so a busy page can only take the
 // room between them.
 const (
-	TitleBarHeight = 35
+	TitleBarHeight = 40
 	// TitleBarStartInset and TitleBarEndInset keep the band's content clear of
 	// the window controls; the controls' own width is added at build.
 	TitleBarStartInset   float32 = 14
@@ -30,7 +30,7 @@ const (
 // The page frame: the head, the toolbar, the two sidebars and the column every
 // project page shares.
 const (
-	PageHeaderHeight = 48
+	PageHeaderHeight = 72
 	// The toolbar's inset is (44-32)/2, which centers a 32-high control in the
 	// band; its 1px bottom rule counts inside the height, so the control sits
 	// half a pixel past the content box on each side. ToolbarGap is the
@@ -204,9 +204,9 @@ const DrawerSizeDefault float32 = 320
 // by 8 and from the rule beside the title by 12; a read-only table's header and
 // rows take their measured heights and one column gap.
 const (
-	DialogTableHeaderHeight float32 = 28
-	DialogTableRowHeight    float32 = 30
-	TableRowGap             float32 = 8
+	DialogTableHeaderHeight float32 = 32
+	DialogTableRowHeight    float32 = 32
+	TableRowGap             float32 = 16
 	DialogSectionTitleGap   float32 = 12
 	DialogSectionBodyGap    float32 = 8
 )
@@ -230,25 +230,25 @@ const (
 )
 
 // The type scale. Every size in the app is one of these pairs. It follows
-// Fluent 2 (D-032): display 28, page title 20, section title 16, body 14,
-// caption 12.
+// Fluent 2 (D-032): title 28, subtitle 20, body 14, control 14, caption 12,
+// with a 32 display for a figure.
 const (
-	LauncherSize  float32 = 28
-	LauncherLine  float32 = 36
-	PageTitleSize float32 = 20
-	PageTitleLine float32 = 28
-	MetricSize    float32 = 28
-	MetricLine    float32 = 36
-	TitleSize     float32 = 16
-	TitleLine     float32 = 24
+	LauncherSize  float32 = 32
+	LauncherLine  float32 = 40
+	PageTitleSize float32 = 28
+	PageTitleLine float32 = 36
+	MetricSize    float32 = 32
+	MetricLine    float32 = 40
+	TitleSize     float32 = 20
+	TitleLine     float32 = 28
 	BodySize      float32 = 14
 	BodyLine      float32 = 22
 	MetaSize      float32 = 12
 	MetaLine      float32 = 18
-	// Control labels run one step above the caption: a button, a table cell
-	// and a menu row share 13/18, while a badge stays at 12/18.
-	ControlTextSize float32 = 13
-	ControlTextLine float32 = 18
+	// Control labels share the body's 14/20 at weight 500; a badge stays at
+	// the caption's 12/18.
+	ControlTextSize float32 = 14
+	ControlTextLine float32 = 20
 	BadgeSize       float32 = 12
 	BadgeLine       float32 = MetaLine
 )
@@ -260,20 +260,20 @@ const (
 )
 
 // The button family. A button's height, side padding and label size climb the
-// three steps; the middle label is 13, the kit's own step between the small
-// label's 12 and the body's 14, frozen by L-009. An icon button's box is 1.8
-// times a custom glyph and rounded by a sixth of the box; the three fixed boxes
-// take the small, medium and large corners from the theme.
+// three steps: 12 for the small size, 14 for the middle, 16 for the large. An
+// icon button's box is 1.8 times a custom glyph and rounded by a sixth of the
+// box; the three fixed boxes take the small, medium and large corners from the
+// theme.
 const (
 	ButtonHeightSmall  float32 = 24
 	ButtonPadXSmall    float32 = 8
 	ButtonTextSmall    float32 = 12
 	ButtonHeightMiddle float32 = 32
 	ButtonPadXMiddle   float32 = 14
-	ButtonTextMiddle   float32 = 13
+	ButtonTextMiddle   float32 = 14
 	ButtonHeightLarge  float32 = 40
 	ButtonPadXLarge    float32 = 16
-	ButtonTextLarge    float32 = 14
+	ButtonTextLarge    float32 = 16
 	// ButtonGap separates a button's glyph from its label.
 	ButtonGap float32 = 6
 
@@ -379,6 +379,8 @@ const (
 // 11px legend, a 6px side pad and a 16px minimum width.
 const (
 	PageHeaderGap float32 = 12
+	// PageHeaderStackGap separates the title row from the description below it.
+	PageHeaderStackGap float32 = 2
 
 	ColumnRuleWidth  float32 = 1
 	ColumnRuleHeight float32 = 18
@@ -395,11 +397,11 @@ const (
 
 	DangerButtonMinWidth float32 = 80
 
-	MetricCardHeight  float32 = 120
-	MetricCardPadding float32 = 20
-	MetricCardGap     float32 = 4
+	MetricCardHeight  float32 = 140
+	MetricCardPadding float32 = 24
+	MetricCardGap     float32 = 6
 
-	SectionGap       float32 = 28
+	SectionGap       float32 = 40
 	SectionHeaderGap float32 = 8
 	SectionTitleGap  float32 = 12
 

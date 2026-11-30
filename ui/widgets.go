@@ -152,25 +152,27 @@ const PageFullWidth float32 = 0
 func PageHeader(c *ui.Context, width float32, title, subtitle string, actions func()) {
 	tk := theme.Of(c)
 	head := func() {
-		ui.Text(c, title).FontSize(PageTitleSize).FixedLineHeight(PageTitleLine).
-			FontWeight(FontWeightSemibold).TextColor(tk.TextPrimary)
+		ui.Row(c).FillWidth().Gap(PageHeaderGap).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, title).FontSize(PageTitleSize).FixedLineHeight(PageTitleLine).
+				FontWeight(FontWeightSemibold).TextColor(tk.TextPrimary).SingleLine()
+			ui.Box(c).Grow(1)
+			if actions != nil {
+				actions()
+			}
+		})
 		if subtitle != "" {
 			ui.Text(c, subtitle).FontSize(BodySize).FixedLineHeight(BodyLine).
 				TextColor(tk.TextSecondary).MaxLines(1)
 		}
-		ui.Box(c).Grow(1)
-		if actions != nil {
-			actions()
-		}
 	}
 	if width == PageFullWidth {
-		ui.Row(c).Height(PageHeaderHeight).Shrink(0).FillWidth().
-			PaddingX(PageSidePadding).Gap(PageHeaderGap).AlignItems(ui.Center).Children(head)
+		ui.Column(c).Height(PageHeaderHeight).Shrink(0).FillWidth().
+			PaddingX(PageSidePadding).Justify(ui.Center).Gap(PageHeaderStackGap).Children(head)
 	} else {
 		ui.Row(c).Height(PageHeaderHeight).Shrink(0).FillWidth().
 			Justify(ui.Center).Children(func() {
-			ui.Row(c).Width(width).MaxWidthPercent(100).Height(PageHeaderHeight).
-				PaddingX(PageSidePadding).Gap(PageHeaderGap).AlignItems(ui.Center).Children(head)
+			ui.Column(c).Width(width).MaxWidthPercent(100).Height(PageHeaderHeight).
+				PaddingX(PageSidePadding).Justify(ui.Center).Gap(PageHeaderStackGap).Children(head)
 		})
 	}
 	Divider(c)
@@ -314,7 +316,7 @@ func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func(
 	card.Label(name)
 	Tooltip(c, card, tooltip)
 	if card.Hovered() {
-		card.Background(tk.FillStrong)
+		card.Background(layer(tk.SurfaceRaised, tk.Fill))
 	}
 	card.Children(func() {
 		metricCardText(c, value, label, note)
@@ -339,8 +341,8 @@ func metricCardText(c *ui.Context, value, label, note string) {
 	}
 }
 
-// Section is a borderless page section: its title, an optional note beside it, a
-// 1px rule after 8, then the body after 20.
+// Section is a borderless page section: its title with an optional note beside
+// it, then the body, separated by spacing alone.
 func Section(c *ui.Context, title, note string, body func()) {
 	tk := theme.Of(c)
 	ui.Column(c).FillWidth().Gap(SectionGap).Children(func() {
