@@ -1,0 +1,86 @@
+# Project commands for local development. CI runs the go commands directly;
+# `just check` is the same gate plus the gofmt rule from docs/DEVELOPMENT.md.
+#
+# Script recipes use sh. On Windows, keep an sh on PATH (Git Bash ships one).
+# Recipe groups need just 1.27+.
+
+mygo_version := "v0.10.0"
+
+# List recipes.
+default:
+    @just --list
+
+# Compile every package.
+[group('check')]
+build:
+    go build ./...
+
+# Report suspicious constructs.
+[group('check')]
+vet:
+    go vet ./...
+
+# Run the tests.
+[group('check')]
+test:
+    go test ./...
+
+# Rewrite sources with gofmt.
+[group('check')]
+fmt:
+    gofmt -w .
+
+# Fail when gofmt would change a file.
+[group('check')]
+fmt-check:
+    #!/usr/bin/env sh
+    set -eu
+    changed=$(gofmt -l .)
+    if [ -n "$changed" ]; then
+        printf 'gofmt would change:\n%s\n' "$changed" >&2
+        exit 1
+    fi
+
+# Everything CI checks, plus the gofmt gate. Fails fast on formatting.
+[group('check')]
+check: fmt-check build vet test
+
+# Open the component gallery.
+[group('run')]
+gallery:
+    go run ./cmd/gallery
+
+# Open the industrial HMI demo.
+[group('run')]
+plant:
+    go run ./cmd/plant
+
+# Render one gallery page to a PNG: just png <page> <file> [width] [height]
+[group('render')]
+png page out width="1280" height="860":
+    go run ./cmd/gallery -page {{page}} -png {{out}} -w {{width}} -h {{height}}
+
+# Regenerate every preview PNG the website uses.
+[group('render')]
+previews:
+    #!/usr/bin/env sh
+    set -eu
+    for page in overview buttons icons inputs choices pickers \
+        navigation overlays industrial data status layout; do
+        just png "$page" "website/assets/previews/$page.png"
+    done
+
+# Serve the website at http://localhost:8000.
+[group('site')]
+website:
+    python -m http.server 8000 -d website
+
+# Run the gallery in the browser with live reload.
+[group('site')]
+web:
+    go run github.com/egoist/mygo/cmd/mygo@{{mygo_version}} dev -web ./cmd/gallery
+
+# Build the gallery's static web bundle into cmd/gallery/dist/web.
+[group('site')]
+web-build:
+    go run github.com/egoist/mygo/cmd/mygo@{{mygo_version}} build -platform web ./cmd/gallery
