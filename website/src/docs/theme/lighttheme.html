@@ -1,0 +1,20 @@
+<p class="doc-lead">返回库编译好的亮色主题。与 <code>Theme()</code> 一样在包初始化时编译一次，所有调用方共享。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func LightTheme() *ui.Theme</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">th := vui.Theme()
+if light {
+    th = vui.LightTheme()
+}
+c.SetTheme(th)</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>切换主题就是切换 <code>c.SetTheme</code> 的实参；<code>theme.Of(c)</code> 随之返回对应调色板。</li>
+  <li>亮色不是深色的反相：表面靠白与浅灰分层，阴影承担更多深度。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/tokens.go">源码 ui/tokens.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#LightTheme">pkg.go.dev 完整签名</a></p>

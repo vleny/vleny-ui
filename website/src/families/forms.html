@@ -1,0 +1,34 @@
+<!-- lead -->
+<p class="page-lead">文本、搜索、令牌、数值、日期、颜色、复选、单选与滑块。值以指针传入；编辑、焦点、输入法与无障碍语义由 MyGo 提供，库统一盒子、表面、描边与无效态。</p>
+
+<!-- preview -->
+<figure class="family-preview">
+  <img src="../assets/previews/inputs.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的文本输入页：字段、单行输入、只读、多行文本与搜索。">
+  <figcaption>组件画廊的文本输入页。字段的标签、说明与错误行都由 <code>Field</code> 组织。</figcaption>
+</figure>
+
+<!-- guide -->
+<h2 id="guide-title" class="guide-title">怎么选</h2>
+<div class="guide-wrap">
+  <table class="guide" aria-labelledby="guide-title">
+    <thead><tr><th>场景</th><th>入口</th></tr></thead>
+    <tbody>
+      <tr><td>标签、控件、说明与错误行</td><td><code>Field</code> 包住任意控件</td></tr>
+      <tr><td>单行文本</td><td><code>Input</code></td></tr>
+      <tr><td>多行文本</td><td><code>TextArea</code></td></tr>
+      <tr><td>带清除和提交语义的搜索</td><td><code>SearchField</code></td></tr>
+      <tr><td>一组标签（收件人、关键词）</td><td><code>TokenField</code></td></tr>
+      <tr><td>数值，带减加按钮</td><td><code>NumberField</code></td></tr>
+      <tr><td>只要一对箭头</td><td><code>Stepper</code></td></tr>
+      <tr><td>连续值</td><td><code>Slider</code></td></tr>
+      <tr><td>区间</td><td><code>RangeSlider</code></td></tr>
+      <tr><td>日期、时间或独立月历</td><td><code>DateField</code>、<code>TimeField</code>、<code>Calendar</code></td></tr>
+      <tr><td>颜色</td><td><code>ColorField</code></td></tr>
+      <tr><td>复选、开关、互斥选项</td><td><code>Checkbox</code>、<code>CheckboxGroup</code>、<code>Switch</code>、<code>RadioGroup</code></td></tr>
+      <tr><td>解释为什么不能操作</td><td><code>ReasonLine</code></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- note -->
+<p class="side-note">值指针为空是编程错误，除特别说明外会 panic。控件不保存状态。</p>

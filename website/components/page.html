@@ -13,7 +13,7 @@
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="页面骨架 — Vleny UI 组件文档">
-  <meta property="og:description" content="窗口横条、页面列、指令带与状态带的站内文档。">
+  <meta property="og:description" content="窗口横条、页面列与指令带">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -48,7 +48,6 @@
   </header>
 
   <main id="main">
-
     <div class="page-head">
       <div class="wrap">
         <p class="eyebrow">组件 · 页面骨架 · Page frame</p>
@@ -60,409 +59,287 @@
     <div class="wrap">
       <div class="docs-layout">
         <aside class="docs-side">
-          <p class="side-label">家族</p>
-          <nav aria-label="组件家族">
-            <a class="side-link is-active" href="page.html" aria-current="page">页面骨架</a>
-            <a class="side-link" href="buttons.html">按钮</a>
-            <a class="side-link" href="forms.html">表单</a>
-            <a class="side-link" href="overlay.html">选择与浮层</a>
-            <a class="side-link" href="navigation.html">导航与展开</a>
-            <a class="side-link" href="tags.html">筛选与标签</a>
-            <a class="side-link" href="display.html">展示与反馈</a>
-            <a class="side-link" href="layout.html">布局与文本</a>
-            <a class="side-link" href="theme.html">主题与图标</a>
-            <a class="side-link" href="industrial.html">工业与绑定</a>
-          </nav>
-          <p class="side-label">本页</p>
-          <nav aria-label="本页组件">
-            <a class="side-link" href="#shell">Shell</a>
-            <a class="side-link" href="#titlebar">TitleBar</a>
-            <a class="side-link" href="#titlebarroom">TitleBarRoom</a>
-            <a class="side-link" href="#pageheader">PageHeader</a>
-            <a class="side-link" href="#pagecolumn">PageColumn</a>
-            <a class="side-link" href="#toolbar">Toolbar</a>
-            <a class="side-link" href="#statusbar">StatusBar</a>
-            <a class="side-link" href="#statusitem">StatusItem</a>
-            <a class="side-link" href="#statusitemcolor">StatusItemColor</a>
-            <a class="side-link" href="#statusspacer">StatusSpacer</a>
-          </nav>
-          <p class="side-note">全屏窗口没有自绘标题栏：<code>c.TitleBar().Height == 0</code>，<code>TitleBar</code> 与 <code>Shell</code> 返回 <code>false</code>。</p>
-        </aside>
+          <p class="side-label">组件</p>
+          <nav class="side-tree" aria-label="组件导航">
+            <a class="side-link side-home" href="../components.html">组件目录</a>
+            <details class="side-group" open>
+              <summary><span class="side-name">页面骨架</span><span class="side-count">10</span></summary>
+              <div class="side-items">
+                <a class="side-link is-active" href="../components/page.html" aria-current="page">概览</a>
+                <a class="side-link" href="../components/page/shell.html">Shell</a>
+                <a class="side-link" href="../components/page/titlebar.html">TitleBar</a>
+                <a class="side-link" href="../components/page/titlebarroom.html">TitleBarRoom</a>
+                <a class="side-link" href="../components/page/pageheader.html">PageHeader</a>
+                <a class="side-link" href="../components/page/pagecolumn.html">PageColumn</a>
+                <a class="side-link" href="../components/page/toolbar.html">Toolbar</a>
+                <a class="side-link" href="../components/page/statusbar.html">StatusBar</a>
+                <a class="side-link" href="../components/page/statusitem.html">StatusItem</a>
+                <a class="side-link" href="../components/page/statusitemcolor.html">StatusItemColor</a>
+                <a class="side-link" href="../components/page/statusspacer.html">StatusSpacer</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">按钮</span><span class="side-count">15</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/buttons.html">概览</a>
+                <a class="side-link" href="../components/buttons/button.html">Button</a>
+                <a class="side-link" href="../components/buttons/stylebutton.html">StyleButton</a>
+                <a class="side-link" href="../components/buttons/primarybutton.html">PrimaryButton</a>
+                <a class="side-link" href="../components/buttons/secondarybutton.html">SecondaryButton</a>
+                <a class="side-link" href="../components/buttons/ghostbutton.html">GhostButton</a>
+                <a class="side-link" href="../components/buttons/smallghostbutton.html">SmallGhostButton</a>
+                <a class="side-link" href="../components/buttons/ghostbuttoncolor.html">GhostButtonColor</a>
+                <a class="side-link" href="../components/buttons/dangerbutton.html">DangerButton</a>
+                <a class="side-link" href="../components/buttons/dangerconfirmbutton.html">DangerConfirmButton</a>
+                <a class="side-link" href="../components/buttons/actionicon.html">ActionIcon</a>
+                <a class="side-link" href="../components/buttons/styleactionicon.html">StyleActionIcon</a>
+                <a class="side-link" href="../components/buttons/iconbutton.html">IconButton</a>
+                <a class="side-link" href="../components/buttons/pickerbutton.html">PickerButton</a>
+                <a class="side-link" href="../components/buttons/pickerbuttonmarked.html">PickerButtonMarked</a>
+                <a class="side-link" href="../components/buttons/splitbutton.html">SplitButton</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">表单</span><span class="side-count">18</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/forms.html">概览</a>
+                <a class="side-link" href="../components/forms/field.html">Field</a>
+                <a class="side-link" href="../components/forms/input.html">Input</a>
+                <a class="side-link" href="../components/forms/textarea.html">TextArea</a>
+                <a class="side-link" href="../components/forms/searchfield.html">SearchField</a>
+                <a class="side-link" href="../components/forms/tokenfield.html">TokenField</a>
+                <a class="side-link" href="../components/forms/numberfield.html">NumberField</a>
+                <a class="side-link" href="../components/forms/stepper.html">Stepper</a>
+                <a class="side-link" href="../components/forms/slider.html">Slider</a>
+                <a class="side-link" href="../components/forms/rangeslider.html">RangeSlider</a>
+                <a class="side-link" href="../components/forms/datefield.html">DateField</a>
+                <a class="side-link" href="../components/forms/timefield.html">TimeField</a>
+                <a class="side-link" href="../components/forms/calendar.html">Calendar</a>
+                <a class="side-link" href="../components/forms/colorfield.html">ColorField</a>
+                <a class="side-link" href="../components/forms/checkbox.html">Checkbox</a>
+                <a class="side-link" href="../components/forms/checkboxgroup.html">CheckboxGroup</a>
+                <a class="side-link" href="../components/forms/switch.html">Switch</a>
+                <a class="side-link" href="../components/forms/radiogroup.html">RadioGroup</a>
+                <a class="side-link" href="../components/forms/reasonline.html">ReasonLine</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">选择与浮层</span><span class="side-count">14</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/overlay.html">概览</a>
+                <a class="side-link" href="../components/overlay/select.html">Select</a>
+                <a class="side-link" href="../components/overlay/combobox.html">Combobox</a>
+                <a class="side-link" href="../components/overlay/popover.html">Popover</a>
+                <a class="side-link" href="../components/overlay/tooltip.html">Tooltip</a>
+                <a class="side-link" href="../components/overlay/disabledtip.html">DisabledTip</a>
+                <a class="side-link" href="../components/overlay/menu.html">Menu</a>
+                <a class="side-link" href="../components/overlay/menubutton.html">MenuButton</a>
+                <a class="side-link" href="../components/overlay/contextmenu.html">ContextMenu</a>
+                <a class="side-link" href="../components/overlay/dialog.html">Dialog</a>
+                <a class="side-link" href="../components/overlay/dialogsection.html">DialogSection</a>
+                <a class="side-link" href="../components/overlay/confirm.html">Confirm</a>
+                <a class="side-link" href="../components/overlay/drawer.html">Drawer</a>
+                <a class="side-link" href="../components/overlay/commandpalette.html">CommandPalette</a>
+                <a class="side-link" href="../components/overlay/toastviewport.html">ToastViewport</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">导航与展开</span><span class="side-count">10</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/navigation.html">概览</a>
+                <a class="side-link" href="../components/navigation/navpane.html">NavPane</a>
+                <a class="side-link" href="../components/navigation/navsection.html">NavSection</a>
+                <a class="side-link" href="../components/navigation/navitem.html">NavItem</a>
+                <a class="side-link" href="../components/navigation/navfoldbutton.html">NavFoldButton</a>
+                <a class="side-link" href="../components/navigation/navautofolded.html">NavAutoFolded</a>
+                <a class="side-link" href="../components/navigation/tabs.html">Tabs</a>
+                <a class="side-link" href="../components/navigation/segmented.html">Segmented</a>
+                <a class="side-link" href="../components/navigation/collapsible.html">Collapsible</a>
+                <a class="side-link" href="../components/navigation/accordion.html">Accordion</a>
+                <a class="side-link" href="../components/navigation/tree.html">Tree</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">筛选与标签</span><span class="side-count">2</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/tags.html">概览</a>
+                <a class="side-link" href="../components/tags/chip.html">Chip</a>
+                <a class="side-link" href="../components/tags/tag.html">Tag</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">展示与反馈</span><span class="side-count">20</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/display.html">概览</a>
+                <a class="side-link" href="../components/display/badge.html">Badge</a>
+                <a class="side-link" href="../components/display/tone.html">Tone</a>
+                <a class="side-link" href="../components/display/progress.html">Progress</a>
+                <a class="side-link" href="../components/display/avatar.html">Avatar</a>
+                <a class="side-link" href="../components/display/messagebar.html">MessageBar</a>
+                <a class="side-link" href="../components/display/messagetoneof.html">MessageToneOf</a>
+                <a class="side-link" href="../components/display/empty.html">Empty</a>
+                <a class="side-link" href="../components/display/spinner.html">Spinner</a>
+                <a class="side-link" href="../components/display/skeleton.html">Skeleton</a>
+                <a class="side-link" href="../components/display/skeletontext.html">SkeletonText</a>
+                <a class="side-link" href="../components/display/metriccard.html">MetricCard</a>
+                <a class="side-link" href="../components/display/datatable.html">DataTable</a>
+                <a class="side-link" href="../components/display/datatext.html">DataText</a>
+                <a class="side-link" href="../components/display/tableheader.html">TableHeader</a>
+                <a class="side-link" href="../components/display/tablerow.html">TableRow</a>
+                <a class="side-link" href="../components/display/tablecell.html">TableCell</a>
+                <a class="side-link" href="../components/display/tablecellwrap.html">TableCellWrap</a>
+                <a class="side-link" href="../components/display/tablecaption.html">TableCaption</a>
+                <a class="side-link" href="../components/display/tablerule.html">TableRule</a>
+                <a class="side-link" href="../components/display/sizetablecolumn.html">SizeTableColumn</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">布局与文本</span><span class="side-count">14</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/layout.html">概览</a>
+                <a class="side-link" href="../components/layout/section.html">Section</a>
+                <a class="side-link" href="../components/layout/divider.html">Divider</a>
+                <a class="side-link" href="../components/layout/splitpane.html">SplitPane</a>
+                <a class="side-link" href="../components/layout/columnrule.html">ColumnRule</a>
+                <a class="side-link" href="../components/layout/rowaction.html">RowAction</a>
+                <a class="side-link" href="../components/layout/rowprimary.html">RowPrimary</a>
+                <a class="side-link" href="../components/layout/rowindicator.html">RowIndicator</a>
+                <a class="side-link" href="../components/layout/rowtone.html">RowTone</a>
+                <a class="side-link" href="../components/layout/keycap.html">Keycap</a>
+                <a class="side-link" href="../components/layout/noteline.html">NoteLine</a>
+                <a class="side-link" href="../components/layout/notelist.html">NoteList</a>
+                <a class="side-link" href="../components/layout/noteliststyled.html">NoteListStyled</a>
+                <a class="side-link" href="../components/layout/hint.html">Hint</a>
+                <a class="side-link" href="../components/layout/ellipsistext.html">EllipsisText</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">主题与图标</span><span class="side-count">12</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/theme.html">概览</a>
+                <a class="side-link" href="../components/theme/theme-of.html">theme.Of</a>
+                <a class="side-link" href="../components/theme/theme.html">Theme</a>
+                <a class="side-link" href="../components/theme/lighttheme.html">LightTheme</a>
+                <a class="side-link" href="../components/theme/tokens.html">theme.Tokens</a>
+                <a class="side-link" href="../components/theme/compile.html">theme.Compile</a>
+                <a class="side-link" href="../components/theme/dark.html">theme.Dark</a>
+                <a class="side-link" href="../components/theme/light.html">theme.Light</a>
+                <a class="side-link" href="../components/theme/mix.html">theme.Mix</a>
+                <a class="side-link" href="../components/theme/elevation.html">Elevation</a>
+                <a class="side-link" href="../components/theme/icon.html">Icon</a>
+                <a class="side-link" href="../components/theme/iconnames.html">IconNames</a>
+                <a class="side-link" href="../components/theme/lucide.html">Lucide</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">工业与绑定</span><span class="side-count">16</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/industrial.html">概览</a>
+                <a class="side-link" href="../components/industrial/quality.html">Quality</a>
+                <a class="side-link" href="../components/industrial/reading.html">Reading</a>
+                <a class="side-link" href="../components/industrial/source.html">Source / Sink / Binding</a>
+                <a class="side-link" href="../components/industrial/tag.html">Tag</a>
+                <a class="side-link" href="../components/industrial/local.html">Local</a>
+                <a class="side-link" href="../components/industrial/errreadonly.html">ErrReadOnly</a>
+                <a class="side-link" href="../components/industrial/limits.html">Limits</a>
+                <a class="side-link" href="../components/industrial/gauge.html">Gauge</a>
+                <a class="side-link" href="../components/industrial/knob.html">Knob</a>
+                <a class="side-link" href="../components/industrial/led.html">LED</a>
+                <a class="side-link" href="../components/industrial/tank.html">Tank</a>
+                <a class="side-link" href="../components/industrial/thermometer.html">Thermometer</a>
+                <a class="side-link" href="../components/industrial/sevensegment.html">SevenSegment</a>
+                <a class="side-link" href="../components/industrial/alarmlevel.html">AlarmLevel</a>
+                <a class="side-link" href="../components/industrial/alarm.html">Alarm</a>
+                <a class="side-link" href="../components/industrial/alarmbanner.html">AlarmBanner</a>
+                </div>
+            </details>
+            </nav>
+          <nav class="side-chips" aria-label="本家族组件">
+            <a class="side-link" href="../components.html">全部组件</a>
+            <a class="side-link is-active" href="../components/page.html">概览</a>
+            <a class="side-link" href="../components/page/shell.html">Shell</a>
+            <a class="side-link" href="../components/page/titlebar.html">TitleBar</a>
+            <a class="side-link" href="../components/page/titlebarroom.html">TitleBarRoom</a>
+            <a class="side-link" href="../components/page/pageheader.html">PageHeader</a>
+            <a class="side-link" href="../components/page/pagecolumn.html">PageColumn</a>
+            <a class="side-link" href="../components/page/toolbar.html">Toolbar</a>
+            <a class="side-link" href="../components/page/statusbar.html">StatusBar</a>
+            <a class="side-link" href="../components/page/statusitem.html">StatusItem</a>
+            <a class="side-link" href="../components/page/statusitemcolor.html">StatusItemColor</a>
+            <a class="side-link" href="../components/page/statusspacer.html">StatusSpacer</a>
+            </nav>
+<p class="side-note">全屏窗口没有自绘标题栏：<code>c.TitleBar().Height == 0</code>，<code>TitleBar</code> 与 <code>Shell</code> 返回 <code>false</code>。</p>
+</aside>
 
         <div class="docs-main">
-
           <figure class="family-preview">
-            <img src="../assets/previews/overview.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊：自绘标题栏、导航侧栏、页面标题、指令带与状态带围出的完整窗口。">
-            <figcaption>组件画廊的概览页。窗口由这几个控件搭成。</figcaption>
-          </figure>
+  <img src="../assets/previews/overview.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊：自绘标题栏、导航侧栏、页面标题、指令带与状态带围出的完整窗口。">
+  <figcaption>组件画廊的概览页。窗口由这几个控件搭成。</figcaption>
+</figure>
 
           <h2 id="guide-title" class="guide-title">怎么选</h2>
-          <div class="guide-wrap">
-            <table class="guide" aria-labelledby="guide-title">
-              <thead><tr><th>场景</th><th>入口</th></tr></thead>
-              <tbody>
-                <tr><td>一次叠出整个窗口外壳</td><td><code>Shell</code></td></tr>
-                <tr><td>只画程序自绘的窗口横条</td><td><code>TitleBar</code></td></tr>
-                <tr><td>浮层要避开窗口按钮</td><td><code>TitleBarRoom</code></td></tr>
-                <tr><td>页面标题、说明与右侧操作</td><td><code>PageHeader</code></td></tr>
-                <tr><td>720 宽的正文列与滚动</td><td><code>PageColumn</code></td></tr>
-                <tr><td>页面上的指令带</td><td><code>Toolbar</code></td></tr>
-                <tr><td>底部状态带</td><td><code>StatusBar</code> + <code>StatusItem</code> / <code>StatusSpacer</code></td></tr>
-              </tbody>
-            </table>
-          </div>
+<div class="guide-wrap">
+  <table class="guide" aria-labelledby="guide-title">
+    <thead><tr><th>场景</th><th>入口</th></tr></thead>
+    <tbody>
+      <tr><td>一次叠出整个窗口外壳</td><td><code>Shell</code></td></tr>
+      <tr><td>只画程序自绘的窗口横条</td><td><code>TitleBar</code></td></tr>
+      <tr><td>浮层要避开窗口按钮</td><td><code>TitleBarRoom</code></td></tr>
+      <tr><td>页面标题、说明与右侧操作</td><td><code>PageHeader</code></td></tr>
+      <tr><td>720 宽的正文列与滚动</td><td><code>PageColumn</code></td></tr>
+      <tr><td>页面上的指令带</td><td><code>Toolbar</code></td></tr>
+      <tr><td>底部状态带</td><td><code>StatusBar</code> + <code>StatusItem</code> / <code>StatusSpacer</code></td></tr>
+    </tbody>
+  </table>
+</div>
 
-          <section class="doc" id="shell" aria-labelledby="shell-title">
-            <div class="doc-head">
-              <h2 id="shell-title">Shell</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#shell" aria-label="链接到 Shell">#</a>
-            </div>
-            <p class="doc-lead">堆叠标题栏、指令带、内容区和状态栏。四个槽位都可选，返回标题栏是否绘制。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Shell(c *ui.Context, p ShellProps, body func()) bool</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">drawn := vui.Shell(c, vui.ShellProps{
-	TitleBar: &amp;vui.TitleBarProps{Title: "示例程序"},
-	Toolbar: func() {
-		vui.Toolbar(c, vui.ToolbarProps{Label: "页面操作"}, func() {
-			vui.SecondaryButton(c, "筛选")
-		})
-	},
-	Status: func() {
-		vui.StatusItem(c, "就绪", "", nil)
-		vui.StatusSpacer(c)
-		vui.StatusItem(c, "已保存", "", nil)
-	},
-}, func() {
-	vui.PageHeader(c, vui.PageColumnWidth, "设置", "更改会立即生效", nil)
-	vui.PageColumn(c, func() {
-		vui.Section(c, "常规", "", func() {
-			// The page body.
-		})
-	})
-})
-
-if !drawn {
-	// Full screen has no title bar; reset state that depends on it.
-	menuOpen = false
-}</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>TitleBar</td><td>*TitleBarProps</td><td>顶部横条；<code>nil</code> 不画。</td></tr>
-                  <tr><td>Nav</td><td>func()</td><td>内容前缘的导航槽，通常在里面调用 <code>NavPane</code>；<code>nil</code> 不画。</td></tr>
-                  <tr><td>Toolbar</td><td>func()</td><td>内容上方的指令带；<code>nil</code> 不画。</td></tr>
-                  <tr><td>Status</td><td>func()</td><td>底部状态带；<code>nil</code> 不画。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>返回值与 <code>TitleBar</code> 相同：全屏时为 <code>false</code>。</li>
-              <li><code>Nav</code> 槽里通常放 <code>NavPane</code>；它自己决定宽度与折叠，不要在外层再包宽度。</li>
+          <h2 class="block-title">全部组件</h2>
+          <ul class="catalog">
+            <li class="entry">
+              <a class="entry-name" href="../components/page/shell.html">Shell</a>
+              <span class="entry-desc">堆叠标题栏、指令带、内容区与状态栏；返回标题栏是否绘制。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/page/titlebar.html">TitleBar</a>
+              <span class="entry-desc">程序接管的窗口横条，给窗口按钮留位；全屏时返回 false。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/page/titlebarroom.html">TitleBarRoom</a>
+              <span class="entry-desc">窗口按钮占去的高度；浮层用它避开按钮。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/page/pageheader.html">PageHeader</a>
+              <span class="entry-desc">48 高的页面标题行，含说明与右侧操作。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/page/pagecolumn.html">PageColumn</a>
+              <span class="entry-desc">720 宽的居中页面列，自带滚动与底部留白。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/page/toolbar.html">Toolbar</a>
+              <span class="entry-desc">44 高的页面指令带，承载一排控件与溢出菜单。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/page/statusbar.html">StatusBar</a>
+              <span class="entry-desc">窗口底部状态带，条目由调用方填充。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/page/statusitem.html">StatusItem</a>
+              <span class="entry-desc">状态带里的一行文字，可带提示与点击。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/page/statusitemcolor.html">StatusItemColor</a>
+              <span class="entry-desc">带颜色的状态条目，用于成功或问题。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/page/statusspacer.html">StatusSpacer</a>
+              <span class="entry-desc">推开状态带左右两组内容。</span>
+            </li>
             </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Shell">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="titlebar" aria-labelledby="titlebar-title">
-            <div class="doc-head">
-              <h2 id="titlebar-title">TitleBar</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#titlebar" aria-label="链接到 TitleBar">#</a>
-            </div>
-            <p class="doc-lead">程序接管的窗口横条，保留系统窗口按钮。负责拖动并让出按钮占位，返回横条是否绘制。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func TitleBar(c *ui.Context, p TitleBarProps) bool</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">drawn := vui.TitleBar(c, vui.TitleBarProps{
-	Mark:    vui.Icon("star"),
-	Title:   "示例程序",
-	Context: projectName,
-	Actions: func() {
-		vui.ActionIcon(c, vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
-	},
-})
-if !drawn {
-	titleMenuOpen = false
-}</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Mark</td><td>*ui.SVG</td><td>前缘的产品标记；<code>nil</code> 不画。</td></tr>
-                  <tr><td>Title</td><td>string</td><td>程序名，纯文本。</td></tr>
-                  <tr><td>Context</td><td>string</td><td>第二行身份，例如当前项目名；空字符串连同分隔符一起隐藏。</td></tr>
-                  <tr><td>ContextWidth</td><td>float32</td><td><code>Context</code> 的宽度上限；零值取 320。</td></tr>
-                  <tr><td>Actions</td><td>func()</td><td>尾部条目，从右边缘开始；<code>nil</code> 不画。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>全屏时返回 <code>false</code>；打开着的标题栏菜单要在此时复位。</li>
-              <li>窗口按钮的宽度由基座给出，不要固定横条的内边距。</li>
-              <li>这里只放身份和少量全局操作。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TitleBar">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="titlebarroom" aria-labelledby="titlebarroom-title">
-            <div class="doc-head">
-              <h2 id="titlebarroom-title">TitleBarRoom</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#titlebarroom" aria-label="链接到 TitleBarRoom">#</a>
-            </div>
-            <p class="doc-lead">窗口按钮在上边缘占去的高度，全屏时为零。需要避开按钮的浮层用它决定起点。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func TitleBarRoom(c *ui.Context) float32</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">// Start a top-docked overlay below the window buttons.
-ui.Column(c).PaddingTop(vui.TitleBarRoom(c)).Children(func() {
-	// overlay content
-})</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li>只在自绘标题栏时非零；系统标题栏或全屏时为 0，可以直接用。</li>
-              <li>普通页面内容不需要调用它；<code>Shell</code> 已经让出这部分。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TitleBarRoom">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="pageheader" aria-labelledby="pageheader-title">
-            <div class="doc-head">
-              <h2 id="pageheader-title">PageHeader</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#pageheader" aria-label="链接到 PageHeader">#</a>
-            </div>
-            <p class="doc-lead">48 高的页面标题行：标题、可选说明和右侧操作，下方一条分隔线。<code>width</code> 用来和正文列对齐；全出血页面传 <code>PageFullWidth</code>。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func PageHeader(c *ui.Context, width float32, title, subtitle string, actions func())</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.PageHeader(c, vui.PageColumnWidth, "设置", "更改会立即生效", func() {
-	vui.PrimaryButton(c, "保存")
-})</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li><code>actions</code> 为 <code>nil</code> 时右侧留空。</li>
-              <li>页头在滚动区之外；<code>PageColumn</code> 只滚动正文。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PageHeader">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="pagecolumn" aria-labelledby="pagecolumn-title">
-            <div class="doc-head">
-              <h2 id="pagecolumn-title">PageColumn</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#pagecolumn" aria-label="链接到 PageColumn">#</a>
-            </div>
-            <p class="doc-lead">720 宽的居中单列，自带滚动和底部留白。页面自己画页头，所以列从正文开始。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func PageColumn(c *ui.Context, body func())</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.PageColumn(c, func() {
-	vui.Section(c, "常规", "", func() {
-		vui.Field(c, vui.FieldProps{Label: "名称"}, func() {
-			vui.Input(c, &amp;name, vui.InputProps{})
-		})
-	})
-})</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li>列宽是令牌 <code>PageColumnWidth</code>，不要在外层再限制宽度。</li>
-              <li>滚动属于列；页头和指令带因此在滚动时保持可见。</li>
-              <li>全出血的表格或画布可以不套 <code>PageColumn</code>。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/layout.go">源码 ui/layout.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PageColumn">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="toolbar" aria-labelledby="toolbar-title">
-            <div class="doc-head">
-              <h2 id="toolbar-title">Toolbar</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#toolbar" aria-label="链接到 Toolbar">#</a>
-            </div>
-            <p class="doc-lead">44 高的页面指令带，装一排控件。键盘、焦点、溢出菜单和 toolbar 角色由 MyGo 提供，库提供表面、内边距与分隔线。</p>
-
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func Toolbar(c *ui.Context, p ToolbarProps, body func()) ui.Element</code></pre></div>
-            </div>
-
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.Toolbar(c, vui.ToolbarProps{Label: "页面操作"}, func() {
-	vui.ActionIcon(c, vui.Icon("plus"), vui.ActionIconProps{
-		Title: "新建",
-		Size:  vui.Small,
-	})
-	vui.SecondaryButton(c, "筛选")
-})</code></pre></div>
-            </div>
-
-            <h3>参数</h3>
-            <div class="api-wrap">
-              <table class="api">
-                <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
-                <tbody>
-                  <tr><td>Label</td><td>string</td><td>指令带的无障碍名称；空字符串不命名。</td></tr>
-                </tbody>
-              </table>
-            </div>
-
-            <ul class="doc-notes">
-              <li>控件保持在 32 高或以下。<code>ActionIcon</code> 中号盒子 36 会溢出，传 <code>Size: Small</code> 或 <code>BlockSize: 32</code>。</li>
-              <li>基座追加的溢出按钮保留基座外观。</li>
-              <li><code>body</code> 为 <code>nil</code> 时画空带。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/toolbar.go">源码 ui/toolbar.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Toolbar">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="statusbar" aria-labelledby="statusbar-title">
-            <div class="doc-head">
-              <h2 id="statusbar-title">StatusBar</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#statusbar" aria-label="链接到 StatusBar">#</a>
-            </div>
-            <p class="doc-lead">窗口底部的状态带，条目由 <code>body</code> 填。写什么、分几组、能否点击都由调用方决定。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func StatusBar(c *ui.Context, body func())</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.StatusBar(c, func() {
-	vui.StatusItem(c, "就绪", "", nil)
-	vui.StatusSpacer(c)
-	vui.StatusItemColor(c, "已连接", "网络正常", theme.Of(c).Success, nil)
-})</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li>在 <code>Shell</code> 的 <code>Status</code> 槽里调用，或直接放在窗口底部。</li>
-              <li>带高 28，条目高 24，上下各留 2。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusBar">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="statusitem" aria-labelledby="statusitem-title">
-            <div class="doc-head">
-              <h2 id="statusitem-title">StatusItem</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#statusitem" aria-label="链接到 StatusItem">#</a>
-            </div>
-            <p class="doc-lead">状态带里的一行文字，可带提示与点击。<code>onClick</code> 为 <code>nil</code> 时是纯文本。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func StatusItem(c *ui.Context, label, tooltip string, onClick func())</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.StatusItem(c, "12 项", "当前页面的条目数", nil)
-vui.StatusItem(c, "同步", "打开同步面板", func() { syncOpen = true })</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li><code>tooltip</code> 为空时不挂提示。</li>
-              <li>回调在点击发生的帧执行。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusItem">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="statusitemcolor" aria-labelledby="statusitemcolor-title">
-            <div class="doc-head">
-              <h2 id="statusitemcolor-title">StatusItemColor</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#statusitemcolor" aria-label="链接到 StatusItemColor">#</a>
-            </div>
-            <p class="doc-lead"><code>StatusItem</code> 的带色版本，用于成功或问题状态。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func StatusItemColor(c *ui.Context, label, tooltip string, col ui.Color, onClick func())</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.StatusItemColor(c, "同步失败", "点击查看详情", theme.Of(c).Error, openSyncLog)
-vui.StatusItemColor(c, "已保存", "", theme.Of(c).Success, nil)</code></pre></div>
-            </div>
-            <ul class="doc-notes">
-              <li>颜色取令牌，状态色已为暗色页降低饱和。</li>
-              <li>颜色不是唯一的信息：文字本身要说出状态。</li>
-            </ul>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusItemColor">pkg.go.dev 完整签名</a></p>
-          </section>
-
-          <section class="doc" id="statusspacer" aria-labelledby="statusspacer-title">
-            <div class="doc-head">
-              <h2 id="statusspacer-title">StatusSpacer</h2>
-              <span class="doc-kind">函数</span>
-              <a class="doc-anchor" href="#statusspacer" aria-label="链接到 StatusSpacer">#</a>
-            </div>
-            <p class="doc-lead">可伸展的空隙，把状态带分成左右两组。</p>
-            <h3>签名</h3>
-            <div class="code-card doc-code doc-sig">
-              <div class="code-head"><span class="file">func</span></div>
-              <div class="code-body"><pre><code class="language-go">func StatusSpacer(c *ui.Context)</code></pre></div>
-            </div>
-            <h3>用法</h3>
-            <div class="code-card doc-code">
-              <div class="code-head"><span class="file">view.go</span></div>
-              <div class="code-body"><pre><code class="language-go">vui.StatusBar(c, func() {
-	vui.StatusItem(c, "就绪", "", nil)
-	vui.StatusSpacer(c)
-	vui.StatusItem(c, "100%", "", nil)
-})</code></pre></div>
-            </div>
-            <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusSpacer">pkg.go.dev 完整签名</a></p>
-          </section>
-
         </div>
       </div>
     </div>
-
-  </main>
+</main>
 
   <footer class="site-footer">
     <div class="wrap">
@@ -509,10 +386,16 @@ vui.StatusItemColor(c, "已保存", "", theme.Of(c).Success, nil)</code></pre></
 
       <div class="footer-bottom">
         <span>© <span data-year>2026</span> Vleny UI</span>
-        <span>纯 HTML / CSS / JavaScript · 无构建 · 无外部字体 · 无追踪</span>
+        <span>纯 HTML / CSS / JavaScript · 无外部字体 · 无追踪</span>
       </div>
     </div>
   </footer>
+
+  <button class="to-top" type="button" aria-label="回到顶部" title="回到顶部" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+    </svg>
+  </button>
 
   <script src="../assets/site.js" defer></script>
 </body>

@@ -1,0 +1,15 @@
+<p class="doc-lead">一行次要提示：12 / 18、次要色、单行不换行。适合字段下方或工具条尾部。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Hint(c *ui.Context, text string) ui.Element</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.Hint(c, "按 Enter 确认，Esc 取消。")</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>单行，不会自动换行；长说明用 <code>NoteLine</code> 或 <code>NoteList</code>。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Hint">pkg.go.dev 完整签名</a></p>

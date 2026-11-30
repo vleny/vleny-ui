@@ -1,0 +1,19 @@
+<p class="doc-lead">给对话框内容分块：标题旁一条横线把它与上一组分开，长对话框因此分成几段。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func DialogSection(c *ui.Context, title string, body func())</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.Dialog(c, &amp;open, vui.DialogProps{Title: "导出"}, func() {
+	vui.DialogSection(c, "范围", func() {
+		vui.RadioGroup(c, &amp;scope, scopes, vui.RadioGroupProps{})
+	})
+	vui.DialogSection(c, "格式", func() {
+		vui.Select(c, &amp;format, formats, vui.SelectProps{})
+	})
+})</code></pre></div>
+</div>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/table.go">源码 ui/table.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DialogSection">pkg.go.dev 完整签名</a></p>

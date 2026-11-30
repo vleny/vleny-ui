@@ -1,0 +1,36 @@
+<p class="doc-lead">可输入并筛选的下拉，编辑 <code>*text</code>。输入、过滤、方向键、Enter、Escape 和 combo box 角色由 MyGo 提供；库把触发器画成 select 的样子，并复用选项行。选中的选项会整体替换 <code>*text</code> 并保持选中，下一次击键替换它而不是追加。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.Combobox(c, &amp;city, cities, vui.ComboboxProps{
+	Placeholder: "输入城市",
+	Width:       240,
+}).Label("城市")</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Placeholder</td><td>string</td><td>输入为空时的提示；空字符串不画。</td></tr>
+      <tr><td>Disabled</td><td>bool</td><td>禁用输入、按键和弹出层。</td></tr>
+      <tr><td>Width</td><td>float32</td><td>触发器宽度；零值跟随父布局。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>用返回元素的 <code>Label</code> 命名；库不提供可见文字。</li>
+  <li>弹出层显示时，点击输入框不会关闭它；Escape、失焦或选择选项才关闭。</li>
+  <li>没有匹配项时弹出层直接消失，不画空结果行。</li>
+  <li>匹配忽略大小写和首尾空格；以查询开头的选项排在前面。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/combobox.go">源码 ui/combobox.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Combobox">pkg.go.dev 完整签名</a></p>

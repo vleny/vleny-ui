@@ -1,0 +1,36 @@
+<p class="doc-lead">单行文本输入，编辑 <code>*value</code>。编辑、输入法、撤销、选择和悬停 / 焦点 / 无效描边由 MyGo 提供；库设置盒子、表面和占位文字色。焦点环是 MyGo 主题的两 DIP 信息色。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Input(c *ui.Context, value *string, p InputProps) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.Field(c, vui.FieldProps{Label: "名称"}, func() {
+	vui.Input(c, &amp;name, vui.InputProps{Placeholder: "输入名称"})
+})
+vui.Input(c, &amp;id, vui.InputProps{ReadOnly: true})
+vui.Input(c, &amp;email, vui.InputProps{Invalid: true})</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Placeholder</td><td>string</td><td>值为空时的占位文字；空字符串不画。</td></tr>
+      <tr><td>ReadOnly</td><td>bool</td><td>可选择、可复制，但不能编辑。</td></tr>
+      <tr><td>Invalid</td><td>bool</td><td>描边用错误色，并向辅助技术报告值无效。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>零值是“可编辑、有效、无占位”的输入。</li>
+  <li>和 <code>Field</code> 一起用时，<code>Label</code> 会命名控件。</li>
+  <li><code>value</code> 为空指针是编程错误，会 panic。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/input.go">源码 ui/input.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Input">pkg.go.dev 完整签名</a></p>

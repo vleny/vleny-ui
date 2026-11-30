@@ -1,0 +1,18 @@
+<p class="doc-lead">库的阴影层级：对话框最高，浮层居中，tooltip 最低。用 <code>tk.Elevate(e, level)</code> 给一个元素加上对应层级的阴影。</p>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>取值</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>ElevationDialog</td><td>零值；对话框面板，最高一层。</td></tr>
+      <tr><td>ElevationOverlay</td><td>浮出面板，例如 popover 与 select 弹层。</td></tr>
+      <tr><td>ElevationTooltip</td><td>tooltip，最低一层。</td></tr>
+    </tbody>
+  </table>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">panel := ui.Column(c).Background(theme.Of(c).SurfaceOverlay).Radius(theme.Of(c).RadiusLG)
+theme.Of(c).Elevate(panel, theme.ElevationOverlay)</code></pre></div>
+</div>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/theme/theme.go">源码 theme/theme.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Elevation">pkg.go.dev 完整签名</a></p>

@@ -1,0 +1,38 @@
+<p class="doc-lead">把控件包进字段：上方标签，下方说明与错误行。标签的激活、两行文字的字号和控件的无效态由 MyGo 提供，库补颜色。字段颜色会向下级联到 <code>body</code> 里没有自己设色的文字。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Field(c *ui.Context, p FieldProps, body func()) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.Field(c, vui.FieldProps{
+	Label:       "邮箱",
+	Description: "用于接收通知",
+	Error:       emailError,
+}, func() {
+	vui.Input(c, &amp;email, vui.InputProps{Placeholder: "name@example.com"})
+})</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Label</td><td>string</td><td>控件上方的标题，同时是无障碍名称；空字符串不画标题。</td></tr>
+      <tr><td>Description</td><td>string</td><td>控件下方的提示行；空字符串不画。</td></tr>
+      <tr><td>Error</td><td>string</td><td>控件下方的错误行，并让控件进入无效态；空字符串不改变控件。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>零值是“控件没有标题也没有辅助行”的字段。</li>
+  <li>级联只到调用方的纯文字；每个库控件自己设置表面和文字色。</li>
+  <li><code>body</code> 为 <code>nil</code> 时按空函数处理。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/field.go">源码 ui/field.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Field">pkg.go.dev 完整签名</a></p>

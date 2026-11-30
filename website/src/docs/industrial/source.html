@@ -1,0 +1,52 @@
+<p class="doc-lead">读、写两种能力分开：只读控件只要 <code>Source</code>，可写控件才要 <code>Binding</code>。这样同一份 <code>Tag</code> 可以同时给只读与可写控件使用，也不会逼只读场景实现一个假的写入。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">type</span></div>
+  <div class="code-body"><pre><code class="language-go">type Source[T any] interface {
+    Snapshot() Reading[T]
+}
+
+type Sink[T any] interface {
+    Write(T) error
+}
+
+type Binding[T any] interface {
+    Source[T]
+    Sink[T]
+    Writable() bool
+}</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">// 只读：罐体液位只取快照。
+industrial.Tank(c, industrial.TankProps{
+    Source: level, Min: 0, Max: 100, Unit: "%", Title: "液位",
+})
+
+// 可写：同一份 Tag 也能交给旋钮，只要它有 Send。
+industrial.Knob(c, industrial.KnobProps{
+    Bind: setpoint, Min: 0, Max: 200, Step: 5, Unit: "°C", Title: "温度设定",
+})</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>方法</th><th>返回</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>Snapshot()</code></td><td><code>Reading[T]</code></td><td>取最新缓存；不得阻塞、不得做 I/O。</td></tr>
+      <tr><td><code>Write(T)</code></td><td><code>error</code></td><td>把新值入队给适配器，不等待设备。</td></tr>
+      <tr><td><code>Writable()</code></td><td><code>bool</code></td><td><code>false</code> 时可写控件画成禁用态。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li><strong>为什么叫 Snapshot 而不是 Read：</strong>界面每帧都会构建，<code>Snapshot</code> 只返回已经缓存的值；真正读设备的是适配器自己的订阅或轮询循环。叫 Read 会诱导在渲染函数里做同步 I/O，卡住整帧。</li>
+  <li><code>Write</code> 返回错误时，<code>Knob</code> 放弃本地草稿，下一次快照重新成为显示值。</li>
+  <li>自定义实现只需满足这两个方法；不必使用 <code>Tag</code>。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/bind/bind.go">源码 ui/bind/bind.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/bind#Source">pkg.go.dev 完整签名</a></p>

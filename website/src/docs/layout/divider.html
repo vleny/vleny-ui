@@ -1,0 +1,17 @@
+<p class="doc-lead">横跨可用宽度的 1 DIP 细线，颜色取 <code>Border</code>。不参与收缩，父布局变窄时仍是 1 DIP。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Divider(c *ui.Context)</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">ui.Text(c, "导出").FontSize(vui.TitleSize)
+vui.Divider(c)
+vui.PrimaryButton(c, "开始导出")</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>只画线，不提供标题或间距；区块请用 <code>Section</code>。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Divider">pkg.go.dev 完整签名</a></p>

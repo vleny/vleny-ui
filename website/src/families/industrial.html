@@ -1,0 +1,29 @@
+<!-- lead -->
+<p class="page-lead">过程读数、可写设定值与报警。控件只认缓存快照，不碰设备；协议客户端留在库外，把读数推进 <code>bind.Tag</code> 即可。</p>
+
+<!-- preview -->
+<figure class="family-preview">
+  <img src="../assets/previews/industrial.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的工业控制页：压力表、温度计、液位罐、七段数码管、指示灯、旋钮与报警横幅。">
+  <figcaption>工业控制页。同一份 <code>bind.Tag</code> 同时喂给指针、刻度、数码管和指示灯。</figcaption>
+</figure>
+
+<!-- guide -->
+<h2 id="guide-title" class="guide-title">怎么选</h2>
+<div class="guide-wrap">
+  <table class="guide" aria-labelledby="guide-title">
+    <thead><tr><th>场景</th><th>入口</th></tr></thead>
+    <tbody>
+      <tr><td>保存最新读数、质量与时间</td><td><code>bind.Tag</code>，只读控件接收 <code>Source</code></td></tr>
+      <tr><td>指针式压力 / 转速表</td><td><code>industrial.Gauge</code></td></tr>
+      <tr><td>可写的温度 / 流量设定值</td><td><code>industrial.Knob</code>，接收 <code>Binding</code></td></tr>
+      <tr><td>泵、阀、工位的状态灯</td><td><code>industrial.LED</code></td></tr>
+      <tr><td>罐体或料仓液位</td><td><code>industrial.Tank</code></td></tr>
+      <tr><td>温度计式读数</td><td><code>industrial.Thermometer</code></td></tr>
+      <tr><td>固定位数的数字面板</td><td><code>industrial.SevenSegment</code></td></tr>
+      <tr><td>活动报警列表与确认</td><td><code>industrial.AlarmBanner</code></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- note -->
+<p class="side-note">控件只画调用方给的值与文案；读、写、质量和报警状态都不属于本库。</p>

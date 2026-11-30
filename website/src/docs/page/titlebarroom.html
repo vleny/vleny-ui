@@ -1,0 +1,19 @@
+<p class="doc-lead">窗口按钮在上边缘占去的高度，全屏时为零。需要避开按钮的浮层用它决定起点。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func TitleBarRoom(c *ui.Context) float32</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">// Start a top-docked overlay below the window buttons.
+ui.Column(c).PaddingTop(vui.TitleBarRoom(c)).Children(func() {
+	// overlay content
+})</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>只在自绘标题栏时非零；系统标题栏或全屏时为 0，可以直接用。</li>
+  <li>普通页面内容不需要调用它；<code>Shell</code> 已经让出这部分。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/shell.go">源码 ui/shell.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TitleBarRoom">pkg.go.dev 完整签名</a></p>

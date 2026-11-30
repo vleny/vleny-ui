@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /src/
 
 # Agent 与 LLM 的站点摘要见 /llms.txt

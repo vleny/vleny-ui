@@ -1,0 +1,28 @@
+<!-- lead -->
+<p class="page-lead">在页面之间切换，或把一页折成几层。库给框架与行；页面清单、导航结构和顺序由调用方决定。键盘、焦点、首字母跳转和树语义由 MyGo 提供。</p>
+
+<!-- preview -->
+<figure class="family-preview">
+  <img src="../assets/previews/navigation.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的导航与展开页：标签页、折叠、树与侧栏骨架。">
+  <figcaption>组件画廊的导航页。左侧是 <code>NavPane</code>，页面内是标签页、折叠与树。</figcaption>
+</figure>
+
+<!-- guide -->
+<h2 id="guide-title" class="guide-title">怎么选</h2>
+<div class="guide-wrap">
+  <table class="guide" aria-labelledby="guide-title">
+    <thead><tr><th>场景</th><th>入口</th></tr></thead>
+    <tbody>
+      <tr><td>常驻的导航侧栏</td><td><code>NavPane</code> + <code>NavSection</code> + <code>NavItem</code></td></tr>
+      <tr><td>折叠成图标轨，并跟随窗口宽度</td><td><code>NavFoldButton</code>、<code>NavAutoFolded</code></td></tr>
+      <tr><td>互斥的页面或视图标签</td><td><code>Tabs</code></td></tr>
+      <tr><td>两三个视图模式之间的开关</td><td><code>Segmented</code></td></tr>
+      <tr><td>一个可展开的区块</td><td><code>Collapsible</code></td></tr>
+      <tr><td>多个各自开合的区块</td><td><code>Accordion</code></td></tr>
+      <tr><td>有层级的列表或文件树</td><td><code>Tree</code></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- note -->
+<p class="side-note">库不保存折叠状态、选中页或树的展开状态；这些指针都在调用方手里。折叠时 <code>NavSection</code> 请传空标题。</p>

@@ -1,0 +1,18 @@
+<p class="doc-lead">可被指针经过或被选中的行的填充：选中用 <code>Fill</code>，悬停用 <code>FillSubtle</code>，其余透明。选中的填充更强，所以选中行永远压过悬停行。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func RowTone(tk *theme.Tokens, selected, hovered bool) ui.Color</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">bg := vui.RowTone(theme.Of(c), i == active, i == hover)
+ui.Row(c).Background(bg).Transition(vui.RowTransition)</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>同时为真时返回选中色。</li>
+  <li>行之间用 <code>HoverRowGap</code>（4）隔开；填充要画到行的边缘，间距不能塞进内边距。</li>
+  <li><code>RowTransition</code> 是配套的填充过渡，颜色变化走 <code>MotionFast</code>。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go">源码 ui/widgets.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RowTone">pkg.go.dev 完整签名</a></p>

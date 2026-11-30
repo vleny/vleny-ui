@@ -1,0 +1,27 @@
+<!-- lead -->
+<p class="page-lead">所有控件从 <code>theme.Of(c)</code> 取色，放进 <code>Themed</code> 子树就跟着子树走。图标是内嵌的 Lucide SVG，按名字取，缺失的名字是编程错误。</p>
+
+<!-- preview -->
+<figure class="family-preview">
+  <img src="../assets/previews/icons.png" width="1280" height="860" loading="lazy" decoding="async" alt="组件画廊的图标页：按名称排列的 Lucide 内嵌图标。">
+  <figcaption>图标页。名字与 Lucide 的文件名一致，去掉扩展名；整套图标内嵌在二进制里。</figcaption>
+</figure>
+
+<!-- guide -->
+<h2 id="guide-title" class="guide-title">怎么选</h2>
+<div class="guide-wrap">
+  <table class="guide" aria-labelledby="guide-title">
+    <thead><tr><th>场景</th><th>入口</th></tr></thead>
+    <tbody>
+      <tr><td>组件里取颜色与圆角</td><td><code>theme.Of(c)</code></td></tr>
+      <tr><td>交给 MyGo 原生控件</td><td><code>vui.Theme()</code>（暗）或 <code>vui.LightTheme()</code>（亮）</td></tr>
+      <tr><td>做一份变体</td><td>新建 <code>theme.Tokens</code>，<code>theme.Compile</code> 一次</td></tr>
+      <tr><td>按名字拿 SVG</td><td><code>Icon</code>（返回 <code>*ui.SVG</code>）</td></tr>
+      <tr><td>直接画一个图标</td><td><code>Lucide</code></td></tr>
+      <tr><td>图标选择器</td><td><code>IconNames</code></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- note -->
+<p class="side-note">不要改共享的主题指针。要换肤就新建一份 <code>theme.Tokens</code>，用 <code>theme.Compile</code> 编译一次并保留结果。</p>
