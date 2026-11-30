@@ -1,6 +1,6 @@
 # website
 
-Vleny UI 的静态站点。产物是纯 HTML、CSS 与少量 JavaScript，无外部字体、无 CDN、无追踪。
+Vleny UI 的静态站点，生成产物已提交。
 
 ## 生成
 

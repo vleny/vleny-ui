@@ -2044,11 +2044,6 @@ svg {
     display: block;
   }
 
-  .footer-bottom span + span {
-    display: block;
-    margin-top: var(--space-1);
-  }
-
   .page-head h1 {
     font-size: 30px;
   }

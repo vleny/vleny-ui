@@ -51,4 +51,4 @@
 
 ## 本站
 
-产物是纯 HTML、CSS 与少量 JavaScript；由 `cmd/docsite` 从 `website/src/` 生成，无外部字体、无追踪。禁用 JavaScript 时内容、目录与代码示例仍然完整可读。
+站内文档由 `cmd/docsite` 从 `website/src/` 生成；禁用 JavaScript 时内容、目录与代码示例仍然完整可读。
