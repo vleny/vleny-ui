@@ -20,7 +20,7 @@ func DialogSection(c *ui.Context, title string, body func()) {
 		ui.Row(c).FillWidth().Gap(DialogSectionTitleGap).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, title).FontSize(MetaSize).FixedLineHeight(MetaLine).
 				FontWeight(FontWeightSemibold).TextColor(tk.TextSecondary).SingleLine()
-			ui.Box(c).Height(RuleHeight).Grow(1).Background(tk.BorderSecondary)
+			ui.Box(c).Height(RuleHeight).Grow(1).Background(tk.BorderHairline)
 		})
 		body()
 	})
@@ -70,7 +70,7 @@ func TableRow(c *ui.Context, key string, cols []TableCol, last bool, cell func(c
 			}
 		})
 		if !last {
-			TableRule(c, tk.BorderSecondary)
+			TableRule(c, tk.BorderHairline)
 		}
 	})
 }

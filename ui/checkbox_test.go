@@ -13,15 +13,15 @@ import (
 // flicker as the pointer moves across the row.
 func TestCheckboxFace(t *testing.T) {
 	tk := theme.Dark()
-	offBorder := theme.Mix(tk.Border, tk.Text, 0.25)
+	offBorder := theme.Mix(tk.Border, tk.TextPrimary, 0.25)
 	cases := []struct {
 		name      string
 		on, hover bool
 		bg, edge  ui.Color
 		glyph     ui.Color
 	}{
-		{"off", false, false, tk.BgLayout, offBorder, ui.Transparent},
-		{"off hover", false, true, tk.BgLayout, tk.Primary, ui.Transparent},
+		{"off", false, false, tk.Canvas, offBorder, ui.Transparent},
+		{"off hover", false, true, tk.Canvas, tk.Primary, ui.Transparent},
 		{"on", true, false, tk.Primary, tk.Primary, tk.PrimaryForeground},
 		{"on hover", true, true, tk.Primary, tk.Primary, tk.PrimaryForeground},
 	}
@@ -90,10 +90,10 @@ func TestCheckboxFaceAtClamps(t *testing.T) {
 func TestCheckboxOffBorderIsTheTokenMix(t *testing.T) {
 	tk := theme.Dark()
 	_, edge, _ := checkboxFace(&tk, false, false)
-	if want := theme.Mix(tk.Border, tk.Text, 0.25); edge != want {
+	if want := theme.Mix(tk.Border, tk.TextPrimary, 0.25); edge != want {
 		t.Errorf("off border = %v, want %v", edge, want)
 	}
-	if edge == tk.Border || edge == tk.Text {
+	if edge == tk.Border || edge == tk.TextPrimary {
 		t.Error("off border must be the mix, not one of its ends")
 	}
 }

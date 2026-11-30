@@ -50,7 +50,7 @@ func toastMetricsOf(tk *theme.Tokens) toastMetrics {
 		padX:            ToastPaddingX,
 		iconSize:        ToastIconSize,
 		textGap:         ToastTextGap,
-		radius:          tk.BorderRadiusLG,
+		radius:          tk.RadiusLG,
 	}
 }
 
@@ -82,8 +82,8 @@ func ToastViewport(c *ui.Context, p ToastViewportProps) ui.Element {
 			tone := toastTone(tk, t.Type)
 			toast := ui.ToastBase(c, t)
 			toast.Root.Row().Gap(m.gap).Padding(m.padY, m.padX).
-				Radius(m.radius).Background(tk.BgElevated).
-				Border(1, tk.BorderSecondary).MaxWidth(m.maxWidth).
+				Radius(m.radius).Background(tk.SurfaceRaised).
+				Border(1, tk.BorderHairline).MaxWidth(m.maxWidth).
 				Transition(toastTransition)
 			tk.Elevate(toast.Root, theme.ElevationOverlay)
 			toast.Root.Children(func() {

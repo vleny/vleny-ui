@@ -86,7 +86,7 @@ func drawControlPage(g *app, c *ui.Context) {
 					ui.Box(c).Grow(1)
 					ui.Text(c, fmt.Sprintf("%.0f%%", manual)).
 						FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
-						TextColor(tk.Text)
+						TextColor(tk.TextPrimary)
 				})
 				vui.Slider(c, &manual, 0, 100, vui.SliderProps{Step: 5}).
 					Label("手动加热输出").
@@ -164,10 +164,10 @@ func loopCard(g *app, c *ui.Context, s loopSpec) {
 	write, hasWrite := lastWriteFor(g, s.point)
 
 	ui.Column(c).Width(316).Padding(16).Gap(12).
-		Radius(tk.BorderRadiusLG).Background(tk.BgContainer).Children(func() {
+		Radius(tk.RadiusLG).Background(tk.SurfaceRaised).Children(func() {
 		ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
 			ui.Text(c, s.title).FontSize(vui.BodySize).FixedLineHeight(vui.BodyLine).
-				FontWeight(vui.FontWeightSemibold).TextColor(tk.Text)
+				FontWeight(vui.FontWeightSemibold).TextColor(tk.TextPrimary)
 			ui.Box(c).Grow(1)
 			vui.Badge(c, qualityLabel(pv.Quality), vui.BadgeProps{Tone: qualityTone(pv.Quality)})
 		})
@@ -223,11 +223,11 @@ func equipmentCard(c *ui.Context, s equipmentSpec) {
 	}
 	on := s.on
 	ui.Column(c).Width(208).Padding(16).Gap(10).
-		Radius(tk.BorderRadiusLG).Background(tk.BgContainer).Children(func() {
+		Radius(tk.RadiusLG).Background(tk.SurfaceRaised).Children(func() {
 		ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
 			industrial.LED(c, industrial.LEDProps{Source: s.tag, On: on, Label: s.title})
 			ui.Text(c, s.title).FontSize(vui.BodySize).FixedLineHeight(vui.BodyLine).
-				FontWeight(vui.FontWeightSemibold).TextColor(tk.Text).Grow(1).MinWidth(0)
+				FontWeight(vui.FontWeightSemibold).TextColor(tk.TextPrimary).Grow(1).MinWidth(0)
 			if s.badge != "" {
 				vui.Badge(c, s.badge, vui.BadgeProps{Tone: vui.ToneWarning})
 			}
@@ -254,12 +254,12 @@ func equipmentCard(c *ui.Context, s equipmentSpec) {
 func emergencyCard(c *ui.Context, g *app) {
 	tk := theme.Of(c)
 	ui.Column(c).Width(208).Padding(16).Gap(10).
-		Radius(tk.BorderRadiusLG).Background(tk.BgContainer).Children(func() {
+		Radius(tk.RadiusLG).Background(tk.SurfaceRaised).Children(func() {
 		ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
 			vui.Lucide(c, "octagon-alert", 16, tk.Error)
 			ui.Text(c, "安全动作").FontSize(vui.BodySize).
 				FixedLineHeight(vui.BodyLine).FontWeight(vui.FontWeightSemibold).
-				TextColor(tk.Text)
+				TextColor(tk.TextPrimary)
 		})
 		ui.Text(c, "切断加热、出料泵与搅拌器，需要二次确认。").
 			FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
@@ -295,9 +295,9 @@ func writeTable(g *app, c *ui.Context, limit int) {
 				case 0:
 					vui.TableCell(c, cols[col], r.at.Format("15:04:05"), tk.TextTertiary)
 				case 1:
-					vui.TableCell(c, cols[col], metaOf(r.point).label+" · "+string(r.point), tk.Text)
+					vui.TableCell(c, cols[col], metaOf(r.point).label+" · "+string(r.point), tk.TextPrimary)
 				case 2:
-					vui.TableCell(c, cols[col], r.value, tk.Text)
+					vui.TableCell(c, cols[col], r.value, tk.TextPrimary)
 				default:
 					vui.TableCell(c, cols[col], r.result, writeColor(tk, r.ok))
 				}

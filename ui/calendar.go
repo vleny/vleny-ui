@@ -38,8 +38,8 @@ func Calendar(c *ui.Context, date *time.Time, p CalendarProps) ui.Element {
 	}
 	tk := theme.Of(c)
 	panel := ui.Column(c).Shrink(0).Padding(CalendarPadding).
-		Background(tk.BgContainer).Border(1, tk.Border).
-		Radius(tk.BorderRadiusLG)
+		Background(tk.SurfaceRaised).Border(1, tk.Border).
+		Radius(tk.RadiusLG)
 	if p.Label != "" {
 		panel.Role(ui.RoleGroup).Label(p.Label)
 	}

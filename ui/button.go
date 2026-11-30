@@ -83,11 +83,11 @@ func StyleButton(c *ui.Context, b ui.Element, label string, p ButtonProps) ui.El
 func buttonSize(tk *theme.Tokens, s Size) (buttonMetrics, float32) {
 	switch s {
 	case Small:
-		return buttonMetrics{ButtonHeightSmall, ButtonPadXSmall, ButtonTextSmall}, tk.BorderRadiusSM
+		return buttonMetrics{ButtonHeightSmall, ButtonPadXSmall, ButtonTextSmall}, tk.RadiusSM
 	case Large:
-		return buttonMetrics{ButtonHeightLarge, ButtonPadXLarge, ButtonTextLarge}, tk.BorderRadius
+		return buttonMetrics{ButtonHeightLarge, ButtonPadXLarge, ButtonTextLarge}, tk.RadiusSM
 	default:
-		return buttonMetrics{ButtonHeightMiddle, ButtonPadXMiddle, ButtonTextMiddle}, tk.BorderRadiusSM
+		return buttonMetrics{ButtonHeightMiddle, ButtonPadXMiddle, ButtonTextMiddle}, tk.RadiusSM
 	}
 }
 
@@ -124,18 +124,18 @@ func buttonColors(tk *theme.Tokens, v ButtonVariant, s buttonState) (bg, border,
 		col := pick(tk.Primary, tk.PrimaryHover, tk.PrimaryActive)
 		return col, col, tk.PrimaryForeground
 	case Filled:
-		return pick(tk.FillTertiary, tk.FillSecondary, tk.Fill), ui.Transparent, tk.Text
+		return pick(tk.FillSubtle, tk.Fill, tk.FillStrong), ui.Transparent, tk.TextPrimary
 	case Text:
-		return pick(ui.Transparent, tk.FillSecondary, tk.FillSecondary), ui.Transparent, tk.Text
+		return pick(ui.Transparent, tk.Fill, tk.FillStrong), ui.Transparent, tk.TextPrimary
 	case Link:
 		return ui.Transparent, ui.Transparent, pick(tk.Primary, tk.PrimaryHover, tk.PrimaryHover)
 	default:
-		bg = pick(tk.BgContainer, layer(tk.BgContainer, tk.FillTertiary), layer(tk.BgContainer, tk.FillSecondary))
+		bg = pick(tk.SurfaceRaised, layer(tk.SurfaceRaised, tk.Fill), layer(tk.SurfaceRaised, tk.FillStrong))
 		border = tk.Border
 		if s != buttonRest {
 			border = tk.BorderHover(ButtonBorderHoverLift)
 		}
-		return bg, border, tk.Text
+		return bg, border, tk.TextPrimary
 	}
 }
 
@@ -187,7 +187,7 @@ func StyleActionIcon(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps
 		radius = float32(math.Floor(float64(box / ActionIconRadiusDivisor)))
 	}
 	if p.BlockSize > 0 {
-		box, radius = p.BlockSize, tk.BorderRadiusMD
+		box, radius = p.BlockSize, tk.RadiusMD
 	}
 
 	b.Size(box, box).Radius(radius).
@@ -200,7 +200,7 @@ func StyleActionIcon(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps
 	state := stateOf(b)
 	bg, border, _ := buttonColors(tk, actionIconSurface(p.Variant), state)
 	if p.Active {
-		bg = actionIconActiveFill(tk, p.Variant, state)
+		bg = actionIconActiveFill(tk, state)
 	}
 	b.Background(bg).Border(1, border).TextColor(actionIconGlyphColor(tk, p.Danger, state))
 
@@ -211,11 +211,11 @@ func StyleActionIcon(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps
 func actionIconSize(tk *theme.Tokens, s Size) (box, radius, glyph float32) {
 	switch s {
 	case Small:
-		return ActionIconBoxSmall, tk.BorderRadiusSM, ActionIconGlyphSmall
+		return ActionIconBoxSmall, tk.RadiusSM, ActionIconGlyphSmall
 	case Large:
-		return ActionIconBoxLarge, tk.BorderRadiusLG, ActionIconGlyphLarge
+		return ActionIconBoxLarge, tk.RadiusLG, ActionIconGlyphLarge
 	default:
-		return ActionIconBoxMiddle, tk.BorderRadiusMD, ActionIconGlyphMiddle
+		return ActionIconBoxMiddle, tk.RadiusMD, ActionIconGlyphMiddle
 	}
 }
 
@@ -229,14 +229,13 @@ func actionIconSurface(v ActionIconVariant) ButtonVariant {
 	return Text
 }
 
-func actionIconActiveFill(tk *theme.Tokens, v ActionIconVariant, s buttonState) ui.Color {
-	switch {
-	case v == ActionIconFilled && s == buttonActive:
-		return tk.Fill
-	case v == ActionIconOutlined && s != buttonRest:
-		return tk.Fill
+// actionIconActiveFill is the fill of a toggled or open action: it holds the
+// hover step while at rest, and presses one step further.
+func actionIconActiveFill(tk *theme.Tokens, s buttonState) ui.Color {
+	if s == buttonActive {
+		return tk.FillStrong
 	}
-	return tk.FillSecondary
+	return tk.Fill
 }
 
 func actionIconGlyphColor(tk *theme.Tokens, danger bool, s buttonState) ui.Color {
@@ -251,7 +250,7 @@ func actionIconGlyphColor(tk *theme.Tokens, danger bool, s buttonState) ui.Color
 	}
 	switch s {
 	case buttonActive:
-		return tk.Text
+		return tk.TextPrimary
 	case buttonHover:
 		return tk.TextSecondary
 	}

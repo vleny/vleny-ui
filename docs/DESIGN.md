@@ -45,7 +45,7 @@
 2. **Semantic**：`Surface*`、`Border*`、`Text*`、`Accent*`、`Focus*`。组件只读这一层。
 3. **Component**：按钮、输入、导航等 recipe 内的组合。不塞回 token。
 
-迁移方式：保留现有字段名，新增语义字段；旧字段标 `Deprecated`，在一个小版本内移除。`theme.Compile` 把基座的 `Accent`、`Selection`、`Focus` 改指新的 accent，MyGo 原生的勾选、开关、滑块与焦点环随之上色，不需要逐个改封装。
+不做兼容层：字段直接按语义命名（`Canvas`、`SurfaceRaised`、`BorderHairline`、`TextPrimary`、`Accent`），改名时一次改完所有调用点，由编译器兜底。`theme.Compile` 把基座的 `Accent`、`Selection`、`Focus` 指向 accent，MyGo 原生的勾选、开关、滑块与焦点环随之上色，不需要逐个改封装。
 
 ## 颜色
 
@@ -234,7 +234,7 @@ rest / hover / pressed / focus / disabled / selected / invalid。
 just scenes
 ```
 
-输出在 `preview/scenes/`（已忽略，不进仓库）。这是人工评审材料，不是像素快照。Light 版随 P1.2 的两套 palette 一起加入同一 recipe。
+输出在 `preview/scenes/`（已忽略，不进仓库）。这是人工评审材料，不是像素快照。
 
 ### 定量
 

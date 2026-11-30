@@ -24,7 +24,7 @@ import (
 	_ "github.com/egoist/mygo/locales/zh-Hans"
 	"github.com/egoist/mygo/ui"
 
-	vui "github.com/vleny/vleny-ui/ui"
+	"github.com/vleny/vleny-ui/theme"
 )
 
 func main() {
@@ -53,7 +53,7 @@ func main() {
 			MinWidth:        900,
 			MinHeight:       620,
 			TitleBarStyle:   mygo.TitleBarHidden,
-			BackgroundColor: hexColor(vui.Palette.BgBase),
+			BackgroundColor: hexColor(theme.Dark().Canvas),
 			Content:         ui.View(a.view),
 		})
 		// The scan loop is the demo's adapter: it owns the simulated device

@@ -191,7 +191,7 @@ func TestTokenFieldMetrics(t *testing.T) {
 		t.Errorf("padding = %v, %v, want the control padding %v, %v",
 			m.padY, m.padX, ControlPadY, ControlPadX)
 	}
-	if m.radius != tk.BorderRadiusSM {
-		t.Errorf("radius = %v, want the BorderRadiusSM token %v", m.radius, tk.BorderRadiusSM)
+	if m.radius != tk.RadiusSM {
+		t.Errorf("radius = %v, want the BorderRadiusSM token %v", m.radius, tk.RadiusSM)
 	}
 }

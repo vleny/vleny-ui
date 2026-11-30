@@ -27,7 +27,7 @@ func choiceFace(tk *theme.Tokens, on, hovered bool) (bg, border, mark ui.Color) 
 	if hovered {
 		border = tk.Primary
 	}
-	return tk.BgLayout, border, ui.Transparent
+	return tk.Canvas, border, ui.Transparent
 }
 
 // applyGroupLook gives a check box group or a radio group the look they share:
@@ -55,7 +55,7 @@ func styleStripChoice(e ui.Element, tk *theme.Tokens, on, hovered, disabled bool
 	if on {
 		e.FontWeight(FontWeightMedium)
 	} else if hovered && !disabled {
-		e.Background(tk.FillTertiary)
+		e.Background(tk.FillSubtle)
 	}
 	return e
 }

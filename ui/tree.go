@@ -74,7 +74,7 @@ func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *stri
 
 	fg := tk.TextSecondary
 	if chosen {
-		fg = tk.Text
+		fg = tk.TextPrimary
 	}
 	// The chosen row keeps the stronger fill, so it never reads as a hover
 	// when the pointer passes over it.
@@ -82,7 +82,7 @@ func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *stri
 	row.Gap(TreeGap).AlignItems(ui.Center).
 		Padding(TreeRowPadY, TreeRowPadX).
 		PaddingStart(TreeRowPadX + TreeIndent*float32(item.Depth())).
-		Radius(tk.BorderRadiusSM).FontSize(tk.FontSize).
+		Radius(tk.RadiusSM).FontSize(tk.FontSize).
 		MinHeight(TreeRowMinHeight).
 		Background(bg).TextColor(fg).Cursor(ui.CursorPointer).
 		Transition(RowTransition).AccessSelected(chosen)

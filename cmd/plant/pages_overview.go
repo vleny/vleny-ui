@@ -68,7 +68,7 @@ func drawOverviewPage(g *app, c *ui.Context) {
 func instrumentRow(g *app, c *ui.Context) {
 	tk := theme.Of(c)
 	ui.Row(c).FillWidth().Wrap().Gap(30).Padding(18).
-		Radius(tk.BorderRadiusLG).Background(tk.BgContainer).
+		Radius(tk.RadiusLG).Background(tk.SurfaceRaised).
 		AlignItems(ui.Start).Children(func() {
 		industrial.Gauge(c, industrial.GaugeProps{
 			Source: g.m.Tag(pPress), Min: 0, Max: 10, Unit: "MPa",
@@ -136,7 +136,7 @@ func lampRow(c *ui.Context, label string, source bind.Source[bool],
 		}
 		ui.Column(c).Gap(1).Children(func() {
 			ui.Text(c, label).FontSize(vui.BodySize).FixedLineHeight(vui.BodyLine).
-				TextColor(tk.Text).SingleLine()
+				TextColor(tk.TextPrimary).SingleLine()
 			ui.Text(c, note).FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
 				TextColor(qualityColor(tk, reading.Quality)).SingleLine()
 		})
@@ -201,7 +201,7 @@ func recentEvents(g *app, c *ui.Context) {
 		ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
 			ui.Text(c, "最近事件").FontSize(vui.BodySize).
 				FixedLineHeight(vui.BodyLine).FontWeight(vui.FontWeightSemibold).
-				TextColor(tk.Text)
+				TextColor(tk.TextPrimary)
 			ui.Box(c).Grow(1)
 			if vui.GhostButton(c, "查看全部").Clicked() {
 				g.selectPage("alarms")
@@ -219,7 +219,7 @@ func recentEvents(g *app, c *ui.Context) {
 					Width(64).Shrink(0)
 				vui.Tag(c, e.kind, vui.TagProps{Variant: vui.TagFilled, Tone: eventTone(e)})
 				ui.Text(c, e.title).FontSize(vui.MetaSize).
-					FixedLineHeight(vui.MetaLine).TextColor(tk.Text).
+					FixedLineHeight(vui.MetaLine).TextColor(tk.TextPrimary).
 					SingleLine().Grow(1).MinWidth(0)
 				ui.Text(c, eventLevelText(e.level)).FontSize(vui.MetaSize).
 					FixedLineHeight(vui.MetaLine).TextColor(tk.TextSecondary).Shrink(0)

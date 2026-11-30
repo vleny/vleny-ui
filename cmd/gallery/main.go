@@ -19,8 +19,6 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
-
-	vui "github.com/vleny/vleny-ui/ui"
 )
 
 func main() {
@@ -29,9 +27,11 @@ func main() {
 	width := flag.Int("w", 1280, "window width in DIPs")
 	height := flag.Int("h", 860, "window height in DIPs")
 	scale := flag.Int("scale", 1, "device pixels per DIP for -png")
+	palette := flag.String("theme", "dark", "palette: dark or light")
 	flag.Parse()
 
 	g := newGallery()
+	g.light = *palette == "light"
 	g.selectPage(*page)
 
 	if *out != "" {
@@ -54,7 +54,7 @@ func main() {
 			MinWidth:        900,
 			MinHeight:       600,
 			TitleBarStyle:   mygo.TitleBarHidden,
-			BackgroundColor: hexColor(vui.Palette.BgBase),
+			BackgroundColor: hexColor(g.palette().Canvas),
 			Content:         ui.View(g.view),
 		})
 	})

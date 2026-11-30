@@ -24,8 +24,8 @@ func drawAlarmsPage(g *app, c *ui.Context) {
 	vui.Section(c, "活动报警", "按严重程度排序；确认只移除横幅，不掩盖仍在发生的条件。", func() {
 		ui.Column(c).Gap(12).Children(func() {
 			if len(active) == 0 {
-				ui.Column(c).Height(180).FillWidth().Radius(tk.BorderRadiusLG).
-					Background(tk.BgContainer).Children(func() {
+				ui.Column(c).Height(180).FillWidth().Radius(tk.RadiusLG).
+					Background(tk.SurfaceRaised).Children(func() {
 					vui.Empty(c, vui.EmptyProps{
 						Icon:        "shield-check",
 						Title:       "没有活动报警",
@@ -103,7 +103,7 @@ func alarmTable(g *app, c *ui.Context, active []industrial.Alarm) {
 				case 1:
 					vui.TableCell(c, cols[col], a.At.Format("15:04"), tk.TextTertiary)
 				case 2:
-					vui.TableCell(c, cols[col], a.Title, tk.Text)
+					vui.TableCell(c, cols[col], a.Title, tk.TextPrimary)
 				default:
 					ackCell(c, g, cols[col], a)
 				}
@@ -117,7 +117,7 @@ func alarmTable(g *app, c *ui.Context, active []industrial.Alarm) {
 			case 2:
 				vui.TableCell(c, cols[col], g.m.SourceOf(a.ID), tk.TextSecondary)
 			case 3:
-				vui.TableCell(c, cols[col], a.Title, tk.Text)
+				vui.TableCell(c, cols[col], a.Title, tk.TextPrimary)
 			case 4:
 				state := "未确认"
 				color := tk.Warning
@@ -174,7 +174,7 @@ func eventTable(g *app, c *ui.Context, limit int) {
 				case 1:
 					vui.TableCell(c, cols[col], e.kind, kindColor)
 				case 2:
-					vui.TableCell(c, cols[col], e.title, tk.Text)
+					vui.TableCell(c, cols[col], e.title, tk.TextPrimary)
 				default:
 					vui.TableCell(c, cols[col], eventLevelText(e.level),
 						alarmLevelColor(tk, e.level))

@@ -46,7 +46,7 @@ func TestTagColors(t *testing.T) {
 		wantBG, wantFG   ui.Color
 		wantBorderOpaque bool
 	}{
-		{"outlined neutral", TagOutlined, ToneNeutral, ui.Transparent, tk.Text, true},
+		{"outlined neutral", TagOutlined, ToneNeutral, ui.Transparent, tk.TextPrimary, true},
 		{"outlined error", TagOutlined, ToneError, ui.Transparent, errorFG, true},
 		{"filled neutral", TagFilled, ToneNeutral, neutralBG, neutralFG, false},
 		{"filled error", TagFilled, ToneError, errorBG, errorFG, false},

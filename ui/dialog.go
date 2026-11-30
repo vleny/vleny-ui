@@ -35,7 +35,7 @@ func dialogMetricsOf(tk *theme.Tokens, width float32) dialogMetrics {
 	}
 	return dialogMetrics{
 		width:      width,
-		radius:     tk.BorderRadiusLG,
+		radius:     tk.RadiusLG,
 		modalFrame: defaultModalFrame(),
 	}
 }

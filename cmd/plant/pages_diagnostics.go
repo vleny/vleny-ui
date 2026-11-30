@@ -198,7 +198,7 @@ func pointTable(g *app, c *ui.Context) {
 			if compact(c) {
 				switch col {
 				case 0:
-					vui.TableCell(c, cols[col], r.label, tk.Text)
+					vui.TableCell(c, cols[col], r.label, tk.TextPrimary)
 				case 1:
 					vui.TableCell(c, cols[col], r.value, qualityInk(tk, r.q))
 				case 2:
@@ -210,7 +210,7 @@ func pointTable(g *app, c *ui.Context) {
 			}
 			switch col {
 			case 0:
-				vui.TableCell(c, cols[col], r.label, tk.Text)
+				vui.TableCell(c, cols[col], r.label, tk.TextPrimary)
 			case 1:
 				vui.TableCell(c, cols[col], r.addr, tk.TextTertiary)
 			case 2:

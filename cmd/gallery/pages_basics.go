@@ -83,20 +83,20 @@ func drawOverview(g *gallery, c *ui.Context) {
 			col  ui.Color
 		}
 		surfaces := []surface{
-			{"BgBase", tk.BgBase},
-			{"BgLayout", tk.BgLayout},
-			{"BgContainer", tk.BgContainer},
-			{"BgElevated", tk.BgElevated},
+			{"Canvas", tk.Canvas},
+			{"Surface", tk.Surface},
+			{"SurfaceRaised", tk.SurfaceRaised},
+			{"SurfaceOverlay", tk.SurfaceOverlay},
 		}
 		swatch := func(s surface) {
 			ui.Column(c).Grow(1).Height(72).Padding(12).Justify(ui.End).
-				Radius(tk.BorderRadiusMD).Background(s.col).Children(func() {
+				Radius(tk.RadiusMD).Background(s.col).Children(func() {
 				ui.Text(c, s.name).FontSize(vui.MetaSize).
 					FixedLineHeight(vui.MetaLine).TextColor(tk.TextSecondary)
 			})
 		}
-		// A name like BgContainer cannot shrink below its word on one row at
-		// phone width, so the swatches pair up instead of pushing the last
+		// A name like SurfaceOverlay cannot shrink below its word on one row
+		// at phone width, so the swatches pair up instead of pushing the last
 		// one past the page edge.
 		if compact(c) {
 			ui.Column(c).Gap(12).Children(func() {

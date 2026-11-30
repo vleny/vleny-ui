@@ -48,7 +48,7 @@ func drawNavigation(g *gallery, c *ui.Context) {
 		detail := func() {
 			inlineLabel(c, "当前选择")
 			ui.Text(c, treeLabel(g.treeItems(), g.treeSel)).FontSize(vui.BodySize).
-				FixedLineHeight(vui.BodyLine).TextColor(tk.Text)
+				FixedLineHeight(vui.BodyLine).TextColor(tk.TextPrimary)
 			vui.Hint(c, "箭头展开分支，首字母可以跳转。")
 		}
 		tree := func() {
@@ -85,9 +85,9 @@ func drawNavigation(g *gallery, c *ui.Context) {
 			ui.Row(c).Height(260).FillWidth().Gap(16).AlignItems(ui.Stretch).Children(func() {
 				demoPane(c, &g.demoNav, folded)
 				ui.Column(c).Grow(1).MinWidth(0).Padding(16).Gap(8).
-					Radius(tk.BorderRadiusLG).Background(tk.BgContainer).Children(func() {
+					Radius(tk.RadiusLG).Background(tk.SurfaceRaised).Children(func() {
 					ui.Text(c, "内容区").FontSize(vui.TitleSize).
-						FixedLineHeight(vui.TitleLine).TextColor(tk.Text)
+						FixedLineHeight(vui.TitleLine).TextColor(tk.TextPrimary)
 					vui.NoteLine(c, "侧栏只占自身宽度，内容区与页面结构由程序持有。")
 					vui.NoteLine(c, fmt.Sprintf("NavAutoFolded() = %v", vui.NavAutoFolded(c)))
 				})
@@ -204,7 +204,7 @@ func drawOverlays(g *gallery, c *ui.Context) {
 				vui.StyleButton(c, trigger, "托管打开状态", vui.ButtonProps{})
 			})
 			target := ui.Row(c).Height(40).FillWidth().PaddingX(12).AlignItems(ui.Center).
-				Radius(tk.BorderRadiusSM).Background(tk.BgContainer).Focusable().Children(func() {
+				Radius(tk.RadiusSM).Background(tk.SurfaceRaised).Focusable().Children(func() {
 				ui.Text(c, "右键点击这一行，或用 Shift+F10 打开上下文菜单").
 					FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).TextColor(tk.TextSecondary)
 			})
@@ -227,7 +227,7 @@ func drawOverlays(g *gallery, c *ui.Context) {
 				vui.Popover(c, anchor, &g.popoverOpen, vui.PopoverProps{Label: "弹出层"}, func() {
 					ui.Column(c).Width(220).Gap(8).Children(func() {
 						ui.Text(c, "弹出层").FontSize(vui.TitleSize).
-							FixedLineHeight(vui.TitleLine).TextColor(tk.Text)
+							FixedLineHeight(vui.TitleLine).TextColor(tk.TextPrimary)
 						vui.NoteLine(c, "点击外部或按 Escape 关闭。")
 						ui.Row(c).Children(func() {
 							if vui.GhostButton(c, "关闭").Clicked() {

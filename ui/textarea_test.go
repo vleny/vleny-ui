@@ -13,8 +13,8 @@ func TestTextAreaMetrics(t *testing.T) {
 	if m.minHeight < InlineHeight {
 		t.Fatalf("text area min height = %v, shorter than an inline control (%v)", m.minHeight, InlineHeight)
 	}
-	if m.radius != tk.BorderRadiusSM {
-		t.Fatalf("text area radius = %v, want the BorderRadiusSM token %v", m.radius, tk.BorderRadiusSM)
+	if m.radius != tk.RadiusSM {
+		t.Fatalf("text area radius = %v, want the BorderRadiusSM token %v", m.radius, tk.RadiusSM)
 	}
 }
 

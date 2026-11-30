@@ -66,15 +66,15 @@ func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi floa
 	radius := SliderTrackHeight / 2
 
 	pl.Fill(ui.Rect{X: trackX, Y: trackY, W: trackW, H: SliderTrackHeight},
-		tk.FillTertiary, radius)
+		tk.FillSubtle, radius)
 
 	center := sliderThumbX(trackX, trackW, value, lo, hi, rightToLeft)
 	if rightToLeft {
 		if w := trackX + trackW - center; w > 0 {
-			pl.Fill(ui.Rect{X: center, Y: trackY, W: w, H: SliderTrackHeight}, tk.Primary, radius)
+			pl.Fill(ui.Rect{X: center, Y: trackY, W: w, H: SliderTrackHeight}, tk.Accent, radius)
 		}
 	} else if w := center - trackX; w > 0 {
-		pl.Fill(ui.Rect{X: trackX, Y: trackY, W: w, H: SliderTrackHeight}, tk.Primary, radius)
+		pl.Fill(ui.Rect{X: trackX, Y: trackY, W: w, H: SliderTrackHeight}, tk.Accent, radius)
 	}
 
 	thumb := ui.Rect{
@@ -91,8 +91,8 @@ func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi floa
 // sliderThumbLook returns the thumb's fill and outline at hot, how far it is
 // toward its hover look: the neutral elevated disc at 0, the accent disc at 1.
 func sliderThumbLook(tk *theme.Tokens, hot float32) (fill, edge ui.Color) {
-	return theme.Mix(tk.BgElevated, tk.BgSpotlight, hot),
-		theme.Mix(tk.Border, tk.Primary, hot)
+	return theme.Mix(tk.SurfaceRaised, tk.SurfaceOverlay, hot),
+		theme.Mix(tk.Border, tk.Accent, hot)
 }
 
 // sliderThumbX returns the physical center x of the thumb on a track starting

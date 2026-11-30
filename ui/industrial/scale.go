@@ -125,7 +125,7 @@ func drawTank(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, p TankProps,
 	pad := max(4, min(r.W, r.H)*0.06)
 	shell := ui.Rect{X: r.X + pad, Y: r.Y + pad, W: r.W - 2*pad, H: r.H - 2*pad}
 	radius := min(shell.W, shell.H) * 0.18
-	pl.Fill(shell, tk.BgContainer, radius)
+	pl.Fill(shell, tk.SurfaceRaised, radius)
 	pl.Stroke(shell, tk.Border, radius, 1)
 
 	frac := scaleFraction(reading.Value, lo, hi)
@@ -145,7 +145,7 @@ func drawTank(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, p TankProps,
 
 	for _, at := range []float32{0.25, 0.5, 0.75} {
 		y := shell.Y + shell.H*(1-at)
-		pl.Line(shell.X, y, shell.X+shell.W, y, 1, tk.BorderSecondary)
+		pl.Line(shell.X, y, shell.X+shell.W, y, 1, tk.BorderHairline)
 	}
 	drawQualityMark(pl, r, reading.Quality, tk)
 }
@@ -166,10 +166,10 @@ func drawThermometer(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, p ThermometerP
 	tube := ui.Rect{X: cx - tubeW/2, Y: top, W: tubeW, H: bulbY - top}
 	radius := tubeW / 2
 
-	pl.Fill(tube, tk.BgContainer, radius)
+	pl.Fill(tube, tk.SurfaceRaised, radius)
 	pl.Stroke(tube, tk.Border, radius, 1)
 	pl.Fill(ui.Rect{X: cx - bulb, Y: bulbY - bulb, W: 2 * bulb, H: 2 * bulb},
-		tk.BgContainer, bulb)
+		tk.SurfaceRaised, bulb)
 	pl.Stroke(ui.Rect{X: cx - bulb, Y: bulbY - bulb, W: 2 * bulb, H: 2 * bulb},
 		tk.Border, bulb, 1)
 
@@ -186,7 +186,7 @@ func drawThermometer(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, p ThermometerP
 
 	for _, at := range []float32{0.25, 0.5, 0.75} {
 		y := top + (bulbY-top)*(1-at)
-		pl.Line(cx+tubeW/2+2, y, cx+tubeW/2+8, y, 1, tk.BorderSecondary)
+		pl.Line(cx+tubeW/2+2, y, cx+tubeW/2+8, y, 1, tk.BorderHairline)
 	}
 	drawQualityMark(pl, r, reading.Quality, tk)
 }

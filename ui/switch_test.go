@@ -13,22 +13,22 @@ func TestSwitchColors(t *testing.T) {
 	tk := theme.Dark()
 
 	track, knob := switchColors(&tk, true, 1)
-	if track != tk.Primary {
-		t.Errorf("on track = %v, want %v", track, tk.Primary)
+	if track != tk.Accent {
+		t.Errorf("on track = %v, want %v", track, tk.Accent)
 	}
-	if knob != tk.PrimaryForeground {
-		t.Errorf("on knob = %v, want %v", knob, tk.PrimaryForeground)
+	if knob != tk.AccentForeground {
+		t.Errorf("on knob = %v, want %v", knob, tk.AccentForeground)
 	}
 
 	track, knob = switchColors(&tk, false, 0)
-	if track != tk.BgSpotlight {
-		t.Errorf("off track = %v, want %v", track, tk.BgSpotlight)
+	if track != tk.SurfaceOverlay {
+		t.Errorf("off track = %v, want %v", track, tk.SurfaceOverlay)
 	}
 	if knob != tk.TextSecondary {
 		t.Errorf("off knob = %v, want %v", knob, tk.TextSecondary)
 	}
 
-	want := theme.Mix(tk.BgSpotlight, tk.Primary, 0.5)
+	want := theme.Mix(tk.SurfaceOverlay, tk.Accent, 0.5)
 	if track, _ := switchColors(&tk, true, 0.5); track != want {
 		t.Errorf("midway track = %v, want %v", track, want)
 	}

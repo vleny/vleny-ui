@@ -181,7 +181,7 @@ func drawSevenSegment(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, p SevenSegmen
 		return
 	}
 	radius := min(8, min(r.W, r.H)*0.12)
-	pl.Fill(r, tk.BgContainer, radius)
+	pl.Fill(r, tk.SurfaceRaised, radius)
 	pl.Stroke(r, tk.Border, radius, 1)
 
 	pad := max(4, min(r.W, r.H)*0.10)
@@ -201,7 +201,7 @@ func drawSevenSegment(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, p SevenSegmen
 
 	glyphs, _ := sevenSegmentGlyphs(reading.Value, digits, decimals, p.PadZeros)
 	lit := qualityFill(tk, scaleColor(tk, p.Limits, reading.Value), reading.Quality)
-	unlit := theme.Mix(tk.BgContainer, tk.Text, 0.06)
+	unlit := theme.Mix(tk.SurfaceRaised, tk.TextPrimary, 0.06)
 	dotAt := -1
 	if decimals > 0 {
 		dotAt = len(glyphs) - decimals - 1

@@ -63,8 +63,8 @@ func TestSelectTriggerMetrics(t *testing.T) {
 	if m.glyph != SelectGlyphSize {
 		t.Errorf("glyph = %v, want %v", m.glyph, SelectGlyphSize)
 	}
-	if m.radius != tk.BorderRadiusSM {
-		t.Errorf("radius = %v, want the BorderRadiusSM token %v", m.radius, tk.BorderRadiusSM)
+	if m.radius != tk.RadiusSM {
+		t.Errorf("radius = %v, want the BorderRadiusSM token %v", m.radius, tk.RadiusSM)
 	}
 	if m.fontSize != tk.FontSize {
 		t.Errorf("font size = %v, want the body size %v", m.fontSize, tk.FontSize)

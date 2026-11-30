@@ -6,7 +6,7 @@
   <title>Vleny UI — 纯 Go 的桌面界面库</title>
   <meta name="description" content="基于 MyGo 的 Go 桌面界面库：暗色主题、窗口骨架与常用控件。依赖只有标准库、MyGo 和本模块。">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#121317">
+  <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate" type="text/plain" href="llms.txt" title="LLM 摘要">
   <link rel="stylesheet" href="assets/site.css">
@@ -44,8 +44,8 @@
     <div class="wrap">
       <a class="brand" href="index.html" aria-label="Vleny UI 首页">
         <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
-          <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
-          <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect width="22" height="22" rx="5" fill="#E8EAEE"/>
+          <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#0E1015" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
         <span>Vleny UI</span>
       </a>
@@ -306,28 +306,28 @@
         <div class="tokens">
           <div class="token-card">
             <h3>表面与文字</h3>
-            <p class="tnote">五层表面，五级文字。</p>
+            <p class="tnote">四级表面与输入凹槽，五级文字。</p>
 
             <div class="token-group">
               <h4>表面</h4>
               <div class="swatches">
-                <div class="swatch"><i class="sw-base"></i><b>BgBase</b><span>#121317</span></div>
-                <div class="swatch"><i class="sw-secondary"></i><b>BgContainerSecondary</b><span>#17181D</span></div>
-                <div class="swatch"><i class="sw-container"></i><b>BgContainer</b><span>#1C1E23</span></div>
-                <div class="swatch"><i class="sw-elevated"></i><b>BgElevated</b><span>#26282E</span></div>
-                <div class="swatch"><i class="sw-spotlight"></i><b>BgSpotlight</b><span>#303239</span></div>
-                <div class="swatch"><i class="sw-fill"></i><b>FillSecondary</b><span>白 10%</span></div>
+                <div class="swatch"><i class="sw-base"></i><b>Canvas</b><span>#0E1015</span></div>
+                <div class="swatch"><i class="sw-secondary"></i><b>Surface</b><span>#16191F</span></div>
+                <div class="swatch"><i class="sw-container"></i><b>SurfaceRaised</b><span>#1F232B</span></div>
+                <div class="swatch"><i class="sw-elevated"></i><b>SurfaceOverlay</b><span>#2A2F38</span></div>
+                <div class="swatch"><i class="sw-input"></i><b>SurfaceInput</b><span>#12151B</span></div>
+                <div class="swatch"><i class="sw-fill"></i><b>Fill</b><span>白 8%</span></div>
               </div>
             </div>
 
             <div class="token-group">
               <h4>文字</h4>
               <div class="text-list">
-                <p class="text-row"><span class="sample c-text">正文 Aa</span><code>Text · #D3D6DC</code></p>
-                <p class="text-row"><span class="sample c-secondary">次要 Aa</span><code>TextSecondary · #9FA3AB</code></p>
-                <p class="text-row"><span class="sample c-tertiary">说明 Aa</span><code>TextTertiary · #858992</code></p>
-                <p class="text-row"><span class="sample c-quaternary">占位 Aa</span><code>TextQuaternary · #64686F</code></p>
-                <p class="text-row"><span class="sample c-disabled">禁用 Aa</span><code>TextDisabled · #5A5E66</code></p>
+                <p class="text-row"><span class="sample c-text">正文 Aa</span><code>TextPrimary · #E6E8ED</code></p>
+                <p class="text-row"><span class="sample c-secondary">次要 Aa</span><code>TextSecondary · #A7ACB6</code></p>
+                <p class="text-row"><span class="sample c-tertiary">说明 Aa</span><code>TextTertiary · #7C828D</code></p>
+                <p class="text-row"><span class="sample c-quaternary">占位 Aa</span><code>TextPlaceholder · #6E747E</code></p>
+                <p class="text-row"><span class="sample c-disabled">禁用 Aa</span><code>TextDisabled · #565C66</code></p>
               </div>
             </div>
           </div>
@@ -336,22 +336,22 @@
             <h3>状态与主操作</h3>
             <p class="tnote">四种状态色；主按钮是浅色块。</p>
             <div class="status-grid">
-              <div class="status s-info"><span>信息</span><code>#4CB3FF</code></div>
-              <div class="status s-success"><span>成功</span><code>#7CB98A</code></div>
-              <div class="status s-warning"><span>警告</span><code>#D8A85F</code></div>
-              <div class="status s-error"><span>错误</span><code>#DC6B70</code></div>
+              <div class="status s-info"><span>信息</span><code>#4CC2FF</code></div>
+              <div class="status s-success"><span>成功</span><code>#57C98A</code></div>
+              <div class="status s-warning"><span>警告</span><code>#E3B25C</code></div>
+              <div class="status s-error"><span>错误</span><code>#EC6A70</code></div>
             </div>
             <div class="primary-demo">
               <span class="btn btn-primary">主操作</span>
-              <code>Primary · #CDD1D8</code>
+              <code>Primary · #E8EAEE</code>
             </div>
 
             <div class="token-group">
               <h4>描边</h4>
               <div class="stroke-grid">
-                <div class="stroke"><i class="st-border"></i><b>Border</b><code>#3A3D44</code></div>
-                <div class="stroke"><i class="st-border-secondary"></i><b>BorderSecondary</b><code>#2B2E33</code></div>
-                <div class="stroke"><i class="st-border-disabled"></i><b>BorderDisabled</b><code>#555A62</code></div>
+                <div class="stroke"><i class="st-border"></i><b>Border</b><code>白 10%</code></div>
+                <div class="stroke"><i class="st-border-hairline"></i><b>BorderHairline</b><code>白 6%</code></div>
+                <div class="stroke"><i class="st-border-strong"></i><b>BorderStrong</b><code>白 16%</code></div>
               </div>
             </div>
 
@@ -377,8 +377,8 @@
               <div class="radii" aria-label="圆角阶梯">
                 <div class="radius"><i class="r2"></i><span>2</span></div>
                 <div class="radius"><i class="r4"></i><span>4</span></div>
-                <div class="radius"><i class="r6"></i><span>6</span></div>
                 <div class="radius"><i class="r8"></i><span>8</span></div>
+                <div class="radius"><i class="r12"></i><span>12</span></div>
               </div>
               <div>
                 <div class="meta-line"><span>间距网格</span><code>4&nbsp;· 8&nbsp;· 12&nbsp;· 16&nbsp;· 20&nbsp;· 24&nbsp;· 32&nbsp;· 40&nbsp;· 48</code></div>
@@ -570,8 +570,8 @@
         <div class="footer-brand">
           <a class="brand" href="index.html" aria-label="Vleny UI 首页">
             <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
-              <rect width="22" height="22" rx="5" fill="#CDD1D8"/>
-              <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#17181C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect width="22" height="22" rx="5" fill="#E8EAEE"/>
+              <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#0E1015" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <span>Vleny UI</span>
           </a>

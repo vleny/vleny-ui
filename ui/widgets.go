@@ -24,9 +24,9 @@ func ColumnRule(c *ui.Context) {
 func RowTone(tk *theme.Tokens, selected, hovered bool) ui.Color {
 	switch {
 	case selected:
-		return tk.FillSecondary
+		return tk.FillStrong
 	case hovered:
-		return tk.FillTertiary
+		return tk.FillSubtle
 	}
 	return ui.Transparent
 }
@@ -35,7 +35,7 @@ func RowTone(tk *theme.Tokens, selected, hovered bool) ui.Color {
 // attached, so marking a row never moves the row's content, and it stays inside
 // the row: the row padding keeps it off the icon.
 func RowIndicator(c *ui.Context, tk *theme.Tokens) ui.Element {
-	return ui.Box(c).Size(RowIndicatorWidth, RowIndicatorHeight).Radius(tk.BorderRadiusXS).
+	return ui.Box(c).Size(RowIndicatorWidth, RowIndicatorHeight).Radius(tk.RadiusXS).
 		Attach(ui.AnchorLeft, ui.AnchorLeft).Background(tk.TextTertiary).
 		IgnoreInput(true)
 }
@@ -83,13 +83,13 @@ type MessageTone struct {
 func MessageToneOf(tk *theme.Tokens, kind MessageKind) MessageTone {
 	switch kind {
 	case MessageSuccess:
-		return MessageTone{tk.SuccessBg, tk.Success, tk.SuccessBorder, Icon("circle-check")}
+		return MessageTone{tk.SuccessSubtle, tk.Success, tk.SuccessBorder, Icon("circle-check")}
 	case MessageWarning:
-		return MessageTone{tk.WarningBg, tk.Warning, tk.WarningBorder, Icon("triangle-alert")}
+		return MessageTone{tk.WarningSubtle, tk.Warning, tk.WarningBorder, Icon("triangle-alert")}
 	case MessageError:
-		return MessageTone{tk.ErrorBg, tk.Error, tk.ErrorBorder, Icon("circle-alert")}
+		return MessageTone{tk.ErrorSubtle, tk.Error, tk.ErrorBorder, Icon("circle-alert")}
 	}
-	return MessageTone{tk.InfoBg, tk.Info, tk.InfoBorder, Icon("info")}
+	return MessageTone{tk.InfoSubtle, tk.Info, tk.InfoBorder, Icon("info")}
 }
 
 // MessageBarProps is one message bar's geometry. Zero padding and height let the
@@ -153,7 +153,7 @@ func PageHeader(c *ui.Context, width float32, title, subtitle string, actions fu
 	tk := theme.Of(c)
 	head := func() {
 		ui.Text(c, title).FontSize(PageTitleSize).FixedLineHeight(PageTitleLine).
-			FontWeight(FontWeightSemibold).TextColor(tk.Text)
+			FontWeight(FontWeightSemibold).TextColor(tk.TextPrimary)
 		if subtitle != "" {
 			ui.Text(c, subtitle).FontSize(BodySize).FixedLineHeight(BodyLine).
 				TextColor(tk.TextSecondary).MaxLines(1)
@@ -237,7 +237,7 @@ func PickerButtonMarked(c *ui.Context, label string, marked bool, markedName str
 
 // GhostButton is a borderless action; only the pointer fill marks it.
 func GhostButton(c *ui.Context, label string) ui.Element {
-	return GhostButtonColor(c, label, theme.Of(c).Text)
+	return GhostButtonColor(c, label, theme.Of(c).TextPrimary)
 }
 
 // SmallGhostButton is GhostButton at the small size, so it sits on a section
@@ -272,14 +272,14 @@ func DangerConfirmButton(c *ui.Context, label string) ui.Element {
 		Variant: Primary,
 		Size:    Middle,
 	}).MinWidth(DangerButtonMinWidth)
-	col := tk.Error
+	col := tk.ErrorFill
 	switch {
 	case b.Pressed():
-		col = tk.ErrorActive
+		col = tk.ErrorFillActive
 	case b.Hovered():
-		col = tk.ErrorHover
+		col = tk.ErrorFillHover
 	}
-	return b.Background(col).Border(1, tk.ErrorBorder).TextColor(tk.PrimaryForeground)
+	return b.Background(col).Border(1, col).TextColor(tk.ErrorOnFill)
 }
 
 // MetricCard is one figure of an overview page: a large number, its name and a
@@ -295,7 +295,7 @@ func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func(
 	if onClick == nil {
 		ui.Column(c).Grow(1).MinWidth(0).Height(MetricCardHeight).
 			Padding(MetricCardPadding).Gap(MetricCardGap).
-			Radius(tk.BorderRadiusLG).Background(tk.BgElevated).Children(func() {
+			Radius(tk.RadiusLG).Background(tk.SurfaceRaised).Children(func() {
 			metricCardText(c, value, label, note)
 		})
 		return
@@ -303,7 +303,7 @@ func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func(
 	card := ui.ButtonBase(c).Grow(1).Shrink(1).MinWidth(0).Height(MetricCardHeight).Column().
 		AlignItems(ui.Stretch).Justify(ui.Start).
 		Padding(MetricCardPadding).Gap(MetricCardGap).
-		Radius(tk.BorderRadiusLG).Background(tk.BgElevated).Cursor(ui.CursorPointer).
+		Radius(tk.RadiusLG).Background(tk.SurfaceRaised).Cursor(ui.CursorPointer).
 		Transition(RowTransition)
 	// A button is a leaf role, so its text children never reach assistive
 	// technology: the name carries the figure and its context instead.
@@ -314,7 +314,7 @@ func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func(
 	card.Label(name)
 	Tooltip(c, card, tooltip)
 	if card.Hovered() {
-		card.Background(tk.FillSecondary)
+		card.Background(tk.FillStrong)
 	}
 	card.Children(func() {
 		metricCardText(c, value, label, note)
@@ -328,9 +328,9 @@ func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func(
 func metricCardText(c *ui.Context, value, label, note string) {
 	tk := theme.Of(c)
 	ui.Text(c, value).FontSize(MetricSize).FixedLineHeight(MetricLine).
-		FontWeight(FontWeightSemibold).FontFeatures("tnum").TextColor(tk.Text).SingleLine()
+		FontWeight(FontWeightSemibold).FontFeatures("tnum").TextColor(tk.TextPrimary).SingleLine()
 	ui.Text(c, label).FontSize(ControlTextSize).FixedLineHeight(ControlTextLine).
-		TextColor(tk.Text)
+		TextColor(tk.TextPrimary)
 	// A figure without context draws no note line, so the card carries only
 	// what it has to say.
 	if note != "" {
@@ -347,7 +347,7 @@ func Section(c *ui.Context, title, note string, body func()) {
 		ui.Column(c).FillWidth().Gap(SectionHeaderGap).Children(func() {
 			ui.Row(c).FillWidth().Gap(SectionTitleGap).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, title).FontSize(TitleSize).FixedLineHeight(TitleLine).
-					FontWeight(FontWeightSemibold).TextColor(tk.Text).Shrink(0)
+					FontWeight(FontWeightSemibold).TextColor(tk.TextPrimary).Shrink(0)
 				if note != "" {
 					ui.Text(c, note).FontSize(MetaSize).FixedLineHeight(MetaLine).
 						TextColor(tk.TextSecondary).MaxLines(1)
@@ -365,7 +365,7 @@ func Section(c *ui.Context, title, note string, body func()) {
 func IconButton(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element {
 	p.BlockSize = IconButtonSize
 	p.GlyphSize = IconButtonGlyphSize
-	return StyleActionIcon(c, b, svg, p).Radius(theme.Of(c).BorderRadius)
+	return StyleActionIcon(c, b, svg, p).Radius(theme.Of(c).RadiusSM)
 }
 
 // mutedText is the kit's secondary copy at one type step, wrapping when wrap
@@ -390,8 +390,8 @@ func Keycap(c *ui.Context, text string) ui.Element {
 	tk := theme.Of(c)
 	return ui.Text(c, text).FontSize(KeycapSize).
 		FontWeight(FontWeightMedium).FixedLineHeight(KeycapHeight).
-		TextColor(tk.TextSecondary).Background(tk.FillTertiary).
-		Radius(tk.BorderRadius).
+		TextColor(tk.TextSecondary).Background(tk.FillSubtle).
+		Radius(tk.RadiusSM).
 		Padding(0, KeycapPadX).MinWidth(KeycapMinWidth).Height(KeycapHeight).
 		TextAlign(ui.Center)
 }

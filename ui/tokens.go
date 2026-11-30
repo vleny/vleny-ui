@@ -6,27 +6,6 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// PrimaryInk is the text on solid light and red buttons.
-//
-// Deprecated: read the palette's PrimaryForeground through theme.Of(c); a
-// fixed ink does not follow a Themed subtree.
-const PrimaryInk = "#17181C"
-
-// DarkTokens returns the kit's dark palette. The values live in the theme
-// package; this wrapper keeps the name applications already use.
-func DarkTokens() theme.Tokens {
-	return theme.Dark()
-}
-
-// Palette is the one palette every application draws from.
-var Palette = DarkTokens()
-
-// TextStrong is the color of a page title, a section title and a figure.
-//
-// Deprecated: read the palette's Text through theme.Of(c); this snapshot does
-// not follow a Themed subtree.
-var TextStrong = Palette.Text
-
 // The window frame: both bands stay fixed, so a busy page can only take the
 // room between them.
 const (
@@ -432,16 +411,26 @@ const (
 	KeycapMinWidth float32 = 16
 )
 
-// themeValue is the one theme value every caller shares.
-var themeValue = theme.Compile(Palette)
+// The two compiled themes every caller shares. Compile once and keep the
+// result; a variant is a new palette compiled with theme.Compile.
+var (
+	darkTheme  = theme.Compile(theme.Dark())
+	lightTheme = theme.Compile(theme.Light())
+)
 
-// Theme returns the dark inspection theme: the shell recedes, the picture and
-// the status words carry the contrast.
+// Theme returns the kit's dark theme: the shell recedes, the picture and the
+// status words carry the contrast.
 //
 // The theme is shared, so a caller must not modify it; a variant is a new
 // palette compiled with theme.Compile.
 func Theme() *ui.Theme {
-	return themeValue
+	return darkTheme
+}
+
+// LightTheme returns the kit's light theme. It shares the geometry and type
+// scale with Theme; only colors and shadows differ.
+func LightTheme() *ui.Theme {
+	return lightTheme
 }
 
 // The navigation controls. A tab strip and a segmented control are one line of

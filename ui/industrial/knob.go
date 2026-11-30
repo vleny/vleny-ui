@@ -179,7 +179,7 @@ func drawKnob(pl *ui.Painter, r ui.Rect, tk *theme.Tokens,
 	frac := scaleFraction(value, lo, hi)
 
 	strokeArc(pl, cx, cy, radius, gaugeStartDeg, gaugeSweepDeg,
-		vui.KnobArcWidth, tk.FillTertiary)
+		vui.KnobArcWidth, tk.FillSubtle)
 	if frac > 0 {
 		strokeArc(pl, cx, cy, radius, gaugeStartDeg,
 			gaugeSweepDeg*float64(frac), vui.KnobArcWidth,
@@ -196,7 +196,7 @@ func drawKnob(pl *ui.Painter, r ui.Rect, tk *theme.Tokens,
 
 	disc := radius * 0.70
 	rect := ui.Rect{X: cx - disc, Y: cy - disc, W: 2 * disc, H: 2 * disc}
-	pl.Fill(rect, tk.BgElevated, disc)
+	pl.Fill(rect, tk.SurfaceRaised, disc)
 	pl.Stroke(rect, tk.Border, disc, 1)
 
 	angle := gaugeAngle(frac)

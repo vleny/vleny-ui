@@ -210,27 +210,27 @@ func TestSliderThumbLook(t *testing.T) {
 	tk := theme.Dark()
 
 	fill, edge := sliderThumbLook(&tk, 0)
-	if fill != tk.BgElevated || edge != tk.Border {
-		t.Errorf("cold thumb = %v/%v, want %v/%v", fill, edge, tk.BgElevated, tk.Border)
+	if fill != tk.SurfaceRaised || edge != tk.Border {
+		t.Errorf("cold thumb = %v/%v, want %v/%v", fill, edge, tk.SurfaceRaised, tk.Border)
 	}
 
 	fill, edge = sliderThumbLook(&tk, 1)
-	if fill != tk.BgSpotlight || edge != tk.Primary {
-		t.Errorf("hot thumb = %v/%v, want %v/%v", fill, edge, tk.BgSpotlight, tk.Primary)
+	if fill != tk.SurfaceOverlay || edge != tk.Accent {
+		t.Errorf("hot thumb = %v/%v, want %v/%v", fill, edge, tk.SurfaceOverlay, tk.Accent)
 	}
 
 	fill, edge = sliderThumbLook(&tk, 0.5)
-	if want := theme.Mix(tk.BgElevated, tk.BgSpotlight, 0.5); fill != want {
+	if want := theme.Mix(tk.SurfaceRaised, tk.SurfaceOverlay, 0.5); fill != want {
 		t.Errorf("midway fill = %v, want %v", fill, want)
 	}
-	if want := theme.Mix(tk.Border, tk.Primary, 0.5); edge != want {
+	if want := theme.Mix(tk.Border, tk.Accent, 0.5); edge != want {
 		t.Errorf("midway edge = %v, want %v", edge, want)
 	}
 
-	if fill, edge := sliderThumbLook(&tk, -1); fill != tk.BgElevated || edge != tk.Border {
+	if fill, edge := sliderThumbLook(&tk, -1); fill != tk.SurfaceRaised || edge != tk.Border {
 		t.Errorf("thumb below 0 = %v/%v, want the cold thumb", fill, edge)
 	}
-	if fill, edge := sliderThumbLook(&tk, 2); fill != tk.BgSpotlight || edge != tk.Primary {
+	if fill, edge := sliderThumbLook(&tk, 2); fill != tk.SurfaceOverlay || edge != tk.Accent {
 		t.Errorf("thumb above 1 = %v/%v, want the hot thumb", fill, edge)
 	}
 }

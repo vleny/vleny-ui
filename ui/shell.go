@@ -37,13 +37,13 @@ func TitleBar(c *ui.Context, p TitleBarProps) bool {
 	tk := theme.Of(c)
 	ui.Row(c).Height(TitleBarRoom(c)).Shrink(0).FillWidth().
 		Padding(0, bar.Right+TitleBarEndInset, 0, bar.Left+TitleBarStartInset).
-		AlignItems(ui.Center).Gap(TitleBarGap).Background(tk.BgLayout).
+		AlignItems(ui.Center).Gap(TitleBarGap).Background(tk.Canvas).
 		DragWindow().Children(func() {
 		if p.Mark != nil {
 			ui.Image(c, p.Mark).Size(IconSize, IconSize)
 		}
 		ui.Text(c, p.Title).FontSize(ControlTextSize).
-			FixedLineHeight(ControlTextLine).TextColor(tk.Text)
+			FixedLineHeight(ControlTextLine).TextColor(tk.TextPrimary)
 		if p.Context != "" {
 			ui.Text(c, "·").FontSize(ControlTextSize).TextColor(tk.TextTertiary)
 			width := p.ContextWidth
@@ -80,7 +80,7 @@ func TitleBarRoom(c *ui.Context) float32 {
 func StatusBar(c *ui.Context, body func()) {
 	tk := theme.Of(c)
 	ui.Row(c).Height(StatusBarHeight).Shrink(0).FillWidth().PaddingX(StatusBarPaddingX).
-		Gap(StatusBarGap).AlignItems(ui.Center).Background(tk.BgLayout).Children(body)
+		Gap(StatusBarGap).AlignItems(ui.Center).Background(tk.Canvas).Children(body)
 }
 
 // StatusItem is one clickable entry of the status bar in the quiet text color.
@@ -93,7 +93,7 @@ func StatusItem(c *ui.Context, label, tooltip string, onClick func()) {
 // carries a problem or a success.
 func StatusItemColor(c *ui.Context, label, tooltip string, col ui.Color, onClick func()) {
 	tk := theme.Of(c)
-	b := ui.ButtonBase(c).Height(StatusBarItemHeight).Padding(0, StatusItemPaddingX).Radius(tk.BorderRadiusSM).
+	b := ui.ButtonBase(c).Height(StatusBarItemHeight).Padding(0, StatusItemPaddingX).Radius(tk.RadiusSM).
 		AlignItems(ui.Center).Shrink(0).Transition(RowTransition)
 	b.Label(label)
 	if tooltip != "" {
@@ -102,7 +102,7 @@ func StatusItemColor(c *ui.Context, label, tooltip string, col ui.Color, onClick
 	if onClick == nil {
 		b.Disabled(true)
 	} else if b.Hovered() {
-		b.Background(tk.FillSecondary)
+		b.Background(tk.FillStrong)
 	}
 	b.Children(func() {
 		ui.Text(c, label).FontSize(MetaSize).FixedLineHeight(MetaLine).

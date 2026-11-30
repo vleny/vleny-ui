@@ -88,6 +88,8 @@ func compact(c *ui.Context) bool {
 type gallery struct {
 	page   string
 	folded bool
+	// light draws the light palette instead of the dark one.
+	light bool
 
 	// Inputs.
 	name, email, readonly, bio, search, locked string
@@ -237,10 +239,38 @@ func (g *gallery) openPalette() {
 	g.paletteCursor = 0
 }
 
+// palette returns the palette the gallery draws with.
+func (g *gallery) palette() theme.Tokens {
+	if g.light {
+		return theme.Light()
+	}
+	return theme.Dark()
+}
+
+// theme returns the compiled theme for the chosen palette.
+func (g *gallery) theme() *ui.Theme {
+	if g.light {
+		return vui.LightTheme()
+	}
+	return vui.Theme()
+}
+
+// drawThemeToggle switches between the dark and light palettes. The glyph shows
+// the palette a click moves to.
+func (g *gallery) drawThemeToggle(c *ui.Context) {
+	name, tip := "sun", "切换到浅色"
+	if g.light {
+		name, tip = "moon", "切换到深色"
+	}
+	if vui.ActionIcon(c, vui.Icon(name), vui.ActionIconProps{Title: tip}).Clicked() {
+		g.light = !g.light
+	}
+}
+
 // view builds one frame: the shell, the chosen page and the window-level
 // overlays the page opens.
 func (g *gallery) view(c *ui.Context) {
-	c.SetTheme(vui.Theme())
+	c.SetTheme(g.theme())
 	if c.Shortcut(ui.Cmd, ui.KeyK) {
 		g.openPalette()
 	}
@@ -254,6 +284,7 @@ func (g *gallery) view(c *ui.Context) {
 			Title:   "Vleny UI",
 			Context: "组件画廊",
 			Actions: func() {
+				g.drawThemeToggle(c)
 				if !compact(c) {
 					vui.NavFoldButton(c, &g.folded, "折叠导航栏", "展开导航栏")
 				}

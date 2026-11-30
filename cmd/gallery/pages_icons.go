@@ -92,15 +92,15 @@ func iconCard(c *ui.Context, name string) {
 
 	card := ui.ButtonBase(c).Key(name).Width(iconCardWidth).Height(84).
 		Column().AlignItems(ui.Center).Justify(ui.Center).Gap(6).
-		Radius(tk.BorderRadiusMD).Background(tk.BgContainer).
+		Radius(tk.RadiusMD).Background(tk.SurfaceRaised).
 		Cursor(ui.CursorPointer).Transition(vui.RowTransition).
 		Label("复制图标 " + name)
 	vui.Tooltip(c, card, code)
 	if card.Hovered() {
-		card.Background(tk.FillSecondary)
+		card.Background(tk.FillStrong)
 	}
 	card.Children(func() {
-		vui.Lucide(c, name, 20, tk.Text)
+		vui.Lucide(c, name, 20, tk.TextPrimary)
 		ui.Text(c, name).FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
 			TextColor(tk.TextSecondary).SingleLine()
 	})

@@ -44,7 +44,7 @@ func Tag(c *ui.Context, text string, p TagProps) ui.Element {
 	tk := theme.Of(c)
 	bg, border, fg := tagColors(tk, p.Variant, p.Tone)
 	tag := ui.Row(c).Height(TagHeight).PaddingX(TagPadX).Gap(TagGap).
-		Radius(tk.BorderRadiusSM).AlignItems(ui.Center).Shrink(0).
+		Radius(tk.RadiusSM).AlignItems(ui.Center).Shrink(0).
 		Background(bg).Border(1, border)
 	tag.Children(func() {
 		if p.DotColor.A > 0 {
@@ -86,7 +86,7 @@ func tagColors(tk *theme.Tokens, variant TagVariant, tone Tone) (bg, border, fg 
 		return bg, ui.Transparent, fg
 	}
 	if tone == ToneNeutral {
-		return ui.Transparent, tk.Border, tk.Text
+		return ui.Transparent, tk.Border, tk.TextPrimary
 	}
 	_, fg = toneColorsOf(tk, tone)
 	return ui.Transparent, tk.Border, fg

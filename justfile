@@ -55,10 +55,10 @@ gallery:
 plant:
     go run ./cmd/plant
 
-# Render one gallery page to a PNG: just png <page> <file> [width] [height] [scale]
+# Render one gallery page to a PNG: just png <page> <file> [width] [height] [scale] [theme]
 [group('render')]
-png page out width="1280" height="860" scale="1":
-    go run ./cmd/gallery -page {{page}} -png {{out}} -w {{width}} -h {{height}} -scale {{scale}}
+png page out width="1280" height="860" scale="1" theme="dark":
+    go run ./cmd/gallery -page {{page}} -png {{out}} -w {{width}} -h {{height}} -scale {{scale}} -theme {{theme}}
 
 # Regenerate every preview PNG the website uses at 2x.
 [group('render')]
@@ -70,14 +70,16 @@ previews:
         just png "$page" "website/assets/previews/$page.png" 1280 860 2
     done
 
-# Render the five design-review scenes at 2x into preview/scenes/.
+# Render the five design-review scenes at 2x in both themes.
 [group('render')]
 scenes:
     #!/usr/bin/env sh
     set -eu
     mkdir -p preview/scenes
-    for page in overview inputs data overlays navigation; do
-        just png "$page" "preview/scenes/$page.png" 1280 860 2
+    for theme in dark light; do
+        for page in overview inputs data overlays navigation; do
+            just png "$page" "preview/scenes/$page-$theme.png" 1280 860 2 "$theme"
+        done
     done
 
 # Serve the website at http://localhost:8000.

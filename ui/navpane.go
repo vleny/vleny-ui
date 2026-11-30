@@ -57,7 +57,7 @@ func NavPane(c *ui.Context, selected *string, p NavPaneProps, body func()) ui.El
 	// the content, which is the "fill when there is room" contract.
 	return ui.Sidebar(c, selected, body).Width(width).
 		Padding(NavPanePadding).Gap(NavPaneGap).
-		Background(tk.BgContainerSecondary).Label(p.Label).FillHeight()
+		Background(tk.Surface).Label(p.Label).FillHeight()
 }
 
 // NavSection is a group of items under title, shown while *open is true; a nil
@@ -110,7 +110,7 @@ func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element {
 		shown = ""
 	}
 	item := ui.SidebarItem(c, id, p.Icon, shown).
-		MinHeight(InlineHeight).Radius(tk.BorderRadiusSM).Gap(NavItemGap)
+		MinHeight(InlineHeight).Radius(tk.RadiusSM).Gap(NavItemGap)
 	badged := p.Badge != "" && !p.Folded
 	if p.Folded {
 		// SidebarItem always adds its label text, which grows; a folded row

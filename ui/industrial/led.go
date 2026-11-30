@@ -53,7 +53,7 @@ func drawLED(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, reading bind.Reading[b
 	d := min(r.W, r.H)
 	cx, cy := r.X+r.W/2, r.Y+r.H/2
 	edge := tk.Border
-	inner := tk.FillTertiary
+	inner := tk.FillSubtle
 	if reading.Value {
 		inner = tk.Success
 		edge = tk.SuccessBorder
@@ -71,7 +71,7 @@ func drawLED(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, reading bind.Reading[b
 			inner.Alpha(0.14), glow)
 	}
 	outer := ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}
-	pl.Fill(outer, tk.BgElevated, d/2)
+	pl.Fill(outer, tk.SurfaceRaised, d/2)
 	pl.Stroke(outer, edge, d/2, 1)
 	core := d * 0.58
 	pl.Fill(ui.Rect{X: cx - core/2, Y: cy - core/2, W: core, H: core},

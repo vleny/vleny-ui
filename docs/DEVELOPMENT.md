@@ -37,7 +37,7 @@ just web      # 浏览器里跑画廊（mygo dev）
 | `ui/industrial/` | 工业读数控件：Gauge、Knob、LED、Tank、Thermometer、SevenSegment、AlarmBanner |
 | `theme/` | 调色板、主题编译、`theme.Of(c)`、阴影层级 |
 | `ui/icons/` | 内嵌的常用 Lucide SVG 图标 |
-| `ui/tokens.go` | DIP 度量、字号/行高阶梯、共享主题 `Theme()` |
+| `ui/tokens.go` | DIP 度量、字号/行高阶梯、共享主题 `Theme()` 与 `LightTheme()` |
 | `theme/tokens.go` | 颜色、字号基数、圆角、主题编译设置 |
 | `ui/motion.go` | 时长、曲线、入场位移 |
 | `cmd/gallery/` | 演示程序：组件画廊，不属于库 API |
