@@ -27,13 +27,18 @@ func tabDisabled(p TabsProps, i int) bool {
 // box and colors. The base clamps *selected into the labels when the strip is
 // not empty. The returned list takes the caller's Label for its accessible
 // name; the kit supplies none.
+//
+// The list is as wide as its tabs: it aligns to the leading edge so a column
+// does not stretch it, as Badge does, which would leave the accent rule free
+// of the strip's last tab.
 func Tabs(c *ui.Context, selected *int, labels []string, p TabsProps) ui.Element {
 	if selected == nil {
 		panic("vlenyui: Tabs needs a non-nil selected pointer")
 	}
 	tk := theme.Of(c)
 	tabs := ui.TabsBase(c, selected, len(labels))
-	list := tabs.List.Gap(TabsGap).AlignItems(ui.Center)
+	list := tabs.List.Gap(TabsGap).AlignItems(ui.Center).
+		AlignSelf(ui.Start)
 	parts := make([]ui.Element, len(labels))
 	list.Children(func() {
 		for i, label := range labels {
