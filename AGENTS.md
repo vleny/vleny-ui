@@ -56,3 +56,4 @@
 
 - README 面向使用者；`docs/DEVELOPMENT.md` 面向贡献者；`docs/DECISIONS.md` 只记仍约束未来的决定；本文件只写每次任务都要用的规则（≤3,000 字符）。
 - 结构、API 清单从代码读（`go doc`），不另写文档。
+- 改 API 时同一提交内更新文档：取消导出、改名、改签名或改行为，都要处理 `website/src/site.json`、`website/src/docs/`、`website/src/families/`、`llms.txt` 与 `index.html` 里的对应内容，再重跑 `just docs`；删掉的符号连页面和索引条目一起删。只改代码不改文档算未完成。
