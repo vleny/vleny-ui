@@ -224,6 +224,12 @@
           "summary": "一对增减箭头。"
         },
         {
+          "id": "scrublabel",
+          "name": "ScrubLabel",
+          "kind": "函数",
+          "summary": "按住标签左右拖动改值的数值标签。"
+        },
+        {
           "id": "slider",
           "name": "Slider",
           "kind": "函数",

@@ -206,6 +206,22 @@ func drawSlider(g *gallery, c *ui.Context) {
 	})
 }
 
+func drawScrub(g *gallery, c *ui.Context) {
+	ui.Column(c).Gap(16).Children(func() {
+		ui.Row(c).Gap(24).AlignItems(ui.Center).Children(func() {
+			vui.ScrubLabel(c, &g.opacity, 0, 100, 1, vui.ScrubLabelProps{
+				Caption: "不透明度",
+				Format:  func(v float64) string { return fmt.Sprintf("%.0f%%", v) },
+			}).Label("不透明度")
+			vui.ScrubLabel(c, &g.blur, 0, 40, 0.5, vui.ScrubLabelProps{
+				Caption: "模糊",
+				Format:  func(v float64) string { return fmt.Sprintf("%.1f px", v) },
+			}).Label("模糊")
+		})
+		vui.Hint(c, "按住标签左右拖动改值，Shift 精调；聚焦后方向键按步长走，Page Up / Down 走十步。")
+	})
+}
+
 func drawRangeSlider(g *gallery, c *ui.Context) {
 	vui.Field(c, vui.FieldProps{
 		Label:       "价格区间",
