@@ -664,6 +664,56 @@ func TestDockFloatCloseChosenTab(t *testing.T) {
 	}
 }
 
+// Closing the last tab of a floating panel takes the panel away without
+// reading the emptied tab list.
+func TestDockFloatCloseLastTab(t *testing.T) {
+	layout := &DockLayout{
+		Root: NewDockTabset(DockTab{ID: "a", Title: "Alpha"}),
+		Floating: []DockFloat{{
+			ID: "f1", X: 400, Y: 100, W: 300, H: 200,
+			Tabs: []DockTab{{ID: "y", Title: "Output"}},
+		}},
+	}
+	p := dockSampleProps()
+	p.OnClose = func(tab DockTab) { DockRemoveTab(layout, tab.ID) }
+	tt := dockTester(layout, p, 900, 600)
+	if err := tt.Click("Close Output"); err != nil {
+		t.Fatal(err)
+	}
+	if len(layout.Floating) != 0 {
+		t.Fatalf("floating = %+v after the close, want the empty panel gone", layout.Floating)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTab, "Output"); ok {
+		t.Error("the closed tab is still reachable")
+	}
+}
+
+// Closing one floating panel leaves the panels after it in the slice drawn,
+// though the close moves them to other places.
+func TestDockFloatCloseShiftsOthers(t *testing.T) {
+	layout := &DockLayout{
+		Root: NewDockTabset(DockTab{ID: "a", Title: "Alpha"}),
+		Floating: []DockFloat{
+			{ID: "f1", X: 100, Y: 100, W: 300, H: 200,
+				Tabs: []DockTab{{ID: "y", Title: "Output"}}},
+			{ID: "f2", X: 500, Y: 100, W: 300, H: 200,
+				Tabs: []DockTab{{ID: "z", Title: "Log"}}},
+		},
+	}
+	p := dockSampleProps()
+	p.OnClose = func(tab DockTab) { DockRemoveTab(layout, tab.ID) }
+	tt := dockTester(layout, p, 1000, 600)
+	if err := tt.Click("Close Output"); err != nil {
+		t.Fatal(err)
+	}
+	if len(layout.Floating) != 1 || layout.Floating[0].ID != "f2" {
+		t.Fatalf("floating = %+v after the close, want only f2", layout.Floating)
+	}
+	if r := dockPanel(t, tt, "Log"); r.W <= 0 || r.H <= 0 {
+		t.Errorf("the panel after the closed one has bounds %+v, want it drawn", r)
+	}
+}
+
 // A tab let go inside the dock where nothing takes it stays where it was.
 func TestDockMissInsideDockCancels(t *testing.T) {
 	layout := dockSample()
