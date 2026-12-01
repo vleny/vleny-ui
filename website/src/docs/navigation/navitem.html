@@ -1,4 +1,4 @@
-<p class="doc-lead">侧栏里的一行，点击后把 <code>id</code> 写进侧栏的选中指针，并显示 <code>label</code>（可有前导图标）。行高、圆角和 8 的间距与其它控件行相同。选中与悬停填充、选中文字色和点击行为由 MyGo 提供，库不覆盖。</p>
+<p class="doc-lead">侧栏里的一行，点击后把 <code>id</code> 写进侧栏的选中指针，并显示 <code>label</code>（可有前导图标）。行高、圆角和 8 的间距与其它控件行相同。悬停填充与点击由 MyGo 提供；选中行按 Fluent 2 的方式标记：前缘的 accent 竖条和加粗的标签，行本身不加填充。</p>
 
 <h2>签名</h2>
 <div class="code-card doc-code doc-sig">
@@ -32,6 +32,7 @@
 
 <ul class="doc-notes">
   <li>折叠行如果没有图标就什么都不显示。</li>
-  <li>选中指示条是库画在行内前缘的 3px 竖条，不影响行内容的位置。</li>
+  <li>选中指示条是库画在行内前缘的 4px 竖条，不影响行内容的位置。</li>
+  <li>选中行平时不改变底色，悬停时和其它行一样有悬停填充；选中标记是竖条、加粗标签和品牌色图标，侧栏焦点进出不改变它。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/navpane.go">源码 ui/navpane.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavItem">pkg.go.dev 完整签名</a></p>

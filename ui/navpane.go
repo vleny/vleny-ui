@@ -1,6 +1,8 @@
 package vlenyui
 
 import (
+	"sync"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -25,9 +27,11 @@ type NavPaneProps struct {
 // which *selected is the ID of the chosen one. The kit fixes only the frame:
 // the width, an 8 inset, a 2 gap, the container surface and the full height
 // its parent leaves room for. MyGo owns the click and key choices, the
-// first-letter jump, the tree role and the rows' chosen and hover fills. The
-// caller decides the sections, the items, their icons and their order: the kit
-// keeps no page list, navigation model or ordering (L-004, L-012).
+// first-letter jump, the tree role, the hover fill and the focus ring; the kit
+// owns the chosen row's look: the accent bar, the heavier label and no fill of
+// its own, as Fluent 2's nav marks the active page. The caller decides the
+// sections, the items, their icons and their order: the kit keeps no page list,
+// navigation model or ordering (L-004, L-012).
 //
 // A folded pane is a rail: SidebarRailWidth wide, one centered icon per row,
 // with the label as the row's tip and accessible name. A folded pane shows no
@@ -95,11 +99,36 @@ func navItemChosen(selected *string, id string) bool {
 	return selected != nil && *selected == id
 }
 
+// navRowThemes caches the theme variant the rows draw with, so a frame reuses
+// one compile per palette.
+var navRowThemes sync.Map // *ui.Theme -> *ui.Theme
+
+// navRowTheme is the theme a navigation row draws with: the window's, with the
+// color of text on the accent set to the accent itself. MyGo fills a chosen row
+// that has the focus with the accent and writes that text color on its label
+// and icon. The kit fills no chosen row and keeps the accent for the bar, so
+// the icon must stay accent rather than invert with an accent fill that is not
+// drawn; NavItem sets the label back to the text color.
+func navRowTheme(c *ui.Context, tk *theme.Tokens) *ui.Theme {
+	base := c.Theme()
+	if v, ok := navRowThemes.Load(base); ok {
+		return v.(*ui.Theme)
+	}
+	variant := *tk
+	variant.AccentForeground = tk.Accent
+	v := theme.Compile(variant)
+	navRowThemes.Store(base, v)
+	return v
+}
+
 // NavItem is one item of a NavPane choosing id, showing label after Icon. The
 // row takes the inline height, the small corner and the 8 gap a row of
-// controls shares. MyGo owns the chosen and hover fills, the chosen row's text
-// color and the click that writes id into the pane's selected pointer; the kit
-// leaves those alone so the chosen row keeps its contrast.
+// controls shares. MyGo owns the hover fill and the click that writes id into
+// the pane's selected pointer. The kit marks the chosen row as Fluent 2's nav
+// marks the active page: the accent bar at the leading edge and a heavier
+// label, with no fill of its own, so the bar reads against the pane instead of
+// dissolving into an accent fill; hovering the row still fills it like any
+// other, and the choice looks the same whether or not the pane has the focus.
 //
 // Pass NavPane's selected pointer as Selected to mark the chosen row with an
 // indicator that flies to a new choice.
@@ -109,8 +138,15 @@ func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element {
 	if p.Folded {
 		shown = ""
 	}
-	item := ui.SidebarItem(c, id, p.Icon, shown).
-		MinHeight(InlineHeight).Radius(tk.RadiusSM).Gap(NavItemGap)
+	// The row is built under the row theme so MyGo never inverts its icon and
+	// label, and the chosen look is set after MyGo's own, which follows the
+	// focus.
+	wrap := ui.Themed(c, navRowTheme(c, tk)).Shrink(0).Background(ui.Transparent)
+	var item ui.Element
+	wrap.Children(func() {
+		item = ui.SidebarItem(c, id, p.Icon, shown).
+			MinHeight(InlineHeight).Radius(tk.RadiusSM).Gap(NavItemGap)
+	})
 	badged := p.Badge != "" && !p.Folded
 	if p.Folded {
 		// SidebarItem always adds its label text, which grows; a folded row
@@ -125,6 +161,17 @@ func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element {
 		item.Label(label)
 	}
 	chosen := navItemChosen(p.Selected, id)
+	if chosen {
+		// The chosen row takes no fill of its own: the bar, the heavier label
+		// and the accent icon say it is chosen. Hovering it fills it as MyGo
+		// fills any other row.
+		item.TextColor(tk.TextPrimary).FontWeight(FontWeightSemibold)
+		if item.Hovered() {
+			item.Background(tk.Fill)
+		} else {
+			item.Background(ui.Transparent)
+		}
+	}
 	if badged || chosen {
 		item.Children(func() {
 			if badged {
