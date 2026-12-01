@@ -293,6 +293,7 @@ vui.Segmented(c, &amp;viewMode, []string{"列表", "网格"}).Label("视图")</c
   <li>空标签列表画空轨道。</li>
   <li>返回轨道用调用方的 <code>Label</code> 命名；库不提供文字。</li>
   <li>轨道高 32，与输入框和按钮同高。</li>
+  <li>轨道宽度随段内容，<code>Column</code> 不会把它拉满；需要占满父宽并均分段宽时，对返回的元素调 <code>FillEqually()</code>。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/segmented.go">源码 ui/segmented.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Segmented">pkg.go.dev 完整签名</a></p></article>
 
