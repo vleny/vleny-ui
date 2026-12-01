@@ -129,7 +129,7 @@ func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T],
 		// drop-down does; no margin keeps it there. The layout reads the
 		// margin as the gap above the popup when it flips, and a flush popup
 		// stays flush either way.
-		applyPanel(panel, selected, tk, dropdownMetrics(tk))
+		applyPanel(c, panel, selected, tk, dropdownMetrics(tk))
 		// The panel stops at the dropdown height; the list scrolls inside
 		// it, so a long option list never draws past the window.
 		scroll := ui.Scroll(c).Shrink(1)

@@ -28,7 +28,7 @@ func Popover(c *ui.Context, anchor ui.Element, open *bool, p PopoverProps, body 
 	}
 	tk := theme.Of(c)
 	return ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
-		applyPanel(panel, open, tk, popoverMetrics(tk))
+		applyPanel(c, panel, open, tk, popoverMetrics(tk))
 		// The panel hangs below the anchor by default; the layout reads the
 		// same margin as the gap above it when it flips.
 		panel.Margin(PopoverGap, 0, 0, 0)
@@ -115,7 +115,7 @@ func dropdownMetrics(tk *theme.Tokens) panelMetrics {
 // replay its entry. Pass the caller's open or value pointer, the same every
 // frame and different from every other overlay shown at once. A nil key leaves
 // the panel unkeyed, for a base that keys the panel itself.
-func applyPanel(panel ui.Element, key any, tk *theme.Tokens, m panelMetrics) {
+func applyPanel(c *ui.Context, panel ui.Element, key any, tk *theme.Tokens, m panelMetrics) {
 	if key != nil {
 		panel.Key(key)
 	}
@@ -133,6 +133,9 @@ func applyPanel(panel ui.Element, key any, tk *theme.Tokens, m panelMetrics) {
 	tk.Elevate(panel, m.elevation)
 	// Every floating panel built through applyPanel enters and leaves the
 	// same way: popover, menu, select and combobox share one surface and one
-	// motion.
-	panel.Transition(overlayEnter(MotionOverlayY, MotionOverlayScale))
+	// motion. It grows from the edge it shares with its trigger and slides in
+	// from that side, so it reads as coming out of the control that opened it.
+	panel.AttachedOrigin()
+	x, y := anchoredEntry(c, panel)
+	panel.Transition(overlayEnter(x, y))
 }

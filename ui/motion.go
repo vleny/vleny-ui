@@ -53,16 +53,22 @@ var (
 )
 
 // The entry poses of the kit's floating surfaces and toasts: how far each
-// rises and how far it scales from. They pair with the tempo above. A dialog
-// is the one that comes in larger instead of smaller: WinUI 3's ContentDialog
-// opens at 1.05 and contracts to its size, so it reads as landing rather than
-// springing open, and it travels no distance.
+// starts towards its trigger and how far it scales from. They pair with the
+// tempo above. A floating surface slides in from the side of the control that
+// opened it and grows from the edge nearest that control, so it reads as
+// coming out of the control rather than covering the surface under it. A
+// dialog is the one that comes in larger instead of smaller: WinUI 3's
+// ContentDialog opens at 1.05 and contracts to its size, so it reads as
+// landing rather than springing open, and it travels no distance.
 const (
-	MotionTipY         float32 = 3
-	MotionTipScale     float32 = 0.97
-	MotionToastY       float32 = 4
+	MotionTipY     float32 = 3
+	MotionTipScale float32 = 0.97
+	MotionToastY   float32 = 4
+	// MotionOverlayY is how far a floating surface starts towards its trigger
+	// along the axis it opens on, and MotionOverlayScale the size it grows
+	// from at the edge nearest the trigger.
 	MotionOverlayY     float32 = 4
-	MotionOverlayScale float32 = 0.98
+	MotionOverlayScale float32 = 0.9
 	MotionDialogScale  float32 = 1.05
 	MotionDrawerOffset float32 = 16
 )

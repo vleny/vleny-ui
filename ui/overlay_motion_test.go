@@ -2,11 +2,13 @@ package vlenyui
 
 import "testing"
 
-// A floating surface enters over the normal tempo on the enter curve, rising
-// the given distance and growing from the given scale, and leaves over the
-// fast tempo, fading in place as WinUI's overlays close (L-014).
+// A floating surface enters over the normal tempo on the enter curve, sliding
+// the given distance towards its trigger and growing from MotionOverlayScale,
+// and leaves over the fast tempo, fading in place as WinUI's overlays close
+// (L-014). Flip mirrors the slide when the layout puts the panel on the other
+// side of its trigger.
 func TestOverlayEnter(t *testing.T) {
-	tr := overlayEnter(8, 0.97)
+	tr := overlayEnter(-3, -8)
 	if tr.Duration != MotionNormal {
 		t.Errorf("duration = %v, want %v", tr.Duration, MotionNormal)
 	}
@@ -16,8 +18,12 @@ func TestOverlayEnter(t *testing.T) {
 	if tr.Enter == nil {
 		t.Fatal("no Enter motion: the panel would appear at once")
 	}
-	if tr.Enter.Y != 8 || tr.Enter.Scale != 0.97 {
-		t.Errorf("Enter = Y %v, Scale %v; want 8, 0.97", tr.Enter.Y, tr.Enter.Scale)
+	if tr.Enter.X != -3 || tr.Enter.Y != -8 || tr.Enter.Scale != MotionOverlayScale {
+		t.Errorf("Enter = X %v, Y %v, Scale %v; want -3, -8, %v",
+			tr.Enter.X, tr.Enter.Y, tr.Enter.Scale, MotionOverlayScale)
+	}
+	if !tr.Enter.Flip {
+		t.Error("Flip is off: a panel the layout flips would slide against its trigger")
 	}
 	if tr.Enter.Opacity != 0 {
 		t.Errorf("Enter opacity = %v, want 0 so the panel fades in", tr.Enter.Opacity)
