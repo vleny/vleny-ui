@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -65,20 +64,13 @@ func drawIcons(g *gallery, c *ui.Context) {
 // filterIcons keeps the names matching every whitespace-separated term. The
 // match ignores case; names are already sorted, so the order stays stable.
 func filterIcons(names []string, query string) []string {
-	terms := strings.Fields(strings.ToLower(query))
+	terms := searchTerms(query)
 	if len(terms) == 0 {
 		return names
 	}
 	out := make([]string, 0, len(names))
 	for _, name := range names {
-		matched := true
-		for _, term := range terms {
-			if !strings.Contains(name, term) {
-				matched = false
-				break
-			}
-		}
-		if matched {
+		if hasTerms(name, terms) {
 			out = append(out, name)
 		}
 	}
