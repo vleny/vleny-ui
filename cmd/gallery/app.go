@@ -41,6 +41,9 @@ type gallery struct {
 	// a component that is not already on screen.
 	jump   string
 	folded bool
+	// navQuery is the sidebar's search field, empty while the pane lists every
+	// family. A non-empty query narrows the pane to the rows matching it.
+	navQuery string
 	// active is the one family whose section is open, by page ID; empty
 	// leaves them all closed. open holds each section's toggle state, which
 	// MyGo writes into, keyed by page ID.
@@ -412,16 +415,26 @@ func (g *gallery) drawPart(c *ui.Context, part partDef) {
 	})
 }
 
-// drawNav builds the sidebar: one section per family, one row per component.
-// A page without components is a row of its own. A folded pane is a rail, so
-// it leaves out the section headings the rows no longer show (L-012). folded
-// is the effective flag: the user's choice or the narrow window's fold.
+// drawNav builds the sidebar: a search field, one section per family and one
+// row per component. A page without components is a row of its own. A query
+// narrows the pane to the rows matching it. A folded pane is a rail, so it
+// leaves out the search field and the section headings the rows no longer show
+// (L-012). folded is the effective flag: the user's choice or the narrow
+// window's fold.
 func (g *gallery) drawNav(c *ui.Context, folded bool) {
 	vui.NavPane(c, &g.page, vui.NavPaneProps{Label: "组件导航", Folded: folded}, func() {
 		if folded {
 			for _, p := range pages {
 				g.navRow(c, p.id, p.label, p.icon, true)
 			}
+			return
+		}
+		vui.SearchField(c, &g.navQuery, vui.SearchFieldProps{
+			Placeholder: "搜索组件",
+			Label:       "搜索组件",
+		}).FillWidth()
+		if terms := searchTerms(g.navQuery); len(terms) > 0 {
+			g.drawNavResults(c, terms)
 			return
 		}
 		for _, p := range pages {
@@ -436,6 +449,43 @@ func (g *gallery) drawNav(c *ui.Context, folded bool) {
 			})
 		}
 	})
+}
+
+// drawNavResults draws the rows matching terms, each family open without a
+// toggle: a search should not hide its hits behind a section the user has to
+// open. A family whose own name matches keeps every component it holds.
+func (g *gallery) drawNavResults(c *ui.Context, terms []string) {
+	hits := 0
+	for _, p := range pages {
+		if len(p.parts) == 0 {
+			if hasTerms(p.label+" "+p.title+" "+p.subtitle, terms) {
+				g.navRow(c, p.id, p.label, p.icon, false)
+				hits++
+			}
+			continue
+		}
+		var matched []partDef
+		for _, part := range p.parts {
+			if hasTerms(p.label+" "+p.title, terms) ||
+				hasTerms(part.label+" "+part.note, terms) {
+				matched = append(matched, part)
+			}
+		}
+		if len(matched) == 0 {
+			continue
+		}
+		hits += len(matched)
+		vui.NavSection(c, p.label, nil, func() {
+			for _, part := range matched {
+				g.navRow(c, part.id, part.label, part.icon, false)
+			}
+		})
+	}
+	if hits == 0 {
+		ui.Box(c).Padding(vui.NavPanePadding).Children(func() {
+			vui.Hint(c, "没有匹配的组件")
+		})
+	}
 }
 
 // navRow is one sidebar row. A click asks the content to show the row's

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"strings"
+
 	"github.com/egoist/mygo/ui"
 
 	vui "github.com/vleny/vleny-ui/ui"
@@ -216,4 +218,21 @@ func selectedLabel(id string) string {
 		return part.label
 	}
 	return p.label
+}
+
+// searchTerms splits a query into the lowercased terms every match has to
+// hold. Spaces alone make no terms, which matches everything.
+func searchTerms(query string) []string {
+	return strings.Fields(strings.ToLower(query))
+}
+
+// hasTerms reports whether text holds every term, ignoring case.
+func hasTerms(text string, terms []string) bool {
+	text = strings.ToLower(text)
+	for _, term := range terms {
+		if !strings.Contains(text, term) {
+			return false
+		}
+	}
+	return true
 }
