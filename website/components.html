@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>组件 — Vleny UI</title>
-  <meta name="description" content="Vleny UI 组件目录：十个家族，每个组件有独立页面，含签名、示例、参数与行为说明。">
+  <meta name="description" content="Vleny UI 组件目录：十三个家族，每个组件有独立页面，含签名、示例、参数与行为说明。">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -52,7 +52,7 @@
       <div class="wrap">
         <p class="eyebrow">组件 · Components</p>
         <h1>组件目录</h1>
-        <p class="page-lead">十个家族，覆盖全部导出函数与关键类型。每个组件都有独立页面，含签名、示例、参数与行为说明；源码与 pkg.go.dev 作为补充。</p>
+        <p class="page-lead">十三个家族，覆盖全部导出函数与关键类型。每个组件都有独立页面，含签名、示例、参数与行为说明；源码与 pkg.go.dev 作为补充。</p>
       </div>
     </div>
 
@@ -72,13 +72,16 @@
         <a href="#page">页面骨架</a>
         <a href="#buttons">按钮</a>
         <a href="#forms">表单</a>
-        <a href="#overlay">选择与浮层</a>
+        <a href="#overlay">浮层与菜单</a>
         <a href="#nav">导航与展开</a>
-        <a href="#tags">筛选与标签</a>
-        <a href="#display">展示与反馈</a>
+        <a href="#data">数据展示</a>
+        <a href="#feedback">状态与反馈</a>
         <a href="#layout">布局与文本</a>
-        <a href="#theme">主题与图标</a>
+        <a href="#settings">设置</a>
+        <a href="#theme">主题</a>
+        <a href="#icons">图标</a>
         <a href="#industrial">工业与绑定</a>
+        <a href="#dock">停靠布局</a>
         </nav>
 
       <div class="catalog-layout">
@@ -88,13 +91,16 @@
             <a class="side-link" href="#page">页面骨架</a>
             <a class="side-link" href="#buttons">按钮</a>
             <a class="side-link" href="#forms">表单</a>
-            <a class="side-link" href="#overlay">选择与浮层</a>
+            <a class="side-link" href="#overlay">浮层与菜单</a>
             <a class="side-link" href="#nav">导航与展开</a>
-            <a class="side-link" href="#tags">筛选与标签</a>
-            <a class="side-link" href="#display">展示与反馈</a>
+            <a class="side-link" href="#data">数据展示</a>
+            <a class="side-link" href="#feedback">状态与反馈</a>
             <a class="side-link" href="#layout">布局与文本</a>
-            <a class="side-link" href="#theme">主题与图标</a>
+            <a class="side-link" href="#settings">设置</a>
+            <a class="side-link" href="#theme">主题</a>
+            <a class="side-link" href="#icons">图标</a>
             <a class="side-link" href="#industrial">工业与绑定</a>
+            <a class="side-link" href="#dock">停靠布局</a>
             </nav>
           <p class="side-note">条目名称打开该组件的独立页面。</p>
         </aside>
@@ -287,6 +293,14 @@
                 <span class="entry-desc">紧凑色块，点开取色浮层。</span>
               </li>
               <li class="entry">
+                <a class="entry-name" href="components/forms/select.html">Select</a>
+                <span class="entry-desc">下拉选择，触发器与输入同高。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/forms/combobox.html">Combobox</a>
+                <span class="entry-desc">可输入并筛选的下拉。</span>
+              </li>
+              <li class="entry">
                 <a class="entry-name" href="components/forms/checkbox.html">Checkbox</a>
                 <span class="entry-desc">复选格，可附标签。</span>
               </li>
@@ -303,25 +317,17 @@
                 <span class="entry-desc">互斥单选组，整组一个 Tab 停靠点。</span>
               </li>
               <li class="entry">
-                <a class="entry-name" href="components/forms/reasonline.html">ReasonLine</a>
-                <span class="entry-desc">禁用按钮旁边的理由说明。</span>
+                <a class="entry-name" href="components/forms/chip.html">Chip</a>
+                <span class="entry-desc">可切换的胶囊按钮。</span>
               </li>
               </ul>
           </section>
           <section class="family" id="overlay" aria-labelledby="overlay-title">
             <div class="family-head">
-              <h2 id="overlay-title">选择与浮层</h2>
-              <p>下拉、菜单、对话框与提示 · <a href="components/overlay.html">阅读全文</a></p>
+              <h2 id="overlay-title">浮层与菜单</h2>
+              <p>菜单、对话框、抽屉与提示 · <a href="components/overlay.html">阅读全文</a></p>
             </div>
             <ul class="catalog">
-              <li class="entry">
-                <a class="entry-name" href="components/overlay/select.html">Select</a>
-                <span class="entry-desc">下拉选择，触发器与输入同高。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/overlay/combobox.html">Combobox</a>
-                <span class="entry-desc">可输入并筛选的下拉。</span>
-              </li>
               <li class="entry">
                 <a class="entry-name" href="components/overlay/popover.html">Popover</a>
                 <span class="entry-desc">锚定在元素下方的浮层面板。</span>
@@ -369,10 +375,6 @@
               <li class="entry">
                 <a class="entry-name" href="components/overlay/commandpalette.html">CommandPalette</a>
                 <span class="entry-desc">查询框加命令列表，只筛选与绘制。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/overlay/toastviewport.html">ToastViewport</a>
-                <span class="entry-desc">窗口右下角的提示堆栈。</span>
               </li>
               </ul>
           </section>
@@ -428,114 +430,114 @@
               </li>
               </ul>
           </section>
-          <section class="family" id="tags" aria-labelledby="tags-title">
+          <section class="family" id="data" aria-labelledby="data-title">
             <div class="family-head">
-              <h2 id="tags-title">筛选与标签</h2>
-              <p>可切换胶囊与静态标签 · <a href="components/tags.html">阅读全文</a></p>
+              <h2 id="data-title">数据展示</h2>
+              <p>头像、徽标、指标、列表与表格 · <a href="components/data.html">阅读全文</a></p>
             </div>
             <ul class="catalog">
               <li class="entry">
-                <a class="entry-name" href="components/tags/chip.html">Chip</a>
-                <span class="entry-desc">可切换的胶囊按钮。</span>
+                <a class="entry-name" href="components/data/badge.html">Badge</a>
+                <span class="entry-desc">小号胶囊文字，标明状态或数量。</span>
               </li>
               <li class="entry">
-                <a class="entry-name" href="components/tags/tag.html">Tag</a>
+                <a class="entry-name" href="components/data/avatar.html">Avatar</a>
+                <span class="entry-desc">头像或姓名首字母。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/data/metriccard.html">MetricCard</a>
+                <span class="entry-desc">概览页的一个指标卡，可成为链接。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/data/datatable.html">DataTable</a>
+                <span class="entry-desc">数据表，只构建可见行，可排序、选行并就地编辑。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/data/listview.html">ListView</a>
+                <span class="entry-desc">虚拟滚动列表，行内容由调用方构建，选择与重排由 ListState 持有。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/data/datatext.html">DataText</a>
+                <span class="entry-desc">表格单元格里的单行省略文本。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/data/tableheader.html">TableHeader</a>
+                <span class="entry-desc">列标题与下方分隔线。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/data/tablerow.html">TableRow</a>
+                <span class="entry-desc">按列宽画出一行。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/data/tablecell.html">TableCell</a>
+                <span class="entry-desc">一个单元格，按列对齐并可截断。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/data/tablecellwrap.html">TableCellWrap</a>
+                <span class="entry-desc">允许换行的单元格。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/data/tablecaption.html">TableCaption</a>
+                <span class="entry-desc">表格上方的一行说明。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/data/tablerule.html">TableRule</a>
+                <span class="entry-desc">表格里的一条分隔线。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/data/sizetablecolumn.html">SizeTableColumn</a>
+                <span class="entry-desc">给单元格列宽，或让出其余列留下的空间。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/data/tag.html">Tag</a>
                 <span class="entry-desc">静态标签，可附圆点、图标与移除按钮。</span>
               </li>
               </ul>
           </section>
-          <section class="family" id="display" aria-labelledby="display-title">
+          <section class="family" id="feedback" aria-labelledby="feedback-title">
             <div class="family-head">
-              <h2 id="display-title">展示与反馈</h2>
-              <p>状态、进度、指标、列表与表格 · <a href="components/display.html">阅读全文</a></p>
+              <h2 id="feedback-title">状态与反馈</h2>
+              <p>进度、加载、消息、空态与通知 · <a href="components/feedback.html">阅读全文</a></p>
             </div>
             <ul class="catalog">
               <li class="entry">
-                <a class="entry-name" href="components/display/badge.html">Badge</a>
-                <span class="entry-desc">小号胶囊文字，标明状态或数量。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/display/tone.html">Tone</a>
+                <a class="entry-name" href="components/feedback/tone.html">Tone</a>
                 <span class="entry-desc">状态含义色：中性、成功、错误、警告与信息。</span>
               </li>
               <li class="entry">
-                <a class="entry-name" href="components/display/progress.html">Progress</a>
-                <span class="entry-desc">确定进度条，值被夹在 0 到 1。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/display/avatar.html">Avatar</a>
-                <span class="entry-desc">头像或姓名首字母。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/display/messagebar.html">MessageBar</a>
+                <a class="entry-name" href="components/feedback/messagebar.html">MessageBar</a>
                 <span class="entry-desc">按严重程度取色的消息条。</span>
               </li>
               <li class="entry">
-                <a class="entry-name" href="components/display/empty.html">Empty</a>
+                <a class="entry-name" href="components/feedback/progress.html">Progress</a>
+                <span class="entry-desc">确定进度条，值被夹在 0 到 1。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/feedback/empty.html">Empty</a>
                 <span class="entry-desc">区域尚无内容时的空状态。</span>
               </li>
               <li class="entry">
-                <a class="entry-name" href="components/display/spinner.html">Spinner</a>
+                <a class="entry-name" href="components/feedback/spinner.html">Spinner</a>
                 <span class="entry-desc">未知时长的工作指示。</span>
               </li>
               <li class="entry">
-                <a class="entry-name" href="components/display/skeleton.html">Skeleton</a>
+                <a class="entry-name" href="components/feedback/skeleton.html">Skeleton</a>
                 <span class="entry-desc">内容到达前的占位条。</span>
               </li>
               <li class="entry">
-                <a class="entry-name" href="components/display/skeletontext.html">SkeletonText</a>
+                <a class="entry-name" href="components/feedback/skeletontext.html">SkeletonText</a>
                 <span class="entry-desc">多行占位文本。</span>
               </li>
               <li class="entry">
-                <a class="entry-name" href="components/display/metriccard.html">MetricCard</a>
-                <span class="entry-desc">概览页的一个指标卡，可成为链接。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/display/datatable.html">DataTable</a>
-                <span class="entry-desc">数据表，只构建可见行，可排序、选行并就地编辑。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/display/listview.html">ListView</a>
-                <span class="entry-desc">虚拟滚动列表，行内容由调用方构建，选择与重排由 ListState 持有。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/display/datatext.html">DataText</a>
-                <span class="entry-desc">表格单元格里的单行省略文本。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/display/tableheader.html">TableHeader</a>
-                <span class="entry-desc">列标题与下方分隔线。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/display/tablerow.html">TableRow</a>
-                <span class="entry-desc">按列宽画出一行。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/display/tablecell.html">TableCell</a>
-                <span class="entry-desc">一个单元格，按列对齐并可截断。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/display/tablecellwrap.html">TableCellWrap</a>
-                <span class="entry-desc">允许换行的单元格。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/display/tablecaption.html">TableCaption</a>
-                <span class="entry-desc">表格上方的一行说明。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/display/tablerule.html">TableRule</a>
-                <span class="entry-desc">表格里的一条分隔线。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/display/sizetablecolumn.html">SizeTableColumn</a>
-                <span class="entry-desc">给单元格列宽，或让出其余列留下的空间。</span>
+                <a class="entry-name" href="components/feedback/toastviewport.html">ToastViewport</a>
+                <span class="entry-desc">窗口右下角的提示堆栈。</span>
               </li>
               </ul>
           </section>
           <section class="family" id="layout" aria-labelledby="layout-title">
             <div class="family-head">
               <h2 id="layout-title">布局与文本</h2>
-              <p>区块、分隔、设置行与说明文字 · <a href="components/layout.html">阅读全文</a></p>
+              <p>区块、分隔、分栏与说明文字 · <a href="components/layout.html">阅读全文</a></p>
             </div>
             <ul class="catalog">
               <li class="entry">
@@ -549,18 +551,6 @@
               <li class="entry">
                 <a class="entry-name" href="components/layout/splitpane.html">SplitPane</a>
                 <span class="entry-desc">可拖动的双栏或上下分栏。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/layout/columnrule.html">ColumnRule</a>
-                <span class="entry-desc">动作行里的短竖线。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/layout/rowaction.html">RowAction</a>
-                <span class="entry-desc">设置行末尾的常规按钮。</span>
-              </li>
-              <li class="entry">
-                <a class="entry-name" href="components/layout/rowprimary.html">RowPrimary</a>
-                <span class="entry-desc">设置行末尾的主操作。</span>
               </li>
               <li class="entry">
                 <a class="entry-name" href="components/layout/keycap.html">Keycap</a>
@@ -583,23 +573,47 @@
                 <span class="entry-desc">单行省略文本，完整值留在提示里。</span>
               </li>
               <li class="entry">
-                <a class="entry-name" href="components/layout/settingscard.html">SettingsCard</a>
+                <a class="entry-name" href="components/layout/reasonline.html">ReasonLine</a>
+                <span class="entry-desc">禁用按钮旁边的理由说明。</span>
+              </li>
+              </ul>
+          </section>
+          <section class="family" id="settings" aria-labelledby="settings-title">
+            <div class="family-head">
+              <h2 id="settings-title">设置</h2>
+              <p>设置卡片、展开器与行尾动作 · <a href="components/settings.html">阅读全文</a></p>
+            </div>
+            <ul class="catalog">
+              <li class="entry">
+                <a class="entry-name" href="components/settings/settingscard.html">SettingsCard</a>
                 <span class="entry-desc">设置页的一行：图标、标题、说明与右侧控件；可点时整行是链接。</span>
               </li>
               <li class="entry">
-                <a class="entry-name" href="components/layout/settingsitem.html">SettingsItem</a>
+                <a class="entry-name" href="components/settings/settingsitem.html">SettingsItem</a>
                 <span class="entry-desc">SettingsExpander 里的一行：缩进到图标列，带顶部分隔线。</span>
               </li>
               <li class="entry">
-                <a class="entry-name" href="components/layout/settingsexpander.html">SettingsExpander</a>
+                <a class="entry-name" href="components/settings/settingsexpander.html">SettingsExpander</a>
                 <span class="entry-desc">可折叠的设置卡：右端箭头开合一组 SettingsItem。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/settings/rowaction.html">RowAction</a>
+                <span class="entry-desc">设置行末尾的常规按钮。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/settings/rowprimary.html">RowPrimary</a>
+                <span class="entry-desc">设置行末尾的主操作。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/settings/columnrule.html">ColumnRule</a>
+                <span class="entry-desc">动作行里的短竖线。</span>
               </li>
               </ul>
           </section>
           <section class="family" id="theme" aria-labelledby="theme-title">
             <div class="family-head">
-              <h2 id="theme-title">主题与图标</h2>
-              <p>共享主题、调色板与内嵌图标 · <a href="components/theme.html">阅读全文</a></p>
+              <h2 id="theme-title">主题</h2>
+              <p>共享主题、调色板与派生 · <a href="components/theme.html">阅读全文</a></p>
             </div>
             <ul class="catalog">
               <li class="entry">
@@ -642,16 +656,24 @@
                 <a class="entry-name" href="components/theme/elevation.html">Elevation</a>
                 <span class="entry-desc">库的阴影层级：对话框最高，浮层居中，tooltip 最低。</span>
               </li>
+              </ul>
+          </section>
+          <section class="family" id="icons" aria-labelledby="icons-title">
+            <div class="family-head">
+              <h2 id="icons-title">图标</h2>
+              <p>内嵌 Lucide 图标与取用方式 · <a href="components/icons.html">阅读全文</a></p>
+            </div>
+            <ul class="catalog">
               <li class="entry">
-                <a class="entry-name" href="components/theme/icon.html">Icon</a>
+                <a class="entry-name" href="components/icons/icon.html">Icon</a>
                 <span class="entry-desc">按文件名取一枚内嵌 Lucide 图标。</span>
               </li>
               <li class="entry">
-                <a class="entry-name" href="components/theme/iconnames.html">IconNames</a>
+                <a class="entry-name" href="components/icons/iconnames.html">IconNames</a>
                 <span class="entry-desc">按名称排序列出全部图标。</span>
               </li>
               <li class="entry">
-                <a class="entry-name" href="components/theme/lucide.html">Lucide</a>
+                <a class="entry-name" href="components/icons/lucide.html">Lucide</a>
                 <span class="entry-desc">直接画出一枚内嵌图标。</span>
               </li>
               </ul>
@@ -675,7 +697,7 @@
                 <span class="entry-desc">只读快照、写入与两者合一；控件按需取用。</span>
               </li>
               <li class="entry">
-                <a class="entry-name" href="components/industrial/tag.html">Tag</a>
+                <a class="entry-name" href="components/industrial/bindtag.html">bind.Tag</a>
                 <span class="entry-desc">线程安全的缓存读数，加可选 Send；零值可用。</span>
               </li>
               <li class="entry">
@@ -725,6 +747,46 @@
               <li class="entry">
                 <a class="entry-name" href="components/industrial/alarmbanner.html">AlarmBanner</a>
                 <span class="entry-desc">按严重程度排序的报警列，支持确认与溢出说明。</span>
+              </li>
+              </ul>
+          </section>
+          <section class="family" id="dock" aria-labelledby="dock-title">
+            <div class="family-head">
+              <h2 id="dock-title">停靠布局</h2>
+              <p>可拖动的分栏、标签与浮窗 · <a href="components/dock.html">阅读全文</a></p>
+            </div>
+            <ul class="catalog">
+              <li class="entry">
+                <a class="entry-name" href="components/dock/dock.html">Dock</a>
+                <span class="entry-desc">画出分栏、标签与浮窗；拖放改写调用方的布局树。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/dock/docklayout.html">DockLayout</a>
+                <span class="entry-desc">分栏树、边缘面板、浮窗与最大化标签组。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/dock/docknode.html">DockNode</a>
+                <span class="entry-desc">分栏或标签组的一个节点；NewDockSplit 与 NewDockTabset 负责构造。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/dock/dockborder.html">DockBorder</a>
+                <span class="entry-desc">贴边面板；收起时只留按钮条。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/dock/dockfloat.html">DockFloat</a>
+                <span class="entry-desc">dock 内的浮窗，坐标相对 dock 左上角。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/dock/docktab.html">DockTab</a>
+                <span class="entry-desc">标签的身份、标题、图标与分组。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/dock/docklabels.html">DockLabels</a>
+                <span class="entry-desc">库自己绘制的按钮与菜单文案，全部由调用方提供。</span>
+              </li>
+              <li class="entry">
+                <a class="entry-name" href="components/dock/dockremovetab.html">DockRemoveTab</a>
+                <span class="entry-desc">从树、边缘或浮窗里删掉一个标签。</span>
               </li>
               </ul>
           </section>

@@ -80,7 +80,7 @@ func main() {
 - **工业 HMI 演示**：`go run ./cmd/plant`，R-101 反应釜仿真，用工业控件和 `bind` 契约搭出可操作的画面。
 - **API**：[pkg.go.dev](https://pkg.go.dev/github.com/vleny/vleny-ui/ui) 与 `go doc`。
 
-十组控件：页面骨架、按钮、表单、选择与浮层、导航与展开、筛选与标签、展示与反馈、布局与文本、主题与图标、工业与绑定。工业与绑定拆成 `ui/bind`（读数契约与写回）和 `ui/industrial`（工业控件）两个包，协议客户端留在库外。
+十三组控件：页面骨架、按钮、表单、浮层与菜单、导航与展开、数据展示、状态与反馈、布局与文本、设置、主题、图标、工业与绑定、停靠布局。工业与绑定拆成 `ui/bind`（读数契约与写回）和 `ui/industrial`（工业控件）两个包，协议客户端留在库外。
 
 换品牌色用 `theme.WithAccent(theme.Dark(), ui.RGB(123, 97, 255))`，它一次派生整套 accent ramp 并同步 `Primary*`、`Info*`，再交给 `theme.Compile`；手改单个 `Accent` 字段会让主按钮、消息条和选中态分成几种颜色。
 

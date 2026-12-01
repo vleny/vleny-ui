@@ -1,0 +1,27 @@
+<!-- lead -->
+<p class="page-lead">设置页的一行、可折起的一组行，以及行尾的常规与主操作。行由标题、说明、图标和右侧控件组成；展开器以右端箭头为唯一触发器。</p>
+
+<!-- preview -->
+<figure class="family-preview">
+  <img src="../assets/previews/settings.png" width="1280" height="860" loading="lazy" decoding="async" alt="设置预览：设置卡片、展开器、缩进的设置行与行尾动作。">
+  <figcaption>设置页的一行：左侧图标与标题，右侧控件；展开器把一组行折起来。</figcaption>
+</figure>
+
+<!-- guide -->
+<h2 id="guide-title" class="guide-title">怎么选</h2>
+<div class="guide-wrap">
+  <table class="guide" aria-labelledby="guide-title">
+    <thead><tr><th>场景</th><th>入口</th></tr></thead>
+    <tbody>
+      <tr><td>设置页的一行：标题、说明与右侧控件</td><td><code>SettingsCard</code></td></tr>
+      <tr><td>可折起的一组设置行</td><td><code>SettingsExpander</code> 加 <code>SettingsItem</code></td></tr>
+      <tr><td>展开器里的一行</td><td><code>SettingsItem</code>，缩进到图标列并带顶部分隔线</td></tr>
+      <tr><td>行末的常规操作</td><td><code>RowAction</code></td></tr>
+      <tr><td>页面唯一的主操作</td><td><code>RowPrimary</code></td></tr>
+      <tr><td>同一行里两组操作的分隔</td><td><code>ColumnRule</code></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- note -->
+<p class="side-note">设置卡片沿用库的 raised 表面、hairline 与 8 圆角。展开器以右端箭头为唯一触发器，好让头部控件对读屏始终可达。</p>

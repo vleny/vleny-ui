@@ -1,0 +1,64 @@
+<p class="doc-lead">停靠树的一个节点：左右或上下分栏，或者一组标签。零值是空标签组；分栏的 <code>Ratio</code> 是第一个子节点占的百分比。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">type</span></div>
+  <div class="code-body"><pre><code class="language-go">type DockNode struct {
+    Type     DockNodeType
+    ID       string
+    Vertical bool
+    Ratio    float32
+    First    *DockNode
+    Second   *DockNode
+    Tabs     []DockTab
+    Selected int
+}
+
+func NewDockSplit(vertical bool, ratio float32, first, second *DockNode) *DockNode
+func NewDockTabset(tabs ...DockTab) *DockNode</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">root := vui.NewDockSplit(false, 30,
+	vui.NewDockTabset(vui.DockTab{ID: "files", Title: "文件"}),
+	vui.NewDockSplit(true, 70,
+		vui.NewDockTabset(vui.DockTab{ID: "code", Title: "代码"}),
+		vui.NewDockTabset(vui.DockTab{ID: "output", Title: "输出"}),
+	),
+)</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Type</td><td>DockNodeType</td><td><code>DockSplitNode</code> 或 <code>DockTabsetNode</code>；零值按标签组处理。</td></tr>
+      <tr><td>ID</td><td>string</td><td>标签组跨帧的身份，也让 <code>Maximized</code> 指到它；分栏没有自己的 ID。</td></tr>
+      <tr><td>Vertical</td><td>bool</td><td>分栏方向：<code>true</code> 为上下，<code>false</code> 为左右。</td></tr>
+      <tr><td>Ratio</td><td>float32</td><td>第一个子节点占的百分比；零或负数按 50 处理。</td></tr>
+      <tr><td>First / Second</td><td>*DockNode</td><td>分栏的两个子节点，First 在左或上。</td></tr>
+      <tr><td>Tabs</td><td>[]DockTab</td><td>标签组的标签。</td></tr>
+      <tr><td>Selected</td><td>int</td><td>标签组里被选中的下标。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>DockNodeType</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>取值</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>DockSplitNode</td><td>沿轴把空间分给 First 与 Second，中间是可拖动的分隔线。</td></tr>
+      <tr><td>DockTabsetNode</td><td>标签条压在被选中标签的正文上。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li><code>NewDockSplit</code> 与 <code>NewDockTabset</code> 只是构造便利函数，可以手写结构体。</li>
+  <li>分栏的 <code>ID</code> 不参与身份；只有标签组需要跨帧稳定的 ID。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/dock.go">源码 ui/dock.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockNode">pkg.go.dev 完整签名</a></p>
