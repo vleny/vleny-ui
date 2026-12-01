@@ -193,6 +193,43 @@ const (
 	TooltipPaddingX float32 = 8
 )
 
+// The teaching tip. WinUI 3 sizes its 320 wide tip across a 336 ceiling and
+// reserves a strip on each side that only carries the tail; the kit measures
+// the visible body instead, so TeachingTipWidth is the panel's own width and
+// 336 keeps the platform's ceiling. The body pads 12. The tail is 20 long and 10 deep, its base one
+// DIP under the panel's edge so the panel's hairline does not cross it, and
+// its centre no nearer than 12 + half its length to the panel's ends; a
+// corner placement keeps that centre 28 from the near edge. The header's icon
+// is 24 with 12 to the titles, which sit 2 apart; the body and the footer
+// follow the header 12 down; the footer's two buttons sit 8 apart. The header
+// X is 40 square with a 16 glyph, and the titles keep 28 clear for it. An
+// untargeted tip sits 24 above the window's bottom edge.
+const (
+	TeachingTipWidth     float32 = 320
+	TeachingTipMaxWidth  float32 = 336
+	TeachingTipMinHeight float32 = 40
+	TeachingTipMaxHeight float32 = 520
+	TeachingTipPadding   float32 = 12
+
+	TeachingTipTailLong    float32 = 20
+	TeachingTipTailShort   float32 = 10
+	TeachingTipTailOverlap float32 = 1
+	TeachingTipTailEdge    float32 = 12
+	TeachingTipTailCorner  float32 = 28
+
+	TeachingTipIconSize   float32 = 24
+	TeachingTipIconGap    float32 = 12
+	TeachingTipTitleGap   float32 = 2
+	TeachingTipSectionGap float32 = 12
+	TeachingTipFooterGap  float32 = 8
+
+	TeachingTipCloseSize    float32 = 40
+	TeachingTipCloseGlyph   float32 = 16
+	TeachingTipCloseReserve float32 = 28
+
+	TeachingTipUntargetedMargin float32 = 24
+)
+
 // Dialog widths. Four tiers exist because each dialog's content was measured
 // at its width; the ladder is named by the kind of content it holds, not by a
 // step, so a dialog never takes a neighbour's width by accident.

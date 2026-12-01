@@ -1,0 +1,70 @@
+<p class="doc-lead">在 <code>*open</code> 为真时显示一条指向 <code>target</code> 的教学提示：标题、副标题、图标、正文与按钮全部来自调用方，尾部三角形对准目标。定位、空间不足时翻到另一侧、Escape 与点击外部由 MyGo 的浮层基座负责；库负责面板表面、尾部与按钮布局。没有 <code>target</code> 时显示无尾提示，居中贴在窗口底边上方。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func TeachingTip(c *ui.Context, target ui.Element, open *bool, p TeachingTipProps, body func()) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">save := vui.PrimaryButton(c, "保存")
+vui.TeachingTip(c, save, &amp;tipOpen, vui.TeachingTipProps{
+	Title:       "保存会写入磁盘",
+	Subtitle:    "按 Ctrl S 也能完成同样的动作。",
+	Label:       "保存提示",
+	Placement:   vui.TeachingTipBottom,
+	ActionLabel: "明白了",
+	OnAction:    func() { tipOpen = false },
+	CloseLabel:  "关闭",
+}, func() {
+	vui.NoteLine(c, "正文可以放链接、图示或表单。")
+})</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Title</td><td>string</td><td>标题，半粗体；空字符串不画标题。</td></tr>
+      <tr><td>Subtitle</td><td>string</td><td>标题下一行；空字符串不画。</td></tr>
+      <tr><td>Icon</td><td>*ui.SVG</td><td>标题左侧的 24 DIP 图标；<code>nil</code> 不画。</td></tr>
+      <tr><td>Label</td><td>string</td><td>浮层的无障碍名称；空字符串依次回退到 <code>Title</code>、<code>Subtitle</code>。</td></tr>
+      <tr><td>Placement</td><td>TeachingTipPlacement</td><td>相对目标的方位，见下表；无 <code>target</code> 时忽略。</td></tr>
+      <tr><td>ActionLabel</td><td>string</td><td>页脚动作按钮的文案；空字符串不画。动作不会关闭提示。</td></tr>
+      <tr><td>OnAction</td><td>func()</td><td>动作按钮的回调，可为 <code>nil</code>。</td></tr>
+      <tr><td>CloseLabel</td><td>string</td><td>页脚关闭按钮的文案；空字符串不画页脚关闭，改由标题栏 X 关闭。</td></tr>
+      <tr><td>CloseTitle</td><td>string</td><td>标题栏 X 的无障碍名称与 tooltip；X 是唯一关闭按钮时应传。</td></tr>
+      <tr><td>Width</td><td>float32</td><td>面板宽度，零和负数取 320；上限 336。</td></tr>
+      <tr><td>HideTail</td><td>bool</td><td>隐藏尾部三角形，方位与间距保持不变。</td></tr>
+      <tr><td>LightDismiss</td><td>bool</td><td>按 light-dismiss 提示布局：不画任何按钮，按钮由 <code>body</code> 提供。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>方位</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>常量</th><th>位置</th></tr></thead>
+    <tbody>
+      <tr><td>TeachingTipAuto</td><td>默认在目标上方，空间不足时翻到下方。</td></tr>
+      <tr><td>TeachingTipTop / Bottom / Left / Right</td><td>居中挂在目标的一侧。</td></tr>
+      <tr><td>TeachingTipTopRight / TopLeft / BottomRight / BottomLeft</td><td>挂在目标上/下方，尾部靠近提示的左/右边缘。</td></tr>
+      <tr><td>TeachingTipLeftTop / LeftBottom / RightTop / RightBottom</td><td>挂在目标左/右侧，尾部靠近提示的上/下边缘。</td></tr>
+      <tr><td>TeachingTipCenter</td><td>覆盖目标上半部，尾部在面板底边指向目标中心。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>按钮布局</h2>
+<p>按钮组合与 WinUI 3 的 <code>TeachingTip</code> 一致：只有动作时页脚放动作、标题栏画 X；有页脚关闭时 X 消失，动作与关闭并排等宽；只有关闭时页脚占满整行；只有 light dismiss 时不画按钮；三者都没有时只剩标题栏 X。</p>
+
+<ul class="doc-notes">
+  <li><code>open</code> 为空指针会 panic；<code>body</code> 为 <code>nil</code> 时不画正文。</li>
+  <li>尾部在绘制阶段读取本帧的锚点，因此面板被翻到另一侧时尾部跟着换边。</li>
+  <li>本库不做 WinUI 的亚克力材质与 1 DIP 顶部高光：令牌表里没有对应项。</li>
+  <li>所有提示都随点击外部与 Escape 关闭，这是浮层基座的行为；<code>LightDismiss</code> 只决定按钮布局，不改变关闭方式。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/teachingtip.go">源码 ui/teachingtip.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TeachingTip">pkg.go.dev 完整签名</a></p>

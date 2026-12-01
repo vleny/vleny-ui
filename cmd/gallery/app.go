@@ -84,6 +84,7 @@ type gallery struct {
 	// Overlays.
 	dialogOpen, confirmOpen, drawerOpen bool
 	popoverOpen, menuOpen               bool
+	tipOpen                             bool
 	menuChecked                         bool
 	paletteOpen                         bool
 	paletteQuery                        string

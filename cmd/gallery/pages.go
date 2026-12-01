@@ -126,6 +126,7 @@ var pages = []pageDef{
 			{id: "overlays/drawer", label: "抽屉", note: "沿用对话框的遮罩与焦点，从侧边滑入。", icon: "panel-right", body: drawDrawer},
 			{id: "overlays/menu", label: "菜单", note: "支持快捷键、复选、分隔、子菜单与危险色。", icon: "menu", body: drawMenu},
 			{id: "overlays/popover", label: "弹出层", note: "定位与关闭交给基座。", icon: "message-circle", body: drawPopover},
+			{id: "overlays/teachingtip", label: "教学提示", note: "尾部指向目标，翻到另一侧时跟着转。", icon: "info", body: drawTeachingTip},
 			{id: "overlays/tooltip", label: "提示", note: "由指针或焦点触发。", icon: "info", body: drawTooltip},
 			{id: "overlays/palette", label: "命令面板", note: "查询、光标与开关由调用方持有。", icon: "terminal", body: drawPaletteDemo},
 			{id: "overlays/toast", label: "通知", note: "类型决定色调与图标，关闭按钮由调用方命名。", icon: "bell", body: drawToastDemo},

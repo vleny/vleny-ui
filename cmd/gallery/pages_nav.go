@@ -241,6 +241,33 @@ func drawPopover(g *gallery, c *ui.Context) {
 	})
 }
 
+func drawTeachingTip(g *gallery, c *ui.Context) {
+	var anchor ui.Element
+	ui.Column(c).Gap(10).Children(func() {
+		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+			anchor = vui.SecondaryButton(c, "显示教学提示")
+			if anchor.Clicked() {
+				g.tipOpen = !g.tipOpen
+			}
+			vui.Hint(c, "尾部指向这个按钮；点击外部或按 Escape 关闭。")
+		})
+		if g.lastAction != "" {
+			vui.NoteLine(c, g.lastAction)
+		}
+	})
+	vui.TeachingTip(c, anchor, &g.tipOpen, vui.TeachingTipProps{
+		Title:       "教学提示",
+		Subtitle:    "标题、副标题与正文都由调用方给出。",
+		Label:       "教学提示",
+		Placement:   vui.TeachingTipBottom,
+		ActionLabel: "明白了",
+		OnAction:    func() { g.lastAction = "教学提示：明白了" },
+		CloseLabel:  "关闭",
+	}, func() {
+		vui.NoteLine(c, "这里是正文，可以放任意内容。")
+	})
+}
+
 func drawTooltip(g *gallery, c *ui.Context) {
 	tip := vui.SecondaryButton(c, "悬停查看提示").AlignSelf(ui.Start)
 	vui.Tooltip(c, tip, "这是一个工具提示")
