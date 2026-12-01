@@ -288,7 +288,7 @@
 </aside>
 
         <div class="docs-main">
-          <article class="doc doc-page"><p class="doc-lead">通过触发器编辑 <code>*color</code>。触发器显示棋盘格上的色块和十六进制值，浮层里是本库自绘的取色器：饱和度 / 明度方块、色相条、可裁剪的透明度条、多格式文本输入和色板。浮层表面、间距与入场动效与其他浮层一致；定位、Escape 与点外关闭由 MyGo 负责。</p>
+          <article class="doc doc-page"><p class="doc-lead">通过触发器编辑 <code>*color</code>。触发器显示棋盘格上的色块和十六进制值，浮层里是本库自绘的取色器：饱和度 / 明度方块、色相条、可裁剪的透明度条、格式直选与各格式自己的通道输入、接受任意写法的文本框和色板。浮层表面、间距与入场动效与其他浮层一致；定位、Escape 与点外关闭由 MyGo 负责。</p>
 
 <h2>签名</h2>
 <div class="code-card doc-code doc-sig">
@@ -313,7 +313,7 @@
 			ShowRecent: true,
 			Labels: vui.ColorPickerLabels{
 				Area: "饱和度和明度", Hue: "色相", Alpha: "不透明度",
-				Value: "颜色值", Swatches: "预设", Recent: "最近使用",
+				Value: "颜色值", Format: "颜色格式", Swatches: "预设", Recent: "最近使用",
 			},
 			OnCommit: func(c ui.Color) { save(c) },
 		},

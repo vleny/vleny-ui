@@ -355,6 +355,19 @@ const (
 	ColorPickerChipWidth  float32 = 32
 	ColorPickerChipHeight float32 = 24
 
+	// ColorPickerChannelPadX is the inset inside a channel box, between its
+	// letter and its number. It is tighter than ControlPadX: three boxes share
+	// the text row's width, and the letter already separates the number from
+	// the box's edge.
+	ColorPickerChannelPadX float32 = 8
+	// ColorPickerChannelGap separates the channel boxes, the same small step
+	// the segmented choices use, so a row of boxes reads as one control.
+	ColorPickerChannelGap float32 = 4
+	// ColorPickerBoxWidth is a channel box's basis: room for its letter and
+	// three digits at the control type size, so a row that fits shows every
+	// number in full.
+	ColorPickerBoxWidth float32 = 56
+
 	ColorWellSize float32 = 32
 )
 

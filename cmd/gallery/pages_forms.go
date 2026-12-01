@@ -116,7 +116,18 @@ func drawColor(g *gallery, c *ui.Context) {
 		ShowContrast: true,
 		Labels: vui.ColorPickerLabels{
 			Area: "饱和度和明度", Hue: "色相", Alpha: "不透明度",
-			Value: "颜色值", Swatches: "预设色板", Recent: "最近使用",
+			Value: "颜色值", Format: "颜色格式", Swatches: "预设色板", Recent: "最近使用",
+			Channel: func(f vui.ColorFormat, i int) string {
+				letters := [][4]string{
+					{"", "", "", ""},
+					{"红色", "绿色", "蓝色", "不透明度"},
+					{"色相", "饱和度", "亮度", "不透明度"},
+				}
+				if int(f) < len(letters) && i < len(letters[f]) {
+					return letters[f][i]
+				}
+				return ""
+			},
 		},
 	}
 	ui.Column(c).Gap(16).Children(func() {
