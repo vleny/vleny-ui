@@ -551,6 +551,18 @@ func LightTheme() *ui.Theme {
 	return lightTheme
 }
 
+// The breadcrumb family. A step is a 32-high box padding 8 at both ends, the
+// select row's inset, so its hover fill hugs the label; the chevron between
+// steps is a 12 glyph, WinUI's separator size, and the two paddings around it
+// put the labels 28 apart as in a tab strip. The ellipsis that replaces the
+// steps which do not fit is an icon button of the same height and inset, with
+// the 16 glyph step (IconButtonGlyphSize) because it is a control rather than
+// the separator's mark.
+const (
+	BreadcrumbItemPadX    float32 = 8
+	BreadcrumbChevronSize float32 = 12
+)
+
 // The navigation controls. A tab strip and a segmented control are one line of
 // mutually exclusive choices, so both take InlineHeight and line up with the
 // other controls. A tab fills that height with its fill; the segmented track

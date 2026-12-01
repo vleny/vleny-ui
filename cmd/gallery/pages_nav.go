@@ -10,6 +10,25 @@ import (
 	vui "github.com/vleny/vleny-ui/ui"
 )
 
+func drawBreadcrumbBar(g *gallery, c *ui.Context) {
+	path := []string{"项目", "vleny-ui", "ui", "breadcrumb.go"}
+	deep := []string{"项目", "vleny-ui", "ui", "cmd", "gallery", "pages_nav.go"}
+	pick := func(i int) { g.crumb = i }
+	ui.Column(c).Gap(12).Children(func() {
+		vui.BreadcrumbBar(c, path, pick, vui.BreadcrumbBarProps{Label: "文件路径"})
+		if g.crumb >= 0 {
+			vui.NoteLine(c, fmt.Sprintf("最近点击：第 %d 层", g.crumb+1))
+		} else {
+			vui.NoteLine(c, "点击上层链接；最后一层是当前页，不接收输入。")
+		}
+		inlineLabel(c, "宽度受限")
+		vui.BreadcrumbBar(c, deep, pick, vui.BreadcrumbBarProps{
+			Label: "折叠后的文件路径", Width: 320, Overflow: "显示上层",
+		})
+		vui.Hint(c, "Width 放不下时，靠前的层级折进省略号；当前页始终保留。")
+	})
+}
+
 func drawTabs(g *gallery, c *ui.Context) {
 	ui.Column(c).Gap(8).Children(func() {
 		labels := []string{"概览", "活动", "设置"}

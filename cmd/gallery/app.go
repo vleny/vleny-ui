@@ -75,6 +75,7 @@ type gallery struct {
 
 	// Navigation.
 	tab, segment                  int
+	crumb                         int
 	disclosure                    bool
 	treeSrc, treeDocs, treeAssets bool
 	treeSel                       string
@@ -147,6 +148,7 @@ func newGallery() *gallery {
 
 		tab:      0,
 		segment:  1,
+		crumb:    -1,
 		treeSrc:  true,
 		treeDocs: true,
 		treeSel:  "readme",
