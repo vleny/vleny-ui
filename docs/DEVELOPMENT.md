@@ -64,6 +64,8 @@ go run ./cmd/gallery -page data -png gallery-data.png
 go run ./cmd/plant -page trends -png plant-trends.png
 ```
 
+画廊侧栏的搜索是模糊匹配：子串优先，其次是单个词内的顺序匹配（漏一两个字母也能找到），再加一层关联词。新增控件时把读者可能输入的同义词补进 `cmd/gallery/search.go` 的 `searchAliases`；家族级的词会保留整个家族，指向单个控件的词只放在那个控件上。
+
 ### 在浏览器运行
 
 MyGo 自带 web 后端，画廊可以跑在浏览器里。开发时用 dev 命令：它编译成 WebAssembly，在 `http://localhost:5174` 起静态服务并打开页面，Go 代码变化后自动重编译、刷新：

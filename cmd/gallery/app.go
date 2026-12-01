@@ -444,8 +444,8 @@ func (g *gallery) drawNav(c *ui.Context, folded bool) {
 			Placeholder: "搜索组件",
 			Label:       "搜索组件",
 		}).FillWidth()
-		if terms := searchTerms(g.navQuery); len(terms) > 0 {
-			g.drawNavResults(c, terms)
+		if results := searchNav(g.navQuery); results != nil {
+			g.drawNavResults(c, results)
 			return
 		}
 		g.drawSectionActions(c)
@@ -490,39 +490,26 @@ func (g *gallery) drawSectionActions(c *ui.Context) {
 	})
 }
 
-// drawNavResults draws the rows matching terms, each family open without a
-// toggle: a search should not hide its hits behind a section the user has to
-// open. A family whose own name matches keeps every component it holds.
-func (g *gallery) drawNavResults(c *ui.Context, terms []string) {
-	hits := 0
-	for _, p := range pages {
-		if len(p.parts) == 0 {
-			if hasTerms(p.label+" "+p.title+" "+p.subtitle, terms) {
-				g.navRow(c, p.id, p.label, p.icon, false)
-				hits++
-			}
-			continue
-		}
-		var matched []partDef
-		for _, part := range p.parts {
-			if hasTerms(p.label+" "+p.title, terms) ||
-				hasTerms(part.label+" "+part.note, terms) {
-				matched = append(matched, part)
-			}
-		}
-		if len(matched) == 0 {
-			continue
-		}
-		hits += len(matched)
-		vui.NavSection(c, p.label, nil, func() {
-			for _, part := range matched {
-				g.navRow(c, part.id, part.label, part.icon, false)
-			}
-		})
-	}
-	if hits == 0 {
+// drawNavResults draws the ranked matches, each family open without a toggle:
+// a search should not hide its hits behind a section the user has to open. The
+// ranking, the loose matching and the associated words live in search.go.
+func (g *gallery) drawNavResults(c *ui.Context, results []navResult) {
+	if len(results) == 0 {
 		ui.Box(c).Padding(vui.NavPanePadding).Children(func() {
 			vui.Hint(c, "没有匹配的组件")
+		})
+		return
+	}
+	for _, r := range results {
+		p := pages[r.page]
+		if len(r.parts) == 0 {
+			g.navRow(c, p.id, p.label, p.icon, false)
+			continue
+		}
+		vui.NavSection(c, p.label, nil, func() {
+			for _, j := range r.parts {
+				g.navRow(c, p.parts[j].id, p.parts[j].label, p.parts[j].icon, false)
+			}
 		})
 	}
 }
