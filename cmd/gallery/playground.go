@@ -17,6 +17,22 @@ import (
 // a wide window. The stage takes the rest of the page column.
 const playInspectorWidth float32 = 300
 
+// playStagePad is the inset around the live sample inside the stage.
+const playStagePad float32 = 24
+
+// stageWidth caps a sample to the room the stage leaves, so a wide control or
+// column folds to the phone column instead of spilling out of the stage.
+func stageWidth(c *ui.Context, want float32) float32 {
+	if !compact(c) {
+		return want
+	}
+	w, _ := c.Size()
+	if room := w - vui.SidebarRailWidth - 2*vui.PageSidePadding - 2*playStagePad; want > room {
+		return room
+	}
+	return want
+}
+
 // playDef is one component's parameter bench: the inspector controls, the live
 // sample they drive, the Go source those parameters write, and the reset that
 // restores the defaults. The state lives on gallery.play: the kit keeps no
@@ -54,7 +70,7 @@ func (g *gallery) playground(c *ui.Context, id string) {
 		return e
 	}
 	stage := func(fill bool) ui.Element {
-		e := ui.Column(c).MinHeight(200).Padding(24).Gap(12).
+		e := ui.Column(c).MinHeight(200).Padding(playStagePad).Gap(12).
 			Radius(tk.RadiusMD).Background(tk.SurfaceRaised).
 			Border(1, tk.BorderHairline).AlignItems(ui.Center).Justify(ui.Center)
 		if fill {
@@ -71,7 +87,10 @@ func (g *gallery) playground(c *ui.Context, id string) {
 			ui.Text(c, "参数调试台").FontSize(vui.BodySize).
 				FixedLineHeight(vui.BodyLine).FontWeight(vui.FontWeightSemibold).
 				TextColor(tk.TextPrimary).Shrink(0)
-			vui.Hint(c, "改动即时生效")
+			if !compact(c) {
+				// At phone width the hint would squeeze the two actions.
+				vui.Hint(c, "改动即时生效")
+			}
 			ui.Box(c).Grow(1)
 			if def.code != nil {
 				if vui.SmallGhostButton(c, "复制代码").Clicked() {
@@ -110,10 +129,28 @@ func (g *gallery) copyPlayCode(c *ui.Context, code string) {
 
 // tuneRow is one inspector line: a quiet caption and its control. The caption
 // takes the free width so every control keeps the inspector's trailing edge.
+// At phone width a fixed-width control leaves the caption too little room, so
+// the caption takes a line of its own above the control.
 func tuneRow(c *ui.Context, label string, control func()) {
+	caption := func(takeFree bool) {
+		text := ui.Text(c, label).FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
+			TextColor(theme.Of(c).TextSecondary).SingleLine()
+		if takeFree {
+			text.Grow(1)
+		}
+	}
+	if compact(c) {
+		ui.Column(c).FillWidth().Gap(4).Children(func() {
+			caption(false)
+			ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
+				ui.Box(c).Grow(1)
+				control()
+			})
+		})
+		return
+	}
 	ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, label).FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
-			TextColor(theme.Of(c).TextSecondary).Grow(1).SingleLine()
+		caption(true)
 		control()
 	})
 }

@@ -61,6 +61,12 @@ func galleryDock() *vui.DockLayout {
 // floating panels, all of them driven by the tree the gallery holds.
 func drawDock(g *gallery, c *ui.Context) {
 	tk := theme.Of(c)
+	if compact(c) {
+		// A dock is a three-pane desktop workspace: at phone width it would
+		// squeeze its panes into vertical text.
+		vui.NoteLine(c, "停靠布局是桌面工作区：拖动标签换位、拉出浮窗、在边缘停靠。手机宽度放不下三栏，请在更宽的窗口查看。")
+		return
+	}
 	// The page header already names the family, so the block starts with the
 	// instruction instead of a section title that would repeat it.
 	ui.Column(c).Gap(12).Children(func() {

@@ -25,41 +25,60 @@ func sampleRow(c *ui.Context, label string, body func()) {
 	})
 }
 
+// metricCardMinWidth is the narrowest a card can be and still show a figure
+// like "100%" at MetricSize without truncating it.
+const metricCardMinWidth float32 = 124
+
+// metricCards lays out a row of MetricCards for the window's width: all in
+// one row where the page has room, two a row on a phone, and one a row when
+// two would squeeze the figures. The rows share the page column, so a card
+// keeps the width its own row gives it.
+func metricCards(c *ui.Context, cards ...func()) {
+	per := len(cards)
+	if compact(c) {
+		w, _ := c.Size()
+		avail := w - vui.SidebarRailWidth - 2*vui.PageSidePadding - 2*specimenPad
+		per = 1
+		if avail >= 2*metricCardMinWidth+12 {
+			per = 2
+		}
+	}
+	if per >= len(cards) {
+		ui.Row(c).FillWidth().Gap(12).Children(func() {
+			for _, card := range cards {
+				card()
+			}
+		})
+		return
+	}
+	ui.Column(c).Gap(12).Children(func() {
+		for start := 0; start < len(cards); start += per {
+			end := min(start+per, len(cards))
+			ui.Row(c).FillWidth().Gap(12).Children(func() {
+				for _, card := range cards[start:end] {
+					card()
+				}
+			})
+		}
+	})
+}
+
 func drawOverview(g *gallery, c *ui.Context) {
 	tk := theme.Of(c)
-	iconCard := func() {
-		vui.MetricCard(c, fmt.Sprint(len(vui.IconNames())), "图标", "内嵌 Lucide 图标", "图标数量", nil)
-	}
-	familyCard := func() {
-		vui.MetricCard(c, "10", "控件家族", "从表单到工业", "", nil)
-	}
-	pageCard := func() {
-		vui.MetricCard(c, "12", "画廊页面", "按家族分页", "", nil)
-	}
-	goCard := func() {
-		vui.MetricCard(c, "100%", "Go", "不使用 WebView", "", nil)
-	}
-	if compact(c) {
-		// Four cards in one row squeeze to a few characters of a number at
-		// phone width, so the figures stack two by two.
-		ui.Column(c).Gap(12).Children(func() {
-			ui.Row(c).FillWidth().Gap(12).Children(func() {
-				iconCard()
-				familyCard()
-			})
-			ui.Row(c).FillWidth().Gap(12).Children(func() {
-				pageCard()
-				goCard()
-			})
-		})
-	} else {
-		ui.Row(c).FillWidth().Gap(12).Children(func() {
-			iconCard()
-			familyCard()
-			pageCard()
-			goCard()
-		})
-	}
+	metricCards(c,
+		func() {
+			vui.MetricCard(c, fmt.Sprint(len(vui.IconNames())), "图标", "内嵌 Lucide 图标", "图标数量", nil)
+		},
+		func() {
+			vui.MetricCard(c, "10", "控件家族", "从表单到工业", "", nil)
+		},
+		func() {
+			vui.MetricCard(c, "12", "画廊页面", "按家族分页", "", nil)
+		},
+		func() {
+			vui.MetricCard(c, "100%", "Go", "不使用 WebView", "", nil)
+		},
+	)
 
 	vui.Section(c, "巡览", "点击左侧导航或按快捷键", func() {
 		ui.Column(c).Gap(8).Children(func() {
