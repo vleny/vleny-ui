@@ -177,7 +177,7 @@ func drawDialog(g *gallery, c *ui.Context) {
 	ui.Column(c).Gap(10).Children(func() {
 		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
 			if vui.SecondaryButton(c, "打开对话框").Clicked() {
-				g.dialogOpen = true
+				g.play.dialogOpen = true
 			}
 			if vui.DangerButton(c, "确认删除").Clicked() {
 				g.confirmResult = ""
@@ -193,7 +193,7 @@ func drawDialog(g *gallery, c *ui.Context) {
 func drawDrawer(g *gallery, c *ui.Context) {
 	ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
 		if vui.SecondaryButton(c, "打开抽屉").Clicked() {
-			g.drawerOpen = true
+			g.play.drawerOpen = true
 		}
 		vui.Hint(c, "从右侧滑入，贴边不设圆角。")
 	})

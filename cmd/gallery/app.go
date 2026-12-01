@@ -81,15 +81,17 @@ type gallery struct {
 	demoNav, railNav              string
 	demoFolded                    bool
 
-	// Overlays.
-	dialogOpen, confirmOpen, drawerOpen bool
-	popoverOpen, menuOpen               bool
-	tipOpen                             bool
-	menuChecked                         bool
-	paletteOpen                         bool
-	paletteQuery                        string
-	paletteCursor                       int
-	confirmResult, lastAction           string
+	// Overlays. The dialog and the drawer's open flags live on play, since
+	// their benches own the frame; confirmOpen stays here, as the confirm
+	// page has no bench.
+	confirmOpen               bool
+	popoverOpen, menuOpen     bool
+	tipOpen                   bool
+	menuChecked               bool
+	paletteOpen               bool
+	paletteQuery              string
+	paletteCursor             int
+	confirmResult, lastAction string
 
 	// Data.
 	tags     []string
@@ -108,6 +110,10 @@ type gallery struct {
 	splitSize  float32
 	iconQuery  string
 	dockLayout *vui.DockLayout
+
+	// Play is every parameter bench's draft. The benches live on this
+	// demonstration program, not in the kit (L-004).
+	play playState
 }
 
 // newGallery starts the tour at the overview with representative values, so
@@ -167,6 +173,7 @@ func newGallery() *gallery {
 		tableRow:   -1,
 		splitSize:  240,
 		dockLayout: galleryDock(),
+		play:       newPlayState(),
 	}
 	g.alarms = []industrial.Alarm{{
 		ID: "startup", Level: industrial.AlarmWarning,
@@ -421,11 +428,14 @@ func (g *gallery) drawPart(c *ui.Context, part partDef) {
 	}
 	block.Children(func() {
 		vui.Section(c, part.label, part.note, func() {
-			if part.plain {
-				part.body(g, c)
-				return
-			}
-			specimen(c, func() { part.body(g, c) })
+			ui.Column(c).FillWidth().Gap(16).Children(func() {
+				if part.plain {
+					part.body(g, c)
+				} else {
+					specimen(c, func() { part.body(g, c) })
+				}
+				g.playground(c, part.id)
+			})
 		})
 	})
 }
@@ -583,22 +593,7 @@ func (g *gallery) drawStatus(c *ui.Context) {
 // drawOverlays builds every window-level overlay once per frame. Each one
 // stays closed until its page sets the flag.
 func (g *gallery) drawOverlays(c *ui.Context) {
-	vui.Dialog(c, &g.dialogOpen, vui.DialogProps{
-		Title:       "编辑名称",
-		Description: "对话框演示：按 Escape 或点击遮罩关闭。",
-		Width:       vui.DialogWidthForm,
-		Primary: vui.DialogButton{Label: "保存", OnClick: func() {
-			g.lastAction = "对话框已保存"
-		}},
-		Close: vui.DialogButton{Label: "取消"},
-	}, func() {
-		vui.DialogSection(c, "字段", func() {
-			vui.Field(c, vui.FieldProps{Label: "名称", Description: "显示在标题栏"}, func() {
-				vui.Input(c, &g.name, vui.InputProps{Placeholder: "输入名称"})
-			})
-		})
-	})
-
+	g.drawDemoDialog(c)
 	if vui.Confirm(c, &g.confirmOpen, vui.ConfirmProps{
 		Title:        "删除项目？",
 		Description:  "此操作无法撤销。",
@@ -608,25 +603,7 @@ func (g *gallery) drawOverlays(c *ui.Context) {
 	}) {
 		g.confirmResult = "确认框返回 true：项目已删除。"
 	}
-
-	vui.Drawer(c, &g.drawerOpen, vui.DrawerProps{
-		Side:        vui.DrawerRight,
-		Title:       "检查器",
-		Description: "抽屉复用对话框的遮罩、焦点与 Escape。",
-		Footer: func() {
-			if vui.SecondaryButton(c, "关闭").Clicked() {
-				g.drawerOpen = false
-			}
-		},
-	}, func() {
-		vui.Field(c, vui.FieldProps{Label: "名称", Description: "抽屉里的表单"}, func() {
-			vui.Input(c, &g.name, vui.InputProps{Placeholder: "输入名称"})
-		})
-		vui.NoteLine(c, "抽屉从右侧滑入，贴边不设圆角。")
-		// Push the footer to the panel's bottom edge.
-		ui.Box(c).Grow(1)
-	})
-
+	g.drawDemoDrawer(c)
 	// Called while closed too: the palette leaves with an animation, and the
 	// overlay it draws while leaving lives in this call.
 	vui.CommandPalette(c, &g.paletteOpen, vui.CommandPaletteProps{
@@ -639,6 +616,57 @@ func (g *gallery) drawOverlays(c *ui.Context) {
 		Commands:    g.commands(c),
 	}, func(id string) {
 		g.runCommand(c, id)
+	})
+}
+
+// drawDemoDialog builds the dialog the overlays page and its bench share. Its
+// frame and copy follow the bench, so opening it from either place shows the
+// same panel and adjusting the bench's parameters updates it live.
+func (g *gallery) drawDemoDialog(c *ui.Context) {
+	p := &g.play
+	props := vui.DialogProps{
+		Title: p.dialogTitle,
+		Width: dialogWidthDIP[clampInt(p.dialogWidth, 0, len(dialogWidthDIP)-1)],
+	}
+	if p.dialogDesc {
+		props.Description = "对话框演示：按 Escape 或点击遮罩关闭。"
+	}
+	if p.dialogFooter {
+		props.Primary = vui.DialogButton{Label: "保存", OnClick: func() {
+			g.lastAction = "对话框已保存"
+		}}
+		props.Close = vui.DialogButton{Label: "取消"}
+	}
+	vui.Dialog(c, &p.dialogOpen, props, func() {
+		vui.DialogSection(c, "字段", func() {
+			vui.Field(c, vui.FieldProps{Label: "名称", Description: "显示在标题栏"}, func() {
+				vui.Input(c, &g.name, vui.InputProps{Placeholder: "输入名称"})
+			})
+		})
+	})
+}
+
+// drawDemoDrawer builds the drawer the overlays page and its bench share, with
+// the bench choosing its edge and size.
+func (g *gallery) drawDemoDrawer(c *ui.Context) {
+	p := &g.play
+	vui.Drawer(c, &p.drawerOpen, vui.DrawerProps{
+		Side:        drawerSideOf(p.drawerSide),
+		Size:        float32(p.drawerSize),
+		Title:       "检查器",
+		Description: "抽屉复用对话框的遮罩、焦点与 Escape。",
+		Footer: func() {
+			if vui.SecondaryButton(c, "关闭").Clicked() {
+				p.drawerOpen = false
+			}
+		},
+	}, func() {
+		vui.Field(c, vui.FieldProps{Label: "名称", Description: "抽屉里的表单"}, func() {
+			vui.Input(c, &g.name, vui.InputProps{Placeholder: "输入名称"})
+		})
+		vui.NoteLine(c, "抽屉贴边滑入，不设圆角。")
+		// Push the footer to the panel's bottom edge.
+		ui.Box(c).Grow(1)
 	})
 }
 
