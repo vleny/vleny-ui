@@ -119,6 +119,35 @@ func TestTabsHeight(t *testing.T) {
 	}
 }
 
+// The list is as wide as its tabs even where the parent would stretch it, as
+// a column does by default: it ends at its last tab instead of running to the
+// parent's edge.
+func TestTabsListFitsContent(t *testing.T) {
+	selected := 0
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Column(c).FillWidth().Children(func() {
+			Tabs(c, &selected, []string{"General", "Appearance"}, TabsProps{})
+		})
+	}, 320, 240)
+
+	list, ok := tt.AccessByRole(ui.RoleTabList, "")
+	if !ok {
+		t.Fatal("the strip has no tab list role")
+	}
+	last, ok := tt.AccessByRole(ui.RoleTab, "Appearance")
+	if !ok {
+		t.Fatal("the strip has no tab named Appearance")
+	}
+	wantRight := last.Bounds.X + last.Bounds.W
+	gotRight := list.Bounds.X + list.Bounds.W
+	if diff := gotRight - wantRight; diff > 0.5 || diff < -0.5 {
+		t.Errorf("list right edge = %v, want the last tab's %v", gotRight, wantRight)
+	}
+	if list.Bounds.W >= 320 {
+		t.Errorf("list width = %v, want it narrower than the 320-wide column", list.Bounds.W)
+	}
+}
+
 // Tabs needs the pointer it chooses into; a nil one is a programming error,
 // caught before the context is read.
 func TestTabsNilSelectedPanics(t *testing.T) {
