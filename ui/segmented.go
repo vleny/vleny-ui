@@ -13,6 +13,11 @@ import (
 // the segments' surfaces. An empty labels list draws an empty track. The
 // returned track takes the caller's Label for its accessible name; the kit
 // supplies none.
+//
+// The track is as wide as its segments: it aligns to the leading edge so a
+// column does not stretch it, as Badge does, since a stretched track would
+// leave its wash running past the last segment. FillEqually on the returned
+// element takes the parent's width and shares it among the segments.
 func Segmented(c *ui.Context, selected *int, labels []string) ui.Element {
 	if selected == nil {
 		panic("vlenyui: Segmented needs a non-nil selected pointer")
@@ -22,7 +27,7 @@ func Segmented(c *ui.Context, selected *int, labels []string) ui.Element {
 	track := parts.Track.Height(InlineHeight).
 		Padding(SegmentedPadding).Gap(SegmentedGap).
 		Radius(tk.RadiusSM).Background(tk.FillSubtle).
-		AlignItems(ui.Center)
+		AlignItems(ui.Center).AlignSelf(ui.Start)
 	segmentHeight := InlineHeight - 2*SegmentedPadding
 	// The segment's corner stays concentric with the track's, whatever the
 	// track radius becomes.

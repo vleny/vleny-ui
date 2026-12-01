@@ -84,6 +84,51 @@ func TestSegmentedHeight(t *testing.T) {
 	}
 }
 
+// The track is as wide as its segments even where the parent would stretch it,
+// as a column does by default: the wash ends at the track's padding past the
+// last segment instead of running to the parent's edge. FillEqually still
+// takes the parent's width and shares it, which the caller asks for.
+func TestSegmentedTrackFitsContent(t *testing.T) {
+	selected := 0
+	build := func(fill bool) *ui.Tester {
+		return ui.NewTester(func(c *ui.Context) {
+			ui.Column(c).FillWidth().Children(func() {
+				track := Segmented(c, &selected, []string{"List", "Grid", "Board"})
+				if fill {
+					track.FillEqually()
+				}
+			})
+		}, 320, 240)
+	}
+
+	tt := build(false)
+	track, ok := tt.AccessByRole(ui.RoleRadioGroup, "")
+	if !ok {
+		t.Fatal("the control has no radio group role")
+	}
+	last, ok := tt.AccessByRole(ui.RoleRadio, "Board")
+	if !ok {
+		t.Fatal("the control has no segment named Board")
+	}
+	wantRight := last.Bounds.X + last.Bounds.W + SegmentedPadding
+	gotRight := track.Bounds.X + track.Bounds.W
+	if diff := gotRight - wantRight; diff > 0.5 || diff < -0.5 {
+		t.Errorf("track right edge = %v, want the last segment's plus the padding %v", gotRight, wantRight)
+	}
+	if track.Bounds.W >= 320 {
+		t.Errorf("track width = %v, want it narrower than the 320-wide column", track.Bounds.W)
+	}
+
+	tt = build(true)
+	track, ok = tt.AccessByRole(ui.RoleRadioGroup, "")
+	if !ok {
+		t.Fatal("the control has no radio group role")
+	}
+	if track.Bounds.W != 320 {
+		t.Errorf("FillEqually track width = %v, want the parent's 320", track.Bounds.W)
+	}
+}
+
 // Segmented needs the pointer it chooses into; a nil one is a programming
 // error, caught before the context is read.
 func TestSegmentedNilSelectedPanics(t *testing.T) {
