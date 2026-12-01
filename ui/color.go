@@ -79,6 +79,11 @@ func clampHSVA(x hsva) hsva {
 	return x
 }
 
+// colorHueEnd is the hue a bar's End key stops at. A hue wraps at 360 to 0, so
+// the end of the ramp is kept just short of the wrap; the two are the same
+// color, but only this one leaves the thumb at the right edge.
+const colorHueEnd = 360 - 1e-6
+
 // hsvFromColor returns c in HSVA, keeping prev's hue when c is gray or black.
 // This is the picker's singularity rule: dropping saturation or brightness to
 // zero and raising it again returns to the same hue instead of jumping to red.
@@ -377,18 +382,13 @@ func parseHSLColor(args []string) (ui.Color, bool) {
 }
 
 // parseColorPercent reads a 0..1 fraction from a percentage or a plain 0..100
-// number.
+// number, the two ways hsl() writes saturation and lightness.
 func parseColorPercent(s string) (float64, bool) {
-	percent := strings.HasSuffix(s, "%")
-	s = strings.TrimSuffix(s, "%")
-	v, err := strconv.ParseFloat(s, 64)
+	v, err := strconv.ParseFloat(strings.TrimSuffix(s, "%"), 64)
 	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) {
 		return 0, false
 	}
-	if percent {
-		v /= 100
-	}
-	return clamp01(v), true
+	return clamp01(v / 100), true
 }
 
 // clampRange keeps v between lo and hi.

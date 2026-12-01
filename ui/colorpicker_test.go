@@ -249,6 +249,80 @@ func TestColorPickerAdjust(t *testing.T) {
 	}
 }
 
+// A narrow panel wraps its swatches instead of letting a row run past its
+// edge.
+func TestColorPickerSwatchesFitNarrowPanel(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	var swatches []ColorSwatch
+	for i := 0; i < ColorPickerSwatchCols; i++ {
+		swatches = append(swatches, ColorSwatch{Color: ui.RGB(byte(i*16+16), 0, 0)})
+	}
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{Width: 100, Swatches: swatches, Label: "Picker"})
+	}, 400, 500)
+	panel, ok := tr.Access("Picker")
+	if !ok {
+		t.Fatal("the picker panel has no accessible name")
+	}
+	for _, sw := range tr.AccessAll() {
+		if sw.Bounds.W == 0 {
+			continue
+		}
+		if sw.Bounds.X+sw.Bounds.W > panel.Bounds.X+panel.Bounds.W+0.5 {
+			t.Fatalf("an element at %v runs past the panel edge %v",
+				sw.Bounds, panel.Bounds.X+panel.Bounds.W)
+		}
+	}
+}
+
+// A right-to-left bar shows the color its pointer picks: the hue at a point is
+// the hue a click there chooses.
+func TestColorPickerHueBarMirrors(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width:  240,
+			Labels: ColorPickerLabels{Area: "Saturation", Hue: "Hue"},
+		})
+	}, 400, 500)
+	tr.SetDirection(ui.RightToLeft)
+	tr.Frame()
+	bar, ok := tr.AccessByRole(ui.RoleSlider, "Hue")
+	if !ok {
+		t.Fatal("the picker did not expose its hue bar")
+	}
+	// At the far right of a mirrored bar the pointer is at hue zero, so the
+	// thumb, the ramp and the value agree at the edge.
+	tr.ClickAt(bar.Bounds.X+bar.Bounds.W-1, bar.Bounds.Y+bar.Bounds.H/2)
+	tr.Frame()
+	if got, _ := tr.AccessByRole(ui.RoleSlider, "Hue"); got.Now > 1 && got.Now < 359 {
+		t.Fatalf("the mirrored bar's right edge chose hue %v, want 0", got.Now)
+	}
+}
+
+// End stops the hue bar at its right edge instead of wrapping the thumb to the
+// left one.
+func TestColorPickerHueEnd(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width:  240,
+			Labels: ColorPickerLabels{Area: "Saturation", Hue: "Hue"},
+		})
+	}, 400, 500)
+	bar, ok := tr.AccessByRole(ui.RoleSlider, "Hue")
+	if !ok {
+		t.Fatal("the picker did not expose its hue bar")
+	}
+	tr.ClickAt(bar.Bounds.X+bar.Bounds.W/2, bar.Bounds.Y+bar.Bounds.H/2)
+	tr.Frame()
+	tr.Key(0, ui.KeyEnd)
+	tr.Frame()
+	if got, _ := tr.AccessByRole(ui.RoleSlider, "Hue"); got.Now < 359 {
+		t.Fatalf("End left the hue at %v, want the right edge", got.Now)
+	}
+}
+
 // The panel takes the width it is given.
 func TestColorPickerWidth(t *testing.T) {
 	col := ui.RGB(255, 0, 0)

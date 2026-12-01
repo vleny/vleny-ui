@@ -323,7 +323,8 @@
 <h2>交互</h2>
 <ul class="doc-notes">
   <li>在方块或条上按下即跳转，按住拖动持续跟手；释放时提交。</li>
-  <li>方向键步进 1%，<code>Shift</code> + 方向键步进 10%，<code>Home</code> / <code>End</code> 把饱和度或条值跳到两端，<code>Page Up</code> / <code>Page Down</code> 改变明度 10%。</li>
+  <li>方向键步进 1%，<code>Shift</code> + 方向键步进 10%，<code>Home</code> / <code>End</code> 把饱和度或条值跳到两端，<code>Page Up</code> / <code>Page Down</code> 改变明度 10%。色相条的 0° 与 360° 是同一点，<code>End</code> 停在右端不绕回。</li>
+  <li>左右方向键与上下方向键在色相条与透明度条上同样可用。指针落点即所选；右到左窗口里条身、指针落点与滑块一起镜像。</li>
   <li>文本字段接受 <code>#RGB</code>、<code>#RGBA</code>、<code>#RRGGBB</code>、<code>#RRGGBBAA</code>（可省略 <code>#</code>）、<code>rgb()</code> / <code>rgba()</code> 与 <code>hsl()</code> / <code>hsla()</code>，支持逗号、空格和 CSS 斜杠写法，粘贴同样可用。无法解析的文本会标红，不会改动颜色。</li>
   <li><code>OnChange</code> 在每次变化时调用；<code>OnCommit</code> 在释放、按键、色板、回车、文本失焦或焦点离开面板时调用一次。</li>
 </ul>
@@ -334,7 +335,7 @@
     <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
     <tbody>
       <tr><td>Label</td><td>string</td><td>面板的无障碍名称；空字符串时面板不命名。</td></tr>
-      <tr><td>Width</td><td>float32</td><td>面板宽度；零值取 <code>ColorPickerWidth</code>（264），小于 160 的值会被夹到 160。放进 <code>ColorField</code> / <code>ColorWell</code> 的浮层时，实际宽度还会被浮层自己的宽度范围收窄。</td></tr>
+      <tr><td>Width</td><td>float32</td><td>面板宽度；零值取 <code>ColorPickerWidth</code>（264），小于 160 的值会被夹到 160；色板行按实际内宽自动换列。放进 <code>ColorField</code> / <code>ColorWell</code> 的浮层时，实际宽度还会被浮层自己的宽度范围收窄。</td></tr>
       <tr><td>SquareRatio</td><td>float32</td><td>饱和度 / 明度方块的高宽比；零值取 0.6。</td></tr>
       <tr><td>HideAlpha</td><td>bool</td><td>隐藏透明度条；颜色保留原有 alpha，文本格式仍写出 alpha。</td></tr>
       <tr><td>HideSwatches</td><td>bool</td><td>隐藏预设与最近色板。</td></tr>

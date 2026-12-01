@@ -331,6 +331,13 @@ const (
 	ColorPickerSwatchCols  int     = 8
 	ColorPickerCheckerSize float32 = 6
 	ColorPickerRecentMax   int     = 8
+	// ColorPickerBorder is the panel's hairline edge. The picker subtracts it
+	// from its own width, so the parts map the pixels they draw on.
+	ColorPickerBorder float32 = 1
+	// ColorPickerChipWidth and ColorPickerChipHeight are each contrast sample:
+	// two chips of this size hold a line of text between them.
+	ColorPickerChipWidth  float32 = 32
+	ColorPickerChipHeight float32 = 24
 
 	ColorWellSize float32 = 32
 )

@@ -117,6 +117,8 @@ func colorFieldPicker(p ColorFieldProps) ColorPickerProps {
 // width matches the inline picker's parts, kept inside the panel's own width
 // range so a width the popover cannot take leaves no unused strip.
 func colorPickerPopover(c *ui.Context, color *ui.Color, p ColorPickerProps, st *colorPickerState) {
+	// The body draws on the popover's surface, with no edge or padding of its
+	// own, so its width is the panel's less the inline padding alone.
 	inner := float32(clampRange(
 		float64(pickerWidth(p)-2*ColorPickerPadding),
 		float64(PopoverMinWidth-2*PopoverPadding),

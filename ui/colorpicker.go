@@ -41,8 +41,8 @@ type ColorPickerProps struct {
 	// it unnamed.
 	Label string
 	// Width is the panel's width in DIPs. Zero and negative take
-	// ColorPickerWidth; a value too small for one swatch row is clamped to a
-	// usable width.
+	// ColorPickerWidth; a narrower request is widened to ColorPickerMinWidth.
+	// The swatch rows take as many columns as the width leaves room for.
 	Width float32
 	// SquareRatio is the saturation and brightness area's height over its
 	// width. Zero takes ColorPickerSquareRatio; a negative value is clamped to
@@ -129,7 +129,7 @@ func ColorPicker(c *ui.Context, color *ui.Color, p ColorPickerProps) ui.Element 
 	w := pickerWidth(p)
 	panel := ui.Column(c).Gap(ColorPickerGap).Width(w).
 		Padding(ColorPickerPadding).Radius(tk.RadiusLG).
-		Background(tk.SurfaceRaised).Border(1, tk.BorderHairline).
+		Background(tk.SurfaceRaised).Border(ColorPickerBorder, tk.BorderHairline).
 		TextColor(tk.TextPrimary).Disabled(p.Disabled)
 	if p.Label != "" {
 		panel.Label(p.Label)
@@ -137,17 +137,23 @@ func ColorPicker(c *ui.Context, color *ui.Color, p ColorPickerProps) ui.Element 
 	st := ui.Local(panel, colorPickerKey{}, func() colorPickerState {
 		return newColorPickerState(*color, p)
 	})
-	colorPickerFill(c, panel, color, p, st, w-2*ColorPickerPadding)
+	colorPickerFill(c, panel, color, p, st, pickerInner(w))
 	return panel
 }
 
-// colorPickerPanelWidth returns the width of the picker's panel.
+// pickerWidth returns the width of the picker's panel.
 func pickerWidth(p ColorPickerProps) float32 {
 	w := p.Width
 	if w <= 0 {
 		w = ColorPickerWidth
 	}
 	return max(w, ColorPickerMinWidth)
+}
+
+// pickerInner returns the width the picker's parts draw in: the panel's width
+// less its padding and its hairline edge on both sides.
+func pickerInner(w float32) float32 {
+	return w - 2*ColorPickerPadding - 2*ColorPickerBorder
 }
 
 // colorPickerFill builds the picker's parts in panel. inner is the width the
@@ -474,8 +480,10 @@ func colorPickerChannel(c *ui.Context, tk *theme.Tokens, color *ui.Color, p Colo
 				x := st.hsv
 				st.set(color, p, hsva{x.h, x.s, x.v, 1}, true)
 			} else {
+				// End stops at the ramp's right edge instead of wrapping to its
+				// start: 360 and 0 are one hue, but the thumb must stay put.
 				x := st.hsv
-				st.set(color, p, hsva{360, x.s, x.v, x.a}, true)
+				st.set(color, p, hsva{colorHueEnd, x.s, x.v, x.a}, true)
 			}
 			st.commit(color, p)
 		})
@@ -504,7 +512,7 @@ func channelFraction(x, width float32, rtl bool) float64 {
 // colorPickerTextRow is the notation switch and the editable color text.
 func colorPickerTextRow(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState, f ColorFormat) {
 	formats := pickerFormats(p)
-	row := ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center)
+	row := ui.Row(c).FillWidth().Gap(ColorPickerGap).AlignItems(ui.Center)
 	row.Children(func() {
 		in := Input(c, &st.text, InputProps{Invalid: st.invalid})
 		in.Grow(1).Label(p.Labels.Value)
@@ -546,7 +554,7 @@ func colorPickerTextRow(c *ui.Context, tk *theme.Tokens, color *ui.Color, p Colo
 	})
 }
 
-// colorPickerSwatches draws preset swatches in rows of ColorPickerSwatchCols.
+// colorPickerSwatches draws the preset swatches in rows of colorSwatchCols.
 func colorPickerSwatches(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState, swatches []ColorSwatch, groupLabel string) {
 	if len(swatches) == 0 {
 		return
@@ -556,15 +564,9 @@ func colorPickerSwatches(c *ui.Context, tk *theme.Tokens, color *ui.Color, p Col
 		group.Label(groupLabel)
 	}
 	group.Children(func() {
-		for start := 0; start < len(swatches); start += ColorPickerSwatchCols {
-			end := min(start+ColorPickerSwatchCols, len(swatches))
-			row := ui.Row(c).Gap(ColorPickerSwatchGap).AlignItems(ui.Center)
-			row.Children(func() {
-				for _, sw := range swatches[start:end] {
-					colorPickerSwatch(c, tk, color, p, st, sw)
-				}
-			})
-		}
+		colorPickerSwatchRows(c, tk, color, p, st, len(swatches), func(i int) ColorSwatch {
+			return swatches[i]
+		})
 	})
 }
 
@@ -575,16 +577,34 @@ func colorPickerRecent(c *ui.Context, tk *theme.Tokens, color *ui.Color, p Color
 		group.Label(p.Labels.Recent)
 	}
 	group.Children(func() {
-		for start := 0; start < len(st.recent); start += ColorPickerSwatchCols {
-			end := min(start+ColorPickerSwatchCols, len(st.recent))
-			row := ui.Row(c).Gap(ColorPickerSwatchGap).AlignItems(ui.Center)
-			row.Children(func() {
-				for _, col := range st.recent[start:end] {
-					colorPickerSwatch(c, tk, color, p, st, ColorSwatch{Color: col, Label: colorHexOf(col)})
-				}
-			})
-		}
+		colorPickerSwatchRows(c, tk, color, p, st, len(st.recent), func(i int) ColorSwatch {
+			return ColorSwatch{Color: st.recent[i], Label: colorHexOf(st.recent[i])}
+		})
 	})
+}
+
+// colorSwatchCols is the number of swatches a picker of the given props fits
+// on one row: ColorPickerSwatchCols when the panel has the room, fewer on a
+// panel the caller narrowed.
+func colorSwatchCols(p ColorPickerProps) int {
+	inner := pickerInner(pickerWidth(p))
+	cols := int((inner + ColorPickerSwatchGap) / (ColorPickerSwatchSize + ColorPickerSwatchGap))
+	return max(1, min(cols, ColorPickerSwatchCols))
+}
+
+// colorPickerSwatchRows lays n swatches out in rows of colorSwatchCols, each
+// one from swatch.
+func colorPickerSwatchRows(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState, n int, swatch func(i int) ColorSwatch) {
+	cols := colorSwatchCols(p)
+	for start := 0; start < n; start += cols {
+		end := min(start+cols, n)
+		row := ui.Row(c).Gap(ColorPickerSwatchGap).AlignItems(ui.Center)
+		row.Children(func() {
+			for i := start; i < end; i++ {
+				colorPickerSwatch(c, tk, color, p, st, swatch(i))
+			}
+		})
+	}
 }
 
 // colorPickerSwatch is one preset swatch. The chosen color takes an inner
@@ -617,7 +637,7 @@ func colorPickerSwatch(c *ui.Context, tk *theme.Tokens, color *ui.Color, p Color
 func colorPickerContrast(c *ui.Context, tk *theme.Tokens, col ui.Color) {
 	bg := col.Over(tk.SurfaceRaised)
 	ratio := math.Max(contrastRatio(bg, ui.RGB(0, 0, 0)), contrastRatio(bg, ui.RGB(255, 255, 255)))
-	row := ui.Row(c).Gap(8).AlignItems(ui.Center).AccessHidden(true)
+	row := ui.Row(c).Gap(ColorPickerGap).AlignItems(ui.Center).AccessHidden(true)
 	row.Children(func() {
 		contrastSample(c, tk, col, ui.RGB(0, 0, 0))
 		contrastSample(c, tk, col, ui.RGB(255, 255, 255))
@@ -629,7 +649,7 @@ func colorPickerContrast(c *ui.Context, tk *theme.Tokens, col ui.Color) {
 // contrastSample draws one sample letter on the color. The letter is a glyph,
 // not copy: black and white are the two extremes the hint compares.
 func contrastSample(c *ui.Context, tk *theme.Tokens, col, ink ui.Color) {
-	chip := ui.Row(c).Size(32, 24).Radius(tk.RadiusXS).Shrink(0).
+	chip := ui.Row(c).Size(ColorPickerChipWidth, ColorPickerChipHeight).Radius(tk.RadiusXS).Shrink(0).
 		AlignItems(ui.Center).Justify(ui.Center).Background(col).AccessHidden(true)
 	chip.Children(func() {
 		ui.Text(c, "A").FontSize(tk.FontSizeSM).TextColor(ink).SingleLine()
@@ -682,11 +702,17 @@ func drawColorChannel(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, kind colorCha
 	radius := ColorPickerBarTrack / 2
 	if kind == colorChannelHue {
 		// The six hues are the color wheel itself, not palette colors: a hue
-		// bar has to show the whole space whatever the theme.
+		// bar has to show the whole space whatever the theme. A right-to-left
+		// bar runs the wheel backwards, as its pointer and thumb do.
 		hues := []ui.Color{
 			ui.RGB(255, 0, 0), ui.RGB(255, 255, 0), ui.RGB(0, 255, 0),
 			ui.RGB(0, 255, 255), ui.RGB(0, 0, 255), ui.RGB(255, 0, 255),
 			ui.RGB(255, 0, 0),
+		}
+		if rtl {
+			for i, j := 0, len(hues)-1; i < j; i, j = i+1, j-1 {
+				hues[i], hues[j] = hues[j], hues[i]
+			}
 		}
 		pl.Clip(track, radius, func() {
 			segment := track.W / 6
@@ -701,11 +727,15 @@ func drawColorChannel(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, kind colorCha
 		})
 	} else {
 		opaque := hsva{x.h, x.s, x.v, 1}.color()
+		from, to := opaque.Alpha(0), opaque
+		if rtl {
+			from, to = to, from
+		}
 		pl.Clip(track, radius, func() {
 			pl.Fill(track, tk.SurfaceRaised, 0)
 			drawColorCheckers(pl, track, tk)
 			pl.FillGradient(track, ui.LinearGradient{
-				From: opaque.Alpha(0), To: opaque, Angle: 90,
+				From: from, To: to, Angle: 90,
 			}, 0)
 		})
 	}
