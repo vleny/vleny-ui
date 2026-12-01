@@ -3,6 +3,9 @@ package vlenyui
 import (
 	"fmt"
 	"math"
+	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 
@@ -18,7 +21,9 @@ type ColorSwatch struct {
 
 // ColorPickerLabels names the picker's parts for assistive technology. Every
 // one is the caller's (L-008): an empty name leaves that part unnamed, and the
-// picker draws no visible text for any of them.
+// picker draws no visible text for any of them. The channel boxes are the
+// exception: their letters belong to the notation, as ° and % do, so a box
+// draws its letter whatever name it is given.
 type ColorPickerLabels struct {
 	// Area names the saturation and brightness square.
 	Area string
@@ -26,12 +31,27 @@ type ColorPickerLabels struct {
 	Hue string
 	// Alpha names the opacity bar.
 	Alpha string
-	// Value names the text field that reads and writes the color.
+	// Value names the text field that reads and writes the color in any
+	// notation.
 	Value string
+	// Format names the row of notation choices.
+	Format string
+	// Channel names the channel box at index: 0 to 2 for the notation's
+	// channels and 3 for the opacity. Nil leaves each box named by its letter
+	// alone.
+	Channel func(format ColorFormat, index int) string
 	// Swatches names the group of preset swatches.
 	Swatches string
 	// Recent names the group of recently committed colors.
 	Recent string
+}
+
+// channelName returns the caller's name for one channel box, or an empty name.
+func (l ColorPickerLabels) channelName(f ColorFormat, index int) string {
+	if l.Channel == nil {
+		return ""
+	}
+	return l.Channel(f, index)
 }
 
 // ColorPickerProps is a picker's look, content and callbacks. The zero value
@@ -53,9 +73,10 @@ type ColorPickerProps struct {
 	HideAlpha bool
 	// HideSwatches hides the preset and recent swatch rows.
 	HideSwatches bool
-	// Formats are the notations the picker reads and writes, in switch order.
-	// Empty offers hex alone with no switch. The first is the starting
-	// notation.
+	// Formats are the notations the picker offers, in the order the choice row
+	// shows them. Empty offers hex alone and draws no choice row. The first is
+	// the starting notation; a click on another chooses it at once, so the
+	// user never steps past the one they want.
 	Formats []ColorFormatOption
 	// Swatches are the presets drawn under the bars. Empty draws no presets.
 	// The caller owns the list: adding or removing an entry adds or removes a
@@ -104,18 +125,32 @@ type colorPickerState struct {
 	recent   []ui.Color
 	dirty    bool
 	dragging bool
+	// chanDraft holds the channel boxes' drafts and chanBad marks the ones
+	// whose text is not a number, so each box keeps what the user typed.
+	chanDraft [4]string
+	chanBad   [4]bool
+	// chanFormat is the notation the drafts were written for, so choosing
+	// another one drops them instead of showing the old letters' numbers.
+	chanFormat ColorFormat
 }
 
 // colorFormatsHex is the notation list of a picker that offers no switch.
 var colorFormatsHex = []ColorFormatOption{{Format: ColorFormatHex}}
 
 // ColorPicker draws an inline picker of *color: a saturation and brightness
-// square, a hue bar, an optional opacity bar, a text field in the chosen
-// notation, and optional preset and recent swatches. The pointer sets the
-// square and the bars on press and follows the drag; the arrows step by one
-// percent, Shift with the arrows by ten, Home and End jump the horizontal axis
-// to its ends, and Page Up and Page Down move brightness by ten. Assistive
-// technology sees sliders for the square and the bars.
+// square, a hue bar, an optional opacity bar, a row of notation choices, the
+// chosen notation's own channel boxes, a text field that reads any notation,
+// and optional preset and recent swatches. The pointer sets the square and the
+// bars on press and follows the drag; the arrows step by one percent, Shift
+// with the arrows by ten, Home and End jump the horizontal axis to its ends,
+// and Page Up and Page Down move brightness by ten. Assistive technology sees
+// sliders for the square and the bars.
+//
+// A notation is chosen with one click, never by stepping through the others;
+// the chosen one then shows its channels as editable numbers, so rgb is the
+// red, green and blue rather than one string to take apart. The text field
+// stays free: it reads and writes any notation, so a value copied elsewhere
+// applies as it is.
 //
 // The color is kept as HSVA, so dropping saturation or brightness to zero and
 // raising it again returns to the same hue. OnChange reports each change and
@@ -178,7 +213,11 @@ func colorPickerFill(c *ui.Context, panel ui.Element, color *ui.Color, p ColorPi
 		if !p.HideAlpha {
 			colorPickerChannel(c, tk, color, p, st, colorChannelAlpha, inner)
 		}
-		colorPickerTextRow(c, tk, color, p, st, f)
+		colorPickerFormatRow(c, p, st)
+		if letters := channelLetters(f); len(letters) > 0 {
+			colorPickerChannels(c, tk, color, p, st, f)
+		}
+		colorPickerFreeText(c, color, p, st, f)
 		if !p.HideSwatches {
 			colorPickerSwatches(c, tk, color, p, st, p.Swatches, p.Labels.Swatches)
 			if p.ShowRecent && len(st.recent) > 0 {
@@ -509,49 +548,221 @@ func channelFraction(x, width float32, rtl bool) float64 {
 	return f
 }
 
-// colorPickerTextRow is the notation switch and the editable color text.
-func colorPickerTextRow(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState, f ColorFormat) {
+// colorPickerFormatRow is the row of notations. A click chooses one at once,
+// so the user never steps past the notation they want; one notation draws no
+// row at all.
+func colorPickerFormatRow(c *ui.Context, p ColorPickerProps, st *colorPickerState) {
 	formats := pickerFormats(p)
-	row := ui.Row(c).FillWidth().Gap(ColorPickerGap).AlignItems(ui.Center)
+	if len(formats) < 2 {
+		return
+	}
+	labels := make([]string, len(formats))
+	for i, f := range formats {
+		labels[i] = f.Label
+	}
+	row := ui.Row(c).FillWidth()
 	row.Children(func() {
-		in := Input(c, &st.text, InputProps{Invalid: st.invalid})
-		in.Grow(1).Label(p.Labels.Value)
-		if !in.Focused() {
-			st.editing = false
-			st.invalid = false
-			if expected := formatColor(*color, f); st.text != expected {
-				st.text = expected
-			}
-		}
-		if in.Changed() {
-			st.editing = true
-			if col, ok := parseColor(st.text); ok {
-				st.invalid = false
-				st.set(color, p, hsvFromColor(st.hsv, col), false)
-			} else {
-				st.invalid = true
-			}
-		}
-		if in.Submitted() || in.FocusLeft() {
-			st.commit(color, p)
-		}
-		if len(formats) < 2 {
-			return
-		}
-		cur := formats[st.formatIndex(p)]
-		switchBtn := ui.ButtonBase(c).Height(InlineHeight).Shrink(0).
-			Cursor(ui.CursorPointer).Label(cur.Label)
-		controlBox(switchBtn, tk, inputMetrics(tk), triggerFill(tk, switchBtn),
-			controlBorder(tk, switchBtn.Hovered() || switchBtn.FocusVisible()), tk.TextPrimary)
-		switchBtn.Children(func() {
-			ui.Text(c, cur.Label).SingleLine()
-		})
-		if switchBtn.Clicked() {
-			st.format = (st.formatIndex(p) + 1) % len(formats)
-			st.text = formatColor(*color, formats[st.format].Format)
-			st.invalid, st.editing = false, false
+		track := Segmented(c, &st.format, labels)
+		if p.Labels.Format != "" {
+			track.Label(p.Labels.Format)
 		}
 	})
+}
+
+// colorPickerFreeText is the field that reads and writes the color in any
+// notation a person writes or pastes, whatever the chosen one: it parses hex,
+// rgb() and hsl() alike, so a value copied elsewhere applies without switching.
+func colorPickerFreeText(c *ui.Context, color *ui.Color, p ColorPickerProps, st *colorPickerState, f ColorFormat) {
+	in := Input(c, &st.text, InputProps{Invalid: st.invalid})
+	in.Grow(1).Label(p.Labels.Value)
+	if !in.Focused() {
+		st.editing = false
+		st.invalid = false
+		if expected := formatColor(*color, f); st.text != expected {
+			st.text = expected
+		}
+	}
+	if in.Changed() {
+		st.editing = true
+		if col, ok := parseColor(st.text); ok {
+			st.invalid = false
+			st.set(color, p, hsvFromColor(st.hsv, col), false)
+		} else {
+			st.invalid = true
+		}
+	}
+	if in.Submitted() || in.FocusLeft() {
+		st.commit(color, p)
+	}
+}
+
+// channelLetters returns the letters the notation's channel boxes draw, in
+// order; nil for hex, whose box is the free-text field itself.
+func channelLetters(f ColorFormat) []string {
+	switch f {
+	case ColorFormatRGB:
+		return []string{"R", "G", "B"}
+	case ColorFormatHSL:
+		return []string{"H", "S", "L"}
+	}
+	return nil
+}
+
+// channelRange is one channel box's reading: the value the color holds and the
+// bounds its box accepts.
+type channelRange struct {
+	value, lo, hi int
+}
+
+// channelReading reads channel i of f from the color: a byte of the red, green
+// or blue, hue in degrees, saturation or lightness in percent, or the opacity
+// in percent at the last index of a row that offers it.
+func channelReading(f ColorFormat, i int, c ui.Color) channelRange {
+	switch f {
+	case ColorFormatRGB:
+		values := [3]int{int(c.R), int(c.G), int(c.B)}
+		if i < len(values) {
+			return channelRange{value: values[i], lo: 0, hi: 255}
+		}
+	case ColorFormatHSL:
+		h, s, l := colorToHSLA(c)
+		values := [3]int{roundInt(h), roundInt(s * 100), roundInt(l * 100)}
+		if i < len(values) {
+			if i == 0 {
+				return channelRange{value: values[i], lo: 0, hi: 360}
+			}
+			return channelRange{value: values[i], lo: 0, hi: 100}
+		}
+	}
+	return channelRange{value: roundInt(float64(c.A) / 255 * 100), lo: 0, hi: 100}
+}
+
+// setChannel writes channel i of f and keeps the hue a gray cannot express.
+// Any change refreshes the free-text field, so the two never disagree.
+func (st *colorPickerState) setChannel(color *ui.Color, p ColorPickerProps, f ColorFormat, i, v int) {
+	x := st.hsv
+	switch f {
+	case ColorFormatRGB:
+		if i < 3 {
+			c := x.color()
+			switch i {
+			case 0:
+				c.R = uint8(clampRange(float64(v), 0, 255))
+			case 1:
+				c.G = uint8(clampRange(float64(v), 0, 255))
+			default:
+				c.B = uint8(clampRange(float64(v), 0, 255))
+			}
+			st.set(color, p, hsvFromColor(x, c), true)
+			return
+		}
+	case ColorFormatHSL:
+		if i < 3 {
+			h, s, l := colorToHSLA(x.color())
+			values := [3]float64{h, s * 100, l * 100}
+			values[i] = clampRange(float64(v), 0, float64(channelReading(f, i, x.color()).hi))
+			c := hslColor(values[0], values[1]/100, values[2]/100, x.a)
+			st.set(color, p, hsvFromColor(x, c), true)
+			return
+		}
+	}
+	st.set(color, p, hsva{x.h, x.s, x.v, clamp01(float64(v) / 100)}, true)
+}
+
+// colorPickerChannels draws the chosen notation's own boxes: a letter and an
+// editable number each, so an rgb color is red, green and blue rather than one
+// string to parse. The opacity box joins them unless the bar is hidden. Hex
+// draws none: its box is the free-text field below.
+//
+// The boxes wrap on a panel too narrow for them in one line, rather than
+// squeezing every box past the number it has to show.
+func colorPickerChannels(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState, f ColorFormat) {
+	letters := channelLetters(f)
+	if len(letters) == 0 {
+		return
+	}
+	if st.chanFormat != f {
+		// Start the new notation's boxes on the color at once, so the frame
+		// the choice lands in never shows empty boxes.
+		st.chanFormat = f
+		st.chanBad = [4]bool{}
+		for i := range st.chanDraft {
+			value := channelReading(f, i, *color).value
+			st.chanDraft[i] = strconv.Itoa(value)
+		}
+	}
+	if !p.HideAlpha {
+		letters = append(slices.Clip(letters), "A")
+	}
+	row := ui.Row(c).FillWidth().Wrap().Gap(ColorPickerChannelGap).AlignItems(ui.Center)
+	row.Children(func() {
+		for i, letter := range letters {
+			colorPickerChannelBox(c, tk, color, p, st, f, i, letter)
+		}
+	})
+}
+
+// colorPickerChannelBox is one channel: the notation's letter and the number
+// it reads, in the kit's input box. A number outside the channel's bounds is
+// marked, and left unwritten until it is corrected or the box loses the focus.
+func colorPickerChannelBox(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState, f ColorFormat, i int, letter string) {
+	reading := channelReading(f, i, *color)
+	expected := strconv.Itoa(reading.value)
+	draft := &st.chanDraft[i]
+
+	box := ui.Row(c).Height(InlineHeight).Basis(ColorPickerBoxWidth).Grow(1).Shrink(0).MinWidth(0).
+		Gap(ColorPickerChannelGap).AlignItems(ui.Center).
+		Padding(ControlPadY, ColorPickerChannelPadX).Radius(tk.RadiusSM).
+		Background(tk.SurfaceInput).Border(1, tk.Border).FontSize(tk.FontSize).
+		TextColor(tk.TextPrimary).Transition(controlTransition)
+	name := p.Labels.channelName(f, i)
+	var in ui.Element
+	if name == "" {
+		name = letter
+	}
+	box.Role(ui.RoleNone).Label(name)
+	box.Children(func() {
+		// The letter is the notation's, as ° and % are: decorative, so the
+		// box's name reads once rather than twice.
+		ui.Text(c, letter).FontSize(tk.FontSizeSM).TextColor(tk.TextSecondary).
+			SingleLine().Shrink(0).AccessHidden(true)
+		in = ui.TextInputBase(c, draft).Grow(1).MinWidth(0).FocusRing(false).
+			PlaceholderColor(tk.TextPlaceholder)
+	})
+	// The box captions its number, as a Field's caption does: a click on the
+	// letter or the box's padding focuses the input, so the box reads as one
+	// field rather than a bare input inside a frame.
+	in.LabelledBy(box)
+
+	if !in.Focused() {
+		if *draft != expected {
+			*draft = expected
+		}
+		st.chanBad[i] = false
+	}
+	if in.Changed() {
+		if v, err := strconv.Atoi(strings.TrimSpace(*draft)); err == nil && v >= reading.lo && v <= reading.hi {
+			st.chanBad[i] = false
+			st.setChannel(color, p, f, i, v)
+			*draft = strconv.Itoa(channelReading(f, i, *color).value)
+		} else {
+			st.chanBad[i] = true
+		}
+	}
+	if in.Submitted() || in.FocusLeft() {
+		// The number as the color now holds it: what was out of range or
+		// unreadable snaps back instead of lingering marked.
+		*draft = strconv.Itoa(channelReading(f, i, *color).value)
+		st.chanBad[i] = false
+		st.commit(color, p)
+	}
+	// The box carries the marks, so the number reads as one field rather than
+	// a bare input inside a frame; the input carries the invalid state too, so
+	// assistive technology hears it on the field it reads. They are applied
+	// after the edit above, so a rejected number marks its box in the frame it
+	// was typed.
+	in.Invalid(st.chanBad[i])
+	box = fieldEdge(box.Invalid(st.chanBad[i]), tk, in.Focused(), st.chanBad[i])
 }
 
 // colorPickerSwatches draws the preset swatches in rows of colorSwatchCols.

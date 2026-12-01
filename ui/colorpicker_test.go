@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -184,20 +185,22 @@ func TestColorPickerTextInvalid(t *testing.T) {
 	}
 }
 
-// The notation switch cycles the text field between the offered forms.
-func TestColorPickerFormatSwitch(t *testing.T) {
+// A click chooses a notation at once, however many are offered: the user never
+// steps past the one they want.
+func TestColorPickerFormatClickChooses(t *testing.T) {
 	col := ui.RGB(255, 0, 0)
 	tr := ui.NewTester(func(c *ui.Context) {
 		ColorPicker(c, &col, ColorPickerProps{
 			Width: 240,
 			Formats: []ColorFormatOption{
 				{Format: ColorFormatHex, Label: "HEX"},
+				{Format: ColorFormatRGB, Label: "RGB"},
 				{Format: ColorFormatHSL, Label: "HSL"},
 			},
 			Labels: ColorPickerLabels{Value: "Color value"},
 		})
 	}, 400, 500)
-	if err := tr.Click("HEX"); err != nil {
+	if err := tr.Click("HSL"); err != nil {
 		t.Fatalf("click: %v", err)
 	}
 	tr.Frame()
@@ -206,7 +209,144 @@ func TestColorPickerFormatSwitch(t *testing.T) {
 		t.Fatal("no color text field")
 	}
 	if !strings.HasPrefix(field.Value, "hsl(") {
-		t.Fatalf("switched field = %q, want an hsl value", field.Value)
+		t.Fatalf("chosen field = %q, want an hsl value", field.Value)
+	}
+	// The notation's own boxes follow the choice, not the one before it.
+	if _, ok := tr.AccessByRole(ui.RoleTextField, "H"); !ok {
+		t.Fatal("choosing HSL drew no hue box")
+	}
+}
+
+// Each notation draws its own channel boxes, and typing in one writes that
+// channel alone.
+func TestColorPickerChannelWrites(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width: 240,
+			Formats: []ColorFormatOption{
+				{Format: ColorFormatRGB, Label: "RGB"},
+			},
+		})
+	}, 400, 500)
+	if err := tr.Click("G"); err != nil {
+		t.Fatalf("click: %v", err)
+	}
+	tr.Key(ui.Ctrl, ui.KeyA)
+	tr.Type("128")
+	tr.Frame()
+	if col.G != 128 || col.R != 255 || col.B != 0 {
+		t.Fatalf("color = %v, want red with green 128", col)
+	}
+}
+
+// Choosing another notation starts that notation's boxes on the color, never
+// on the numbers the last one held.
+func TestColorPickerChannelFollowsFormat(t *testing.T) {
+	col := ui.RGB(255, 128, 0)
+	var picked int
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width: 240,
+			Formats: []ColorFormatOption{
+				{Format: ColorFormatRGB, Label: "RGB"},
+				{Format: ColorFormatHSL, Label: "HSL"},
+			},
+			OnChange: func(ui.Color) { picked++ },
+		})
+	}, 400, 500)
+	if err := tr.Click("HSL"); err != nil {
+		t.Fatalf("click: %v", err)
+	}
+	tr.Frame()
+	if picked != 0 {
+		t.Fatalf("choosing a notation reported %d color changes", picked)
+	}
+	box, ok := tr.AccessByRole(ui.RoleTextField, "H")
+	if !ok {
+		t.Fatal("choosing HSL drew no hue box")
+	}
+	h, _, _ := colorToHSLA(col)
+	if box.Value != fmt.Sprint(roundInt(h)) {
+		t.Fatalf("hue box = %q, want the color's hue %d", box.Value, roundInt(h))
+	}
+}
+
+// A channel's letter is decorative: the box carries the name, so it reads once
+// and a click on the letter focuses the number.
+func TestColorPickerChannelNameIsTheBox(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width:   240,
+			Formats: []ColorFormatOption{{Format: ColorFormatRGB, Label: "RGB"}},
+			Labels: ColorPickerLabels{Channel: func(f ColorFormat, i int) string {
+				if f == ColorFormatRGB && i == 1 {
+					return "Green channel"
+				}
+				return ""
+			}},
+		})
+	}, 400, 500)
+	if _, ok := tr.AccessByRole(ui.RoleTextField, "Green channel"); !ok {
+		t.Fatal("the named green box is missing")
+	}
+	if _, ok := tr.AccessByRole(ui.RoleText, "G"); ok {
+		t.Fatal("the channel letter is still read out")
+	}
+}
+
+// A channel number outside its bounds leaves the color alone and marks the box.
+func TestColorPickerChannelRejectsOutOfRange(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width: 240,
+			Formats: []ColorFormatOption{
+				{Format: ColorFormatRGB, Label: "RGB"},
+			},
+		})
+	}, 400, 500)
+	if err := tr.Click("R"); err != nil {
+		t.Fatalf("click: %v", err)
+	}
+	tr.Key(ui.Ctrl, ui.KeyA)
+	tr.Type("300")
+	tr.Frame()
+	if col != ui.RGB(255, 0, 0) {
+		t.Fatalf("out-of-range text changed the color to %v", col)
+	}
+	box, ok := tr.AccessByRole(ui.RoleTextField, "R")
+	if !ok {
+		t.Fatal("no red channel box")
+	}
+	if !box.Invalid {
+		t.Fatal("out-of-range text did not mark the box invalid")
+	}
+}
+
+// The free-text field still reads what is pasted, whatever the chosen
+// notation.
+func TestColorPickerFreeTextAnyNotation(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width: 240,
+			Formats: []ColorFormatOption{
+				{Format: ColorFormatHex, Label: "HEX"},
+				{Format: ColorFormatRGB, Label: "RGB"},
+			},
+			Labels: ColorPickerLabels{Value: "Color value"},
+		})
+	}, 400, 500)
+	if err := tr.Click("Color value"); err != nil {
+		t.Fatalf("click: %v", err)
+	}
+	tr.Key(ui.Ctrl, ui.KeyA)
+	tr.Type("hsl(120, 100%, 50%)")
+	tr.Frame()
+	if col != ui.RGB(0, 255, 0) {
+		t.Fatalf("pasted color = %v, want green", col)
 	}
 }
 
