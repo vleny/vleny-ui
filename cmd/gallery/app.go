@@ -44,11 +44,12 @@ type gallery struct {
 	// navQuery is the sidebar's search field, empty while the pane lists every
 	// family. A non-empty query narrows the pane to the rows matching it.
 	navQuery string
-	// active is the one family whose section is open, by page ID; empty
-	// leaves them all closed. open holds each section's toggle state, which
-	// MyGo writes into, keyed by page ID.
-	active   string
+	// open holds each section's toggle state, which MyGo writes into, keyed
+	// by page ID; seen is the same state as of the last frame, so opening a
+	// family can be told from a section that was already open. Sections stay
+	// as the user left them until the bulk toggles change every one.
 	open     map[string]*bool
+	seen     map[string]bool
 	lastFold bool
 	// light draws the light palette instead of the dark one.
 	light bool
@@ -115,6 +116,7 @@ func newGallery() *gallery {
 		page:     "overview",
 		shown:    "overview",
 		open:     sectionToggles(),
+		seen:     map[string]bool{},
 		name:     "Vleny",
 		email:    "hello@example.com",
 		readonly: "只读内容",
@@ -186,31 +188,22 @@ func sectionToggles() map[string]*bool {
 	return open
 }
 
-// syncFamily keeps one family open at a time, the submenu the pane offers.
-// MyGo wrote the user's toggle into the section pointers last frame; this
-// frame reads that choice and closes the others. Opening a family also
-// chooses its first component, so the page and the pane never disagree.
+// syncFamily keeps the page and the pane in step after the user opens a
+// section. MyGo wrote the toggles into the section pointers last frame; a
+// family that went from closed to open chooses its first component, unless
+// the page already sits in that family. Sections keep their own state, so the
+// user can open several families and close them one by one.
 func (g *gallery) syncFamily() {
-	if g.active != "" {
-		if open := g.open[g.active]; open != nil && !*open {
-			g.active = ""
-		}
-	}
 	for id, open := range g.open {
-		if *open && id != g.active {
-			g.active = id
+		now := *open
+		if now && !g.seen[id] {
 			if p, _ := selection(id); len(p.parts) > 0 {
-				// Reopening the family that holds the choice keeps it;
-				// another family opens on its first component.
 				if cur, _ := selection(g.page); cur.id != p.id {
 					g.page = p.parts[0].id
 				}
 			}
-			break
 		}
-	}
-	for id, open := range g.open {
-		*open = id == g.active
+		g.seen[id] = now
 	}
 }
 
@@ -255,17 +248,35 @@ func (g *gallery) syncFold(folded bool) {
 	}
 }
 
-// revealFamily opens the family the pane chose and closes the rest, so a row
-// picked from the command palette shows up in the sidebar at once.
+// revealFamily opens the family that holds id, so a row picked from the
+// command palette shows up in the sidebar at once. The other families keep
+// their state: the user's folds are not undone by a jump. The opened family is
+// recorded as seen, so the next frame does not read it as the user's click and
+// move the page off the row that was picked.
 func (g *gallery) revealFamily(id string) {
-	p, _ := selection(id)
-	if len(p.parts) == 0 {
-		g.active = ""
-	} else {
-		g.active = p.id
+	if p, _ := selection(id); len(p.parts) > 0 {
+		if open := g.open[p.id]; open != nil {
+			*open = true
+			g.seen[p.id] = true
+		}
 	}
+}
+
+// expandAll opens every family, and collapseAll closes them. Both write the
+// same pointers MyGo writes, so the next frame draws the new state. Each also
+// records the state it set, so the bulk change is not read as the user
+// opening one family and does not move the page.
+func (g *gallery) expandAll() {
 	for id, open := range g.open {
-		*open = id == g.active
+		*open = true
+		g.seen[id] = true
+	}
+}
+
+func (g *gallery) collapseAll() {
+	for id, open := range g.open {
+		*open = false
+		g.seen[id] = false
 	}
 }
 
@@ -437,6 +448,7 @@ func (g *gallery) drawNav(c *ui.Context, folded bool) {
 			g.drawNavResults(c, terms)
 			return
 		}
+		g.drawSectionActions(c)
 		for _, p := range pages {
 			if len(p.parts) == 0 {
 				g.navRow(c, p.id, p.label, p.icon, false)
@@ -447,6 +459,33 @@ func (g *gallery) drawNav(c *ui.Context, folded bool) {
 					g.navRow(c, part.id, part.label, part.icon, false)
 				}
 			})
+		}
+	})
+}
+
+// drawSectionActions puts the bulk toggles under the search field: every
+// family opens or closes at once. An action with nothing left to do stays
+// disabled, so the row shows at a glance which way the pane already is. The
+// buttons write the section pointers directly, the same ones MyGo writes.
+func (g *gallery) drawSectionActions(c *ui.Context) {
+	anyClosed, anyOpen := false, false
+	for _, p := range pages {
+		open := g.open[p.id]
+		if open == nil {
+			continue
+		}
+		if *open {
+			anyOpen = true
+		} else {
+			anyClosed = true
+		}
+	}
+	ui.Row(c).FillWidth().Gap(4).PaddingY(2).AlignItems(ui.Center).Children(func() {
+		if vui.SmallGhostButton(c, "全部展开").Disabled(!anyClosed).Clicked() {
+			g.expandAll()
+		}
+		if vui.SmallGhostButton(c, "全部折叠").Disabled(!anyOpen).Clicked() {
+			g.collapseAll()
 		}
 	})
 }
