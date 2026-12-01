@@ -36,19 +36,16 @@
 ## 事实
 
 - 纯 Go：不使用 WebView、JavaScript 或 Python。
-- 依赖边界：只允许标准库、`github.com/egoist/mygo` 与本模块；`dependency_test.go` 让越界变成失败的测试。
-- 令牌唯一来源：`theme/tokens.go` 管颜色、字号基数与圆角；`ui/tokens.go` 管 DIP 度量与字号阶梯；`ui/motion.go` 管动效。
+- 依赖边界：只允许标准库、`github.com/egoist/mygo` 与本模块，不引入第三方包。
+- 令牌唯一来源：`theme.Tokens` 管颜色、字号基数与圆角；`ui` 包常量管 DIP 度量与字号阶梯；动效时长与曲线也是库里的常量。
 - 外壳不提供页面、信息架构、导航结构、菜单项、业务状态或产品文案。
 - 图标：217 个内嵌 Lucide SVG；`Icon("name")` 按去扩展名的文件名取用，缺失即 panic；`IconNames()` 列出全集。
 - 主题：`c.SetTheme(vui.Theme())` 用暗色，`vui.LightTheme()` 用亮色；两个返回值都是共享指针，不得修改。
 
 ## 文档
 
-- [README](https://github.com/vleny/vleny-ui/blob/main/README.md)：仓库概览、安装、最小程序与演示入口。
-- [开发指南](https://github.com/vleny/vleny-ui/blob/main/docs/DEVELOPMENT.md)：贡献者做法。
-- [决策记录](https://github.com/vleny/vleny-ui/blob/main/docs/DECISIONS.md)：仍约束未来的跨控件选择。
 - [API 文档](https://pkg.go.dev/github.com/vleny/vleny-ui/ui)：站内文档的补充，用于逐字核对签名。
 
 ## 本站
 
-站内文档由 `cmd/docsite` 从 `website/src/` 生成；禁用 JavaScript 时内容、目录与代码示例仍然完整可读。
+禁用 JavaScript 时内容、目录与代码示例仍然完整可读。

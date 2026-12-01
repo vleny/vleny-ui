@@ -298,7 +298,7 @@ th := theme.Compile(t) // Compile once and keep the result.</code></pre></div>
 </div>
 <ul class="doc-notes">
   <li>改完必须 <code>theme.Compile</code>，<code>theme.Of</code> 才能找到这组令牌。</li>
-  <li>深色表面之间只差几档灰，控件靠半透明填充和描边浮出；改色前先看 <code>theme/tokens.go</code> 的阶梯注释。</li>
+  <li>深色表面之间只差几档灰，控件靠半透明填充和描边浮出；改色时按阶梯整体调整，别只动一个值。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/theme/tokens.go">源码 theme/tokens.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Dark">pkg.go.dev 完整签名</a></p></article>
 

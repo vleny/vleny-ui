@@ -201,7 +201,7 @@
               <span class="ok">已连接</span>
             </div>
           </div>
-          <figcaption>组件画廊示意 · 用 HTML/CSS 按库中样式重绘</figcaption>
+          <figcaption>界面示意 · 用 HTML/CSS 按库中样式重绘</figcaption>
         </figure>
       </div>
     </section>
@@ -218,12 +218,12 @@
         <div class="principle">
           <span class="num">02</span>
           <h3>依赖有限</h3>
-          <p>只允许标准库、MyGo 与本模块；<code>dependency_test.go</code> 把越界变成失败的测试。</p>
+          <p>只允许标准库、MyGo 与本模块，不引入任何第三方包。</p>
         </div>
         <div class="principle">
           <span class="num">03</span>
           <h3>令牌集中</h3>
-          <p>颜色与圆角在 <code>theme/tokens.go</code>，度量与字号在 <code>ui/tokens.go</code>，动效在 <code>ui/motion.go</code>。</p>
+          <p>颜色与圆角在 <code>theme.Tokens</code>，度量与字号在 <code>ui</code> 包令牌，动效也取库里的常量。</p>
         </div>
       </div>
     </section>
@@ -297,8 +297,8 @@
             <h2 id="tokens-title">颜色、字号与间距</h2>
             <p class="section-lead">控件不写裸值。换主题只需换一份 <code>theme.Tokens</code>。</p>
           </div>
-          <a class="more" href="https://github.com/vleny/vleny-ui/blob/main/theme/tokens.go">
-            源码
+          <a class="more" href="https://pkg.go.dev/github.com/vleny/vleny-ui/theme">
+            API
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
           </a>
         </div>
@@ -355,7 +355,7 @@
               </div>
             </div>
 
-            <p class="token-foot">深色令牌刻意压低对比；改色前先看 <code>tokens.go</code> 的阶梯注释。</p>
+            <p class="token-foot">深色令牌刻意压低对比；改色时按阶梯整体调整，别只动一个值。</p>
           </div>
 
           <div class="token-card">
@@ -436,8 +436,8 @@
             <h2 id="start-title">快速开始</h2>
             <p class="section-lead">取模块、设主题、套 <code>Shell</code>。下面是完整程序。</p>
           </div>
-          <a class="more" href="https://github.com/vleny/vleny-ui/blob/main/README.md#快速开始">
-            README
+          <a class="more" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui">
+            API
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
           </a>
         </div>
@@ -480,8 +480,8 @@
               <h3>另见</h3>
               <ul>
                 <li>
-                  <a class="more" href="https://github.com/vleny/vleny-ui/blob/main/README.md#快速开始">
-                    README 快速开始
+                  <a class="more" href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui">
+                    pkg.go.dev 完整 API
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
                   </a>
                 </li>
@@ -589,9 +589,10 @@
         <div class="footer-col">
           <h4>文档</h4>
           <ul>
-            <li><a href="https://github.com/vleny/vleny-ui/blob/main/README.md">README</a></li>
-            <li><a href="https://github.com/vleny/vleny-ui/blob/main/docs/DEVELOPMENT.md">开发指南</a></li>
-            <li><a href="https://github.com/vleny/vleny-ui/blob/main/docs/DECISIONS.md">决策记录</a></li>
+            <li><a href="components.html">组件目录</a></li>
+            <li><a href="index.html#tokens">设计令牌</a></li>
+            <li><a href="index.html#start">快速开始</a></li>
+            <li><a href="llms.txt">llms.txt</a></li>
           </ul>
         </div>
 
@@ -600,8 +601,6 @@
           <ul>
             <li><a href="https://github.com/egoist/mygo">MyGo</a></li>
             <li><a href="https://lucide.dev">Lucide</a></li>
-            <li><a href="llms.txt">llms.txt</a></li>
-            <li><a href="components.html">组件目录</a></li>
           </ul>
         </div>
       </div>
