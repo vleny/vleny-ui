@@ -52,11 +52,63 @@ func TestTimeFieldStepsFocusedHours(t *testing.T) {
 	}
 }
 
-// A disabled time field is reported disabled, takes no focus and ignores the
-// stepping keys.
+// A click anywhere in the field's box focuses its first segment, even on the
+// padding where no segment sits; a click on a later segment still focuses that
+// one.
+func TestTimeFieldClickAnywhereFocusesFirstSegment(t *testing.T) {
+	tm := time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC)
+	var box ui.Rect
+	tt := ui.NewTester(func(c *ui.Context) {
+		box = TimeField(c, &tm, TimeFieldProps{Label: "Alarm"}).Bounds()
+	}, 320, 120)
+	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
+	tt.Frame()
+
+	// The field's left padding: inside its box, left of the hours segment.
+	tt.ClickAt(box.X+2, box.Y+box.H/2)
+	tt.Frame()
+	hours, ok := tt.AccessByRole(ui.RoleStepper, "")
+	if !ok || !hours.Focused {
+		t.Fatal("a click on the field's padding did not focus the hours")
+	}
+	if hours.Now != 7 {
+		t.Errorf("focused hours = %+v, want 7", hours)
+	}
+	tt.Key(0, ui.KeyUp)
+	if tm.Hour() != 8 {
+		t.Errorf("Up on the focused hours = %d, want 8", tm.Hour())
+	}
+
+	minutes, ok := tt.Access("Alarm minutes")
+	if !ok {
+		t.Fatal("the minutes segment is not named Alarm minutes")
+	}
+	tt.ClickAt(minutes.Bounds.X+minutes.Bounds.W/2, minutes.Bounds.Y+minutes.Bounds.H/2)
+	tt.Frame()
+	if minutes, ok = tt.Access("Alarm minutes"); !ok || !minutes.Focused {
+		t.Error("a click on the minutes segment did not focus the minutes")
+	}
+	if tm.Hour() != 8 || tm.Minute() != 30 {
+		t.Errorf("a plain click changed the time to %d:%02d", tm.Hour(), tm.Minute())
+	}
+
+	// The gutter between the hours and the minutes, where the separator sits.
+	gapX := (minutes.Bounds.X + hours.Bounds.X + hours.Bounds.W) / 2
+	tt.ClickAt(gapX, minutes.Bounds.Y+minutes.Bounds.H/2)
+	tt.Frame()
+	if hours, ok = tt.AccessByRole(ui.RoleStepper, ""); !ok || !hours.Focused {
+		t.Error("a click between the segments did not focus the first segment")
+	}
+}
+
+// A disabled time field is reported disabled, takes no focus, ignores a click
+// on its box and the stepping keys.
 func TestTimeFieldDisabled(t *testing.T) {
 	tm := time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC)
-	tt := timeFieldTester(&tm, TimeFieldProps{Label: "Alarm", Disabled: true})
+	var box ui.Rect
+	tt := ui.NewTester(func(c *ui.Context) {
+		box = TimeField(c, &tm, TimeFieldProps{Label: "Alarm", Disabled: true}).Bounds()
+	}, 320, 120)
 	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
 	tt.Frame()
 
@@ -66,6 +118,11 @@ func TestTimeFieldDisabled(t *testing.T) {
 	}
 	if !info.Disabled {
 		t.Fatal("the time field of a disabled props is not disabled")
+	}
+	tt.ClickAt(box.X+2, box.Y+box.H/2)
+	tt.Frame()
+	if hours, ok := tt.AccessByRole(ui.RoleStepper, ""); ok && hours.Focused {
+		t.Error("a click on a disabled time field took the focus")
 	}
 	tt.Key(0, ui.KeyTab)
 	if hours, ok := tt.AccessByRole(ui.RoleStepper, ""); ok && hours.Focused {
