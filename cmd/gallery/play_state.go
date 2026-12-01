@@ -108,6 +108,17 @@ type playState struct {
 	progressTone  int
 	spinnerSize   float64
 
+	skeletonWidth, skeletonHeight, skeletonLines float64
+
+	// Scrub.
+	scrubValue, scrubMin, scrubMax, scrubStep, scrubWidth float64
+	scrubCaption                                          string
+
+	// Data table. Its own ListState, as the page's table has one too and a
+	// state shown by two tables panics.
+	tableRows, tableRowHeight float64
+	playTable                 ui.ListState
+
 	emptyIcon, emptyAction bool
 	emptyTitle, emptyDesc  string
 
@@ -118,16 +129,45 @@ type playState struct {
 
 	collapseOpen, collapseDesc bool
 
+	navWidthF float64
+	navFolded bool
+
+	calendarBrowse bool
+
 	// Overlays.
 	dialogOpen, dialogDesc, dialogFooter bool
 	dialogWidth                          int
 	dialogTitle                          string
+	dialogDanger, dialogSecondary        bool
+	dialogMaxHeightF                     float64
 
 	drawerOpen bool
 	drawerSide int
 	drawerSize float64
 
 	menuCheck, menuSub, menuShortcut, menuDanger bool
+
+	tooltipText string
+
+	popoverText, popoverBody string
+	popoverOpen              bool
+
+	tipOpen                        bool
+	tipTitle, tipSubtitle, tipBody string
+	tipPlacement                   int
+	tipWidthF                      float64
+	tipAction, tipClose            bool
+
+	// Industrial.
+	gaugeMin, gaugeMax, gaugeSizeF float64
+	gaugeUnit                      string
+	gaugeLimits                    bool
+
+	knobMin, knobMax, knobStep, knobSizeF float64
+	knobDisabled                          bool
+
+	alarmDraft float64
+	alarmAck   bool
 
 	// Layout. splitSize is the pane's own pointer; the inspector's slider
 	// works on splitDraft, and splitSynced is the draft as it stood last
@@ -205,6 +245,13 @@ func newPlayState() playState {
 
 		spinnerSize: 20,
 
+		skeletonWidth: 240, skeletonHeight: 16, skeletonLines: 3,
+
+		scrubValue: 60, scrubMin: 0, scrubMax: 100, scrubStep: 1, scrubWidth: 0,
+		scrubCaption: "不透明度",
+
+		tableRows: float64(len(demoFiles)), tableRowHeight: 32,
+
 		emptyIcon: true, emptyAction: true,
 		emptyTitle: "这里还没有内容", emptyDesc: "创建第一个项目后，它会出现在这里。",
 
@@ -212,11 +259,29 @@ func newPlayState() playState {
 
 		collapseDesc: true,
 
+		navWidthF: 240,
+
 		dialogWidth: 1, dialogDesc: true, dialogFooter: true, dialogTitle: "编辑名称",
+		dialogMaxHeightF: 0,
 
 		drawerSize: 320,
 
 		menuCheck: true, menuSub: true, menuShortcut: true,
+
+		tooltipText: "这是一个工具提示",
+
+		popoverText: "弹出层",
+		popoverBody: "点击外部或按 Escape 关闭。",
+
+		tipTitle: "教学提示", tipSubtitle: "标题、副标题与正文都由调用方给出。",
+		tipBody:      "这里是正文，可以放任意内容。",
+		tipPlacement: 2, tipWidthF: 320, tipAction: true, tipClose: true,
+
+		gaugeMin: 0, gaugeMax: 10, gaugeSizeF: 160, gaugeUnit: "MPa", gaugeLimits: true,
+
+		knobMin: 0, knobMax: 200, knobStep: 5, knobSizeF: 72,
+
+		alarmAck: true,
 
 		splitSize: 240, splitDraft: 240, splitSynced: 240,
 	}
@@ -328,7 +393,51 @@ func (p *playState) resetTag() {
 func (p *playState) resetAvatar() { p.avatarName, p.avatarSize = "Ada Lovelace", 40 }
 
 func (p *playState) resetProgress() { p.progressValue = 0.64 }
-func (p *playState) resetSpinner()  { p.spinnerSize = 20 }
+
+func (p *playState) resetLoading() {
+	p.spinnerSize = 20
+	p.skeletonWidth, p.skeletonHeight, p.skeletonLines = 240, 16, 3
+}
+
+func (p *playState) resetScrub() {
+	p.scrubValue, p.scrubMin, p.scrubMax, p.scrubStep, p.scrubWidth = 60, 0, 100, 1, 0
+	p.scrubCaption = "不透明度"
+}
+
+func (p *playState) resetTable() {
+	p.tableRows, p.tableRowHeight = float64(len(demoFiles)), 32
+}
+
+func (p *playState) resetSideNav() {
+	p.navWidthF, p.navFolded = 240, false
+}
+
+func (p *playState) resetCalendar() { p.calendarBrowse = false }
+
+func (p *playState) resetTooltip() { p.tooltipText = "这是一个工具提示" }
+
+func (p *playState) resetPopover() {
+	p.popoverText, p.popoverBody = "弹出层", "点击外部或按 Escape 关闭。"
+}
+
+func (p *playState) resetTeachingTip() {
+	p.tipTitle, p.tipSubtitle = "教学提示", "标题、副标题与正文都由调用方给出。"
+	p.tipBody = "这里是正文，可以放任意内容。"
+	p.tipPlacement, p.tipWidthF = 2, 320
+	p.tipAction, p.tipClose = true, true
+}
+
+func (p *playState) resetGauge() {
+	p.gaugeMin, p.gaugeMax, p.gaugeSizeF = 0, 10, 160
+	p.gaugeUnit, p.gaugeLimits = "MPa", true
+}
+
+func (p *playState) resetKnob() {
+	p.knobMin, p.knobMax, p.knobStep, p.knobSizeF = 0, 200, 5, 72
+	p.knobDisabled = false
+}
+
+func (p *playState) resetAlarm() { p.alarmDraft, p.alarmAck = 0, true }
 
 func (p *playState) resetEmpty() {
 	p.emptyTitle, p.emptyDesc = "这里还没有内容", "创建第一个项目后，它会出现在这里。"
@@ -341,6 +450,7 @@ func (p *playState) resetCollapsible() { p.collapseOpen, p.collapseDesc = false,
 
 func (p *playState) resetDialog() {
 	p.dialogWidth, p.dialogDesc, p.dialogFooter, p.dialogTitle = 1, true, true, "编辑名称"
+	p.dialogDanger, p.dialogSecondary, p.dialogMaxHeightF = false, false, 0
 }
 
 func (p *playState) resetDrawer() { p.drawerSide, p.drawerSize = 0, 320 }
@@ -393,6 +503,10 @@ var (
 	toastTypes   = []string{"info", "success", "warning", "error"}
 	messageKinds = []string{"Info", "Success", "Warning", "Error"}
 	segLabels    = []string{"列表", "网格", "时间线", "看板", "日历"}
+	// tipPlacements names the placements the teaching tip bench offers; the
+	// names follow the constants one for one.
+	tipPlacements = []string{"Auto", "Top", "Bottom", "Left", "Right", "TopRight", "TopLeft",
+		"BottomRight", "BottomLeft", "LeftTop", "LeftBottom", "RightTop", "RightBottom", "Center"}
 )
 
 // toneOf folds an index onto a vui.Tone, falling back to neutral.

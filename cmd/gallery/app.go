@@ -82,11 +82,12 @@ type gallery struct {
 	demoFolded                    bool
 
 	// Overlays. The dialog and the drawer's open flags live on play, since
-	// their benches own the frame; confirmOpen stays here, as the confirm
-	// page has no bench.
+	// their benches own the window-level frame. The popover and the teaching
+	// tip anchor to an element in the page, so the page and its bench each
+	// keep their own open flag; a shared one would open both at once.
 	confirmOpen               bool
-	popoverOpen, menuOpen     bool
-	tipOpen                   bool
+	popoverOpen, tipOpen      bool
+	menuOpen                  bool
 	menuChecked               bool
 	paletteOpen               bool
 	paletteQuery              string
@@ -625,16 +626,23 @@ func (g *gallery) drawOverlays(c *ui.Context) {
 func (g *gallery) drawDemoDialog(c *ui.Context) {
 	p := &g.play
 	props := vui.DialogProps{
-		Title: p.dialogTitle,
-		Width: dialogWidthDIP[clampInt(p.dialogWidth, 0, len(dialogWidthDIP)-1)],
+		Title:  p.dialogTitle,
+		Width:  dialogWidthDIP[clampInt(p.dialogWidth, 0, len(dialogWidthDIP)-1)],
+		Danger: p.dialogDanger,
 	}
 	if p.dialogDesc {
 		props.Description = "对话框演示：按 Escape 或点击遮罩关闭。"
+	}
+	if p.dialogMaxHeightF > 0 {
+		props.MaxHeight = float32(p.dialogMaxHeightF)
 	}
 	if p.dialogFooter {
 		props.Primary = vui.DialogButton{Label: "保存", OnClick: func() {
 			g.lastAction = "对话框已保存"
 		}}
+		if p.dialogSecondary {
+			props.Secondary = vui.DialogButton{Label: "稍后再说"}
+		}
 		props.Close = vui.DialogButton{Label: "取消"}
 	}
 	vui.Dialog(c, &p.dialogOpen, props, func() {

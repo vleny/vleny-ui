@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	vui "github.com/vleny/vleny-ui/ui"
+	"github.com/vleny/vleny-ui/ui/industrial"
 )
 
 // The benches below extend playDefs with the controls that take a value, a
@@ -49,6 +50,119 @@ var comboButtonPlay = playDef{
 		return b.String()
 	},
 	reset: func(g *gallery) { g.play.resetComboButton() },
+}
+
+// --- Industrial ------------------------------------------------------------
+
+var gaugePlay = playDef{
+	params: func(g *gallery, c *ui.Context) {
+		p := &g.play
+		tuneSliderRow(c, "上限", &p.gaugeMax, 2, 40, 1, intFormat)
+		tuneSliderRow(c, "尺寸", &p.gaugeSizeF, 96, 240, 8, intFormat)
+		tuneTextRow(c, "单位", &p.gaugeUnit)
+		tuneSwitchRow(c, "限值色带", &p.gaugeLimits)
+	},
+	sample: func(g *gallery, c *ui.Context) {
+		p := &g.play
+		props := industrial.GaugeProps{
+			Source: g.pressure, Min: p.gaugeMin, Max: p.gaugeMax,
+			Unit: p.gaugeUnit, Title: "釜内压力", Size: float32(p.gaugeSizeF),
+			Format: func(v float64) string { return fmt.Sprintf("%.1f", v) },
+		}
+		if p.gaugeLimits {
+			props.Limits = &industrial.Limits{Hi: p.gaugeMax * 0.75, HiHi: p.gaugeMax * 0.9}
+		}
+		industrial.Gauge(c, props)
+	},
+	code: func(g *gallery) string {
+		p := &g.play
+		var b strings.Builder
+		fmt.Fprintf(&b, "industrial.Gauge(c, industrial.GaugeProps{\n\tSource: captured,\n\tMin: %s, Max: %s,\n",
+			numCode(p.gaugeMin), numCode(p.gaugeMax))
+		if p.gaugeUnit != "" {
+			fmt.Fprintf(&b, "\tUnit:  %q,\n", p.gaugeUnit)
+		}
+		fmt.Fprintf(&b, "\tTitle: \"釜内压力\",\n\tSize:  %s,\n", numCode(p.gaugeSizeF))
+		if p.gaugeLimits {
+			fmt.Fprintf(&b, "\tLimits: &industrial.Limits{Hi: %s, HiHi: %s},\n",
+				numCode(p.gaugeMax*0.75), numCode(p.gaugeMax*0.9))
+		}
+		b.WriteString("})")
+		return b.String()
+	},
+	reset: func(g *gallery) { g.play.resetGauge() },
+}
+
+var knobPlay = playDef{
+	params: func(g *gallery, c *ui.Context) {
+		p := &g.play
+		tuneSliderRow(c, "上限", &p.knobMax, 50, 400, 10, intFormat)
+		tuneSliderRow(c, "步长", &p.knobStep, 1, 25, 1, intFormat)
+		tuneSliderRow(c, "尺寸", &p.knobSizeF, 48, 120, 4, intFormat)
+		tuneSwitchRow(c, "禁用", &p.knobDisabled)
+	},
+	sample: func(g *gallery, c *ui.Context) {
+		p := &g.play
+		industrial.Knob(c, industrial.KnobProps{
+			Bind: g.setpoint, Min: p.knobMin, Max: p.knobMax, Step: p.knobStep,
+			Unit: "°C", Title: "温度设定", Size: float32(p.knobSizeF),
+			Format:   func(v float64) string { return fmt.Sprintf("%.0f", v) },
+			Disabled: p.knobDisabled,
+		})
+	},
+	code: func(g *gallery) string {
+		p := &g.play
+		return fmt.Sprintf("industrial.Knob(c, industrial.KnobProps{\n\tBind:    setpoint,\n\tMin: %s, Max: %s, Step: %s,\n\tUnit:    \"°C\",\n\tTitle:   \"温度设定\",\n\tSize:    %s,\n})",
+			numCode(p.knobMin), numCode(p.knobMax), numCode(p.knobStep), numCode(p.knobSizeF))
+	},
+	reset: func(g *gallery) { g.play.resetKnob() },
+}
+
+var alarmPlay = playDef{
+	params: func(g *gallery, c *ui.Context) {
+		p := &g.play
+		tuneSliderRow(c, "最多显示", &p.alarmDraft, 0, 8, 1, func(v float64) string {
+			if v <= 0 {
+				return "不限"
+			}
+			return intFormat(v)
+		})
+		tuneSwitchRow(c, "确认按钮", &p.alarmAck)
+	},
+	sample: func(g *gallery, c *ui.Context) {
+		p := &g.play
+		props := industrial.AlarmBannerProps{
+			Alarms:     g.alarms,
+			Max:        int(p.alarmDraft),
+			MoreLabel:  func(n int) string { return fmt.Sprintf("还有 %d 条报警未显示", n) },
+			FormatTime: func(t time.Time) string { return t.Format("15:04") },
+		}
+		if p.alarmAck {
+			props.AckLabel = "确认"
+			props.OnAck = g.ackAlarm
+		}
+		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+			if vui.SecondaryButton(c, "新增报警").Clicked() {
+				g.addAlarm()
+			}
+			vui.Hint(c, "排序、溢出与确认都由调用方文案说明。")
+		})
+		industrial.AlarmBanner(c, props)
+	},
+	code: func(g *gallery) string {
+		p := &g.play
+		var b strings.Builder
+		b.WriteString("industrial.AlarmBanner(c, industrial.AlarmBannerProps{\n\tAlarms: alarms,\n")
+		if p.alarmDraft > 0 {
+			fmt.Fprintf(&b, "\tMax:    %d,\n", int(p.alarmDraft))
+		}
+		if p.alarmAck {
+			b.WriteString("\tAckLabel: \"确认\",\n\tOnAck:    ack,\n")
+		}
+		b.WriteString("\tMoreLabel: func(n int) string { return fmt.Sprintf(\"还有 %d 条报警未显示\", n) },\n})")
+		return b.String()
+	},
+	reset: func(g *gallery) { g.play.resetAlarm() },
 }
 
 // comboMenuItems is the split button's arrow menu, or none when the bench

@@ -72,8 +72,9 @@ func drawSideNav(g *gallery, c *ui.Context) {
 	tk := theme.Of(c)
 	ui.Column(c).Gap(12).Children(func() {
 		// A narrow window folds the demo pane whether the user did; the
-		// toggle goes away because unfolding it would leave no page.
-		folded := g.demoFolded || compact(c)
+		// toggle goes away because unfolding it would leave no page. The
+		// bench's fold flag folds it on every width.
+		folded := g.demoFolded || g.play.navFolded || compact(c)
 		if compact(c) {
 			vui.Hint(c, "窄窗下示例侧栏自动折叠为图标轨道。")
 		} else {
@@ -83,7 +84,7 @@ func drawSideNav(g *gallery, c *ui.Context) {
 			})
 		}
 		ui.Row(c).Height(260).FillWidth().Gap(16).AlignItems(ui.Stretch).Children(func() {
-			demoPane(c, &g.demoNav, folded)
+			demoPane(c, &g.demoNav, folded, float32(g.play.navWidthF))
 			ui.Column(c).Grow(1).MinWidth(0).Padding(16).Gap(8).
 				Radius(tk.RadiusLG).Background(tk.SurfaceRaised).Children(func() {
 				ui.Text(c, "内容区").FontSize(vui.TitleSize).
@@ -136,7 +137,7 @@ func findTreeLabel(items []vui.TreeItem, id string) (string, bool) {
 
 // demoPane is the navigation pane shown on the navigation page. Its sections,
 // items and selected pointer are the program's, as L-012 requires.
-func demoPane(c *ui.Context, selected *string, folded bool) {
+func demoPane(c *ui.Context, selected *string, folded bool, width float32) {
 	groups := []struct {
 		title string
 		items []struct{ id, label, icon string }
@@ -150,7 +151,7 @@ func demoPane(c *ui.Context, selected *string, folded bool) {
 			{"about", "关于", "info"},
 		}},
 	}
-	vui.NavPane(c, selected, vui.NavPaneProps{Label: "示例侧栏", Folded: folded}, func() {
+	vui.NavPane(c, selected, vui.NavPaneProps{Label: "示例侧栏", Folded: folded, Width: width}, func() {
 		if folded {
 			for _, group := range groups {
 				for _, item := range group.items {
@@ -221,26 +222,6 @@ func drawMenu(g *gallery, c *ui.Context) {
 	})
 }
 
-func drawPopover(g *gallery, c *ui.Context) {
-	tk := theme.Of(c)
-	anchor := vui.SecondaryButton(c, "打开弹出层").AlignSelf(ui.Start)
-	if anchor.Clicked() {
-		g.popoverOpen = !g.popoverOpen
-	}
-	vui.Popover(c, anchor, &g.popoverOpen, vui.PopoverProps{Label: "弹出层"}, func() {
-		ui.Column(c).Width(220).Gap(8).Children(func() {
-			ui.Text(c, "弹出层").FontSize(vui.TitleSize).
-				FixedLineHeight(vui.TitleLine).TextColor(tk.TextPrimary)
-			vui.NoteLine(c, "点击外部或按 Escape 关闭。")
-			ui.Row(c).Children(func() {
-				if vui.GhostButton(c, "关闭").Clicked() {
-					g.popoverOpen = false
-				}
-			})
-		})
-	})
-}
-
 func drawTeachingTip(g *gallery, c *ui.Context) {
 	var anchor ui.Element
 	ui.Column(c).Gap(10).Children(func() {
@@ -255,16 +236,62 @@ func drawTeachingTip(g *gallery, c *ui.Context) {
 			vui.NoteLine(c, g.lastAction)
 		}
 	})
-	vui.TeachingTip(c, anchor, &g.tipOpen, vui.TeachingTipProps{
-		Title:       "教学提示",
-		Subtitle:    "标题、副标题与正文都由调用方给出。",
-		Label:       "教学提示",
-		Placement:   vui.TeachingTipBottom,
-		ActionLabel: "明白了",
-		OnAction:    func() { g.lastAction = "教学提示：明白了" },
-		CloseLabel:  "关闭",
-	}, func() {
-		vui.NoteLine(c, "这里是正文，可以放任意内容。")
+	vui.TeachingTip(c, anchor, &g.tipOpen, g.teachingTipProps(), func() {
+		vui.NoteLine(c, g.play.tipBody)
+	})
+}
+
+// teachingTipProps builds the tip the page and its bench share, so both show
+// the bench's current copy, placement and actions. Both sides pass through the
+// action, so the state the page reports is the one the tip took.
+func (g *gallery) teachingTipProps() vui.TeachingTipProps {
+	p := &g.play
+	props := vui.TeachingTipProps{
+		Title:     p.tipTitle,
+		Subtitle:  p.tipSubtitle,
+		Label:     p.tipTitle,
+		Placement: vui.TeachingTipPlacement(p.tipPlacement),
+		Width:     float32(p.tipWidthF),
+	}
+	if p.tipAction {
+		props.ActionLabel = "明白了"
+		props.OnAction = func() { g.lastAction = "教学提示：明白了" }
+	}
+	if p.tipClose {
+		props.CloseLabel = "关闭"
+		props.CloseTitle = "关闭教学提示"
+	}
+	return props
+}
+
+func drawPopover(g *gallery, c *ui.Context) {
+	g.popoverDemo(c, &g.popoverOpen)
+}
+
+// popoverDemo draws one popover anchored in the caller's own block. The page
+// and its bench hold separate open flags, as one shared flag would open both
+// panels at once; the copy is the bench's on both sides.
+func (g *gallery) popoverDemo(c *ui.Context, open *bool) {
+	p := &g.play
+	tk := theme.Of(c)
+	anchor := vui.SecondaryButton(c, "打开弹出层").AlignSelf(ui.Start)
+	if anchor.Clicked() {
+		*open = !*open
+	}
+	if p.popoverBody == "" {
+		p.popoverBody = "点击外部或按 Escape 关闭。"
+	}
+	vui.Popover(c, anchor, open, vui.PopoverProps{Label: p.popoverText}, func() {
+		ui.Column(c).Width(220).Gap(8).Children(func() {
+			ui.Text(c, p.popoverText).FontSize(vui.TitleSize).
+				FixedLineHeight(vui.TitleLine).TextColor(tk.TextPrimary)
+			vui.NoteLine(c, p.popoverBody)
+			ui.Row(c).Children(func() {
+				if vui.GhostButton(c, "关闭").Clicked() {
+					*open = false
+				}
+			})
+		})
 	})
 }
 
