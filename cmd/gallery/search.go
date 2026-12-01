@@ -34,7 +34,9 @@ var searchAliases = map[string]string{
 	"industrial": "hmi plc 工业",
 	"data":       "数据 展示",
 	"status":     "feedback 状态 反馈",
-	"layout":     "typography 布局 排版",
+	"layout":     "布局 文本 分栏 分隔",
+	"theme":      "typography 主题 字体 令牌 调色板 palette tokens",
+	"settings":   "设置 高级 expander 展开器",
 	"dock":       "dock 停靠 浮窗",
 
 	// Buttons.
@@ -105,11 +107,11 @@ var searchAliases = map[string]string{
 	"status/empty":    "空状态 无数据",
 
 	// Layout.
-	"layout/type":     "typography 字体 字号 行高 阶梯",
-	"layout/palette":  "color 调色板 色板 令牌",
-	"layout/split":    "split-pane 分栏 分屏 拖动分隔 drag",
-	"layout/divider":  "分隔线 shortcut 快捷键",
-	"layout/settings": "settings 设置卡片 card expander 展开器 高级 控件行",
+	"theme/type":     "typography 字体 字号 行高 阶梯",
+	"theme/palette":  "color 调色板 色板 令牌",
+	"layout/split":   "split-pane 分栏 分屏 拖动分隔 drag",
+	"layout/divider": "分隔线 shortcut 快捷键",
+	"settings/card":  "settings 设置卡片 card expander 展开器 高级 控件行",
 }
 
 // navResult is one family of the search results: the component indexes that

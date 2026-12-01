@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>选择与浮层 — Vleny UI 组件文档</title>
-  <meta name="description" content="Vleny UI 选择与浮层：Select、Combobox、Popover、Tooltip、Menu、Dialog、Drawer、CommandPalette 与 Toast 的用法、参数与行为。">
+  <title>浮层与菜单 — Vleny UI 组件文档</title>
+  <meta name="description" content="Vleny UI 浮层与菜单：Popover、TeachingTip、Tooltip、Menu、ContextMenu、Dialog、Confirm、Drawer 与 CommandPalette 的用法、参数与行为。">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="../assets/site.css">
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
-  <meta property="og:title" content="选择与浮层 — Vleny UI 组件文档">
-  <meta property="og:description" content="下拉、菜单、对话框与提示">
+  <meta property="og:title" content="浮层与菜单 — Vleny UI 组件文档">
+  <meta property="og:description" content="菜单、对话框、抽屉与提示">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -50,9 +50,9 @@
   <main id="main">
     <div class="page-head">
       <div class="wrap">
-        <p class="eyebrow">组件 · 选择与浮层 · Overlays</p>
-        <h1>选择与浮层</h1>
-        <p class="page-lead">下拉、菜单、提示、模态与通知。开合状态由调用方持有；焦点、Escape、点击外部和键盘由 MyGo 提供，库提供面板表面与行样式。</p>
+        <p class="eyebrow">组件 · 浮层与菜单 · Overlays</p>
+        <h1>浮层与菜单</h1>
+        <p class="page-lead">菜单、提示与模态。开合状态由调用方持有；焦点、Escape、点击外部和键盘由 MyGo 提供，库提供面板表面与行样式。</p>
       </div>
     </div>
 
@@ -100,7 +100,7 @@
                 </div>
             </details>
             <details class="side-group">
-              <summary><span class="side-name">表单</span><span class="side-count">21</span></summary>
+              <summary><span class="side-name">表单</span><span class="side-count">23</span></summary>
               <div class="side-items">
                 <a class="side-link" href="../components/forms.html">概览</a>
                 <a class="side-link" href="../components/forms/field.html">Field</a>
@@ -119,19 +119,19 @@
                 <a class="side-link" href="../components/forms/colorfield.html">ColorField</a>
                 <a class="side-link" href="../components/forms/colorpicker.html">ColorPicker</a>
                 <a class="side-link" href="../components/forms/colorwell.html">ColorWell</a>
+                <a class="side-link" href="../components/forms/select.html">Select</a>
+                <a class="side-link" href="../components/forms/combobox.html">Combobox</a>
                 <a class="side-link" href="../components/forms/checkbox.html">Checkbox</a>
                 <a class="side-link" href="../components/forms/checkboxgroup.html">CheckboxGroup</a>
                 <a class="side-link" href="../components/forms/switch.html">Switch</a>
                 <a class="side-link" href="../components/forms/radiogroup.html">RadioGroup</a>
-                <a class="side-link" href="../components/forms/reasonline.html">ReasonLine</a>
+                <a class="side-link" href="../components/forms/chip.html">Chip</a>
                 </div>
             </details>
             <details class="side-group" open>
-              <summary><span class="side-name">选择与浮层</span><span class="side-count">15</span></summary>
+              <summary><span class="side-name">浮层与菜单</span><span class="side-count">12</span></summary>
               <div class="side-items">
                 <a class="side-link is-active" href="../components/overlay.html" aria-current="page">概览</a>
-                <a class="side-link" href="../components/overlay/select.html">Select</a>
-                <a class="side-link" href="../components/overlay/combobox.html">Combobox</a>
                 <a class="side-link" href="../components/overlay/popover.html">Popover</a>
                 <a class="side-link" href="../components/overlay/teachingtip.html">TeachingTip</a>
                 <a class="side-link" href="../components/overlay/tooltip.html">Tooltip</a>
@@ -144,7 +144,6 @@
                 <a class="side-link" href="../components/overlay/confirm.html">Confirm</a>
                 <a class="side-link" href="../components/overlay/drawer.html">Drawer</a>
                 <a class="side-link" href="../components/overlay/commandpalette.html">CommandPalette</a>
-                <a class="side-link" href="../components/overlay/toastviewport.html">ToastViewport</a>
                 </div>
             </details>
             <details class="side-group">
@@ -165,61 +164,68 @@
                 </div>
             </details>
             <details class="side-group">
-              <summary><span class="side-name">筛选与标签</span><span class="side-count">2</span></summary>
+              <summary><span class="side-name">数据展示</span><span class="side-count">14</span></summary>
               <div class="side-items">
-                <a class="side-link" href="../components/tags.html">概览</a>
-                <a class="side-link" href="../components/tags/chip.html">Chip</a>
-                <a class="side-link" href="../components/tags/tag.html">Tag</a>
+                <a class="side-link" href="../components/data.html">概览</a>
+                <a class="side-link" href="../components/data/badge.html">Badge</a>
+                <a class="side-link" href="../components/data/avatar.html">Avatar</a>
+                <a class="side-link" href="../components/data/metriccard.html">MetricCard</a>
+                <a class="side-link" href="../components/data/datatable.html">DataTable</a>
+                <a class="side-link" href="../components/data/listview.html">ListView</a>
+                <a class="side-link" href="../components/data/datatext.html">DataText</a>
+                <a class="side-link" href="../components/data/tableheader.html">TableHeader</a>
+                <a class="side-link" href="../components/data/tablerow.html">TableRow</a>
+                <a class="side-link" href="../components/data/tablecell.html">TableCell</a>
+                <a class="side-link" href="../components/data/tablecellwrap.html">TableCellWrap</a>
+                <a class="side-link" href="../components/data/tablecaption.html">TableCaption</a>
+                <a class="side-link" href="../components/data/tablerule.html">TableRule</a>
+                <a class="side-link" href="../components/data/sizetablecolumn.html">SizeTableColumn</a>
+                <a class="side-link" href="../components/data/tag.html">Tag</a>
                 </div>
             </details>
             <details class="side-group">
-              <summary><span class="side-name">展示与反馈</span><span class="side-count">20</span></summary>
+              <summary><span class="side-name">状态与反馈</span><span class="side-count">8</span></summary>
               <div class="side-items">
-                <a class="side-link" href="../components/display.html">概览</a>
-                <a class="side-link" href="../components/display/badge.html">Badge</a>
-                <a class="side-link" href="../components/display/tone.html">Tone</a>
-                <a class="side-link" href="../components/display/progress.html">Progress</a>
-                <a class="side-link" href="../components/display/avatar.html">Avatar</a>
-                <a class="side-link" href="../components/display/messagebar.html">MessageBar</a>
-                <a class="side-link" href="../components/display/empty.html">Empty</a>
-                <a class="side-link" href="../components/display/spinner.html">Spinner</a>
-                <a class="side-link" href="../components/display/skeleton.html">Skeleton</a>
-                <a class="side-link" href="../components/display/skeletontext.html">SkeletonText</a>
-                <a class="side-link" href="../components/display/metriccard.html">MetricCard</a>
-                <a class="side-link" href="../components/display/datatable.html">DataTable</a>
-                <a class="side-link" href="../components/display/listview.html">ListView</a>
-                <a class="side-link" href="../components/display/datatext.html">DataText</a>
-                <a class="side-link" href="../components/display/tableheader.html">TableHeader</a>
-                <a class="side-link" href="../components/display/tablerow.html">TableRow</a>
-                <a class="side-link" href="../components/display/tablecell.html">TableCell</a>
-                <a class="side-link" href="../components/display/tablecellwrap.html">TableCellWrap</a>
-                <a class="side-link" href="../components/display/tablecaption.html">TableCaption</a>
-                <a class="side-link" href="../components/display/tablerule.html">TableRule</a>
-                <a class="side-link" href="../components/display/sizetablecolumn.html">SizeTableColumn</a>
+                <a class="side-link" href="../components/feedback.html">概览</a>
+                <a class="side-link" href="../components/feedback/tone.html">Tone</a>
+                <a class="side-link" href="../components/feedback/messagebar.html">MessageBar</a>
+                <a class="side-link" href="../components/feedback/progress.html">Progress</a>
+                <a class="side-link" href="../components/feedback/empty.html">Empty</a>
+                <a class="side-link" href="../components/feedback/spinner.html">Spinner</a>
+                <a class="side-link" href="../components/feedback/skeleton.html">Skeleton</a>
+                <a class="side-link" href="../components/feedback/skeletontext.html">SkeletonText</a>
+                <a class="side-link" href="../components/feedback/toastviewport.html">ToastViewport</a>
                 </div>
             </details>
             <details class="side-group">
-              <summary><span class="side-name">布局与文本</span><span class="side-count">14</span></summary>
+              <summary><span class="side-name">布局与文本</span><span class="side-count">9</span></summary>
               <div class="side-items">
                 <a class="side-link" href="../components/layout.html">概览</a>
                 <a class="side-link" href="../components/layout/section.html">Section</a>
                 <a class="side-link" href="../components/layout/divider.html">Divider</a>
                 <a class="side-link" href="../components/layout/splitpane.html">SplitPane</a>
-                <a class="side-link" href="../components/layout/columnrule.html">ColumnRule</a>
-                <a class="side-link" href="../components/layout/rowaction.html">RowAction</a>
-                <a class="side-link" href="../components/layout/rowprimary.html">RowPrimary</a>
                 <a class="side-link" href="../components/layout/keycap.html">Keycap</a>
                 <a class="side-link" href="../components/layout/noteline.html">NoteLine</a>
                 <a class="side-link" href="../components/layout/notelist.html">NoteList</a>
                 <a class="side-link" href="../components/layout/hint.html">Hint</a>
                 <a class="side-link" href="../components/layout/ellipsistext.html">EllipsisText</a>
-                <a class="side-link" href="../components/layout/settingscard.html">SettingsCard</a>
-                <a class="side-link" href="../components/layout/settingsitem.html">SettingsItem</a>
-                <a class="side-link" href="../components/layout/settingsexpander.html">SettingsExpander</a>
+                <a class="side-link" href="../components/layout/reasonline.html">ReasonLine</a>
                 </div>
             </details>
             <details class="side-group">
-              <summary><span class="side-name">主题与图标</span><span class="side-count">13</span></summary>
+              <summary><span class="side-name">设置</span><span class="side-count">6</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/settings.html">概览</a>
+                <a class="side-link" href="../components/settings/settingscard.html">SettingsCard</a>
+                <a class="side-link" href="../components/settings/settingsitem.html">SettingsItem</a>
+                <a class="side-link" href="../components/settings/settingsexpander.html">SettingsExpander</a>
+                <a class="side-link" href="../components/settings/rowaction.html">RowAction</a>
+                <a class="side-link" href="../components/settings/rowprimary.html">RowPrimary</a>
+                <a class="side-link" href="../components/settings/columnrule.html">ColumnRule</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">主题</span><span class="side-count">10</span></summary>
               <div class="side-items">
                 <a class="side-link" href="../components/theme.html">概览</a>
                 <a class="side-link" href="../components/theme/theme-of.html">theme.Of</a>
@@ -232,9 +238,15 @@
                 <a class="side-link" href="../components/theme/mix.html">theme.Mix</a>
                 <a class="side-link" href="../components/theme/withaccent.html">theme.WithAccent</a>
                 <a class="side-link" href="../components/theme/elevation.html">Elevation</a>
-                <a class="side-link" href="../components/theme/icon.html">Icon</a>
-                <a class="side-link" href="../components/theme/iconnames.html">IconNames</a>
-                <a class="side-link" href="../components/theme/lucide.html">Lucide</a>
+                </div>
+            </details>
+            <details class="side-group">
+              <summary><span class="side-name">图标</span><span class="side-count">3</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/icons.html">概览</a>
+                <a class="side-link" href="../components/icons/icon.html">Icon</a>
+                <a class="side-link" href="../components/icons/iconnames.html">IconNames</a>
+                <a class="side-link" href="../components/icons/lucide.html">Lucide</a>
                 </div>
             </details>
             <details class="side-group">
@@ -244,7 +256,7 @@
                 <a class="side-link" href="../components/industrial/quality.html">Quality</a>
                 <a class="side-link" href="../components/industrial/reading.html">Reading</a>
                 <a class="side-link" href="../components/industrial/source.html">Source / Sink / Binding</a>
-                <a class="side-link" href="../components/industrial/tag.html">Tag</a>
+                <a class="side-link" href="../components/industrial/bindtag.html">bind.Tag</a>
                 <a class="side-link" href="../components/industrial/local.html">Local</a>
                 <a class="side-link" href="../components/industrial/errreadonly.html">ErrReadOnly</a>
                 <a class="side-link" href="../components/industrial/limits.html">Limits</a>
@@ -259,12 +271,24 @@
                 <a class="side-link" href="../components/industrial/alarmbanner.html">AlarmBanner</a>
                 </div>
             </details>
+            <details class="side-group">
+              <summary><span class="side-name">停靠布局</span><span class="side-count">8</span></summary>
+              <div class="side-items">
+                <a class="side-link" href="../components/dock.html">概览</a>
+                <a class="side-link" href="../components/dock/dock.html">Dock</a>
+                <a class="side-link" href="../components/dock/docklayout.html">DockLayout</a>
+                <a class="side-link" href="../components/dock/docknode.html">DockNode</a>
+                <a class="side-link" href="../components/dock/dockborder.html">DockBorder</a>
+                <a class="side-link" href="../components/dock/dockfloat.html">DockFloat</a>
+                <a class="side-link" href="../components/dock/docktab.html">DockTab</a>
+                <a class="side-link" href="../components/dock/docklabels.html">DockLabels</a>
+                <a class="side-link" href="../components/dock/dockremovetab.html">DockRemoveTab</a>
+                </div>
+            </details>
             </nav>
           <nav class="side-chips" aria-label="本家族组件">
             <a class="side-link" href="../components.html">全部组件</a>
             <a class="side-link is-active" href="../components/overlay.html">概览</a>
-            <a class="side-link" href="../components/overlay/select.html">Select</a>
-            <a class="side-link" href="../components/overlay/combobox.html">Combobox</a>
             <a class="side-link" href="../components/overlay/popover.html">Popover</a>
             <a class="side-link" href="../components/overlay/teachingtip.html">TeachingTip</a>
             <a class="side-link" href="../components/overlay/tooltip.html">Tooltip</a>
@@ -277,15 +301,14 @@
             <a class="side-link" href="../components/overlay/confirm.html">Confirm</a>
             <a class="side-link" href="../components/overlay/drawer.html">Drawer</a>
             <a class="side-link" href="../components/overlay/commandpalette.html">CommandPalette</a>
-            <a class="side-link" href="../components/overlay/toastviewport.html">ToastViewport</a>
             </nav>
-<p class="side-note">开合指针必须非空；<code>Confirm</code> 只在提交的那一帧返回 <code>true</code>。关闭动画由基座负责。</p>
+<p class="side-note">开合指针必须非空；<code>Confirm</code> 只在提交的那一帧返回 <code>true</code>。关闭动画由基座负责。下拉选择与可输入的下拉属于表单，见<a href="forms.html">表单</a>。</p>
 </aside>
 
         <div class="docs-main">
           <figure class="family-preview">
-  <img src="../assets/previews/overlays.png" width="1280" height="860" loading="lazy" decoding="async" alt="浮层预览：菜单、弹出层、对话框、抽屉、命令面板与通知。">
-  <figcaption>浮层。菜单、弹层、对话框、抽屉、命令面板与通知共用一套面板表面。</figcaption>
+  <img src="../assets/previews/overlays.png" width="1280" height="860" loading="lazy" decoding="async" alt="浮层预览：菜单、弹出层、对话框、抽屉与命令面板。">
+  <figcaption>浮层。菜单、弹层、对话框、抽屉与命令面板共用一套面板表面。</figcaption>
 </figure>
 
           <h2 id="guide-title" class="guide-title">怎么选</h2>
@@ -293,31 +316,21 @@
   <table class="guide" aria-labelledby="guide-title">
     <thead><tr><th>场景</th><th>入口</th></tr></thead>
     <tbody>
-      <tr><td>从固定列表里选一项</td><td><code>Select</code></td></tr>
-      <tr><td>可输入并过滤的列表</td><td><code>Combobox</code></td></tr>
       <tr><td>锚在控件旁的面板</td><td><code>Popover</code></td></tr>
       <tr><td>指向某个控件的新手引导</td><td><code>TeachingTip</code></td></tr>
       <tr><td>悬停或聚焦时的一行说明</td><td><code>Tooltip</code></td></tr>
       <tr><td>禁用控件的原因（悬停）</td><td><code>DisabledTip</code></td></tr>
       <tr><td>菜单、菜单按钮、右键菜单</td><td><code>Menu</code>、<code>MenuButton</code>、<code>ContextMenu</code></td></tr>
       <tr><td>模态内容</td><td><code>Dialog</code>、<code>Drawer</code></td></tr>
+      <tr><td>对话框里的带标题区块</td><td><code>DialogSection</code></td></tr>
       <tr><td>需要用户明确回答的问题</td><td><code>Confirm</code></td></tr>
       <tr><td>命令搜索与快速跳转</td><td><code>CommandPalette</code></td></tr>
-      <tr><td>短暂的成功、警告或错误</td><td><code>ToastViewport</code> + <code>c.AddToast</code></td></tr>
     </tbody>
   </table>
 </div>
 
           <h2 class="block-title">全部组件</h2>
           <ul class="catalog">
-            <li class="entry">
-              <a class="entry-name" href="../components/overlay/select.html">Select</a>
-              <span class="entry-desc">下拉选择，触发器与输入同高。</span>
-            </li>
-            <li class="entry">
-              <a class="entry-name" href="../components/overlay/combobox.html">Combobox</a>
-              <span class="entry-desc">可输入并筛选的下拉。</span>
-            </li>
             <li class="entry">
               <a class="entry-name" href="../components/overlay/popover.html">Popover</a>
               <span class="entry-desc">锚定在元素下方的浮层面板。</span>
@@ -365,10 +378,6 @@
             <li class="entry">
               <a class="entry-name" href="../components/overlay/commandpalette.html">CommandPalette</a>
               <span class="entry-desc">查询框加命令列表，只筛选与绘制。</span>
-            </li>
-            <li class="entry">
-              <a class="entry-name" href="../components/overlay/toastviewport.html">ToastViewport</a>
-              <span class="entry-desc">窗口右下角的提示堆栈。</span>
             </li>
             </ul>
         </div>

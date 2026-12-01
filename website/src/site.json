@@ -1,7 +1,7 @@
 {
   "version": "v0.1.1",
-  "indexDescription": "Vleny UI 组件目录：十个家族，每个组件有独立页面，含签名、示例、参数与行为说明。",
-  "indexLead": "十个家族，覆盖全部导出函数与关键类型。每个组件都有独立页面，含签名、示例、参数与行为说明；源码与 pkg.go.dev 作为补充。",
+  "indexDescription": "Vleny UI 组件目录：十三个家族，每个组件有独立页面，含签名、示例、参数与行为说明。",
+  "indexLead": "十三个家族，覆盖全部导出函数与关键类型。每个组件都有独立页面，含签名、示例、参数与行为说明；源码与 pkg.go.dev 作为补充。",
   "families": [
     {
       "slug": "page",
@@ -179,7 +179,7 @@
       "name": "表单",
       "latin": "Forms",
       "blurb": "文本、数值、日期与选择输入",
-      "description": "Vleny UI 表单家族：Field、文本输入、搜索、令牌、数值、日期、颜色、复选、单选与滑块的用法、参数与行为。",
+      "description": "Vleny UI 表单家族：Field、文本输入、搜索、令牌、数值、日期、颜色、下拉选择、复选、单选与滑块的用法、参数与行为。",
       "components": [
         {
           "id": "field",
@@ -278,6 +278,18 @@
           "summary": "紧凑色块，点开取色浮层。"
         },
         {
+          "id": "select",
+          "name": "Select",
+          "kind": "函数 · 泛型",
+          "summary": "下拉选择，触发器与输入同高。"
+        },
+        {
+          "id": "combobox",
+          "name": "Combobox",
+          "kind": "函数",
+          "summary": "可输入并筛选的下拉。"
+        },
+        {
           "id": "checkbox",
           "name": "Checkbox",
           "kind": "函数",
@@ -302,33 +314,21 @@
           "summary": "互斥单选组，整组一个 Tab 停靠点。"
         },
         {
-          "id": "reasonline",
-          "name": "ReasonLine",
+          "id": "chip",
+          "name": "Chip",
           "kind": "函数",
-          "summary": "禁用按钮旁边的理由说明。"
+          "summary": "可切换的胶囊按钮。"
         }
       ]
     },
     {
       "slug": "overlay",
       "anchor": "overlay",
-      "name": "选择与浮层",
+      "name": "浮层与菜单",
       "latin": "Overlays",
-      "blurb": "下拉、菜单、对话框与提示",
-      "description": "Vleny UI 选择与浮层：Select、Combobox、Popover、Tooltip、Menu、Dialog、Drawer、CommandPalette 与 Toast 的用法、参数与行为。",
+      "blurb": "菜单、对话框、抽屉与提示",
+      "description": "Vleny UI 浮层与菜单：Popover、TeachingTip、Tooltip、Menu、ContextMenu、Dialog、Confirm、Drawer 与 CommandPalette 的用法、参数与行为。",
       "components": [
-        {
-          "id": "select",
-          "name": "Select",
-          "kind": "函数 · 泛型",
-          "summary": "下拉选择，触发器与输入同高。"
-        },
-        {
-          "id": "combobox",
-          "name": "Combobox",
-          "kind": "函数",
-          "summary": "可输入并筛选的下拉。"
-        },
         {
           "id": "popover",
           "name": "Popover",
@@ -400,12 +400,6 @@
           "name": "CommandPalette",
           "kind": "函数",
           "summary": "查询框加命令列表，只筛选与绘制。"
-        },
-        {
-          "id": "toastviewport",
-          "name": "ToastViewport",
-          "kind": "函数",
-          "summary": "窗口右下角的提示堆栈。"
         }
       ]
     },
@@ -486,34 +480,12 @@
       ]
     },
     {
-      "slug": "tags",
-      "anchor": "tags",
-      "name": "筛选与标签",
-      "latin": "Labels",
-      "blurb": "可切换胶囊与静态标签",
-      "description": "Vleny UI 筛选与标签：可切换的 Chip 与静态 Tag 的用法、参数与行为。",
-      "components": [
-        {
-          "id": "chip",
-          "name": "Chip",
-          "kind": "函数",
-          "summary": "可切换的胶囊按钮。"
-        },
-        {
-          "id": "tag",
-          "name": "Tag",
-          "kind": "函数",
-          "summary": "静态标签，可附圆点、图标与移除按钮。"
-        }
-      ]
-    },
-    {
-      "slug": "display",
-      "anchor": "display",
-      "name": "展示与反馈",
-      "latin": "Display",
-      "blurb": "状态、进度、指标、列表与表格",
-      "description": "Vleny UI 展示与反馈：Badge、Progress、Avatar、MessageBar、Empty、Spinner、Skeleton、MetricCard、ListView 与表格的用法、参数与行为。",
+      "slug": "data",
+      "anchor": "data",
+      "name": "数据展示",
+      "latin": "Data",
+      "blurb": "头像、徽标、指标、列表与表格",
+      "description": "Vleny UI 数据展示：Badge、Tag、Avatar、MetricCard、ListView、DataTable 与表格件的用法、参数与行为。",
       "components": [
         {
           "id": "badge",
@@ -522,52 +494,10 @@
           "summary": "小号胶囊文字，标明状态或数量。"
         },
         {
-          "id": "tone",
-          "name": "Tone",
-          "kind": "类型",
-          "summary": "状态含义色：中性、成功、错误、警告与信息。"
-        },
-        {
-          "id": "progress",
-          "name": "Progress",
-          "kind": "函数",
-          "summary": "确定进度条，值被夹在 0 到 1。"
-        },
-        {
           "id": "avatar",
           "name": "Avatar",
           "kind": "函数",
           "summary": "头像或姓名首字母。"
-        },
-        {
-          "id": "messagebar",
-          "name": "MessageBar",
-          "kind": "函数",
-          "summary": "按严重程度取色的消息条。"
-        },
-        {
-          "id": "empty",
-          "name": "Empty",
-          "kind": "函数",
-          "summary": "区域尚无内容时的空状态。"
-        },
-        {
-          "id": "spinner",
-          "name": "Spinner",
-          "kind": "函数",
-          "summary": "未知时长的工作指示。"
-        },
-        {
-          "id": "skeleton",
-          "name": "Skeleton",
-          "kind": "函数",
-          "summary": "内容到达前的占位条。"
-        },
-        {
-          "id": "skeletontext",
-          "name": "SkeletonText",
-          "kind": "函数",
-          "summary": "多行占位文本。"
         },
         {
           "id": "metriccard",
@@ -634,6 +564,70 @@
           "name": "SizeTableColumn",
           "kind": "函数",
           "summary": "给单元格列宽，或让出其余列留下的空间。"
+        },
+        {
+          "id": "tag",
+          "name": "Tag",
+          "kind": "函数",
+          "summary": "静态标签，可附圆点、图标与移除按钮。"
+        }
+      ]
+    },
+    {
+      "slug": "feedback",
+      "anchor": "feedback",
+      "name": "状态与反馈",
+      "latin": "Feedback",
+      "blurb": "进度、加载、消息、空态与通知",
+      "description": "Vleny UI 状态与反馈：Tone、MessageBar、Progress、Spinner、Skeleton、Empty 与 ToastViewport 的用法、参数与行为。",
+      "components": [
+        {
+          "id": "tone",
+          "name": "Tone",
+          "kind": "类型",
+          "summary": "状态含义色：中性、成功、错误、警告与信息。"
+        },
+        {
+          "id": "messagebar",
+          "name": "MessageBar",
+          "kind": "函数",
+          "summary": "按严重程度取色的消息条。"
+        },
+        {
+          "id": "progress",
+          "name": "Progress",
+          "kind": "函数",
+          "summary": "确定进度条，值被夹在 0 到 1。"
+        },
+        {
+          "id": "empty",
+          "name": "Empty",
+          "kind": "函数",
+          "summary": "区域尚无内容时的空状态。"
+        },
+        {
+          "id": "spinner",
+          "name": "Spinner",
+          "kind": "函数",
+          "summary": "未知时长的工作指示。"
+        },
+        {
+          "id": "skeleton",
+          "name": "Skeleton",
+          "kind": "函数",
+          "summary": "内容到达前的占位条。"
+        },
+        {
+          "id": "skeletontext",
+          "name": "SkeletonText",
+          "kind": "函数",
+          "summary": "多行占位文本。"
+        },
+        {
+          "id": "toastviewport",
+          "name": "ToastViewport",
+          "kind": "函数",
+          "summary": "窗口右下角的提示堆栈。"
         }
       ]
     },
@@ -642,8 +636,8 @@
       "anchor": "layout",
       "name": "布局与文本",
       "latin": "Layout",
-      "blurb": "区块、分隔、设置行与说明文字",
-      "description": "Vleny UI 布局与文本：Section、Divider、SplitPane、SettingsCard、SettingsItem、SettingsExpander、行辅助件、Keycap、NoteList、Hint 与 EllipsisText 的用法、参数与行为。",
+      "blurb": "区块、分隔、分栏与说明文字",
+      "description": "Vleny UI 布局与文本：Section、Divider、SplitPane、ReasonLine、Keycap、NoteLine、NoteList、Hint 与 EllipsisText 的用法、参数与行为。",
       "components": [
         {
           "id": "section",
@@ -662,24 +656,6 @@
           "name": "SplitPane",
           "kind": "函数",
           "summary": "可拖动的双栏或上下分栏。"
-        },
-        {
-          "id": "columnrule",
-          "name": "ColumnRule",
-          "kind": "函数",
-          "summary": "动作行里的短竖线。"
-        },
-        {
-          "id": "rowaction",
-          "name": "RowAction",
-          "kind": "函数",
-          "summary": "设置行末尾的常规按钮。"
-        },
-        {
-          "id": "rowprimary",
-          "name": "RowPrimary",
-          "kind": "函数",
-          "summary": "设置行末尾的主操作。"
         },
         {
           "id": "keycap",
@@ -712,6 +688,22 @@
           "summary": "单行省略文本，完整值留在提示里。"
         },
         {
+          "id": "reasonline",
+          "name": "ReasonLine",
+          "kind": "函数",
+          "summary": "禁用按钮旁边的理由说明。"
+        }
+      ]
+    },
+    {
+      "slug": "settings",
+      "anchor": "settings",
+      "name": "设置",
+      "latin": "Settings",
+      "blurb": "设置卡片、展开器与行尾动作",
+      "description": "Vleny UI 设置：SettingsCard、SettingsItem、SettingsExpander、RowAction、RowPrimary 与 ColumnRule 的用法、参数与行为。",
+      "components": [
+        {
           "id": "settingscard",
           "name": "SettingsCard",
           "kind": "函数",
@@ -728,16 +720,34 @@
           "name": "SettingsExpander",
           "kind": "函数",
           "summary": "可折叠的设置卡：右端箭头开合一组 SettingsItem。"
+        },
+        {
+          "id": "rowaction",
+          "name": "RowAction",
+          "kind": "函数",
+          "summary": "设置行末尾的常规按钮。"
+        },
+        {
+          "id": "rowprimary",
+          "name": "RowPrimary",
+          "kind": "函数",
+          "summary": "设置行末尾的主操作。"
+        },
+        {
+          "id": "columnrule",
+          "name": "ColumnRule",
+          "kind": "函数",
+          "summary": "动作行里的短竖线。"
         }
       ]
     },
     {
       "slug": "theme",
       "anchor": "theme",
-      "name": "主题与图标",
+      "name": "主题",
       "latin": "Theme",
-      "blurb": "共享主题、调色板与内嵌图标",
-      "description": "Vleny UI 主题与图标：theme.Of、Theme、LightTheme、暗色与亮色调色板、主题变体、令牌结构与内嵌 Lucide 图标的用法。",
+      "blurb": "共享主题、调色板与派生",
+      "description": "Vleny UI 主题：theme.Of、Theme、LightTheme、暗色与亮色调色板、主题变体、令牌结构、混合、强调色派生与阴影层级。",
       "components": [
         {
           "id": "theme-of",
@@ -798,7 +808,17 @@
           "name": "Elevation",
           "kind": "类型 · theme",
           "summary": "库的阴影层级：对话框最高，浮层居中，tooltip 最低。"
-        },
+        }
+      ]
+    },
+    {
+      "slug": "icons",
+      "anchor": "icons",
+      "name": "图标",
+      "latin": "Icons",
+      "blurb": "内嵌 Lucide 图标与取用方式",
+      "description": "Vleny UI 图标：Icon、IconNames 与 Lucide 的用法、参数与行为；整套 Lucide 图标内嵌在二进制里。",
+      "components": [
         {
           "id": "icon",
           "name": "Icon",
@@ -846,8 +866,8 @@
           "summary": "只读快照、写入与两者合一；控件按需取用。"
         },
         {
-          "id": "tag",
-          "name": "Tag",
+          "id": "bindtag",
+          "name": "bind.Tag",
           "kind": "类型",
           "summary": "线程安全的缓存读数，加可选 Send；零值可用。"
         },
@@ -922,6 +942,64 @@
           "name": "AlarmBanner",
           "kind": "函数",
           "summary": "按严重程度排序的报警列，支持确认与溢出说明。"
+        }
+      ]
+    },
+    {
+      "slug": "dock",
+      "anchor": "dock",
+      "name": "停靠布局",
+      "latin": "Dock",
+      "blurb": "可拖动的分栏、标签与浮窗",
+      "description": "Vleny UI 停靠布局：Dock、DockLayout、DockNode、DockBorder、DockFloat、DockTab 与 DockLabels 的用法、参数与行为。",
+      "components": [
+        {
+          "id": "dock",
+          "name": "Dock",
+          "kind": "函数",
+          "summary": "画出分栏、标签与浮窗；拖放改写调用方的布局树。"
+        },
+        {
+          "id": "docklayout",
+          "name": "DockLayout",
+          "kind": "类型",
+          "summary": "分栏树、边缘面板、浮窗与最大化标签组。"
+        },
+        {
+          "id": "docknode",
+          "name": "DockNode",
+          "kind": "类型",
+          "summary": "分栏或标签组的一个节点；NewDockSplit 与 NewDockTabset 负责构造。"
+        },
+        {
+          "id": "dockborder",
+          "name": "DockBorder",
+          "kind": "类型",
+          "summary": "贴边面板；收起时只留按钮条。"
+        },
+        {
+          "id": "dockfloat",
+          "name": "DockFloat",
+          "kind": "类型",
+          "summary": "dock 内的浮窗，坐标相对 dock 左上角。"
+        },
+        {
+          "id": "docktab",
+          "name": "DockTab",
+          "kind": "类型",
+          "summary": "标签的身份、标题、图标与分组。"
+        },
+        {
+          "id": "docklabels",
+          "name": "DockLabels",
+          "kind": "类型",
+          "summary": "库自己绘制的按钮与菜单文案，全部由调用方提供。"
+        },
+        {
+          "id": "dockremovetab",
+          "name": "DockRemoveTab",
+          "kind": "函数",
+          "summary": "从树、边缘或浮窗里删掉一个标签。"
         }
       ]
     }

@@ -1,0 +1,71 @@
+<p class="doc-lead">画出一份停靠布局：分栏树、边缘面板与浮窗。布局归调用方所有，拖放只改写调用方给的树；库不保存页面清单、标签标题或业务状态。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func Dock(c *ui.Context, layout *DockLayout, p DockProps) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">layout := &amp;vui.DockLayout{
+	Root: vui.NewDockSplit(false, 70,
+		vui.NewDockTabset(vui.DockTab{ID: "code", Title: "代码"}),
+		vui.NewDockTabset(vui.DockTab{ID: "files", Title: "文件"}),
+	),
+}
+
+ui.Column(c).FillWidth().Height(500).Clip().Children(func() {
+	vui.Dock(c, layout, vui.DockProps{
+		Content: func(c *ui.Context, tab vui.DockTab) {
+			ui.Text(c, tab.Title)
+		},
+		Labels: vui.DockLabels{
+			CloseTab: func(tab vui.DockTab) string { return "关闭 " + tab.Title },
+		},
+		OnClose: func(tab vui.DockTab) {
+			vui.DockRemoveTab(layout, tab.ID)
+		},
+	})
+})</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Content</td><td>func(*ui.Context, DockTab)</td><td>画一个标签的正文；<code>nil</code> 画空正文。</td></tr>
+      <tr><td>Empty</td><td>func(*ui.Context, *DockNode)</td><td>画没有标签的标签组，或没有树的空白区域；可以向标签组加标签，下一帧重画。</td></tr>
+      <tr><td>OnClose</td><td>func(DockTab)</td><td>关闭按钮被选中时调用；删标签、询问保存与拒绝都由调用方决定，库不改模型。</td></tr>
+      <tr><td>OnPopout</td><td>func(DockTab)</td><td>标签被弹出为独立窗口时调用；不提供时不画弹出项。</td></tr>
+      <tr><td>Labels</td><td>DockLabels</td><td>库自己绘制的按钮与菜单文字，全部由调用方提供。</td></tr>
+      <tr><td>Groups</td><td>map[string]DockGroup</td><td>按 <code>DockTab.Group</code> 的名字取分组色。</td></tr>
+      <tr><td>WrapTabs</td><td>bool</td><td>标签条放不下时换行，而不是横向滚动。</td></tr>
+      <tr><td>OnChange</td><td>func(*DockLayout)</td><td>布局在一帧结束时被改动（移动、选标签、最大化、开合边缘、移动浮窗）时调用，用于标记待保存。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>行为</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>拖动落点</th><th>结果</th></tr></thead>
+    <tbody>
+      <tr><td>标签组正文的中央</td><td>标签加入该标签组。</td></tr>
+      <tr><td>标签组正文的边缘</td><td>从该标签组拆出，沿边缘新建一组。</td></tr>
+      <tr><td>标签条上的某个位置</td><td>标签移到该位置。</td></tr>
+      <tr><td>dock 之外</td><td>标签变成浮窗。</td></tr>
+      <tr><td>dock 内无人接收的位置</td><td>取消。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>dock 填满父元素给的盒子；给它一个高度，例如作为定高列里 <code>Grow</code> 的子元素。</li>
+  <li>只构建选中标签的正文。切换标签、移动或最大化会重建周围的正文，正文里的滚动、焦点和 <code>ui.Local</code> 会丢；需要留存的状态放进调用方自己的结构。</li>
+  <li><code>layout</code> 为 <code>nil</code>、两个非空标签 ID 相同、同一边出现两个 <code>DockBorder</code>，都是编程错误，会 panic。</li>
+  <li>拖动、焦点、键盘与无障碍语义由 MyGo 提供；库负责标签条、落点、边框与浮窗的外观。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/dock.go">源码 ui/dock.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Dock">pkg.go.dev 完整签名</a></p>

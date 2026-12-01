@@ -1,10 +1,10 @@
 <!-- lead -->
-<p class="page-lead">页面里的区块、分隔与分栏，设置页的一行与可折叠的一组行，以及一组行内辅助件：行末尾的常规与主操作、键帽、说明列表、提示与省略文字。它们不带业务含义，只把 MyGo 的布局元素按库的令牌包一层。</p>
+<p class="page-lead">页面里的区块、分隔与分栏，以及一组行内辅助件：键帽、说明列表、提示、省略文字和禁用原因。它们不带业务含义，只把 MyGo 的布局元素按库的令牌包一层。</p>
 
 <!-- preview -->
 <figure class="family-preview">
-  <img src="../assets/previews/layout.png" width="1280" height="860" loading="lazy" decoding="async" alt="布局预览：区块标题、分隔线、分栏和设置行。">
-  <figcaption>布局页：标题加细分隔线构成区块，设置行右侧放常规按钮，按键提示用键帽。</figcaption>
+  <img src="../assets/previews/layout.png" width="1280" height="860" loading="lazy" decoding="async" alt="布局预览：可拖动的双栏分隔。">
+  <figcaption>布局页。分栏之间的分隔线可以拖动，双击回到默认比例。</figcaption>
 </figure>
 
 <!-- guide -->
@@ -13,13 +13,10 @@
   <table class="guide" aria-labelledby="guide-title">
     <thead><tr><th>场景</th><th>入口</th></tr></thead>
     <tbody>
-      <tr><td>页面上的一组设置</td><td><code>Section</code></td></tr>
-      <tr><td>设置页的一行：标题、说明与右侧控件</td><td><code>SettingsCard</code></td></tr>
-      <tr><td>可折起的一组设置行</td><td><code>SettingsExpander</code> 加 <code>SettingsItem</code></td></tr>
+      <tr><td>页面上的一组内容</td><td><code>Section</code></td></tr>
       <tr><td>两个可拖动调整的工作区</td><td><code>SplitPane</code></td></tr>
-      <tr><td>一组操作里的分隔</td><td><code>Divider</code>（横）、<code>ColumnRule</code>（竖）</td></tr>
-      <tr><td>区块末尾的次要 / 主要操作</td><td><code>RowAction</code>、<code>RowPrimary</code></td></tr>
-      <tr><td>可选择的行</td><td><code>NavItem</code>、<code>Tree</code>；填充与选中标记由控件自己画</td></tr>
+      <tr><td>区块之间的分隔</td><td><code>Divider</code></td></tr>
+      <tr><td>禁用按钮旁的常驻说明</td><td><code>ReasonLine</code></td></tr>
       <tr><td>快捷键提示</td><td><code>Keycap</code></td></tr>
       <tr><td>多行说明</td><td><code>NoteList</code>；单行 <code>NoteLine</code> 或 <code>Hint</code></td></tr>
       <tr><td>一行放不下、但完整值要可读</td><td><code>EllipsisText</code></td></tr>
@@ -28,4 +25,4 @@
 </div>
 
 <!-- note -->
-<p class="side-note">细分隔线统一 1 DIP；文本阶梯取 <code>ui</code> 包令牌。设置卡片沿用库的 raised 表面、hairline 与 8 圆角；展开器以右端箭头为唯一触发器，好让头部控件对读屏始终可达。辅助件只做视觉，焦点、按键和语义仍由底层控件提供。</p>
+<p class="side-note">细分隔线统一 1 DIP；文本阶梯取 <code>ui</code> 包令牌。辅助件只做视觉，焦点、按键和语义仍由底层控件提供。设置页的行与展开器见<a href="settings.html">设置</a>。</p>

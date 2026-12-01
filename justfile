@@ -66,7 +66,7 @@ previews:
     #!/usr/bin/env sh
     set -eu
     for page in overview buttons icons inputs choices pickers \
-        navigation overlays industrial data status layout; do
+        navigation overlays industrial data status layout theme settings dock; do
         just png "$page" "website/assets/previews/$page.png" 1280 860 2
     done
 

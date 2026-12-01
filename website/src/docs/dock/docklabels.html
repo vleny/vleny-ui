@@ -1,0 +1,64 @@
+<p class="doc-lead">dock 自己绘制的按钮与菜单文字。每一项都由调用方提供；空字符串隐藏对应控件，库里没有默认文案。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">type</span></div>
+  <div class="code-body"><pre><code class="language-go">type DockLabels struct {
+    CloseTab   func(tab DockTab) string
+    PopoutTab  func(tab DockTab) string
+    FloatTab   func(tab DockTab) string
+    PinTab     string
+    UnpinTab   string
+    Maximize   string
+    Restore    string
+    Overflow   string
+    MoveTo     string
+    MoveLeft   string
+    MoveRight  string
+    MoveTop    string
+    MoveBottom string
+}</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">Labels: vui.DockLabels{
+	CloseTab:   func(tab vui.DockTab) string { return "关闭 " + tab.Title },
+	PopoutTab:  func(tab vui.DockTab) string { return "在新窗口打开 " + tab.Title },
+	FloatTab:   func(tab vui.DockTab) string { return "浮动 " + tab.Title },
+	PinTab:     "固定到前端",
+	UnpinTab:   "取消固定",
+	Maximize:   "最大化",
+	Restore:    "还原",
+	Overflow:   "更多标签",
+	MoveTo:     "停靠到",
+	MoveLeft:   "停靠到左侧",
+	MoveRight:  "停靠到右侧",
+	MoveTop:    "停靠到顶部",
+	MoveBottom: "停靠到底部",
+}</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>CloseTab</td><td>func(DockTab) string</td><td>关闭按钮的名称；为 <code>nil</code> 时不画。只在同时给了 <code>DockProps.OnClose</code> 时使用。</td></tr>
+      <tr><td>PopoutTab</td><td>func(DockTab) string</td><td>弹出到独立窗口的菜单项；为 <code>nil</code> 时不画。只在同时给了 <code>DockProps.OnPopout</code> 时使用。</td></tr>
+      <tr><td>FloatTab</td><td>func(DockTab) string</td><td>移到浮窗的菜单项。</td></tr>
+      <tr><td>PinTab / UnpinTab</td><td>string</td><td>固定与取消固定的菜单项；任一为空就隐藏该行。</td></tr>
+      <tr><td>Maximize / Restore</td><td>string</td><td>最大化与还原按钮；任一为空就隐藏。</td></tr>
+      <tr><td>Overflow</td><td>string</td><td>放不下的标签列表按钮。</td></tr>
+      <tr><td>MoveTo</td><td>string</td><td>停靠到边缘的子菜单标题。</td></tr>
+      <tr><td>MoveLeft / Right / Top / Bottom</td><td>string</td><td>四个方向的菜单项；<code>MoveTo</code> 或对应方向为空时隐藏该行。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>库不写任何默认文案；缺少名称的按钮不会出现，避免出现无名控件。</li>
+  <li>关闭与弹出是报告，不是动作：真正的删除、保存询问与拒绝在应用的回调里完成。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/dock.go">源码 ui/dock.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockLabels">pkg.go.dev 完整签名</a></p>

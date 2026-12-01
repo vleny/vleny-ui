@@ -1,0 +1,26 @@
+<p class="doc-lead">把标签从布局里拿掉：树、边缘面板或浮窗都能找到。标签组空了就离开树，浮窗空了就离开布局。它返回是否找到该标签。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func DockRemoveTab(l *DockLayout, id string) bool</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.Dock(c, layout, vui.DockProps{
+	OnClose: func(tab vui.DockTab) {
+		if app.ConfirmDiscard(tab) {
+			vui.DockRemoveTab(layout, tab.ID)
+		}
+	},
+})</code></pre></div>
+</div>
+
+<ul class="doc-notes">
+  <li>通常从 <code>DockProps.OnClose</code> 里调用：库只报告关闭，删不删由应用决定。</li>
+  <li>下一帧画更短的布局；当前帧仍按调用前读到的标签列表继续画。</li>
+  <li>ID 在整个布局里唯一；空 ID 不会被匹配。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/dock.go">源码 ui/dock.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockRemoveTab">pkg.go.dev 完整签名</a></p>

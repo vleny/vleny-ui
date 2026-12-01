@@ -1,0 +1,24 @@
+<!-- lead -->
+<p class="page-lead">内嵌的 Lucide SVG，按文件名取用；整套图标编进二进制，不读运行时的文件或网络。缺失的名字是编程错误。</p>
+
+<!-- preview -->
+<figure class="family-preview">
+  <img src="../assets/previews/icons.png" width="1280" height="860" loading="lazy" decoding="async" alt="图标预览：按名称排列的 Lucide 内嵌图标。">
+  <figcaption>图标页。名字与 Lucide 的文件名一致，去掉扩展名；整套图标内嵌在二进制里。</figcaption>
+</figure>
+
+<!-- guide -->
+<h2 id="guide-title" class="guide-title">怎么选</h2>
+<div class="guide-wrap">
+  <table class="guide" aria-labelledby="guide-title">
+    <thead><tr><th>场景</th><th>入口</th></tr></thead>
+    <tbody>
+      <tr><td>按名字拿 SVG</td><td><code>Icon</code>（返回 <code>*ui.SVG</code>）</td></tr>
+      <tr><td>直接画一个图标</td><td><code>Lucide</code></td></tr>
+      <tr><td>图标选择器</td><td><code>IconNames</code></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- note -->
+<p class="side-note">名字与 Lucide 文件名一致，去扩展名。图标名在构建时是常量；字符串拼出来的名字要先确认存在于 <code>IconNames()</code>。</p>

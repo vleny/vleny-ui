@@ -10,14 +10,17 @@
 
 - [页面骨架](components/page.html)：Shell、TitleBar、PageHeader、PageColumn、Toolbar、StatusBar。
 - [按钮](components/buttons.html)：Button 与变体、ActionIcon、IconButton、PickerButton、SplitButton。
-- [表单](components/forms.html)：Field、Input、TextArea、SearchField、TokenField、NumberField、Stepper、ScrubLabel、Slider、RangeSlider、日期 / 时间字段、ColorField、ColorPicker、ColorWell、Checkbox、Switch、RadioGroup。
-- [选择与浮层](components/overlay.html)：Select、Combobox、Popover、TeachingTip、Tooltip、Menu、ContextMenu、Dialog、Confirm、Drawer、CommandPalette、Toast。
+- [表单](components/forms.html)：Field、Input、TextArea、SearchField、TokenField、NumberField、Stepper、ScrubLabel、Slider、RangeSlider、日期 / 时间字段、ColorField、ColorPicker、ColorWell、Select、Combobox、Checkbox、CheckboxGroup、Switch、RadioGroup、Chip。
+- [浮层与菜单](components/overlay.html)：Popover、TeachingTip、Tooltip、DisabledTip、Menu、MenuButton、ContextMenu、Dialog、DialogSection、Confirm、Drawer、CommandPalette。
 - [导航与展开](components/navigation.html)：NavPane、BreadcrumbBar、Tabs、Segmented、Collapsible、Accordion、Tree。
-- [筛选与标签](components/tags.html)：Chip、Tag。
-- [展示与反馈](components/display.html)：Badge、Tone、Progress、Avatar、MessageBar、Empty、Spinner、Skeleton、MetricCard、ListView、DataTable 与表格件。
-- [布局与文本](components/layout.html)：Section、Divider、SplitPane、SettingsCard、SettingsItem、SettingsExpander、行辅助件、Keycap、NoteList、Hint、EllipsisText。
-- [主题与图标](components/theme.html)：theme.Of、Theme、LightTheme、Dark、Light、Tokens、Compile、Mix、WithAccent、Elevation、Icon、IconNames、Lucide。
-- [工业与绑定](components/industrial.html)：Quality、Reading、Source / Sink / Binding、Tag、Local、ErrReadOnly、Limits、Gauge、Knob、LED、Tank、Thermometer、SevenSegment、AlarmLevel、Alarm、AlarmBanner。
+- [数据展示](components/data.html)：Badge、Tag、Avatar、MetricCard、ListView、DataTable 与表格件。
+- [状态与反馈](components/feedback.html)：Tone、MessageBar、Progress、Spinner、Skeleton、SkeletonText、Empty、ToastViewport。
+- [布局与文本](components/layout.html)：Section、Divider、SplitPane、ReasonLine、Keycap、NoteLine、NoteList、Hint、EllipsisText。
+- [设置](components/settings.html)：SettingsCard、SettingsItem、SettingsExpander、RowAction、RowPrimary、ColumnRule。
+- [主题](components/theme.html)：theme.Of、Theme、LightTheme、Dark、Light、Tokens、Compile、Mix、WithAccent、Elevation。
+- [图标](components/icons.html)：Icon、IconNames、Lucide。
+- [工业与绑定](components/industrial.html)：Quality、Reading、Source / Sink / Binding、bind.Tag、Local、ErrReadOnly、Limits、Gauge、Knob、LED、Tank、Thermometer、SevenSegment、AlarmLevel、Alarm、AlarmBanner。
+- [停靠布局](components/dock.html)：Dock、DockLayout、DockNode、DockBorder、DockFloat、DockTab、DockLabels、DockRemoveTab。
 
 ## API 约定
 
@@ -31,7 +34,7 @@
 ## 页面
 
 - [首页](index.html)：定位、设计立场、能力家族、设计令牌、库与程序的边界、快速开始。
-- [组件目录](components.html)：十个家族的全部组件索引，每个条目打开该组件的独立页面。
+- [组件目录](components.html)：十三个家族的全部组件索引，每个条目打开该组件的独立页面。
 
 ## 事实
 

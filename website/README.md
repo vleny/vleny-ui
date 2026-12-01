@@ -24,7 +24,7 @@ python -m http.server 8000 -d website   # 或 just website（先重建）
 |---|---|
 | `index.html` | 首页：定位、能力、令牌、边界与快速开始 |
 | `src/site.json` | 导航顺序、家族名称、组件摘要与版本 |
-| `src/families/*.html` | 十个家族的开头：导语、预览图与「怎么选」表 |
+| `src/families/*.html` | 十三个家族的开头：导语、预览图与「怎么选」表 |
 | `src/docs/<family>/*.html` | 每个组件的正文：签名、用法、参数与限制 |
 | `components.html` | 生成的组件索引：按家族列出全部组件 |
 | `components/<family>.html` | 生成的家族概览：预览、选型表与全部组件 |
