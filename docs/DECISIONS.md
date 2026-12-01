@@ -143,6 +143,8 @@ MyGo 的 `Calendar` 只画网格与月份按钮，本身透明；`Calendar` 因�
 
 键盘在查询框的 `OnTextKey` 上截获：Up/Down/Home/End 移动高亮，Enter 执行并关闭，Escape 关闭；焦点始终留在查询框，行只用 `ButtonBase` 接鼠标点击。行是 `RoleOption`，输入框的 `ActiveDescendant` 指向当前行，列表是 `RoleListBox`。高亮只在移动时 `ScrollIntoView`，避免每一帧把用户滚走的列表拉回来。
 
+面板挂窗口顶部、水平居中，不像对话框那样在窗口里居中。主流命令面板（VS Code、Spotlight、Raycast、Linear、GitHub）都在上三分之一，原因有两个：眼睛开机时落在屏幕上部，顶部固定让步进搜索的视线不动；居中则随每次查询的匹配数变高变矮，面板上下跳、候选行在指针下移位。`DialogBase` 的遮罩固定把面板居中，所以 `modalOverlay` 把 backdrop 交给构建函数，`CommandPalette` 用它改对齐到顶部并按 `CommandPaletteTopInset` 下移；`Dialog` 不动 backdrop，保持居中。列表高度再按窗口剩余空间收窄，窄窗口里滚动而不是溢出底边。这是布局选择，不是 `DialogBase` 能力不足，也不改对话框自己的居中（L-017 同理：遮罩共用，摆放各自定）。
+
 ## L-028 停靠布局持有调用方的树
 
 `Dock` 改调用方传入的 `*DockLayout`：拖动、停靠、选中与最大化都写回它，库自己不保存布局。这样布局可以直接 `encoding/json` 存档，也与 `SplitPane` 的 `*float32`、`Tabs` 的 `*int` 同一套归属；代价是调用方要按库的约定读回。库在改过模型的帧末调用 `OnChange`，调用方据此标脏存档，不必每帧比较整棵树。树只有两种节点：分栏与标签集。分栏固定二叉，`Ratio` 是第一个子节点的百分比，直接复用 `ui.SplitPercent`/`ui.SplitVerticalPercent` 拿到拖动、键盘、焦点、无障碍、最小面板与双击复位，库只画两侧内容（L-024 的延伸）。

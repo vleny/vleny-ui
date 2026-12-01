@@ -1,4 +1,4 @@
-<p class="doc-lead"><code>*open</code> 为真时，在查询框下列出匹配的命令。Up / Down / Home / End 移动高亮，Enter 或点击运行并关闭，Escape 或点遮罩关闭且不运行。查询匹配标签或关键词，忽略大小写。<strong>面板不保存状态</strong>：开合、查询和光标都由调用方持有。</p>
+<p class="doc-lead"><code>*open</code> 为真时，在查询框下列出匹配的命令。面板贴着窗口顶部、水平居中；Up / Down / Home / End 移动高亮，Enter 或点击运行并关闭，Escape 或点遮罩关闭且不运行。查询匹配标签或关键词，忽略大小写。<strong>面板不保存状态</strong>：开合、查询和光标都由调用方持有。</p>
 
 <h2>签名</h2>
 <div class="code-card doc-code doc-sig">
@@ -38,7 +38,7 @@
       <tr><td>Cursor</td><td>*int</td><td>高亮项在匹配结果中的下标；空指针会 panic，库会夹取并把变化后的查询移到第一个匹配。</td></tr>
       <tr><td>Commands</td><td>[]Command</td><td>按显示顺序排列的命令。</td></tr>
       <tr><td>Width</td><td>float32</td><td>面板宽度；零或负数取 <code>DialogWidthWide</code>。</td></tr>
-      <tr><td>MaxHeight</td><td>float32</td><td>列表高度上限；零或负数取 <code>CommandPaletteMaxHeight</code>。</td></tr>
+      <tr><td>MaxHeight</td><td>float32</td><td>列表高度上限；零或负数取 <code>CommandPaletteMaxHeight</code>。窗口剩下的空间不够时按空间收窄，列表在面板内滚动。</td></tr>
     </tbody>
   </table>
 </div>
@@ -60,7 +60,8 @@
 
 <ul class="doc-notes">
   <li><code>run</code> 为 <code>nil</code> 时行仍可选中，但 Enter 和点击什么都不做。</li>
-  <li>遮罩、焦点陷阱、Escape 和 dialog 角色由 MyGo 提供；库画行。</li>
+  <li>遮罩、焦点陷阱、Escape 和 dialog 角色由 MyGo 提供；库把面板从居中改挂到顶部，并画行。</li>
+  <li>面板不居中：查询每变一次，列表高度就变一次，居中的面板会按变化量的一半上下跳。</li>
   <li>打开面板的快捷键属于调用方；在按住 Ctrl/Cmd + K 时把 <code>paletteOpen</code> 置真，并清空查询与光标。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/commandpalette.go">源码 ui/commandpalette.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#CommandPalette">pkg.go.dev 完整签名</a></p>

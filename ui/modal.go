@@ -29,7 +29,11 @@ func defaultModalFrame() modalFrame {
 // (L-014). build draws the panel on the elevated surface. The scrim fades in
 // with the panel: the backdrop is born in the same frame as the panel, so a
 // Transition would never enter, and the keyed panel carries the amount.
-func modalOverlay(c *ui.Context, open *bool, build func(panel ui.Element, tk *theme.Tokens)) ui.Element {
+//
+// MyGo centers the panel in the backdrop. build gets the backdrop too, so a
+// modal that hangs its panel elsewhere, as the command palette does, can
+// place it; one that keeps the centre leaves the backdrop alone.
+func modalOverlay(c *ui.Context, open *bool, build func(backdrop, panel ui.Element, tk *theme.Tokens)) ui.Element {
 	if *open {
 		c.Key(open)
 	}
@@ -37,7 +41,7 @@ func modalOverlay(c *ui.Context, open *bool, build func(panel ui.Element, tk *th
 		panel.Key(open)
 		tk := theme.Of(c)
 		backdrop.Background(tk.Canvas.Alpha(DialogScrimAlpha * scrimAmount(c, panel)))
-		build(panel, tk)
+		build(backdrop, panel, tk)
 	})
 }
 
