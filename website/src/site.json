@@ -636,8 +636,8 @@
       "anchor": "layout",
       "name": "布局与文本",
       "latin": "Layout",
-      "blurb": "区块、分隔、行操作与说明文字",
-      "description": "Vleny UI 布局与文本：Section、Divider、SplitPane、行辅助件、Keycap、NoteList、Hint 与 EllipsisText 的用法、参数与行为。",
+      "blurb": "区块、分隔、设置行与说明文字",
+      "description": "Vleny UI 布局与文本：Section、Divider、SplitPane、SettingsCard、SettingsItem、SettingsExpander、行辅助件、Keycap、NoteList、Hint 与 EllipsisText 的用法、参数与行为。",
       "components": [
         {
           "id": "section",
@@ -704,6 +704,24 @@
           "name": "EllipsisText",
           "kind": "函数",
           "summary": "单行省略文本，完整值留在提示里。"
+        },
+        {
+          "id": "settingscard",
+          "name": "SettingsCard",
+          "kind": "函数",
+          "summary": "设置页的一行：图标、标题、说明与右侧控件；可点时整行是链接。"
+        },
+        {
+          "id": "settingsitem",
+          "name": "SettingsItem",
+          "kind": "函数",
+          "summary": "SettingsExpander 里的一行：缩进到图标列，带顶部分隔线。"
+        },
+        {
+          "id": "settingsexpander",
+          "name": "SettingsExpander",
+          "kind": "函数",
+          "summary": "可折叠的设置卡：右端箭头开合一组 SettingsItem。"
         }
       ]
     },

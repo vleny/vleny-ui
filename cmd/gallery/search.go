@@ -105,10 +105,11 @@ var searchAliases = map[string]string{
 	"status/empty":    "空状态 无数据",
 
 	// Layout.
-	"layout/type":    "typography 字体 字号 行高 阶梯",
-	"layout/palette": "color 调色板 色板 令牌",
-	"layout/split":   "split-pane 分栏 分屏 拖动分隔 drag",
-	"layout/divider": "分隔线 shortcut 快捷键",
+	"layout/type":     "typography 字体 字号 行高 阶梯",
+	"layout/palette":  "color 调色板 色板 令牌",
+	"layout/split":    "split-pane 分栏 分屏 拖动分隔 drag",
+	"layout/divider":  "分隔线 shortcut 快捷键",
+	"layout/settings": "settings 设置卡片 card expander 展开器 高级 控件行",
 }
 
 // navResult is one family of the search results: the component indexes that

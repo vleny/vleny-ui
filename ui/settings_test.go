@@ -1,0 +1,356 @@
+package vlenyui
+
+import (
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// settingsEdge is the card's hairline. Padding is measured inside it, so a
+// reading from the element's bounds starts one past the edge.
+const settingsEdge float32 = 1
+
+// settingsView shows one settings control with reduced motion, so a click
+// settles its panel in the same frame.
+func settingsView(build func(c *ui.Context)) *ui.Tester {
+	tt := ui.NewTester(build, 560, 360)
+	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
+	tt.Frame()
+	tt.Frame()
+	return tt
+}
+
+// A plain card shows its header, its description and the control in the body;
+// the header column starts past the leading icon.
+func TestSettingsCardShowsTextAndControl(t *testing.T) {
+	var card ui.Rect
+	on := false
+	tt := settingsView(func(c *ui.Context) {
+		card = SettingsCard(c, SettingsCardProps{
+			Header:      "Sync",
+			Description: "Keep files up to date",
+			Icon:        Icon("settings"),
+		}, func() {
+			Switch(c, &on).Label("Sync now")
+		}).Bounds()
+	})
+
+	if !tt.HasText("Sync") || !tt.HasText("Keep files up to date") {
+		t.Fatalf("the card shows %q", tt.Texts())
+	}
+	if _, ok := tt.AccessByRole(ui.RoleSwitch, "Sync now"); !ok {
+		t.Fatal("the control in the body is not reachable")
+	}
+	hint, ok := tt.Find("Keep files up to date")
+	if !ok {
+		t.Fatal("the description is not placed")
+	}
+	if want := card.X + settingsEdge + SettingsCardPadX + SettingsCardIconSize + SettingsCardIconGap; !near(hint.X, want) {
+		t.Errorf("header text at X %v, want %v: the icon column should come first", hint.X, want)
+	}
+	if card.H < SettingsCardMinHeight {
+		t.Errorf("card is %v high, want at least %v", card.H, SettingsCardMinHeight)
+	}
+	if err := tt.Click("Sync now"); err != nil {
+		t.Fatal(err)
+	}
+	if !on {
+		t.Error("clicking the body control did not toggle it")
+	}
+}
+
+// A clickable card runs its callback on a click or on Enter and Space while it
+// has the focus, and its name carries the description a leaf button hides.
+func TestSettingsCardClickAndKeys(t *testing.T) {
+	clicks := 0
+	name := settingsName("Sync", "Keep files up to date")
+	tt := settingsView(func(c *ui.Context) {
+		SettingsCard(c, SettingsCardProps{
+			Header:      "Sync",
+			Description: "Keep files up to date",
+			OnClick:     func() { clicks++ },
+		}, nil)
+	})
+
+	if err := tt.Click("Sync"); err != nil {
+		t.Fatal(err)
+	}
+	if clicks != 1 {
+		t.Fatalf("a click ran the callback %d times, want 1", clicks)
+	}
+	if !tt.Focused(name) {
+		t.Fatal("the click did not focus the card")
+	}
+	info, ok := tt.AccessByRole(ui.RoleButton, name)
+	if !ok {
+		t.Fatalf("no button named %q; it has %q", name, tt.Texts())
+	}
+	if info.Name != name {
+		t.Errorf("card name = %q, want the header and the description", info.Name)
+	}
+	tt.Key(0, ui.KeyEnter)
+	tt.Key(0, ui.KeySpace)
+	if clicks != 3 {
+		t.Errorf("Enter and Space ran the callback %d times in all, want 3", clicks)
+	}
+}
+
+// A disabled card takes neither the pointer nor the focus.
+func TestSettingsCardDisabled(t *testing.T) {
+	clicks := 0
+	name := settingsName("Sync", "Keep files up to date")
+	tt := settingsView(func(c *ui.Context) {
+		SettingsCard(c, SettingsCardProps{
+			Header:      "Sync",
+			Description: "Keep files up to date",
+			OnClick:     func() { clicks++ },
+			Disabled:    true,
+		}, nil)
+	})
+
+	if err := tt.Click("Sync"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(0, ui.KeyTab)
+	if clicks != 0 {
+		t.Errorf("a disabled card ran its callback %d times", clicks)
+	}
+	if tt.Focused(name) {
+		t.Error("a disabled card took the focus")
+	}
+}
+
+// The chevron opens and closes the expander, and the items are there only
+// while it is open.
+func TestSettingsExpanderToggles(t *testing.T) {
+	open := false
+	on := false
+	tt := settingsView(func(c *ui.Context) {
+		SettingsExpander(c, &open, SettingsExpanderProps{
+			Header:       "Advanced",
+			ChevronLabel: "Show all settings",
+		}, nil, func() {
+			SettingsItem(c, SettingsCardProps{Header: "Wi-Fi"}, func() {
+				Switch(c, &on).Label("Wi-Fi")
+			})
+		})
+	})
+
+	if disclosureExpanded(t, tt, "Show all settings") {
+		t.Fatal("the closed expander is expanded")
+	}
+	if tt.HasText("Wi-Fi") {
+		t.Fatal("the closed expander shows its items")
+	}
+	if err := tt.Click("Show all settings"); err != nil {
+		t.Fatal(err)
+	}
+	if !open || !disclosureExpanded(t, tt, "Show all settings") || !tt.HasText("Wi-Fi") {
+		t.Errorf("after a click: open %v, expanded %v, shows %v",
+			open, disclosureExpanded(t, tt, "Show all settings"), tt.HasText("Wi-Fi"))
+	}
+	if err := tt.Click("Show all settings"); err != nil {
+		t.Fatal(err)
+	}
+	if open || disclosureExpanded(t, tt, "Show all settings") || tt.HasText("Wi-Fi") {
+		t.Errorf("after a second click: open %v, expanded %v, shows %v",
+			open, disclosureExpanded(t, tt, "Show all settings"), tt.HasText("Wi-Fi"))
+	}
+}
+
+// A nil open keeps the expander's own state, collapsed at first.
+func TestSettingsExpanderNilOpenStartsCollapsed(t *testing.T) {
+	tt := settingsView(func(c *ui.Context) {
+		SettingsExpander(c, nil, SettingsExpanderProps{
+			Header:       "Advanced",
+			ChevronLabel: "Show all settings",
+		}, nil, func() {
+			SettingsItem(c, SettingsCardProps{Header: "Wi-Fi"}, nil)
+		})
+	})
+
+	if disclosureExpanded(t, tt, "Show all settings") || tt.HasText("Wi-Fi") {
+		t.Fatal("a nil open did not start collapsed")
+	}
+	if err := tt.Click("Show all settings"); err != nil {
+		t.Fatal(err)
+	}
+	for frame := range 3 {
+		tt.Frame()
+		if !disclosureExpanded(t, tt, "Show all settings") || !tt.HasText("Wi-Fi") {
+			t.Fatalf("frame %d: the opened expander closed itself", frame)
+		}
+	}
+}
+
+// The control after the header works while the expander is closed, and using
+// it does not toggle the expander.
+func TestSettingsExpanderContentIsReachable(t *testing.T) {
+	open := false
+	on := false
+	tt := settingsView(func(c *ui.Context) {
+		SettingsExpander(c, &open, SettingsExpanderProps{
+			Header:       "Network",
+			ChevronLabel: "Show network",
+		}, func() {
+			Switch(c, &on).Label("Wi-Fi")
+		}, nil)
+	})
+
+	if err := tt.Click("Wi-Fi"); err != nil {
+		t.Fatal(err)
+	}
+	if !on {
+		t.Fatal("the header control did not toggle")
+	}
+	if open || disclosureExpanded(t, tt, "Show network") {
+		t.Error("using the header control toggled the expander")
+	}
+}
+
+// The item header lines up with the expander header's text, the chevron sits
+// at the trailing edge, and a control in an item ends where the header's
+// control ends.
+func TestSettingsExpanderGeometry(t *testing.T) {
+	var root ui.Rect
+	open := true
+	headerOn, itemOn := false, false
+	tt := settingsView(func(c *ui.Context) {
+		root = SettingsExpander(c, &open, SettingsExpanderProps{
+			Header:       "Network",
+			Icon:         Icon("settings"),
+			ChevronLabel: "Show network",
+		}, func() {
+			Switch(c, &headerOn).Label("Header switch")
+		}, func() {
+			SettingsItem(c, SettingsCardProps{Header: "Wi-Fi"}, func() {
+				Switch(c, &itemOn).Label("Item switch")
+			})
+		}).Bounds()
+	})
+
+	headerText, ok := tt.Find("Network")
+	if !ok {
+		t.Fatal("the expander header is not placed")
+	}
+	itemText, ok := tt.Find("Wi-Fi")
+	if !ok {
+		t.Fatal("the item is not placed")
+	}
+	if want := root.X + settingsEdge + SettingsItemIndent; !near(headerText.X, want) {
+		t.Errorf("expander header text at X %v, want %v", headerText.X, want)
+	}
+	if !near(itemText.X, headerText.X) {
+		t.Errorf("item text at X %v, want the header text's %v", itemText.X, headerText.X)
+	}
+
+	chevron, ok := tt.AccessByRole(ui.RoleDisclosure, "Show network")
+	if !ok {
+		t.Fatal("no disclosure named after the chevron")
+	}
+	if !near(chevron.Bounds.W, SettingsExpanderChevronBox) ||
+		!near(chevron.Bounds.H, SettingsExpanderChevronBox) {
+		t.Errorf("chevron is %v wide and %v high, want %v",
+			chevron.Bounds.W, chevron.Bounds.H, SettingsExpanderChevronBox)
+	}
+	if want := root.X + root.W - settingsEdge - SettingsExpanderPadEnd; !near(chevron.Bounds.X+chevron.Bounds.W, want) {
+		t.Errorf("chevron ends at X %v, want the trailing edge %v",
+			chevron.Bounds.X+chevron.Bounds.W, want)
+	}
+
+	headerSwitch, ok := tt.Find("Header switch")
+	if !ok {
+		t.Fatal("the header control is not placed")
+	}
+	itemSwitch, ok := tt.Find("Item switch")
+	if !ok {
+		t.Fatal("the item control is not placed")
+	}
+	if want := root.X + root.W - settingsEdge - SettingsItemPadEndNoAction; !near(headerSwitch.X+headerSwitch.W, want) {
+		t.Errorf("header control ends at X %v, want %v", headerSwitch.X+headerSwitch.W, want)
+	}
+	if !near(itemSwitch.X+itemSwitch.W, headerSwitch.X+headerSwitch.W) {
+		t.Errorf("item control ends at X %v, want the header control's %v",
+			itemSwitch.X+itemSwitch.W, headerSwitch.X+headerSwitch.W)
+	}
+}
+
+// A right-to-left expander puts the chevron on the left, indents the items
+// from the right, and lines the item text up with the header text.
+func TestSettingsExpanderRightToLeftMirrors(t *testing.T) {
+	var root ui.Rect
+	open := true
+	tt := settingsView(func(c *ui.Context) {
+		root = SettingsExpander(c, &open, SettingsExpanderProps{
+			Header:       "Network",
+			Icon:         Icon("settings"),
+			ChevronLabel: "Show network",
+		}, nil, func() {
+			SettingsItem(c, SettingsCardProps{Header: "Wi-Fi"}, nil)
+		}).Bounds()
+	})
+	tt.SetDirection(ui.RightToLeft)
+	tt.Frame()
+	tt.Frame()
+
+	headerText, ok := tt.Find("Network")
+	if !ok {
+		t.Fatal("the expander header is not placed")
+	}
+	itemText, ok := tt.Find("Wi-Fi")
+	if !ok {
+		t.Fatal("the item is not placed")
+	}
+	if want := root.X + root.W - settingsEdge - SettingsItemIndent; !near(headerText.X+headerText.W, want) {
+		t.Errorf("header text ends at X %v, want %v", headerText.X+headerText.W, want)
+	}
+	if !near(itemText.X+itemText.W, headerText.X+headerText.W) {
+		t.Errorf("item text ends at X %v, want the header text's %v",
+			itemText.X+itemText.W, headerText.X+headerText.W)
+	}
+	chevron, ok := tt.AccessByRole(ui.RoleDisclosure, "Show network")
+	if !ok {
+		t.Fatal("no disclosure named after the chevron")
+	}
+	if want := root.X + settingsEdge + SettingsExpanderPadEnd; !near(chevron.Bounds.X, want) {
+		t.Errorf("chevron starts at X %v, want the leading edge %v", chevron.Bounds.X, want)
+	}
+}
+
+// A clickable item runs its callback, as a clickable card does.
+func TestSettingsItemClick(t *testing.T) {
+	open := true
+	clicks := 0
+	tt := settingsView(func(c *ui.Context) {
+		SettingsExpander(c, &open, SettingsExpanderProps{
+			Header:       "Advanced",
+			ChevronLabel: "Show all settings",
+		}, nil, func() {
+			SettingsItem(c, SettingsCardProps{
+				Header:      "Wi-Fi",
+				Description: "Join networks",
+				OnClick:     func() { clicks++ },
+			}, nil)
+		})
+	})
+
+	if err := tt.Click(settingsName("Wi-Fi", "Join networks")); err != nil {
+		t.Fatal(err)
+	}
+	if clicks != 1 {
+		t.Errorf("a click ran the item's callback %d times, want 1", clicks)
+	}
+}
+
+// Without a chevron label the toggle takes the header's name, so an expander
+// is never left unnamed for assistive technology.
+func TestSettingsExpanderChevronFallsBackToHeader(t *testing.T) {
+	open := false
+	tt := settingsView(func(c *ui.Context) {
+		SettingsExpander(c, &open, SettingsExpanderProps{Header: "Advanced"}, nil, nil)
+	})
+
+	if _, ok := tt.AccessByRole(ui.RoleDisclosure, "Advanced"); !ok {
+		t.Fatalf("no disclosure named after the header; it has %q", tt.Texts())
+	}
+}

@@ -411,6 +411,59 @@ func drawDividers(g *gallery, c *ui.Context) {
 	})
 }
 
+func drawSettings(g *gallery, c *ui.Context) {
+	ui.Column(c).Gap(8).Children(func() {
+		vui.SettingsCard(c, vui.SettingsCardProps{
+			Header:      "同步",
+			Description: "在后台保持文件一致。",
+			Icon:        vui.Icon("refresh-cw"),
+		}, func() {
+			vui.Switch(c, &g.settingsSync).Label("同步")
+		})
+		vui.SettingsCard(c, vui.SettingsCardProps{
+			Header:      "网络设置",
+			Description: "代理、DNS 与证书。",
+			Icon:        vui.Icon("wifi"),
+			OnClick: func() {
+				g.lastAction = "设置卡：打开网络设置"
+			},
+		}, nil)
+		vui.SettingsExpander(c, &g.settingsOpen, vui.SettingsExpanderProps{
+			Header:       "高级",
+			Description:  "较少改动的选项。",
+			Icon:         vui.Icon("settings"),
+			ChevronLabel: "展开高级设置",
+		}, func() {
+			if vui.SecondaryButton(c, "管理").Clicked() {
+				g.lastAction = "展开器头部：管理"
+			}
+		}, func() {
+			vui.SettingsItem(c, vui.SettingsCardProps{
+				Header:      "Wi-Fi",
+				Description: "连接到已知网络。",
+			}, func() {
+				vui.Switch(c, &g.settingsWifi).Label("Wi-Fi")
+			})
+			vui.SettingsItem(c, vui.SettingsCardProps{
+				Header:      "自动备份",
+				Description: "关闭后只保留本地副本。",
+			}, func() {
+				vui.Switch(c, &g.settingsBackup).Label("自动备份")
+			})
+			vui.SettingsItem(c, vui.SettingsCardProps{
+				Header:      "清除缓存",
+				Description: "删除下载的缩略图。",
+				OnClick: func() {
+					g.lastAction = "设置项：清除缓存"
+				},
+			}, nil)
+		})
+		if g.lastAction != "" {
+			vui.NoteLine(c, "最近动作："+g.lastAction)
+		}
+	})
+}
+
 // splitPanel is one side of the split-pane demonstration.
 func splitPanel(c *ui.Context, title, note string) {
 	tk := theme.Of(c)
