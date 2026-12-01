@@ -83,11 +83,17 @@ func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui
 		shown = comboboxMatching(options, *text)
 	}
 	cb.Popup(func(panel ui.Element) {
-		panel.Margin(PopoverGap, 0, 0, 0)
-		applyPanel(panel, text, tk, popupMetrics(tk))
-		for _, opt := range shown {
-			comboboxItem(c, tk, cb, opt)
-		}
+		// The base attaches the popup flush to the input, as the select's
+		// popup sits against its trigger.
+		applyPanel(panel, text, tk, dropdownMetrics(tk))
+		scroll := ui.Scroll(c).Shrink(1)
+		scroll.Children(func() {
+			ui.Column(c).FillWidth().Children(func() {
+				for _, opt := range shown {
+					comboboxItem(c, tk, cb, opt)
+				}
+			})
+		})
 	})
 	// Chosen flushes the options' input, so a click or Enter applies in this
 	// build pass. Replace the whole text as one edit and keep it selected, so

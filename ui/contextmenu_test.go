@@ -56,7 +56,7 @@ func TestContextMenuOpensAtPointer(t *testing.T) {
 	const x, y = 60, 40
 	tt.RightClickAt(x, y)
 	// Let the entry motion settle, so the bounds are where the panel rests.
-	tt.Advance(MotionFast)
+	tt.Advance(MotionNormal)
 	menu, ok := tt.AccessByRole(ui.RoleMenu, "")
 	if !ok {
 		t.Fatalf("the right-click opened no menu: %q", tt.Texts())

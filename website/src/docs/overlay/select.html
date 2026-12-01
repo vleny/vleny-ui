@@ -36,5 +36,8 @@ vui.Select(c, &amp;choice, []vui.SelectOption[string]{
   <li><code>selected</code> 为空指针是编程错误，会 panic。</li>
   <li>选项为空时画一个空弹出层。</li>
   <li>触发器与输入框同高（32），所以表单里能对齐。</li>
+  <li>弹出层贴齐触发器，与 WinUI 下拉一致；向上翻转时也贴着。</li>
+  <li>选中项在行首画一条 accent 竖条；每行都保留这一列，标签不会因选中而错位。</li>
+  <li>选项高度超过 504 时弹出层内部滚动，长列表不会画出窗口。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/select.go">源码 ui/select.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Select">pkg.go.dev 完整签名</a></p>

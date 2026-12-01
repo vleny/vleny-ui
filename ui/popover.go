@@ -67,8 +67,8 @@ func stylePopupRow(row ui.Element, tk *theme.Tokens, p popupRowProps) ui.Element
 // keeps and a long one stops at, its corner, and its shadow tier. A zero bound
 // leaves that side to the content.
 type panelMetrics struct {
-	padding, minWidth, maxWidth, radius float32
-	elevation                           theme.Elevation
+	padding, minWidth, maxWidth, maxHeight, radius float32
+	elevation                                      theme.Elevation
 }
 
 // popoverMetrics is the popover panel's recipe: the raised surface with a
@@ -84,14 +84,24 @@ func popoverMetrics(tk *theme.Tokens) panelMetrics {
 	}
 }
 
-// popupMetrics is the select popup's recipe: the same raised surface, tighter
-// inset and no width bounds of its own, since the popup follows the trigger.
+// popupMetrics is the menu surface's recipe: the same raised surface, tighter
+// inset and no width bounds of its own, since the menu follows its trigger.
+// The dropdowns build on it with dropdownMetrics.
 func popupMetrics(tk *theme.Tokens) panelMetrics {
 	return panelMetrics{
 		padding:   SelectPopupPadding,
 		radius:    tk.RadiusLG,
 		elevation: theme.ElevationOverlay,
 	}
+}
+
+// dropdownMetrics is the select popup and the combobox list: the popup
+// surface capped at the height past which the options scroll instead of
+// drawing past the window.
+func dropdownMetrics(tk *theme.Tokens) panelMetrics {
+	m := popupMetrics(tk)
+	m.maxHeight = SelectPopupMaxHeight
+	return m
 }
 
 // applyPanel gives panel the kit's floating surface: the raised fill, the
@@ -117,8 +127,12 @@ func applyPanel(panel ui.Element, key any, tk *theme.Tokens, m panelMetrics) {
 	if m.maxWidth > 0 {
 		panel.MaxWidth(m.maxWidth)
 	}
+	if m.maxHeight > 0 {
+		panel.MaxHeight(m.maxHeight)
+	}
 	tk.Elevate(panel, m.elevation)
-	// Every floating panel built through applyPanel enters the same way:
-	// popover, menu, select and combobox share one surface and one motion.
+	// Every floating panel built through applyPanel enters and leaves the
+	// same way: popover, menu, select and combobox share one surface and one
+	// motion.
 	panel.Transition(overlayEnter(MotionOverlayY, MotionOverlayScale))
 }

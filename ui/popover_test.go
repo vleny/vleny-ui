@@ -29,15 +29,19 @@ func TestPopoverPanelRecipe(t *testing.T) {
 }
 
 // The select popup shares the raised surface but follows the trigger's width,
-// so it sets no bounds of its own and pads tighter than the popover.
+// so it sets no width bounds of its own, pads tighter than the popover, and
+// caps its height at the dropdown height.
 func TestSelectPopupPanelRecipe(t *testing.T) {
 	tk := theme.Dark()
-	m := popupMetrics(&tk)
+	m := dropdownMetrics(&tk)
 	if m.padding != SelectPopupPadding {
 		t.Errorf("padding = %v, want %v", m.padding, SelectPopupPadding)
 	}
 	if m.minWidth != 0 || m.maxWidth != 0 {
 		t.Errorf("width bounds = %v..%v, want the content's", m.minWidth, m.maxWidth)
+	}
+	if m.maxHeight != SelectPopupMaxHeight {
+		t.Errorf("max height = %v, want %v", m.maxHeight, SelectPopupMaxHeight)
 	}
 	if m.radius != tk.RadiusLG {
 		t.Errorf("radius = %v, want the BorderRadiusLG token %v", m.radius, tk.RadiusLG)

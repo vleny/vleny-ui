@@ -30,9 +30,8 @@ type SelectProps struct {
 	Width float32
 }
 
-// selectMetric is the select's geometry: the trigger's height, inset, gap and
-// text size, and the options' inset, which share the trigger's corner and
-// glyph size.
+// selectMetric is the select's geometry: the trigger's height, inset, gap,
+// glyph and text size, and the options' inset and gap.
 type selectMetric struct {
 	height, triggerPadY, triggerPadX float32
 	itemPadY, itemPadX               float32
@@ -126,21 +125,40 @@ func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T],
 	})
 
 	sel.Popup(func(panel ui.Element) {
-		// The base attaches the popup flush to the trigger; the same gap as
-		// the popover keeps it apart. The layout reads this margin as the gap
-		// above the popup when it flips.
-		panel.Margin(PopoverGap, 0, 0, 0)
-		applyPanel(panel, selected, tk, popupMetrics(tk))
-		for i, opt := range options {
-			selectItem(c, tk, sel, opt, i == chosenIndex, m)
-		}
+		// The base attaches the popup flush to the trigger, as WinUI's
+		// drop-down does; no margin keeps it there. The layout reads the
+		// margin as the gap above the popup when it flips, and a flush popup
+		// stays flush either way.
+		applyPanel(panel, selected, tk, dropdownMetrics(tk))
+		// The panel stops at the dropdown height; the list scrolls inside
+		// it, so a long option list never draws past the window.
+		scroll := ui.Scroll(c).Shrink(1)
+		scroll.Children(func() {
+			ui.Column(c).FillWidth().Children(func() {
+				for i, opt := range options {
+					selectItem(c, tk, sel, opt, i == chosenIndex, m)
+				}
+			})
+		})
 	})
 	return trig
 }
 
+// selectPill is the bar that marks the chosen option at its leading edge.
+// Every row draws it, clear unless chosen, so the labels stay in one column
+// whether or not a row is chosen.
+func selectPill(c *ui.Context, tk *theme.Tokens, chosen bool) ui.Element {
+	fill := ui.Transparent
+	if chosen {
+		fill = tk.Accent
+	}
+	return ui.Box(c).Size(SelectPillWidth, SelectPillHeight).
+		Radius(SelectPillRadius).Background(fill).Shrink(0).AccessHidden(true)
+}
+
 // selectItem builds one option. The option the pointer or the arrows are on
-// takes the tertiary fill; the chosen one keeps a check at its end and tells
-// assistive technology it is selected.
+// takes the tertiary fill; the chosen one marks its leading edge with the
+// accent bar and tells assistive technology it is selected.
 func selectItem[T comparable](c *ui.Context, tk *theme.Tokens, sel ui.SelectParts[T], opt SelectOption[T], chosen bool, m selectMetric) {
 	item := sel.Item(opt.Value)
 	stylePopupRow(item, tk, popupRowProps{
@@ -149,10 +167,7 @@ func selectItem[T comparable](c *ui.Context, tk *theme.Tokens, sel ui.SelectPart
 		highlighted: item.Highlighted(),
 	}).Label(opt.Label).Disabled(opt.Disabled).AccessSelected(chosen)
 	item.Children(func() {
+		selectPill(c, tk, chosen)
 		ui.Text(c, opt.Label).SingleLine().Grow(1)
-		if chosen {
-			ui.Icon(c, Icon("check")).Size(m.glyph, m.glyph).
-				TextColor(tk.TextPrimary).Shrink(0).AccessHidden(true)
-		}
 	})
 }
