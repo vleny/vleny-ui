@@ -11,7 +11,7 @@
 - [页面骨架](components/page.html)：Shell、TitleBar、PageHeader、PageColumn、Toolbar、StatusBar。
 - [按钮](components/buttons.html)：Button 与变体、ActionIcon、IconButton、PickerButton、SplitButton。
 - [表单](components/forms.html)：Field、Input、TextArea、SearchField、TokenField、NumberField、Stepper、ScrubLabel、Slider、RangeSlider、日期 / 时间字段、ColorField、ColorPicker、ColorWell、Checkbox、Switch、RadioGroup。
-- [选择与浮层](components/overlay.html)：Select、Combobox、Popover、Tooltip、Menu、ContextMenu、Dialog、Confirm、Drawer、CommandPalette、Toast。
+- [选择与浮层](components/overlay.html)：Select、Combobox、Popover、TeachingTip、Tooltip、Menu、ContextMenu、Dialog、Confirm、Drawer、CommandPalette、Toast。
 - [导航与展开](components/navigation.html)：NavPane、Tabs、Segmented、Collapsible、Accordion、Tree。
 - [筛选与标签](components/tags.html)：Chip、Tag。
 - [展示与反馈](components/display.html)：Badge、Tone、Progress、Avatar、MessageBar、Empty、Spinner、Skeleton、MetricCard、DataTable 与表格件。

@@ -336,6 +336,12 @@
           "summary": "锚定在元素下方的浮层面板。"
         },
         {
+          "id": "teachingtip",
+          "name": "TeachingTip",
+          "kind": "函数",
+          "summary": "指向目标的浮层，尾部随翻转变边。"
+        },
+        {
           "id": "tooltip",
           "name": "Tooltip",
           "kind": "函数",
