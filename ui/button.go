@@ -153,14 +153,10 @@ const buttonEdgeFade float32 = 0.1
 // gradient for the plain stroke.
 func buttonEdge(b ui.Element, tk *theme.Tokens, s buttonState) ui.Element {
 	if s == buttonActive {
-		return b.BorderLinearGradient(ui.LinearGradient{From: tk.ControlStroke, To: tk.ControlStroke})
+		return b.BorderLinearGradient(edgeGradient(tk.ControlStroke, tk.ControlStroke, 0, 1))
 	}
-	return b.BorderLinearGradient(ui.LinearGradient{
-		From:  tk.ControlStrokeStrong,
-		To:    tk.ControlStroke,
-		Start: 0,
-		End:   buttonEdgeFade,
-	})
+	return b.BorderLinearGradient(
+		edgeGradient(tk.ControlStrokeStrong, tk.ControlStroke, 0, buttonEdgeFade))
 }
 
 func layer(base, top ui.Color) ui.Color {

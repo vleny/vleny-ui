@@ -75,6 +75,15 @@ func inputLook(tk *theme.Tokens, readOnly bool) (bg, fg, placeholder ui.Color) {
 	return tk.SurfaceInput, tk.TextPrimary, tk.TextPlaceholder
 }
 
+// edgeGradient is a control's edge gradient, running down the control: from
+// nearer its top to nearer its bottom. MyGo reads ui.LinearGradient's zero
+// Angle as pointing up, so an edge that leaves the angle out paints From at
+// the bottom and To at the top, which is the wrong way round for every control
+// in the kit. Set the direction here instead of relying on the zero value.
+func edgeGradient(from, to ui.Color, start, end float32) ui.LinearGradient {
+	return ui.LinearGradient{From: from, To: to, Angle: 180, Start: start, End: end}
+}
+
 // fieldEdgeStart is where a field's edge begins to gather toward its bottom:
 // below this fraction the stroke is the default one. WinUI's
 // TextControlElevationBorderBrush paints the last two DIPs.
@@ -94,12 +103,7 @@ func fieldEdge(e ui.Element, tk *theme.Tokens, focused, invalid bool) ui.Element
 	case focused:
 		to = tk.Accent
 	}
-	return e.BorderLinearGradient(ui.LinearGradient{
-		From:  from,
-		To:    to,
-		Start: fieldEdgeStart,
-		End:   1,
-	})
+	return e.BorderLinearGradient(edgeGradient(from, to, fieldEdgeStart, 1))
 }
 
 // triggerFill is a dropdown trigger's fill. A combo box, a select or a picker
