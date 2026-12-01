@@ -215,6 +215,12 @@ const (
 	DialogFooterGap  float32 = 8
 )
 
+// DialogMaxHeight caps a dialog's panel in DIPs, the 756 WinUI gives
+// its ContentDialog. Past it the body scrolls instead of the panel growing:
+// a dialog taller than the screen hides both its heading and its actions, so
+// the cap is what keeps a long record dialog usable.
+const DialogMaxHeight float32 = 756
+
 // DialogScrimAlpha is how much of the page the backdrop keeps visible. The
 // panel carries elevation and its own border, so the scrim only has to pull
 // the page back: below half, the two layers read alike; above two thirds, the

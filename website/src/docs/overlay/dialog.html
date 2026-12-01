@@ -36,6 +36,7 @@ if panel.Dismissed() {
       <tr><td>Title</td><td>string</td><td>面板标题；空字符串不画标题行。</td></tr>
       <tr><td>Description</td><td>string</td><td>标题下方的一行；空字符串不画。</td></tr>
       <tr><td>Width</td><td>float32</td><td>面板宽度；零或负数取 <code>DialogWidthDefault</code>。</td></tr>
+      <tr><td>MaxHeight</td><td>float32</td><td>面板高度上限；零或负数取 <code>DialogMaxHeight</code>（756）。窗口更矮时取窗口高度。</td></tr>
       <tr><td>Primary</td><td>DialogButton</td><td>提交动作，画在最左，用主题色填充；<code>Danger</code> 为真时用错误色。<code>Label</code> 为空不画。</td></tr>
       <tr><td>Secondary</td><td>DialogButton</td><td>第二个继续执行的动作，画在中间；<code>Label</code> 为空不画。</td></tr>
       <tr><td>Close</td><td>DialogButton</td><td>安全退出的动作，画在最右，用控件底色。<code>Label</code> 为空不画。</td></tr>
@@ -58,6 +59,7 @@ if panel.Dismissed() {
 
 <ul class="doc-notes">
   <li>三个动作按 Windows 的次序排：提交在左，退出在右。</li>
+  <li>正文超过高度上限时只有正文滚动，标题留在上方、动作行留在下方，都不会跑出窗口。</li>
   <li>对话框打开时焦点进入面板；回车按下的是当前获得焦点的那个按钮，和普通按钮一致。</li>
   <li>正文里的字段用 <code>AutoFocus()</code> 抢在动作行之前拿到焦点，表单类对话框因此直接落在第一个输入框。</li>
   <li>关闭时返回空元素；<code>Dismissed()</code> 报告遮罩或 Escape 引起的关闭，这条路不触发 <code>OnClick</code>。</li>

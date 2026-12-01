@@ -128,7 +128,7 @@ func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 		}
 		backdrop.Background(tk.Canvas.Alpha(DialogScrimAlpha * dim))
 		modalName(panel, p.Title, p.Description)
-		modalContent(c, panel, tk, m.modalFrame, p.Title, p.Description, body, p.Footer)
+		modalContent(c, panel, tk, m.modalFrame, p.Title, p.Description, body, p.Footer, false)
 	})
 	if gone {
 		st.shown, st.closing, st.exiting = false, false, false

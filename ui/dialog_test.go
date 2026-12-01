@@ -248,3 +248,75 @@ func TestDialogDisabledActionIgnoresClick(t *testing.T) {
 		t.Fatalf("a disabled action ran %v and left the dialog %v", ran, !open)
 	}
 }
+
+// A body taller than the cap scrolls under a heading that stays, and the
+// actions stay inside the window instead of running off the bottom.
+func TestDialogTallBodyScrolls(t *testing.T) {
+	open := true
+	tr := ui.NewTester(func(c *ui.Context) {
+		Dialog(c, &open, DialogProps{
+			Title:   "Tall",
+			Primary: DialogButton{Label: "OK"},
+		}, func() {
+			for i := 0; i < 40; i++ {
+				ui.Text(c, "a line of content that takes a row")
+			}
+		})
+	}, 800, 600)
+	tr.Frame()
+	info, ok := tr.AccessByRole(ui.RoleDialog, "Tall")
+	if !ok {
+		t.Fatal("no dialog named Tall")
+	}
+	if info.Bounds.H > DialogMaxHeight+0.5 {
+		t.Errorf("panel height %v, want at most %v", info.Bounds.H, DialogMaxHeight)
+	}
+	if info.Bounds.Y < 0 || info.Bounds.Y+info.Bounds.H > 600+0.5 {
+		t.Errorf("panel bounds %+v leave a 600 DIP window", info.Bounds)
+	}
+	okRect, ok := tr.Find("OK")
+	if !ok {
+		t.Fatal("no action button")
+	}
+	if okRect.Y+okRect.H > 600 {
+		t.Errorf("the action at %v is below the window", okRect)
+	}
+}
+
+// MaxHeight caps the panel itself, and the window still caps it: a custom cap
+// taller than the window cannot push the panel off the screen.
+func TestDialogMaxHeightCap(t *testing.T) {
+	cases := []struct {
+		name       string
+		maxH       float32
+		windowH    int
+		wantAtMost float32
+	}{
+		{"default cap", 0, 1000, DialogMaxHeight},
+		{"custom cap", 300, 1000, 300},
+		{"cap over the window", 5000, 600, 600},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			open := true
+			tr := ui.NewTester(func(c *ui.Context) {
+				Dialog(c, &open, DialogProps{
+					Title:     "Tall",
+					MaxHeight: tc.maxH,
+				}, func() {
+					for i := 0; i < 40; i++ {
+						ui.Text(c, "a line of content that takes a row")
+					}
+				})
+			}, 800, tc.windowH)
+			tr.Frame()
+			info, ok := tr.AccessByRole(ui.RoleDialog, "Tall")
+			if !ok {
+				t.Fatal("no dialog named Tall")
+			}
+			if info.Bounds.H > tc.wantAtMost+0.5 {
+				t.Errorf("height %v, want at most %v", info.Bounds.H, tc.wantAtMost)
+			}
+		})
+	}
+}
