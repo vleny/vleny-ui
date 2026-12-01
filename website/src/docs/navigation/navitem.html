@@ -1,4 +1,4 @@
-<p class="doc-lead">侧栏里的一行，点击后把 <code>id</code> 写进侧栏的选中指针，并显示 <code>label</code>（可有前导图标）。行高、圆角和 8 的间距与其它控件行相同。悬停填充与点击由 MyGo 提供；选中行按 Fluent 2 的方式标记：前缘的 accent 竖条和加粗的标签，行本身不加填充。</p>
+<p class="doc-lead">侧栏里的一行，点击后把 <code>id</code> 写进侧栏的选中指针，并显示 <code>label</code>（可有前导图标）。行高、圆角和 8 的间距与其它控件行相同。悬停填充与点击由 MyGo 提供；选中行按 Fluent 2 的方式标记：前缘的 accent 竖条和加粗的标签，行本身不加填充。竖条由 <code>NavPane</code> 统一绘制在一行之上，换选时不会随行建出来又消失。</p>
 
 <h2>签名</h2>
 <div class="code-card doc-code doc-sig">
@@ -24,7 +24,7 @@
     <tbody>
       <tr><td>Icon</td><td>*ui.SVG</td><td>行首图标；<code>nil</code> 不画。</td></tr>
       <tr><td>Badge</td><td>string</td><td>行尾的计数提示；空字符串不画。它对辅助技术隐藏，重要计数要写进标签。</td></tr>
-      <tr><td>Selected</td><td>*string</td><td>传给 <code>NavPane</code> 的同一个选中指针；当它等于 <code>id</code> 时画移动的选中指示条；<code>nil</code> 不画。</td></tr>
+      <tr><td>Selected</td><td>*string</td><td>传给 <code>NavPane</code> 的同一个选中指针；当它等于 <code>id</code> 时侧栏把选中条画在这一行；<code>nil</code> 不画。</td></tr>
       <tr><td>Folded</td><td>bool</td><td>画成折叠轨道的行：只有居中图标，<code>label</code> 成为提示与无障碍名称。折叠行不显示计数，也不参与首字母跳转。</td></tr>
     </tbody>
   </table>
@@ -32,7 +32,8 @@
 
 <ul class="doc-notes">
   <li>折叠行如果没有图标就什么都不显示。</li>
-  <li>选中指示条是库画在行内前缘的 4px 竖条，不影响行内容的位置。</li>
+  <li>选中条是 4px 的 accent 竖条，画在行内前缘的垂直居中处，不影响行内容的位置。</li>
+  <li>换选时竖条不直接平移：它先探出朝向新行的那条边、跨过两行之间的间距，再收回另一条边落定，借 WinUI 3 导航栏的节奏；减少动效或关闭动画时一步到位。</li>
   <li>选中行平时不改变底色，悬停时和其它行一样有悬停填充；选中标记是竖条、加粗标签和品牌色图标，侧栏焦点进出不改变它。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/navpane.go">源码 ui/navpane.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavItem">pkg.go.dev 完整签名</a></p>

@@ -2,6 +2,7 @@ package vlenyui
 
 import (
 	"sync"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -28,10 +29,11 @@ type NavPaneProps struct {
 // the width, an 8 inset, a 2 gap, the container surface and the full height
 // its parent leaves room for. MyGo owns the click and key choices, the
 // first-letter jump, the tree role, the hover fill and the focus ring; the kit
-// owns the chosen row's look: the accent bar, the heavier label and no fill of
-// its own, as Fluent 2's nav marks the active page. The caller decides the
-// sections, the items, their icons and their order: the kit keeps no page list,
-// navigation model or ordering (L-004, L-012).
+// owns the chosen row's look: the accent bar the pane draws over the rows, the
+// heavier label and no fill of its own, as Fluent 2's nav marks the active
+// page, with WinUI 3's travel between rows when the choice moves. The caller
+// decides the sections, the items, their icons and their order: the kit keeps
+// no page list, navigation model or ordering (L-004, L-012).
 //
 // A folded pane is a rail: SidebarRailWidth wide, one centered icon per row,
 // with the label as the row's tip and accessible name. A folded pane shows no
@@ -56,12 +58,57 @@ func NavPane(c *ui.Context, selected *string, p NavPaneProps, body func()) ui.El
 	} else if width <= 0 {
 		width = SidebarWidth
 	}
+	// The rows register themselves as they build, and the pane draws the one
+	// bar over them from where the layout put each, so the list starts empty
+	// each frame.
+	rows := navRowsOf(c, selected)
+	if rows != nil {
+		rows.list = rows.list[:0]
+		rows.open = true
+	}
 	// FillHeight only resolves against a known parent height, so the pane
 	// fills a sized region and stays content-high where its parent sizes to
 	// the content, which is the "fill when there is room" contract.
-	return ui.Sidebar(c, selected, body).Width(width).
+	pane := ui.Sidebar(c, selected, body).Width(width).
 		Padding(NavPanePadding).Gap(NavPaneGap).
 		Background(tk.Surface).Label(p.Label).FillHeight()
+	navPill(c, tk, pane, rows, selected)
+	return pane
+}
+
+// navRow is one row a pane built this frame, by the ID its click writes.
+type navRow struct {
+	id string
+	el ui.Element
+}
+
+// navRows are the rows a pane built this frame, so the pane can place the one
+// choice bar over them. A row cannot reach its pane, so the two meet at the
+// registry the selected pointer keys on the window's root, the one value they
+// share.
+type navRows struct {
+	// open is set while a pane is building, and only then does a row join: a
+	// row built outside a pane leaves the list alone.
+	open bool
+	list []navRow
+}
+
+// navRowsKey keys a pane's row registry on the root, one per selected pointer.
+type navRowsKey struct{ selected *string }
+
+// navRowsOf returns the registry of the pane choosing through selected.
+func navRowsOf(c *ui.Context, selected *string) *navRows {
+	return ui.Local(c.Root(), navRowsKey{selected}, func() navRows { return navRows{} })
+}
+
+// find returns the row choosing id, if this frame built it.
+func (r *navRows) find(id string) (ui.Element, bool) {
+	for _, row := range r.list {
+		if row.id == id {
+			return row.el, true
+		}
+	}
+	return ui.Element{}, false
 }
 
 // NavSection is a group of items under title, shown while *open is true; a nil
@@ -130,8 +177,8 @@ func navRowTheme(c *ui.Context, tk *theme.Tokens) *ui.Theme {
 // dissolving into an accent fill; hovering the row still fills it like any
 // other, and the choice looks the same whether or not the pane has the focus.
 //
-// Pass NavPane's selected pointer as Selected to mark the chosen row with an
-// indicator that flies to a new choice.
+// Pass NavPane's selected pointer as Selected to mark the chosen row: the pane
+// finds it through that pointer and draws the bar over it.
 func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element {
 	tk := theme.Of(c)
 	shown := label
@@ -172,29 +219,132 @@ func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element {
 			item.Background(ui.Transparent)
 		}
 	}
-	if badged || chosen {
-		item.Children(func() {
-			if badged {
-				rowBadge(c, p.Badge)
-			}
-			if chosen {
-				navIndicator(c, tk, p.Selected)
-			}
-		})
+	if badged {
+		item.Children(func() { rowBadge(c, p.Badge) })
+	}
+	// Every row of a building pane registers, so the pane can find the row the
+	// choice points at and draw the bar over it.
+	if p.Selected != nil {
+		if rows := navRowsOf(c, p.Selected); rows != nil && rows.open {
+			rows.list = append(rows.list, navRow{id: id, el: item})
+		}
 	}
 	return item
 }
 
-// navIndicator puts the bar on a chosen row and flies it between rows as the
-// choice changes. Match is the pane's selected pointer, the same value every
-// frame, so MyGo knows the bar leaving one row and the bar arriving on another
-// are one; Fly paints it over the rows in between, out of the row's clip.
-func navIndicator(c *ui.Context, tk *theme.Tokens, selected *string) {
-	travel := ui.Animation{Duration: MotionNormal, Ease: EaseEnter}
-	rowIndicator(c, tk).Key("nav-indicator").Transition(ui.ElementTransition{
-		Animation: &travel,
-		Match:     selected,
-		Fly:       true,
+// navPillKey names the pane's bar state among the pane's locals.
+type navPillKey struct{}
+
+// navPillState is one trip of the choice bar: the row it marks, the bar top it
+// left and the top it heads for, and when the trip began.
+type navPillState struct {
+	seeded bool
+	id     string
+	from   float32
+	to     float32
+	start  time.Time
+	moving bool
+}
+
+// navPillTop is where the bar's top edge is at now, mid-trip or once settled.
+func navPillTop(s navPillState, now time.Time) float32 {
+	if !s.moving {
+		return s.to
+	}
+	f := float32(now.Sub(s.start)) / float32(NavigationDistance)
+	top, _ := navPillSpan(s.from, s.to, RowIndicatorHeight, f)
+	return top
+}
+
+// navPillSpan returns the bar's top and height partway through a trip, as
+// WinUI 3's NavigationView plays it: over the first NavigationPivot of the
+// trip the edge heading for the new row crosses the gap while the other edge
+// holds its place, then that edge stays put while the held one catches up and
+// the bar settles into the row. The halves meet where the pivot is, so the bar
+// keeps its size across it, and it is the row's own bar when the trip is over.
+func navPillSpan(from, to, height, f float32) (top, tall float32) {
+	gap := to - from
+	switch {
+	case f <= 0:
+		return from, height
+	case f >= 1:
+		return to, height
+	case f < NavigationPivot:
+		e := NavigationStretch(f / NavigationPivot)
+		if gap >= 0 {
+			return from, height + gap*e
+		}
+		return from + gap*e, height - gap*e
+	}
+	e := NavigationSettle((f - NavigationPivot) / (1 - NavigationPivot))
+	if gap >= 0 {
+		lo, hi := from+gap*e, to+height
+		return lo, hi - lo
+	}
+	hi := from + height + gap*e
+	return to, hi - to
+}
+
+// navPill draws the choice bar over the pane's rows and moves it between them
+// as WinUI 3's NavigationView does, rather than sliding it: the bar leans over
+// the gap it crosses, so a jump of several rows reads as one bar moving, not
+// as one bar leaving and another arriving. It paints above the rows, since a
+// hovered or chosen row's fill would otherwise cover it, and the endpoints are
+// read from the rows each frame, so it keeps its row's place as the list
+// scrolls. Reduced motion and DisableAnimations put the bar on the new row at
+// once.
+func navPill(c *ui.Context, tk *theme.Tokens, pane ui.Element, rows *navRows, selected *string) {
+	if rows == nil {
+		return
+	}
+	rows.open = false
+	state := ui.Local(pane, navPillKey{}, func() navPillState { return navPillState{} })
+	if state == nil {
+		return
+	}
+	still := c.Preferences().ReduceMotion || c.Instant()
+	pane.DrawOver(func(pl *ui.Painter, r ui.Rect) {
+		row, ok := rows.find(*selected)
+		if !ok {
+			return
+		}
+		b := row.LayoutBounds()
+		if b.W <= 0 || b.H <= 0 {
+			return // the row is not laid out yet
+		}
+		now := pl.Now()
+		top := b.Y + (b.H-RowIndicatorHeight)/2
+		if !state.seeded {
+			// The first choice starts settled, not sliding in from nowhere.
+			*state = navPillState{seeded: true, id: *selected, from: top, to: top}
+		}
+		if state.moving && now.Sub(state.start) >= NavigationDistance {
+			state.moving = false
+		}
+		if state.id != *selected {
+			// A choice made mid-trip starts from where the bar is then.
+			state.from = navPillTop(*state, now)
+			state.id = *selected
+			state.start = now
+			state.moving = !still && state.from != top
+		}
+		if !state.moving {
+			state.from = top
+		}
+		state.to = top
+		y, h := top, float32(RowIndicatorHeight)
+		if state.moving {
+			f := float32(now.Sub(state.start)) / float32(NavigationDistance)
+			if f < 1 {
+				y, h = navPillSpan(state.from, top, RowIndicatorHeight, f)
+				pl.AnimationFrame()
+			} else {
+				state.moving = false
+			}
+		}
+		pl.Clip(r, 0, func() {
+			pl.Fill(ui.Rect{X: b.X, Y: y, W: RowIndicatorWidth, H: h}, tk.Accent, tk.RadiusXS)
+		})
 	})
 }
 
