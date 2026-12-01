@@ -164,8 +164,11 @@ func DockValidate(l *DockLayout) error {
 	}
 	edges := map[DockEdge]bool{}
 	for i := range l.Borders {
+		// Normalization reads every edge that is not right, top or bottom
+		// as left, so validation must too, or it lets two borders that
+		// normalize to one edge through.
 		edge := l.Borders[i].Edge
-		if edge == "" {
+		if edge != DockRight && edge != DockTop && edge != DockBottom {
 			edge = DockLeft
 		}
 		if edges[edge] {

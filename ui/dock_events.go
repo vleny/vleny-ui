@@ -146,16 +146,15 @@ func (s *dockRenderState) noteWholeDrag(h dockHost, e ui.Element) {
 	}
 }
 
-// noteDropped marks the tabs a move took, so the drag that carried them
-// reports as dropped rather than cancelled.
-func (s *dockRenderState) noteDropped(tabs []DockTab) {
+// noteDropped marks the tabs a move took, by the identity the drag carried
+// them at, so the drag reports as dropped rather than cancelled. Take the
+// identities before detaching: afterwards the source no longer holds them.
+func (s *dockRenderState) noteDropped(ids []string) {
 	if s.track == nil {
 		return
 	}
-	for _, t := range tabs {
-		if t.ID != "" {
-			s.track.dropped["t:"+t.ID] = true
-		}
+	for _, id := range ids {
+		s.track.dropped[id] = true
 	}
 }
 
@@ -190,6 +189,14 @@ func (s *dockRenderState) settle() {
 	for k, t := range s.draggingNow {
 		if _, ok := tr.dragging[k]; !ok {
 			s.events.started = append(s.events.started, t)
+		}
+	}
+	// A drop only counts for a drag that was running last frame. A move
+	// from the menu or the keyboard leaves a flag but no drag, and dropping
+	// it here keeps a later cancelled drag from reporting as dropped.
+	for k := range tr.dropped {
+		if _, ok := tr.dragging[k]; !ok {
+			delete(tr.dropped, k)
 		}
 	}
 	for k, t := range tr.dragging {

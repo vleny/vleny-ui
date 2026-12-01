@@ -139,11 +139,12 @@ func (s *dockRenderState) applyDrop(dst dockHost, d dockDrag, zone dockZone, at 
 			}
 		}
 	}
+	ids := d.identities()
 	moved := dockDetach(d.host, indexes)
 	if len(moved) == 0 {
 		return
 	}
-	s.noteDropped(moved)
+	s.noteDropped(ids)
 	// The source tabset may have lost its last tab; its node stays until the
 	// move is placed, so the destination pointer is still good.
 	switch {
@@ -174,12 +175,13 @@ func (s *dockRenderState) applyDropEmpty(d dockDrag) {
 	if d.whole {
 		indexes = indexRange(len(d.host.tabs()))
 	}
+	ids := d.identities()
 	moved := dockDetach(d.host, indexes)
 	s.pruneHost(d.host)
 	if len(moved) == 0 {
 		return
 	}
-	s.noteDropped(moved)
+	s.noteDropped(ids)
 	s.layout.Root = NewDockTabset(moved...)
 	s.layout.Root.Selected = 0
 }
@@ -408,6 +410,7 @@ func (s *dockRenderState) floatFromDrag(host dockHost, indexes []int, at ui.Poin
 	if !s.allowsDrop(d, dockNewFloatTarget()) {
 		return
 	}
+	ids := d.identities()
 	if indexes == nil {
 		indexes = indexRange(len(host.tabs()))
 	}
@@ -416,7 +419,7 @@ func (s *dockRenderState) floatFromDrag(host dockHost, indexes []int, at ui.Poin
 	if len(moved) == 0 {
 		return
 	}
-	s.noteDropped(moved)
+	s.noteDropped(ids)
 	if x, y, ok := s.dock.WindowToLocal(at.X, at.Y); ok {
 		s.addFloat(moved, x-DockFloatWidth/3, y-DockFloatHeight/3)
 		return
@@ -438,7 +441,6 @@ func (s *dockRenderState) floatHostTab(host dockHost, model int) {
 	if len(moved) == 0 {
 		return
 	}
-	s.noteDropped(moved)
 	n := float32(len(s.layout.Floating))
 	off := DockFloatCascadeStart + DockFloatCascade*n
 	s.addFloat(moved, off, off)
@@ -456,7 +458,6 @@ func (s *dockRenderState) moveTabToEdge(host dockHost, model int, edge DockEdge)
 	if len(moved) == 0 {
 		return
 	}
-	s.noteDropped(moved)
 	node := NewDockTabset(moved...)
 	if s.layout.Root == nil {
 		s.layout.Root = node

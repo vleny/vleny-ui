@@ -15,6 +15,27 @@ func (d dockDrag) tabs() []DockTab {
 	return out
 }
 
+// identities names the tabs a drag carries by the identity the track uses,
+// in the order they appear in the source. It reads the source as it is now,
+// so call it before the move detaches them.
+func (d dockDrag) identities() []string {
+	tabs := d.host.tabs()
+	if d.whole {
+		out := make([]string, len(tabs))
+		for i, t := range tabs {
+			out[i] = dockTabIdentity(d.host, t, i)
+		}
+		return out
+	}
+	out := make([]string, 0, len(d.indexes))
+	for _, i := range d.indexes {
+		if i >= 0 && i < len(tabs) {
+			out = append(out, dockTabIdentity(d.host, tabs[i], i))
+		}
+	}
+	return out
+}
+
 // dockAnyKeepAlive reports whether a host must build the bodies of its
 // unchosen tabs too.
 func dockAnyKeepAlive(tabs []DockTab) bool {

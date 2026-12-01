@@ -1310,6 +1310,12 @@ func TestDockDecodeRefusesBadDocuments(t *testing.T) {
 	}}); err == nil {
 		t.Error("two borders on one edge did not fail validation")
 	}
+	// An unknown edge reads as left everywhere, so it collides with a left
+	// border instead of panicking later in normalization.
+	odd := []byte(`{"borders":[{"edge":"left"},{"edge":"nonsense"}]}`)
+	if _, err := DockDecode(odd, nil); err == nil {
+		t.Error("an unknown border edge did not fail")
+	}
 }
 
 // DockClone copies the tree and the tabs a perspective keeps.

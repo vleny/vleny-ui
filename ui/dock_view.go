@@ -495,9 +495,14 @@ func (s *dockRenderState) borderBody(b *DockBorder, size float32) ui.Element {
 	return body
 }
 
-// borderPanel draws an open border whose panel overlays the layout.
+// borderPanel draws an overlay border's panel, or keeps it built and hidden
+// while it is closed if its tabs are kept alive.
 func (s *dockRenderState) borderPanel(b *DockBorder) {
-	if b == nil || !b.Open || !b.Overlay || len(b.Tabs) == 0 {
+	if b == nil || !b.Overlay || len(b.Tabs) == 0 {
+		return
+	}
+	open := b.Open
+	if !open && !dockAnyKeepAlive(b.Tabs) {
 		return
 	}
 	tk := s.tk
@@ -516,6 +521,9 @@ func (s *dockRenderState) borderPanel(b *DockBorder) {
 		panel.Absolute().Left(0).Top(0).Bottom(0).Width(b.Size)
 	}
 	tk.Elevate(panel, theme.ElevationOverlay)
+	if !open {
+		panel.Hidden(true)
+	}
 	tabs := append([]DockTab(nil), b.Tabs...)
 	s.noteSelected(host, tabs[b.Selected])
 	panel.Children(func() { s.tabBodies(host, tabs, b.Selected, true) })
