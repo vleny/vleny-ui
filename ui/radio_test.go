@@ -19,9 +19,9 @@ func TestRadioFace(t *testing.T) {
 		dot      ui.Color
 	}{
 		{"unselected", false, false, tk.ControlFill, offBorder, ui.Transparent},
-		{"unselected hover", false, true, tk.ControlFill, tk.Primary, ui.Transparent},
+		{"unselected hover", false, true, tk.ControlFillHover, tk.Primary, ui.Transparent},
 		{"selected", true, false, tk.Primary, tk.Primary, tk.PrimaryForeground},
-		{"selected hover", true, true, tk.Primary, tk.Primary, tk.PrimaryForeground},
+		{"selected hover", true, true, tk.PrimaryHover, tk.PrimaryHover, tk.PrimaryForeground},
 	}
 	for _, tc := range cases {
 		bg, edge, dot := radioFace(&tk, tc.selected, tc.hover)

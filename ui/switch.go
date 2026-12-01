@@ -71,21 +71,15 @@ func switchColors(tk *theme.Tokens, on bool, pos float32) (track, knob ui.Color)
 func switchFaceAt(tk *theme.Tokens, on bool, pos, state float32) (track, knob ui.Color) {
 	hot := max(float32(0), min(state, 1))
 	press := max(float32(0), min(state-1, 1))
-	off := switchStep(tk.SurfaceOverlay,
+	off := pointerStep(tk.SurfaceOverlay,
 		layer(tk.SurfaceOverlay, tk.FillSubtle),
 		layer(tk.SurfaceOverlay, tk.Fill), hot, press)
-	lit := switchStep(tk.Accent, tk.AccentHover, tk.AccentActive, hot, press)
+	lit := pointerStep(tk.Accent, tk.AccentHover, tk.AccentActive, hot, press)
 	track = theme.Mix(off, lit, pos)
 	if on {
 		return track, tk.AccentForeground
 	}
 	return track, tk.TextSecondary
-}
-
-// switchStep walks a three-step state ramp far enough for hot and press, each
-// from 0 to 1.
-func switchStep(rest, hover, press ui.Color, hot, pressed float32) ui.Color {
-	return theme.Mix(theme.Mix(rest, hover, hot), press, pressed)
 }
 
 // switchKnobRect places the handle inside track r at pos and sizes it by

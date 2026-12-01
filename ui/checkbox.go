@@ -1,6 +1,8 @@
 package vlenyui
 
 import (
+	"math"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -29,14 +31,15 @@ func styleCheckboxRow(c *ui.Context, row ui.Element, checked *bool, label string
 			Radius(tk.RadiusSM).Shrink(0)
 		// One amount drives the face and the mark, so a box part way through
 		// the toggle reads as one state instead of a fill that steps and a
-		// mark that lags behind it.
+		// mark that lags behind it. The pointer steps the face on its own,
+		// over WinUI's faster beat.
 		pos := box.AnimateTo("state", onAmount(*checked), choiceToggleAnimation)
-		bg, border := checkboxFaceAt(tk, pos, row.Hovered())
+		state := box.AnimateTo("pointer", choicePointerOf(row), choicePointerMotion)
+		bg, border := choiceFaceState(tk, pos, state)
 		box.Background(bg).Border(1, border)
 		box.DrawOver(func(p *ui.Painter, r ui.Rect) {
 			if pos > choiceGlyphFloor {
-				size := tk.FontSizeSM * (0.6 + 0.4*pos)
-				drawCheck(p, r, size, tk.PrimaryForeground.Alpha(pos))
+				drawCheck(p, r, tk.FontSizeSM, tk.PrimaryForeground.Alpha(pos), pos)
 			}
 			if row.FocusVisible() {
 				radius := [4]float32{
@@ -67,13 +70,60 @@ func checkboxFaceAt(tk *theme.Tokens, pos float32, hovered bool) (bg, border ui.
 }
 
 // drawCheck paints the kit's check in r: a size-wide mark, centered, drawn as
-// a folded line rather than an icon so it keeps its weight at 16.
-func drawCheck(p *ui.Painter, r ui.Rect, size float32, col ui.Color) {
+// a folded line rather than an icon so it keeps its weight at 16. progress
+// runs the stroke along the fold, as WinUI's check draws itself on rather than
+// growing: 0 draws nothing, 1 the whole mark.
+func drawCheck(p *ui.Painter, r ui.Rect, size float32, col ui.Color, progress float32) {
 	x := r.X + (r.W-size)/2
 	y := r.Y + (r.H-size)/2
-	p.StrokePolyline([][2]float32{
+	drawTrimmedLine(p, [][2]float32{
 		{x + size*0.17, y + size*0.53},
 		{x + size*0.42, y + size*0.76},
 		{x + size*0.82, y + size*0.28},
-	}, max(1, size/6), col)
+	}, max(1, size/6), col, progress)
+}
+
+// drawTrimmedLine strokes points as StrokePolyline does, but only the part
+// from the first point to progress of the line's length, so the mark draws
+// itself on from the fold's start instead of fading or scaling in.
+func drawTrimmedLine(p *ui.Painter, points [][2]float32, width float32, col ui.Color, progress float32) {
+	progress = max(0, min(progress, 1))
+	if progress <= 0 || len(points) < 2 {
+		return
+	}
+	total := float32(0)
+	for i := 1; i < len(points); i++ {
+		total += distance(points[i-1], points[i])
+	}
+	if total == 0 {
+		return
+	}
+	left := total * progress
+	trimmed := [][2]float32{points[0]}
+	for i := 1; i < len(points); i++ {
+		a, b := points[i-1], points[i]
+		seg := distance(a, b)
+		if left >= seg {
+			trimmed = append(trimmed, b)
+			left -= seg
+			continue
+		}
+		if left > 0 {
+			t := left / seg
+			trimmed = append(trimmed, [2]float32{
+				a[0] + (b[0]-a[0])*t,
+				a[1] + (b[1]-a[1])*t,
+			})
+		}
+		break
+	}
+	if len(trimmed) > 1 {
+		p.StrokePolyline(trimmed, width, col)
+	}
+}
+
+// distance is the straight-line length between two points.
+func distance(a, b [2]float32) float32 {
+	dx, dy := b[0]-a[0], b[1]-a[1]
+	return float32(math.Hypot(float64(dx), float64(dy)))
 }

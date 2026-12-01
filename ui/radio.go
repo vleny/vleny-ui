@@ -53,13 +53,15 @@ func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T]) ui.E
 		dot := ui.Box(c).Size(ChoiceBoxSize, ChoiceBoxSize).
 			Radius(ChoiceBoxSize / 2).Shrink(0)
 		// The face and the inner dot share one amount, so the ring fills while
-		// the dot grows in the middle instead of appearing after the fill.
+		// the dot grows in the middle instead of appearing after the fill. The
+		// pointer steps the face on its own, over WinUI's faster beat.
 		pos := dot.AnimateTo("state", onAmount(on), choiceToggleAnimation)
-		bg, border := radioFaceAt(tk, pos, row.Hovered())
+		state := dot.AnimateTo("pointer", choicePointerOf(row), choicePointerMotion)
+		bg, border := choiceFaceState(tk, pos, state)
 		dot.Background(bg).Border(1, border)
 		dot.DrawOver(func(p *ui.Painter, r ui.Rect) {
 			if pos > choiceGlyphFloor {
-				d := radioDotRectAt(ChoiceBoxSize, pos)
+				d := radioDotRectState(ChoiceBoxSize, pos, state)
 				p.Fill(ui.Rect{
 					X: r.X + d.X, Y: r.Y + d.Y,
 					W: d.W, H: d.H,
@@ -89,18 +91,31 @@ func radioFaceAt(tk *theme.Tokens, pos float32, hovered bool) (bg, border ui.Col
 	return choiceFaceAt(tk, pos, hovered)
 }
 
-// radioDotRectAt is the dot part way in: it starts at a little under half its
-// final size and grows to it, so a fresh selection reads as a dot opening
-// rather than one popping in.
+// radioDotRectAt is the dot part way in at rest: it starts at a little under
+// half its final size and grows to it, so a fresh selection reads as a dot
+// opening rather than one popping in.
 func radioDotRectAt(size, pos float32) ui.Rect {
-	d := radioDotRect(size)
+	return radioDotRectState(size, pos, 0)
+}
+
+// radioDotRectState is the dot part way in at pointer state state, which runs
+// from 0 at rest through 1 under the pointer to 2 pressed. The pointer steps
+// the dot as WinUI's radio does, a size larger under it and a size smaller on
+// a press, and the selection amount grows the dot in as radioDotRectAt does.
+func radioDotRectState(size, pos, state float32) ui.Rect {
+	hot := max(float32(0), min(state, 1))
+	press := max(float32(0), min(state-1, 1))
+	base := float32(RadioDotSize) +
+		(RadioDotHoverSize-RadioDotSize)*hot -
+		(RadioDotHoverSize-RadioDotPressSize)*press
 	scale := 0.4 + 0.6*max(0, min(pos, 1))
-	w, h := d.W*scale, d.H*scale
+	w := base * scale
+	d := radioDotRect(size)
 	return ui.Rect{
 		X: d.X + (d.W-w)/2,
-		Y: d.Y + (d.H-h)/2,
+		Y: d.Y + (d.H-w)/2,
 		W: w,
-		H: h,
+		H: w,
 	}
 }
 
