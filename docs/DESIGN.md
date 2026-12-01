@@ -213,7 +213,7 @@
 | Button / outline | 1px `border control` + 透明底；只给需要“可见框”的场景 |
 | Button / primary | accent 填充 + accent 前景（Dark 黑字，Light 白字）；hover / active 走 accent 阶梯 |
 | Button / danger | 实心 `error fill` + 白字；不用浅红底 |
-| Input | `control fill` 填充 + 底边渐变（`control stroke` → `control stroke strong`）；聚焦时底边换 accent，invalid 换 error；只读回到 surface；焦点环仍由基座提供 |
+| Input | `control fill` 填充 + 2px 底边（`control stroke` → `control stroke strong`）；聚焦时底边换 accent，invalid 换 error；只读回到 surface；焦点环仍由基座提供 |
 | Field | 标签 12/500，控件 6 下方；说明 12/tertiary，6 下方 |
 | Nav | 选中 = accent subtle 底 + 左 3×16 accent 圆角条 + 文字 primary；hover 4% 中性填充；图标与文字同档 |
 | Tabs | 选中 = 文字 primary + 2px accent 底边；未选中 = secondary |

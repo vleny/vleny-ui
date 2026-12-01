@@ -84,26 +84,42 @@ func edgeGradient(from, to ui.Color, start, end float32) ui.LinearGradient {
 	return ui.LinearGradient{From: from, To: to, Angle: 180, Start: start, End: end}
 }
 
-// fieldEdgeStart is where a field's edge begins to gather toward its bottom:
-// below this fraction the stroke is the default one. WinUI's
-// TextControlElevationBorderBrush paints the last two DIPs.
-const fieldEdgeStart float32 = 0.72
+// fieldEdgeBottom is the thickness of a field's bottom edge, in DIPs: the
+// accent or error rule of a focused or invalid field, and the span the
+// default edge gathers to the stronger stroke over. WinUI's
+// TextControlElevationBorderBrush measures that span in absolute DIPs, not as
+// a fraction of the field.
+const fieldEdgeBottom float32 = 2
 
-// fieldEdge paints WinUI's text-field edge: the default stroke over most of the
-// outline, gathering to the stronger stroke at the bottom. A focused field puts
-// the accent there instead, and an invalid one the error color, as WinUI's
-// focused elevation brush does. MyGo changes only the border color on hover and
-// focus, which a gradient overrides; the field therefore sets its own edge and
-// keeps the base's focus ring.
+// fieldEdge paints WinUI's text-field edge: the default stroke around the
+// outline, gathering to the stronger stroke along the bottom, with an accent
+// (or error) rule there when the field is focused (or invalid). The bottom is
+// drawn over the box rather than as a border gradient, whose span is a
+// fraction of the field: on a tall text area the accent would climb far up
+// the sides, while WinUI's brush covers a fixed two DIPs. MyGo changes only
+// the border color on hover and focus, which the drawn edge replaces; the
+// field keeps the base's focus ring.
 func fieldEdge(e ui.Element, tk *theme.Tokens, focused, invalid bool) ui.Element {
-	from, to := tk.ControlStroke, tk.ControlStrokeStrong
-	switch {
-	case invalid:
-		from, to = tk.Error, tk.Error
-	case focused:
-		to = tk.Accent
+	border := tk.ControlStroke
+	if invalid {
+		border = tk.Error
 	}
-	return e.BorderLinearGradient(edgeGradient(from, to, fieldEdgeStart, 1))
+	// A flat gradient keeps MyGo's own focus, hover and invalid border colors
+	// off the outline, so the kit's tones hold.
+	e = e.Border(1, border).BorderLinearGradient(edgeGradient(border, border, 0, 1))
+	return e.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		bar := ui.Rect{X: r.X, Y: r.Y + r.H - fieldEdgeBottom, W: r.W, H: fieldEdgeBottom}
+		p.Clip(r, tk.RadiusSM, func() {
+			switch {
+			case invalid:
+				p.Fill(bar, tk.Error, 0)
+			case focused:
+				p.Fill(bar, tk.Accent, 0)
+			default:
+				p.FillGradient(bar, edgeGradient(tk.ControlStroke, tk.ControlStrokeStrong, 0, 1), 0)
+			}
+		})
+	})
 }
 
 // triggerFill is a dropdown trigger's fill. A combo box, a select or a picker
