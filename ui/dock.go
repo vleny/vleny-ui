@@ -20,6 +20,32 @@ const (
 	DockTabsetNode DockNodeType = "tabset"
 )
 
+// DockSplitUnit says what a split's Ratio measures. The zero value reads it
+// as a percentage.
+type DockSplitUnit string
+
+const (
+	// DockSplitPercent reads Ratio as the first pane's percentage of the
+	// room, so both panes grow and shrink with it in proportion.
+	DockSplitPercent DockSplitUnit = "percent"
+	// DockSplitFirst reads Ratio as the first pane's width or height in DIPs;
+	// the second pane takes the rest.
+	DockSplitFirst DockSplitUnit = "first"
+	// DockSplitSecond reads Ratio as the second pane's width or height in
+	// DIPs; the first pane takes the rest.
+	DockSplitSecond DockSplitUnit = "second"
+)
+
+// DockLimits bounds a split's panes in DIPs, whichever unit the split uses.
+// Zero leaves a bound open. A minimum wins over a maximum, as it does in
+// the split beneath.
+type DockLimits struct {
+	FirstMin  float32 `json:"firstMin,omitempty"`
+	FirstMax  float32 `json:"firstMax,omitempty"`
+	SecondMin float32 `json:"secondMin,omitempty"`
+	SecondMax float32 `json:"secondMax,omitempty"`
+}
+
 // DockTab is one tab of a docking layout. The kit draws the tab and asks
 // DockProps.Content for its body, so a tab carries identity rather than
 // business state.
@@ -47,6 +73,15 @@ type DockTab struct {
 	// NoPopout hides this tab's popout entry even when the dock has an
 	// OnPopout and a popout label.
 	NoPopout bool `json:"noPopout,omitempty"`
+	// KeepAlive keeps the tab's body built while another tab of its tabset
+	// is chosen, hidden in place, so its scroll, focus and other widget state
+	// survive the switch. The default builds only the chosen tab, and a tab
+	// that loses the choice loses its body with it.
+	KeepAlive bool `json:"keepAlive,omitempty"`
+	// Disabled dims the tab and keeps the pointer and the keyboard from
+	// choosing it, dragging it, closing it or opening its menu. A disabled
+	// tab chosen by the caller still shows its body.
+	Disabled bool `json:"disabled,omitempty"`
 }
 
 // DockNode is one node of the dock tree. The zero value is a tabset without
@@ -59,6 +94,16 @@ type DockNode struct {
 	ID       string  `json:"id,omitempty"`
 	Vertical bool    `json:"vertical,omitempty"`
 	Ratio    float32 `json:"ratio,omitempty"`
+	// SplitUnit says what Ratio measures: a percentage of the room, or the
+	// DIPs of one pane. The zero value is DockSplitPercent.
+	SplitUnit DockSplitUnit `json:"splitUnit,omitempty"`
+	// Limits bounds the split's panes in DIPs. The zero value leaves them
+	// unbounded.
+	Limits DockLimits `json:"limits,omitzero"`
+	// Protected keeps the tabset and its tabs in place: no drop may split it,
+	// its tabs cannot be dragged out, and it draws no close or popout
+	// controls. The whole dock's Locked does the same for every tabset.
+	Protected bool `json:"protected,omitempty"`
 
 	// First and Second are a split's children: First at the leading edge,
 	// or the top, and Second after the divider.
@@ -129,6 +174,9 @@ type DockFloat struct {
 	H        float32   `json:"h,omitempty"`
 	Tabs     []DockTab `json:"tabs,omitempty"`
 	Selected int       `json:"selected,omitempty"`
+	// AlwaysOnTop keeps the panel above the other floating panels, whichever
+	// one the pointer last pressed.
+	AlwaysOnTop bool `json:"alwaysOnTop,omitempty"`
 }
 
 // DockGroup is a tab group's look. The kit draws a dot of Color ahead of a
@@ -141,6 +189,10 @@ type DockGroup struct {
 // edge borders, the floating tabsets, and the tabset shown alone while it is
 // maximized. The caller owns it and may serialize it with encoding/json.
 type DockLayout struct {
+	// Version is the schema version the layout was saved at. Zero reads as
+	// the version before numbering; DockEncode writes DockSchemaVersion and
+	// DockDecode brings an older document up to it.
+	Version   int          `json:"version,omitempty"`
 	Root      *DockNode    `json:"root,omitempty"`
 	Borders   []DockBorder `json:"borders,omitempty"`
 	Floating  []DockFloat  `json:"floating,omitempty"`
@@ -180,8 +232,33 @@ type DockLabels struct {
 	MoveBottom string
 }
 
+// DockPlacement says where a tab lives: in the split tree, in an edge
+// border, or in a floating panel.
+type DockPlacement string
+
+const (
+	DockInTree   DockPlacement = "tree"
+	DockInBorder DockPlacement = "border"
+	DockFloating DockPlacement = "float"
+)
+
+// DockDropTarget names what a dragged tab would join or split. Node, Border
+// and Float are set for the host under the pointer; Edge is the side of a
+// body the tab would split off, empty for a join or a strip insertion; Split
+// reports that the drop would split the tabset; NewFloat reports that it
+// would make a new floating panel.
+type DockDropTarget struct {
+	Node     *DockNode
+	Border   *DockBorder
+	Float    *DockFloat
+	Edge     DockEdge
+	Split    bool
+	NewFloat bool
+}
+
 // DockProps is what a program supplies around the layout: the tab bodies,
-// the labels, and the two actions the kit cannot take itself.
+// the labels, the two actions the kit cannot take itself, and the events it
+// may observe.
 type DockProps struct {
 	// Content draws a tab's body. A nil Content draws empty bodies.
 	Content func(c *ui.Context, tab DockTab)
@@ -210,6 +287,39 @@ type DockProps struct {
 	// panel moved. It is where a program marks a layout to save. nil takes
 	// no notice.
 	OnChange func(layout *DockLayout)
+	// Locked keeps the layout from changing by pointer or keyboard: no tab
+	// or tabset drags, no close or popout, no split, float, pin or edge
+	// move, and no maximize. Panels still open from a border rail.
+	Locked bool
+	// DropAllowed decides a drop the kit would otherwise take. Returning
+	// false cancels it, and the preview does not show. Every tab of a
+	// multi-tab drag must be allowed. nil allows all.
+	DropAllowed func(tab DockTab, target DockDropTarget) bool
+	// OnMount runs after the frame that first built a tab's body: the
+	// layout gained the tab, a chosen tab without KeepAlive was chosen
+	// again, or the tab moved to another host and built a new body.
+	// OnUnmount runs after the frame that dropped the body: the layout lost
+	// the tab, the tab lost the choice without KeepAlive, or the tab left
+	// its host.
+	OnMount   func(tab DockTab)
+	OnUnmount func(tab DockTab)
+	// OnFocus and OnBlur run when a host's chosen tab changes, after the
+	// frame that changed it. A host first drawn does not report, since it
+	// had no choice before.
+	OnFocus func(tab DockTab)
+	OnBlur  func(tab DockTab)
+	// OnDragStart runs after the frame a tab starts dragging. OnDragEnd runs
+	// after the frame it stops, with dropped reporting whether a move took
+	// it; a drag given up with Escape reports false.
+	OnDragStart func(tab DockTab)
+	OnDragEnd   func(tab DockTab, dropped bool)
+	// OnResize runs after a frame that changed the size of a tab's body, in
+	// DIPs. A body hidden by KeepAlive keeps its last size and reports no
+	// resize.
+	OnResize func(tab DockTab, width, height float32)
+	// OnDockStateChange runs after a frame that moved a tab between the
+	// tree, an edge border and a floating panel.
+	OnDockStateChange func(tab DockTab, placement DockPlacement)
 }
 
 // Dock draws layout: the tree's splits and tabsets, the edge borders, and
@@ -248,6 +358,11 @@ func Dock(c *ui.Context, layout *DockLayout, p DockProps) ui.Element {
 	state.pending = ui.Local(dock, dockPendingKey{}, func() dockPending {
 		return dockPending{}
 	})
+	state.track = ui.Local(dock, dockTrackKey{}, newDockTrack)
+	state.built = map[string]DockTab{}
+	state.selectedNow = map[string]dockSelection{}
+	state.draggingNow = map[string]DockTab{}
+	state.sizesNow = map[string]ui.Point{}
 	dock.Children(func() {
 		state.frame()
 		// Floating panels sit above the split tree, as their own children of
@@ -257,9 +372,13 @@ func Dock(c *ui.Context, layout *DockLayout, p DockProps) ui.Element {
 	// Moves found while building land now, when no frame is reading the
 	// tree, and ask for the frame that shows them.
 	state.flush()
+	// The frame's bodies and the layout they left behind become the events
+	// after it, when no build is reading either.
+	state.settle()
 	if state.changed && p.OnChange != nil {
 		p.OnChange(layout)
 	}
+	state.fire()
 	return dock
 }
 
@@ -344,15 +463,37 @@ func dockNormalizeNode(n *DockNode) *DockNode {
 		case n.Second == nil:
 			return n.First
 		}
-		if n.Ratio <= 0 || n.Ratio > 100 {
-			n.Ratio = 50
+		switch n.SplitUnit {
+		case DockSplitFirst, DockSplitSecond:
+			if n.Ratio <= 0 {
+				n.Ratio = DockSplitFixedSize
+			}
+		case DockSplitPercent, "":
+			// The zero unit is the percentage one, and stays out of the
+			// document so a layout that never chose a unit encodes as it did.
+			if n.Ratio <= 0 || n.Ratio > 100 {
+				n.Ratio = 50
+			}
+		default:
+			n.SplitUnit = ""
+			if n.Ratio <= 0 || n.Ratio > 100 {
+				n.Ratio = 50
+			}
 		}
+		n.Limits = dockNormalizeLimits(n.Limits)
 		return n
 	}
 	n.Type = DockTabsetNode
 	n.First, n.Second = nil, nil
 	n.Selected = dockClampIndex(n.Selected, len(n.Tabs))
 	return n
+}
+
+// dockNormalizeLimits drops the negative bounds a caller may leave.
+func dockNormalizeLimits(l DockLimits) DockLimits {
+	l.FirstMin, l.FirstMax = max(l.FirstMin, 0), max(l.FirstMax, 0)
+	l.SecondMin, l.SecondMax = max(l.SecondMin, 0), max(l.SecondMax, 0)
+	return l
 }
 
 func dockClampIndex(i, n int) int {
@@ -624,6 +765,15 @@ type dockRenderState struct {
 	dock    ui.Element
 	pending *dockPending
 	changed bool
+
+	// What this frame built and chose, and what the frame before left, for
+	// the lifecycle and drag events fired after the build.
+	track       *dockTrack
+	built       map[string]DockTab
+	selectedNow map[string]dockSelection
+	draggingNow map[string]DockTab
+	sizesNow    map[string]ui.Point
+	events      dockEvents
 }
 
 // frame draws the borders, the split tree and, when a tabset is maximized,
@@ -709,15 +859,86 @@ func (s *dockRenderState) node(n *DockNode) {
 }
 
 func (s *dockRenderState) split(n *DockNode) {
+	if s.props.Locked {
+		s.splitLocked(n)
+		return
+	}
 	first := func() { s.node(n.First) }
 	second := func() { s.node(n.Second) }
+	fixed := n.SplitUnit == DockSplitFirst || n.SplitUnit == DockSplitSecond
 	var e ui.Element
-	if n.Vertical {
+	switch {
+	case n.Vertical && !fixed:
 		e = ui.SplitVerticalPercent(s.c, &n.Ratio, first, second)
-	} else {
+	case n.Vertical:
+		e = ui.SplitVertical(s.c, &n.Ratio, first, second)
+	case !fixed:
 		e = ui.SplitPercent(s.c, &n.Ratio, first, second)
+	default:
+		e = ui.Split(s.c, &n.Ratio, first, second)
 	}
-	e.Fill().SplitReset(50)
+	e.Fill()
+	if n.SplitUnit == DockSplitSecond {
+		e = e.SplitSecond()
+	}
+	if l := n.Limits; l != (DockLimits{}) {
+		e = e.SplitLimits(ui.SplitLimits{
+			FirstMin: l.FirstMin, FirstMax: l.FirstMax,
+			SecondMin: l.SecondMin, SecondMax: l.SecondMax,
+		})
+	}
+	reset := float32(50)
+	if fixed {
+		reset = DockSplitFixedSize
+	}
+	e = e.SplitReset(reset)
+}
+
+// splitLocked lays a split's panes out at their stored sizes without the
+// divider, since a locked layout must not be resized. The ratio stays
+// proportional and the panes scale with the room.
+func (s *dockRenderState) splitLocked(n *DockNode) {
+	if n.Vertical {
+		col := ui.Column(s.c).Fill().AlignItems(ui.Stretch)
+		col.Children(func() {
+			s.lockedPane(n, true, true)
+			s.lockedPane(n, false, true)
+		})
+		return
+	}
+	row := ui.Row(s.c).Fill().AlignItems(ui.Stretch)
+	row.Children(func() {
+		s.lockedPane(n, true, false)
+		s.lockedPane(n, false, false)
+	})
+}
+
+func (s *dockRenderState) lockedPane(n *DockNode, first, vertical bool) {
+	e := ui.Column(s.c)
+	percent := n.SplitUnit != DockSplitFirst && n.SplitUnit != DockSplitSecond
+	fixed := first && n.SplitUnit == DockSplitFirst ||
+		!first && n.SplitUnit == DockSplitSecond
+	switch {
+	case fixed && vertical:
+		e.Height(n.Ratio).FillWidth()
+	case fixed:
+		e.Width(n.Ratio).FillHeight()
+	case first && percent && vertical:
+		e.HeightPercent(n.Ratio).FillWidth()
+	case first && percent:
+		e.WidthPercent(n.Ratio).FillHeight()
+	case vertical:
+		e.Grow(1).FillWidth()
+	default:
+		e.Grow(1).FillHeight()
+	}
+	e.Children(func() {
+		if first {
+			s.node(n.First)
+			return
+		}
+		s.node(n.Second)
+	})
 }
 
 // dockBodyKey keys a tab body by its tab, so a tab keeps its content state

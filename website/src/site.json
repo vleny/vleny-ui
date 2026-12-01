@@ -963,19 +963,19 @@
           "id": "dock",
           "name": "Dock",
           "kind": "函数",
-          "summary": "画出分栏、标签与浮窗；拖放改写调用方的布局树。"
+          "summary": "画出分栏、标签与浮窗；拖放改写调用方的布局树，并报告生命周期与拖动事件。"
         },
         {
           "id": "docklayout",
           "name": "DockLayout",
           "kind": "类型",
-          "summary": "分栏树、边缘面板、浮窗与最大化标签组。"
+          "summary": "带 schema 版本的分栏树、边缘面板、浮窗与最大化标签组。"
         },
         {
           "id": "docknode",
           "name": "DockNode",
           "kind": "类型",
-          "summary": "分栏或标签组的一个节点；NewDockSplit 与 NewDockTabset 负责构造。"
+          "summary": "分栏或标签组的一个节点；支持百分比/固定尺寸、最小最大约束与保护。"
         },
         {
           "id": "dockborder",
@@ -987,13 +987,13 @@
           "id": "dockfloat",
           "name": "DockFloat",
           "kind": "类型",
-          "summary": "dock 内的浮窗，坐标相对 dock 左上角。"
+          "summary": "dock 内的浮窗，坐标相对 dock 左上角，可始终置顶。"
         },
         {
           "id": "docktab",
           "name": "DockTab",
           "kind": "类型",
-          "summary": "标签的身份、标题、图标与分组。"
+          "summary": "标签的身份、标题、外观、保活与禁用。"
         },
         {
           "id": "docklabels",

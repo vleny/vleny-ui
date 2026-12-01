@@ -4,13 +4,14 @@
 <div class="code-card doc-code doc-sig">
   <div class="code-head"><span class="file">type</span></div>
   <div class="code-body"><pre><code class="language-go">type DockFloat struct {
-    ID       string
-    X        float32
-    Y        float32
-    W        float32
-    H        float32
-    Tabs     []DockTab
-    Selected int
+    ID          string
+    X           float32
+    Y           float32
+    W           float32
+    H           float32
+    Tabs        []DockTab
+    Selected    int
+    AlwaysOnTop bool
 }</code></pre></div>
 </div>
 
@@ -35,6 +36,7 @@
       <tr><td>W / H</td><td>float32</td><td>窗口尺寸；库不因越界改写它们。</td></tr>
       <tr><td>Tabs</td><td>[]DockTab</td><td>浮窗里的标签。</td></tr>
       <tr><td>Selected</td><td>int</td><td>被选中的标签下标。</td></tr>
+      <tr><td>AlwaysOnTop</td><td>bool</td><td>始终画在其他浮窗之上；普通浮窗之间仍按切片顺序与最近一次按下提升层级。</td></tr>
     </tbody>
   </table>
 </div>
@@ -42,5 +44,6 @@
 <ul class="doc-notes">
   <li>标签拖出 dock 之外会变成一个 <code>DockFloat</code>，位置与尺寸由库写回调用方的布局。</li>
   <li>浮窗没有标签后离开布局；<code>DockRemoveTab</code> 会处理这一步。</li>
+  <li>锁定布局后浮窗不能拖动或缩放，但仍可通过按下提升层级。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/dock.go">源码 ui/dock.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockFloat">pkg.go.dev 完整签名</a></p>

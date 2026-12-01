@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dock — Vleny UI 组件文档</title>
-  <meta name="description" content="画出分栏、标签与浮窗；拖放改写调用方的布局树。">
+  <meta name="description" content="画出分栏、标签与浮窗；拖放改写调用方的布局树，并报告生命周期与拖动事件。">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="Dock — Vleny UI 组件文档">
-  <meta property="og:description" content="画出分栏、标签与浮窗；拖放改写调用方的布局树。">
+  <meta property="og:description" content="画出分栏、标签与浮窗；拖放改写调用方的布局树，并报告生命周期与拖动事件。">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -354,6 +354,41 @@ ui.Column(c).FillWidth().Height(500).Clip().Children(func() {
       <tr><td>Groups</td><td>map[string]DockGroup</td><td>按 <code>DockTab.Group</code> 的名字取分组色。</td></tr>
       <tr><td>WrapTabs</td><td>bool</td><td>标签条放不下时换行，而不是横向滚动。</td></tr>
       <tr><td>OnChange</td><td>func(*DockLayout)</td><td>布局在一帧结束时被改动（移动、选标签、最大化、开合边缘、移动浮窗）时调用，用于标记待保存。</td></tr>
+      <tr><td>Locked</td><td>bool</td><td>锁定布局：不能拖动、关闭、弹出、拆分、浮动、固定或最大化，分栏也不再有可拖动的分隔线；标签仍可选中，边缘面板仍可从轨道开合。</td></tr>
+      <tr><td>DropAllowed</td><td>func(DockTab, DockDropTarget) bool</td><td>逐次裁决落点；返回 <code>false</code> 取消移动，预览也不画。多标签拖动时每个标签都要同意。</td></tr>
+      <tr><td>OnMount</td><td>func(DockTab)</td><td>标签正文第一次构建后调用：布局新加了标签，没有 <code>KeepAlive</code> 的标签重新被选中，或标签换了标签组而新建正文。</td></tr>
+      <tr><td>OnUnmount</td><td>func(DockTab)</td><td>标签正文被丢弃后调用：布局删了标签，没有 <code>KeepAlive</code> 的标签失去选中，或标签离开原来的标签组。</td></tr>
+      <tr><td>OnFocus</td><td>func(DockTab)</td><td>某个标签组选中的标签变成它时调用；首次绘制不报告。</td></tr>
+      <tr><td>OnBlur</td><td>func(DockTab)</td><td>某个标签组选中的标签离开它时调用。</td></tr>
+      <tr><td>OnDragStart</td><td>func(DockTab)</td><td>标签开始拖动后调用。</td></tr>
+      <tr><td>OnDragEnd</td><td>func(DockTab, bool)</td><td>拖动结束后调用；第二个参数表示这次拖动是否真的移动了标签，Escape 取消为 <code>false</code>。</td></tr>
+      <tr><td>OnResize</td><td>func(DockTab, float32, float32)</td><td>标签正文尺寸变化后调用，单位为 DIP；保活但隐藏的正文保留上次尺寸，不报告。</td></tr>
+      <tr><td>OnDockStateChange</td><td>func(DockTab, DockPlacement)</td><td>标签在树、边缘面板与浮窗之间移动后调用。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>DockPlacement</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>取值</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>DockInTree</code></td><td>标签在分栏树里。</td></tr>
+      <tr><td><code>DockInBorder</code></td><td>标签在贴边面板里。</td></tr>
+      <tr><td><code>DockFloating</code></td><td>标签在浮窗里。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>DockDropTarget</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>Node</code> / <code>Border</code> / <code>Float</code></td><td>指针所指的接收者；只有落点所在的宿主非空。</td></tr>
+      <tr><td><code>Edge</code></td><td>要拆分的一侧；加入标签组、插入标签条或新建浮窗时为空。</td></tr>
+      <tr><td><code>Split</code></td><td>这次放下会把目标标签组拆成两组。</td></tr>
+      <tr><td><code>NewFloat</code></td><td>这次放下会新建浮窗（拖到 dock 之外）。</td></tr>
     </tbody>
   </table>
 </div>
@@ -368,14 +403,16 @@ ui.Column(c).FillWidth().Height(500).Clip().Children(func() {
       <tr><td>标签条上的某个位置</td><td>标签移到该位置。</td></tr>
       <tr><td>dock 之外</td><td>标签变成浮窗。</td></tr>
       <tr><td>dock 内无人接收的位置</td><td>取消。</td></tr>
+      <tr><td><code>DockNode.Protected</code> 的标签组正文边缘</td><td>不拆分；标签组中央仍可接收标签。</td></tr>
     </tbody>
   </table>
 </div>
 
 <ul class="doc-notes">
   <li>dock 填满父元素给的盒子；给它一个高度，例如作为定高列里 <code>Grow</code> 的子元素。</li>
-  <li>只构建选中标签的正文。切换标签、移动或最大化会重建周围的正文，正文里的滚动、焦点和 <code>ui.Local</code> 会丢；需要留存的状态放进调用方自己的结构。</li>
-  <li><code>layout</code> 为 <code>nil</code>、两个非空标签 ID 相同、同一边出现两个 <code>DockBorder</code>，都是编程错误，会 panic。</li>
+  <li>默认只构建选中标签的正文。给标签设 <code>KeepAlive</code> 后，它的正文在未被选中时也保持构建并隐藏，滚动、焦点和 <code>ui.Local</code> 得以保留；跨标签组移动与最大化仍会重建其他正文。</li>
+  <li><code>Locked</code> 只挡住会改布局的指针与键盘操作；选标签、开合边缘与滚动正文不受影响。<code>Protected</code> 只保护一个标签组，<code>Locked</code> 保护整个布局。</li>
+  <li><code>layout</code> 为 <code>nil</code>、两个非空标签 ID 相同、同一边出现两个 <code>DockBorder</code>，都是编程错误，会 panic；读存档请用 <code>DockDecode</code>，它把这类错误变成返回值。</li>
   <li>拖动、焦点、键盘与无障碍语义由 MyGo 提供；库负责标签条、落点、边框与浮窗的外观。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/dock.go">源码 ui/dock.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Dock">pkg.go.dev 完整签名</a></p></article>

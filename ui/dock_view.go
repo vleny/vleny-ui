@@ -62,13 +62,17 @@ func (s *dockRenderState) tabsetHeader(n *DockNode, host dockHost) {
 // headerDrag lets the empty room of a header drag the whole tabset, and
 // floats it when let go where nothing takes it.
 func (s *dockRenderState) headerDrag(header ui.Element, host dockHost) {
-	if len(host.tabs()) == 0 {
+	if len(host.tabs()) == 0 || !s.canDragHost(host) {
 		return
 	}
 	header.Drag(dockDrag{host: host, whole: true})
+	s.noteWholeDrag(host, header)
 	if at, ok := header.DragMissed(); ok {
 		if pt, outside := s.dockFloatPoint(at); outside {
-			s.queue(dockAction{kind: dockActFloat, host: host, point: pt})
+			d := dockDrag{host: host, whole: true}
+			if s.allowsDrop(d, dockNewFloatTarget()) {
+				s.queue(dockAction{kind: dockActFloat, host: host, point: pt})
+			}
 		}
 	}
 }
@@ -146,7 +150,7 @@ func (s *dockRenderState) hiddenTabs(view ui.Element, res dockStripRow) []int {
 
 // maximizeAction draws the button that shows one tabset alone.
 func (s *dockRenderState) maximizeAction(n *DockNode) {
-	if dockTabsets(s.layout.Root) < 2 {
+	if s.props.Locked || dockTabsets(s.layout.Root) < 2 {
 		return
 	}
 	on := n.ID != "" && s.layout.Maximized == n.ID
@@ -175,7 +179,8 @@ func (s *dockRenderState) maximizeAction(n *DockNode) {
 
 // toggleMaximize shows host's tabset alone, or puts the layout back.
 func (s *dockRenderState) toggleMaximize(host dockHost) {
-	if host.kind != dockHostNode || host.node == nil || dockTabsets(s.layout.Root) < 2 {
+	if s.props.Locked || host.kind != dockHostNode || host.node == nil ||
+		dockTabsets(s.layout.Root) < 2 {
 		return
 	}
 	n := host.node
@@ -209,15 +214,32 @@ func (s *dockRenderState) tabsetBody(n *DockNode, host dockHost) {
 			}
 		})
 	} else {
-		n.Selected = dockClampIndex(n.Selected, len(n.Tabs))
-		t := n.Tabs[n.Selected]
-		body.Children(func() { s.tabBody(t, n.Selected, true) })
+		tabs := append([]DockTab(nil), n.Tabs...)
+		n.Selected = dockClampIndex(n.Selected, len(tabs))
+		s.noteSelected(host, tabs[n.Selected])
+		body.Children(func() { s.tabBodies(host, tabs, n.Selected, true) })
 	}
 	s.bodyDropTarget(host, body)
 }
 
+// tabBodies builds the chosen tab's body, and the bodies of the tabs kept
+// alive, hidden in place so their state survives the switch.
+func (s *dockRenderState) tabBodies(host dockHost, tabs []DockTab, selected int, fill bool) {
+	for i, t := range tabs {
+		if i != selected && !t.KeepAlive {
+			continue
+		}
+		e := s.tabBody(t, i, fill)
+		on := i == selected
+		if !on {
+			e.Hidden(true)
+		}
+		s.noteBody(host, t, i, e, on)
+	}
+}
+
 // tabBody draws a tab's content as the accessible panel.
-func (s *dockRenderState) tabBody(t DockTab, i int, fill bool) {
+func (s *dockRenderState) tabBody(t DockTab, i int, fill bool) ui.Element {
 	panel := ui.Column(s.c).Key(dockBodyKey(t, i)).Role(ui.RoleTabPanel).
 		Label(t.Title)
 	if fill {
@@ -230,21 +252,26 @@ func (s *dockRenderState) tabBody(t DockTab, i int, fill bool) {
 			s.props.Content(s.c, t)
 		}
 	})
+	return panel
 }
 
 // bodyDropTarget makes body take a dragged tab: its center adds the tab to
 // the tabset, an edge splits the tabset there. bodyZone is the zone the
 // pointer is in now.
 func (s *dockRenderState) bodyDropTarget(host dockHost, body ui.Element) {
+	zone := s.bodyZone(body)
+	target := dockTargetFor(host, zone, -1)
 	if v, ok := ui.Drop[dockDrag](body); ok {
-		s.queue(dockAction{kind: dockActDrop, host: host, drag: v,
-			zone: s.bodyZone(body), at: -1})
+		if s.allowsDrop(v, target) {
+			s.queue(dockAction{kind: dockActDrop, host: host, drag: v, zone: zone, at: -1})
+		}
 		return
 	}
-	if _, ok := ui.DragOver[dockDrag](body); !ok {
+	v, ok := ui.DragOver[dockDrag](body)
+	if !ok || !s.allowsDrop(v, target) {
 		return
 	}
-	s.dropIndicator(body, s.bodyZone(body))
+	s.dropIndicator(body, zone)
 }
 
 // bodyZone returns where the pointer is in body, or the center when it is
@@ -269,6 +296,18 @@ func (s *dockRenderState) border(b *DockBorder, vertical bool) {
 		s.borderAutoHide(b)
 	}
 	open := b.Open && !b.Overlay
+	// A closed border keeps the bodies of its KeepAlive tabs built, hidden,
+	// in the place they would take when it opens.
+	showBody := open || (!b.Overlay && dockAnyKeepAlive(b.Tabs))
+	body := func() {
+		if !showBody {
+			return
+		}
+		e := s.borderBody(b, b.Size)
+		if !open {
+			e.Hidden(true)
+		}
+	}
 	if vertical {
 		w := DockBorderRail
 		if open {
@@ -279,16 +318,12 @@ func (s *dockRenderState) border(b *DockBorder, vertical bool) {
 		box.Children(func() {
 			// The rail sits on the window's edge, the panel inside it.
 			if b.Edge == DockRight {
-				if open {
-					s.borderBody(b, b.Size)
-				}
+				body()
 				s.borderRail(b, true)()
 				return
 			}
 			s.borderRail(b, true)()
-			if open {
-				s.borderBody(b, b.Size)
-			}
+			body()
 		})
 		return
 	}
@@ -301,13 +336,9 @@ func (s *dockRenderState) border(b *DockBorder, vertical bool) {
 	box.Children(func() {
 		if b.Edge == DockTop {
 			s.borderRail(b, false)()
-			if open {
-				s.borderBody(b, b.Size)
-			}
+			body()
 		} else {
-			if open {
-				s.borderBody(b, b.Size)
-			}
+			body()
 			s.borderRail(b, false)()
 		}
 	})
@@ -391,7 +422,7 @@ func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bo
 	on := host.border.Selected == i && host.border.Open
 	btn := ui.ButtonBase(c).Focusable().Role(ui.RoleTab).Label(t.Title).
 		Selected(on).PositionInSet(i+1, len(host.tabs())).
-		Transition(RowTransition).Shrink(0)
+		Transition(RowTransition).Shrink(0).Disabled(t.Disabled)
 	if vertical {
 		btn.Size(DockBorderRail-2*DockTabStripInset, DockBorderRail-2*DockTabStripInset)
 	} else {
@@ -427,11 +458,16 @@ func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bo
 		// A rail tab shows its icon alone, so the tip names it.
 		Tooltip(c, btn, t.Title)
 	}
-	btn.Drag(dockDrag{host: host, indexes: []int{i}})
-	if at, ok := btn.DragMissed(); ok {
-		if pt, outside := s.dockFloatPoint(at); outside {
-			s.queue(dockAction{kind: dockActFloat, host: host, point: pt,
-				drag: dockDrag{indexes: []int{i}}})
+	if s.canDragTab(host, t) {
+		btn.Drag(dockDrag{host: host, indexes: []int{i}})
+		s.noteDrag(host, t, i, btn)
+		if at, ok := btn.DragMissed(); ok {
+			if pt, outside := s.dockFloatPoint(at); outside {
+				d := dockDrag{host: host, indexes: []int{i}}
+				if s.allowsDrop(d, dockNewFloatTarget()) {
+					s.queue(dockAction{kind: dockActFloat, host: host, point: pt, drag: d})
+				}
+			}
 		}
 	}
 	if items := s.tabMenu(host, i, t); len(items) > 0 {
@@ -440,7 +476,7 @@ func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bo
 }
 
 // borderBody draws an open border's panel.
-func (s *dockRenderState) borderBody(b *DockBorder, size float32) {
+func (s *dockRenderState) borderBody(b *DockBorder, size float32) ui.Element {
 	tk := s.tk
 	host := dockHostOfBorder(b)
 	body := ui.Column(s.c).Clip()
@@ -450,16 +486,23 @@ func (s *dockRenderState) borderBody(b *DockBorder, size float32) {
 		body.Height(size).FillWidth().Background(tk.SurfaceRaised)
 	}
 	if len(b.Tabs) > 0 {
-		b.Selected = dockClampIndex(b.Selected, len(b.Tabs))
-		t := b.Tabs[b.Selected]
-		body.Children(func() { s.tabBody(t, b.Selected, true) })
+		tabs := append([]DockTab(nil), b.Tabs...)
+		b.Selected = dockClampIndex(b.Selected, len(tabs))
+		s.noteSelected(host, tabs[b.Selected])
+		body.Children(func() { s.tabBodies(host, tabs, b.Selected, true) })
 	}
 	s.borderDrop(host, body)
+	return body
 }
 
-// borderPanel draws an open border whose panel overlays the layout.
+// borderPanel draws an overlay border's panel, or keeps it built and hidden
+// while it is closed if its tabs are kept alive.
 func (s *dockRenderState) borderPanel(b *DockBorder) {
-	if b == nil || !b.Open || !b.Overlay || len(b.Tabs) == 0 {
+	if b == nil || !b.Overlay || len(b.Tabs) == 0 {
+		return
+	}
+	open := b.Open
+	if !open && !dockAnyKeepAlive(b.Tabs) {
 		return
 	}
 	tk := s.tk
@@ -478,19 +521,27 @@ func (s *dockRenderState) borderPanel(b *DockBorder) {
 		panel.Absolute().Left(0).Top(0).Bottom(0).Width(b.Size)
 	}
 	tk.Elevate(panel, theme.ElevationOverlay)
-	t := b.Tabs[b.Selected]
-	panel.Children(func() { s.tabBody(t, b.Selected, true) })
+	if !open {
+		panel.Hidden(true)
+	}
+	tabs := append([]DockTab(nil), b.Tabs...)
+	s.noteSelected(host, tabs[b.Selected])
+	panel.Children(func() { s.tabBodies(host, tabs, b.Selected, true) })
 	s.borderDrop(host, panel)
 }
 
 // borderDrop makes a border rail or panel take a dragged tab.
 func (s *dockRenderState) borderDrop(host dockHost, e ui.Element) {
+	target := dockTargetFor(host, dockZoneCenter, 0)
 	if v, ok := ui.Drop[dockDrag](e); ok {
-		s.queue(dockAction{kind: dockActDrop, host: host, drag: v,
-			zone: dockZoneCenter, at: len(host.tabs())})
+		if s.allowsDrop(v, target) {
+			s.queue(dockAction{kind: dockActDrop, host: host, drag: v,
+				zone: dockZoneCenter, at: len(host.tabs())})
+		}
 		return
 	}
-	if _, ok := ui.DragOver[dockDrag](e); !ok {
+	v, ok := ui.DragOver[dockDrag](e)
+	if !ok || !s.allowsDrop(v, target) {
 		return
 	}
 	s.dropOver(e)
@@ -525,9 +576,9 @@ func (s *dockRenderState) floats() {
 	// A close runs while a panel is built, and the caller may remove that
 	// panel, which compacts the slice this loop walks. Keep the IDs read now
 	// and find each panel again before drawing it.
-	ids := make([]string, len(s.layout.Floating))
-	for i := range s.layout.Floating {
-		ids[i] = s.layout.Floating[i].ID
+	ids := make([]string, 0, len(s.layout.Floating))
+	for _, i := range s.floatOrder() {
+		ids = append(ids, s.layout.Floating[i].ID)
 	}
 	raise := ""
 	for _, id := range ids {
@@ -552,12 +603,71 @@ func (s *dockRenderState) floats() {
 			raise = id
 		}
 	}
-	if at := s.floatIndex(raise); at >= 0 && at < len(s.layout.Floating)-1 {
-		f := s.layout.Floating[at]
-		copy(s.layout.Floating[at:], s.layout.Floating[at+1:])
-		s.layout.Floating[len(s.layout.Floating)-1] = f
+	if dockRaiseFloat(s.layout, raise) {
 		s.changed = true
 	}
+}
+
+// floatOrder returns the panel indexes in drawing order: the ordinary ones
+// first, then those kept always on top, each in model order.
+func (s *dockRenderState) floatOrder() []int {
+	out := make([]int, 0, len(s.layout.Floating))
+	for i := range s.layout.Floating {
+		if !s.layout.Floating[i].AlwaysOnTop {
+			out = append(out, i)
+		}
+	}
+	for i := range s.layout.Floating {
+		if s.layout.Floating[i].AlwaysOnTop {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// dockRaiseFloat puts the panel with id last among the panels of its tier,
+// so it draws above them, and reports whether the order changed.
+func dockRaiseFloat(l *DockLayout, id string) bool {
+	if id == "" {
+		return false
+	}
+	at := -1
+	for i := range l.Floating {
+		if l.Floating[i].ID == id {
+			at = i
+			break
+		}
+	}
+	if at < 0 {
+		return false
+	}
+	f := l.Floating[at]
+	var normal, top []DockFloat
+	for i, x := range l.Floating {
+		if i == at {
+			continue
+		}
+		if x.AlwaysOnTop {
+			top = append(top, x)
+		} else {
+			normal = append(normal, x)
+		}
+	}
+	if f.AlwaysOnTop {
+		top = append(top, f)
+	} else {
+		normal = append(normal, f)
+	}
+	next := append(normal, top...)
+	changed := false
+	for i := range next {
+		if next[i].ID != l.Floating[i].ID {
+			changed = true
+			break
+		}
+	}
+	l.Floating = next
+	return changed
 }
 
 // dockFloatHandle names one resize grip of a floating panel.
@@ -607,17 +717,24 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int) bool {
 		if len(f.Tabs) == 0 {
 			return
 		}
-		f.Selected = dockClampIndex(f.Selected, len(f.Tabs))
+		tabs := append([]DockTab(nil), f.Tabs...)
+		f.Selected = dockClampIndex(f.Selected, len(tabs))
+		s.noteSelected(host, tabs[f.Selected])
 		body := ui.Column(c).Grow(1).FillWidth().Clip().
 			Background(tk.SurfaceRaised)
-		body.Children(func() { s.tabBody(f.Tabs[f.Selected], f.Selected, true) })
+		body.Children(func() { s.tabBodies(host, tabs, f.Selected, true) })
+		target := dockTargetFor(host, dockZoneCenter, 0)
 		if v, ok := ui.Drop[dockDrag](body); ok {
-			s.queue(dockAction{kind: dockActDrop, host: host, drag: v,
-				zone: dockZoneCenter, at: len(f.Tabs)})
-		} else if _, ok := ui.DragOver[dockDrag](body); ok {
+			if s.allowsDrop(v, target) {
+				s.queue(dockAction{kind: dockActDrop, host: host, drag: v,
+					zone: dockZoneCenter, at: len(f.Tabs)})
+			}
+		} else if v, ok := ui.DragOver[dockDrag](body); ok && s.allowsDrop(v, target) {
 			s.dropOver(body)
 		}
-		s.floatHandles(f, w, h)
+		if !s.props.Locked {
+			s.floatHandles(f, w, h)
+		}
 	})
 	return panel.PressedInside()
 }
@@ -646,7 +763,7 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost) {
 			return
 		}
 		f.Selected = dockClampIndex(f.Selected, len(f.Tabs))
-		if t := f.Tabs[f.Selected]; s.showsPopout(t) {
+		if t := f.Tabs[f.Selected]; s.showsPopout(host, t) {
 			b := ActionIcon(c, Icon("external-link"), ActionIconProps{
 				BlockSize: DockHeaderActionSize,
 				GlyphSize: DockHeaderActionGlyph,
@@ -660,7 +777,7 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost) {
 	header.Draw(func(pl *ui.Painter, r ui.Rect) {
 		pl.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - RuleHeight, W: r.W, H: RuleHeight}, tk.Border, 0)
 	})
-	if gone {
+	if gone || s.props.Locked {
 		return
 	}
 	// Dragging the header moves the panel. Dragged reports this frame's
@@ -735,11 +852,14 @@ func (s *dockRenderState) emptyRoot() {
 				return
 			}
 		}
+		target := DockDropTarget{}
 		if v, ok := ui.Drop[dockDrag](body); ok {
-			s.queue(dockAction{kind: dockActEmpty, drag: v})
+			if s.allowsDrop(v, target) {
+				s.queue(dockAction{kind: dockActEmpty, drag: v})
+			}
 			return
 		}
-		if _, ok := ui.DragOver[dockDrag](body); ok {
+		if v, ok := ui.DragOver[dockDrag](body); ok && s.allowsDrop(v, target) {
 			s.dropIndicator(body, dockZoneCenter)
 		}
 	})

@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"bytes"
 	"encoding/json"
 	"reflect"
 	"slices"
@@ -907,5 +908,426 @@ func TestDockTabMenuPins(t *testing.T) {
 	}
 	if layout.Root.Tabs[0].Pinned {
 		t.Error("the menu entry did not unpin the tab")
+	}
+}
+
+// A KeepAlive tab keeps its body built while another tab is chosen, so
+// coming back does not mount it again.
+func TestDockKeepAliveKeepsBody(t *testing.T) {
+	layout := &DockLayout{Root: NewDockTabset(
+		DockTab{ID: "a", Title: "Alpha", KeepAlive: true},
+		DockTab{ID: "b", Title: "Beta"},
+	)}
+	var mounts, unmounts []string
+	p := dockSampleProps()
+	p.OnMount = func(tab DockTab) { mounts = append(mounts, tab.ID) }
+	p.OnUnmount = func(tab DockTab) { unmounts = append(unmounts, tab.ID) }
+	tt := dockTester(layout, p, 800, 400)
+	if !slices.Equal(mounts, []string{"a"}) {
+		t.Fatalf("mounted = %v on the first frame, want [a]", mounts)
+	}
+	dockClickTab(t, tt, "Beta")
+	if slices.Contains(unmounts, "a") {
+		t.Errorf("the kept-alive Alpha unmounted on the switch: %v", unmounts)
+	}
+	if !slices.Contains(mounts, "b") {
+		t.Errorf("Beta did not mount: %v", mounts)
+	}
+	dockClickTab(t, tt, "Alpha")
+	if !slices.Contains(unmounts, "b") {
+		t.Errorf("Beta stayed mounted without KeepAlive: %v", unmounts)
+	}
+	n := 0
+	for _, id := range mounts {
+		if id == "a" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("Alpha mounted %d times, want 1", n)
+	}
+}
+
+// A host's focus change reports the tab it left and the one it chose.
+func TestDockFocusEvents(t *testing.T) {
+	layout := dockSample()
+	var focused, blurred []string
+	p := dockSampleProps()
+	p.OnFocus = func(tab DockTab) { focused = append(focused, tab.ID) }
+	p.OnBlur = func(tab DockTab) { blurred = append(blurred, tab.ID) }
+	tt := dockTester(layout, p, 800, 600)
+	if len(focused) != 0 || len(blurred) != 0 {
+		t.Fatalf("the first frame reported focus %v and blur %v", focused, blurred)
+	}
+	dockClickTab(t, tt, "Beta")
+	if !slices.Equal(blurred, []string{"a"}) {
+		t.Errorf("blurred = %v after the switch, want [a]", blurred)
+	}
+	if !slices.Equal(focused, []string{"b"}) {
+		t.Errorf("focused = %v after the switch, want [b]", focused)
+	}
+}
+
+// A drag reports its start and a drop at its end.
+func TestDockDragEvents(t *testing.T) {
+	layout := dockSample()
+	var started, ended []string
+	dropped := false
+	p := dockSampleProps()
+	p.OnDragStart = func(tab DockTab) { started = append(started, tab.ID) }
+	p.OnDragEnd = func(tab DockTab, ok bool) {
+		ended = append(ended, tab.ID)
+		dropped = dropped || ok
+	}
+	tt := dockTester(layout, p, 800, 600)
+	dockDragTo(tt, dockTab(t, tt, "Beta"), dockPanel(t, tt, "Gamma"))
+	tt.Frame()
+	if !slices.Contains(started, "b") {
+		t.Errorf("started = %v, want the drag of b", started)
+	}
+	if !slices.Contains(ended, "b") {
+		t.Errorf("ended = %v, want the drag of b", ended)
+	}
+	if !dropped {
+		t.Error("the drop reported as cancelled")
+	}
+}
+
+// A tab moved to another host builds a new body, so it unmounts and mounts
+// even though its ID did not change.
+func TestDockMoveBetweenHostsRemounts(t *testing.T) {
+	layout := dockSample()
+	var mounted, unmounted []string
+	p := dockSampleProps()
+	p.OnMount = func(tab DockTab) { mounted = append(mounted, tab.ID) }
+	p.OnUnmount = func(tab DockTab) { unmounted = append(unmounted, tab.ID) }
+	tt := dockTester(layout, p, 800, 600)
+	// Alpha is chosen, so its body was built in the left tabset before the
+	// move and in the right one after it.
+	dockDragTo(tt, dockTab(t, tt, "Alpha"), dockPanel(t, tt, "Gamma"))
+	tt.Frame()
+	if !slices.Contains(unmounted, "a") {
+		t.Errorf("the moved tab did not unmount from its old host: %v", unmounted)
+	}
+	if !slices.Contains(mounted, "a") {
+		t.Errorf("the moved tab did not mount in its new host: %v", mounted)
+	}
+}
+
+// A tab moved into a floating panel reports the new placement.
+func TestDockPlacementEventOnFloat(t *testing.T) {
+	dock := &DockLayout{Root: NewDockTabset(
+		DockTab{ID: "a", Title: "Alpha"},
+		DockTab{ID: "b", Title: "Beta"},
+	)}
+	var ids []string
+	var placements []DockPlacement
+	p := dockSampleProps()
+	p.OnDockStateChange = func(tab DockTab, pl DockPlacement) {
+		ids = append(ids, tab.ID)
+		placements = append(placements, pl)
+	}
+	tt := ui.NewTester(func(c *ui.Context) {
+		ui.Row(c).Fill().Children(func() {
+			ui.Column(c).Grow(1).Children(func() { Dock(c, dock, p) })
+			ui.Box(c).Width(120)
+		})
+	}, 800, 300)
+	from := dockTab(t, tt, "Beta")
+	dockDragTo(tt, from, ui.Rect{X: 760, Y: from.Y, W: 1, H: 1})
+	tt.Frame()
+	if !slices.Contains(ids, "b") {
+		t.Fatalf("placement reported for %v, want b", ids)
+	}
+	if got := placements[slices.Index(ids, "b")]; got != DockFloating {
+		t.Errorf("placement = %q, want %q", got, DockFloating)
+	}
+}
+
+// A body reports its new size when the window changes.
+func TestDockResizeEvent(t *testing.T) {
+	layout := dockSample()
+	var sizes []ui.Point
+	p := dockSampleProps()
+	p.OnResize = func(tab DockTab, w, h float32) {
+		if tab.ID == "a" {
+			sizes = append(sizes, ui.Point{X: w, Y: h})
+		}
+	}
+	tt := dockTester(layout, p, 800, 600)
+	if len(sizes) != 0 {
+		t.Fatalf("the first frame reported %d resizes, want none", len(sizes))
+	}
+	tt.SetSize(600, 500)
+	if len(sizes) == 0 {
+		t.Fatal("the smaller window reported no resize")
+	}
+	if got := sizes[len(sizes)-1].X; got >= 400 {
+		t.Errorf("Alpha width = %v after the resize, want under the old 400", got)
+	}
+}
+
+// Locked keeps drags and closes from changing the layout.
+func TestDockLockedStopsLayoutChanges(t *testing.T) {
+	layout := dockSample()
+	p := dockSampleProps()
+	p.OnClose = func(DockTab) {}
+	p.Locked = true
+	tt := dockTester(layout, p, 800, 600)
+	dockDragTo(tt, dockTab(t, tt, "Beta"), dockPanel(t, tt, "Gamma"))
+	if len(layout.Root.First.Tabs) != 2 || len(layout.Root.Second.Tabs) != 1 {
+		t.Fatalf("the locked drag changed the tabs: %+v", layout.Root)
+	}
+	if err := tt.Click("Close Alpha"); err == nil {
+		t.Error("the locked dock drew a close button")
+	}
+}
+
+// A protected tabset keeps its tabs and does not split.
+func TestDockProtectedTabsetStays(t *testing.T) {
+	left := NewDockTabset(
+		DockTab{ID: "a", Title: "Alpha"},
+		DockTab{ID: "b", Title: "Beta"},
+	)
+	left.Protected = true
+	right := NewDockTabset(DockTab{ID: "c", Title: "Gamma"})
+	layout := &DockLayout{Root: NewDockSplit(false, 50, left, right)}
+	tt := dockTester(layout, dockSampleProps(), 800, 600)
+	// A tab of the protected tabset does not drag out.
+	dockDragTo(tt, dockTab(t, tt, "Beta"), dockPanel(t, tt, "Gamma"))
+	if len(left.Tabs) != 2 {
+		t.Fatalf("the protected tabset lost a tab: %+v", left.Tabs)
+	}
+	// A drop on its edge does not split it.
+	panel := dockPanel(t, tt, "Alpha")
+	edge := ui.Rect{X: panel.X + 2, Y: panel.Y + panel.H/2, W: 1, H: 1}
+	dockDragTo(tt, dockTab(t, tt, "Gamma"), edge)
+	if len(left.Tabs) != 2 || len(right.Tabs) != 1 {
+		t.Fatalf("the edge drop changed the protected tabset: left %+v right %+v",
+			left.Tabs, right.Tabs)
+	}
+}
+
+// A disabled tab cannot be chosen, walked to, closed or dragged.
+func TestDockDisabledTab(t *testing.T) {
+	layout := &DockLayout{Root: NewDockTabset(
+		DockTab{ID: "a", Title: "Alpha"},
+		DockTab{ID: "b", Title: "Beta", Disabled: true},
+	)}
+	p := dockSampleProps()
+	p.OnClose = func(DockTab) {}
+	tt := dockTester(layout, p, 800, 300)
+	dockClickTab(t, tt, "Beta")
+	if layout.Root.Selected != 0 {
+		t.Fatalf("selected = %d after clicking the disabled tab, want 0", layout.Root.Selected)
+	}
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyRight)
+	if layout.Root.Selected != 0 {
+		t.Errorf("the right arrow chose the disabled tab: selected %d", layout.Root.Selected)
+	}
+	if err := tt.Click("Close Beta"); err == nil {
+		t.Error("the disabled tab drew a close button")
+	}
+}
+
+// SplitLimits bounds a pane in DIPs.
+func TestDockSplitLimits(t *testing.T) {
+	root := NewDockSplit(false, 50,
+		NewDockTabset(DockTab{ID: "a", Title: "Alpha"}),
+		NewDockTabset(DockTab{ID: "c", Title: "Gamma"}),
+	)
+	root.Limits = DockLimits{FirstMin: 600}
+	tt := dockTester(&DockLayout{Root: root}, dockSampleProps(), 800, 600)
+	if got := dockPanel(t, tt, "Alpha").W; got < 580 {
+		t.Errorf("the limited first pane is %v wide, want at least 580", got)
+	}
+}
+
+// A split's second pane can be sized in DIPs.
+func TestDockSplitSecondFixed(t *testing.T) {
+	root := NewDockSplit(false, 200,
+		NewDockTabset(DockTab{ID: "a", Title: "Alpha"}),
+		NewDockTabset(DockTab{ID: "c", Title: "Gamma"}),
+	)
+	root.SplitUnit = DockSplitSecond
+	tt := dockTester(&DockLayout{Root: root}, dockSampleProps(), 800, 600)
+	if got := dockPanel(t, tt, "Gamma").W; got < 180 || got > 220 {
+		t.Errorf("the fixed second pane is %v wide, want about 200", got)
+	}
+}
+
+// DropAllowed can veto a move the kit would take, and lets it through when
+// it agrees.
+func TestDockDropAllowed(t *testing.T) {
+	layout := dockSample()
+	veto := true
+	p := dockSampleProps()
+	p.DropAllowed = func(DockTab, DockDropTarget) bool { return !veto }
+	tt := dockTester(layout, p, 800, 600)
+	dockDragTo(tt, dockTab(t, tt, "Beta"), dockPanel(t, tt, "Gamma"))
+	if len(layout.Root.First.Tabs) != 2 {
+		t.Fatalf("the vetoed drop moved a tab: %+v", layout.Root.First.Tabs)
+	}
+
+	other := dockSample()
+	allow := dockSampleProps()
+	allow.DropAllowed = func(DockTab, DockDropTarget) bool { return true }
+	tt = dockTester(other, allow, 800, 600)
+	dockDragTo(tt, dockTab(t, tt, "Beta"), dockPanel(t, tt, "Gamma"))
+	if len(other.Root.First.Tabs) != 1 {
+		t.Errorf("the allowed drop did not move the tab: %+v", other.Root.First.Tabs)
+	}
+}
+
+// A locked floating panel does not move or resize.
+func TestDockLockedFloatStays(t *testing.T) {
+	layout := &DockLayout{
+		Root: NewDockTabset(DockTab{ID: "a", Title: "Alpha"}),
+		Floating: []DockFloat{{
+			ID: "f1", X: 100, Y: 100, W: 300, H: 200,
+			Tabs: []DockTab{{ID: "y", Title: "Output"}},
+		}},
+	}
+	p := dockSampleProps()
+	p.Locked = true
+	tt := dockTester(layout, p, 900, 600)
+	dockDragTo(tt,
+		ui.Rect{X: 380, Y: 120, W: 1, H: 1},
+		ui.Rect{X: 430, Y: 160, W: 1, H: 1})
+	f := layout.Floating[0]
+	if f.X != 100 || f.Y != 100 {
+		t.Errorf("the locked float moved to (%v, %v)", f.X, f.Y)
+	}
+}
+
+// AlwaysOnTop keeps a floating panel above the ordinary ones when another
+// is pressed.
+func TestDockFloatAlwaysOnTop(t *testing.T) {
+	newFloat := func(id string, x, y float32, top bool) DockFloat {
+		return DockFloat{
+			ID: id, X: x, Y: y, W: 180, H: 140, AlwaysOnTop: top,
+			Tabs: []DockTab{{ID: id + "t", Title: "Panel " + id}},
+		}
+	}
+	layout := &DockLayout{
+		Root: NewDockTabset(DockTab{ID: "a", Title: "Alpha"}),
+		Floating: []DockFloat{
+			newFloat("f1", 40, 40, false),
+			newFloat("f2", 300, 40, true),
+			newFloat("f3", 160, 260, false),
+		},
+	}
+	tt := dockTester(layout, dockSampleProps(), 800, 600)
+	tt.ClickAt(200, 280)
+	got := make([]string, 0, len(layout.Floating))
+	for _, f := range layout.Floating {
+		got = append(got, f.ID)
+	}
+	if !slices.Equal(got, []string{"f1", "f3", "f2"}) {
+		t.Errorf("floating order = %v after the press, want [f1 f3 f2]", got)
+	}
+}
+
+// A closed border keeps the bodies of its KeepAlive tabs mounted.
+func TestDockBorderKeepAliveClosed(t *testing.T) {
+	layout := &DockLayout{
+		Root: NewDockTabset(DockTab{ID: "a", Title: "Alpha"}),
+		Borders: []DockBorder{{
+			Edge: DockLeft, Open: true,
+			Tabs: []DockTab{{ID: "x", Title: "Explorer", KeepAlive: true}},
+		}},
+	}
+	var unmounted []string
+	p := dockSampleProps()
+	p.OnUnmount = func(tab DockTab) { unmounted = append(unmounted, tab.ID) }
+	tt := dockTester(layout, p, 900, 600)
+	dockClickTab(t, tt, "Explorer")
+	if layout.Borders[0].Open {
+		t.Fatal("the click did not close the border")
+	}
+	if slices.Contains(unmounted, "x") {
+		t.Errorf("the kept-alive border tab unmounted as the border closed: %v", unmounted)
+	}
+	dockClickTab(t, tt, "Explorer")
+	if slices.Contains(unmounted, "x") {
+		t.Errorf("the kept-alive border tab unmounted as the border opened: %v", unmounted)
+	}
+}
+
+// DockEncode and DockDecode keep a layout, and a document from before
+// versioning still loads.
+func TestDockSchemaRoundTrip(t *testing.T) {
+	layout := dockSample()
+	layout.Root.Limits = DockLimits{FirstMin: 200}
+	data, err := DockEncode(layout)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(data, []byte(`"version":1`)) {
+		t.Errorf("encoded layout has no version: %s", data)
+	}
+	back, err := DockDecode(data, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if back.Version != DockSchemaVersion {
+		t.Errorf("decoded version = %d, want %d", back.Version, DockSchemaVersion)
+	}
+	again, err := DockEncode(back)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(data, again) {
+		t.Errorf("second round trip changed the document:\n%s\n%s", data, again)
+	}
+	var raw map[string]any
+	if err := json.Unmarshal(data, &raw); err != nil {
+		t.Fatal(err)
+	}
+	delete(raw, "version")
+	legacy, err := json.Marshal(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DockDecode(legacy, nil); err != nil {
+		t.Errorf("a legacy document did not load: %v", err)
+	}
+}
+
+// DockDecode refuses a document from a newer schema and a duplicate ID
+// rather than panicking.
+func TestDockDecodeRefusesBadDocuments(t *testing.T) {
+	if _, err := DockDecode([]byte(`{"version":99}`), nil); err == nil {
+		t.Error("a newer version did not fail")
+	}
+	dup := []byte(`{"root":{"tabs":[{"id":"x"},{"id":"x"}]}}`)
+	if _, err := DockDecode(dup, nil); err == nil {
+		t.Error("a duplicate tab ID did not fail")
+	}
+	if err := DockValidate(&DockLayout{Borders: []DockBorder{
+		{Edge: DockLeft}, {Edge: DockLeft},
+	}}); err == nil {
+		t.Error("two borders on one edge did not fail validation")
+	}
+	// An unknown edge reads as left everywhere, so it collides with a left
+	// border instead of panicking later in normalization.
+	odd := []byte(`{"borders":[{"edge":"left"},{"edge":"nonsense"}]}`)
+	if _, err := DockDecode(odd, nil); err == nil {
+		t.Error("an unknown border edge did not fail")
+	}
+}
+
+// DockClone copies the tree and the tabs a perspective keeps.
+func TestDockClone(t *testing.T) {
+	src := dockSample()
+	dst := DockClone(src)
+	dst.Root.Ratio = 70
+	dst.Root.First.Tabs[0].Title = "Changed"
+	if src.Root.Ratio != 50 {
+		t.Errorf("cloning changed the source ratio to %v", src.Root.Ratio)
+	}
+	if src.Root.First.Tabs[0].Title != "Alpha" {
+		t.Errorf("cloning changed the source tab to %q", src.Root.First.Tabs[0].Title)
 	}
 }

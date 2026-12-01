@@ -96,6 +96,9 @@ func setPin(host dockHost, model int, pin bool) {
 // place in dst's strip, or -1 for a body drop, whose zone says whether the
 // tab joins the tabset or splits it.
 func (s *dockRenderState) applyDrop(dst dockHost, d dockDrag, zone dockZone, at int) {
+	if !s.allowsDrop(d, dockTargetFor(dst, zone, at)) {
+		return
+	}
 	indexes := d.indexes
 	if d.whole {
 		indexes = indexRange(len(d.host.tabs()))
@@ -136,10 +139,12 @@ func (s *dockRenderState) applyDrop(dst dockHost, d dockDrag, zone dockZone, at 
 			}
 		}
 	}
+	ids := d.identities()
 	moved := dockDetach(d.host, indexes)
 	if len(moved) == 0 {
 		return
 	}
+	s.noteDropped(ids)
 	// The source tabset may have lost its last tab; its node stays until the
 	// move is placed, so the destination pointer is still good.
 	switch {
@@ -163,15 +168,20 @@ func placeEmpty(dst dockHost, tabs []DockTab) {
 
 // applyDropEmpty starts a layout from a tab dropped on empty room.
 func (s *dockRenderState) applyDropEmpty(d dockDrag) {
+	if !s.allowsDrop(d, DockDropTarget{}) {
+		return
+	}
 	indexes := d.indexes
 	if d.whole {
 		indexes = indexRange(len(d.host.tabs()))
 	}
+	ids := d.identities()
 	moved := dockDetach(d.host, indexes)
 	s.pruneHost(d.host)
 	if len(moved) == 0 {
 		return
 	}
+	s.noteDropped(ids)
 	s.layout.Root = NewDockTabset(moved...)
 	s.layout.Root.Selected = 0
 }
@@ -396,6 +406,11 @@ func (s *dockRenderState) dockFloatPoint(at ui.Point) (ui.Point, bool) {
 // floatFromDrag floats the tabs dragged out of the dock, where the pointer
 // let them go.
 func (s *dockRenderState) floatFromDrag(host dockHost, indexes []int, at ui.Point) {
+	d := dockDrag{host: host, indexes: indexes, whole: indexes == nil}
+	if !s.allowsDrop(d, dockNewFloatTarget()) {
+		return
+	}
+	ids := d.identities()
 	if indexes == nil {
 		indexes = indexRange(len(host.tabs()))
 	}
@@ -404,6 +419,7 @@ func (s *dockRenderState) floatFromDrag(host dockHost, indexes []int, at ui.Poin
 	if len(moved) == 0 {
 		return
 	}
+	s.noteDropped(ids)
 	if x, y, ok := s.dock.WindowToLocal(at.X, at.Y); ok {
 		s.addFloat(moved, x-DockFloatWidth/3, y-DockFloatHeight/3)
 		return
@@ -417,6 +433,9 @@ func (s *dockRenderState) floatFromDrag(host dockHost, indexes []int, at ui.Poin
 
 // floatHostTab moves one tab of host into a new floating panel.
 func (s *dockRenderState) floatHostTab(host dockHost, model int) {
+	if !s.allowsDrop(dockDrag{host: host, indexes: []int{model}}, dockNewFloatTarget()) {
+		return
+	}
 	moved := dockDetach(host, []int{model})
 	s.pruneHost(host)
 	if len(moved) == 0 {
@@ -430,6 +449,10 @@ func (s *dockRenderState) floatHostTab(host dockHost, model int) {
 // moveTabToEdge docks one tab of host along an edge of the whole layout,
 // the keyboard's way to the move a drag makes.
 func (s *dockRenderState) moveTabToEdge(host dockHost, model int, edge DockEdge) {
+	d := dockDrag{host: host, indexes: []int{model}}
+	if !s.allowsDrop(d, DockDropTarget{Node: s.layout.Root, Edge: edge, Split: true}) {
+		return
+	}
 	moved := dockDetach(host, []int{model})
 	s.pruneHost(host)
 	if len(moved) == 0 {
