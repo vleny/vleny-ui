@@ -627,19 +627,19 @@ func (g *gallery) drawOverlays(c *ui.Context) {
 		ui.Box(c).Grow(1)
 	})
 
-	if g.paletteOpen {
-		vui.CommandPalette(c, &g.paletteOpen, vui.CommandPaletteProps{
-			Label:       "命令面板",
-			InputLabel:  "搜索命令",
-			Placeholder: "输入页面或命令名",
-			EmptyText:   "没有匹配的命令",
-			Query:       &g.paletteQuery,
-			Cursor:      &g.paletteCursor,
-			Commands:    g.commands(c),
-		}, func(id string) {
-			g.runCommand(c, id)
-		})
-	}
+	// Called while closed too: the palette leaves with an animation, and the
+	// overlay it draws while leaving lives in this call.
+	vui.CommandPalette(c, &g.paletteOpen, vui.CommandPaletteProps{
+		Label:       "命令面板",
+		InputLabel:  "搜索命令",
+		Placeholder: "输入页面或命令名",
+		EmptyText:   "没有匹配的命令",
+		Query:       &g.paletteQuery,
+		Cursor:      &g.paletteCursor,
+		Commands:    g.commands(c),
+	}, func(id string) {
+		g.runCommand(c, id)
+	})
 }
 
 // commands lists every component plus the window actions for the palette.

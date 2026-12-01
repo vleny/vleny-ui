@@ -64,19 +64,18 @@ func drawerMetricsOf(size float32) drawerMetrics {
 // header and footer; a nil body draws none. Clicking the backdrop or pressing
 // Escape sets *open to false.
 //
-// It returns the panel, or an empty element while closed, so Dismissed reports
-// a backdrop or Escape dismissal, as with Dialog. The panel slides both ways:
-// MyGo drops the overlay the frame the flag turns false (L-014), so the drawer
-// keeps its own presence and stays built until the slide out ends.
+// It returns the panel, or an empty element once the drawer has left, so
+// Dismissed reports a backdrop or Escape dismissal, as with Dialog. The panel
+// slides both ways: MyGo drops the overlay the frame the flag turns false
+// (L-014), so the drawer keeps its own presence and stays built until the
+// slide out ends.
 func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 	if open == nil {
 		panic("vlenyui: Drawer needs a non-nil open pointer")
 	}
-	st := ui.Local(ui.Box(c).Absolute().Size(0, 0), open, func() drawerPresence {
-		return drawerPresence{}
-	})
+	st := detachedState(c, open, func() modalPresence { return modalPresence{} })
 	if *open {
-		st.shown, st.closing = true, false
+		st.shown, st.closing, st.exiting = true, false, false
 	} else if st.shown {
 		st.closing = true
 	}
@@ -86,8 +85,11 @@ func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 	m := drawerMetricsOf(p.Size)
 	side := drawerSideOf(p.Side)
 	gone := false
+	// MyGo turns the flag it is given off when the backdrop is clicked or
+	// Escape is pressed; the caller's flag follows below, as with Dialog.
+	watched := st.shown
 	c.Key(open)
-	panel := ui.DialogBase(c, &st.shown, func(backdrop, panel ui.Element) {
+	panel := ui.DialogBase(c, &watched, func(backdrop, panel ui.Element) {
 		panel.Key(open)
 		tk := theme.Of(c)
 		// The backdrop dims with the panel on the way out, so the two leave
@@ -130,17 +132,14 @@ func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 		modalName(panel, p.Title, p.Description)
 		modalContent(c, panel, tk, m.modalFrame, p.Title, p.Description, body, p.Footer, false)
 	})
+	if !watched {
+		*open = false
+	}
 	if gone {
 		st.shown, st.closing, st.exiting = false, false, false
 		c.Invalidate()
 	}
 	return panel
-}
-
-// drawerPresence keeps a drawer built through its exit. The flag MyGo watches
-// stays true until the slide out ends, so the overlay does not drop under it.
-type drawerPresence struct {
-	shown, closing, exiting bool
 }
 
 const drawerSlideKey = "drawer-slide"

@@ -29,6 +29,15 @@ func overlayEnter(y, scale float32) ui.ElementTransition {
 // enterAnimation is the tempo and the curve every posed panel enters on.
 var enterAnimation = ui.Animation{Duration: MotionFast, Ease: EaseEnter}
 
+// exitAnimation is the tempo and the curve every posed panel leaves on. Its
+// NonMotion keeps the fade running while the desktop asks for less motion:
+// the pose then snaps back to where it came from, and only the fade shows.
+var exitAnimation = ui.Animation{Duration: MotionFast, Ease: EaseExit, NonMotion: true}
+
+// modalLeaveKey keys how much of a closing modal panel is left, from 1 to 0,
+// which the scrim is painted with.
+const modalLeaveKey = "modal-leave"
+
 // enterPose animates panel from pose once, then settles it. The frame that
 // first shows the panel draws it at pose and asks for one more frame; later
 // frames pass the zero pose, so a panel whose body changes height afterwards
@@ -53,6 +62,22 @@ func enterPose(c *ui.Context, panel ui.Element, pose ui.Pose) {
 // (L-014).
 func panelEnter(c *ui.Context, panel ui.Element, y, scale float32) {
 	enterPose(c, panel, ui.Pose{Y: y, Scale: scale, Fade: 1})
+}
+
+// panelExit moves a closing panel back to the pose it entered from, and returns
+// how much of it is left, from 1 on the frame the exit starts to 0 when it is
+// gone. It is the counterpart of panelEnter; the scrim clears on the same
+// amount, over the same tempo and curve, so the panel and the backdrop leave
+// together. panel must keep its identity across frames, as a keyed panel does.
+func panelExit(panel ui.Element, st *modalPresence, y, scale float32) float32 {
+	if !st.exiting {
+		st.exiting = true
+		panel.Jump(modalLeaveKey, 1)
+	}
+	// A pose left in place for the whole exit: AnimatePose keeps the channels
+	// it already heads for, so asking again each frame changes nothing.
+	panel.AnimatePose(ui.Pose{Y: y, Scale: scale, Fade: 1}, exitAnimation)
+	return panel.AnimateTo(modalLeaveKey, 0, exitAnimation)
 }
 
 // scrimAmount animates a modal's dimming backdrop from clear to its full
