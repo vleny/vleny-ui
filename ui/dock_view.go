@@ -504,11 +504,37 @@ func (s *dockRenderState) dropOver(e ui.Element) {
 	})
 }
 
+// floatIndex returns the place of the floating panel with id, or -1. A close
+// runs while the panels are built, and the caller's DockRemoveTab compacts the
+// slice the frame walks, so a panel found before it must be looked up again.
+func (s *dockRenderState) floatIndex(id string) int {
+	if id == "" {
+		return -1
+	}
+	for i := range s.layout.Floating {
+		if s.layout.Floating[i].ID == id {
+			return i
+		}
+	}
+	return -1
+}
+
 // floats draws the floating panels above the tree.
 func (s *dockRenderState) floats() {
 	db := s.dock.LayoutBounds()
-	raise := -1
+	// A close runs while a panel is built, and the caller may remove that
+	// panel, which compacts the slice this loop walks. Keep the IDs read now
+	// and find each panel again before drawing it.
+	ids := make([]string, len(s.layout.Floating))
 	for i := range s.layout.Floating {
+		ids[i] = s.layout.Floating[i].ID
+	}
+	raise := ""
+	for _, id := range ids {
+		i := s.floatIndex(id)
+		if i < 0 {
+			continue
+		}
 		f := &s.layout.Floating[i]
 		if len(f.Tabs) == 0 {
 			continue
@@ -523,12 +549,12 @@ func (s *dockRenderState) floats() {
 		}
 		f.Selected = dockClampIndex(f.Selected, len(f.Tabs))
 		if s.floatPanel(f, i) {
-			raise = i
+			raise = id
 		}
 	}
-	if raise >= 0 && raise < len(s.layout.Floating)-1 {
-		f := s.layout.Floating[raise]
-		copy(s.layout.Floating[raise:], s.layout.Floating[raise+1:])
+	if at := s.floatIndex(raise); at >= 0 && at < len(s.layout.Floating)-1 {
+		f := s.layout.Floating[at]
+		copy(s.layout.Floating[at:], s.layout.Floating[at+1:])
 		s.layout.Floating[len(s.layout.Floating)-1] = f
 		s.changed = true
 	}
@@ -570,7 +596,14 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int) bool {
 	panel.Children(func() {
 		s.floatHeader(f, host)
 		// The header's actions may close or pop out the chosen tab while
-		// the frame is built; read the list again before using it.
+		// the frame is built; a close may have taken the whole panel out or
+		// shuffled the slice, so find the panel again before using it.
+		at := s.floatIndex(f.ID)
+		if at < 0 {
+			return
+		}
+		f = &s.layout.Floating[at]
+		host = dockHostOfFloat(f)
 		if len(f.Tabs) == 0 {
 			return
 		}
@@ -595,10 +628,23 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost) {
 	c, tk := s.c, s.tk
 	header := ui.Row(c).Height(DockTabStripHeight).Shrink(0).FillWidth().
 		Background(tk.SurfaceRaised).AlignItems(ui.Center).Cursor(ui.CursorDefault)
+	gone := false
 	header.Children(func() {
 		ui.ScrollHorizontal(c).Grow(1).Height(DockTabStripHeight).Children(func() {
 			s.stripRow(host, false)
 		})
+		// The strip's close runs the caller's OnClose while the row is
+		// built, and DockRemoveTab may empty this panel or move it in the
+		// slice; find it again before reading its tabs.
+		at := s.floatIndex(f.ID)
+		if at < 0 {
+			gone = true
+			return
+		}
+		f = &s.layout.Floating[at]
+		if len(f.Tabs) == 0 {
+			return
+		}
 		f.Selected = dockClampIndex(f.Selected, len(f.Tabs))
 		if t := f.Tabs[f.Selected]; s.showsPopout(t) {
 			b := ActionIcon(c, Icon("external-link"), ActionIconProps{
@@ -614,6 +660,9 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost) {
 	header.Draw(func(pl *ui.Painter, r ui.Rect) {
 		pl.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - RuleHeight, W: r.W, H: RuleHeight}, tk.Border, 0)
 	})
+	if gone {
+		return
+	}
 	// Dragging the header moves the panel. Dragged reports this frame's
 	// movement, so the box moves by it each frame.
 	if dx, dy, held := header.Dragged(); held && (dx != 0 || dy != 0) {
