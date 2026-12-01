@@ -67,7 +67,12 @@ func modalName(panel ui.Element, title, description string) {
 // modalContent draws the header, body and footer a modal panel holds. The
 // header appears only with a title or a description; a nil body and footer
 // draw nothing.
-func modalContent(c *ui.Context, panel ui.Element, tk *theme.Tokens, m modalFrame, title, description string, body, footer func()) {
+//
+// scrollBody puts the body in a scroll view that takes the room the header and
+// the footer leave. Only a panel with a height cap needs it: without the cap
+// the panel is as tall as its body, the scroll view never overflows, and the
+// wheel would be captured for nothing.
+func modalContent(c *ui.Context, panel ui.Element, tk *theme.Tokens, m modalFrame, title, description string, body, footer func(), scrollBody bool) {
 	panel.Children(func() {
 		if title != "" || description != "" {
 			ui.Column(c).Gap(m.headerGap).Children(func() {
@@ -81,7 +86,11 @@ func modalContent(c *ui.Context, panel ui.Element, tk *theme.Tokens, m modalFram
 				}
 			})
 		}
-		if body != nil {
+		switch {
+		case body == nil:
+		case scrollBody:
+			ui.Scroll(c).FillWidth().Grow(1).MinHeight(0).Children(body)
+		default:
 			body()
 		}
 		if footer != nil {

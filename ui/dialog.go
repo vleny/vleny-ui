@@ -31,6 +31,10 @@ type DialogProps struct {
 	// Width is the panel's width in DIPs. Zero and negative take
 	// DialogWidthDefault.
 	Width float32
+	// MaxHeight caps the panel's height in DIPs, below the window's own
+	// height. Zero and negative take DialogMaxHeight. The body scrolls when
+	// the panel would grow past the cap; the header and the actions stay put.
+	MaxHeight float32
 	// Primary is the action that commits, drawn leftmost and filled with the
 	// accent, or with the error tone when Danger is set. An empty label draws
 	// no button.
@@ -135,12 +139,21 @@ func dialogFooter(c *ui.Context, open *bool, p DialogProps) func() {
 // supplies none. The focus moves into the dialog as it opens, and Return
 // presses whatever button holds it, as on any button.
 //
+// A panel taller than MaxHeight caps there and scrolls its body: the heading
+// stays above the scroll and the actions below it, so neither leaves the
+// window however long the record is.
+//
 // It returns the panel, or an empty element while closed, so Dismissed reports
 // a backdrop or Escape dismissal, as with ui.DialogBase.
 func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
 	m := dialogMetricsOf(theme.Of(c), p.Width)
+	maxHeight := p.MaxHeight
+	if maxHeight <= 0 {
+		maxHeight = DialogMaxHeight
+	}
 	return modalOverlay(c, open, func(_, panel ui.Element, tk *theme.Tokens) {
-		panel.Width(m.width).MaxWidthPercent(100).
+		panel.Width(m.width).MaxWidthPercent(100).MaxHeight(maxHeight).
+			MaxHeightPercent(100).
 			Padding(m.padY, m.padX).Gap(m.sectionGap).Radius(m.radius)
 		modalSurface(panel, tk)
 		// A dialog travels further than a popover, so it rises and grows more.
@@ -152,6 +165,6 @@ func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
 		if dialogHasActions(p) {
 			footer = dialogFooter(c, open, p)
 		}
-		modalContent(c, panel, tk, m.modalFrame, p.Title, p.Description, body, footer)
+		modalContent(c, panel, tk, m.modalFrame, p.Title, p.Description, body, footer, true)
 	})
 }
