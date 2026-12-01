@@ -257,7 +257,19 @@
           "id": "colorfield",
           "name": "ColorField",
           "kind": "函数",
-          "summary": "颜色输入，触发器加取色浮层。"
+          "summary": "颜色输入，触发器加自绘取色浮层。"
+        },
+        {
+          "id": "colorpicker",
+          "name": "ColorPicker",
+          "kind": "函数",
+          "summary": "内嵌取色面板，HSVA 状态与多格式输入。"
+        },
+        {
+          "id": "colorwell",
+          "name": "ColorWell",
+          "kind": "函数",
+          "summary": "紧凑色块，点开取色浮层。"
         },
         {
           "id": "checkbox",

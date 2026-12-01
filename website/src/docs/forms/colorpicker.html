@@ -1,0 +1,71 @@
+<p class="doc-lead">内嵌的取色面板：饱和度 / 明度方块、色相条、可裁剪的透明度条、多格式文本输入，以及可选的预设与最近色板。面板直接读本库令牌与主题，适合设置页、属性面板或任意需要常驻取色的位置。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func ColorPicker(c *ui.Context, color *ui.Color, p ColorPickerProps) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.ColorPicker(c, &amp;accent, vui.ColorPickerProps{
+	Label:  "强调色",
+	Width:  280,
+	Formats: []vui.ColorFormatOption{
+		{Format: vui.ColorFormatHex, Label: "HEX"},
+		{Format: vui.ColorFormatHSL, Label: "HSL"},
+	},
+	Swatches:     presets,
+	ShowRecent:   true,
+	ShowContrast: true,
+	Labels: vui.ColorPickerLabels{
+		Area: "饱和度和明度", Hue: "色相", Alpha: "不透明度",
+		Value: "颜色值", Swatches: "预设", Recent: "最近使用",
+	},
+	OnChange: func(c ui.Color) { live = c },
+	OnCommit: func(c ui.Color) { save(c) },
+})</code></pre></div>
+</div>
+
+<h2>交互</h2>
+<ul class="doc-notes">
+  <li>在方块或条上按下即跳转，按住拖动持续跟手；释放时提交。</li>
+  <li>方向键步进 1%，<code>Shift</code> + 方向键步进 10%，<code>Home</code> / <code>End</code> 把饱和度或条值跳到两端，<code>Page Up</code> / <code>Page Down</code> 改变明度 10%。</li>
+  <li>文本字段接受 <code>#RGB</code>、<code>#RGBA</code>、<code>#RRGGBB</code>、<code>#RRGGBBAA</code>（可省略 <code>#</code>）、<code>rgb()</code> / <code>rgba()</code> 与 <code>hsl()</code> / <code>hsla()</code>，支持逗号、空格和 CSS 斜杠写法，粘贴同样可用。无法解析的文本会标红，不会改动颜色。</li>
+  <li><code>OnChange</code> 在每次变化时调用；<code>OnCommit</code> 在释放、按键、色板、回车、文本失焦或焦点离开面板时调用一次。</li>
+</ul>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Label</td><td>string</td><td>面板的无障碍名称；空字符串时面板不命名。</td></tr>
+      <tr><td>Width</td><td>float32</td><td>面板宽度；零值取 <code>ColorPickerWidth</code>（264），小于 160 的值会被夹到 160。放进 <code>ColorField</code> / <code>ColorWell</code> 的浮层时，实际宽度还会被浮层自己的宽度范围收窄。</td></tr>
+      <tr><td>SquareRatio</td><td>float32</td><td>饱和度 / 明度方块的高宽比；零值取 0.6。</td></tr>
+      <tr><td>HideAlpha</td><td>bool</td><td>隐藏透明度条；颜色保留原有 alpha，文本格式仍写出 alpha。</td></tr>
+      <tr><td>HideSwatches</td><td>bool</td><td>隐藏预设与最近色板。</td></tr>
+      <tr><td>Formats</td><td>[]ColorFormatOption</td><td>启用的写法与切换顺序；空列表只有 HEX，不画切换按钮。每项由 <code>Format</code> 与调用方提供的 <code>Label</code> 组成。</td></tr>
+      <tr><td>Swatches</td><td>[]ColorSwatch</td><td>预设色板；调用方持有列表，增删即在切片中增删。每项有颜色与无障碍名称。</td></tr>
+      <tr><td>ShowRecent</td><td>bool</td><td>在预设下保留最近提交的 8 个颜色，由取色器自己记录；每格以十六进制值作为无障碍名。</td></tr>
+      <tr><td>ShowContrast</td><td>bool</td><td>显示颜色上黑字与白字的对比度提示；该行对无障碍隐藏。</td></tr>
+      <tr><td>Disabled</td><td>bool</td><td>禁止指针、按键与文本字段。</td></tr>
+      <tr><td>OnChange</td><td>func(ui.Color)</td><td>每次颜色变化时调用，拖拽的每一帧都会调用；可为 nil。</td></tr>
+      <tr><td>OnCommit</td><td>func(ui.Color)</td><td>一次编辑结束时调用；可为 nil。</td></tr>
+      <tr><td>Adjust</td><td>func(ui.Color) ui.Color</td><td>写入前映射候选颜色，用于吸附调色板或自定义规则；可为 nil。</td></tr>
+      <tr><td>Labels</td><td>ColorPickerLabels</td><td>方块、色相条、透明度条、文本框与色板组的无障碍名称；空字符串表示不命名。</td></tr>
+      <tr><td>Header / Footer</td><td>func(c *ui.Context)</td><td>在取色器自有内容之上 / 之下绘制调用方内容；可为 nil。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="doc-callout"><b>为什么自绘：</b>MyGo 的 <code>ColorPicker</code> 没有换外观或读取 HSVA 的把手，无法跟随本库令牌，也无法在饱和度归零时保留色相。面板的几何、着色与棋盘格全部取自 <code>ui/tokens.go</code> 与 <code>theme/tokens.go</code>。</div>
+
+<ul class="doc-notes">
+  <li><code>color</code> 为空指针是编程错误，会 panic。</li>
+  <li>颜色以 HSVA 维护：饱和度或明度归零时保留色相，再次调高不会跳变。</li>
+  <li>格式切换只改变文本字段读写的写法；触发器上的十六进制值不随之改变。</li>
+  <li>吸管取色本版不提供：MyGo 没有屏幕像素 API，依赖边界也不允许引入第三方包。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/colorpicker.go">源码 ui/colorpicker.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ColorPicker">pkg.go.dev 完整签名</a></p>

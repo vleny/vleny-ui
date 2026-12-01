@@ -1,0 +1,265 @@
+package vlenyui
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/egoist/mygo/ui"
+)
+
+// A click in the saturation and brightness square moves the color to where
+// the click landed.
+func TestColorPickerAreaClick(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width:  240,
+			Labels: ColorPickerLabels{Area: "Saturation"},
+		})
+	}, 400, 500)
+	area, ok := tr.AccessByRole(ui.RoleSlider, "Saturation")
+	if !ok {
+		t.Fatal("the picker did not expose its saturation square")
+	}
+	tr.ClickAt(area.Bounds.X+area.Bounds.W*0.25, area.Bounds.Y+area.Bounds.H*0.25)
+	tr.Frame()
+	// Saturation 25 percent and brightness 75 percent of red.
+	want := hsva{h: 0, s: 0.25, v: 0.75, a: 1}.color()
+	if !colorsClose(col, want, 2) {
+		t.Fatalf("color = %v, want %v", col, want)
+	}
+}
+
+// The arrows step the square, Shift steps by ten and Home and End jump the
+// saturation axis to its ends.
+func TestColorPickerAreaKeys(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width:  240,
+			Labels: ColorPickerLabels{Area: "Saturation"},
+		})
+	}, 400, 500)
+	area, ok := tr.AccessByRole(ui.RoleSlider, "Saturation")
+	if !ok {
+		t.Fatal("the picker did not expose its saturation square")
+	}
+	tr.ClickAt(area.Bounds.X+area.Bounds.W*0.5, area.Bounds.Y+area.Bounds.H*0.5)
+	tr.Frame()
+
+	tr.Key(0, ui.KeyHome)
+	tr.Frame()
+	if got, _ := tr.AccessByRole(ui.RoleSlider, "Saturation"); got.Now != 0 {
+		t.Fatalf("Home left saturation at %v, want 0", got.Now)
+	}
+	tr.Key(0, ui.KeyRight)
+	tr.Frame()
+	if got, _ := tr.AccessByRole(ui.RoleSlider, "Saturation"); got.Now != 1 {
+		t.Fatalf("Right left saturation at %v, want 1", got.Now)
+	}
+	tr.Key(ui.Shift, ui.KeyRight)
+	tr.Frame()
+	if got, _ := tr.AccessByRole(ui.RoleSlider, "Saturation"); got.Now != 11 {
+		t.Fatalf("Shift+Right left saturation at %v, want 11", got.Now)
+	}
+	tr.Key(0, ui.KeyEnd)
+	tr.Frame()
+	if got, _ := tr.AccessByRole(ui.RoleSlider, "Saturation"); got.Now != 100 {
+		t.Fatalf("End left saturation at %v, want 100", got.Now)
+	}
+}
+
+// A pointer gesture reports each change and one commit.
+func TestColorPickerChangeAndCommit(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	var changes, commits int
+	var committed ui.Color
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width:  240,
+			Labels: ColorPickerLabels{Area: "Saturation"},
+			OnChange: func(ui.Color) {
+				changes++
+			},
+			OnCommit: func(c ui.Color) {
+				commits++
+				committed = c
+			},
+		})
+	}, 400, 500)
+	area, ok := tr.AccessByRole(ui.RoleSlider, "Saturation")
+	if !ok {
+		t.Fatal("the picker did not expose its saturation square")
+	}
+	tr.ClickAt(area.Bounds.X+area.Bounds.W*0.25, area.Bounds.Y+area.Bounds.H*0.25)
+	tr.Frame()
+	if changes == 0 {
+		t.Fatal("a click reported no change")
+	}
+	if commits != 1 {
+		t.Fatalf("a click reported %d commits, want 1", commits)
+	}
+	if committed != col {
+		t.Fatalf("committed %v, want %v", committed, col)
+	}
+}
+
+// A preset swatch chooses its color and commits it.
+func TestColorPickerSwatch(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	green := ui.RGB(0, 255, 0)
+	var commits int
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width:    240,
+			Swatches: []ColorSwatch{{Color: green, Label: "Green"}},
+			OnCommit: func(ui.Color) { commits++ },
+		})
+	}, 400, 500)
+	if err := tr.Click("Green"); err != nil {
+		t.Fatalf("click: %v", err)
+	}
+	tr.Frame()
+	if col != green {
+		t.Fatalf("color = %v, want %v", col, green)
+	}
+	if commits != 1 {
+		t.Fatalf("commits = %d, want 1", commits)
+	}
+}
+
+// Typing a color in the text field changes it, and Enter commits it.
+func TestColorPickerText(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	var commits int
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width:  240,
+			Labels: ColorPickerLabels{Value: "Color value"},
+			OnCommit: func(ui.Color) {
+				commits++
+			},
+		})
+	}, 400, 500)
+	if err := tr.Click("Color value"); err != nil {
+		t.Fatalf("click: %v", err)
+	}
+	tr.Key(ui.Ctrl, ui.KeyA)
+	tr.Type("#00ff00")
+	tr.Frame()
+	if col != ui.RGB(0, 255, 0) {
+		t.Fatalf("typed color = %v, want green", col)
+	}
+	tr.Key(0, ui.KeyEnter)
+	tr.Frame()
+	if commits != 1 {
+		t.Fatalf("commits = %d, want 1", commits)
+	}
+}
+
+// Unreadable text leaves the color alone and marks the field invalid.
+func TestColorPickerTextInvalid(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width:  240,
+			Labels: ColorPickerLabels{Value: "Color value"},
+		})
+	}, 400, 500)
+	if err := tr.Click("Color value"); err != nil {
+		t.Fatalf("click: %v", err)
+	}
+	tr.Key(ui.Ctrl, ui.KeyA)
+	tr.Type("nope")
+	tr.Frame()
+	if col != ui.RGB(255, 0, 0) {
+		t.Fatalf("invalid text changed the color to %v", col)
+	}
+	field, ok := tr.AccessByRole(ui.RoleTextField, "Color value")
+	if !ok {
+		t.Fatal("no color text field")
+	}
+	if !field.Invalid {
+		t.Fatal("invalid text did not mark the field invalid")
+	}
+}
+
+// The notation switch cycles the text field between the offered forms.
+func TestColorPickerFormatSwitch(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width: 240,
+			Formats: []ColorFormatOption{
+				{Format: ColorFormatHex, Label: "HEX"},
+				{Format: ColorFormatHSL, Label: "HSL"},
+			},
+			Labels: ColorPickerLabels{Value: "Color value"},
+		})
+	}, 400, 500)
+	if err := tr.Click("HEX"); err != nil {
+		t.Fatalf("click: %v", err)
+	}
+	tr.Frame()
+	field, ok := tr.AccessByRole(ui.RoleTextField, "Color value")
+	if !ok {
+		t.Fatal("no color text field")
+	}
+	if !strings.HasPrefix(field.Value, "hsl(") {
+		t.Fatalf("switched field = %q, want an hsl value", field.Value)
+	}
+}
+
+// Hiding the opacity bar leaves only the hue bar.
+func TestColorPickerHidesAlpha(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width:     240,
+			HideAlpha: true,
+			Labels:    ColorPickerLabels{Area: "Saturation", Hue: "Hue", Alpha: "Opacity"},
+		})
+	}, 400, 500)
+	if _, ok := tr.AccessByRole(ui.RoleSlider, "Hue"); !ok {
+		t.Fatal("the hue bar is missing")
+	}
+	if _, ok := tr.AccessByRole(ui.RoleSlider, "Opacity"); ok {
+		t.Fatal("the hidden opacity bar is still exposed")
+	}
+}
+
+// Adjust maps a pointer choice before it is written.
+func TestColorPickerAdjust(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{
+			Width:  240,
+			Labels: ColorPickerLabels{Area: "Saturation"},
+			Adjust: func(ui.Color) ui.Color { return ui.RGB(0, 0, 255) },
+		})
+	}, 400, 500)
+	area, ok := tr.AccessByRole(ui.RoleSlider, "Saturation")
+	if !ok {
+		t.Fatal("the picker did not expose its saturation square")
+	}
+	tr.ClickAt(area.Bounds.X+area.Bounds.W*0.25, area.Bounds.Y+area.Bounds.H*0.25)
+	tr.Frame()
+	if col != ui.RGB(0, 0, 255) {
+		t.Fatalf("adjusted color = %v, want blue", col)
+	}
+}
+
+// The panel takes the width it is given.
+func TestColorPickerWidth(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorPicker(c, &col, ColorPickerProps{Width: 300, Label: "Picker"})
+	}, 400, 500)
+	panel, ok := tr.Access("Picker")
+	if !ok {
+		t.Fatal("the picker panel has no accessible name")
+	}
+	if got := panel.Bounds.W; got < 299 || got > 301 {
+		t.Fatalf("panel width = %v, want 300", got)
+	}
+}

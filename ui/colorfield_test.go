@@ -48,30 +48,120 @@ func TestColorFieldName(t *testing.T) {
 	}
 }
 
-// Clicking the trigger opens MyGo's picker under it.
+// Clicking the trigger opens the kit's picker under it.
 func TestColorFieldOpensPicker(t *testing.T) {
 	col := ui.RGB(0x12, 0x34, 0x56)
 	tr := ui.NewTester(func(c *ui.Context) {
-		ColorField(c, &col, ColorFieldProps{})
-	}, 480, 480)
+		ColorField(c, &col, ColorFieldProps{
+			Picker: ColorPickerProps{Labels: ColorPickerLabels{Area: "Saturation"}},
+		})
+	}, 480, 560)
 	if err := tr.Click("#123456"); err != nil {
 		t.Fatalf("click: %v", err)
 	}
 	tr.Frame()
-	if _, ok := tr.Access("Saturation and brightness"); !ok {
+	if _, ok := tr.AccessByRole(ui.RoleSlider, "Saturation"); !ok {
+		t.Fatal("the click did not open the kit's picker")
+	}
+}
+
+// The picker in the popover edits the same color.
+func TestColorFieldPickerEdits(t *testing.T) {
+	col := ui.RGB(0x12, 0x34, 0x56)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorField(c, &col, ColorFieldProps{
+			Picker: ColorPickerProps{
+				Labels:   ColorPickerLabels{Area: "Saturation"},
+				Swatches: []ColorSwatch{{Color: ui.RGB(0, 255, 0), Label: "Green"}},
+			},
+		})
+	}, 480, 560)
+	if err := tr.Click("#123456"); err != nil {
+		t.Fatalf("click: %v", err)
+	}
+	tr.Frame()
+	if err := tr.Click("Green"); err != nil {
+		t.Fatalf("swatch click: %v", err)
+	}
+	tr.Frame()
+	if col != ui.RGB(0, 255, 0) {
+		t.Fatalf("color = %v, want green", col)
+	}
+}
+
+// A picker wider than the popover panel keeps its parts inside the panel's own
+// width range instead of overflowing it.
+func TestColorFieldPickerWidthFitsPopover(t *testing.T) {
+	col := ui.RGB(0x12, 0x34, 0x56)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorField(c, &col, ColorFieldProps{
+			Picker: ColorPickerProps{
+				Width:  400,
+				Labels: ColorPickerLabels{Area: "Saturation"},
+			},
+		})
+	}, 480, 560)
+	if err := tr.Click("#123456"); err != nil {
+		t.Fatalf("click: %v", err)
+	}
+	tr.Frame()
+	area, ok := tr.AccessByRole(ui.RoleSlider, "Saturation")
+	if !ok {
 		t.Fatal("the click did not open the picker")
+	}
+	if got, want := area.Bounds.W, PopoverMaxWidth-2*PopoverPadding; got > want {
+		t.Fatalf("picker width = %v, want at most %v", got, want)
+	}
+}
+
+// A color well is the compact form: its swatch opens the picker, and a click
+// in the picker edits the color.
+func TestColorWellOpensPicker(t *testing.T) {
+	col := ui.RGB(255, 0, 0)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorWell(c, &col, ColorWellProps{
+			Label: "Accent",
+			Picker: ColorPickerProps{
+				Labels:   ColorPickerLabels{Area: "Saturation"},
+				Swatches: []ColorSwatch{{Color: ui.RGB(0, 0, 255), Label: "Blue"}},
+			},
+		})
+	}, 480, 560)
+	if err := tr.Click("Accent"); err != nil {
+		t.Fatalf("click: %v", err)
+	}
+	tr.Frame()
+	if _, ok := tr.AccessByRole(ui.RoleSlider, "Saturation"); !ok {
+		t.Fatal("the well did not open the picker")
+	}
+	if err := tr.Click("Blue"); err != nil {
+		t.Fatalf("swatch click: %v", err)
+	}
+	tr.Frame()
+	if col != ui.RGB(0, 0, 255) {
+		t.Fatalf("color = %v, want blue", col)
 	}
 }
 
 // A nil color pointer is a programming error.
 func TestColorFieldNilPanics(t *testing.T) {
-	defer func() {
-		if recover() == nil {
-			t.Fatal("a nil color did not panic")
-		}
-	}()
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorField(c, nil, ColorFieldProps{})
-	}, 320, 120)
-	tr.Frame()
+	cases := []struct {
+		name string
+		view func(c *ui.Context)
+	}{
+		{"field", func(c *ui.Context) { ColorField(c, nil, ColorFieldProps{}) }},
+		{"well", func(c *ui.Context) { ColorWell(c, nil, ColorWellProps{}) }},
+		{"picker", func(c *ui.Context) { ColorPicker(c, nil, ColorPickerProps{}) }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			defer func() {
+				if recover() == nil {
+					t.Fatal("a nil color did not panic")
+				}
+			}()
+			tr := ui.NewTester(tc.view, 320, 120)
+			tr.Frame()
+		})
+	}
 }

@@ -73,7 +73,7 @@ var pages = []pageDef{
 			{id: "inputs/number", label: "数字输入", note: "输入、按钮与键盘共用同一份值。", icon: "arrow-up-down", body: drawNumber},
 			{id: "inputs/stepper", label: "步进器", note: "按住箭头连续步进。", icon: "chevrons-up-down", body: drawStepper},
 			{id: "inputs/token", label: "令牌输入", note: "按 Enter 或逗号添加，按 Backspace 删除。", icon: "tags", body: drawToken},
-			{id: "inputs/color", label: "颜色字段", note: "复用本库的取色浮层。", icon: "pipette", body: drawColor},
+			{id: "inputs/color", label: "颜色字段", note: "自绘取色器，多格式、色板与对比度提示。", icon: "pipette", body: drawColor},
 			{id: "inputs/texthelp", label: "文本辅助", note: "省略、提示、说明、列表与快捷键。", icon: "circle-help", body: drawTextHelp},
 		},
 	},

@@ -81,17 +81,54 @@ func drawToken(g *gallery, c *ui.Context) {
 
 func drawColor(g *gallery, c *ui.Context) {
 	tk := theme.Of(c)
-	ui.Row(c).Wrap().Gap(16).AlignItems(ui.Start).Children(func() {
-		vui.Field(c, vui.FieldProps{Label: "颜色", Description: "点击打开取色器"}, func() {
-			vui.ColorField(c, &g.color, vui.ColorFieldProps{Label: "颜色", Width: 200})
+	picker := vui.ColorPickerProps{
+		Formats: []vui.ColorFormatOption{
+			{Format: vui.ColorFormatHex, Label: "HEX"},
+			{Format: vui.ColorFormatRGB, Label: "RGB"},
+			{Format: vui.ColorFormatHSL, Label: "HSL"},
+		},
+		Swatches: []vui.ColorSwatch{
+			{Color: ui.Hex("#EF4444"), Label: "红"},
+			{Color: ui.Hex("#F97316"), Label: "橙"},
+			{Color: ui.Hex("#EAB308"), Label: "黄"},
+			{Color: ui.Hex("#22C55E"), Label: "绿"},
+			{Color: ui.Hex("#14B8A6"), Label: "青"},
+			{Color: ui.Hex("#3B82F6"), Label: "蓝"},
+			{Color: ui.Hex("#A855F7"), Label: "紫"},
+			{Color: ui.Hex("#71717A"), Label: "灰"},
+		},
+		ShowRecent:   true,
+		ShowContrast: true,
+		Labels: vui.ColorPickerLabels{
+			Area: "饱和度和明度", Hue: "色相", Alpha: "不透明度",
+			Value: "颜色值", Swatches: "预设色板", Recent: "最近使用",
+		},
+	}
+	ui.Column(c).Gap(16).Children(func() {
+		ui.Row(c).Wrap().Gap(16).AlignItems(ui.Start).Children(func() {
+			vui.Field(c, vui.FieldProps{Label: "颜色", Description: "点击打开取色浮层"}, func() {
+				vui.ColorField(c, &g.color, vui.ColorFieldProps{
+					Label: "颜色", Width: 200, Picker: picker,
+				})
+			})
+			vui.Field(c, vui.FieldProps{Label: "紧凑色块", Description: "只占一个方形色块"}, func() {
+				vui.ColorWell(c, &g.color, vui.ColorWellProps{
+					Label: "紧凑颜色", Picker: picker,
+				})
+			})
+			ui.Column(c).Gap(4).Children(func() {
+				inlineLabel(c, "当前值")
+				ui.Box(c).Width(120).Height(32).Radius(tk.RadiusSM).Background(g.color).
+					Border(1, tk.Border)
+				ui.Text(c, hexColor(g.color)).FontSize(vui.MetaSize).
+					FixedLineHeight(vui.MetaLine).TextColor(tk.TextTertiary)
+			})
 		})
-		ui.Column(c).Gap(4).Children(func() {
-			inlineLabel(c, "当前值")
-			ui.Box(c).Width(120).Height(32).Radius(tk.RadiusSM).Background(g.color).
-				Border(1, tk.Border)
-			ui.Text(c, hexColor(g.color)).FontSize(vui.MetaSize).
-				FixedLineHeight(vui.MetaLine).TextColor(tk.TextTertiary)
-		})
+		vui.Divider(c)
+		inlineLabel(c, "内嵌面板")
+		inline := picker
+		inline.Label = "内嵌取色器"
+		vui.ColorPicker(c, &g.color, inline)
 	})
 }
 
