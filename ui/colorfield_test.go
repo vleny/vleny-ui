@@ -2,6 +2,7 @@ package vlenyui
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -111,6 +112,37 @@ func TestColorFieldPickerWidthFitsPopover(t *testing.T) {
 	}
 	if got, want := area.Bounds.W, PopoverMaxWidth-2*PopoverPadding; got > want {
 		t.Fatalf("picker width = %v, want at most %v", got, want)
+	}
+}
+
+// Closing the picker's popover replays its Draw callbacks from the pass that
+// built it, as the popover leaves with its exit animation: the picker and the
+// field ask their elements for focus and hover only while those belong to the
+// pass painting (L-030), so the leaving copy draws without them instead of
+// panicking on an expired element.
+func TestColorFieldPopoverLeaves(t *testing.T) {
+	col := ui.RGB(0x12, 0x34, 0x56)
+	tr := ui.NewTester(func(c *ui.Context) {
+		ColorField(c, &col, ColorFieldProps{
+			Label: "Accent",
+			Picker: ColorPickerProps{
+				Labels:   ColorPickerLabels{Area: "Saturation"},
+				Swatches: []ColorSwatch{{Color: ui.RGB(1, 2, 3), Label: "One"}},
+			},
+		})
+	}, 480, 560)
+	if err := tr.Click("Accent"); err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	tr.Frame()
+	tr.Advance(200 * time.Millisecond)
+	tr.Key(0, ui.KeyEscape)
+	// The exit plays on the copy MyGo keeps, over the enter's tempo.
+	tr.Frame()
+	tr.Advance(300 * time.Millisecond)
+	tr.Frame()
+	if _, ok := tr.AccessByRole(ui.RoleSlider, "Saturation"); ok {
+		t.Fatal("the picker stayed open")
 	}
 }
 

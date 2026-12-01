@@ -410,7 +410,7 @@ func colorPickerArea(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPi
 		})
 	}
 	area.Draw(func(pl *ui.Painter, r ui.Rect) {
-		drawColorArea(pl, r, tk, st.hsv, area.FocusVisible())
+		drawColorArea(pl, r, tk, st.hsv, live(area) && area.FocusVisible())
 	})
 }
 
@@ -528,7 +528,7 @@ func colorPickerChannel(c *ui.Context, tk *theme.Tokens, color *ui.Color, p Colo
 		})
 	}
 	bar.Draw(func(pl *ui.Painter, r ui.Rect) {
-		drawColorChannel(pl, r, tk, kind, st.hsv, rtl, bar.FocusVisible())
+		drawColorChannel(pl, r, tk, kind, st.hsv, rtl, live(bar) && bar.FocusVisible())
 	})
 }
 
@@ -833,7 +833,7 @@ func colorPickerSwatch(c *ui.Context, tk *theme.Tokens, color *ui.Color, p Color
 			inner := ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}
 			pl.Stroke(inner, tk.Primary, tk.RadiusXS, 2)
 		}
-		if b.FocusVisible() {
+		if live(b) && b.FocusVisible() {
 			pl.FocusRing(r, [4]float32{tk.RadiusXS, tk.RadiusXS, tk.RadiusXS, tk.RadiusXS})
 		}
 	})

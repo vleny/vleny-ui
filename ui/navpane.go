@@ -305,7 +305,7 @@ func navPill(c *ui.Context, tk *theme.Tokens, pane ui.Element, rows *navRows, se
 	still := c.Preferences().ReduceMotion || c.Instant()
 	pane.DrawOver(func(pl *ui.Painter, r ui.Rect) {
 		row, ok := rows.find(*selected)
-		if !ok {
+		if !ok || !live(row) {
 			return
 		}
 		b := row.LayoutBounds()

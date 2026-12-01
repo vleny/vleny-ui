@@ -2,6 +2,13 @@ package vlenyui
 
 import "github.com/egoist/mygo/ui"
 
+// live reports whether e belongs to the pass the window is painting. A Draw or
+// DrawOver callback asks e about its focus, hover and lay-out only while live:
+// MyGo replays a leaving element's callbacks from the pass that built it, where
+// e is expired, and reading it there panics in a development build (L-030).
+// The copy only fades out, so it draws without the state.
+func live(e ui.Element) bool { return e.Valid() }
+
 // withWidth gives e width when it is positive; a zero width leaves the
 // element to its parent's layout, the kit's zero-value contract.
 func withWidth(e ui.Element, width float32) ui.Element {

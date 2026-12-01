@@ -135,6 +135,18 @@ func triggerFill(tk *theme.Tokens, e ui.Element) ui.Color {
 	return tk.ControlFill
 }
 
+// triggerFillAt is triggerFill from states a caller read already. A Draw
+// callback reads them while its element is live, then passes them here.
+func triggerFillAt(tk *theme.Tokens, pressed, hovered bool) ui.Color {
+	switch {
+	case pressed:
+		return tk.ControlFillPressed
+	case hovered:
+		return tk.ControlFillHover
+	}
+	return tk.ControlFill
+}
+
 // inputMetrics is the input's box: the inline height, the shared control
 // padding and the small corner token.
 func inputMetrics(tk *theme.Tokens) inputMetric {
