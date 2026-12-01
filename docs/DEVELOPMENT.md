@@ -119,7 +119,7 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 
 ## 令牌
 
-- 颜色、字号基数、圆角：`theme/tokens.go`，通过 `theme.Of(c)` 读取。不要修改 `Theme()` 的返回值；需要变体时新建 `theme.Tokens` 并 `theme.Compile`。
+- 颜色、字号基数、圆角：`theme/tokens.go`，通过 `theme.Of(c)` 读取。`Of` 与 `Theme()` 都返回共享值，只读；需要变体时新建 `theme.Tokens` 并 `theme.Compile`。
 - DIP 度量与字号/行高：`ui/tokens.go`，按家族分块。
 - 动效：`ui/motion.go`。
 - 组件内只保留以调用方尺寸为基准的比例与插值（如 `avatarInitialScale`、`radioDotRectAt`），它们不是独立的一档。

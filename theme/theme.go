@@ -3,6 +3,7 @@ package theme
 import (
 	"math"
 	"sync"
+	"sync/atomic"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -121,10 +122,23 @@ func contrast(a, b ui.Color) float64 {
 	return (hi + 0.05) / (lo + 0.05)
 }
 
+// themeEntry is one compiled theme with the tokens it came from.
+type themeEntry struct {
+	theme  *ui.Theme
+	tokens *Tokens
+}
+
 // themes maps each compiled theme to the tokens it came from, so Of follows
 // whichever theme the widgets being built take: the window's, or that of a
 // Themed around them.
-var themes sync.Map // *ui.Theme -> *Tokens
+var themes sync.Map // *ui.Theme -> *themeEntry
+
+// lastTheme is the pair Of read last. A frame builds every widget from one
+// theme, so the common lookup is one atomic load and a pointer compare
+// instead of a map probe; a frame that mixes palettes, as a Themed subtree
+// does, falls back to the map and swaps the cached pair. A miss never
+// allocates: every entry is made once, in Compile.
+var lastTheme atomic.Pointer[themeEntry]
 
 // Compile turns tokens into the MyGo theme that native widgets draw with, and
 // remembers the tokens so Of can find them. Compile once per palette and keep
@@ -188,20 +202,29 @@ func Compile(t Tokens) *ui.Theme {
 	// Disabled elements dim by the kit's own rule; the tokens already carry
 	// the disabled colors.
 	th.DisableAutoDimming = false
-	themes.Store(th, &t)
+	e := &themeEntry{theme: th, tokens: &t}
+	themes.Store(th, e)
+	lastTheme.Store(e)
 	return th
 }
 
-// Of returns a copy of the tokens of the theme the widgets being built take.
-// A theme the kit did not compile still reads the kit's dark palette, so a
-// Themed subtree or an application theme keeps one look.
+// Of returns the tokens of the theme the widgets being built take. A theme the
+// kit did not compile still reads the kit's dark palette, so a Themed subtree
+// or an application theme keeps one look.
+//
+// The tokens are shared, as Theme's are: callers must not modify them. A
+// variant is a new palette compiled with Compile, not an edit of this one.
 func Of(c *ui.Context) *Tokens {
-	if tk, ok := themes.Load(c.Theme()); ok {
-		t := *tk.(*Tokens)
-		return &t
+	th := c.Theme()
+	if e := lastTheme.Load(); e != nil && e.theme == th {
+		return e.tokens
 	}
-	t := Dark()
-	return &t
+	if e, ok := themes.Load(th); ok {
+		entry := e.(*themeEntry)
+		lastTheme.Store(entry)
+		return entry.tokens
+	}
+	return &darkTokens
 }
 
 // Elevation is one of the kit's shadow levels: a dialog sits highest, a
