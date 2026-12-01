@@ -318,7 +318,7 @@ func teachingTipContent(c *ui.Context, panel ui.Element, open *bool, p TeachingT
 		})
 	}
 	panel.Children(func() {
-		ui.Column(c).FillWidth().Margin(m.padding).Children(func() {
+		ui.Column(c).Margin(m.padding).Children(func() {
 			teachingTipHeader(c, p, m, tk, headerX)
 			if body != nil {
 				ui.Scroll(c).FillWidth().Grow(1).Shrink(1).
