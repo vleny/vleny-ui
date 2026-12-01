@@ -52,7 +52,10 @@ func (s *dockRenderState) stripRow(host dockHost, wrap bool) dockStripRow {
 		visualSelected := dockVisualIndex(order, *host.selectedPtr())
 		slideChoicePill(row, res.tabs, visualSelected, tk.FillStrong,
 			func(pl *ui.Painter, r ui.Rect, x, w float32) {
-				pl.Fill(ui.Rect{X: r.X + x, Y: r.Y, W: w, H: DockTabHeight},
+				// The row centers its tabs in the strip, so the pill takes the
+				// same offset instead of hugging the row's top edge.
+				y := r.Y + (r.H-DockTabHeight)/2
+				pl.Fill(ui.Rect{X: r.X + x, Y: y, W: w, H: DockTabHeight},
 					tk.FillStrong, tk.RadiusSM)
 			})
 	}
@@ -106,7 +109,10 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, pos in
 		Transition(RowTransition)
 	compactPinned := t.Pinned && t.Icon != ""
 	if compactPinned {
-		tab.Width(DockTabPinnedWidth).PaddingX(0).Justify(ui.Center)
+		// A pinned tab takes the pinned width alone; the least width of a
+		// labeled tab would otherwise widen it into a mostly empty pill.
+		tab.Width(DockTabPinnedWidth).MinWidth(DockTabPinnedWidth).
+			PaddingX(0).Justify(ui.Center)
 	}
 	tab.Children(func() {
 		if g, ok := p.Groups[t.Group]; ok && g.Color.A > 0 {
