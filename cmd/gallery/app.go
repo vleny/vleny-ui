@@ -115,6 +115,10 @@ type gallery struct {
 	// Play is every parameter bench's draft. The benches live on this
 	// demonstration program, not in the kit (L-004).
 	play playState
+
+	// Settings.
+	settingsSync, settingsWifi, settingsBackup bool
+	settingsOpen                               bool
 }
 
 // newGallery starts the tour at the overview with representative values, so

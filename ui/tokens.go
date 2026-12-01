@@ -529,6 +529,48 @@ const (
 	KeycapMinWidth float32 = 16
 )
 
+// The settings family. A card pads 16 and keeps 68 high, so a row with one line
+// of text still has the air of WinUI's SettingsCard. Its icon takes 20 with 20
+// before the header, the trailing control sits 24 after the header column, and
+// a clickable card adds a 14 action glyph with 14 of gap. A card takes the 8
+// corner of the kit's other raised surfaces rather than WinUI's 4.
+//
+// An expander shares the card's padding above and below but leaves 4 at the
+// trailing edge for its 32 chevron, so the glyph sits near the edge as WinUI's
+// does. An item starts 56 in, past the header's icon column (16 + 20 + 20),
+// keeps 52 high with 8 above and below, and paints its own top hairline. A
+// plain item ends 44 from the edge, where the expander header's content ends;
+// the 4 + 32 + 8 of the chevron and its gap make that 44, so a control in an
+// item lines up with one in the header. A clickable item ends 16 and its 14
+// glyph with 14 of gap takes the rest, keeping the same 44.
+const (
+	SettingsCardMinHeight   float32 = 68
+	SettingsCardMinWidth    float32 = 148
+	SettingsCardPadX        float32 = 16
+	SettingsCardPadY        float32 = 16
+	SettingsCardIconSize    float32 = 20
+	SettingsCardIconGap     float32 = 20
+	SettingsCardGap         float32 = 24
+	SettingsCardActionGap   float32 = 14
+	SettingsCardActionGlyph float32 = 14
+
+	SettingsItemMinHeight      float32 = 52
+	SettingsItemPadY           float32 = 8
+	SettingsItemPadEnd         float32 = 16
+	SettingsItemPadEndNoAction float32 = SettingsExpanderPadEnd + SettingsExpanderChevronBox + SettingsExpanderChevronGap
+	SettingsItemIndent         float32 = SettingsCardPadX + SettingsCardIconSize + SettingsCardIconGap
+
+	SettingsExpanderPadEnd       float32 = 4
+	SettingsExpanderChevronBox   float32 = 32
+	SettingsExpanderChevronGlyph float32 = 14
+	SettingsExpanderChevronGap   float32 = 8
+	// SettingsExpanderBottomPad keeps the last item's hover fill clear of the
+	// card's lower corners: MyGo paints a child's fill squarely, so a
+	// full-bleed fill against the edge would square off the rounded corner the
+	// card draws.
+	SettingsExpanderBottomPad float32 = 8
+)
+
 // The two compiled themes every caller shares. Compile once and keep the
 // result; a variant is a new palette compiled with theme.Compile.
 var (

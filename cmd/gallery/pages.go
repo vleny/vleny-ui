@@ -169,13 +169,14 @@ var pages = []pageDef{
 	},
 	{
 		id: "layout", label: "布局与排版", title: "布局与排版",
-		subtitle: "字体阶梯、令牌、分栏与分隔。",
+		subtitle: "字体阶梯、令牌、分栏、分隔与设置卡片。",
 		icon:     "tags",
 		parts: []partDef{
 			{id: "layout/type", label: "字体阶梯", note: "每一档都是 ui/tokens.go 里的一对字号与行高。", icon: "book-open", body: drawTypeScale},
 			{id: "layout/palette", label: "调色板", note: "颜色只来自 theme/tokens.go，表面四级、边框三档。", icon: "palette", body: drawPaletteSheet},
 			{id: "layout/split", label: "分栏", note: "分隔线可以拖动，方向与单位由调用方选择。", icon: "panel-top", plain: true, body: drawSplit},
 			{id: "layout/divider", label: "分隔与快捷键", note: "Divider 横贯，ColumnRule 只在动作之间。", icon: "minus", body: drawDividers},
+			{id: "layout/settings", label: "设置卡片", note: "设置页的一行：标题、说明与右侧控件；展开器把一组行折起来。", icon: "settings", body: drawSettings},
 		},
 	},
 	{

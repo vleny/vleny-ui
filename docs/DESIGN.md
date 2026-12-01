@@ -219,6 +219,8 @@
 | Tabs | 选中 = 文字 primary + 2px accent 底边；未选中 = secondary |
 | Table | 单元格 14；表头 12/500 secondary；行高 32；hairline 分隔；hover 4%；选中 accent subtle |
 | MetricCard | raised 表面 + hairline 描边，8 圆角，24 内边距；数字 32/600 tnum；标签 14/500；说明 12/tertiary；可点击时 hover 4% |
+| SettingsCard | raised 表面 + hairline，8 圆角，16 内边距，最小高 68；图标 20，距标题 20；标题 14/20 primary，说明 12/18 description，控件距标题列 24；可点击时右端 14 动作图标，hover `fill`、pressed `fill strong` |
+| SettingsExpander | 头部同 SettingsCard，右侧只留 4 给 32 的箭头；行缩进 56（16+20+20），最小高 52，上下 8，无圆角，顶线 hairline；静态行右内边距 44，可点击行 16 加 14 图标与 14 间距 |
 | MessageBar | Win11 InfoBar：tint 底 + 1px 同色描边 + 4 圆角；图标 14；正文由调用方按控件档 14/20 排；不画左侧色条 |
 | Segmented | 轨道用 `fill subtle`，选中 pill 用 `control fill`；pill 内缩 2px 并在项间飞 |
 | Dialog | overlay 表面，8 圆角，16/20 内边距；标题 20/600，最多两行；说明 12/secondary；动作行与说明间隔 12，动作之间 8；高度上限 756，超出时正文滚动；dialog 阴影 |
