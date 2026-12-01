@@ -353,7 +353,7 @@
   </table>
 </div>
 
-<div class="doc-callout"><b>为什么自绘：</b>MyGo 的 <code>ColorPicker</code> 没有换外观或读取 HSVA 的把手，无法跟随本库令牌，也无法在饱和度归零时保留色相。面板的几何、着色与棋盘格全部取自 <code>ui/tokens.go</code> 与 <code>theme/tokens.go</code>。</div>
+<div class="doc-callout"><b>为什么自绘：</b>MyGo 的 <code>ColorPicker</code> 没有换外观或读取 HSVA 的把手，无法跟随本库令牌，也无法在饱和度归零时保留色相。面板的几何、着色与棋盘格全部取自 <code>ui</code> 包令牌与 <code>theme.Tokens</code>。</div>
 
 <ul class="doc-notes">
   <li><code>color</code> 为空指针是编程错误，会 panic。</li>
