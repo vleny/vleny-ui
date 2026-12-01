@@ -194,6 +194,40 @@ func drawDataTable(g *gallery, c *ui.Context) {
 	})
 }
 
+func drawListView(g *gallery, c *ui.Context) {
+	tk := theme.Of(c)
+	ui.Column(c).Gap(8).Children(func() {
+		ui.Column(c).Height(320).FillWidth().Children(func() {
+			vui.ListView(c, &g.list, vui.ListViewProps{
+				Count: len(demoFiles),
+				Label: "文件列表",
+			}, func(row ui.ListRow) {
+				f := demoFiles[row.Index]
+				ui.Row(row.Context).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
+					vui.Lucide(row.Context, "file", 16, tk.TextTertiary)
+					ui.Column(row.Context).Gap(2).Grow(1).Children(func() {
+						ui.Text(row.Context, f.name).FontSize(vui.ControlTextSize).
+							SingleLine().TextColor(tk.TextPrimary)
+						ui.Text(row.Context, f.kind+" · "+f.size).
+							FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
+							SingleLine().TextColor(tk.TextSecondary)
+					})
+					if !compact(c) {
+						ui.Text(row.Context, f.modified).
+							FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
+							TextColor(tk.TextTertiary)
+					}
+				})
+			})
+		})
+		if g.listRow >= 0 && g.listRow < len(demoFiles) {
+			vui.NoteLine(c, "已选择："+demoFiles[g.listRow].name)
+		} else {
+			vui.Hint(c, "点击一行选择；方向键与 Home/End 移动选择。")
+		}
+	})
+}
+
 // removeTag takes a tag out of the removable row.
 func (g *gallery) removeTag(tag string) {
 	for i, t := range g.tags {

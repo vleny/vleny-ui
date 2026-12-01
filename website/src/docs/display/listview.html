@@ -1,0 +1,59 @@
+<p class="doc-lead">库的虚拟列表：MyGo 的 <code>List</code> 加名称、行内边距与最小行高。只构建视口内的行与前后几行，长列表滚动时不会一次建完。行内容由调用方构建，选中、多选、按 Key 保持位置与拖动重排都从调用方的 <code>ui.ListState</code> 读取。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func ListView(c *ui.Context, s *ui.ListState, p ListViewProps, row func(ui.ListRow)) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.ListView(c, &amp;list, vui.ListViewProps{
+	Count: len(files),
+	Label: "文件",
+}, func(row ui.ListRow) {
+	f := files[row.Index]
+	ui.Row(row.Context).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
+		ui.Text(row.Context, f.Name).SingleLine()
+		ui.Box(row.Context).Grow(1)
+		ui.Text(row.Context, f.Size).FontSize(vui.MetaSize).
+			TextColor(theme.Of(c).TextSecondary)
+	})
+})</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Count</td><td>int</td><td>行数；负数不画。</td></tr>
+      <tr><td>Label</td><td>string</td><td>列表的无障碍名称；空字符串不命名。</td></tr>
+      <tr><td>RowHeight</td><td>float32</td><td>每行的最小高度；零值取 <code>InlineHeight</code>。内容更高时行会变高，不被裁掉。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>行状态</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段 / 方法</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Index</td><td>int</td><td>行在列表中的下标。</td></tr>
+      <tr><td>Context</td><td>*ui.Context</td><td>构建行内容用的上下文。用它建元素，点击仍归列表的行。</td></tr>
+      <tr><td>Selected()</td><td>bool</td><td>该行是否被选中。</td></tr>
+      <tr><td>Hovered()</td><td>bool</td><td>指针是否停在该行上。</td></tr>
+      <tr><td>Pressed()</td><td>bool</td><td>该行是否正被按下。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li><code>s</code> 是 MyGo 的 <code>ui.ListState</code>：填 <code>Selected</code> 得到单选，填 <code>Selection</code> 得到多选，填 <code>Key</code> 让位置与选择跟随条目，填 <code>Reorder</code> 允许拖动重排。传 <code>nil</code> 时列表自持状态，滚动位置会保留，但调用方拿不到选择指针。</li>
+  <li><code>row</code> 为 <code>nil</code> 时画空行；<code>Count</code> 小于零按零处理。</li>
+  <li>每行由本库加上 <code>SelectItemPadY</code> / <code>SelectItemPadX</code> 的内边距，与下拉选项、树行共用一套节奏。</li>
+  <li>列表会撑满父级宽度并纵向扩展；放在内容自适应高度的父级里时，它与行同高，不再滚动。</li>
+  <li>行内容的文字与控件由调用方给；本库不写死文案，也不持有行数据。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/listview.go">源码 ui/listview.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ListView">pkg.go.dev 完整签名</a></p>

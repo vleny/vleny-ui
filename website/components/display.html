@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>展示与反馈 — Vleny UI 组件文档</title>
-  <meta name="description" content="Vleny UI 展示与反馈：Badge、Progress、Avatar、MessageBar、Empty、Spinner、Skeleton、MetricCard 与只读表格的用法、参数与行为。">
+  <meta name="description" content="Vleny UI 展示与反馈：Badge、Progress、Avatar、MessageBar、Empty、Spinner、Skeleton、MetricCard、ListView 与表格的用法、参数与行为。">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="展示与反馈 — Vleny UI 组件文档">
-  <meta property="og:description" content="状态、进度、指标与只读表格">
+  <meta property="og:description" content="状态、进度、指标、列表与表格">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -52,7 +52,7 @@
       <div class="wrap">
         <p class="eyebrow">组件 · 展示与反馈 · Display</p>
         <h1>展示与反馈</h1>
-        <p class="page-lead">状态、进度、空态、加载占位与数据表。状态色来自同一组消息令牌，同一个严重程度在徽标、标签、消息条和进度条上一致。</p>
+        <p class="page-lead">状态、进度、空态、加载占位、列表与数据表。状态色来自同一组消息令牌，同一个严重程度在徽标、标签、消息条和进度条上一致。</p>
       </div>
     </div>
 
@@ -173,7 +173,7 @@
                 </div>
             </details>
             <details class="side-group" open>
-              <summary><span class="side-name">展示与反馈</span><span class="side-count">19</span></summary>
+              <summary><span class="side-name">展示与反馈</span><span class="side-count">20</span></summary>
               <div class="side-items">
                 <a class="side-link is-active" href="../components/display.html" aria-current="page">概览</a>
                 <a class="side-link" href="../components/display/badge.html">Badge</a>
@@ -187,6 +187,7 @@
                 <a class="side-link" href="../components/display/skeletontext.html">SkeletonText</a>
                 <a class="side-link" href="../components/display/metriccard.html">MetricCard</a>
                 <a class="side-link" href="../components/display/datatable.html">DataTable</a>
+                <a class="side-link" href="../components/display/listview.html">ListView</a>
                 <a class="side-link" href="../components/display/datatext.html">DataText</a>
                 <a class="side-link" href="../components/display/tableheader.html">TableHeader</a>
                 <a class="side-link" href="../components/display/tablerow.html">TableRow</a>
@@ -273,6 +274,7 @@
             <a class="side-link" href="../components/display/skeletontext.html">SkeletonText</a>
             <a class="side-link" href="../components/display/metriccard.html">MetricCard</a>
             <a class="side-link" href="../components/display/datatable.html">DataTable</a>
+            <a class="side-link" href="../components/display/listview.html">ListView</a>
             <a class="side-link" href="../components/display/datatext.html">DataText</a>
             <a class="side-link" href="../components/display/tableheader.html">TableHeader</a>
             <a class="side-link" href="../components/display/tablerow.html">TableRow</a>
@@ -304,6 +306,7 @@
       <tr><td>时长未知的工作</td><td><code>Spinner</code></td></tr>
       <tr><td>内容到达前的占位</td><td><code>Skeleton</code>、<code>SkeletonText</code></td></tr>
       <tr><td>概览页的一个数字</td><td><code>MetricCard</code></td></tr>
+      <tr><td>大量可选择的行，内容由调用方构建</td><td><code>ListView</code></td></tr>
       <tr><td>数据表（可排序、选行与就地编辑）</td><td><code>DataTable</code>；手写布局用 <code>TableHeader</code> / <code>TableRow</code> / <code>TableCell</code></td></tr>
     </tbody>
   </table>
@@ -354,6 +357,10 @@
             <li class="entry">
               <a class="entry-name" href="../components/display/datatable.html">DataTable</a>
               <span class="entry-desc">数据表，只构建可见行，可排序、选行并就地编辑。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/display/listview.html">ListView</a>
+              <span class="entry-desc">虚拟滚动列表，行内容由调用方构建，选择与重排由 ListState 持有。</span>
             </li>
             <li class="entry">
               <a class="entry-name" href="../components/display/datatext.html">DataText</a>
