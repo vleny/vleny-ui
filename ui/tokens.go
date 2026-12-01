@@ -152,13 +152,16 @@ const (
 // The anchored overlays. A popover and a select's popup share the elevated
 // surface, the large corner and the overlay shadow, whose one-pixel ring is
 // the panel's only outline; the popover pads 6 and hangs 6 from its anchor,
-// while the select's popup pads 4. The select's trigger takes InlineHeight and
+// while the select's popup pads 4 and sits flush against its trigger, as
+// WinUI's drop-down does. The select's trigger takes InlineHeight and
 // ControlPadY/ControlPadX, so it lines up with an input; its options pad 6 by
 // 8, a looser line and a tighter inset than the trigger, so a stack of labels
-// reads as one column. 6 is the
-// popover gap, and the 14 glyph follows the small icon button's step beside the
-// body text. The width bounds keep a short body from shrinking to its longest
-// word and a long one from running across the window.
+// reads as one column. A chosen option marks its leading edge with a 3 by 16
+// accent bar; every row reserves the slot, so labels stay in one column. Past
+// SelectPopupMaxHeight the popup scrolls, as WinUI's max drop-down height
+// does. 6 is the popover gap, and the 14 glyph follows the small icon button's
+// step beside the body text. The width bounds keep a short body from shrinking
+// to its longest word and a long one from running across the window.
 const (
 	PopoverPadding  float32 = 6
 	PopoverGap      float32 = 6
@@ -166,11 +169,22 @@ const (
 	PopoverMaxWidth float32 = 320
 
 	SelectPopupPadding float32 = 4
-	SelectItemPadY     float32 = 6
-	SelectItemPadX     float32 = 8
-	// SelectGap separates a select's text from the chevron and the check.
+	// SelectPopupMaxHeight caps the popup before it scrolls: WinUI's
+	// MaxDropDownHeight, about fifteen option rows and the panel's inset.
+	SelectPopupMaxHeight float32 = 504
+	SelectItemPadY       float32 = 6
+	SelectItemPadX       float32 = 8
+	// SelectPillWidth and SelectPillHeight size the bar that marks the
+	// chosen option at its leading edge. They are WinUI's ComboBoxItem pill.
+	SelectPillWidth  float32 = 3
+	SelectPillHeight float32 = 16
+	// SelectPillRadius rounds the bar's ends. The radius ladder starts at 4,
+	// which would make a 3-wide bar a lozenge; WinUI rounds the pill by 1.5,
+	// half its width.
+	SelectPillRadius float32 = 1.5
+	// SelectGap separates a select's text from the chevron and the pill.
 	SelectGap float32 = 6
-	// SelectGlyphSize is the chevron and check size beside the body text.
+	// SelectGlyphSize is the chevron and menu check size beside the body text.
 	SelectGlyphSize float32 = 14
 
 	// TooltipPaddingY and TooltipPaddingX are the tip's own inset; the tip

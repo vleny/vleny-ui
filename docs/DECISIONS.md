@@ -92,7 +92,7 @@ MyGo 提供框架、控件行为与无障碍；本库只固定 Vleny 的选择�
 
 ## L-014 动效只借 WinUI 3 的节奏
 
-83/167/250ms 三档（`MotionFaster`/`MotionFast`/`MotionNormal`），进入用 `EaseEnter`，离开用 `EaseExit`。只给改变含义的变化加动效：选中指示器移动、浮层进入、选择控件状态切换。循环动画只保留 MyGo 的 `Spinner`；`Skeleton` 不做脉冲。浮层只做进入过渡：基座在关闭的同一帧移除 overlay，本库不重写基座，因此没有退出动画。位移、尺寸与缩放交给 MyGo 的 `AnimateTo`/`Transition`；减少动态时由 MyGo 直接落位。
+83/167/250ms 三档（`MotionFaster`/`MotionFast`/`MotionNormal`），进入用 `EaseEnter`，离开用 `EaseExit`。只给改变含义的变化加动效：选中指示器移动、浮层进入、选择控件状态切换。循环动画只保留 MyGo 的 `Spinner`；`Skeleton` 不做脉冲。经 `applyPanel` 的浮层进入用 250ms，退出用 167ms 原地淡出：MyGo 会把离开 overlay 的元素复制成惰性 ghost，退出动画在 ghost 上播放。由 `panelEnter` 入场的面板（对话框、抽屉）只有进场，因为它们的父层与它们同帧建立，Transition 无法入场。位移、尺寸与缩放交给 MyGo 的 `AnimateTo`/`Transition`；减少动态时由 MyGo 直接落位。
 
 ## L-015 度量归属（补充 L-003）
 
@@ -104,7 +104,7 @@ MyGo 提供框架、控件行为与无障碍；本库只固定 Vleny 的选择�
 
 ## L-017 抽屉复用对话框的遮罩与焦点
 
-`Drawer` 复用 `DialogBase` 的遮罩、焦点陷阱与关闭语义，只把面板改成贴边定位。这样 Escape、点遮罩、焦点循环与模态无障碍只有一条实现；代价是沿用基座「关闭同帧移除 overlay」，只有进场没有退场（L-014）。面板贴边不设圆角，`Size` 按边解释为宽或高。
+`Drawer` 复用 `DialogBase` 的遮罩、焦点陷阱与关闭语义，只把面板改成贴边定位。这样 Escape、点遮罩、焦点循环与模态无障碍只有一条实现；代价是它由 `panelEnter` 入场，只有进场没有退场（L-014）。面板贴边不设圆角，`Size` 按边解释为宽或高。
 
 ## L-018 胶囊与标签分开
 

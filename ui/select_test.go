@@ -231,8 +231,7 @@ func TestSelectDuplicateValueMarksFirst(t *testing.T) {
 	}
 }
 
-// The popup keeps the same gap from the trigger as the popover keeps from its
-// anchor.
+// The popup sits flush against the trigger, as WinUI's drop-down does.
 func TestSelectPopupGap(t *testing.T) {
 	value := 0
 	options := []SelectOption[int]{{Value: 0, Label: "Zero"}, {Value: 1, Label: "One"}}
@@ -243,7 +242,7 @@ func TestSelectPopupGap(t *testing.T) {
 	tt.Key(0, ui.KeyDown)
 	// The popup enters by rising into place; advance past the entry so the
 	// gap is measured where the popup lands.
-	tt.Advance(2 * MotionFast)
+	tt.Advance(2 * MotionNormal)
 
 	trig, ok := tt.AccessByRole(ui.RolePopUpButton, "Zero")
 	if !ok {
@@ -253,8 +252,8 @@ func TestSelectPopupGap(t *testing.T) {
 	if !ok {
 		t.Fatal("the popup is not open")
 	}
-	if got := popup.Bounds.Y - (trig.Bounds.Y + trig.Bounds.H); got != PopoverGap {
-		t.Errorf("popup gap = %v, want %v", got, PopoverGap)
+	if got := popup.Bounds.Y - (trig.Bounds.Y + trig.Bounds.H); got != 0 {
+		t.Errorf("popup gap = %v, want 0: the popup sits flush against the trigger", got)
 	}
 }
 
