@@ -544,6 +544,20 @@ const (
 	SliderMinWidth float32 = 80
 )
 
+// The scrub label's geometry. ScrubTravel is how far the pointer travels to
+// cross the whole range: 200 DIPs, about the width of a wide field, so a
+// narrow range and a wide one take the same gesture. ScrubFineFactor is what
+// Shift multiplies that pace by, a tenth, so fine adjustment needs a steady
+// hand rather than a magnifier. ScrubPageSteps is what Page Up and Page Down
+// take, the ten steps a page key moves a slider by elsewhere. ScrubGap parts
+// the caption from the value, the step of a row of controls.
+const (
+	ScrubTravel     float32 = 200
+	ScrubFineFactor float32 = 0.1
+	ScrubPageSteps  float64 = 10
+	ScrubGap        float32 = 8
+)
+
 // The disclosure family. The trigger shares the menu and select row's inset and
 // body-glyph step (SelectItemPadY, SelectItemPadX, SelectGlyphSize and
 // MenuItemGap), so the surfaces do not drift. The panel hangs 4 below its
