@@ -404,7 +404,7 @@ const (
 
 // The page widgets' geometry. A page header gaps its title, subtitle and
 // actions by 12; a column rule stands 18 high with 12 of air on each side; a
-// chosen-row indicator is a 3 by 16 bar; a message bar spaces its icon from its
+// chosen-row indicator is a 4 by 20 bar; a message bar spaces its icon from its
 // text by 8 and defaults the icon to 14. A metric card is 120 high with 20 of
 // padding and 4 between its lines; a section is 20 from its body, 8 around its
 // heading and 12 between title and note. A picker's mark is a 6 dot and its
@@ -420,10 +420,10 @@ const (
 	ColumnRuleHeight float32 = 18
 	ColumnRuleGap    float32 = 12
 
-	// RowIndicator is Win11's selected-row pill: three wide, sixteen high,
+	// RowIndicator is Fluent 2's selection indicator: four wide, twenty high,
 	// rounded at both ends.
-	RowIndicatorWidth  float32 = 3
-	RowIndicatorHeight float32 = 16
+	RowIndicatorWidth  float32 = 4
+	RowIndicatorHeight float32 = 20
 
 	MessageBarGap   float32 = 8
 	MessageIconSize float32 = 14

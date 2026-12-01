@@ -31,8 +31,8 @@ func rowTone(tk *theme.Tokens, selected, hovered bool) ui.Color {
 	return ui.Transparent
 }
 
-// rowIndicator is the short accent pill at the leading edge inside a chosen
-// row, as Win11's navigation view draws its selection.
+// rowIndicator is the accent pill at the leading edge inside a chosen row, as
+// Fluent 2's nav draws its selection.
 // It is attached, so marking a row never moves the row's content, and it stays
 // inside the row: the row padding keeps it off the icon.
 func rowIndicator(c *ui.Context, tk *theme.Tokens) ui.Element {
