@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DockTab — Vleny UI 组件文档</title>
-  <meta name="description" content="标签的身份、标题、图标与分组。">
+  <meta name="description" content="标签的身份、标题、外观、保活与禁用。">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="DockTab — Vleny UI 组件文档">
-  <meta property="og:description" content="标签的身份、标题、图标与分组。">
+  <meta property="og:description" content="标签的身份、标题、外观、保活与禁用。">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -313,13 +313,15 @@
 <div class="code-card doc-code doc-sig">
   <div class="code-head"><span class="file">type</span></div>
   <div class="code-body"><pre><code class="language-go">type DockTab struct {
-    ID       string
-    Title    string
-    Icon     string
-    Pinned   bool
-    Group    string
-    NoClose  bool
-    NoPopout bool
+    ID        string
+    Title     string
+    Icon      string
+    Pinned    bool
+    Group     string
+    NoClose   bool
+    NoPopout  bool
+    KeepAlive bool
+    Disabled  bool
 }</code></pre></div>
 </div>
 
@@ -345,6 +347,8 @@
       <tr><td>Group</td><td>string</td><td>标签组的名字，取 <code>DockProps.Groups</code> 里的颜色；空字符串不分组。</td></tr>
       <tr><td>NoClose</td><td>bool</td><td>即使 dock 给了 <code>OnClose</code> 与关闭文案，也不画这个标签的关闭按钮；固定标签同样不画。</td></tr>
       <tr><td>NoPopout</td><td>bool</td><td>即使 dock 给了 <code>OnPopout</code> 与弹出文案，也不画这个标签的弹出项。</td></tr>
+      <tr><td>KeepAlive</td><td>bool</td><td>未被选中时正文仍保持构建并隐藏，滚动、焦点与 <code>ui.Local</code> 不会因切换标签而丢。关闭的边缘面板也会为它保留正文；跨标签组移动与最大化仍会重建。</td></tr>
+      <tr><td>Disabled</td><td>bool</td><td>变灰且不接指针与键盘：不能点选、拖动、关闭、弹出或打开菜单。调用方仍可把它设为选中项，正文照常显示。</td></tr>
     </tbody>
   </table>
 </div>
@@ -359,8 +363,8 @@
 <p>分组的外观：库在分组标签的标题前画一个该颜色的圆点。名字由 <code>DockTab.Group</code> 给出。</p>
 
 <ul class="doc-notes">
-  <li>标签是值类型；库只读它，不修改。</li>
-  <li>正文状态（滚动、焦点、<code>ui.Local</code>）不放在标签里，只构建被选中的正文。</li>
+  <li>标签是值类型；库只读它，不修改。拖放会搬动整份值，<code>KeepAlive</code> 与 <code>Disabled</code> 随标签一起走。</li>
+  <li>正文状态（滚动、焦点、<code>ui.Local</code>）不放在标签里；默认只构建选中的正文，需要跨选中保留时打开 <code>KeepAlive</code>。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/dock.go">源码 ui/dock.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockTab">pkg.go.dev 完整签名</a></p></article>
 

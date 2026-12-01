@@ -298,7 +298,7 @@
             <a class="side-link" href="../components/dock/docklabels.html">DockLabels</a>
             <a class="side-link" href="../components/dock/dockremovetab.html">DockRemoveTab</a>
             </nav>
-<p class="side-note">布局指针为空、非空标签 ID 重复、同一边出现两个边界面板都是编程错误，会 panic。只构建选中标签的正文；未选中时正文里的滚动、焦点和 <code>ui.Local</code> 会丢，需要留存的状态放进调用方自己的结构。</p>
+<p class="side-note">布局指针为空、非空标签 ID 重复、同一边出现两个边界面板都是编程错误，会 panic；<code>DockDecode</code> 把同样的存档错误变成返回值。默认只构建选中标签的正文，需要保留滚动、焦点和 <code>ui.Local</code> 时给标签打开 <code>KeepAlive</code>；跨标签组移动与最大化仍会重建其他正文。</p>
 </aside>
 
         <div class="docs-main">
@@ -319,7 +319,11 @@
       <tr><td>拖动后留下的浮窗</td><td><code>DockFloat</code></td></tr>
       <tr><td>关闭标签</td><td><code>OnClose</code> 里决定，接受后调 <code>DockRemoveTab</code></td></tr>
       <tr><td>把标签弹成独立窗口</td><td><code>OnPopout</code></td></tr>
-      <tr><td>保存与恢复布局</td><td>直接序列化 <code>DockLayout</code></td></tr>
+      <tr><td>保存、恢复与迁移布局</td><td><code>DockEncode</code> / <code>DockDecode</code></td></tr>
+      <tr><td>切换标签时保留正文状态</td><td><code>DockTab.KeepAlive</code></td></tr>
+      <tr><td>锁定整个布局</td><td><code>DockProps.Locked</code></td></tr>
+      <tr><td>保护主工作区</td><td><code>DockNode.Protected</code></td></tr>
+      <tr><td>观察焦点、拖动与生命周期</td><td><code>OnFocus</code> 等 <code>DockProps</code> 回调</td></tr>
     </tbody>
   </table>
 </div>
@@ -328,15 +332,15 @@
           <ul class="catalog">
             <li class="entry">
               <a class="entry-name" href="../components/dock/dock.html">Dock</a>
-              <span class="entry-desc">画出分栏、标签与浮窗；拖放改写调用方的布局树。</span>
+              <span class="entry-desc">画出分栏、标签与浮窗；拖放改写调用方的布局树，并报告生命周期与拖动事件。</span>
             </li>
             <li class="entry">
               <a class="entry-name" href="../components/dock/docklayout.html">DockLayout</a>
-              <span class="entry-desc">分栏树、边缘面板、浮窗与最大化标签组。</span>
+              <span class="entry-desc">带 schema 版本的分栏树、边缘面板、浮窗与最大化标签组。</span>
             </li>
             <li class="entry">
               <a class="entry-name" href="../components/dock/docknode.html">DockNode</a>
-              <span class="entry-desc">分栏或标签组的一个节点；NewDockSplit 与 NewDockTabset 负责构造。</span>
+              <span class="entry-desc">分栏或标签组的一个节点；支持百分比/固定尺寸、最小最大约束与保护。</span>
             </li>
             <li class="entry">
               <a class="entry-name" href="../components/dock/dockborder.html">DockBorder</a>
@@ -344,11 +348,11 @@
             </li>
             <li class="entry">
               <a class="entry-name" href="../components/dock/dockfloat.html">DockFloat</a>
-              <span class="entry-desc">dock 内的浮窗，坐标相对 dock 左上角。</span>
+              <span class="entry-desc">dock 内的浮窗，坐标相对 dock 左上角，可始终置顶。</span>
             </li>
             <li class="entry">
               <a class="entry-name" href="../components/dock/docktab.html">DockTab</a>
-              <span class="entry-desc">标签的身份、标题、图标与分组。</span>
+              <span class="entry-desc">标签的身份、标题、外观、保活与禁用。</span>
             </li>
             <li class="entry">
               <a class="entry-name" href="../components/dock/docklabels.html">DockLabels</a>

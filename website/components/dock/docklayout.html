@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DockLayout — Vleny UI 组件文档</title>
-  <meta name="description" content="分栏树、边缘面板、浮窗与最大化标签组。">
+  <meta name="description" content="带 schema 版本的分栏树、边缘面板、浮窗与最大化标签组。">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="DockLayout — Vleny UI 组件文档">
-  <meta property="og:description" content="分栏树、边缘面板、浮窗与最大化标签组。">
+  <meta property="og:description" content="带 schema 版本的分栏树、边缘面板、浮窗与最大化标签组。">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -313,6 +313,7 @@
 <div class="code-card doc-code doc-sig">
   <div class="code-head"><span class="file">type</span></div>
   <div class="code-body"><pre><code class="language-go">type DockLayout struct {
+    Version   int
     Root      *DockNode
     Borders   []DockBorder
     Floating  []DockFloat
@@ -326,9 +327,16 @@
   <div class="code-body"><pre><code class="language-go">layout := &amp;vui.DockLayout{
 	Root: vui.NewDockTabset(vui.DockTab{ID: "files", Title: "文件"}),
 }
-data, err := json.Marshal(layout)
+data, err := vui.DockEncode(layout)
 if err == nil {
 	app.savedLayout = data
+}
+
+back, err := vui.DockDecode(app.savedLayout, vui.DockMigrations{
+	// 旧版本存档需要的迁移步骤，按源版本登记。
+})
+if err == nil {
+	layout = back
 }</code></pre></div>
 </div>
 
@@ -337,6 +345,7 @@ if err == nil {
   <table class="api">
     <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
     <tbody>
+      <tr><td>Version</td><td>int</td><td>存档的 schema 版本。<code>0</code> 表示编号之前的旧形态，按当前版本读取；<code>DockEncode</code> 写 <code>DockSchemaVersion</code>。</td></tr>
       <tr><td>Root</td><td>*DockNode</td><td>分栏与标签组的树；<code>nil</code> 时 dock 只画边缘与浮窗。</td></tr>
       <tr><td>Borders</td><td>[]DockBorder</td><td>贴边的面板；每边最多一个。</td></tr>
       <tr><td>Floating</td><td>[]DockFloat</td><td>浮窗，按顺序画在树与边缘之上。</td></tr>
@@ -345,8 +354,34 @@ if err == nil {
   </table>
 </div>
 
+<h2>版本与迁移</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">type</span></div>
+  <div class="code-body"><pre><code class="language-go">const DockSchemaVersion = 1
+
+type DockMigration func(raw map[string]any) (map[string]any, error)
+type DockMigrations map[int]DockMigration
+
+func DockEncode(l *DockLayout) ([]byte, error)
+func DockDecode(data []byte, m DockMigrations) (*DockLayout, error)
+func DockValidate(l *DockLayout) error
+func DockClone(l *DockLayout) *DockLayout</code></pre></div>
+</div>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>函数</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>DockEncode</code></td><td>校验后按当前版本序列化；重复 ID 等无法再读回的结构返回错误，不写文档。</td></tr>
+      <tr><td><code>DockDecode</code></td><td>读取任意旧版本：按版本递增运行 <code>DockMigrations</code> 的步骤，再校验、修正下标与比例。缺步骤、版本过新、重复 ID 都是错误。</td></tr>
+      <tr><td><code>DockValidate</code></td><td>只报告真正无法绘制的问题：重复的非空 ID、同一边的重复边界面板、负版本号。</td></tr>
+      <tr><td><code>DockClone</code></td><td>深拷贝，用来保存命名视角或“重置为默认”，不与当前布局共享节点。</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>迁移步骤拿到的是解码后的 JSON 对象，在进入 <code>DockLayout</code> 之前运行；这样新版本删掉的字段也还能读到。键是源版本，例如将来从 1 升到 2 就登记 <code>1</code>。</p>
+
 <ul class="doc-notes">
-  <li>结构不带运行时状态，所有字段都可序列化；保存与恢复由调用方负责。</li>
+  <li>结构不带运行时状态，所有字段都可序列化；保存与恢复由调用方负责，持久化格式用 <code>DockEncode</code>/<code>DockDecode</code>。</li>
   <li>拖放会改写这份结构，所以传给 <code>Dock</code> 的应该是调用方持有的指针，而不是每帧新建的值。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/dock.go">源码 ui/dock.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockLayout">pkg.go.dev 完整签名</a></p></article>

@@ -45,7 +45,7 @@ func (s *dockRenderState) stripRow(host dockHost, wrap bool) dockStripRow {
 					Background(tk.Border).MarginX(DockTabStripGap).Shrink(0)
 				parted = true
 			}
-			res.tabs = append(res.tabs, s.tabElement(host, model, t, pos, order, wrap))
+			res.tabs = append(res.tabs, s.tabElement(host, model, t, data, pos, order, wrap))
 		}
 	})
 	if !wrap {
@@ -93,7 +93,7 @@ func dockVisualIndex(order []int, i int) int {
 // tabElement builds one tab, its close button, its drag and its menu. t is
 // the row's snapshot of the tab, so a caller closing it while the frame is
 // built does not shift the tabs built after it.
-func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, pos int, order []int, wrap bool) ui.Element {
+func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data []DockTab, pos int, order []int, wrap bool) ui.Element {
 	c, tk, p := s.c, s.tk, s.props
 	on := *host.selectedPtr() == model
 
@@ -106,7 +106,7 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, pos in
 		AlignItems(ui.Center).Radius(tk.RadiusSM).
 		Cursor(ui.CursorPointer).Focusable().Role(ui.RoleTab).
 		Label(t.Title).AccessSelected(on).PositionInSet(pos+1, len(order)).
-		Transition(RowTransition)
+		Transition(RowTransition).Disabled(t.Disabled)
 	compactPinned := t.Pinned && t.Icon != ""
 	if compactPinned {
 		// A pinned tab takes the pinned width alone; the least width of a
@@ -129,7 +129,7 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, pos in
 				MaxWidth(DockTabMaxWidth).
 				TextColor(choiceTextColor(tk, on, tab.Hovered(), false))
 		}
-		if s.showsClose(t) {
+		if s.showsClose(host, t) {
 			close := StyleActionIcon(c, ui.ButtonBase(c), Icon("x"), ActionIconProps{
 				Size:      Small,
 				BlockSize: DockTabCloseSize,
@@ -160,9 +160,10 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, pos in
 		Tooltip(c, tab, t.Title)
 	}
 
-	next := func(pos int) {
-		pos = max(0, min(pos, len(order)-1))
-		target := order[pos]
+	disabledAt := func(p int) bool {
+		return p >= 0 && p < len(order) && data[order[p]].Disabled
+	}
+	choose := func(target int) {
 		if *host.selectedPtr() != target {
 			*host.selectedPtr() = target
 			s.changed = true
@@ -170,24 +171,45 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, pos in
 		s.focusTab(host, target)
 		s.scrollTab(host, target)
 	}
+	step := func(dir int) {
+		for p := pos + dir; p >= 0 && p < len(order); p += dir {
+			if !disabledAt(p) {
+				choose(order[p])
+				return
+			}
+		}
+	}
+	edge := func(last bool) {
+		from, to := 0, len(order)
+		stepBy := 1
+		if last {
+			from, to, stepBy = len(order)-1, -1, -1
+		}
+		for p := from; p != to; p += stepBy {
+			if !disabledAt(p) {
+				choose(order[p])
+				return
+			}
+		}
+	}
 	switch {
 	case tab.Shortcut(0, ui.KeyRight):
-		next(pos + 1)
+		step(1)
 	case tab.Shortcut(0, ui.KeyLeft):
-		next(pos - 1)
+		step(-1)
 	case tab.Shortcut(0, ui.KeyHome):
-		next(0)
+		edge(false)
 	case tab.Shortcut(0, ui.KeyEnd):
-		next(len(order) - 1)
+		edge(true)
 	}
-	if s.showsClose(t) && tab.Shortcut(0, ui.KeyDelete) {
+	if s.showsClose(host, t) && tab.Shortcut(0, ui.KeyDelete) {
 		p.OnClose(t)
 	}
 	if tab.Clicked() && *host.selectedPtr() != model {
 		*host.selectedPtr() = model
 		s.changed = true
 	}
-	if tab.DoubleClicked() && !t.Pinned {
+	if tab.DoubleClicked() && !t.Pinned && !s.props.Locked {
 		s.toggleMaximize(host)
 	}
 	if s.takesFocus(host, model) {
@@ -196,11 +218,16 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, pos in
 	if s.takesScroll(host, model) {
 		tab.ScrollIntoView()
 	}
-	tab.Drag(dockDrag{host: host, indexes: []int{model}})
-	if at, ok := tab.DragMissed(); ok {
-		if pt, outside := s.dockFloatPoint(at); outside {
-			s.queue(dockAction{kind: dockActFloat, host: host, point: pt,
-				drag: dockDrag{indexes: []int{model}}})
+	if s.canDragTab(host, t) {
+		tab.Drag(dockDrag{host: host, indexes: []int{model}})
+		s.noteDrag(host, t, model, tab)
+		if at, ok := tab.DragMissed(); ok {
+			if pt, outside := s.dockFloatPoint(at); outside {
+				d := dockDrag{host: host, indexes: []int{model}}
+				if s.allowsDrop(d, dockNewFloatTarget()) {
+					s.queue(dockAction{kind: dockActFloat, host: host, point: pt, drag: d})
+				}
+			}
 		}
 	}
 	if items := s.tabMenu(host, model, t); len(items) > 0 {
@@ -209,14 +236,14 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, pos in
 	return tab
 }
 
-func (s *dockRenderState) showsClose(t DockTab) bool {
+func (s *dockRenderState) showsClose(host dockHost, t DockTab) bool {
 	return s.props.OnClose != nil && s.props.Labels.CloseTab != nil &&
-		!t.Pinned && !t.NoClose
+		!t.Pinned && !t.NoClose && !t.Disabled && !s.locksLayout(host)
 }
 
-func (s *dockRenderState) showsPopout(t DockTab) bool {
+func (s *dockRenderState) showsPopout(host dockHost, t DockTab) bool {
 	return s.props.OnPopout != nil && s.props.Labels.PopoutTab != nil &&
-		!t.Pinned && !t.NoPopout
+		!t.Pinned && !t.NoPopout && !t.Disabled && !s.locksLayout(host)
 }
 
 // tabMenu is a tab's right-click menu: closing, popping out, floating, and
@@ -224,12 +251,15 @@ func (s *dockRenderState) showsPopout(t DockTab) bool {
 // pointer.
 func (s *dockRenderState) tabMenu(host dockHost, model int, t DockTab) []MenuItemProps {
 	p := s.props
+	if s.locksLayout(host) || t.Disabled {
+		return nil
+	}
 	var items []MenuItemProps
-	if s.showsClose(t) {
+	if s.showsClose(host, t) {
 		items = append(items,
 			MenuItemProps{Label: p.Labels.CloseTab(t), Action: func() { p.OnClose(t) }})
 	}
-	if s.showsPopout(t) {
+	if s.showsPopout(host, t) {
 		items = append(items,
 			MenuItemProps{Label: p.Labels.PopoutTab(t), Action: func() { p.OnPopout(t) }})
 	}
@@ -244,14 +274,16 @@ func (s *dockRenderState) tabMenu(host dockHost, model int, t DockTab) []MenuIte
 			s.queue(dockAction{kind: dockActPin, host: host, model: model, pin: true})
 		}})
 	}
-	if p.Labels.FloatTab != nil {
+	drag := dockDrag{host: host, indexes: []int{model}}
+	if p.Labels.FloatTab != nil && s.allowsDrop(drag, dockNewFloatTarget()) {
 		items = append(items, MenuItemProps{Label: p.Labels.FloatTab(t), Action: func() {
 			s.queue(dockAction{kind: dockActFloatTab, host: host, model: model})
 		}})
 	}
 	var moves []MenuItemProps
 	add := func(label string, edge DockEdge) {
-		if label != "" {
+		target := DockDropTarget{Node: s.layout.Root, Edge: edge, Split: true}
+		if label != "" && s.allowsDrop(drag, target) {
 			moves = append(moves, MenuItemProps{Label: label, Action: func() {
 				s.queue(dockAction{kind: dockActEdge, host: host, model: model, edge: edge})
 			}})
@@ -318,13 +350,16 @@ func (s *dockRenderState) takesScroll(host dockHost, tab int) bool {
 // stripDropTarget makes row take a dragged tab, and paints where it would
 // land.
 func (s *dockRenderState) stripDropTarget(host dockHost, row ui.Element, res dockStripRow) {
+	target := dockTargetFor(host, dockZoneCenter, 0)
 	if v, ok := ui.Drop[dockDrag](row); ok {
 		at := dockInsertSlot(res.data, v, s.stripInsertIndex(row, res))
-		s.queue(dockAction{kind: dockActDrop, host: host, drag: v, zone: dockZoneCenter, at: at})
+		if s.allowsDrop(v, target) {
+			s.queue(dockAction{kind: dockActDrop, host: host, drag: v, zone: dockZoneCenter, at: at})
+		}
 		return
 	}
 	v, ok := ui.DragOver[dockDrag](row)
-	if !ok {
+	if !ok || !s.allowsDrop(v, target) {
 		return
 	}
 	s.drawInsertBar(row, res, dockInsertSlot(res.data, v, s.stripInsertIndex(row, res)))

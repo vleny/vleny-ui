@@ -4,14 +4,17 @@
 <div class="code-card doc-code doc-sig">
   <div class="code-head"><span class="file">type</span></div>
   <div class="code-body"><pre><code class="language-go">type DockNode struct {
-    Type     DockNodeType
-    ID       string
-    Vertical bool
-    Ratio    float32
-    First    *DockNode
-    Second   *DockNode
-    Tabs     []DockTab
-    Selected int
+    Type      DockNodeType
+    ID        string
+    Vertical  bool
+    Ratio     float32
+    SplitUnit DockSplitUnit
+    Limits    DockLimits
+    Protected bool
+    First     *DockNode
+    Second    *DockNode
+    Tabs      []DockTab
+    Selected  int
 }
 
 func NewDockSplit(vertical bool, ratio float32, first, second *DockNode) *DockNode
@@ -38,7 +41,10 @@ func NewDockTabset(tabs ...DockTab) *DockNode</code></pre></div>
       <tr><td>Type</td><td>DockNodeType</td><td><code>DockSplitNode</code> 或 <code>DockTabsetNode</code>；零值按标签组处理。</td></tr>
       <tr><td>ID</td><td>string</td><td>标签组跨帧的身份，也让 <code>Maximized</code> 指到它；分栏没有自己的 ID。</td></tr>
       <tr><td>Vertical</td><td>bool</td><td>分栏方向：<code>true</code> 为上下，<code>false</code> 为左右。</td></tr>
-      <tr><td>Ratio</td><td>float32</td><td>第一个子节点占的百分比；零或负数按 50 处理。</td></tr>
+      <tr><td>Ratio</td><td>float32</td><td>由 <code>SplitUnit</code> 决定含义：默认是第一个子节点占的百分比，零或负数按 50 处理；固定尺寸时是该侧的 DIP，零或负数按 <code>DockSplitFixedSize</code>。</td></tr>
+      <tr><td>SplitUnit</td><td>DockSplitUnit</td><td>分栏的计量单位：百分比，或第一侧/第二侧的固定 DIP。零值是百分比。</td></tr>
+      <tr><td>Limits</td><td>DockLimits</td><td>两侧的最小/最大尺寸，单位 DIP；零表示该边界不限制。</td></tr>
+      <tr><td>Protected</td><td>bool</td><td>保护标签组：标签不能拖出，正文边缘不能拆分，不画关闭与弹出按钮；中央仍可接收其他标签。</td></tr>
       <tr><td>First / Second</td><td>*DockNode</td><td>分栏的两个子节点，First 在左或上。</td></tr>
       <tr><td>Tabs</td><td>[]DockTab</td><td>标签组的标签。</td></tr>
       <tr><td>Selected</td><td>int</td><td>标签组里被选中的下标。</td></tr>
@@ -57,8 +63,33 @@ func NewDockTabset(tabs ...DockTab) *DockNode</code></pre></div>
   </table>
 </div>
 
+<h2>DockSplitUnit</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>取值</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>DockSplitPercent</code></td><td><code>Ratio</code> 是 First 的百分比；两侧随窗口同比缩放。零值即此。</td></tr>
+      <tr><td><code>DockSplitFirst</code></td><td><code>Ratio</code> 是 First 的 DIP 宽/高；Second 拿走剩余空间。</td></tr>
+      <tr><td><code>DockSplitSecond</code></td><td><code>Ratio</code> 是 Second 的 DIP 宽/高；First 拿走剩余空间，适合右侧检查器或底部终端。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>DockLimits</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="field">type</span></div>
+  <div class="code-body"><pre><code class="language-go">type DockLimits struct {
+    FirstMin  float32
+    FirstMax  float32
+    SecondMin float32
+    SecondMax float32
+}</code></pre></div>
+</div>
+<p>四个边界都以 DIP 计，与分栏自身的单位无关；最小永远压过最大。拖动分隔线、方向键与窗口缩放都会被限制。锁定布局时不再绘制分隔线，限制也就不参与。</p>
+
 <ul class="doc-notes">
   <li><code>NewDockSplit</code> 与 <code>NewDockTabset</code> 只是构造便利函数，可以手写结构体。</li>
   <li>分栏的 <code>ID</code> 不参与身份；只有标签组需要跨帧稳定的 ID。</li>
+  <li>保护只约束指针与键盘能做的事；调用方仍可显式改写树或用 <code>DockRemoveTab</code> 删标签。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/dock.go">源码 ui/dock.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockNode">pkg.go.dev 完整签名</a></p>

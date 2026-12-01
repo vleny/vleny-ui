@@ -20,7 +20,7 @@
 - [主题](components/theme.html)：theme.Of、Theme、LightTheme、Dark、Light、Tokens、Compile、Mix、WithAccent、Elevation。
 - [图标](components/icons.html)：Icon、IconNames、Lucide。
 - [工业与绑定](components/industrial.html)：Quality、Reading、Source / Sink / Binding、bind.Tag、Local、ErrReadOnly、Limits、Gauge、Knob、LED、Tank、Thermometer、SevenSegment、AlarmLevel、Alarm、AlarmBanner。
-- [停靠布局](components/dock.html)：Dock、DockLayout、DockNode、DockBorder、DockFloat、DockTab、DockLabels、DockRemoveTab。
+- [停靠布局](components/dock.html)：Dock、DockLayout、DockNode、DockBorder、DockFloat、DockTab、DockLabels、DockRemoveTab、DockEncode、DockDecode、DockClone。
 
 ## API 约定
 
