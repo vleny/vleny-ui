@@ -42,6 +42,7 @@ var playDefs = map[string]playDef{
 	"data/avatar":            avatarPlay,
 	"data/metric":            metricPlay,
 	"data/datatable":         dataTablePlay,
+	"data/list":              listPlay,
 	"status/message":         messagePlay,
 	"status/progress":        progressPlay,
 	"status/loading":         spinnerPlay,
@@ -1201,6 +1202,43 @@ var dataTablePlay = playDef{
 		return fmt.Sprintf("vui.DataTable(c, &files, vui.DataTableProps{\n\tColumns:   columns,\n\tRows:      %d,\n\tRowHeight: %s,\n\tLabel:     \"文件数据表格\",\n}, cell)", rows, numCode(p.tableRowHeight))
 	},
 	reset: func(g *gallery) { g.play.resetTable() },
+}
+
+// --- List ------------------------------------------------------------------
+
+var listPlay = playDef{
+	params: func(g *gallery, c *ui.Context) {
+		p := &g.play
+		tuneSliderRow(c, "行数", &p.listRows, 3, float64(len(demoFiles)), 1, intFormat)
+		tuneSliderRow(c, "行高", &p.listRowHeight, 32, 56, 4, intFormat)
+	},
+	sample: func(g *gallery, c *ui.Context) {
+		p := &g.play
+		rows := clampInt(int(p.listRows), 0, len(demoFiles))
+		tk := theme.Of(c)
+		ui.Column(c).FillWidth().Height(260).Children(func() {
+			vui.ListView(c, &p.playList, vui.ListViewProps{
+				Count:     rows,
+				RowHeight: float32(p.listRowHeight),
+				Label:     "文件列表",
+			}, func(row ui.ListRow) {
+				f := demoFiles[row.Index]
+				ui.Row(row.Context).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+					ui.Text(row.Context, f.name).FontSize(vui.ControlTextSize).
+						SingleLine().TextColor(tk.TextPrimary)
+					ui.Box(row.Context).Grow(1)
+					ui.Text(row.Context, f.size).FontSize(vui.MetaSize).
+						FixedLineHeight(vui.MetaLine).TextColor(tk.TextSecondary)
+				})
+			})
+		})
+	},
+	code: func(g *gallery) string {
+		p := &g.play
+		rows := clampInt(int(p.listRows), 0, len(demoFiles))
+		return fmt.Sprintf("vui.ListView(c, &files, vui.ListViewProps{\n\tCount:     %d,\n\tRowHeight: %s,\n\tLabel:     \"文件列表\",\n}, func(row ui.ListRow) {\n\t// 行内容\n})", rows, numCode(p.listRowHeight))
+	},
+	reset: func(g *gallery) { g.play.resetList() },
 }
 
 // --- Layout ----------------------------------------------------------------

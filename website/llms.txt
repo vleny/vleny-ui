@@ -14,7 +14,7 @@
 - [选择与浮层](components/overlay.html)：Select、Combobox、Popover、TeachingTip、Tooltip、Menu、ContextMenu、Dialog、Confirm、Drawer、CommandPalette、Toast。
 - [导航与展开](components/navigation.html)：NavPane、BreadcrumbBar、Tabs、Segmented、Collapsible、Accordion、Tree。
 - [筛选与标签](components/tags.html)：Chip、Tag。
-- [展示与反馈](components/display.html)：Badge、Tone、Progress、Avatar、MessageBar、Empty、Spinner、Skeleton、MetricCard、DataTable 与表格件。
+- [展示与反馈](components/display.html)：Badge、Tone、Progress、Avatar、MessageBar、Empty、Spinner、Skeleton、MetricCard、ListView、DataTable 与表格件。
 - [布局与文本](components/layout.html)：Section、Divider、SplitPane、SettingsCard、SettingsItem、SettingsExpander、行辅助件、Keycap、NoteList、Hint、EllipsisText。
 - [主题与图标](components/theme.html)：theme.Of、Theme、LightTheme、Dark、Light、Tokens、Compile、Mix、WithAccent、Elevation、Icon、IconNames、Lucide。
 - [工业与绑定](components/industrial.html)：Quality、Reading、Source / Sink / Binding、Tag、Local、ErrReadOnly、Limits、Gauge、Knob、LED、Tank、Thermometer、SevenSegment、AlarmLevel、Alarm、AlarmBanner。

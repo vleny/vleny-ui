@@ -155,6 +155,7 @@ var pages = []pageDef{
 			{id: "data/metric", label: "指标卡", note: "一个数字与它的上下文。", icon: "chart-line", body: drawMetrics},
 			{id: "data/table", label: "只读表格", note: "对话框与报告里的静态表格。", icon: "layout-list", body: drawReadonlyTable},
 			{id: "data/datatable", label: "数据表格", note: "列可以拖动调整宽度，点击行由 ListState 记录选择。", icon: "layout-grid", body: drawDataTable},
+			{id: "data/list", label: "列表", note: "只构建视口内的行，行内容与选择状态都由调用方给出。", icon: "list", body: drawListView},
 		},
 	},
 	{

@@ -99,6 +99,8 @@ type gallery struct {
 	tags     []string
 	table    ui.ListState
 	tableRow int
+	list     ui.ListState
+	listRow  int
 
 	// Industrial.
 	pressure, temperature, level, flow *bind.Tag[float64]
@@ -178,6 +180,7 @@ func newGallery() *gallery {
 		pump:        bind.Local(true),
 
 		tableRow:   -1,
+		listRow:    -1,
 		splitSize:  240,
 		dockLayout: galleryDock(),
 		play:       newPlayState(),
@@ -188,6 +191,7 @@ func newGallery() *gallery {
 		At: time.Date(2026, time.November, 29, 10, 12, 0, 0, time.Local),
 	}}
 	g.table.Selected = &g.tableRow
+	g.list.Selected = &g.listRow
 	return g
 }
 

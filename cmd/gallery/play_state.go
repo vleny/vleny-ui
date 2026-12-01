@@ -119,6 +119,10 @@ type playState struct {
 	tableRows, tableRowHeight float64
 	playTable                 ui.ListState
 
+	// List. Its own state for the same reason as the table's.
+	listRows, listRowHeight float64
+	playList                ui.ListState
+
 	emptyIcon, emptyAction bool
 	emptyTitle, emptyDesc  string
 
@@ -251,6 +255,7 @@ func newPlayState() playState {
 		scrubCaption: "不透明度",
 
 		tableRows: float64(len(demoFiles)), tableRowHeight: 32,
+		listRows: float64(len(demoFiles)), listRowHeight: 32,
 
 		emptyIcon: true, emptyAction: true,
 		emptyTitle: "这里还没有内容", emptyDesc: "创建第一个项目后，它会出现在这里。",
@@ -406,6 +411,10 @@ func (p *playState) resetScrub() {
 
 func (p *playState) resetTable() {
 	p.tableRows, p.tableRowHeight = float64(len(demoFiles)), 32
+}
+
+func (p *playState) resetList() {
+	p.listRows, p.listRowHeight = float64(len(demoFiles)), 32
 }
 
 func (p *playState) resetSideNav() {

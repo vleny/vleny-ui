@@ -512,8 +512,8 @@
       "anchor": "display",
       "name": "展示与反馈",
       "latin": "Display",
-      "blurb": "状态、进度、指标与只读表格",
-      "description": "Vleny UI 展示与反馈：Badge、Progress、Avatar、MessageBar、Empty、Spinner、Skeleton、MetricCard 与只读表格的用法、参数与行为。",
+      "blurb": "状态、进度、指标、列表与表格",
+      "description": "Vleny UI 展示与反馈：Badge、Progress、Avatar、MessageBar、Empty、Spinner、Skeleton、MetricCard、ListView 与表格的用法、参数与行为。",
       "components": [
         {
           "id": "badge",
@@ -580,6 +580,12 @@
           "name": "DataTable",
           "kind": "函数",
           "summary": "数据表，只构建可见行，可排序、选行并就地编辑。"
+        },
+        {
+          "id": "listview",
+          "name": "ListView",
+          "kind": "函数",
+          "summary": "虚拟滚动列表，行内容由调用方构建，选择与重排由 ListState 持有。"
         },
         {
           "id": "datatext",
