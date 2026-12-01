@@ -77,12 +77,17 @@ func modalContent(c *ui.Context, panel ui.Element, tk *theme.Tokens, m modalFram
 		if title != "" || description != "" {
 			ui.Column(c).Gap(m.headerGap).Children(func() {
 				if title != "" {
-					ui.Text(c, title).FontSize(TitleSize).
-						FontWeight(FontWeightSemibold).TextColor(tk.TextPrimary)
+					// Two lines is the whole heading: a title that wrapped
+					// freely would push the body down a line at a time until
+					// the dialog said nothing at all. Two lines of TitleLine
+					// come to 56, the height WinUI caps its own title at.
+					ui.Text(c, title).FontSize(TitleSize).FixedLineHeight(TitleLine).
+						FontWeight(FontWeightSemibold).TextColor(tk.TextPrimary).
+						MaxLines(2)
 				}
 				if description != "" {
 					ui.Text(c, description).FontSize(tk.FontSizeSM).
-						TextColor(tk.TextDescription)
+						FixedLineHeight(MetaLine).TextColor(tk.TextDescription)
 				}
 			})
 		}

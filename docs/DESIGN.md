@@ -189,7 +189,7 @@
 - 控件高度保持 32（Small 24，Large 40）；这是库的密度主张。
 - 圆角：控件与图标按钮 4，卡片、浮层、对话框与停靠窗口 8；2 只留给键帽和行指示条。Win11 不给浮层单独加一档，12 不再使用。
 - 分隔线 1px；标题不再默认带通栏 hairline，靠间距分组。
-- 页面区块间距 40；页面内边距 32；对话框 20 / 24。
+- 页面区块间距 40；页面内边距 32；对话框 16 / 20（上下 / 左右）。
 
 ## 材质与浮层
 
@@ -221,10 +221,10 @@
 | MetricCard | raised 表面 + hairline 描边，8 圆角，24 内边距；数字 32/600 tnum；标签 14/500；说明 12/tertiary；可点击时 hover 4% |
 | MessageBar | Win11 InfoBar：tint 底 + 1px 同色描边 + 4 圆角；图标 14；正文由调用方按控件档 14/20 排；不画左侧色条 |
 | Segmented | 轨道用 `fill subtle`，选中 pill 用 `control fill`；pill 内缩 2px 并在项间飞 |
-| Dialog | overlay 表面，8 圆角，20/24 内边距；标题 16/600；说明 13/secondary；dialog 阴影 |
-| Popover / Menu | overlay 表面 + hairline，8 圆角，overlay 阴影；行 13，内边距沿用现有行 recipe |
-| Toast | overlay 表面 + hairline + overlay 阴影；标题 13/500，说明 12 |
-| Empty | 图标 32 tertiary；标题 14/500；说明 13/secondary；最大宽 320 |
+| Dialog | overlay 表面，8 圆角，16/20 内边距；标题 20/600，最多两行；说明 12/secondary；动作行与说明间隔 12，动作之间 8；高度上限 756，超出时正文滚动；dialog 阴影 |
+| Popover / Menu | overlay 表面 + hairline，8 圆角，overlay 阴影；行 14，内边距沿用现有行 recipe |
+| Toast | overlay 表面 + hairline + overlay 阴影；标题 14，说明 12 |
+| Empty | 图标 32 tertiary；标题 14；说明 12/tertiary；最大宽 320 |
 
 ## 状态矩阵
 
