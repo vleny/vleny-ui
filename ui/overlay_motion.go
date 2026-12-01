@@ -29,21 +29,35 @@ func overlayEnter(y, scale float32) ui.ElementTransition {
 // enterAnimation is the tempo and the curve every posed panel enters on.
 var enterAnimation = ui.Animation{Duration: MotionFast, Ease: EaseEnter}
 
-// exitAnimation is the tempo and the curve every posed panel leaves on. Its
-// NonMotion keeps the fade running while the desktop asks for less motion:
-// the pose then snaps back to where it came from, and only the fade shows.
-var exitAnimation = ui.Animation{Duration: MotionFast, Ease: EaseExit, NonMotion: true}
+// A modal panel enters and leaves as WinUI 3's ContentDialog does: it comes in
+// at 1.05 and contracts to its size over the normal tempo, and grows back out
+// over the fast tempo, both on the fast-out-slow-in curve WinUI draws it with
+// (the kit's EaseEnter; the platform's own exit runs the same way). Its opacity
+// runs on a tempo of its own, the faster step at one speed, so the surface is
+// solid within 83 ms while the last of the contraction still settles under it.
+// That split is what makes a dialog land rather than pop: one pose carries one
+// tempo for every channel, so opacity is animated apart from the pose.
+var (
+	modalEnterAnimation = ui.Animation{Duration: MotionNormal, Ease: EaseEnter}
+	modalExitAnimation  = ui.Animation{Duration: MotionFast, Ease: EaseEnter}
+	modalFade           = ui.Animation{Duration: MotionFaster, Ease: ui.Linear, NonMotion: true}
+)
 
-// modalLeaveKey keys how much of a closing modal panel is left, from 1 to 0,
-// which the scrim is painted with.
-const modalLeaveKey = "modal-leave"
+// modalFadeKey keys how opaque a modal panel is, from 0 to 1, which the scrim
+// is painted with as well, and modalLeaveKey how long a closing panel is kept
+// built: the contraction outlasts the fade, so the overlay stays until both
+// have run, as WinUI keeps its popup through the whole storyboard.
+const (
+	modalFadeKey  = "modal-fade"
+	modalLeaveKey = "modal-leave"
+)
 
 // enterPose animates panel from pose once, then settles it. The frame that
 // first shows the panel draws it at pose and asks for one more frame; later
 // frames pass the zero pose, so a panel whose body changes height afterwards
 // is not moved by the entry. panel must keep its identity across frames, as a
 // keyed panel does, or the Local state the entry reads starts over.
-func enterPose(c *ui.Context, panel ui.Element, pose ui.Pose) {
+func enterPose(c *ui.Context, panel ui.Element, pose ui.Pose, a ui.Animation) {
 	entered := ui.Local(panel, "entered", func() bool { return false })
 	if !*entered {
 		*entered = true
@@ -51,33 +65,59 @@ func enterPose(c *ui.Context, panel ui.Element, pose ui.Pose) {
 	} else {
 		pose = ui.Pose{}
 	}
-	panel.AnimatePose(pose, enterAnimation)
+	panel.AnimatePose(pose, a)
 }
 
-// panelEnter brings a panel in by posing it: the frame that first shows it
-// draws it raised by y DIPs, scaled and faded out, and asks for one more
-// frame, which settles it. It is the entry for a panel overlayEnter cannot
-// bring in, as a dialog's, whose backdrop MyGo builds in the same frame: a
-// Transition enters only an element whose parent was there in the frame before
-// (L-014).
-func panelEnter(c *ui.Context, panel ui.Element, y, scale float32) {
-	enterPose(c, panel, ui.Pose{Y: y, Scale: scale, Fade: 1})
+// panelEnter brings a modal panel in: the frame that first shows it draws it
+// larger by scale, and it contracts into place. It is the entry for a panel
+// overlayEnter cannot bring in, as a dialog's, whose backdrop MyGo builds in
+// the same frame: a Transition enters only an element whose parent was there
+// in the frame before (L-014).
+//
+// It returns how opaque the panel is now, which rises on the faster step and
+// is what the scrim is painted with, so the surface and the dimming arrive
+// together and ahead of the contraction settling.
+func panelEnter(c *ui.Context, panel ui.Element, scale float32) float32 {
+	enterPose(c, panel, ui.Pose{Scale: scale}, modalEnterAnimation)
+	return panelFadeIn(c, panel)
 }
 
-// panelExit moves a closing panel back to the pose it entered from, and returns
-// how much of it is left, from 1 on the frame the exit starts to 0 when it is
-// gone. It is the counterpart of panelEnter; the scrim clears on the same
-// amount, over the same tempo and curve, so the panel and the backdrop leave
-// together. panel must keep its identity across frames, as a keyed panel does.
-func panelExit(panel ui.Element, st *modalPresence, y, scale float32) float32 {
+// panelExit sends a closing panel back to the scale it entered from, and
+// returns how opaque it is now, from 1 on the frame the exit starts to 0, and
+// whether the exit has run out. The opacity clears on the faster step, so the
+// surface is gone within 83 ms, as WinUI's ContentDialog fades before it stops
+// growing, while the scaling under it runs on to the fast tempo; the overlay is
+// kept until both have run, or the panel would be dropped midway.
+// panel must keep its identity across frames, as a keyed panel does.
+func panelExit(panel ui.Element, st *modalPresence, scale float32) (dim float32, done bool) {
 	if !st.exiting {
 		st.exiting = true
 		panel.Jump(modalLeaveKey, 1)
 	}
 	// A pose left in place for the whole exit: AnimatePose keeps the channels
 	// it already heads for, so asking again each frame changes nothing.
-	panel.AnimatePose(ui.Pose{Y: y, Scale: scale, Fade: 1}, exitAnimation)
-	return panel.AnimateTo(modalLeaveKey, 0, exitAnimation)
+	panel.AnimatePose(ui.Pose{Scale: scale}, modalExitAnimation)
+	dim = panel.AnimateTo(modalFadeKey, 0, modalFade)
+	// The scale goes at once while the desktop asks for less motion, and the
+	// fade runs on: the overlay still waits for it.
+	scaleDone := panel.AnimateTo(modalLeaveKey, 0, modalExitAnimation) <= 0.001
+	return dim, scaleDone && dim <= 0.001
+}
+
+// panelFadeIn animates a modal panel's opacity, and the scrim painted with it,
+// from clear to full on the frame the panel first shows. The backdrop is born
+// in the same frame as the panel, so a Transition would never enter (L-014);
+// the keyed panel carries the amount, and the caller paints the backdrop with
+// it. WinUI fades the dialog and its smoke layer as one, on the faster step,
+// which is why this is not the enter curve the drawer's scrim runs on.
+func panelFadeIn(c *ui.Context, panel ui.Element) float32 {
+	entered := ui.Local(panel, "fade-entered", func() bool { return false })
+	if !*entered {
+		*entered = true
+		panel.Jump(modalFadeKey, 0)
+		c.Invalidate()
+	}
+	return panel.AnimateTo(modalFadeKey, 1, modalFade)
 }
 
 // scrimAmount animates a modal's dimming backdrop from clear to its full
