@@ -64,8 +64,23 @@ func drawNumber(g *gallery, c *ui.Context) {
 }
 
 func drawStepper(g *gallery, c *ui.Context) {
-	vui.Field(c, vui.FieldProps{Label: "步进", Description: "按住箭头连续步进"}, func() {
-		vui.Stepper(c, &g.step, 0, 20, 1, vui.StepperProps{Label: "步进", Width: 120})
+	tk := theme.Of(c)
+	// The arrows carry no number of their own, so the value sits before them,
+	// at a fixed width and the body step, to keep the row still while the
+	// digits change.
+	value := func() {
+		ui.Text(c, fmt.Sprintf("%.0f", g.step)).FontSize(vui.BodySize).
+			FixedLineHeight(vui.BodyLine).TextColor(tk.TextPrimary).
+			Width(40).TextAlign(ui.End)
+	}
+	vui.Field(c, vui.FieldProps{
+		Label:       "步进",
+		Description: "点击走一步，按住连续步进，聚焦后 Up / Down 也步进",
+	}, func() {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+			value()
+			vui.Stepper(c, &g.step, 0, 20, 1, vui.StepperProps{Label: "步进", Width: 120})
+		})
 	})
 }
 
