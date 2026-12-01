@@ -1,0 +1,48 @@
+<p class="doc-lead">可关闭的消息条：沿用 <code>MessageBar</code> 的表面，开合时高度平滑伸缩，把下方内容推开或合拢。调用方决定它是否出现，关闭按钮自己收起。</p>
+
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func InfoBar(c *ui.Context, p InfoBarProps, body func(fg ui.Color)) ui.Element</code></pre></div>
+</div>
+
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">vui.InfoBar(c, vui.InfoBarProps{
+	Kind:       vui.MessageWarning,
+	Open:       app.showOffline,
+	CloseLabel: "关闭提示",
+	OnClose:    func() { app.showOffline = false },
+}, func(fg ui.Color) {
+	ui.Text(c, "连接较慢，部分内容可能延迟。").TextColor(fg)
+})</code></pre></div>
+</div>
+
+<h2>参数</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Open</td><td>bool</td><td>调用方是否要显示。变化时播放高度伸缩；首帧直接落在当前值，不播放动画。点过关闭按钮后控件自行收起，把 <code>Open</code> 置为 <code>false</code> 即清掉这次关闭。</td></tr>
+      <tr><td>Kind</td><td>MessageKind</td><td>严重程度：<code>MessageInfo</code>（零值）、<code>MessageSuccess</code>、<code>MessageWarning</code>、<code>MessageError</code>。</td></tr>
+      <tr><td>Icon</td><td>*ui.SVG</td><td>覆盖默认图标；<code>nil</code> 用该程度的图标。</td></tr>
+      <tr><td>NoIcon</td><td>bool</td><td>不画图标。</td></tr>
+      <tr><td>CloseLabel</td><td>string</td><td>关闭按钮的无障碍名与悬停提示；空字符串不画关闭按钮。</td></tr>
+      <tr><td>OnClose</td><td>func()</td><td>点击关闭按钮后调用，用来把这次关闭同步到调用方自己的状态。无论是否设置它，库都会收起消息条；要让点击不关闭，就别画关闭按钮，把动作放进 <code>body</code>。</td></tr>
+      <tr><td>PadX</td><td>float32</td><td>横向内边距；零值取 <code>InfoBarPadX</code>（12）。</td></tr>
+      <tr><td>PadY</td><td>float32</td><td>纵向内边距；零值取 <code>InfoBarPadY</code>（10）。</td></tr>
+      <tr><td>Radius</td><td>float32</td><td>圆角；零值用该形状的默认。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<ul class="doc-notes">
+  <li>关闭时继续以 <code>Open: false</code> 调用它，合拢动画才有帧可播；把调用整个去掉会让它当帧消失。</li>
+  <li>关闭后消息条留一个零高度的槽位，父布局的间距保持稳定，下方内容不会在最后一帧跳一下。把消息条放在不带间距的容器里，合拢后这个槽位就不占任何可见空间。</li>
+  <li>控件自己不会重新打开；要再次显示，把 <code>Open</code> 从 <code>false</code> 置回 <code>true</code>。只在 <code>OnClose</code> 里同步状态就能自然做到这一点。</li>
+  <li>要让它一出现就展开，先以 <code>Open: false</code> 渲染，下一帧再置为 <code>true</code>。</li>
+  <li><code>body</code> 的参数 <code>fg</code> 是该程度的文字色；给正文文字用它，保证对比。</li>
+  <li>减少动态时 MyGo 直接落位，不做高度伸缩。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/infobar.go">源码 ui/infobar.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#InfoBar">pkg.go.dev 完整签名</a></p>

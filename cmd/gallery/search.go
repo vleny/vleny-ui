@@ -101,7 +101,7 @@ var searchAliases = map[string]string{
 	"data/datatable": "grid 数据表格 列宽",
 
 	// Status.
-	"status/message":  "banner 消息条 横幅",
+	"status/message":  "infobar banner 消息条 横幅 可关闭",
 	"status/progress": "进度条",
 	"status/loading":  "spinner skeleton 骨架 加载中 占位",
 	"status/empty":    "空状态 无数据",

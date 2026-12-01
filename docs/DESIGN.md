@@ -222,6 +222,7 @@
 | SettingsCard | raised 表面 + hairline，8 圆角，16 内边距，最小高 68；图标 20，距标题 20；标题 14/20 primary，说明 12/18 description，控件距标题列 24；可点击时右端 14 动作图标，hover `fill`、pressed `fill strong` |
 | SettingsExpander | 头部同 SettingsCard，右侧只留 4 给 32 的箭头；行缩进 56（16+20+20），最小高 52，上下 8，无圆角，顶线 hairline；静态行右内边距 44，可点击行 16 加 14 图标与 14 间距 |
 | MessageBar | Win11 InfoBar：tint 底 + 1px 同色描边 + 4 圆角；图标 14；正文由调用方按控件档 14/20 排；不画左侧色条 |
+| InfoBar | 同 MessageBar 的表面；开合以 `MotionNormal` 伸缩高度，把下方内容推开或合拢；关闭按钮为尾端 14 图标的边框按钮，名称由调用方给，点击自行收起，`OnClose` 只做通知 |
 | Segmented | 轨道用 `fill subtle`，选中 pill 用 `control fill`；pill 内缩 2px 并在项间飞 |
 | Dialog | overlay 表面，8 圆角，16/20 内边距；标题 20/600，最多两行；说明 12/secondary；动作行与说明间隔 12，动作之间 8；高度上限 756，超出时正文滚动；dialog 阴影 |
 | Popover / Menu | overlay 表面 + hairline，8 圆角，overlay 阴影；行 14，内边距沿用现有行 recipe |

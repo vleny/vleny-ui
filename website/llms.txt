@@ -14,7 +14,7 @@
 - [浮层与菜单](components/overlay.html)：Popover、TeachingTip、Tooltip、DisabledTip、Menu、MenuButton、ContextMenu、Dialog、DialogSection、Confirm、Drawer、CommandPalette。
 - [导航与展开](components/navigation.html)：NavPane、BreadcrumbBar、Tabs、Segmented、Collapsible、Accordion、Tree。
 - [数据展示](components/data.html)：Badge、Tag、Avatar、MetricCard、ListView、DataTable 与表格件。
-- [状态与反馈](components/feedback.html)：Tone、MessageBar、Progress、Spinner、Skeleton、SkeletonText、Empty、ToastViewport。
+- [状态与反馈](components/feedback.html)：Tone、MessageBar、InfoBar、Progress、Spinner、Skeleton、SkeletonText、Empty、ToastViewport。
 - [布局与文本](components/layout.html)：Section、Divider、SplitPane、ReasonLine、Keycap、NoteLine、NoteList、Hint、EllipsisText。
 - [设置](components/settings.html)：SettingsCard、SettingsItem、SettingsExpander、RowAction、RowPrimary、ColumnRule。
 - [主题](components/theme.html)：theme.Of、Theme、LightTheme、Dark、Light、Tokens、Compile、Mix、WithAccent、Elevation。

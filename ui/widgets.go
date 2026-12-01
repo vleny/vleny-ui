@@ -100,8 +100,15 @@ type MessageBarProps struct {
 // MessageBar draws the shared message surface: the kind's fill, edge, icon and
 // tone; body adds the message and its actions. The editor banners, the recent
 // list's issue line and the export status all use it, so a severity never picks
-// a different color on another page.
+// a different color on another page. It owns no open state; a bar the user can
+// close, whose height animates, is InfoBar.
 func MessageBar(c *ui.Context, p MessageBarProps, body func(fg ui.Color)) ui.Element {
+	return messageBar(c, p, body, nil)
+}
+
+// messageBar is MessageBar with trailing drawn after body in the same row, for
+// a control that puts an action of its own at the bar's edge.
+func messageBar(c *ui.Context, p MessageBarProps, body, trailing func(fg ui.Color)) ui.Element {
 	tk := theme.Of(c)
 	tone := messageToneOf(tk, p.Kind)
 	// Win11's InfoBar: a tinted fill inside a one-pixel edge of the same tone,
@@ -134,7 +141,12 @@ func MessageBar(c *ui.Context, p MessageBarProps, body func(fg ui.Color)) ui.Ele
 			}
 			ui.Icon(c, icon).FontSize(size).TextColor(tone.FG).Shrink(0)
 		}
-		body(tone.FG)
+		if body != nil {
+			body(tone.FG)
+		}
+		if trailing != nil {
+			trailing(tone.FG)
+		}
 	})
 	return bar
 }

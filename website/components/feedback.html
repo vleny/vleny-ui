@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>状态与反馈 — Vleny UI 组件文档</title>
-  <meta name="description" content="Vleny UI 状态与反馈：Tone、MessageBar、Progress、Spinner、Skeleton、Empty 与 ToastViewport 的用法、参数与行为。">
+  <meta name="description" content="Vleny UI 状态与反馈：Tone、MessageBar、InfoBar、Progress、Spinner、Skeleton、Empty 与 ToastViewport 的用法、参数与行为。">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -184,11 +184,12 @@
                 </div>
             </details>
             <details class="side-group" open>
-              <summary><span class="side-name">状态与反馈</span><span class="side-count">8</span></summary>
+              <summary><span class="side-name">状态与反馈</span><span class="side-count">9</span></summary>
               <div class="side-items">
                 <a class="side-link is-active" href="../components/feedback.html" aria-current="page">概览</a>
                 <a class="side-link" href="../components/feedback/tone.html">Tone</a>
                 <a class="side-link" href="../components/feedback/messagebar.html">MessageBar</a>
+                <a class="side-link" href="../components/feedback/infobar.html">InfoBar</a>
                 <a class="side-link" href="../components/feedback/progress.html">Progress</a>
                 <a class="side-link" href="../components/feedback/empty.html">Empty</a>
                 <a class="side-link" href="../components/feedback/spinner.html">Spinner</a>
@@ -291,6 +292,7 @@
             <a class="side-link is-active" href="../components/feedback.html">概览</a>
             <a class="side-link" href="../components/feedback/tone.html">Tone</a>
             <a class="side-link" href="../components/feedback/messagebar.html">MessageBar</a>
+            <a class="side-link" href="../components/feedback/infobar.html">InfoBar</a>
             <a class="side-link" href="../components/feedback/progress.html">Progress</a>
             <a class="side-link" href="../components/feedback/empty.html">Empty</a>
             <a class="side-link" href="../components/feedback/spinner.html">Spinner</a>
@@ -313,6 +315,7 @@
     <thead><tr><th>场景</th><th>入口</th></tr></thead>
     <tbody>
       <tr><td>状态含义色</td><td><code>Tone</code></td></tr>
+      <tr><td>用户可关闭的消息</td><td><code>InfoBar</code></td></tr>
       <tr><td>页面或区块级消息</td><td><code>MessageBar</code></td></tr>
       <tr><td>已知比例的进度</td><td><code>Progress</code></td></tr>
       <tr><td>时长未知的工作</td><td><code>Spinner</code></td></tr>
@@ -332,6 +335,10 @@
             <li class="entry">
               <a class="entry-name" href="../components/feedback/messagebar.html">MessageBar</a>
               <span class="entry-desc">按严重程度取色的消息条。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/feedback/infobar.html">InfoBar</a>
+              <span class="entry-desc">可关闭的消息条，开合时高度平滑伸缩。</span>
             </li>
             <li class="entry">
               <a class="entry-name" href="../components/feedback/progress.html">Progress</a>
