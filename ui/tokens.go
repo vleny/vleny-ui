@@ -122,7 +122,9 @@ const (
 // choices keeps one leading edge; a chosen radio carries a 6 dot. Choices sit
 // 8 apart, or 16 in a row, where labels need room. The switch is a 36 by 20
 // track with a 16 knob, its height matching the box so a row repeating
-// controls stays on one line.
+// controls stays on one line. The handle takes WinUI's pointer steps: two DIPs
+// wider all round under the pointer, then three more across on a press, which
+// of a 20-high track leaves one DIP above and below and still clears the ends.
 const (
 	ChoiceBoxSize  = 16
 	RadioDotSize   = 6
@@ -131,6 +133,10 @@ const (
 	SwitchWidth    = 36
 	SwitchHeight   = 20
 	SwitchKnobSize = 16
+	// SwitchKnobHoverSize and SwitchKnobPressWidth size the handle under the
+	// pointer and while pressed; the pressed height stays the hover's.
+	SwitchKnobHoverSize  = 18
+	SwitchKnobPressWidth = 21
 )
 
 // The anchored overlays. A popover and a select's popup share the elevated
