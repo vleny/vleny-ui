@@ -108,9 +108,10 @@ var pages = []pageDef{
 	},
 	{
 		id: "navigation", label: "导航与展开", title: "导航与展开",
-		subtitle: "标签页、折叠、树与侧栏骨架。",
+		subtitle: "面包屑、标签页、折叠、树与侧栏骨架。",
 		icon:     "panel-left-close",
 		parts: []partDef{
+			{id: "navigation/breadcrumb", label: "面包屑", note: "长路径折进省略号，点击上层写回下标。", icon: "chevron-right", body: drawBreadcrumbBar},
 			{id: "navigation/tabs", label: "标签页", note: "一个 Tab 停靠点，箭头与 Home/End 在其中移动。", icon: "layout-list", body: drawTabs},
 			{id: "navigation/collapsible", label: "折叠面板", note: "Collapsible 与 Accordion 共用触发器与面板。", icon: "chevrons-up-down", body: drawCollapsible},
 			{id: "navigation/tree", label: "树", note: "分支靠 Open 指针识别，选择写回 selected。", icon: "git-branch", body: drawTree},

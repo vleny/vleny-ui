@@ -414,8 +414,8 @@
       "anchor": "nav",
       "name": "导航与展开",
       "latin": "Navigation",
-      "blurb": "侧栏、标签页、折叠与树",
-      "description": "Vleny UI 导航与展开：NavPane、NavSection、NavItem、Tabs、Segmented、Collapsible、Accordion 与 Tree 的用法、参数与行为。",
+      "blurb": "侧栏、面包屑、标签页、折叠与树",
+      "description": "Vleny UI 导航与展开：NavPane、NavSection、NavItem、BreadcrumbBar、Tabs、Segmented、Collapsible、Accordion 与 Tree 的用法、参数与行为。",
       "components": [
         {
           "id": "navpane",
@@ -446,6 +446,12 @@
           "name": "NavAutoFolded",
           "kind": "函数",
           "summary": "回答窗口是否窄于折叠阈值。"
+        },
+        {
+          "id": "breadcrumbbar",
+          "name": "BreadcrumbBar",
+          "kind": "函数",
+          "summary": "从根到当前页的路径，长路径折进省略号。"
         },
         {
           "id": "tabs",

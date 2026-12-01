@@ -69,6 +69,7 @@ var searchAliases = map[string]string{
 	"pickers/calendar": "月视图 月历",
 
 	// Navigation.
+	"navigation/breadcrumb":  "面包屑 路径 层级 crumb path",
 	"navigation/tabs":        "tab 选项卡 页签",
 	"navigation/collapsible": "accordion 手风琴 收起 折叠",
 	"navigation/tree":        "文件树 目录 层级",

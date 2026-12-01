@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>导航与展开 — Vleny UI 组件文档</title>
-  <meta name="description" content="Vleny UI 导航与展开：NavPane、NavSection、NavItem、Tabs、Segmented、Collapsible、Accordion 与 Tree 的用法、参数与行为。">
+  <meta name="description" content="Vleny UI 导航与展开：NavPane、NavSection、NavItem、BreadcrumbBar、Tabs、Segmented、Collapsible、Accordion 与 Tree 的用法、参数与行为。">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="导航与展开 — Vleny UI 组件文档">
-  <meta property="og:description" content="侧栏、标签页、折叠与树">
+  <meta property="og:description" content="侧栏、面包屑、标签页、折叠与树">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -148,7 +148,7 @@
                 </div>
             </details>
             <details class="side-group" open>
-              <summary><span class="side-name">导航与展开</span><span class="side-count">10</span></summary>
+              <summary><span class="side-name">导航与展开</span><span class="side-count">11</span></summary>
               <div class="side-items">
                 <a class="side-link is-active" href="../components/navigation.html" aria-current="page">概览</a>
                 <a class="side-link" href="../components/navigation/navpane.html">NavPane</a>
@@ -156,6 +156,7 @@
                 <a class="side-link" href="../components/navigation/navitem.html">NavItem</a>
                 <a class="side-link" href="../components/navigation/navfoldbutton.html">NavFoldButton</a>
                 <a class="side-link" href="../components/navigation/navautofolded.html">NavAutoFolded</a>
+                <a class="side-link" href="../components/navigation/breadcrumbbar.html">BreadcrumbBar</a>
                 <a class="side-link" href="../components/navigation/tabs.html">Tabs</a>
                 <a class="side-link" href="../components/navigation/segmented.html">Segmented</a>
                 <a class="side-link" href="../components/navigation/collapsible.html">Collapsible</a>
@@ -263,6 +264,7 @@
             <a class="side-link" href="../components/navigation/navitem.html">NavItem</a>
             <a class="side-link" href="../components/navigation/navfoldbutton.html">NavFoldButton</a>
             <a class="side-link" href="../components/navigation/navautofolded.html">NavAutoFolded</a>
+            <a class="side-link" href="../components/navigation/breadcrumbbar.html">BreadcrumbBar</a>
             <a class="side-link" href="../components/navigation/tabs.html">Tabs</a>
             <a class="side-link" href="../components/navigation/segmented.html">Segmented</a>
             <a class="side-link" href="../components/navigation/collapsible.html">Collapsible</a>
@@ -274,8 +276,8 @@
 
         <div class="docs-main">
           <figure class="family-preview">
-  <img src="../assets/previews/navigation.png" width="1280" height="860" loading="lazy" decoding="async" alt="导航与展开预览：标签页、折叠、树与侧栏骨架。">
-  <figcaption>导航。左侧是 <code>NavPane</code>，页面内是标签页、折叠与树。</figcaption>
+  <img src="../assets/previews/navigation.png" width="1280" height="860" loading="lazy" decoding="async" alt="导航与展开预览：面包屑、标签页、折叠、树与侧栏骨架。">
+  <figcaption>导航。左侧是 <code>NavPane</code>，页面内是面包屑、标签页、折叠与树。</figcaption>
 </figure>
 
           <h2 id="guide-title" class="guide-title">怎么选</h2>
@@ -285,6 +287,7 @@
     <tbody>
       <tr><td>常驻的导航侧栏</td><td><code>NavPane</code> + <code>NavSection</code> + <code>NavItem</code></td></tr>
       <tr><td>折叠成图标轨，并跟随窗口宽度</td><td><code>NavFoldButton</code>、<code>NavAutoFolded</code></td></tr>
+      <tr><td>标出从根到当前页的位置</td><td><code>BreadcrumbBar</code></td></tr>
       <tr><td>互斥的页面或视图标签</td><td><code>Tabs</code></td></tr>
       <tr><td>两三个视图模式之间的开关</td><td><code>Segmented</code></td></tr>
       <tr><td>一个可展开的区块</td><td><code>Collapsible</code></td></tr>
@@ -315,6 +318,10 @@
             <li class="entry">
               <a class="entry-name" href="../components/navigation/navautofolded.html">NavAutoFolded</a>
               <span class="entry-desc">回答窗口是否窄于折叠阈值。</span>
+            </li>
+            <li class="entry">
+              <a class="entry-name" href="../components/navigation/breadcrumbbar.html">BreadcrumbBar</a>
+              <span class="entry-desc">从根到当前页的路径，长路径折进省略号。</span>
             </li>
             <li class="entry">
               <a class="entry-name" href="../components/navigation/tabs.html">Tabs</a>
