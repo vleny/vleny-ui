@@ -52,7 +52,7 @@
       <div class="wrap">
         <p class="eyebrow">组件 · 布局与文本 · Layout</p>
         <h1>布局与文本</h1>
-        <p class="page-lead">页面里的区块、分隔与分栏，以及一组行内辅助件：幽灵按钮与主按钮、选择行的填充与指示条、键帽、说明列表、提示与省略文字。它们不带业务含义，只把 MyGo 的布局元素按库的令牌包一层。</p>
+        <p class="page-lead">页面里的区块、分隔与分栏，以及一组行内辅助件：行末尾的常规与主操作、键帽、说明列表、提示与省略文字。它们不带业务含义，只把 MyGo 的布局元素按库的令牌包一层。</p>
       </div>
     </div>
 
@@ -170,7 +170,7 @@
                 </div>
             </details>
             <details class="side-group">
-              <summary><span class="side-name">展示与反馈</span><span class="side-count">20</span></summary>
+              <summary><span class="side-name">展示与反馈</span><span class="side-count">19</span></summary>
               <div class="side-items">
                 <a class="side-link" href="../components/display.html">概览</a>
                 <a class="side-link" href="../components/display/badge.html">Badge</a>
@@ -178,7 +178,6 @@
                 <a class="side-link" href="../components/display/progress.html">Progress</a>
                 <a class="side-link" href="../components/display/avatar.html">Avatar</a>
                 <a class="side-link" href="../components/display/messagebar.html">MessageBar</a>
-                <a class="side-link" href="../components/display/messagetoneof.html">MessageToneOf</a>
                 <a class="side-link" href="../components/display/empty.html">Empty</a>
                 <a class="side-link" href="../components/display/spinner.html">Spinner</a>
                 <a class="side-link" href="../components/display/skeleton.html">Skeleton</a>
@@ -196,7 +195,7 @@
                 </div>
             </details>
             <details class="side-group" open>
-              <summary><span class="side-name">布局与文本</span><span class="side-count">14</span></summary>
+              <summary><span class="side-name">布局与文本</span><span class="side-count">11</span></summary>
               <div class="side-items">
                 <a class="side-link is-active" href="../components/layout.html" aria-current="page">概览</a>
                 <a class="side-link" href="../components/layout/section.html">Section</a>
@@ -205,12 +204,9 @@
                 <a class="side-link" href="../components/layout/columnrule.html">ColumnRule</a>
                 <a class="side-link" href="../components/layout/rowaction.html">RowAction</a>
                 <a class="side-link" href="../components/layout/rowprimary.html">RowPrimary</a>
-                <a class="side-link" href="../components/layout/rowindicator.html">RowIndicator</a>
-                <a class="side-link" href="../components/layout/rowtone.html">RowTone</a>
                 <a class="side-link" href="../components/layout/keycap.html">Keycap</a>
                 <a class="side-link" href="../components/layout/noteline.html">NoteLine</a>
                 <a class="side-link" href="../components/layout/notelist.html">NoteList</a>
-                <a class="side-link" href="../components/layout/noteliststyled.html">NoteListStyled</a>
                 <a class="side-link" href="../components/layout/hint.html">Hint</a>
                 <a class="side-link" href="../components/layout/ellipsistext.html">EllipsisText</a>
                 </div>
@@ -266,12 +262,9 @@
             <a class="side-link" href="../components/layout/columnrule.html">ColumnRule</a>
             <a class="side-link" href="../components/layout/rowaction.html">RowAction</a>
             <a class="side-link" href="../components/layout/rowprimary.html">RowPrimary</a>
-            <a class="side-link" href="../components/layout/rowindicator.html">RowIndicator</a>
-            <a class="side-link" href="../components/layout/rowtone.html">RowTone</a>
             <a class="side-link" href="../components/layout/keycap.html">Keycap</a>
             <a class="side-link" href="../components/layout/noteline.html">NoteLine</a>
             <a class="side-link" href="../components/layout/notelist.html">NoteList</a>
-            <a class="side-link" href="../components/layout/noteliststyled.html">NoteListStyled</a>
             <a class="side-link" href="../components/layout/hint.html">Hint</a>
             <a class="side-link" href="../components/layout/ellipsistext.html">EllipsisText</a>
             </nav>
@@ -293,7 +286,7 @@
       <tr><td>两个可拖动调整的工作区</td><td><code>SplitPane</code></td></tr>
       <tr><td>一组操作里的分隔</td><td><code>Divider</code>（横）、<code>ColumnRule</code>（竖）</td></tr>
       <tr><td>区块末尾的次要 / 主要操作</td><td><code>RowAction</code>、<code>RowPrimary</code></td></tr>
-      <tr><td>可选择的行</td><td><code>RowTone</code> 提填充，<code>RowIndicator</code> 画前缘条</td></tr>
+      <tr><td>可选择的行</td><td><code>NavItem</code>、<code>Tree</code>；填充与选中标记由控件自己画</td></tr>
       <tr><td>快捷键提示</td><td><code>Keycap</code></td></tr>
       <tr><td>多行说明</td><td><code>NoteList</code>；单行 <code>NoteLine</code> 或 <code>Hint</code></td></tr>
       <tr><td>一行放不下、但完整值要可读</td><td><code>EllipsisText</code></td></tr>
@@ -328,14 +321,6 @@
               <span class="entry-desc">设置行末尾的主操作。</span>
             </li>
             <li class="entry">
-              <a class="entry-name" href="../components/layout/rowindicator.html">RowIndicator</a>
-              <span class="entry-desc">选中行前缘的 3px 指示条。</span>
-            </li>
-            <li class="entry">
-              <a class="entry-name" href="../components/layout/rowtone.html">RowTone</a>
-              <span class="entry-desc">悬停或选中行的填充色。</span>
-            </li>
-            <li class="entry">
               <a class="entry-name" href="../components/layout/keycap.html">Keycap</a>
               <span class="entry-desc">不依赖字体覆盖的键帽。</span>
             </li>
@@ -346,10 +331,6 @@
             <li class="entry">
               <a class="entry-name" href="../components/layout/notelist.html">NoteList</a>
               <span class="entry-desc">逐条分行的说明列表。</span>
-            </li>
-            <li class="entry">
-              <a class="entry-name" href="../components/layout/noteliststyled.html">NoteListStyled</a>
-              <span class="entry-desc">自定字号与颜色的说明列表。</span>
             </li>
             <li class="entry">
               <a class="entry-name" href="../components/layout/hint.html">Hint</a>

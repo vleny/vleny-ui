@@ -528,12 +528,6 @@
           "summary": "按严重程度取色的消息条。"
         },
         {
-          "id": "messagetoneof",
-          "name": "MessageToneOf",
-          "kind": "函数",
-          "summary": "从令牌读出一档消息的前景、背景与描边。"
-        },
-        {
           "id": "empty",
           "name": "Empty",
           "kind": "函数",
@@ -664,18 +658,6 @@
           "summary": "设置行末尾的主操作。"
         },
         {
-          "id": "rowindicator",
-          "name": "RowIndicator",
-          "kind": "函数",
-          "summary": "选中行前缘的 3px 指示条。"
-        },
-        {
-          "id": "rowtone",
-          "name": "RowTone",
-          "kind": "函数",
-          "summary": "悬停或选中行的填充色。"
-        },
-        {
           "id": "keycap",
           "name": "Keycap",
           "kind": "函数",
@@ -692,12 +674,6 @@
           "name": "NoteList",
           "kind": "函数",
           "summary": "逐条分行的说明列表。"
-        },
-        {
-          "id": "noteliststyled",
-          "name": "NoteListStyled",
-          "kind": "函数",
-          "summary": "自定字号与颜色的说明列表。"
         },
         {
           "id": "hint",
