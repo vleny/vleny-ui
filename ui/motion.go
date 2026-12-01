@@ -28,6 +28,30 @@ var EaseExit = ui.CubicBezier(1, 0, 1, 1)
 // run on.
 var EaseStandard = ui.CubicBezier(0.32, 0.72, 0, 1)
 
+// The navigation indicator's travel, as WinUI 3's NavigationView plays it: the
+// whole trip is NavigationDistance long, and the bar takes its first third to
+// reach the row it heads for, stretched over the gap it crossed, and the rest
+// to pull its trailing edge in. The trailing edge holds still for that first
+// third, which is the stickiness: a bar a row away reads as one leaning over to
+// the next row rather than one that let go of its place. The trip runs longer
+// than the kit's steps above because it measures a bar crossing rows, not a
+// state change.
+const (
+	// NavigationDistance is how long a trip between two rows takes.
+	NavigationDistance time.Duration = 600 * time.Millisecond
+	// NavigationPivot is where the leading edge lands and the trailing edge
+	// starts to follow, as a fraction of the trip.
+	NavigationPivot float32 = 0.333
+)
+
+// NavigationStretch eases the leading edge and the stretch, and
+// NavigationSettle the trailing edge's catch-up: WinUI's curves, which leave
+// fast and settle, so the bar leans over at once and lands softly.
+var (
+	NavigationStretch = ui.CubicBezier(0.9, 0.1, 1, 0.2)
+	NavigationSettle  = ui.CubicBezier(0.1, 0.9, 0.2, 1)
+)
+
 // The entry poses of the kit's floating surfaces and toasts: how far each
 // rises and how far it scales from. They pair with the tempo above.
 const (

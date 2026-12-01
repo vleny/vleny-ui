@@ -31,16 +31,6 @@ func rowTone(tk *theme.Tokens, selected, hovered bool) ui.Color {
 	return ui.Transparent
 }
 
-// rowIndicator is the accent pill at the leading edge inside a chosen row, as
-// Fluent 2's nav draws its selection.
-// It is attached, so marking a row never moves the row's content, and it stays
-// inside the row: the row padding keeps it off the icon.
-func rowIndicator(c *ui.Context, tk *theme.Tokens) ui.Element {
-	return ui.Box(c).Size(RowIndicatorWidth, RowIndicatorHeight).Radius(tk.RadiusXS).
-		Attach(ui.AnchorLeft, ui.AnchorLeft).Background(tk.Accent).
-		IgnoreInput(true)
-}
-
 // RowTransition fades a row's fill as the pointer moves or the choice changes:
 // quick enough to read at once, slow enough not to flash.
 var RowTransition = ui.ElementTransition{
