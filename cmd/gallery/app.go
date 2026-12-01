@@ -211,10 +211,18 @@ func (g *gallery) syncFamily() {
 	}
 }
 
-// selectPage moves to id. A page with components opens on its first one; an
-// unknown ID falls back to the overview, as a stale link should.
+// selectPage moves to id. A component opens on itself; a family opens on its
+// first component; an unknown ID falls back to the overview, as a stale link
+// should.
 func (g *gallery) selectPage(id string) {
-	p, _ := selection(id)
+	p, part := selection(id)
+	if part != nil {
+		g.page = part.id
+		// The page draws its whole family; jump to the chosen component so a
+		// deep link opens on it rather than at the family's top.
+		g.jump = part.id
+		return
+	}
 	g.page = firstSelection(p)
 }
 

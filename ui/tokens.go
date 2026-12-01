@@ -307,6 +307,41 @@ const (
 	ColorSwatchSize float32 = 18
 )
 
+// The color picker. The panel is 264 wide: one step under the popover's 320
+// cap, so eight 20 swatches with 6 between them fit with room to spare, and a
+// saturation/value area at a 5:3 ratio reads as two axes rather than a band.
+// A channel bar is 18 high around an 8 track; its 16 thumb is the slider's
+// round target. The transparency checkerboard takes 6 squares, small enough
+// that a translucent color still reads through it. A color well is the 32-high
+// control row's square, and its swatch takes ColorSwatchSize inside it.
+const (
+	ColorPickerWidth float32 = 264
+	// ColorPickerMinWidth keeps the text row and the notation switch usable;
+	// a narrower request is clamped to it.
+	ColorPickerMinWidth    float32 = 160
+	ColorPickerPadding     float32 = 12
+	ColorPickerGap         float32 = 8
+	ColorPickerSquareRatio float32 = 0.60
+	ColorPickerBarHeight   float32 = 18
+	ColorPickerBarTrack    float32 = 8
+	ColorPickerThumbSize   float32 = 16
+	ColorPickerMarkerSize  float32 = 14
+	ColorPickerSwatchSize  float32 = 20
+	ColorPickerSwatchGap   float32 = 6
+	ColorPickerSwatchCols  int     = 8
+	ColorPickerCheckerSize float32 = 6
+	ColorPickerRecentMax   int     = 8
+	// ColorPickerBorder is the panel's hairline edge. The picker subtracts it
+	// from its own width, so the parts map the pixels they draw on.
+	ColorPickerBorder float32 = 1
+	// ColorPickerChipWidth and ColorPickerChipHeight are each contrast sample:
+	// two chips of this size hold a line of text between them.
+	ColorPickerChipWidth  float32 = 32
+	ColorPickerChipHeight float32 = 24
+
+	ColorWellSize float32 = 32
+)
+
 // The industrial indicator family. A gauge is a square dial; a tank and a
 // thermometer are narrow vertical scales; an LED is a small round lamp; a knob
 // is a square dial around a circular track; a seven-segment display is a wide
