@@ -81,25 +81,17 @@ func drawAvatars(g *gallery, c *ui.Context) {
 }
 
 func drawMetrics(g *gallery, c *ui.Context) {
-	// Three cards in one row leave each about 80 wide at phone width,
-	// where even the figure truncates; stack them two and one.
-	if compact(c) {
-		ui.Column(c).Gap(12).Children(func() {
-			ui.Row(c).FillWidth().Gap(12).Children(func() {
-				vui.MetricCard(c, "128", "项目", "按状态分组", "项目数", nil)
-				vui.MetricCard(c, "92%", "完成率", "较上周 +4", "完成率", nil)
-			})
-			ui.Row(c).FillWidth().Children(func() {
-				vui.MetricCard(c, "3", "问题", "需要处理", "问题数", nil)
-			})
-		})
-		return
-	}
-	ui.Row(c).FillWidth().Gap(12).Children(func() {
-		vui.MetricCard(c, "128", "项目", "按状态分组", "项目数", nil)
-		vui.MetricCard(c, "92%", "完成率", "较上周 +4", "完成率", nil)
-		vui.MetricCard(c, "3", "问题", "需要处理", "问题数", nil)
-	})
+	metricCards(c,
+		func() {
+			vui.MetricCard(c, "128", "项目", "按状态分组", "项目数", nil)
+		},
+		func() {
+			vui.MetricCard(c, "92%", "完成率", "较上周 +4", "完成率", nil)
+		},
+		func() {
+			vui.MetricCard(c, "3", "问题", "需要处理", "问题数", nil)
+		},
+	)
 }
 
 func drawReadonlyTable(g *gallery, c *ui.Context) {

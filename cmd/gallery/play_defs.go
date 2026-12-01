@@ -141,7 +141,7 @@ var inputPlay = playDef{
 	},
 	sample: func(g *gallery, c *ui.Context) {
 		p := &g.play
-		ui.Column(c).Width(260).Children(func() {
+		ui.Column(c).Width(stageWidth(c, 260)).Children(func() {
 			vui.Input(c, &p.inputValue, vui.InputProps{
 				Placeholder: p.inputPlaceholder,
 				ReadOnly:    p.inputReadOnly,
@@ -190,7 +190,7 @@ var textAreaPlay = playDef{
 	},
 	sample: func(g *gallery, c *ui.Context) {
 		p := &g.play
-		ui.Column(c).Width(320).Children(func() {
+		ui.Column(c).Width(stageWidth(c, 320)).Children(func() {
 			vui.TextArea(c, &p.areaValue, vui.TextAreaProps{
 				Placeholder: p.areaPlaceholder,
 				ReadOnly:    p.areaReadOnly,
@@ -226,7 +226,7 @@ var scrubPlay = playDef{
 		vui.ScrubLabel(c, &p.scrubValue, p.scrubMin, p.scrubMax, p.scrubStep, vui.ScrubLabelProps{
 			Caption: p.scrubCaption,
 			Format:  scrubFormat(p.scrubStep),
-			Width:   float32(p.scrubWidth),
+			Width:   stageWidth(c, float32(p.scrubWidth)),
 		}).Label(p.scrubCaption)
 	},
 	code: func(g *gallery) string {
@@ -249,7 +249,7 @@ var searchPlay = playDef{
 		vui.SearchField(c, &p.searchValue, vui.SearchFieldProps{
 			Placeholder: p.searchPlaceholder,
 			Label:       "搜索",
-			Width:       float32(p.searchWidth),
+			Width:       stageWidth(c, float32(p.searchWidth)),
 		}).Disabled(p.searchDisabled)
 	},
 	code: func(g *gallery) string {
@@ -274,7 +274,7 @@ var numberPlay = playDef{
 		p := &g.play
 		vui.NumberField(c, &p.numberValue, p.numberMin, p.numberMax, p.numberStep, vui.NumberFieldProps{
 			Label: "数量",
-			Width: float32(p.numberWidth),
+			Width: stageWidth(c, float32(p.numberWidth)),
 		}).Disabled(p.numberDisabled)
 	},
 	code: func(g *gallery) string {
@@ -298,7 +298,7 @@ var colorPlay = playDef{
 	sample: func(g *gallery, c *ui.Context) {
 		vui.ColorField(c, &g.play.colorValue, vui.ColorFieldProps{
 			Label:  "颜色",
-			Width:  200,
+			Width:  stageWidth(c, 200),
 			Picker: playPicker(g),
 		})
 	},
@@ -467,7 +467,7 @@ var sliderPlay = playDef{
 	},
 	sample: func(g *gallery, c *ui.Context) {
 		p := &g.play
-		ui.Column(c).Width(320).Children(func() {
+		ui.Column(c).Width(stageWidth(c, 320)).Children(func() {
 			vui.Slider(c, &p.sliderValue, p.sliderMin, p.sliderMax,
 				vui.SliderProps{Step: p.sliderStep}).Label("音量")
 		})
@@ -565,7 +565,7 @@ var selectPlay = playDef{
 		}
 		vui.Select(c, &p.selectValue, options, vui.SelectProps{
 			Placeholder: p.selectPlaceholder,
-			Width:       float32(p.selectWidth),
+			Width:       stageWidth(c, float32(p.selectWidth)),
 		})
 	},
 	code: func(g *gallery) string {
@@ -595,7 +595,7 @@ var comboboxPlay = playDef{
 		p := &g.play
 		vui.Combobox(c, &p.comboValue, cityOptions, vui.ComboboxProps{
 			Placeholder: p.comboPlaceholder,
-			Width:       float32(p.comboWidth),
+			Width:       stageWidth(c, float32(p.comboWidth)),
 		}).Disabled(p.comboDisabled)
 	},
 	code: func(g *gallery) string {
@@ -615,7 +615,7 @@ var datePlay = playDef{
 	sample: func(g *gallery, c *ui.Context) {
 		p := &g.play
 		vui.DateField(c, &p.dateValue, vui.DateFieldProps{
-			Label: "日期", Width: float32(p.dateWidth),
+			Label: "日期", Width: stageWidth(c, float32(p.dateWidth)),
 		}).Disabled(p.dateDisabled)
 	},
 	code: func(g *gallery) string {
@@ -635,7 +635,7 @@ var timePlay = playDef{
 	sample: func(g *gallery, c *ui.Context) {
 		p := &g.play
 		vui.TimeField(c, &p.timeValue, vui.TimeFieldProps{
-			Label: "时间", Width: float32(p.timeWidth),
+			Label: "时间", Width: stageWidth(c, float32(p.timeWidth)),
 		}).Disabled(p.timeDisabled)
 	},
 	code: func(g *gallery) string {
@@ -760,7 +760,7 @@ var progressPlay = playDef{
 	},
 	sample: func(g *gallery, c *ui.Context) {
 		p := &g.play
-		ui.Column(c).Width(320).Children(func() {
+		ui.Column(c).Width(stageWidth(c, 320)).Children(func() {
 			vui.Progress(c, float32(p.progressValue),
 				vui.ProgressProps{Tone: toneOf(p.progressTone)}).Label("上传进度")
 		})
@@ -783,12 +783,12 @@ var spinnerPlay = playDef{
 	},
 	sample: func(g *gallery, c *ui.Context) {
 		p := &g.play
-		ui.Column(c).Width(320).Gap(12).Children(func() {
+		ui.Column(c).Width(stageWidth(c, 320)).Gap(12).Children(func() {
 			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
 				vui.Spinner(c, float32(p.spinnerSize)).Label("加载中")
 				inlineLabel(c, fmt.Sprintf("%.0f DIP", p.spinnerSize))
 			})
-			vui.Skeleton(c, float32(p.skeletonWidth), float32(p.skeletonHeight))
+			vui.Skeleton(c, stageWidth(c, float32(p.skeletonWidth)), float32(p.skeletonHeight))
 			vui.SkeletonText(c, clampInt(int(p.skeletonLines), 1, 5))
 		})
 	},
@@ -896,7 +896,7 @@ var collapsiblePlay = playDef{
 		if p.collapseDesc {
 			props.Description = "展开后显示更多选项"
 		}
-		ui.Column(c).Width(320).Children(func() {
+		ui.Column(c).Width(stageWidth(c, 320)).Children(func() {
 			vui.Collapsible(c, &p.collapseOpen, props, func() {
 				vui.NoteLine(c, "面板内容：高度由基座动画。")
 			})
@@ -923,7 +923,7 @@ var sideNavPlay = playDef{
 	sample: func(g *gallery, c *ui.Context) {
 		p := &g.play
 		ui.Row(c).Height(260).FillWidth().Gap(16).AlignItems(ui.Stretch).Children(func() {
-			demoPane(c, &g.demoNav, p.navFolded || compact(c), float32(p.navWidthF))
+			demoPane(c, &g.demoNav, p.navFolded || compact(c), stageWidth(c, float32(p.navWidthF)))
 			ui.Column(c).Grow(1).MinWidth(0).Padding(12).Gap(6).
 				Radius(theme.Of(c).RadiusLG).Background(theme.Of(c).Surface).Children(func() {
 				vui.Hint(c, "侧栏固定宽度、内边距、表面与高度，其余由调用方。")

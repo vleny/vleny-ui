@@ -421,6 +421,20 @@ func (g *gallery) drawPage(c *ui.Context) {
 // choice, not a kit metric: every control inside keeps its own size.
 const specimenPad float32 = 16
 
+// sampleWidth caps a fixed-width control to the room inside a sample, so a
+// wide field folds to the phone column instead of running past the sample's
+// surface.
+func sampleWidth(c *ui.Context, want float32) float32 {
+	if !compact(c) {
+		return want
+	}
+	w, _ := c.Size()
+	if avail := w - vui.SidebarRailWidth - 2*vui.PageSidePadding - 2*specimenPad; want > avail {
+		return avail
+	}
+	return want
+}
+
 // specimen sets a sample on the page's quiet surface, so one component reads
 // as one block without a stroke. Surface sits above the canvas and below the
 // raised cards some samples already draw.

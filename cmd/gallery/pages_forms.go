@@ -16,19 +16,30 @@ func fieldHalf(c *ui.Context, body func()) {
 }
 
 func drawInput(g *gallery, c *ui.Context) {
-	ui.Column(c).Gap(12).Children(func() {
-		ui.Row(c).FillWidth().Gap(16).AlignItems(ui.Start).Children(func() {
-			fieldHalf(c, func() {
-				vui.Field(c, vui.FieldProps{Label: "名称", Description: "显示在标题栏"}, func() {
-					vui.Input(c, &g.name, vui.InputProps{Placeholder: "输入名称"})
-				})
-			})
-			fieldHalf(c, func() {
-				vui.Field(c, vui.FieldProps{Label: "邮箱", Error: "请输入有效的邮箱地址"}, func() {
-					vui.Input(c, &g.email, vui.InputProps{Placeholder: "name@example.com", Invalid: true})
-				})
-			})
+	nameField := func() {
+		vui.Field(c, vui.FieldProps{Label: "名称", Description: "显示在标题栏"}, func() {
+			vui.Input(c, &g.name, vui.InputProps{Placeholder: "输入名称"})
 		})
+	}
+	emailField := func() {
+		vui.Field(c, vui.FieldProps{Label: "邮箱", Error: "请输入有效的邮箱地址"}, func() {
+			vui.Input(c, &g.email, vui.InputProps{Placeholder: "name@example.com", Invalid: true})
+		})
+	}
+	ui.Column(c).Gap(12).Children(func() {
+		if compact(c) {
+			// Two half-width fields leave a phone too little room for a
+			// placeholder or an error line, so each takes a row.
+			ui.Column(c).Gap(12).Children(func() {
+				nameField()
+				emailField()
+			})
+		} else {
+			ui.Row(c).FillWidth().Gap(16).AlignItems(ui.Start).Children(func() {
+				fieldHalf(c, nameField)
+				fieldHalf(c, emailField)
+			})
+		}
 		vui.Field(c, vui.FieldProps{Label: "只读", Description: "可以选择和复制，但不能编辑"}, func() {
 			vui.Input(c, &g.readonly, vui.InputProps{ReadOnly: true})
 		})
@@ -59,7 +70,7 @@ func drawSearch(g *gallery, c *ui.Context) {
 
 func drawNumber(g *gallery, c *ui.Context) {
 	vui.Field(c, vui.FieldProps{Label: "数量", Description: "0 到 100，步长 1"}, func() {
-		vui.NumberField(c, &g.quantity, 0, 100, 1, vui.NumberFieldProps{Label: "数量", Width: 180})
+		vui.NumberField(c, &g.quantity, 0, 100, 1, vui.NumberFieldProps{Label: "数量", Width: sampleWidth(c, 180)})
 	})
 }
 
@@ -134,7 +145,7 @@ func drawColor(g *gallery, c *ui.Context) {
 		ui.Row(c).Wrap().Gap(16).AlignItems(ui.Start).Children(func() {
 			vui.Field(c, vui.FieldProps{Label: "颜色", Description: "点击打开取色浮层"}, func() {
 				vui.ColorField(c, &g.color, vui.ColorFieldProps{
-					Label: "颜色", Width: 200, Picker: picker,
+					Label: "颜色", Width: sampleWidth(c, 200), Picker: picker,
 				})
 			})
 			vui.Field(c, vui.FieldProps{Label: "紧凑色块", Description: "只占一个方形色块"}, func() {
@@ -183,7 +194,7 @@ func drawCheckbox(g *gallery, c *ui.Context) {
 			{Value: "sync", Label: "同步设置"},
 			{Value: "telemetry", Label: "发送诊断"},
 			{Value: "beta", Label: "加入预览"},
-		}, vui.CheckboxGroupProps{Label: "偏好", Horizontal: true})
+		}, vui.CheckboxGroupProps{Label: "偏好", Horizontal: !compact(c)})
 	})
 }
 
@@ -280,26 +291,26 @@ func drawSelect(g *gallery, c *ui.Context) {
 			{Value: "banana", Label: "Banana"},
 			{Value: "cherry", Label: "Cherry"},
 			{Value: "durian", Label: "Durian", Disabled: true},
-		}, vui.SelectProps{Placeholder: "选择水果", Width: 220})
+		}, vui.SelectProps{Placeholder: "选择水果", Width: sampleWidth(c, 220)})
 	})
 }
 
 func drawCombobox(g *gallery, c *ui.Context) {
 	vui.Field(c, vui.FieldProps{Label: "城市", Description: "输入即筛选选项"}, func() {
 		vui.Combobox(c, &g.combo, []string{"北京", "上海", "深圳", "杭州", "成都"},
-			vui.ComboboxProps{Placeholder: "输入城市", Width: 220})
+			vui.ComboboxProps{Placeholder: "输入城市", Width: sampleWidth(c, 220)})
 	})
 }
 
 func drawDateField(g *gallery, c *ui.Context) {
 	vui.Field(c, vui.FieldProps{Label: "日期", Description: g.date.Format("2006-01-02")}, func() {
-		vui.DateField(c, &g.date, vui.DateFieldProps{Label: "日期", Width: 180})
+		vui.DateField(c, &g.date, vui.DateFieldProps{Label: "日期", Width: sampleWidth(c, 180)})
 	})
 }
 
 func drawTimeField(g *gallery, c *ui.Context) {
 	vui.Field(c, vui.FieldProps{Label: "时间", Description: g.clock.Format("15:04")}, func() {
-		vui.TimeField(c, &g.clock, vui.TimeFieldProps{Label: "时间", Width: 160})
+		vui.TimeField(c, &g.clock, vui.TimeFieldProps{Label: "时间", Width: sampleWidth(c, 160)})
 	})
 }
 
