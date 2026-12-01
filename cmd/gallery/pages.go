@@ -221,7 +221,9 @@ func selectedLabel(id string) string {
 }
 
 // searchTerms splits a query into the lowercased terms every match has to
-// hold. Spaces alone make no terms, which matches everything.
+// hold. Spaces alone make no terms, which matches everything. The sidebar
+// scores its rows with these terms in search.go; the icon page uses them
+// literally, since an icon name is exact.
 func searchTerms(query string) []string {
 	return strings.Fields(strings.ToLower(query))
 }
