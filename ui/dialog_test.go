@@ -313,6 +313,9 @@ func TestDialogMaxHeightCap(t *testing.T) {
 			}, 800, tc.windowH)
 			tr.Frame()
 			tr.Advance(2 * MotionNormal) // the entry starts larger, and settles
+			// A pose runs in frames that only paint, so the accessibility
+			// tree keeps the last build's pose until a build follows.
+			tr.Frame()
 			info, ok := tr.AccessByRole(ui.RoleDialog, "Tall")
 			if !ok {
 				t.Fatal("no dialog named Tall")
@@ -339,6 +342,9 @@ func TestDialogEntersFromLarger(t *testing.T) {
 		t.Fatal("no dialog on its first frame")
 	}
 	tr.Advance(2 * MotionNormal)
+	// A pose runs in frames that only paint, so the accessibility tree keeps
+	// the last build's pose until a build follows.
+	tr.Frame()
 	atRest, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
 	if !ok {
 		t.Fatal("no dialog at rest")
@@ -367,6 +373,9 @@ func TestDialogLeavesAfterClosing(t *testing.T) {
 	}, 800, 600)
 	tr.Frame()
 	tr.Advance(2 * MotionNormal)
+	// A pose runs in frames that only paint, so the accessibility tree keeps
+	// the last build's pose until a build follows.
+	tr.Frame()
 	atRest, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
 	if !ok {
 		t.Fatal("no dialog at rest")
@@ -433,6 +442,9 @@ func TestDialogReopensWhileLeaving(t *testing.T) {
 	}, 800, 600)
 	tr.Frame()
 	tr.Advance(2 * MotionNormal)
+	// A pose runs in frames that only paint, so the accessibility tree keeps
+	// the last build's pose until a build follows.
+	tr.Frame()
 	atRest, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
 	if !ok {
 		t.Fatal("no dialog at rest")
@@ -444,6 +456,7 @@ func TestDialogReopensWhileLeaving(t *testing.T) {
 	open = true
 	tr.Frame()
 	tr.Advance(2 * MotionFast)
+	tr.Frame()
 	back, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
 	if !ok {
 		t.Fatal("the reopened dialog is gone")
