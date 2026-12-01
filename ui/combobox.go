@@ -85,7 +85,7 @@ func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui
 	cb.Popup(func(panel ui.Element) {
 		// The base attaches the popup flush to the input, as the select's
 		// popup sits against its trigger.
-		applyPanel(panel, text, tk, dropdownMetrics(tk))
+		applyPanel(c, panel, text, tk, dropdownMetrics(tk))
 		scroll := ui.Scroll(c).Shrink(1)
 		scroll.Children(func() {
 			ui.Column(c).FillWidth().Children(func() {

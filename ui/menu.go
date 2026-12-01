@@ -74,7 +74,7 @@ func Menu(c *ui.Context, open *bool, items []MenuItemProps, onPick func(i int)) 
 		panel.Margin(PopoverGap, 0, 0, 0)
 		// MyGo keys the menu's panel on the trigger itself, and refuses
 		// another key on a panel it initialized as a menu.
-		applyPanel(panel, nil, tk, popupMetrics(tk))
+		applyPanel(c, panel, nil, tk, popupMetrics(tk))
 		menuRows(c, tk, m, items, onPick)
 	})
 	return m.Trigger
@@ -152,7 +152,7 @@ func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i
 			// The base attaches the submenu flush to its row; the floating
 			// panels' gap keeps it apart on the side it opens to.
 			panel.MarginStart(PopoverGap)
-			applyPanel(panel, nil, tk, popupMetrics(tk))
+			applyPanel(c, panel, nil, tk, popupMetrics(tk))
 			// A submenu's rows are named by path, which onPick's one index
 			// cannot give: they report through their own Action.
 			menuRows(c, tk, m, p.Submenu, nil)

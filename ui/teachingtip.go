@@ -186,7 +186,7 @@ func targetedTeachingTip(c *ui.Context, target ui.Element, open *bool, p Teachin
 			panel.Top(offY)
 		}
 		panel.Margin(tipGapMargin(placement, m))
-		styleTeachingTip(panel, open, p, m, tk)
+		styleTeachingTip(c, panel, open, p, m, tk)
 		if !p.HideTail {
 			drawTail(panel, target, tk, m)
 		}
@@ -208,7 +208,7 @@ func untargetedTeachingTip(c *ui.Context, open *bool, p TeachingTipProps, m teac
 		panel = ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
 			panel.AttachTo(anchor, ui.AnchorBottom, ui.AnchorTop).AttachedOrigin().
 				Margin(m.untargetedMargin, 0, 0, 0)
-			styleTeachingTip(panel, open, p, m, tk)
+			styleTeachingTip(c, panel, open, p, m, tk)
 			teachingTipContent(c, panel, open, p, m, tk, body)
 		})
 	})
@@ -270,7 +270,9 @@ func tipGapMargin(p TeachingTipPlacement, m teachingTipMetrics) (top, right, bot
 }
 
 // styleTeachingTip gives the panel the raised surface of the kit's overlays.
-func styleTeachingTip(panel ui.Element, open *bool, p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens) {
+// The entry reads the panel's attachment, so a tip enters from the side of
+// its target whichever placement or flip it lands on.
+func styleTeachingTip(c *ui.Context, panel ui.Element, open *bool, p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens) {
 	// The key keeps the panel's identity across frames. Set after
 	// PopoverBase returns it is too late: the press outside reads the
 	// state the build made, and without a stable one the tip would never
@@ -279,7 +281,8 @@ func styleTeachingTip(panel ui.Element, open *bool, p TeachingTipProps, m teachi
 		Radius(m.radius).Background(tk.SurfaceRaised).Border(1, tk.BorderHairline).
 		TextColor(tk.TextPrimary).Column()
 	tk.Elevate(panel, theme.ElevationOverlay)
-	panel.Transition(overlayEnter(MotionOverlayY, MotionOverlayScale))
+	x, y := anchoredEntry(c, panel)
+	panel.Transition(overlayEnter(x, y))
 	tipName(panel, p)
 }
 

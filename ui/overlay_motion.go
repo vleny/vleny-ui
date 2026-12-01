@@ -3,19 +3,25 @@ package vlenyui
 import "github.com/egoist/mygo/ui"
 
 // overlayEnter is how a floating surface that MyGo builds straight into the
-// overlay appears and leaves: it fades in while rising y DIPs into place and
-// growing from scale, over the normal tempo and the enter curve, and fades out
+// overlay appears and leaves: it fades in while sliding X and Y DIPs towards
+// its trigger and growing from MotionOverlayScale around the edge nearest it
+// (AttachedOrigin), over the normal tempo and the enter curve, and fades out
 // in place over the fast tempo and the exit curve. MyGo copies an overlay
 // element that goes into an inert ghost, which plays the exit (L-014).
+//
+// The slide is towards the trigger on the axes the attachment crosses, as
+// anchoredEntry reads it, and Flip mirrors it where the layout put the panel
+// on the other side of its trigger than it asked for: a menu asked below its
+// button that opened above it still comes from the button's side.
 //
 // Size is left out so a panel never animates its own bounds: content that
 // changes after the first frame would lay out at every intermediate size,
 // making a menu whose row count changes wobble.
-func overlayEnter(y, scale float32) ui.ElementTransition {
+func overlayEnter(x, y float32) ui.ElementTransition {
 	return ui.ElementTransition{
 		Duration:     MotionNormal,
 		Ease:         EaseEnter,
-		Enter:        &ui.Motion{Y: y, Scale: scale},
+		Enter:        &ui.Motion{X: x, Y: y, Scale: MotionOverlayScale, Flip: true},
 		ExitDuration: MotionFast,
 		ExitEase:     EaseExit,
 		Exit:         &ui.Motion{Opacity: 0},
@@ -24,6 +30,51 @@ func overlayEnter(y, scale float32) ui.ElementTransition {
 		Shadows:      true,
 		Size:         false,
 	}
+}
+
+// anchoredEntry is the slide a floating panel attached by AttachTo enters on:
+// towards its target along the axis the attachment crosses, and none on an
+// axis where its own point sits on the target's, as for a context menu that
+// opens at the pointer. It reads the anchors the panel was asked for, not
+// those the layout chose: Motion.Flip mirrors the slide when the layout puts
+// the panel on the other side.
+func anchoredEntry(c *ui.Context, panel ui.Element) (x, y float32) {
+	at, self := panel.AttachedAnchors()
+	atX, atY := anchorEdge(at, c.Direction())
+	selfX, selfY := anchorEdge(self, c.Direction())
+	switch {
+	case atY == edgeEnd && selfY == edgeStart:
+		return 0, -MotionOverlayY
+	case atY == edgeStart && selfY == edgeEnd:
+		return 0, MotionOverlayY
+	case atX == edgeEnd && selfX == edgeStart:
+		return -MotionOverlayY, 0
+	case atX == edgeStart && selfX == edgeEnd:
+		return MotionOverlayY, 0
+	}
+	return 0, 0
+}
+
+// The edges of an anchor along a box, as anchorEdge reports them.
+const (
+	edgeStart = iota
+	edgeMiddle
+	edgeEnd
+)
+
+// anchorEdge tells which edge of its box an anchor is on across (x) and down
+// (y), reading a start or end anchor by the layout direction. It mirrors
+// MyGo's unexported physical anchor, which the kit cannot call.
+func anchorEdge(a ui.Anchor, d ui.Direction) (x, y int) {
+	if a >= ui.AnchorTopStart {
+		row := (a - ui.AnchorTopStart) % 3
+		if (a >= ui.AnchorTopEnd) != (d == ui.RightToLeft) {
+			a = row*3 + 2
+		} else {
+			a = row * 3
+		}
+	}
+	return int(a % 3), int(a / 3)
 }
 
 // enterAnimation is the tempo and the curve every posed panel enters on.
