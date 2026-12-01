@@ -1780,7 +1780,6 @@ svg {
 
 .family {
   padding-top: var(--space-10);
-  scroll-margin-top: calc(var(--header-h) + var(--space-4));
 }
 
 .family:first-child {
@@ -2031,10 +2030,6 @@ svg {
     text-align: left;
   }
 
-  .family {
-    scroll-margin-top: calc(var(--header-h) + var(--space-6));
-  }
-
   .catalog {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2248,7 +2243,6 @@ svg {
 
 .doc {
   padding-top: var(--space-10);
-  scroll-margin-top: calc(var(--header-h) + var(--space-4));
 }
 
 .doc-kind {
