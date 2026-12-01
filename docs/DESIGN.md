@@ -6,18 +6,18 @@
 
 ## 定位
 
-**Fluent 2 的骨架，本库自己的签名。**
+**Windows 11 的表面模型，本库自己的签名。**
 
-- 骨架沿用 Fluent 2：4px 网格、32 高控件、4/8 圆角、状态与层级模型、WinUI 3 的动效节奏。
-- 签名是本库自己的三件事：冷中性表面、单一 Fluent 蓝 accent、高对比中性主按钮。
-- 不做 1:1 复刻（L-013），也不走 Linear 式的全黑重写。
+- 骨架沿用 WinUI 3 / Fluent 2：4px 网格、32 高控件、4/8 圆角、半透明 control fill、单像素渐变控件边、Win11 的 accent 与状态色、WinUI 3 的动效节奏。
+- 签名是本库自己的三件事：中性色与表面带冷色偏、accent 同时承担状态与主操作、密度保持 32 而不把桌面应用做成设置页。
+- 不做 1:1 复刻（L-013）：不引入 Mica/Acrylic 模糊，不复刻系统浮层的每一档数值，也不走 Linear 式的全黑重写。
 
-一句话：**文字提亮，结构退后，表面分层，色彩收敛。**
+一句话：**表面分层，控件半透明，一个 accent 收束主次，文字保持高对比。**
 
 ## 五条原则
 
 1. **层级先于装饰。** 先让标题、正文、主操作、容器拉开差距；再谈颜色和阴影。
-2. **一个 accent。** accent 只表示状态（选中、焦点、勾选、链接），不承担品牌填充。
+2. **一个 accent。** accent 只表示状态（选中、焦点、勾选、链接、进度）与主操作（primary 按钮、行主按钮），不做装饰色，也不做品牌色。
 3. **边框有档位。** 分隔、控件、强调三档；不再用一个灰色画所有框。
 4. **字号五档，字重三档。** 12 / 14 / 20 / 28 / 32；400 / 500 / 600。
 5. **一个 PR 一个家族。** 令牌先于 recipe，recipe 先于展示层。
@@ -26,13 +26,13 @@
 
 | 维度 | 预算 |
 |---|---|
-| Accent | 1 个色相，每屏最多 2 处 |
-| 表面 | canvas / surface / raised / overlay 四级，另有 input 凹槽 |
-| 边框 | hairline / control / strong 三档透明度 |
+| Accent | 1 个色相，每屏最多 2 处，主操作计其中一处 |
+| 表面 | canvas / surface / raised / overlay 四级；控件与字段另用半透明 control fill |
+| 边框 | hairline / control / control strong 三档，控件边是这两端之间的单像素渐变 |
 | 字号 | 12 / 14 / 20 / 28 / 32 |
 | 字重 | 400 / 500 / 600 |
-| 圆角 | 2（键帽）/ 4（控件）/ 8（面板）/ 12（浮窗） |
-| 阴影 | card / overlay / dialog 三级 |
+| 圆角 | 2（键帽）/ 4（控件）/ 8（卡片、浮层、对话框） |
+| 阴影 | overlay / dialog / tooltip 三级；卡片不带阴影 |
 | 图标 | 16 / 18 / 20 / 32 四个光学尺寸 |
 
 超出预算的新值必须在 PR 里说明为什么现有档位不够；只加档，不改语义。
@@ -42,107 +42,124 @@
 三层，自下而上：
 
 1. **Primitive**：中性阶、accent 阶、状态阶。只在 `theme` 包内使用。
-2. **Semantic**：`Surface*`、`Border*`、`Text*`、`Accent*`、`Focus*`。组件只读这一层。
+2. **Semantic**：`Surface*`、`Control*`、`Border*`、`Text*`、`Accent*`、`Focus*`。组件只读这一层。
 3. **Component**：按钮、输入、导航等 recipe 内的组合。不塞回 token。
 
 不做兼容层：字段直接按语义命名（`Canvas`、`SurfaceRaised`、`BorderHairline`、`TextPrimary`、`Accent`），改名时一次改完所有调用点，由编译器兜底。`theme.Compile` 把基座的 `Accent`、`Selection`、`Focus` 指向 accent，MyGo 原生的勾选、开关、滑块与焦点环随之上色，不需要逐个改封装。
 
 ## 颜色
 
+两套调色板都按 Win11 的语义分层：表面是实色，控件是半透明填充，控件边是同一条描边在两端的不同透明度。控件不再各刷一块不透明凹槽。
+
 ### Dark
 
 | 角色 | 值 | 说明 |
 |---|---|---|
-| canvas | `#0E1015` | 窗口底 |
-| surface | `#16191F` | 侧栏、页面块 |
-| raised | `#1F232B` | 卡片、浮层面板 |
-| overlay | `#2A2F38` | 菜单、tooltip |
-| input | `#12151B` | 输入凹槽，低于 surface |
-| border / hairline | `white 6%` | 分隔线 |
-| border / control | `white 10%` | 输入、次要按钮 |
-| border / strong | `white 16%` | 悬停、选中边缘 |
-| text primary | `#E6E8ED` | 正文与标题 |
-| text secondary | `#A7ACB6` | 说明、标签 |
-| text tertiary | `#7C828D` | 元信息、占位 |
-| text description | `#9AA0AA` | 字段说明 |
-| text label | `#C3C7CF` | 字段标签 |
-| text placeholder | `#6E747E` | 占位符 |
-| text disabled | `#565C66` | 禁用 |
-| icon | `#9AA0AA` | 与 secondary 同档 |
-| icon hover | `#E6E8ED` | |
-| accent | `#4CC2FF` | Fluent 蓝 |
-| accent hover | `#6BD2FF` | |
-| accent active | `#2FA8E0` | |
-| accent fg | `#061724` | 填充上的字 |
-| accent subtle | `accent 10%` | 选中底 |
-| accent border | `accent 45%` | 选中边缘 |
-| primary | `#E8EAEE` | 近白主按钮 |
-| primary hover | `#F2F3F6` | |
-| primary active | `#D2D5DB` | |
-| primary fg | `#0E1015` | |
-| success | `#57C98A` | |
-| warning | `#E3B25C` | |
-| error | `#EC6A70` | |
+| canvas | `#1F2124` | 窗口底，Win11 `#202020` 的冷色版 |
+| surface | `#25282C` | 侧栏、页面块 |
+| raised | `#2B2E33` | 卡片、浮层面板 |
+| overlay | `#34373D` | 菜单、tooltip |
+| input / control fill | `white 5.9%` | 控件与字段共用同一档半透明底 |
+| control fill hover | `white 8.2%` | |
+| control fill pressed | `white 3.1%` | 按下比静止更暗，Win11 的按钮行为 |
+| fill subtle / fill / strong | `white 4 / 7 / 11%` | 行 hover、选中、按下 |
+| border / hairline | `white 6%` | 分隔线、浮层边缘 |
+| border | `white 8%` | |
+| border / strong | `white 14%` | 悬停、选中边缘 |
+| control stroke / strong | `white 7% / 10%` | 单像素控件边的两端 |
+| border disabled | `white 5%` | |
+| text primary | `#FFFFFF` | 正文与标题 |
+| text secondary | `#C3C7CD` | 说明、标签 |
+| text tertiary | `#969CA4` | 元信息 |
+| text description | `#ADB3BB` | 字段说明 |
+| text label | `#D6DAE0` | 字段标签 |
+| text placeholder | `#8A9098` | 占位符 |
+| text disabled | `#71777F` | 禁用 |
+| icon | `#AAB0B8` | 与 secondary 同档 |
+| icon hover | `#FFFFFF` | |
+| accent | `#60CDFF` | Win11 暗色 accent |
+| accent hover | `#5ABCE9` | |
+| accent active | `#53AAD2` | |
+| accent fg | `#000000` | 填充上的字 |
+| accent subtle | `accent 12%` | 选中底 |
+| accent border | `accent 40%` | 选中边缘 |
+| primary | `#60CDFF` | 与 accent 同值 |
+| primary hover | `#5ABCE9` | |
+| primary active | `#53AAD2` | |
+| primary fg | `#000000` | |
+| success | `#6CCB5F` | |
+| warning | `#FCE100` | |
+| error | `#FF99A4` | |
+| error fill | `#C42B1C` | 危险确认按钮的实心填充 |
 | info | accent | 不再单独维护信息蓝 |
 
 ### Light
 
 | 角色 | 值 |
 |---|---|
-| canvas | `#F0F2F5` |
-| surface | `#FFFFFF` |
+| canvas | `#F2F3F5` |
+| surface | `#F8F9FB` |
 | raised | `#FFFFFF` |
 | overlay | `#FFFFFF` |
-| input | `#FFFFFF` |
-| border / hairline | `black 7%` |
-| border / control | `black 14%` |
-| border / strong | `black 22%` |
-| text primary | `#171A1F` |
-| text secondary | `#5B616B` |
-| text tertiary | `#7E848E` |
-| text description | `#666C76` |
-| text label | `#3C424B` |
-| text placeholder | `#8A9099` |
-| text disabled | `#A6ABB3` |
-| icon | `#5B616B` |
-| icon hover | `#171A1F` |
-| accent | `#0F6CBD` |
-| accent hover | `#115EA3` |
-| accent active | `#0C4A82` |
+| input / control fill | `white 70%` |
+| control fill hover | `#F9F9F9 50%` |
+| control fill pressed | `#F9F9F9 30%` |
+| fill subtle / fill / strong | `black 3.5 / 6 / 9%` |
+| border / hairline | `black 6%` |
+| border | `black 10%` |
+| border / strong | `black 20%` |
+| control stroke / strong | `black 6% / 16%` |
+| border disabled | `black 5%` |
+| text primary | `#1B1D21` |
+| text secondary | `#5D626B` |
+| text tertiary | `#686D75` |
+| text description | `#666B73` |
+| text label | `#3D4149` |
+| text placeholder | `#6E737B` |
+| text disabled | `#A2A6AD` |
+| icon | `#5D626B` |
+| icon hover | `#1B1D21` |
+| accent | `#005FB8` |
+| accent hover | `#186DBE` |
+| accent active | `#317CC4` |
 | accent fg | `#FFFFFF` |
-| accent subtle | `accent 8%` |
-| accent border | `accent 35%` |
-| primary | `#1A1D23` |
-| primary hover | `#2A2E35` |
-| primary active | `#0E1015` |
+| accent subtle | `accent 10%` |
+| accent border | `accent 32%` |
+| primary | `#005FB8` |
+| primary hover | `#186DBE` |
+| primary active | `#317CC4` |
 | primary fg | `#FFFFFF` |
-| success | `#1F7A46` |
-| warning | `#8A5A12` |
-| error | `#B02A33` |
+| success | `#0F7B0F` |
+| warning | `#9D5D00` |
+| error | `#C42B1C` |
+| error fill | `#C42B1C` |
 | info | accent |
 
-亮色不是把深色反相：表面靠白与浅灰分层，边框更淡，阴影承担更多深度；accent 换成更深的 Fluent 蓝，保证白底上的对比度。
+亮色不是把深色反相：表面靠白与浅灰分层，控件用 70% 白填充压在浅底上，边框更淡，阴影承担更多深度；accent 换成 Win11 浅色主题的深蓝，保证白底上的对比度。
 
 ### Accent 使用地图
 
 只在这些地方出现：
 
 - focus ring（2px，offset 2）
-- 选中行：`accent subtle` 底 + 左 2px 实色条
+- 选中行：`accent subtle` 底 + 左 3×16 圆角条
 - 标签页选中：2px 底边
 - checkbox / radio / switch / slider 的选中态
 - 链接文字
 - progress 的已完成段
 - info 消息条
+- primary 按钮与行主按钮的填充
+- 文本框、下拉、选择器获得焦点或打开时的底边
 
-不出现：主按钮填充、普通卡片、标题、装饰性图标、状态栏文字。
+不出现：普通卡片、标题、装饰性图标、状态栏文字、默认与幽灵按钮。
 
 ### 状态色
 
 - 文字与图标用纯色（`success` / `warning` / `error`）。
-- 背景用同色 8–10% 的 tint，不再用固定暗 RGB。
-- 消息条：tint 底 + 左侧 2px 实色条，无边框。
-- 危险确认按钮用更深的 error 填充 + 白字，不用浅红底 + 深字。
+- 背景用同色 8–12% 的 tint，不再用固定暗 RGB。
+- 消息条按 Win11 InfoBar：tint 底 + 1px 同色描边 + 4 圆角，不画左侧色条。
+- 危险确认按钮用实心 `error fill` + 白字，不用浅红底 + 深字。
+- 暗色状态的纯色取 Win11 系统色（黄、绿、红都比浅色主题亮），深色底上仍保持对比。
 
 ## 字体
 
@@ -170,7 +187,7 @@
 
 - 4px 网格。间距取 4 / 8 / 12 / 16 / 20 / 24 / 28 / 32 / 40 / 48。
 - 控件高度保持 32（Small 24，Large 40）；这是库的密度主张。
-- 圆角：控件 4，卡片与面板 8，浮窗 12；2 只留给键帽。现有的 6 收进 4 或 8。
+- 圆角：控件与图标按钮 4，卡片、浮层、对话框与停靠窗口 8；2 只留给键帽和行指示条。Win11 不给浮层单独加一档，12 不再使用。
 - 分隔线 1px；标题不再默认带通栏 hairline，靠间距分组。
 - 页面区块间距 40；页面内边距 32；对话框 20 / 24。
 
@@ -179,31 +196,33 @@
 | 级别 | Dark | Light |
 |---|---|---|
 | card | 无阴影；表面 + hairline | 无阴影；白面 + hairline |
-| overlay | `0 8 24 rgba(0,0,0,.32)` | `0 8 24 rgba(0,0,0,.12)` |
-| dialog | `0 24 64 rgba(0,0,0,.50)` | `0 24 64 rgba(0,0,0,.20)` |
-| tooltip | `0 4 12 rgba(0,0,0,.28)` | `0 4 12 rgba(0,0,0,.10)` |
+| overlay | `0 8 24 rgba(0,0,0,.30)` + `0 2 6 rgba(0,0,0,.14)` | `0 8 24 rgba(0,0,0,.11)` + `0 2 6 rgba(0,0,0,.05)` |
+| dialog | `0 20 48 rgba(0,0,0,.42)` + `0 4 12 rgba(0,0,0,.18)` | `0 20 48 rgba(0,0,0,.18)` + `0 4 12 rgba(0,0,0,.07)` |
+| tooltip | `0 4 12 rgba(0,0,0,.24)` + `0 1 3 rgba(0,0,0,.10)` | `0 4 12 rgba(0,0,0,.08)` + `0 1 3 rgba(0,0,0,.04)` |
 
-- 去掉 1px 白 18% 的 ring；浮层的边缘用 `border / hairline`。
-- 对话框遮罩：Dark 0.60，Light 0.35。
+- 阴影是两层软投影，不是 ring；浮层的边缘由面板自己的 1px `border / hairline` 画出。
+- 对话框遮罩：统一 0.60（`DialogScrimAlpha`），不按主题分档。
 - 浮层必须先靠表面差与阴影分开，再靠边框；边框不是唯一手段。
+- 不模拟 Mica/Acrylic：窗口底就是一块实色 canvas，模糊会随壁纸与窗口内容变化，超出本库能控制的边界（L-013）。
 
 ## 组件 Recipe
 
 | 组件 | 规则 |
 |---|---|
-| Button / default | 无边框，`white 5%` 填充；hover 8%，pressed 12%。不再像输入框 |
+| Button / default | `control fill` 填充 + 1px 渐变控件边（上端 `control stroke strong` → 下端 `control stroke`）；hover 8.2%，pressed 3.1%，按下时边缘退回单色 |
 | Button / outline | 1px `border control` + 透明底；只给需要“可见框”的场景 |
-| Button / primary | 高对比中性填充（Dark 近白，Light 近黑），不用 accent |
-| Button / danger | 深 error 填充 + 对比色文字；不用浅红底 |
-| Input | input 凹槽 + 1px `border control`；hover `strong`；focus accent ring；error 用 error 边框 + 8% tint |
+| Button / primary | accent 填充 + accent 前景（Dark 黑字，Light 白字）；hover / active 走 accent 阶梯 |
+| Button / danger | 实心 `error fill` + 白字；不用浅红底 |
+| Input | `control fill` 填充 + 底边渐变（`control stroke` → `control stroke strong`）；聚焦时底边换 accent，invalid 换 error；只读回到 surface；焦点环仍由基座提供 |
 | Field | 标签 12/500，控件 6 下方；说明 12/tertiary，6 下方 |
-| Nav | 选中 = accent subtle 底 + 左 2px accent + 文字 primary；hover 5% 中性填充；图标与文字同档 |
+| Nav | 选中 = accent subtle 底 + 左 3×16 accent 圆角条 + 文字 primary；hover 4% 中性填充；图标与文字同档 |
 | Tabs | 选中 = 文字 primary + 2px accent 底边；未选中 = secondary |
 | Table | 单元格 14；表头 12/500 secondary；行高 32；hairline 分隔；hover 4%；选中 accent subtle |
-| MetricCard | raised 表面，8 圆角，24 内边距；数字 32/600 tnum；标签 14/500；说明 12/tertiary；可点击时 hover 4% |
-| MessageBar | tint 底，无边框，左 2px 实色条；图标 14；文字 13 |
+| MetricCard | raised 表面 + hairline 描边，8 圆角，24 内边距；数字 32/600 tnum；标签 14/500；说明 12/tertiary；可点击时 hover 4% |
+| MessageBar | Win11 InfoBar：tint 底 + 1px 同色描边 + 4 圆角；图标 14；正文由调用方按控件档 14/20 排；不画左侧色条 |
+| Segmented | 轨道用 `fill subtle`，选中 pill 用 `control fill`；pill 内缩 2px 并在项间飞 |
 | Dialog | overlay 表面，8 圆角，20/24 内边距；标题 16/600；说明 13/secondary；dialog 阴影 |
-| Popover / Menu | overlay 表面，8 圆角，overlay 阴影；行 13，内边距沿用现有行 recipe |
+| Popover / Menu | overlay 表面 + hairline，8 圆角，overlay 阴影；行 13，内边距沿用现有行 recipe |
 | Toast | overlay 表面 + hairline + overlay 阴影；标题 13/500，说明 12 |
 | Empty | 图标 32 tertiary；标题 14/500；说明 13/secondary；最大宽 320 |
 
@@ -213,7 +232,7 @@
 
 rest / hover / pressed / focus / disabled / selected / invalid。
 
-- hover 与 pressed 的差至少两档填充；不能只改文字。
+- rest / hover / pressed 三者都要能分开；按下可以比静止更暗（Win11 的 control fill pressed 就是更低的透明度），但不能只改文字。
 - focus 永远可见，不依赖 hover。
 - disabled 降低文字与边框，不降低布局尺寸。
 - invalid 同时给边框、tint 与说明文字，不只换边框色。
@@ -238,8 +257,9 @@ just scenes
 
 ### 定量
 
-- 正文对比度 ≥ 4.5:1；大字 ≥ 3:1；focus ring ≥ 3:1。
-- 相邻表面亮度差 ≥ 3 L*；边框与表面的反差控制在 1.3–1.8:1。
+- 正文与元信息 ≥ 4.5:1；禁用态与占位符 ≥ 3:1；大字 ≥ 3:1；focus ring ≥ 3:1。
+- 相邻表面靠填充、hairline 与阴影分层，不要求最小亮度差：Win11 亮色的 canvas `#F3F3F3` 与 raised `#F9F9F9` 只差约 2 L*，两条 1px 线（hairline 与控件边）才是分开它们的依据。
+- 边框与表面的反差控制在 1.1–1.8:1：hairline 只需看得出边界，控件边要比 hairline 重一档。
 - 每屏 accent ≤ 2 处；字号 ≤ 5 档。
 - 文本对比度与 token 取值由人工表核对；若加自动审计测试，单独评审。
 
@@ -264,8 +284,9 @@ just scenes
 
 - Do 用 token；Don't 在组件里写裸色值。
 - Do 三档边框；Don't 给每一组都画框。
-- Do 一个 accent；Don't 用 accent 填主按钮。
-- Do 13px 承载控件文字；Don't 用 12px 排正文。
+- Do 用一个 accent 同时表示状态与主操作；Don't 让 accent 出现在装饰、普通卡片或默认按钮上。
+- Do 让控件半透明地叠在表面上；Don't 给每个控件单独刷一块不透明底。
+- Do 14px 承载控件文字；Don't 用 12px 排正文。
 - Do 保持 32 密度；Don't 混用 30 / 34。
 - Do 用间距分组；Don't 用通栏 hairline 分组。
 - Do 让浮层靠阴影与表面浮起；Don't 靠 1px 白 ring。

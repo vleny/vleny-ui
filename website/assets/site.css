@@ -16,81 +16,84 @@
   color-scheme: dark;
 
   /* Surfaces climb in small steps away from the canvas. */
-  --canvas: #0e1015;
-  --surface: #16191f;
-  --surface-raised: #1f232b;
-  --surface-overlay: #2a2f38;
-  --surface-input: #12151b;
+  --canvas: #1f2124;
+  --surface: #25282c;
+  --surface-raised: #2b2e33;
+  --surface-overlay: #34373d;
+  --surface-input: rgba(255, 255, 255, 0.059);
+
+  /* A button, a field or a trigger is the same translucent control fill. */
+  --control-fill: rgba(255, 255, 255, 0.059);
+  --control-fill-hover: rgba(255, 255, 255, 0.082);
+  --control-fill-pressed: rgba(255, 255, 255, 0.031);
+  --control-stroke: rgba(255, 255, 255, 0.07);
+  --control-stroke-strong: rgba(255, 255, 255, 0.10);
 
   /* Fills layer over a surface for hover and selection. */
-  --fill: rgba(255, 255, 255, 0.12);
-  --fill-secondary: rgba(255, 255, 255, 0.08);
-  --fill-tertiary: rgba(255, 255, 255, 0.05);
+  --fill: rgba(255, 255, 255, 0.11);
+  --fill-secondary: rgba(255, 255, 255, 0.07);
+  --fill-tertiary: rgba(255, 255, 255, 0.04);
 
   /* Borders carry the panel structure. */
-  --border: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.08);
   --border-hairline: rgba(255, 255, 255, 0.06);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --border-disabled: rgba(255, 255, 255, 0.07);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-disabled: rgba(255, 255, 255, 0.05);
 
   /* Text avoids both ends of the grey range. */
-  --text: #e6e8ed;
-  --text-base: #e6e8ed;
-  --text-heading: #e6e8ed;
-  --text-secondary: #a7acb6;
-  --text-tertiary: #7c828d;
-  --text-quaternary: #6e747e;
-  --text-description: #9aa0aa;
-  --text-label: #c3c7cf;
-  --text-disabled: #565c66;
-  --text-placeholder: #6e747e;
+  --text: #ffffff;
+  --text-base: #ffffff;
+  --text-heading: #ffffff;
+  --text-secondary: #c3c7cd;
+  --text-tertiary: #969ca4;
+  --text-quaternary: #8a9098;
+  --text-description: #adb3bb;
+  --text-label: #d6dae0;
+  --text-disabled: #71777f;
+  --text-placeholder: #8a9098;
 
-  --icon: #9aa0aa;
-  --icon-hover: #e6e8ed;
+  --icon: #aab0b8;
+  --icon-hover: #ffffff;
 
-  /* The accent marks state; the primary action stays a neutral. */
-  --accent: #4cc2ff;
-  --accent-hover: #6bd2ff;
-  --accent-active: #2fa8e0;
-  --accent-fg: #061724;
-  --accent-subtle: rgba(76, 194, 255, 0.12);
-  --accent-border: rgba(76, 194, 255, 0.45);
+  /* The accent marks state and carries the primary action. */
+  --accent: #60cdff;
+  --accent-hover: #5abce9;
+  --accent-active: #53aad2;
+  --accent-fg: #000000;
+  --accent-subtle: rgba(96, 205, 255, 0.12);
+  --accent-border: rgba(96, 205, 255, 0.40);
 
-  /* The primary action is a light button on the dark page. */
-  --primary: #e8eaee;
-  --primary-hover: #f2f3f6;
-  --primary-active: #d2d5db;
-  --primary-fg: #0e1015;
-  --primary-bg: #1f232b;
-  --primary-bg-hover: #2a2f38;
-  --primary-text: #e6e8ed;
-  --primary-text-hover: #f2f3f6;
-  --primary-border: rgba(255, 255, 255, 0.16);
-  --primary-border-hover: rgba(255, 255, 255, 0.24);
+  /* A primary commit fills with the accent ramp. */
+  --primary: #60cdff;
+  --primary-hover: #5abce9;
+  --primary-active: #53aad2;
+  --primary-fg: #000000;
 
-  /* Status tones stay meaningful at a lower saturation. */
-  --success: #57c98a;
-  --success-bg: rgba(87, 201, 138, 0.10);
-  --success-border: rgba(87, 201, 138, 0.35);
+  /* Status tones take Win11's system colors. */
+  --success: #6ccb5f;
+  --success-bg: rgba(108, 203, 95, 0.10);
+  --success-border: rgba(108, 203, 95, 0.35);
 
-  --error: #ec6a70;
-  --error-bg: rgba(236, 106, 112, 0.10);
-  --error-border: rgba(236, 106, 112, 0.35);
+  --error: #ff99a4;
+  --error-bg: rgba(255, 153, 164, 0.10);
+  --error-border: rgba(255, 153, 164, 0.35);
+  --error-fill: #c42b1c;
+  --error-on-fill: #ffffff;
 
-  --warning: #e3b25c;
-  --warning-bg: rgba(227, 178, 92, 0.10);
-  --warning-border: rgba(227, 178, 92, 0.35);
+  --warning: #fce100;
+  --warning-bg: rgba(252, 225, 0, 0.10);
+  --warning-border: rgba(252, 225, 0, 0.35);
 
-  --info: #4cc2ff;
-  --info-bg: rgba(76, 194, 255, 0.10);
-  --info-border: rgba(76, 194, 255, 0.45);
+  --info: #60cdff;
+  --info-bg: rgba(96, 205, 255, 0.12);
+  --info-border: rgba(96, 205, 255, 0.40);
 
   /* Geometry. */
   --radius-xs: 2px;
   --radius-sm: 4px;
   --radius-md: 4px;
   --radius-lg: 8px;
-  --radius-xl: 12px;
+  --radius-xl: 8px;
 
   /* Type. */
   --font-ui: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI",
@@ -307,19 +310,19 @@ svg {
 }
 
 .btn-secondary {
-  border-color: var(--primary-border);
-  background: var(--primary-bg);
-  color: var(--primary-text);
+  border-color: var(--control-stroke);
+  background: var(--control-fill);
+  color: var(--text);
 }
 
 .btn-secondary:hover {
-  border-color: var(--primary-border-hover);
-  background: var(--primary-bg-hover);
-  color: var(--primary-text-hover);
+  border-color: var(--control-stroke-strong);
+  background: var(--control-fill-hover);
 }
 
 .btn-secondary:active {
-  background: var(--surface);
+  border-color: var(--control-stroke);
+  background: var(--control-fill-pressed);
 }
 
 .copy {
@@ -569,8 +572,8 @@ svg {
   border-radius: var(--radius-lg);
   background: var(--canvas);
   box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.4);
+    0 20px 48px rgba(0, 0, 0, 0.42),
+    0 4px 12px rgba(0, 0, 0, 0.18);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -730,9 +733,9 @@ svg {
 }
 
 .w-btn.secondary {
-  border-color: var(--primary-border);
-  background: var(--primary-bg);
-  color: var(--primary-text);
+  border-color: var(--control-stroke);
+  background: var(--control-fill);
+  color: var(--text);
 }
 
 .w-btn.ghost {
@@ -740,8 +743,8 @@ svg {
 }
 
 .w-btn.danger {
-  background: var(--error);
-  color: var(--primary-fg);
+  background: var(--error-fill);
+  color: var(--error-on-fill);
 }
 
 .w-msg {

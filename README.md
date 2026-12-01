@@ -4,7 +4,7 @@
 
 - 纯 Go：不使用 WebView、JavaScript 或 Python。
 - 直接依赖只有 MyGo，不引入应用或领域包。
-- 控件结构对齐 Fluent 2，空间、配色和动效保留本库的选择。
+- 控件结构对齐 WinUI 3 / Fluent 2，空间、配色和动效保留本库的选择。
 - 令牌集中：颜色、字号、圆角、DIP 度量与动效各有唯一来源，控件不写裸值。
 
 ## 安装
@@ -81,6 +81,8 @@ func main() {
 - **API**：[pkg.go.dev](https://pkg.go.dev/github.com/vleny/vleny-ui/ui) 与 `go doc`。
 
 十组控件：页面骨架、按钮、表单、选择与浮层、导航与展开、筛选与标签、展示与反馈、布局与文本、主题与图标、工业与绑定。工业与绑定拆成 `ui/bind`（读数契约与写回）和 `ui/industrial`（工业控件）两个包，协议客户端留在库外。
+
+换品牌色用 `theme.WithAccent(theme.Dark(), ui.RGB(123, 97, 255))`，它一次派生整套 accent ramp 并同步 `Primary*`、`Info*`，再交给 `theme.Compile`；手改单个 `Accent` 字段会让主按钮、消息条和选中态分成几种颜色。
 
 图标来自 [Lucide](https://lucide.dev)，`vui.Icon("check")` 按去扩展名的文件名取用，`IconNames()` 返回全集；缺失的图标名是编程错误，会 panic。
 

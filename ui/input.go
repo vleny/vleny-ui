@@ -38,6 +38,7 @@ func Input(c *ui.Context, value *string, p InputProps) ui.Element {
 	in := controlBox(ui.TextInput(c, value), tk, m, bg, tk.Border, fg).
 		Height(m.height).PlaceholderColor(placeholder).
 		ReadOnly(p.ReadOnly).Invalid(p.Invalid)
+	in = fieldEdge(in, tk, in.Focused(), p.Invalid)
 	if p.Placeholder != "" {
 		in.Placeholder(p.Placeholder)
 	}
@@ -72,6 +73,46 @@ func inputLook(tk *theme.Tokens, readOnly bool) (bg, fg, placeholder ui.Color) {
 		return tk.Surface, tk.TextSecondary, tk.TextPlaceholder
 	}
 	return tk.SurfaceInput, tk.TextPrimary, tk.TextPlaceholder
+}
+
+// fieldEdgeStart is where a field's edge begins to gather toward its bottom:
+// below this fraction the stroke is the default one. WinUI's
+// TextControlElevationBorderBrush paints the last two DIPs.
+const fieldEdgeStart float32 = 0.72
+
+// fieldEdge paints WinUI's text-field edge: the default stroke over most of the
+// outline, gathering to the stronger stroke at the bottom. A focused field puts
+// the accent there instead, and an invalid one the error color, as WinUI's
+// focused elevation brush does. MyGo changes only the border color on hover and
+// focus, which a gradient overrides; the field therefore sets its own edge and
+// keeps the base's focus ring.
+func fieldEdge(e ui.Element, tk *theme.Tokens, focused, invalid bool) ui.Element {
+	from, to := tk.ControlStroke, tk.ControlStrokeStrong
+	switch {
+	case invalid:
+		from, to = tk.Error, tk.Error
+	case focused:
+		to = tk.Accent
+	}
+	return e.BorderLinearGradient(ui.LinearGradient{
+		From:  from,
+		To:    to,
+		Start: fieldEdgeStart,
+		End:   1,
+	})
+}
+
+// triggerFill is a dropdown trigger's fill. A combo box, a select or a picker
+// lifts to the hover fill under the pointer, as WinUI's controls do; a text
+// field keeps one fill and answers the pointer with its edge alone.
+func triggerFill(tk *theme.Tokens, e ui.Element) ui.Color {
+	switch {
+	case e.Pressed():
+		return tk.ControlFillPressed
+	case e.Hovered():
+		return tk.ControlFillHover
+	}
+	return tk.ControlFill
 }
 
 // inputMetrics is the input's box: the inline height, the shared control

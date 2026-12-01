@@ -32,6 +32,7 @@ func TextArea(c *ui.Context, value *string, p TextAreaProps) ui.Element {
 	ta := controlBox(ui.TextArea(c, value), tk, box, bg, tk.Border, fg).
 		MinHeight(m.minHeight).PlaceholderColor(placeholder).
 		ReadOnly(p.ReadOnly).Invalid(p.Invalid)
+	ta = fieldEdge(ta, tk, ta.Focused(), p.Invalid)
 	if p.Placeholder != "" {
 		ta.Placeholder(p.Placeholder)
 	}

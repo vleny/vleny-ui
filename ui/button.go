@@ -65,12 +65,19 @@ func StyleButton(c *ui.Context, b ui.Element, label string, p ButtonProps) ui.El
 		FontSize(m.fontSize).FontWeight(FontWeightMedium).
 		Cursor(ui.CursorPointer).Transition(buttonTransition)
 
-	bg, border, fg := buttonColors(tk, p.Variant, stateOf(b))
-	b.Background(bg).Border(1, border).TextColor(fg)
+	state := stateOf(b)
+	bg, border, fg := buttonColors(tk, p.Variant, state)
+	b.Background(bg).TextColor(fg)
 	switch p.Variant {
 	case Dashed:
-		b.BorderStyle(ui.BorderDashed)
-	case Link:
+		b.Border(1, tk.ControlStroke).BorderStyle(ui.BorderDashed)
+	case Default:
+		b.Border(1, tk.ControlStroke)
+		buttonEdge(b, tk, state)
+	default:
+		b.Border(1, border)
+	}
+	if p.Variant == Link {
 		b.PaddingX(0)
 	}
 
@@ -130,13 +137,30 @@ func buttonColors(tk *theme.Tokens, v ButtonVariant, s buttonState) (bg, border,
 	case Link:
 		return ui.Transparent, ui.Transparent, pick(tk.Primary, tk.PrimaryHover, tk.PrimaryHover)
 	default:
-		bg = pick(tk.SurfaceRaised, layer(tk.SurfaceRaised, tk.Fill), layer(tk.SurfaceRaised, tk.FillStrong))
-		border = tk.Border
-		if s != buttonRest {
-			border = tk.BorderHover(ButtonBorderHoverLift)
-		}
-		return bg, border, tk.TextPrimary
+		return pick(tk.ControlFill, tk.ControlFillHover, tk.ControlFillPressed),
+			tk.ControlStroke, tk.TextPrimary
 	}
+}
+
+// buttonEdgeFade is how far down a button the stronger stroke reaches before
+// the default stroke takes over: about three DIPs of a 32-high button, the
+// span WinUI's ControlElevationBorderBrush paints.
+const buttonEdgeFade float32 = 0.1
+
+// buttonEdge paints the raised control edge WinUI gives a button and a text
+// field: the stronger stroke at the top fades to the default one, so the
+// surface reads as lit without a second outline. A pressed button drops the
+// gradient for the plain stroke.
+func buttonEdge(b ui.Element, tk *theme.Tokens, s buttonState) ui.Element {
+	if s == buttonActive {
+		return b.BorderLinearGradient(ui.LinearGradient{From: tk.ControlStroke, To: tk.ControlStroke})
+	}
+	return b.BorderLinearGradient(ui.LinearGradient{
+		From:  tk.ControlStrokeStrong,
+		To:    tk.ControlStroke,
+		Start: 0,
+		End:   buttonEdgeFade,
+	})
 }
 
 func layer(base, top ui.Color) ui.Color {

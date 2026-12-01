@@ -1,0 +1,18 @@
+<p class="doc-lead">从一种颜色派生整套 accent ramp：<code>Accent</code>、<code>AccentHover</code>、<code>AccentActive</code>、tint、边框与前景，并让 <code>Primary*</code> 与 <code>Info*</code> 跟着走。需要换品牌色时用它，不要手填十几个字段——漏一个就会出现主按钮和消息条不同色。</p>
+<h2>签名</h2>
+<div class="code-card doc-code doc-sig">
+  <div class="code-head"><span class="file">func</span></div>
+  <div class="code-body"><pre><code class="language-go">func WithAccent(t Tokens, c ui.Color) Tokens</code></pre></div>
+</div>
+<h2>用法</h2>
+<div class="code-card doc-code">
+  <div class="code-head"><span class="file">view.go</span></div>
+  <div class="code-body"><pre><code class="language-go">t := theme.WithAccent(theme.Dark(), ui.RGB(123, 97, 255))
+th := theme.Compile(t)</code></pre></div>
+</div>
+<ul class="doc-notes">
+  <li>hover 与 pressed 沿亮度走：暗色主题变暗，亮色主题变浅，方向与 WinUI 的半透明 accent 一致。</li>
+  <li>前景按 accent 自身的对比度在黑、白之间选，所以浅色品牌色会自动配黑字。</li>
+  <li>tint 与边框沿用原调色板的 alpha；传透明色则原样返回，不改动调色板。</li>
+</ul>
+<p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/theme/theme.go">源码 theme/theme.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/theme#WithAccent">pkg.go.dev 完整签名</a></p>

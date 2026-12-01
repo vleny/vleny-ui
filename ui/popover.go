@@ -94,11 +94,10 @@ func popupMetrics(tk *theme.Tokens) panelMetrics {
 	}
 }
 
-// applyPanel gives panel the kit's floating surface. The overlay shadow draws
-// the panel's one-pixel ring already; a border token would put a second, darker
-// line just inside it, so the panel carries no border and reads like a tooltip.
-// The text color cascades to the caller's plain text: a body drawn on the
-// elevated surface would otherwise keep the window's text color and go dim.
+// applyPanel gives panel the kit's floating surface: the raised fill, the
+// hairline edge Win11 draws around a flyout, and the overlay shadow. The text
+// color cascades to the caller's plain text: a body drawn on the elevated
+// surface would otherwise keep the window's text color and go dim.
 //
 // key identifies the panel across frames: MyGo names an unkeyed overlay child
 // by its place among the siblings built in the frame, so a toast, a tooltip or
@@ -111,7 +110,7 @@ func applyPanel(panel ui.Element, key any, tk *theme.Tokens, m panelMetrics) {
 		panel.Key(key)
 	}
 	panel.Padding(m.padding).Background(tk.SurfaceRaised).Radius(m.radius).
-		TextColor(tk.TextPrimary)
+		Border(1, tk.BorderHairline).TextColor(tk.TextPrimary)
 	if m.minWidth > 0 {
 		panel.MinWidth(m.minWidth)
 	}

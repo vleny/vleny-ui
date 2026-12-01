@@ -16,7 +16,7 @@
 - [筛选与标签](components/tags.html)：Chip、Tag。
 - [展示与反馈](components/display.html)：Badge、Tone、Progress、Avatar、MessageBar、Empty、Spinner、Skeleton、MetricCard、DataTable 与表格件。
 - [布局与文本](components/layout.html)：Section、Divider、SplitPane、行辅助件、Keycap、NoteList、Hint、EllipsisText。
-- [主题与图标](components/theme.html)：theme.Of、Theme、LightTheme、Dark、Light、Tokens、Compile、Mix、Elevation、Icon、IconNames、Lucide。
+- [主题与图标](components/theme.html)：theme.Of、Theme、LightTheme、Dark、Light、Tokens、Compile、Mix、WithAccent、Elevation、Icon、IconNames、Lucide。
 - [工业与绑定](components/industrial.html)：Quality、Reading、Source / Sink / Binding、Tag、Local、ErrReadOnly、Limits、Gauge、Knob、LED、Tank、Thermometer、SevenSegment、AlarmLevel、Alarm、AlarmBanner。
 
 ## API 约定

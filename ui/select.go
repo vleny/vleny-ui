@@ -115,7 +115,8 @@ func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T],
 		// placeholder.
 		Value(text)
 	box := inputMetric{padY: m.triggerPadY, padX: m.triggerPadX, radius: m.radius}
-	controlBox(trig, tk, box, tk.SurfaceRaised, controlBorder(tk, active), fg)
+	controlBox(trig, tk, box, triggerFill(tk, trig), controlBorder(tk, active), fg)
+	fieldEdge(trig, tk, sel.Open() || trig.FocusVisible(), false)
 	withWidth(trig, p.Width)
 	trig.Children(func() {
 		// An empty text still takes the free space, so the chevron stays at

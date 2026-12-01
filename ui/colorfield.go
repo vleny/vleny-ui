@@ -60,7 +60,8 @@ func ColorField(c *ui.Context, color *ui.Color, p ColorFieldProps) ui.Element {
 	}
 	trig.Label(name).Value(hex)
 	active := *open || trig.FocusVisible() || trig.Hovered()
-	controlBox(trig, tk, m, tk.SurfaceRaised, controlBorder(tk, active), tk.TextPrimary)
+	controlBox(trig, tk, m, triggerFill(tk, trig), controlBorder(tk, active), tk.TextPrimary)
+	fieldEdge(trig, tk, *open || trig.FocusVisible(), false)
 	withWidth(trig, p.Width)
 	trig.Children(func() {
 		ui.Box(c).Size(ColorSwatchSize, ColorSwatchSize).

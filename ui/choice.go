@@ -19,6 +19,11 @@ var choiceToggleAnimation = ui.Animation{Duration: MotionFast, Ease: EaseEnter}
 // choiceFace returns the fill, border and mark colors a choice shows. The hover
 // border marks the whole row and is ignored while chosen, so the filled mark
 // keeps its face as the pointer moves.
+//
+// An empty box takes the control fill rather than the canvas: a choice often
+// sits on a card, and an opaque canvas square would read as a well punched
+// through it. The translucent fill belongs to whatever surface holds the row,
+// as WinUI's check box does.
 func choiceFace(tk *theme.Tokens, on, hovered bool) (bg, border, mark ui.Color) {
 	if on {
 		return tk.Primary, tk.Primary, tk.PrimaryForeground
@@ -27,7 +32,7 @@ func choiceFace(tk *theme.Tokens, on, hovered bool) (bg, border, mark ui.Color) 
 	if hovered {
 		border = tk.Primary
 	}
-	return tk.Canvas, border, ui.Transparent
+	return tk.ControlFill, border, ui.Transparent
 }
 
 // applyGroupLook gives a check box group or a radio group the look they share:

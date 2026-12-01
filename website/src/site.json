@@ -731,7 +731,7 @@
           "id": "tokens",
           "name": "theme.Tokens",
           "kind": "类型 · theme",
-          "summary": "库唯一的调色板与几何来源，结构对齐 Fluent 2 的 4 / 8 圆角和 4px 网格。"
+          "summary": "库唯一的调色板与几何来源，结构对齐 WinUI 3 / Fluent 2 的 4 / 8 圆角和 4px 网格。"
         },
         {
           "id": "compile",
@@ -756,6 +756,12 @@
           "name": "theme.Mix",
           "kind": "函数 · theme",
           "summary": "按权重把 a 混向 b，权重按 alpha 计算，和库的悬停与按下状态做法一致。"
+        },
+        {
+          "id": "withaccent",
+          "name": "theme.WithAccent",
+          "kind": "函数 · theme",
+          "summary": "从一种颜色派生整套 accent ramp：hover、pressed、tint、边框与前景。"
         },
         {
           "id": "elevation",

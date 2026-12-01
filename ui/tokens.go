@@ -283,10 +283,9 @@ const (
 )
 
 // Hover borders and muted danger ink. A choice control has to show its edge, so
-// its border lifts further toward the text color than a button's; a danger
-// glyph at rest stays quieter than its hover tone.
+// its border lifts toward the text color; a danger glyph at rest stays quieter
+// than its hover tone.
 const (
-	ButtonBorderHoverLift float32 = 0.08
 	ChoiceBorderHoverLift float32 = 0.25
 	DangerGlyphRestAlpha  float32 = 0.66
 )
@@ -380,7 +379,9 @@ const (
 	ColumnRuleHeight float32 = 18
 	ColumnRuleGap    float32 = 12
 
-	RowIndicatorWidth  float32 = 2
+	// RowIndicator is Win11's selected-row pill: three wide, sixteen high,
+	// rounded at both ends.
+	RowIndicatorWidth  float32 = 3
 	RowIndicatorHeight float32 = 16
 
 	MessageBarGap   float32 = 8

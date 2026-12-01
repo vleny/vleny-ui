@@ -116,7 +116,7 @@ func drawDiagnosticsPage(g *app, c *ui.Context) {
 func messageBar(c *ui.Context, kind vui.MessageKind, title, detail string) {
 	tk := theme.Of(c)
 	vui.MessageBar(c, vui.MessageBarProps{
-		Kind: kind, Radius: 6, PadX: 12, PadY: 8, Center: true,
+		Kind: kind, Radius: tk.RadiusSM, PadX: 12, PadY: 8, Center: true,
 	}, func(fg ui.Color) {
 		ui.Column(c).Gap(2).Children(func() {
 			ui.Text(c, title).FontSize(vui.BodySize).FixedLineHeight(vui.BodyLine).

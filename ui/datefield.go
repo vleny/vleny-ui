@@ -44,7 +44,8 @@ func DateField(c *ui.Context, date *time.Time, p DateFieldProps) ui.Element {
 	m := inputMetrics(tk)
 	f := ui.DateInput(c, date)
 	active := f.FocusVisible() || f.Hovered()
-	f = controlBox(f, tk, m, tk.SurfaceRaised, controlBorder(tk, active), tk.TextPrimary).
+	f = controlBox(f, tk, m, triggerFill(tk, f), controlBorder(tk, active), tk.TextPrimary).
 		Height(m.height).Cursor(ui.CursorPointer).Disabled(p.Disabled)
+	f = fieldEdge(f, tk, f.FocusVisible(), false)
 	return withWidth(withLabel(f, p.Label), p.Width)
 }
