@@ -34,12 +34,13 @@ type modalPresence struct {
 // modalOverlay builds the keyed, dimmed overlay every modal panel shares. The
 // backdrop and the panel are keyed to open before MyGo reads their state
 // (L-014). build draws the panel on the elevated surface. The scrim and the
-// panel animate together: the backdrop is born in the same frame as the panel,
-// so a Transition would never enter, and the keyed panel carries both amounts.
+// panel's opacity are one amount: the backdrop is born in the same frame as
+// the panel, so a Transition would never enter, and the keyed panel carries it
+// for both.
 //
 // MyGo drops the overlay the frame the flag turns false (L-014), so the overlay
-// keeps its own presence: a closed panel settles back out of place over the
-// fast tempo, taking no input, and stays built until the scrim has cleared.
+// keeps its own presence: a closed panel grows back to the size it entered at
+// over the fast tempo, taking no input, and stays built until it has settled.
 // A backdrop click or Escape, which MyGo reports by turning its flag false,
 // closes the caller's flag the same frame.
 //
@@ -64,18 +65,20 @@ func modalOverlay(c *ui.Context, open *bool, build func(backdrop, panel ui.Eleme
 	panel := ui.DialogBase(c, &watched, func(backdrop, panel ui.Element) {
 		panel.Key(open)
 		tk := theme.Of(c)
-		// A dialog travels further than a popover, so it rises and grows more,
-		// and leaves the way it came. It cannot use overlayEnter: the backdrop
-		// it sits in is built in the same frame, so the Transition would never
-		// enter (L-014).
+		// A dialog comes in larger and contracts, as WinUI 3's ContentDialog
+		// does, and leaves the way it came: at 1.05, over the fast tempo. It
+		// cannot use overlayEnter: the backdrop it sits in is built in the
+		// same frame, so the Transition would never enter (L-014). The scrim
+		// is painted with the panel's own opacity, so the dimming arrives with
+		// the surface instead of ahead of it.
 		var dim float32
 		if st.closing {
 			panel.IgnoreInput(true)
-			dim = panelExit(panel, st, MotionDialogY, MotionDialogScale)
-			gone = dim <= 0.001
+			dim, gone = panelExit(panel, st, MotionDialogScale)
+			panel.Opacity(dim)
 		} else {
-			panelEnter(c, panel, MotionDialogY, MotionDialogScale)
-			dim = scrimAmount(c, panel)
+			dim = panelEnter(c, panel, MotionDialogScale)
+			panel.Opacity(dim)
 		}
 		backdrop.Background(tk.Canvas.Alpha(DialogScrimAlpha * dim))
 		build(backdrop, panel, tk)

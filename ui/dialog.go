@@ -143,9 +143,10 @@ func dialogFooter(c *ui.Context, open *bool, p DialogProps) func() {
 // stays above the scroll and the actions below it, so neither leaves the
 // window however long the record is.
 //
-// The panel rises into place and settles back out of it: MyGo drops the overlay
-// the frame the flag turns false (L-014), so the dialog keeps its own presence
-// and stays built, inert, until the exit ends.
+// The panel comes in larger and contracts into place, as WinUI 3's
+// ContentDialog does, and grows back out of it on the way out: MyGo drops the
+// overlay the frame the flag turns false (L-014), so the dialog keeps its own
+// presence and stays built, inert, until the exit ends.
 //
 // It returns the panel, or an empty element once the dialog has left, so
 // Dismissed reports a backdrop or Escape dismissal, as with ui.DialogBase.

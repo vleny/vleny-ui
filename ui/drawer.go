@@ -161,5 +161,5 @@ func drawerEnter(c *ui.Context, panel ui.Element, side DrawerSide) {
 	default:
 		pose = ui.Pose{X: MotionDrawerOffset, Fade: 1}
 	}
-	enterPose(c, panel, pose)
+	enterPose(c, panel, pose, enterAnimation)
 }

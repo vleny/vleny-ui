@@ -63,7 +63,8 @@ if panel.Dismissed() {
   <li>正文超过高度上限时只有正文滚动，标题留在上方、动作行留在下方，都不会跑出窗口。</li>
   <li>对话框打开时焦点进入面板；回车按下的是当前获得焦点的那个按钮，和普通按钮一致。</li>
   <li>正文里的字段用 <code>AutoFocus()</code> 抢在动作行之前拿到焦点，表单类对话框因此直接落在第一个输入框。</li>
-  <li>关闭不是瞬间消失：面板退回进场时的位置与缩放、遮罩同步淡出，播完一个 <code>MotionFast</code>（167ms）后才返回空元素；这期间面板不接收输入。<code>*open</code> 为 <code>false</code> 时照常调用 <code>Dialog</code>，退场才播得出来。</li>
+  <li>进场照 WinUI 3 的 ContentDialog：面板先以 1.05 倍出现，用 <code>MotionNormal</code>（250ms）收到原尺寸；不透明度另走一条 <code>MotionFaster</code>（83ms）的线性淡入，所以表面先实、缩放后停。没有位移。</li>
+  <li>关闭不是瞬间消失：面板放大回 1.05 倍、遮罩同步淡出，播完一个 <code>MotionFast</code>（167ms）后才返回空元素；这期间面板不接收输入。<code>*open</code> 为 <code>false</code> 时照常调用 <code>Dialog</code>，退场才播得出来。</li>
   <li><code>Dismissed()</code> 报告遮罩或 Escape 引起的关闭，这条路不触发 <code>OnClick</code>。</li>
   <li><code>open</code> 为空指针会 panic。</li>
 </ul>

@@ -93,7 +93,7 @@ MyGo 提供框架、控件行为与无障碍；本库只固定 Vleny 的选择�
 
 ## L-014 动效只借 WinUI 3 的节奏
 
-83/167/250ms 三档（`MotionFaster`/`MotionFast`/`MotionNormal`），进入用 `EaseEnter`，离开用 `EaseExit`。只给改变含义的变化加动效：选中指示器移动、浮层进入、选择控件状态切换。循环动画只保留 MyGo 的 `Spinner`；`Skeleton` 不做脉冲。经 `applyPanel` 的浮层进入用 250ms，退出用 167ms 原地淡出：MyGo 会把离开 overlay 的元素复制成惰性 ghost，退出动画在 ghost 上播放。对话框与抽屉的父层和面板同帧建立，Transition 无法入场，改用 `panelEnter` 按姿态进场；MyGo 在标志变 false 的同一帧就丢弃 overlay，所以这两类自己维持 presence（`modalPresence`），关闭时面板按进场姿态退回、遮罩按同一档同步淡出，播完才放掉。位移、尺寸与缩放交给 MyGo 的 `AnimateTo`/`AnimatePose`；减少动态时 MyGo 直接落位，姿态退场只留淡出。
+83/167/250ms 三档（`MotionFaster`/`MotionFast`/`MotionNormal`），进入用 `EaseEnter`，离开用 `EaseExit`。只给改变含义的变化加动效：选中指示器移动、浮层进入、选择控件状态切换。循环动画只保留 MyGo 的 `Spinner`；`Skeleton` 不做脉冲。经 `applyPanel` 的浮层进入用 250ms，退出用 167ms 原地淡出：MyGo 会把离开 overlay 的元素复制成惰性 ghost，退出动画在 ghost 上播放。对话框与抽屉的父层和面板同帧建立，Transition 无法入场，改用 `panelEnter` 按姿态进场；MyGo 在标志变 false 的同一帧就丢弃 overlay，所以这两类自己维持 presence（`modalPresence`），关闭时面板按进场姿态退回、遮罩按同一档同步淡出，播完才放掉。模态面板的进场照 WinUI 3 `ContentDialog` 的 `DialogShowingStates`：1.05 倍收到原尺寸用 250ms（`MotionNormal`），不透明度另走 83ms（`MotionFaster`）线性，所以表面先实、缩放后停；退场放大回 1.05 倍用 167ms，不透明度同 83ms 清掉，遮罩与面板共用这一个不透明度。WinUI 的对话框只缩放、不位移，本库跟随；它的进出都走同一条 `0,0,0,1` 曲线，所以对话框退场用 `EaseEnter` 而非 `EaseExit`。浮层与抽屉仍是升起的姿态。位移、尺寸与缩放交给 MyGo 的 `AnimateTo`/`AnimatePose`；减少动态时 MyGo 直接落位，姿态退场只留淡出。
 
 ## L-015 度量归属（补充 L-003）
 

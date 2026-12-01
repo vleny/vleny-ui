@@ -57,6 +57,7 @@ func TestDialogFitsNarrowWindow(t *testing.T) {
 		Dialog(c, &open, DialogProps{Title: "Wide", Width: DialogWidthWide}, nil)
 	}, windowWidth, 300)
 	tr.Frame()
+	tr.Advance(2 * MotionNormal) // the entry starts larger, and settles
 	info, ok := tr.AccessByRole(ui.RoleDialog, "Wide")
 	if !ok {
 		t.Fatal("no dialog named Wide")
@@ -264,6 +265,7 @@ func TestDialogTallBodyScrolls(t *testing.T) {
 		})
 	}, 800, 600)
 	tr.Frame()
+	tr.Advance(2 * MotionNormal) // the entry starts larger, and settles
 	info, ok := tr.AccessByRole(ui.RoleDialog, "Tall")
 	if !ok {
 		t.Fatal("no dialog named Tall")
@@ -310,6 +312,7 @@ func TestDialogMaxHeightCap(t *testing.T) {
 				})
 			}, 800, tc.windowH)
 			tr.Frame()
+			tr.Advance(2 * MotionNormal) // the entry starts larger, and settles
 			info, ok := tr.AccessByRole(ui.RoleDialog, "Tall")
 			if !ok {
 				t.Fatal("no dialog named Tall")
@@ -321,9 +324,38 @@ func TestDialogMaxHeightCap(t *testing.T) {
 	}
 }
 
+// A dialog comes in larger and contracts into place, as WinUI 3's ContentDialog
+// does: on its first frame it is wider and taller than where it settles.
+func TestDialogEntersFromLarger(t *testing.T) {
+	open := true
+	tr := ui.NewTester(func(c *ui.Context) {
+		Dialog(c, &open, DialogProps{Title: "Frame", Width: 400}, func() {
+			ui.Text(c, "body")
+		})
+	}, 800, 600)
+	tr.Frame()
+	first, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
+	if !ok {
+		t.Fatal("no dialog on its first frame")
+	}
+	tr.Advance(2 * MotionNormal)
+	atRest, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
+	if !ok {
+		t.Fatal("no dialog at rest")
+	}
+	if !near(first.Bounds.W, atRest.Bounds.W*MotionDialogScale) {
+		t.Errorf("first frame is %v wide, want %v: the entry starts at scale %v",
+			first.Bounds.W, atRest.Bounds.W*MotionDialogScale, MotionDialogScale)
+	}
+	if first.Bounds.Y >= atRest.Bounds.Y {
+		t.Errorf("first frame top %v, want above the settled top %v: a scaling panel grows around its centre",
+			first.Bounds.Y, atRest.Bounds.Y)
+	}
+}
+
 // A closed dialog leaves the way it came instead of vanishing: it stays built
-// through the exit, shrinking back and down, takes no input on the way out,
-// and is gone once the fast tempo has run.
+// through the exit, growing back to the entry size, takes no input on the way
+// out, and is gone once the fast tempo has run.
 func TestDialogLeavesAfterClosing(t *testing.T) {
 	open := true
 	ran := 0
@@ -334,7 +366,7 @@ func TestDialogLeavesAfterClosing(t *testing.T) {
 		}, nil)
 	}, 800, 600)
 	tr.Frame()
-	tr.Advance(2 * MotionFast)
+	tr.Advance(2 * MotionNormal)
 	atRest, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
 	if !ok {
 		t.Fatal("no dialog at rest")
@@ -354,8 +386,8 @@ func TestDialogLeavesAfterClosing(t *testing.T) {
 	if !ok {
 		t.Fatal("the dialog left before its exit ended")
 	}
-	if mid.Bounds.W >= atRest.Bounds.W || mid.Bounds.Y <= atRest.Bounds.Y {
-		t.Errorf("midway bounds %+v, want narrower and lower than %+v", mid.Bounds, atRest.Bounds)
+	if mid.Bounds.W <= atRest.Bounds.W || mid.Bounds.Y >= atRest.Bounds.Y {
+		t.Errorf("midway bounds %+v, want wider and higher than %+v", mid.Bounds, atRest.Bounds)
 	}
 	if err := tr.Click("Cancel"); err == nil || ran != 0 {
 		t.Errorf("a leaving dialog took a click: ran %d, err %v", ran, err)
@@ -379,7 +411,7 @@ func TestDialogExitUnderReducedMotion(t *testing.T) {
 	}, 800, 600)
 	tr.SetPreferences(ui.Preferences{ReduceMotion: true})
 	tr.Frame()
-	tr.Advance(2 * MotionFast)
+	tr.Advance(2 * MotionNormal)
 
 	open = false
 	tr.Frame()
@@ -400,7 +432,7 @@ func TestDialogReopensWhileLeaving(t *testing.T) {
 		Dialog(c, &open, DialogProps{Title: "Frame"}, nil)
 	}, 800, 600)
 	tr.Frame()
-	tr.Advance(2 * MotionFast)
+	tr.Advance(2 * MotionNormal)
 	atRest, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
 	if !ok {
 		t.Fatal("no dialog at rest")
