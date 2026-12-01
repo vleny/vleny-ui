@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -122,6 +123,117 @@ func TestCommandPaletteCursorKeys(t *testing.T) {
 	tr.Key(0, ui.KeyEnter)
 	if ran != "settings" {
 		t.Errorf("End then Enter ran %q, want settings", ran)
+	}
+}
+
+// The panel hangs from the top edge, centered across the window, and stays
+// there when the list narrows: its top edge is the same before and after the
+// query drops a row, so the panel neither jumps nor re-centers under the
+// pointer.
+func TestCommandPaletteHangsFromTop(t *testing.T) {
+	open, query, cursor := true, "", 0
+	var ran string
+	tr := ui.NewTester(func(c *ui.Context) {
+		paletteView(c, &open, &query, &cursor, []Command{
+			{ID: "a", Label: "Alpha"},
+			{ID: "b", Label: "Beta"},
+			{ID: "c", Label: "Gamma"},
+		}, &ran)
+	}, 800, 600)
+	tr.Advance(300 * time.Millisecond)
+	tr.Frame()
+
+	before, ok := tr.AccessByRole(ui.RoleDialog, "Commands")
+	if !ok {
+		t.Fatal("the palette is not a named dialog")
+	}
+	if !near(before.Bounds.Y, CommandPaletteTopInset) {
+		t.Errorf("palette top = %v, want the inset %v", before.Bounds.Y, CommandPaletteTopInset)
+	}
+	if !near(before.Bounds.X*2+before.Bounds.W, 800) {
+		t.Errorf("palette spans %v..%v in an 800 wide window, want it centered",
+			before.Bounds.X, before.Bounds.X+before.Bounds.W)
+	}
+
+	tr.Type("alph") // only Alpha stays
+	tr.Frame()
+	mid, ok := tr.AccessByRole(ui.RoleDialog, "Commands")
+	if !ok {
+		t.Fatal("the narrowed palette is not a named dialog")
+	}
+	if !near(mid.Bounds.Y, before.Bounds.Y) {
+		t.Errorf("the palette top moved to %v with the list, want %v", mid.Bounds.Y, before.Bounds.Y)
+	}
+	if !(mid.Bounds.H < before.Bounds.H) {
+		t.Errorf("palette height = %v after one row left, want under %v", mid.Bounds.H, before.Bounds.H)
+	}
+}
+
+// A long list scrolls inside the panel instead of running past the window's
+// bottom edge: it keeps the default cap in a tall window and takes the room
+// left in a short one.
+func TestCommandPaletteListFitsWindow(t *testing.T) {
+	long := make([]Command, 60)
+	for i := range long {
+		long[i] = Command{ID: fmt.Sprintf("row-%d", i), Label: fmt.Sprintf("Row %02d", i)}
+	}
+	cases := []struct {
+		window int
+		// wantBottom is the lowest the panel may reach: past the cap in a
+		// tall window, at the window's edge in a short one.
+		wantBottom float32
+	}{
+		{900, 500}, // the cap, not the window
+		{300, 300}, // the window, not the cap
+	}
+	for _, tc := range cases {
+		open, query, cursor := true, "", 0
+		var ran string
+		tr := ui.NewTester(func(c *ui.Context) {
+			paletteView(c, &open, &query, &cursor, long, &ran)
+		}, 800, tc.window)
+		tr.Advance(300 * time.Millisecond)
+		tr.Frame()
+
+		info, ok := tr.AccessByRole(ui.RoleDialog, "Commands")
+		if !ok {
+			t.Fatalf("the palette in a %d high window is not a named dialog", tc.window)
+		}
+		if bottom := info.Bounds.Y + info.Bounds.H; bottom > float32(tc.window) {
+			t.Errorf("the palette runs to %v in a %d high window", bottom, tc.window)
+		}
+		if info.Bounds.Y < CommandPaletteTopInset {
+			t.Errorf("the palette top = %v, above the inset %v", info.Bounds.Y, CommandPaletteTopInset)
+		}
+		if got := info.Bounds.Y + info.Bounds.H; got > tc.wantBottom {
+			t.Errorf("the palette ends at %v in a %d high window, want no lower than %v",
+				got, tc.window, tc.wantBottom)
+		}
+		if _, ok := tr.Find("Row 00"); !ok {
+			t.Errorf("the first row is not drawn in a %d high window", tc.window)
+		}
+	}
+}
+
+// The panel starts below what the system draws at the window's top edge, as a
+// phone's bar or a cutout: the backdrop covers the whole window, so the panel
+// adds the safe area to its own inset instead of trusting it.
+func TestCommandPaletteClearsSafeArea(t *testing.T) {
+	open, query, cursor := true, "", 0
+	var ran string
+	tr := ui.NewTester(func(c *ui.Context) {
+		paletteView(c, &open, &query, &cursor, paletteCommands(), &ran)
+	}, 800, 600)
+	tr.SetInsets(100, 0, 50, 0)
+	tr.Advance(300 * time.Millisecond)
+	tr.Frame()
+
+	info, ok := tr.AccessByRole(ui.RoleDialog, "Commands")
+	if !ok {
+		t.Fatal("the palette is not a named dialog")
+	}
+	if want := float32(100) + CommandPaletteTopInset; !near(info.Bounds.Y, want) {
+		t.Errorf("palette top = %v under a 100 DIP safe area, want %v", info.Bounds.Y, want)
 	}
 }
 

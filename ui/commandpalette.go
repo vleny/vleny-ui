@@ -54,7 +54,8 @@ type CommandPaletteProps struct {
 	// DialogWidthWide.
 	Width float32
 	// MaxHeight caps the list's height in DIPs. Zero and negative take
-	// CommandPaletteMaxHeight.
+	// CommandPaletteMaxHeight. The room the window leaves below the panel
+	// caps it either way.
 	MaxHeight float32
 }
 
@@ -63,6 +64,13 @@ type CommandPaletteProps struct {
 // runs the highlighted command and closes the palette; Escape or a click on
 // the backdrop closes it without running one. A query matches a command's
 // label or keywords without case.
+//
+// The panel hangs from the top edge, CommandPaletteTopInset below it, and
+// stays horizontally centered. It is not centered in the window as a dialog
+// is: narrowing the query changes the list's height on almost every
+// keystroke, and a centered panel would jump by half of every change. The
+// list is capped to the room left below the panel, so it scrolls instead of
+// running off the window.
 //
 // The palette keeps no state: the caller owns the open flag, the query and the
 // cursor, and clears the query and the cursor when it opens. A nil run keeps
@@ -79,8 +87,12 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 	if p.Cursor == nil {
 		panic("vlenyui: CommandPalette needs a non-nil cursor pointer")
 	}
-	m := paletteMetricsOf(p)
-	return modalOverlay(c, open, func(panel ui.Element, tk *theme.Tokens) {
+	m := paletteMetricsOf(c, p)
+	return modalOverlay(c, open, func(backdrop, panel ui.Element, tk *theme.Tokens) {
+		// MyGo centers a dialog's panel; the palette takes the top edge and
+		// keeps the backdrop's horizontal centering, so a shrinking list
+		// grows and shrinks downward from a fixed edge.
+		backdrop.Justify(ui.Start).Padding(m.top, 0, 0, 0)
 		panel.Width(m.width).MaxWidthPercent(100).
 			Padding(CommandPalettePadding).Gap(CommandPaletteGap).
 			Radius(tk.RadiusLG)
@@ -137,11 +149,13 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 	})
 }
 
-// commandPaletteMetrics is the panel's width and the list's height cap, with
-// both defaults resolved.
-type paletteMetrics struct{ width, maxHeight float32 }
+// paletteMetrics is the panel's width, its distance from the window's top edge
+// and the list's height cap, with every default resolved.
+type paletteMetrics struct {
+	width, top, maxHeight float32
+}
 
-func paletteMetricsOf(p CommandPaletteProps) paletteMetrics {
+func paletteMetricsOf(c *ui.Context, p CommandPaletteProps) paletteMetrics {
 	width, height := p.Width, p.MaxHeight
 	if width <= 0 {
 		width = DialogWidthWide
@@ -149,7 +163,22 @@ func paletteMetricsOf(p CommandPaletteProps) paletteMetrics {
 	if height <= 0 {
 		height = CommandPaletteMaxHeight
 	}
-	return paletteMetrics{width: width, maxHeight: height}
+	// The backdrop covers the window edge to edge, so the panel starts below
+	// what the system draws there and below the window controls, which sit in
+	// a band of their own.
+	safeTop, _, safeBottom, _ := c.SafeArea()
+	top := safeTop + max(TitleBarRoom(c), CommandPaletteTopInset)
+	// The panel is a query field, a rule and the list, framed by its inset and
+	// its hairline border, with one gap above and one below the rule; the room
+	// left below them caps the list before the panel leaves the window.
+	chrome := 2*(CommandPalettePadding+RuleHeight) + InlineHeight + 2*CommandPaletteGap + RuleHeight
+	_, windowH := c.Size()
+	// A window too short for the inset, the frame and one row keeps the row and
+	// gives up the inset instead: a cut-off panel serves nobody.
+	top = min(top, max(windowH-safeBottom-chrome-InlineHeight-CommandPaletteBottomInset, 0))
+	room := windowH - safeBottom - chrome - top - CommandPaletteBottomInset
+	height = max(min(height, room), InlineHeight)
+	return paletteMetrics{width: width, top: top, maxHeight: height}
 }
 
 // commandMatches returns the indexes of the commands a query matches, without
@@ -193,8 +222,10 @@ func commandList(
 		})
 		return nil
 	}
-	height := min(float32(len(matches))*InlineHeight, m.maxHeight)
-	scroll := ui.Scroll(c).Height(height).FillWidth()
+	// A row taller than the cap would take the room of the one after it, so the
+	// list keeps a whole row.
+	rows := max(min(float32(len(matches))*InlineHeight, m.maxHeight)/InlineHeight, 1)
+	scroll := ui.Scroll(c).Height(rows * InlineHeight).FillWidth()
 	// The highlight is scrolled into view only when it moves: doing it every
 	// frame would drag the list back from the user's wheel.
 	last := ui.Local(scroll, "cursor", func() int { return -1 })

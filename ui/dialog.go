@@ -49,7 +49,7 @@ func dialogMetricsOf(tk *theme.Tokens, width float32) dialogMetrics {
 // a backdrop or Escape dismissal, as with ui.DialogBase.
 func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
 	m := dialogMetricsOf(theme.Of(c), p.Width)
-	return modalOverlay(c, open, func(panel ui.Element, tk *theme.Tokens) {
+	return modalOverlay(c, open, func(_, panel ui.Element, tk *theme.Tokens) {
 		panel.Width(m.width).MaxWidthPercent(100).
 			Padding(m.padY, m.padX).Gap(m.sectionGap).Radius(m.radius)
 		modalSurface(panel, tk)

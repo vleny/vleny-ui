@@ -505,12 +505,21 @@ const (
 // A row takes the inline height, so it lines up with the menu and select rows.
 // The empty line holds a 48 band, enough for one line of guidance without the
 // panel collapsing to the field. The 16 icon is the menu row's glyph step.
+//
+// The panel hangs from the top edge rather than sitting in the middle: the
+// list changes height as the query narrows, and a centered panel would move
+// by half of every change. TopInset is the title bar's 40 band plus 24 of
+// air, so the panel clears the window controls and the first row still sits
+// under the reading eye; BottomInset is the air a long list keeps above the
+// window's bottom edge.
 const (
 	CommandPalettePadding     float32 = 8
 	CommandPaletteGap         float32 = 8
 	CommandPaletteMaxHeight   float32 = 320
 	CommandPaletteEmptyHeight float32 = 48
 	CommandPaletteIconSize    float32 = 16
+	CommandPaletteTopInset    float32 = 64
+	CommandPaletteBottomInset float32 = 24
 )
 
 // The empty and placeholder family. An empty state stacks its slots 8 apart
