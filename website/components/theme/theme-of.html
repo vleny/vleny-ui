@@ -310,7 +310,7 @@
 </aside>
 
         <div class="docs-main">
-          <article class="doc doc-page"><p class="doc-lead">返回当前控件所处主题的令牌副本。窗口用库的主题时读库的暗色调色板；在 <code>Themed</code> 子树里读那棵子树的主题。每次调用返回新副本，改它不影响共享状态。</p>
+          <article class="doc doc-page"><p class="doc-lead">返回当前控件所处主题的令牌。窗口用库的主题时读库的暗色调色板；在 <code>Themed</code> 子树里读那棵子树的主题。返回的是共享令牌，调用方只读。</p>
 
 <h2>签名</h2>
 <div class="code-card doc-code doc-sig">
@@ -328,7 +328,7 @@ ui.Box(c).Background(tk.SurfaceRaised).Border(1, tk.Border).Radius(tk.RadiusLG)<
 
 <ul class="doc-notes">
   <li>这是组件代码取令牌的唯一入口；不要在组件里写裸色值。</li>
-  <li>每次调用都返回新副本，频繁调用没有共享写入风险。</li>
+  <li>返回共享令牌，只读；要变体就新建 <code>theme.Tokens</code> 并 <code>theme.Compile</code>。查找按帧缓存，每帧的重复调用不分配内存。</li>
   <li>库没有编译过的主题仍会读到暗色调色板，所以自建主题的子树不会突然失去颜色。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/theme/theme.go">源码 theme/theme.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Of">pkg.go.dev 完整签名</a></p></article>
