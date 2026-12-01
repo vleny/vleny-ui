@@ -125,11 +125,21 @@ const (
 // controls stays on one line. The handle takes WinUI's pointer steps: two DIPs
 // wider all round under the pointer, then three more across on a press, which
 // of a 20-high track leaves one DIP above and below and still clears the ends.
+//
+// WinUI steps a mark under the pointer too, and the kit scales its steps to the
+// 16 box: the radio's dot goes 12 → 14 → 10 in WinUI's 20 box, so 6 → 7 → 5
+// here, and the switch's 12 → 14 → 17 × 14 handle gives the pair below.
 const (
-	ChoiceBoxSize  = 16
-	RadioDotSize   = 6
-	ChoiceGap      = 8
-	ChoiceGapWide  = 16
+	ChoiceBoxSize = 16
+	RadioDotSize  = 6
+	// RadioDotHoverSize and RadioDotPressSize are the dot under the pointer and
+	// while pressed.
+	RadioDotHoverSize = 7
+	RadioDotPressSize = 5
+
+	ChoiceGap     = 8
+	ChoiceGapWide = 16
+
 	SwitchWidth    = 36
 	SwitchHeight   = 20
 	SwitchKnobSize = 16
