@@ -143,9 +143,16 @@ func dialogFooter(c *ui.Context, open *bool, p DialogProps) func() {
 // stays above the scroll and the actions below it, so neither leaves the
 // window however long the record is.
 //
-// It returns the panel, or an empty element while closed, so Dismissed reports
-// a backdrop or Escape dismissal, as with ui.DialogBase.
+// The panel rises into place and settles back out of it: MyGo drops the overlay
+// the frame the flag turns false (L-014), so the dialog keeps its own presence
+// and stays built, inert, until the exit ends.
+//
+// It returns the panel, or an empty element once the dialog has left, so
+// Dismissed reports a backdrop or Escape dismissal, as with ui.DialogBase.
 func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
+	if open == nil {
+		panic("vlenyui: Dialog needs a non-nil open pointer")
+	}
 	m := dialogMetricsOf(theme.Of(c), p.Width)
 	maxHeight := p.MaxHeight
 	if maxHeight <= 0 {
@@ -156,10 +163,6 @@ func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
 			MaxHeightPercent(100).
 			Padding(m.padY, m.padX).Gap(m.sectionGap).Radius(m.radius)
 		modalSurface(panel, tk)
-		// A dialog travels further than a popover, so it rises and grows more.
-		// It cannot use overlayEnter: the backdrop it sits in is built in the
-		// same frame, so the Transition would never enter (L-014).
-		panelEnter(c, panel, MotionDialogY, MotionDialogScale)
 		modalName(panel, p.Title, p.Description)
 		var footer func()
 		if dialogHasActions(p) {

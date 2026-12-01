@@ -97,7 +97,6 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 			Padding(CommandPalettePadding).Gap(CommandPaletteGap).
 			Radius(tk.RadiusLG)
 		modalSurface(panel, tk)
-		panelEnter(c, panel, MotionDialogY, MotionDialogScale)
 		withLabel(panel, p.Label)
 
 		// The query moved: the old cursor points into another list.

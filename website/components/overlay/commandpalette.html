@@ -347,6 +347,7 @@
   <li><code>run</code> 为 <code>nil</code> 时行仍可选中，但 Enter 和点击什么都不做。</li>
   <li>遮罩、焦点陷阱、Escape 和 dialog 角色由 MyGo 提供；库把面板从居中改挂到顶部，并画行。</li>
   <li>面板不居中：查询每变一次，列表高度就变一次，居中的面板会按变化量的一半上下跳。</li>
+  <li>关闭时面板退回并淡出，与对话框一致；<code>*open</code> 为 <code>false</code> 时照常调用，退场才播得出来。</li>
   <li>打开面板的快捷键属于调用方；在按住 Ctrl/Cmd + K 时把 <code>paletteOpen</code> 置真，并清空查询与光标。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/commandpalette.go">源码 ui/commandpalette.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#CommandPalette">pkg.go.dev 完整签名</a></p></article>

@@ -24,25 +24,70 @@ func defaultModalFrame() modalFrame {
 	}
 }
 
+// modalPresence keeps a modal panel built through its exit. The flag MyGo
+// watches stays true until the panel has left, so the overlay does not drop
+// under the animation (L-014).
+type modalPresence struct {
+	shown, closing, exiting bool
+}
+
 // modalOverlay builds the keyed, dimmed overlay every modal panel shares. The
 // backdrop and the panel are keyed to open before MyGo reads their state
-// (L-014). build draws the panel on the elevated surface. The scrim fades in
-// with the panel: the backdrop is born in the same frame as the panel, so a
-// Transition would never enter, and the keyed panel carries the amount.
+// (L-014). build draws the panel on the elevated surface. The scrim and the
+// panel animate together: the backdrop is born in the same frame as the panel,
+// so a Transition would never enter, and the keyed panel carries both amounts.
+//
+// MyGo drops the overlay the frame the flag turns false (L-014), so the overlay
+// keeps its own presence: a closed panel settles back out of place over the
+// fast tempo, taking no input, and stays built until the scrim has cleared.
+// A backdrop click or Escape, which MyGo reports by turning its flag false,
+// closes the caller's flag the same frame.
 //
 // MyGo centers the panel in the backdrop. build gets the backdrop too, so a
 // modal that hangs its panel elsewhere, as the command palette does, can
 // place it; one that keeps the centre leaves the backdrop alone.
 func modalOverlay(c *ui.Context, open *bool, build func(backdrop, panel ui.Element, tk *theme.Tokens)) ui.Element {
+	st := detachedState(c, open, func() modalPresence { return modalPresence{} })
 	if *open {
-		c.Key(open)
+		st.shown, st.closing, st.exiting = true, false, false
+	} else if st.shown {
+		st.closing = true
 	}
-	return ui.DialogBase(c, open, func(backdrop, panel ui.Element) {
+	if !st.shown {
+		return ui.Element{}
+	}
+	// MyGo turns the flag it is given off when the backdrop is clicked or
+	// Escape is pressed; the caller's flag follows below.
+	watched := st.shown
+	gone := false
+	c.Key(open)
+	panel := ui.DialogBase(c, &watched, func(backdrop, panel ui.Element) {
 		panel.Key(open)
 		tk := theme.Of(c)
-		backdrop.Background(tk.Canvas.Alpha(DialogScrimAlpha * scrimAmount(c, panel)))
+		// A dialog travels further than a popover, so it rises and grows more,
+		// and leaves the way it came. It cannot use overlayEnter: the backdrop
+		// it sits in is built in the same frame, so the Transition would never
+		// enter (L-014).
+		var dim float32
+		if st.closing {
+			panel.IgnoreInput(true)
+			dim = panelExit(panel, st, MotionDialogY, MotionDialogScale)
+			gone = dim <= 0.001
+		} else {
+			panelEnter(c, panel, MotionDialogY, MotionDialogScale)
+			dim = scrimAmount(c, panel)
+		}
+		backdrop.Background(tk.Canvas.Alpha(DialogScrimAlpha * dim))
 		build(backdrop, panel, tk)
 	})
+	if !watched {
+		*open = false
+	}
+	if gone {
+		st.shown, st.closing, st.exiting = false, false, false
+		c.Invalidate()
+	}
+	return panel
 }
 
 // modalSurface gives panel the elevated surface every modal shares: the raised

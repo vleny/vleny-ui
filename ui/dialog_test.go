@@ -320,3 +320,110 @@ func TestDialogMaxHeightCap(t *testing.T) {
 		})
 	}
 }
+
+// A closed dialog leaves the way it came instead of vanishing: it stays built
+// through the exit, shrinking back and down, takes no input on the way out,
+// and is gone once the fast tempo has run.
+func TestDialogLeavesAfterClosing(t *testing.T) {
+	open := true
+	ran := 0
+	tr := ui.NewTester(func(c *ui.Context) {
+		Dialog(c, &open, DialogProps{
+			Title: "Frame",
+			Close: DialogButton{Label: "Cancel", OnClick: func() { ran++ }},
+		}, nil)
+	}, 800, 600)
+	tr.Frame()
+	tr.Advance(2 * MotionFast)
+	atRest, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
+	if !ok {
+		t.Fatal("no dialog at rest")
+	}
+
+	open = false
+	tr.Frame()
+	if !tr.FramePending() {
+		t.Error("a closing dialog asks for no frames")
+	}
+	if _, ok := tr.AccessByRole(ui.RoleDialog, "Frame"); !ok {
+		t.Fatal("the dialog vanished instead of leaving")
+	}
+
+	tr.Advance(MotionFast / 2)
+	mid, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
+	if !ok {
+		t.Fatal("the dialog left before its exit ended")
+	}
+	if mid.Bounds.W >= atRest.Bounds.W || mid.Bounds.Y <= atRest.Bounds.Y {
+		t.Errorf("midway bounds %+v, want narrower and lower than %+v", mid.Bounds, atRest.Bounds)
+	}
+	if err := tr.Click("Cancel"); err == nil || ran != 0 {
+		t.Errorf("a leaving dialog took a click: ran %d, err %v", ran, err)
+	}
+
+	tr.Advance(2 * MotionFast)
+	if _, ok := tr.AccessByRole(ui.RoleDialog, "Frame"); ok {
+		t.Error("the dialog stayed after its exit")
+	}
+	if tr.FramePending() {
+		t.Error("a closed dialog still asks for frames")
+	}
+}
+
+// Under reduced motion the panel still leaves with a fade instead of vanishing,
+// and the overlay is let go once that fade has run.
+func TestDialogExitUnderReducedMotion(t *testing.T) {
+	open := true
+	tr := ui.NewTester(func(c *ui.Context) {
+		Dialog(c, &open, DialogProps{Title: "Frame"}, nil)
+	}, 800, 600)
+	tr.SetPreferences(ui.Preferences{ReduceMotion: true})
+	tr.Frame()
+	tr.Advance(2 * MotionFast)
+
+	open = false
+	tr.Frame()
+	if _, ok := tr.AccessByRole(ui.RoleDialog, "Frame"); !ok {
+		t.Error("the dialog vanished instead of fading")
+	}
+	tr.Advance(2 * MotionFast)
+	if _, ok := tr.AccessByRole(ui.RoleDialog, "Frame"); ok {
+		t.Error("the dialog never left")
+	}
+}
+
+// A dialog opened again while it is leaving comes back to its place, and can
+// leave a second time instead of staying.
+func TestDialogReopensWhileLeaving(t *testing.T) {
+	open := true
+	tr := ui.NewTester(func(c *ui.Context) {
+		Dialog(c, &open, DialogProps{Title: "Frame"}, nil)
+	}, 800, 600)
+	tr.Frame()
+	tr.Advance(2 * MotionFast)
+	atRest, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
+	if !ok {
+		t.Fatal("no dialog at rest")
+	}
+
+	open = false
+	tr.Frame()
+	tr.Advance(MotionFast / 3)
+	open = true
+	tr.Frame()
+	tr.Advance(2 * MotionFast)
+	back, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
+	if !ok {
+		t.Fatal("the reopened dialog is gone")
+	}
+	if !nearRect(back.Bounds, atRest.Bounds) {
+		t.Errorf("reopened bounds %+v, want %+v", back.Bounds, atRest.Bounds)
+	}
+
+	open = false
+	tr.Frame()
+	tr.Advance(2 * MotionFast)
+	if _, ok := tr.AccessByRole(ui.RoleDialog, "Frame"); ok {
+		t.Error("the dialog stayed after its second exit")
+	}
+}

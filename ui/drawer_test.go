@@ -107,3 +107,24 @@ func abs32(v float32) float32 {
 	}
 	return v
 }
+
+// Escape closes a drawer as it closes a dialog: the caller's flag turns false
+// and the panel slides out instead of staying.
+func TestDrawerEscapeCloses(t *testing.T) {
+	open := true
+	tr := ui.NewTester(func(c *ui.Context) {
+		Drawer(c, &open, DrawerProps{Title: "Panel"}, nil)
+	}, 800, 600)
+	tr.Frame()
+	tr.Advance(2 * MotionFast)
+
+	tr.Key(0, ui.KeyEscape)
+	tr.Frame()
+	if open {
+		t.Fatal("Escape left the drawer open")
+	}
+	tr.Advance(2 * MotionFast)
+	if _, ok := tr.AccessByRole(ui.RoleDialog, "Panel"); ok {
+		t.Error("the drawer stayed after its slide out")
+	}
+}
