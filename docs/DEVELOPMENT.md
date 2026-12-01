@@ -53,7 +53,7 @@ just web      # 浏览器里跑画廊（mygo dev）
 仓库里有两个演示，都不属于库 API：
 
 ```sh
-go run ./cmd/gallery   # 组件画廊，按控件家族分页，每个控件都可直接操作
+go run ./cmd/gallery   # 组件画廊，按控件家族分页；多数控件带参数调试台
 go run ./cmd/plant     # 工业 HMI，R-101 反应釜仿真
 ```
 

@@ -233,6 +233,15 @@ func drawScrub(g *gallery, c *ui.Context) {
 	})
 }
 
+// scrubFormat writes a scrub label's value the way its Step asks: whole steps
+// read as integers, finer ones keep one decimal.
+func scrubFormat(step float64) func(float64) string {
+	if step >= 1 {
+		return func(v float64) string { return fmt.Sprintf("%.0f", v) }
+	}
+	return func(v float64) string { return fmt.Sprintf("%.1f", v) }
+}
+
 func drawRangeSlider(g *gallery, c *ui.Context) {
 	vui.Field(c, vui.FieldProps{
 		Label:       "价格区间",
@@ -305,7 +314,7 @@ func drawCalendar(g *gallery, c *ui.Context) {
 		vui.Hint(c, "月表保留自己的月份与年份名称，包装层只提供分组名。")
 	}
 	calendar := func() {
-		vui.Calendar(c, &g.calendar, vui.CalendarProps{Label: "月历"})
+		vui.Calendar(c, &g.calendar, vui.CalendarProps{Label: "月历", Browse: g.play.calendarBrowse})
 	}
 	if compact(c) {
 		ui.Column(c).Gap(12).Children(func() {

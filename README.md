@@ -76,7 +76,7 @@ func main() {
 
 - **文档站**：<https://ui.vleny.com/> — 每个控件独立成页，含签名、Go 示例、参数表与行为说明。
 - **网页版画廊**：<https://ui-gallery.vleny.com/> — 全部常用控件，可直接操作。
-- **本地画廊**：`go run ./cmd/gallery`，组件按家族分页。
+- **本地画廊**：`go run ./cmd/gallery`，组件按家族分页；多数控件带参数调试台，改参数即时预览，并可复制当前参数对应的代码。
 - **工业 HMI 演示**：`go run ./cmd/plant`，R-101 反应釜仿真，用工业控件和 `bind` 契约搭出可操作的画面。
 - **API**：[pkg.go.dev](https://pkg.go.dev/github.com/vleny/vleny-ui/ui) 与 `go doc`。
 
