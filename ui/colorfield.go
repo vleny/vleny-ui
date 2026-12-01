@@ -187,7 +187,13 @@ func ColorWell(c *ui.Context, color *ui.Color, p ColorWellProps) ui.Element {
 	}
 	well.Label(name).Value(hex)
 	well.Draw(func(pl *ui.Painter, r ui.Rect) {
-		pl.Fill(r, triggerFill(tk, well), tk.RadiusSM)
+		var pressed, hovered bool
+		if live(well) {
+			// A copy leaving the window replays this callback from the pass
+			// that built it, where the element is expired (L-030).
+			pressed, hovered = well.Pressed(), well.Hovered()
+		}
+		pl.Fill(r, triggerFillAt(tk, pressed, hovered), tk.RadiusSM)
 		inset := max((size-ColorSwatchSize)/2, 0)
 		swatch := ui.Rect{
 			X: r.X + inset,
@@ -196,7 +202,7 @@ func ColorWell(c *ui.Context, color *ui.Color, p ColorWellProps) ui.Element {
 			H: size - 2*inset,
 		}
 		drawColorSwatch(pl, swatch, tk, *color)
-		edge := controlBorder(tk, well.FocusVisible() || well.Hovered())
+		edge := controlBorder(tk, hovered || live(well) && well.FocusVisible())
 		pl.Stroke(r, edge, tk.RadiusSM, 1)
 	})
 	if well.Clicked() {

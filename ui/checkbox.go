@@ -41,7 +41,7 @@ func styleCheckboxRow(c *ui.Context, row ui.Element, checked *bool, label string
 			if pos > choiceGlyphFloor {
 				drawCheck(p, r, tk.FontSizeSM, tk.PrimaryForeground.Alpha(pos), pos)
 			}
-			if row.FocusVisible() {
+			if live(row) && row.FocusVisible() {
 				radius := [4]float32{
 					tk.RadiusSM, tk.RadiusSM,
 					tk.RadiusSM, tk.RadiusSM,

@@ -67,7 +67,7 @@ func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T]) ui.E
 					W: d.W, H: d.H,
 				}, tk.PrimaryForeground.Alpha(pos), d.W/2)
 			}
-			if row.FocusVisible() {
+			if live(row) && row.FocusVisible() {
 				radius := r.H / 2
 				p.FocusRing(r, [4]float32{radius, radius, radius, radius})
 			}

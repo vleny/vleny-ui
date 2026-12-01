@@ -43,6 +43,7 @@
 - 全屏时 `c.TitleBar().Height == 0`，`TitleBar` 返回 `false`；依附它的状态要复位。
 - `Theme()` 返回共享指针，调用方不得修改；需要变体时新建配置并 `theme.Compile`。
 - 渲染函数里不同步解码或读图；可变长列表每项给 `c.Key`；重复 Key 在 Tester 里 panic。
+- `Draw` 回调里别回查捕获的 `ui.Element`：浮层退场的 ghost 用旧 pass 重放，元素过期即 panic（L-030）。
 - 禁用控件的 tooltip 由 `DisabledTip` 包一层提供，基座不给禁用元素自己画。
 - 深色表面之间只差几档灰，控件靠半透明填充和描边浮出；改色先看 `theme/tokens.go` 阶梯注释，别只改一个值。
 
