@@ -29,6 +29,12 @@ type TimeFieldProps struct {
 // kit gives the field the same box and surface as Input, so the two line up in
 // a form. The date and location of *tm are kept.
 //
+// A click anywhere in the field's box focuses its first segment, the one Tab
+// reaches first: the hours where the region shows them first, else the half of
+// the day. MyGo makes only the segments take the focus, so a press on the box's
+// padding or between the segments would otherwise clear it; the kit gives the
+// box the click, as a Field's caption focuses the control it names.
+//
 // Known limitation: the base paints the focused segment with its accent fill,
 // a light background under dark text, and exposes no handle to the segments,
 // so the kit cannot restyle them.
@@ -40,9 +46,24 @@ func TimeField(c *ui.Context, tm *time.Time, p TimeFieldProps) ui.Element {
 	}
 	tk := theme.Of(c)
 	m := inputMetrics(tk)
-	in := ui.TimeInput(c, tm)
-	f := controlBox(in, tk, m, triggerFill(tk, in), tk.Border, tk.TextPrimary).
-		Height(m.height).Disabled(p.Disabled)
-	f = fieldEdge(f, tk, f.FocusVisible(), false)
-	return withWidth(withLabel(f, p.Label), p.Width)
+
+	// The row keeps the base's box and surface, and grows to the box around
+	// it, which takes the width and the height. Each is the other's label, as
+	// a Field's caption is its control's: a click on the box, or on the row's
+	// padding where no segment sits, focuses the first focusable inside, the
+	// hours where the region shows them first. The row keeps the label so its
+	// segments keep their names; the box is presentational and takes no place
+	// in the accessible tree.
+	var in ui.Element
+	box := ui.Row(c).Shrink(0).Height(m.height).Role(ui.RoleNone)
+	box.Children(func() {
+		in = ui.TimeInput(c, tm)
+		in = controlBox(in, tk, m, triggerFill(tk, in), tk.Border, tk.TextPrimary).
+			Height(m.height).Grow(1).Disabled(p.Disabled)
+		in = fieldEdge(in, tk, in.FocusVisible(), false)
+		in = withLabel(in, p.Label)
+	})
+	in.LabelledBy(box)
+	box.LabelledBy(in)
+	return withWidth(box, p.Width)
 }
