@@ -6,8 +6,22 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
+// DialogButton is one action at the foot of a dialog. The zero value is no
+// button, so a dialog draws only the actions its props name.
+type DialogButton struct {
+	// Label names the action. An empty label draws no button.
+	Label string
+	// Disabled draws the button inert: the base dims it and gives the pointer
+	// and the keys nothing. Say why in the dialog's body, as DisabledTip
+	// cannot open over a modal.
+	Disabled bool
+	// OnClick runs in the frame the action is taken, after the dialog has set
+	// *open to false. A nil OnClick only closes the dialog.
+	OnClick func()
+}
+
 // DialogProps is a dialog's frame. The zero value is a dialog with no header,
-// no footer and the default width.
+// no actions and the default width.
 type DialogProps struct {
 	// Title is the panel's heading. An empty title draws no heading line.
 	Title string
@@ -17,9 +31,20 @@ type DialogProps struct {
 	// Width is the panel's width in DIPs. Zero and negative take
 	// DialogWidthDefault.
 	Width float32
-	// Footer builds the bottom bar, right aligned with 8 between its children.
-	// A nil footer draws no bottom bar.
-	Footer func()
+	// Primary is the action that commits, drawn leftmost and filled with the
+	// accent, or with the error tone when Danger is set. An empty label draws
+	// no button.
+	Primary DialogButton
+	// Secondary is a second action that goes ahead with the dialog's request,
+	// drawn between the other two. An empty label draws no button.
+	Secondary DialogButton
+	// Close is the safe way out, drawn rightmost on the control fill. An empty
+	// label draws no button; Escape and a click on the backdrop close the
+	// dialog anyway, without running Close's OnClick.
+	Close DialogButton
+	// Danger marks Primary destructive. State what it does in the label too:
+	// the color alone tells no one using assistive technology.
+	Danger bool
 }
 
 // dialogMetrics is a dialog's frame, with its width already resolved. The
@@ -40,10 +65,75 @@ func dialogMetricsOf(tk *theme.Tokens, width float32) dialogMetrics {
 	}
 }
 
-// Dialog shows a dialog over the window while *open is true: a dimmed,
-// modal backdrop under a raised panel with an optional header and footer.
-// body builds the panel's content between them; a nil body draws none.
-// Clicking the backdrop or pressing Escape sets *open to false.
+// dialogAction is one of the three actions with the slot it fills.
+type dialogAction struct {
+	primary bool
+	button  DialogButton
+}
+
+// dialogActions lists the three actions in the order they are drawn, which is
+// the order the guidance gives them: the commit leftmost, the way out right.
+func dialogActions(p DialogProps) [3]dialogAction {
+	return [3]dialogAction{
+		{primary: true, button: p.Primary},
+		{button: p.Secondary},
+		{button: p.Close},
+	}
+}
+
+// dialogHasActions reports whether the dialog draws an action row.
+func dialogHasActions(p DialogProps) bool {
+	for _, a := range dialogActions(p) {
+		if a.button.Label != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// dialogActionButton draws one action in the kit's buttons. The commit is the
+// filled one; the other two sit on the control fill. MyGo builds a button where
+// it is called, so only the one asked for is built.
+func dialogActionButton(c *ui.Context, a dialogAction, danger bool) ui.Element {
+	var e ui.Element
+	if a.primary {
+		e = commitButton(c, a.button.Label, danger)
+	} else {
+		e = SecondaryButton(c, a.button.Label)
+	}
+	return e.Disabled(a.button.Disabled)
+}
+
+// dialogFooter builds the action row, right aligned with DialogFooterGap
+// between its buttons. An action clicked this frame closes the dialog and runs
+// its OnClick.
+func dialogFooter(c *ui.Context, open *bool, p DialogProps) func() {
+	return func() {
+		ui.Row(c).FillWidth().Gap(DialogFooterGap).Justify(ui.End).Children(func() {
+			for _, a := range dialogActions(p) {
+				if a.button.Label == "" {
+					continue
+				}
+				if !dialogActionButton(c, a, p.Danger).Clicked() {
+					continue
+				}
+				*open = false
+				if a.button.OnClick != nil {
+					a.button.OnClick()
+				}
+			}
+		})
+	}
+}
+
+// Dialog shows a dialog over the window while *open is true: a dimmed, modal
+// backdrop under a raised panel with an optional header and action row. body
+// builds the panel's content between them; a nil body draws none.
+//
+// Clicking the backdrop or pressing Escape sets *open to false, as clicking an
+// action does. The action row takes the words the caller gives it; the kit
+// supplies none. The focus moves into the dialog as it opens, and Return
+// presses whatever button holds it, as on any button.
 //
 // It returns the panel, or an empty element while closed, so Dismissed reports
 // a backdrop or Escape dismissal, as with ui.DialogBase.
@@ -58,6 +148,10 @@ func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
 		// same frame, so the Transition would never enter (L-014).
 		panelEnter(c, panel, MotionDialogY, MotionDialogScale)
 		modalName(panel, p.Title, p.Description)
-		modalContent(c, panel, tk, m.modalFrame, p.Title, p.Description, body, p.Footer)
+		var footer func()
+		if dialogHasActions(p) {
+			footer = dialogFooter(c, open, p)
+		}
+		modalContent(c, panel, tk, m.modalFrame, p.Title, p.Description, body, footer)
 	})
 }

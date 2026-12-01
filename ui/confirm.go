@@ -7,8 +7,8 @@ import (
 // ConfirmProps is a confirmation's text and tone. The zero value is a confirm
 // with no heading, no message and no buttons.
 //
-// Empty strings draw no element: a confirm with no labels has no footer, and
-// the caller is expected to supply the words the program shows.
+// Empty strings draw no element: a confirm with no labels has no action row,
+// and the caller is expected to supply the words the program shows.
 type ConfirmProps struct {
 	Title       string
 	Description string
@@ -32,43 +32,37 @@ func commitButton(c *ui.Context, label string, danger bool) ui.Element {
 	return PrimaryButton(c, label)
 }
 
-// confirmFooterNeeded reports whether a confirm has an action to draw. An
-// empty label means no button, so a confirm with both labels empty has no
-// footer and cannot be answered, only dismissed.
-func confirmFooterNeeded(p ConfirmProps) bool {
-	return p.ConfirmLabel != "" || p.CancelLabel != ""
+// confirmProps maps a confirmation onto the dialog frame: the commit takes the
+// primary slot and the way out the close slot, so the two draw in the order
+// guidance gives them.
+func confirmProps(p ConfirmProps, onConfirm func()) DialogProps {
+	props := DialogProps{
+		Title:       p.Title,
+		Description: p.Description,
+		Width:       DialogWidthConfirm,
+		Danger:      p.Danger,
+	}
+	if p.ConfirmLabel != "" {
+		props.Primary = DialogButton{Label: p.ConfirmLabel, OnClick: onConfirm}
+	}
+	if p.CancelLabel != "" {
+		props.Close = DialogButton{Label: p.CancelLabel}
+	}
+	return props
 }
 
 // Confirm shows a confirmation dialog over the window while *open is true. It
 // is built on DialogBase, not on ui.AlertDialog, because the confirm is drawn
 // in the kit's own surfaces rather than the platform's.
 //
+// The commit is the leftmost action and the way out the rightmost, as Windows
+// draws its dialog buttons.
+//
 // It returns true in the frame the commit button is clicked, after setting
 // *open to false. Cancel, Escape, a backdrop click and a closed dialog all
 // return false, so a caller acts only on true.
 func Confirm(c *ui.Context, open *bool, p ConfirmProps) bool {
 	confirmed := false
-	var footer func()
-	if confirmFooterNeeded(p) {
-		footer = func() {
-			if p.CancelLabel != "" {
-				if SecondaryButton(c, p.CancelLabel).Clicked() {
-					*open = false
-				}
-			}
-			if p.ConfirmLabel != "" {
-				if commitButton(c, p.ConfirmLabel, p.Danger).Clicked() {
-					*open = false
-					confirmed = true
-				}
-			}
-		}
-	}
-	Dialog(c, open, DialogProps{
-		Title:       p.Title,
-		Description: p.Description,
-		Width:       DialogWidthConfirm,
-		Footer:      footer,
-	}, nil)
+	Dialog(c, open, confirmProps(p, func() { confirmed = true }), nil)
 	return confirmed
 }

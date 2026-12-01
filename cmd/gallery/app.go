@@ -583,15 +583,10 @@ func (g *gallery) drawOverlays(c *ui.Context) {
 		Title:       "编辑名称",
 		Description: "对话框演示：按 Escape 或点击遮罩关闭。",
 		Width:       vui.DialogWidthForm,
-		Footer: func() {
-			if vui.SecondaryButton(c, "取消").Clicked() {
-				g.dialogOpen = false
-			}
-			if vui.PrimaryButton(c, "保存").Clicked() {
-				g.dialogOpen = false
-				g.lastAction = "对话框已保存"
-			}
-		},
+		Primary: vui.DialogButton{Label: "保存", OnClick: func() {
+			g.lastAction = "对话框已保存"
+		}},
+		Close: vui.DialogButton{Label: "取消"},
 	}, func() {
 		vui.DialogSection(c, "字段", func() {
 			vui.Field(c, vui.FieldProps{Label: "名称", Description: "显示在标题栏"}, func() {

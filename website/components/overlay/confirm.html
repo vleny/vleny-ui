@@ -318,7 +318,8 @@
 
 <ul class="doc-notes">
   <li>零值没有标题、没有说明、没有按钮；调用方必须提供文字。</li>
-  <li>只在回调为 <code>true</code> 时执行动作；不要依赖对话框本身的状态。</li>
+  <li>提交画在最左、退出画在最右，和 <code>Dialog</code> 的动作行同一套次序。确认框只是 <code>Dialog</code> 的薄封装，认准这两个槽位。</li>
+  <li>只在回调为 <code>true</code> 时执行动作；点击遮罩或按 Escape 关闭不返回 <code>true</code>。</li>
   <li>宽度固定为 <code>DialogWidthConfirm</code>（420）。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/confirm.go">源码 ui/confirm.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Confirm">pkg.go.dev 完整签名</a></p></article>

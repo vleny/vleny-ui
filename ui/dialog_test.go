@@ -66,41 +66,185 @@ func TestDialogFitsNarrowWindow(t *testing.T) {
 	}
 }
 
-// A nil Footer draws no bottom bar at all, not even an empty row: an empty
-// footer function still adds the row and its section gap, so the panel grows.
-func TestDialogNilFooterDrawsNoBar(t *testing.T) {
-	height := func(emptyFooter bool) float32 {
-		open := true
-		tr := ui.NewTester(func(c *ui.Context) {
-			var footer func()
-			if emptyFooter {
-				footer = func() {}
-			}
-			Dialog(c, &open, DialogProps{Title: "Frame", Footer: footer}, nil)
-		}, 800, 600)
-		tr.Frame()
-		info, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
-		if !ok {
-			t.Fatal("no dialog named Frame")
-		}
-		return info.Bounds.H
+// Only the actions with a label draw a button, and a dialog with none draws no
+// action row: an empty row would still add the section gap above it.
+func TestDialogActionRowOnlyWithLabels(t *testing.T) {
+	cases := []struct {
+		name             string
+		p                DialogProps
+		want             []string
+		wantRowDrawnMore bool
+	}{
+		{"none", DialogProps{}, nil, false},
+		{"primary", DialogProps{Primary: DialogButton{Label: "Save"}}, []string{"Save"}, true},
+		{"close only", DialogProps{Close: DialogButton{Label: "Dismiss"}}, []string{"Dismiss"}, true},
+		{"all three", DialogProps{
+			Primary:   DialogButton{Label: "Save"},
+			Secondary: DialogButton{Label: "Save as"},
+			Close:     DialogButton{Label: "Cancel"},
+		}, []string{"Save", "Save as", "Cancel"}, true},
 	}
-	if empty, none := height(true), height(false); empty <= none {
-		t.Fatalf("empty footer height %v, nil footer height %v: the nil footer still drew a bar", empty, none)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			open := true
+			tr := ui.NewTester(func(c *ui.Context) {
+				Dialog(c, &open, DialogProps{Title: "Frame"}, nil)
+			}, 800, 600)
+			tr.Frame()
+			emptyHeight, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
+			if !ok {
+				t.Fatal("no dialog named Frame")
+			}
+
+			open2 := true
+			tr2 := ui.NewTester(func(c *ui.Context) {
+				p := tc.p
+				p.Title = "Frame"
+				Dialog(c, &open2, p, nil)
+			}, 800, 600)
+			tr2.Frame()
+			full, ok := tr2.AccessByRole(ui.RoleDialog, "Frame")
+			if !ok {
+				t.Fatal("no dialog named Frame")
+			}
+			for _, label := range tc.want {
+				if _, ok := tr2.Access(label); !ok {
+					t.Errorf("%s: no button %q", tc.name, label)
+				}
+			}
+			if tc.wantRowDrawnMore && full.Bounds.H <= emptyHeight.Bounds.H {
+				t.Errorf("%s: dialog height %v, want more than %v without actions",
+					tc.name, full.Bounds.H, emptyHeight.Bounds.H)
+			}
+		})
 	}
 }
 
-// A given Footer draws its content.
-func TestDialogFooterContent(t *testing.T) {
+// An action closes the dialog and runs its OnClick; a click on the backdrop
+// or Escape closes it without running one.
+func TestDialogActionCloses(t *testing.T) {
+	cases := []struct {
+		name     string
+		press    func(tr *ui.Tester) error
+		want     string
+		wantOpen bool
+	}{
+		{"primary", func(tr *ui.Tester) error { return tr.Click("Save") }, "primary", false},
+		{"secondary", func(tr *ui.Tester) error { return tr.Click("Save as") }, "secondary", false},
+		{"close", func(tr *ui.Tester) error { return tr.Click("Cancel") }, "close", false},
+		{"escape", func(tr *ui.Tester) error {
+			tr.Key(0, ui.KeyEscape)
+			return nil
+		}, "", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			open := true
+			ran := ""
+			tr := ui.NewTester(func(c *ui.Context) {
+				Dialog(c, &open, DialogProps{
+					Title:     "Frame",
+					Primary:   DialogButton{Label: "Save", OnClick: func() { ran = "primary" }},
+					Secondary: DialogButton{Label: "Save as", OnClick: func() { ran = "secondary" }},
+					Close:     DialogButton{Label: "Cancel", OnClick: func() { ran = "close" }},
+				}, nil)
+			}, 800, 600)
+			tr.Frame()
+			if err := tc.press(tr); err != nil {
+				t.Fatal(err)
+			}
+			tr.Frame()
+			if ran != tc.want {
+				t.Errorf("%s: OnClick ran %q, want %q", tc.name, ran, tc.want)
+			}
+			if open != tc.wantOpen {
+				t.Errorf("%s: open = %v, want %v", tc.name, open, tc.wantOpen)
+			}
+		})
+	}
+}
+
+// Return presses whatever button holds the focus, as it does on any button:
+// the focus moves into the dialog as it opens, so a dialog with actions
+// answers Return without the caller wiring anything.
+func TestDialogReturnPressesFocusedAction(t *testing.T) {
+	cases := []struct {
+		name string
+		p    DialogProps
+		want string
+	}{
+		{"commit", DialogProps{
+			Primary: DialogButton{Label: "Save"},
+			Close:   DialogButton{Label: "Cancel"},
+		}, "Save"},
+		{"way out", DialogProps{
+			Close: DialogButton{Label: "Dismiss"},
+		}, "Dismiss"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			open := true
+			ran := ""
+			p := tc.p
+			for _, act := range []*DialogButton{&p.Primary, &p.Secondary, &p.Close} {
+				label := act.Label
+				if label != "" {
+					act.OnClick = func() { ran = label }
+				}
+			}
+			tr := ui.NewTester(func(c *ui.Context) {
+				Dialog(c, &open, p, nil)
+			}, 800, 600)
+			tr.Frame()
+			if !tr.Focused(tc.want) {
+				t.Fatalf("the focus is not on %q", tc.want)
+			}
+			tr.Key(0, ui.KeyEnter)
+			tr.Frame()
+			if ran != tc.want {
+				t.Errorf("%q ran, want %q", ran, tc.want)
+			}
+			if open {
+				t.Error("Return left the dialog open")
+			}
+		})
+	}
+}
+
+// A field in the body keeps the focus the action row would otherwise take, so
+// typing goes straight into the form the dialog asks for.
+func TestDialogBodyKeepsFocus(t *testing.T) {
 	open := true
 	tr := ui.NewTester(func(c *ui.Context) {
 		Dialog(c, &open, DialogProps{
-			Title:  "Frame",
-			Footer: func() { PrimaryButton(c, "Confirm") },
+			Title:   "Frame",
+			Primary: DialogButton{Label: "Save"},
+			Close:   DialogButton{Label: "Cancel"},
+		}, func() {
+			ui.TextInput(c, new(string)).AutoFocus()
+		})
+	}, 800, 600)
+	tr.Frame()
+	if tr.Focused("Save") {
+		t.Fatal("the action row took the focus from the field in the body")
+	}
+}
+
+// A disabled action takes no click.
+func TestDialogDisabledActionIgnoresClick(t *testing.T) {
+	open := true
+	ran := false
+	tr := ui.NewTester(func(c *ui.Context) {
+		Dialog(c, &open, DialogProps{
+			Title:   "Frame",
+			Primary: DialogButton{Label: "Save", Disabled: true, OnClick: func() { ran = true }},
+			Close:   DialogButton{Label: "Cancel"},
 		}, nil)
 	}, 800, 600)
 	tr.Frame()
-	if _, ok := tr.Access("Confirm"); !ok {
-		t.Fatal("the footer content was not built")
+	_ = tr.Click("Save")
+	tr.Frame()
+	if ran || !open {
+		t.Fatalf("a disabled action ran %v and left the dialog %v", ran, !open)
 	}
 }

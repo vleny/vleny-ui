@@ -280,7 +280,7 @@
 </aside>
 
         <div class="docs-main">
-          <article class="doc doc-page"><p class="doc-lead"><code>*open</code> 为真时显示模态对话框：调暗遮罩上加一块带页头和页脚的抬高面板，<code>body</code> 填充中间。点击遮罩或按 Escape 会把 <code>*open</code> 置为 <code>false</code>。</p>
+          <article class="doc doc-page"><p class="doc-lead"><code>*open</code> 为真时显示模态对话框：调暗遮罩上加一块带页头和动作行的抬高面板，<code>body</code> 填充中间。点击遮罩或按 Escape 会把 <code>*open</code> 置为 <code>false</code>。</p>
 
 <h2>签名</h2>
 <div class="code-card doc-code doc-sig">
@@ -294,10 +294,10 @@
   <div class="code-body"><pre><code class="language-go">panel := vui.Dialog(c, &amp;renameOpen, vui.DialogProps{
 	Title:       "重命名",
 	Description: "名称会显示在标题栏。",
-	Footer: func() {
-		vui.SecondaryButton(c, "取消")
-		vui.PrimaryButton(c, "保存")
-	},
+	Primary: vui.DialogButton{Label: "保存", OnClick: func() {
+		commit()
+	}},
+	Close: vui.DialogButton{Label: "取消"},
 }, func() {
 	vui.Field(c, vui.FieldProps{Label: "名称"}, func() {
 		vui.Input(c, &amp;draftName, vui.InputProps{})
@@ -318,15 +318,32 @@ if panel.Dismissed() {
       <tr><td>Title</td><td>string</td><td>面板标题；空字符串不画标题行。</td></tr>
       <tr><td>Description</td><td>string</td><td>标题下方的一行；空字符串不画。</td></tr>
       <tr><td>Width</td><td>float32</td><td>面板宽度；零或负数取 <code>DialogWidthDefault</code>。</td></tr>
-      <tr><td>Footer</td><td>func()</td><td>底栏，右对齐，子元素间隔 8；<code>nil</code> 不画底栏。</td></tr>
+      <tr><td>Primary</td><td>DialogButton</td><td>提交动作，画在最左，用主题色填充；<code>Danger</code> 为真时用错误色。<code>Label</code> 为空不画。</td></tr>
+      <tr><td>Secondary</td><td>DialogButton</td><td>第二个继续执行的动作，画在中间；<code>Label</code> 为空不画。</td></tr>
+      <tr><td>Close</td><td>DialogButton</td><td>安全退出的动作，画在最右，用控件底色。<code>Label</code> 为空不画。</td></tr>
+      <tr><td>Danger</td><td>bool</td><td>把 <code>Primary</code> 标成破坏性动作。</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h2>DialogButton</h2>
+<div class="api-wrap">
+  <table class="api">
+    <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>Label</td><td>string</td><td>动作文字；空字符串不画这个按钮。</td></tr>
+      <tr><td>Disabled</td><td>bool</td><td>禁用后不响应指针与键盘。原因写进正文，<code>DisabledTip</code> 打不开在模态之上。</td></tr>
+      <tr><td>OnClick</td><td>func()</td><td>按下时执行，此时对话框已经把 <code>*open</code> 置为 <code>false</code>；<code>nil</code> 只关闭。</td></tr>
     </tbody>
   </table>
 </div>
 
 <ul class="doc-notes">
-  <li>关闭时返回空元素；<code>Dismissed()</code> 报告遮罩或 Escape 引起的关闭。</li>
+  <li>三个动作按 Windows 的次序排：提交在左，退出在右。</li>
+  <li>对话框打开时焦点进入面板；回车按下的是当前获得焦点的那个按钮，和普通按钮一致。</li>
+  <li>正文里的字段用 <code>AutoFocus()</code> 抢在动作行之前拿到焦点，表单类对话框因此直接落在第一个输入框。</li>
+  <li>关闭时返回空元素；<code>Dismissed()</code> 报告遮罩或 Escape 引起的关闭，这条路不触发 <code>OnClick</code>。</li>
   <li><code>open</code> 为空指针会 panic。</li>
-  <li>页脚按钮要自己读写状态；库不替你提交或取消。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/dialog.go">源码 ui/dialog.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Dialog">pkg.go.dev 完整签名</a></p></article>
 
