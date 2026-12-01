@@ -64,7 +64,7 @@ func drawOverview(g *gallery, c *ui.Context) {
 	vui.Section(c, "巡览", "点击左侧导航或按快捷键", func() {
 		ui.Column(c).Gap(8).Children(func() {
 			vui.NoteList(c,
-				"展开左侧的家族，再点选其中的组件；一次只展开一个家族。",
+				"展开左侧的家族，再点选其中的组件；展开状态会保留，也可以一次全部展开或折叠。",
 				"库本身只提供令牌、骨架和控件，不带页面和信息架构。",
 				"命令面板可以跳到任意组件，也可以折叠导航栏。",
 			)
