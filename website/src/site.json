@@ -579,7 +579,7 @@
       "name": "状态与反馈",
       "latin": "Feedback",
       "blurb": "进度、加载、消息、空态与通知",
-      "description": "Vleny UI 状态与反馈：Tone、MessageBar、Progress、Spinner、Skeleton、Empty 与 ToastViewport 的用法、参数与行为。",
+      "description": "Vleny UI 状态与反馈：Tone、MessageBar、InfoBar、Progress、Spinner、Skeleton、Empty 与 ToastViewport 的用法、参数与行为。",
       "components": [
         {
           "id": "tone",
@@ -592,6 +592,12 @@
           "name": "MessageBar",
           "kind": "函数",
           "summary": "按严重程度取色的消息条。"
+        },
+        {
+          "id": "infobar",
+          "name": "InfoBar",
+          "kind": "函数",
+          "summary": "可关闭的消息条，开合时高度平滑伸缩。"
         },
         {
           "id": "progress",

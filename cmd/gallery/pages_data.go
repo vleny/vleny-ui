@@ -230,12 +230,34 @@ func (g *gallery) removeTag(tag string) {
 	}
 }
 
+// infoBarDemoKey holds the demo info bar's open state on the page root.
+type infoBarDemoKey struct{}
+
 func drawMessages(g *gallery, c *ui.Context) {
-	ui.Column(c).Gap(8).Children(func() {
-		overviewMessage(c, vui.MessageInfo, "这是一条信息消息。")
-		overviewMessage(c, vui.MessageSuccess, "保存成功，所有更改已写入。")
-		overviewMessage(c, vui.MessageWarning, "连接较慢，部分内容可能延迟。")
-		overviewMessage(c, vui.MessageError, "同步失败，请检查网络连接。")
+	open := ui.Local(c.Root(), infoBarDemoKey{}, func() bool { return true })
+	ui.Column(c).Gap(12).Children(func() {
+		vui.InfoBar(c, vui.InfoBarProps{
+			Kind:       vui.MessageWarning,
+			Open:       *open,
+			CloseLabel: "关闭这条消息",
+			OnClose:    func() { *open = false },
+		}, func(fg ui.Color) {
+			ui.Text(c, "连接较慢，部分内容可能延迟。").
+				FontSize(vui.ControlTextSize).FixedLineHeight(vui.ControlTextLine).
+				TextColor(fg)
+		})
+		ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
+			if vui.SecondaryButton(c, "重新显示").Clicked() {
+				*open = true
+			}
+			vui.Hint(c, "点消息条尾端的关闭按钮，观察高度伸缩把下方内容推开与合拢。")
+		})
+		ui.Column(c).Gap(8).Children(func() {
+			overviewMessage(c, vui.MessageInfo, "这是一条信息消息。")
+			overviewMessage(c, vui.MessageSuccess, "保存成功，所有更改已写入。")
+			overviewMessage(c, vui.MessageWarning, "连接较慢，部分内容可能延迟。")
+			overviewMessage(c, vui.MessageError, "同步失败，请检查网络连接。")
+		})
 	})
 }
 

@@ -508,6 +508,11 @@ const (
 	MessageBarGap   float32 = 8
 	MessageIconSize float32 = 14
 
+	// An info bar pads 12 by 10, the frame the message samples use, so its
+	// text sits off the tint without every caller choosing an inset.
+	InfoBarPadX float32 = 12
+	InfoBarPadY float32 = 10
+
 	PickerMarkSize  float32 = 6
 	PickerGlyphSize float32 = 14
 
