@@ -44,12 +44,12 @@ type selectMetric struct {
 func selectMetrics(tk *theme.Tokens) selectMetric {
 	return selectMetric{
 		height:      InlineHeight,
-		triggerPadY: ControlPadY,
-		triggerPadX: ControlPadX,
+		triggerPadY: controlPadY,
+		triggerPadX: controlPadX,
 		itemPadY:    SelectItemPadY,
 		itemPadX:    SelectItemPadX,
-		gap:         SelectGap,
-		glyph:       SelectGlyphSize,
+		gap:         selectGap,
+		glyph:       selectGlyphSize,
 		radius:      tk.RadiusSM,
 		fontSize:    tk.FontSize,
 	}
@@ -152,8 +152,8 @@ func selectPill(c *ui.Context, tk *theme.Tokens, chosen bool) ui.Element {
 	if chosen {
 		fill = tk.Accent
 	}
-	return ui.Box(c).Size(SelectPillWidth, SelectPillHeight).
-		Radius(SelectPillRadius).Background(fill).Shrink(0).AccessHidden(true)
+	return ui.Box(c).Size(selectPillWidth, selectPillHeight).
+		Radius(selectPillRadius).Background(fill).Shrink(0).AccessHidden(true)
 }
 
 // selectItem builds one option. The option the pointer or the arrows are on

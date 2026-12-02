@@ -16,11 +16,11 @@ import (
 // outer card around each one.
 func DialogSection(c *ui.Context, title string, body func()) {
 	tk := theme.Of(c)
-	ui.Column(c).FillWidth().Gap(DialogSectionBodyGap).Children(func() {
-		ui.Row(c).FillWidth().Gap(DialogSectionTitleGap).AlignItems(ui.Center).Children(func() {
+	ui.Column(c).FillWidth().Gap(dialogSectionBodyGap).Children(func() {
+		ui.Row(c).FillWidth().Gap(dialogSectionTitleGap).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, title).FontSize(MetaSize).FixedLineHeight(MetaLine).
 				FontWeight(FontWeightSemibold).TextColor(tk.TextSecondary).SingleLine()
-			ui.Box(c).Height(RuleHeight).Grow(1).Background(tk.BorderHairline)
+			ui.Box(c).Height(ruleHeight).Grow(1).Background(tk.BorderHairline)
 		})
 		body()
 	})
@@ -44,7 +44,7 @@ func TableCaption(c *ui.Context, text string) {
 func TableHeader(c *ui.Context, cols []TableCol) {
 	tk := theme.Of(c)
 	ui.Column(c).FillWidth().Children(func() {
-		ui.Row(c).FillWidth().Height(DialogTableHeaderHeight).Gap(TableRowGap).
+		ui.Row(c).FillWidth().Height(dialogTableHeaderHeight).Gap(tableRowGap).
 			AlignItems(ui.Center).Children(func() {
 			for _, col := range cols {
 				title := ui.Text(c, col.Title).FontSize(MetaSize).
@@ -63,7 +63,7 @@ func TableHeader(c *ui.Context, cols []TableCol) {
 func TableRow(c *ui.Context, key string, cols []TableCol, last bool, cell func(col int)) {
 	tk := theme.Of(c)
 	ui.Column(c.Key(key)).FillWidth().Children(func() {
-		ui.Row(c).FillWidth().MinHeight(DialogTableRowHeight).Gap(TableRowGap).
+		ui.Row(c).FillWidth().MinHeight(dialogTableRowHeight).Gap(tableRowGap).
 			AlignItems(ui.Center).Children(func() {
 			for i := range cols {
 				cell(i)
@@ -94,7 +94,7 @@ func TableCellWrap(c *ui.Context, col TableCol, text string, color ui.Color) {
 // TableRule is the hairline between a table's header and its rows, and between
 // its rows.
 func TableRule(c *ui.Context, color ui.Color) {
-	ui.Box(c).Height(RuleHeight).Shrink(0).FillWidth().Background(color)
+	ui.Box(c).Height(ruleHeight).Shrink(0).FillWidth().Background(color)
 }
 
 // SizeTableColumn gives a cell its column's width, or the room the other

@@ -110,7 +110,7 @@ func TestColorFieldPickerWidthFitsPopover(t *testing.T) {
 	if !ok {
 		t.Fatal("the click did not open the picker")
 	}
-	if got, want := area.Bounds.W, PopoverMaxWidth-2*PopoverPadding; got > want {
+	if got, want := area.Bounds.W, popoverMaxWidth-2*popoverPadding; got > want {
 		t.Fatalf("picker width = %v, want at most %v", got, want)
 	}
 }

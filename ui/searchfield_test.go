@@ -189,8 +189,8 @@ func TestSearchFieldMetrics(t *testing.T) {
 	if m.height != InlineHeight {
 		t.Errorf("field height = %v, want the InlineHeight token %v", m.height, InlineHeight)
 	}
-	if m.padY != ControlPadY || m.padX != ControlPadX {
-		t.Errorf("field padding = %v,%v, want ControlPadY,ControlPadX %v,%v", m.padY, m.padX, ControlPadY, ControlPadX)
+	if m.padY != controlPadY || m.padX != controlPadX {
+		t.Errorf("field padding = %v,%v, want controlPadY,controlPadX %v,%v", m.padY, m.padX, controlPadY, controlPadX)
 	}
 	if m.radius != tk.RadiusSM {
 		t.Errorf("field radius = %v, want the BorderRadiusSM token %v", m.radius, tk.RadiusSM)

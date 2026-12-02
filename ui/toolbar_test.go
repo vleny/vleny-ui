@@ -27,8 +27,8 @@ func TestToolbarEmptyBand(t *testing.T) {
 	if !ok {
 		t.Fatal("the named toolbar has no toolbar role")
 	}
-	if bar.Bounds.H != ToolbarHeight {
-		t.Errorf("empty toolbar height = %v, want the ToolbarHeight token %v", bar.Bounds.H, ToolbarHeight)
+	if bar.Bounds.H != toolbarHeight {
+		t.Errorf("empty toolbar height = %v, want the toolbarHeight token %v", bar.Bounds.H, toolbarHeight)
 	}
 }
 
@@ -98,11 +98,11 @@ func TestToolbarInsetsAndGap(t *testing.T) {
 	if !ok {
 		t.Fatal("the toolbar has no button named Two")
 	}
-	if got := one.Bounds.X - bar.Bounds.X; got != ToolbarPaddingX {
-		t.Errorf("the first control starts %v from the edge, want %v", got, ToolbarPaddingX)
+	if got := one.Bounds.X - bar.Bounds.X; got != toolbarPaddingX {
+		t.Errorf("the first control starts %v from the edge, want %v", got, toolbarPaddingX)
 	}
-	if got := two.Bounds.X - (one.Bounds.X + one.Bounds.W); got != ToolbarGap {
-		t.Errorf("controls are %v apart, want %v", got, ToolbarGap)
+	if got := two.Bounds.X - (one.Bounds.X + one.Bounds.W); got != toolbarGap {
+		t.Errorf("controls are %v apart, want %v", got, toolbarGap)
 	}
 }
 

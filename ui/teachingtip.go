@@ -98,8 +98,8 @@ type TeachingTipProps struct {
 	// its tooltip. Empty leaves the X unnamed, which a reader cannot
 	// announce; pass it whenever the X is the tip's only close button.
 	CloseTitle string
-	// Width is the tip's width in DIPs. Zero takes TeachingTipWidth; the
-	// content never makes it wider than TeachingTipMaxWidth.
+	// Width is the tip's width in DIPs. Zero takes teachingTipWidth; the
+	// content never makes it wider than teachingTipMaxWidth.
 	Width float32
 	// HideTail drops the tail while keeping the placement: the tip sits the
 	// same distance from its target and points at nothing.
@@ -122,29 +122,29 @@ type teachingTipMetrics struct {
 
 func teachingTipMetricsOf(tk *theme.Tokens, width float32) teachingTipMetrics {
 	if width <= 0 {
-		width = TeachingTipWidth
+		width = teachingTipWidth
 	}
 	return teachingTipMetrics{
-		padding:          TeachingTipPadding,
-		width:            min(width, TeachingTipMaxWidth),
-		maxWidth:         TeachingTipMaxWidth,
-		maxHeight:        TeachingTipMaxHeight,
-		minHeight:        TeachingTipMinHeight,
+		padding:          teachingTipPadding,
+		width:            min(width, teachingTipMaxWidth),
+		maxWidth:         teachingTipMaxWidth,
+		maxHeight:        teachingTipMaxHeight,
+		minHeight:        teachingTipMinHeight,
 		radius:           tk.RadiusLG,
-		tailLong:         TeachingTipTailLong,
-		tailShort:        TeachingTipTailShort,
-		tailOverlap:      TeachingTipTailOverlap,
-		tailEdge:         TeachingTipTailEdge,
-		tailCorner:       TeachingTipTailCorner,
-		titleGap:         TeachingTipTitleGap,
-		sectionGap:       TeachingTipSectionGap,
-		footerGap:        TeachingTipFooterGap,
-		iconGap:          TeachingTipIconGap,
-		iconSize:         TeachingTipIconSize,
-		closeSize:        TeachingTipCloseSize,
-		closeGlyph:       TeachingTipCloseGlyph,
-		closeReserve:     TeachingTipCloseReserve,
-		untargetedMargin: TeachingTipUntargetedMargin,
+		tailLong:         teachingTipTailLong,
+		tailShort:        teachingTipTailShort,
+		tailOverlap:      teachingTipTailOverlap,
+		tailEdge:         teachingTipTailEdge,
+		tailCorner:       teachingTipTailCorner,
+		titleGap:         teachingTipTitleGap,
+		sectionGap:       teachingTipSectionGap,
+		footerGap:        teachingTipFooterGap,
+		iconGap:          teachingTipIconGap,
+		iconSize:         teachingTipIconSize,
+		closeSize:        teachingTipCloseSize,
+		closeGlyph:       teachingTipCloseGlyph,
+		closeReserve:     teachingTipCloseReserve,
+		untargetedMargin: teachingTipUntargetedMargin,
 	}
 }
 

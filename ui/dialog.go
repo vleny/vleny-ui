@@ -108,12 +108,12 @@ func dialogActionButton(c *ui.Context, a dialogAction, danger bool) ui.Element {
 	return e.Disabled(a.button.Disabled)
 }
 
-// dialogFooter builds the action row, right aligned with DialogFooterGap
+// dialogFooter builds the action row, right aligned with dialogFooterGap
 // between its buttons. An action clicked this frame closes the dialog and runs
 // its OnClick.
 func dialogFooter(c *ui.Context, open *bool, p DialogProps) func() {
 	return func() {
-		ui.Row(c).FillWidth().Gap(DialogFooterGap).Justify(ui.End).Children(func() {
+		ui.Row(c).FillWidth().Gap(dialogFooterGap).Justify(ui.End).Children(func() {
 			for _, a := range dialogActions(p) {
 				if a.button.Label == "" {
 					continue

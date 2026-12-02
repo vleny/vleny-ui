@@ -62,8 +62,8 @@ func ScrubLabel(c *ui.Context, value *float64, lo, hi, step float64, p ScrubLabe
 	}
 	tk := theme.Of(c)
 
-	row := ui.ButtonBase(c).Height(InlineHeight).PaddingX(ControlPadX).
-		Gap(ScrubGap).AlignItems(ui.Center).Shrink(0).
+	row := ui.ButtonBase(c).Height(InlineHeight).PaddingX(controlPadX).
+		Gap(scrubGap).AlignItems(ui.Center).Shrink(0).
 		Radius(tk.RadiusSM).Unselectable().
 		Role(ui.RoleSlider).Transition(RowTransition).Disabled(p.Disabled)
 	if !p.Disabled {
@@ -186,8 +186,8 @@ func scrubKeys(c *ui.Context, row ui.Element, value *float64, lo, hi, step float
 	}
 	row.OnShortcut(0, back, func() { stepTo(*value - keyStep) })
 	row.OnShortcut(0, forth, func() { stepTo(*value + keyStep) })
-	row.OnShortcut(0, ui.KeyPageDown, func() { stepTo(*value - keyStep*ScrubPageSteps) })
-	row.OnShortcut(0, ui.KeyPageUp, func() { stepTo(*value + keyStep*ScrubPageSteps) })
+	row.OnShortcut(0, ui.KeyPageDown, func() { stepTo(*value - keyStep*scrubPageSteps) })
+	row.OnShortcut(0, ui.KeyPageUp, func() { stepTo(*value + keyStep*scrubPageSteps) })
 	row.OnShortcut(0, ui.KeyHome, func() { stepTo(lo) })
 	row.OnShortcut(0, ui.KeyEnd, func() { stepTo(hi) })
 }
@@ -198,7 +198,7 @@ func scrubKeys(c *ui.Context, row ui.Element, value *float64, lo, hi, step float
 // follows a Shift pressed or let go in the middle of a drag.
 func scrubScale(mods ui.Modifiers) float32 {
 	if mods&ui.Shift != 0 {
-		return ScrubFineFactor
+		return scrubFineFactor
 	}
 	return 1
 }

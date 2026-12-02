@@ -45,11 +45,11 @@ func TestSettingsCardShowsTextAndControl(t *testing.T) {
 	if !ok {
 		t.Fatal("the description is not placed")
 	}
-	if want := card.X + settingsEdge + SettingsCardPadX + SettingsCardIconSize + SettingsCardIconGap; !near(hint.X, want) {
+	if want := card.X + settingsEdge + settingsCardPadX + settingsCardIconSize + settingsCardIconGap; !near(hint.X, want) {
 		t.Errorf("header text at X %v, want %v: the icon column should come first", hint.X, want)
 	}
-	if card.H < SettingsCardMinHeight {
-		t.Errorf("card is %v high, want at least %v", card.H, SettingsCardMinHeight)
+	if card.H < settingsCardMinHeight {
+		t.Errorf("card is %v high, want at least %v", card.H, settingsCardMinHeight)
 	}
 	if err := tt.Click("Sync now"); err != nil {
 		t.Fatal(err)
@@ -237,7 +237,7 @@ func TestSettingsExpanderGeometry(t *testing.T) {
 	if !ok {
 		t.Fatal("the item is not placed")
 	}
-	if want := root.X + settingsEdge + SettingsItemIndent; !near(headerText.X, want) {
+	if want := root.X + settingsEdge + settingsItemIndent; !near(headerText.X, want) {
 		t.Errorf("expander header text at X %v, want %v", headerText.X, want)
 	}
 	if !near(itemText.X, headerText.X) {
@@ -248,12 +248,12 @@ func TestSettingsExpanderGeometry(t *testing.T) {
 	if !ok {
 		t.Fatal("no disclosure named after the chevron")
 	}
-	if !near(chevron.Bounds.W, SettingsExpanderChevronBox) ||
-		!near(chevron.Bounds.H, SettingsExpanderChevronBox) {
+	if !near(chevron.Bounds.W, settingsExpanderChevronBox) ||
+		!near(chevron.Bounds.H, settingsExpanderChevronBox) {
 		t.Errorf("chevron is %v wide and %v high, want %v",
-			chevron.Bounds.W, chevron.Bounds.H, SettingsExpanderChevronBox)
+			chevron.Bounds.W, chevron.Bounds.H, settingsExpanderChevronBox)
 	}
-	if want := root.X + root.W - settingsEdge - SettingsExpanderPadEnd; !near(chevron.Bounds.X+chevron.Bounds.W, want) {
+	if want := root.X + root.W - settingsEdge - settingsExpanderPadEnd; !near(chevron.Bounds.X+chevron.Bounds.W, want) {
 		t.Errorf("chevron ends at X %v, want the trailing edge %v",
 			chevron.Bounds.X+chevron.Bounds.W, want)
 	}
@@ -266,7 +266,7 @@ func TestSettingsExpanderGeometry(t *testing.T) {
 	if !ok {
 		t.Fatal("the item control is not placed")
 	}
-	if want := root.X + root.W - settingsEdge - SettingsItemPadEndNoAction; !near(headerSwitch.X+headerSwitch.W, want) {
+	if want := root.X + root.W - settingsEdge - settingsItemPadEndNoAction; !near(headerSwitch.X+headerSwitch.W, want) {
 		t.Errorf("header control ends at X %v, want %v", headerSwitch.X+headerSwitch.W, want)
 	}
 	if !near(itemSwitch.X+itemSwitch.W, headerSwitch.X+headerSwitch.W) {
@@ -301,7 +301,7 @@ func TestSettingsExpanderRightToLeftMirrors(t *testing.T) {
 	if !ok {
 		t.Fatal("the item is not placed")
 	}
-	if want := root.X + root.W - settingsEdge - SettingsItemIndent; !near(headerText.X+headerText.W, want) {
+	if want := root.X + root.W - settingsEdge - settingsItemIndent; !near(headerText.X+headerText.W, want) {
 		t.Errorf("header text ends at X %v, want %v", headerText.X+headerText.W, want)
 	}
 	if !near(itemText.X+itemText.W, headerText.X+headerText.W) {
@@ -312,7 +312,7 @@ func TestSettingsExpanderRightToLeftMirrors(t *testing.T) {
 	if !ok {
 		t.Fatal("no disclosure named after the chevron")
 	}
-	if want := root.X + settingsEdge + SettingsExpanderPadEnd; !near(chevron.Bounds.X, want) {
+	if want := root.X + settingsEdge + settingsExpanderPadEnd; !near(chevron.Bounds.X, want) {
 		t.Errorf("chevron starts at X %v, want the leading edge %v", chevron.Bounds.X, want)
 	}
 }

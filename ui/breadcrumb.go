@@ -70,15 +70,15 @@ func BreadcrumbBar(c *ui.Context, items []string, onPick func(i int), p Breadcru
 	for i, item := range items {
 		weight := 0
 		if i == last {
-			weight = FontWeightMedium
+			weight = fontWeightMedium
 		}
 		texts[i], _ = c.MeasureText(0, ui.Span{
 			Text: item, Size: ControlTextSize, Weight: weight,
 		})
-		widths[i] = texts[i] + 2*BreadcrumbItemPadX
+		widths[i] = texts[i] + 2*breadcrumbItemPadX
 	}
 
-	start, more := breadcrumbFit(widths, p.Width, BreadcrumbChevronSize, breadcrumbEllipsisWidth())
+	start, more := breadcrumbFit(widths, p.Width, breadcrumbChevronSize, breadcrumbEllipsisWidth())
 	if !more {
 		*open = false
 	}
@@ -87,7 +87,7 @@ func BreadcrumbBar(c *ui.Context, items []string, onPick func(i int), p Breadcru
 	// the cap. A cap too small to leave any room leaves the label uncaught,
 	// as no truncation can make it fit anyway.
 	lastText := texts[last]
-	if limit := breadcrumbCurrentRoom(widths, start, more, p.Width, BreadcrumbChevronSize); limit > 0 && limit < lastText {
+	if limit := breadcrumbCurrentRoom(widths, start, more, p.Width, breadcrumbChevronSize); limit > 0 && limit < lastText {
 		lastText = limit
 	}
 
@@ -135,12 +135,12 @@ func breadcrumbTone(tk *theme.Tokens, hovered, pressed, open bool) ui.Color {
 // breadcrumbChevron draws the separator between two steps, out of the way of
 // assistive technology.
 func breadcrumbChevron(c *ui.Context, tk *theme.Tokens, name string) {
-	Lucide(c, name, BreadcrumbChevronSize, tk.TextTertiary).Shrink(0).AccessHidden(true)
+	Lucide(c, name, breadcrumbChevronSize, tk.TextTertiary).Shrink(0).AccessHidden(true)
 }
 
 // breadcrumbLink draws a step before the last: a link that reports its index.
 func breadcrumbLink(c *ui.Context, tk *theme.Tokens, label string, i, n int, onPick func(int)) {
-	b := ui.ButtonBase(c).Height(InlineHeight).PaddingX(BreadcrumbItemPadX).
+	b := ui.ButtonBase(c).Height(InlineHeight).PaddingX(breadcrumbItemPadX).
 		Radius(tk.RadiusSM).AlignItems(ui.Center).Justify(ui.Center).Shrink(0).
 		Unselectable().Cursor(ui.CursorPointer).Transition(RowTransition).
 		Role(ui.RoleLink).Label(label).PositionInSet(i+1, n)
@@ -158,10 +158,10 @@ func breadcrumbLink(c *ui.Context, tk *theme.Tokens, label string, i, n int, onP
 // breadcrumbCurrent draws the last step: the page the user is on, at the body
 // text's weight, in the room the fit leaves it.
 func breadcrumbCurrent(c *ui.Context, tk *theme.Tokens, label string, i, n int, max float32) {
-	row := ui.Row(c).Height(InlineHeight).PaddingX(BreadcrumbItemPadX).
+	row := ui.Row(c).Height(InlineHeight).PaddingX(breadcrumbItemPadX).
 		AlignItems(ui.Center).Shrink(0).Unselectable().
 		Role(ui.RoleText).Current(ui.CurrentPage).PositionInSet(i+1, n).
-		FontWeight(FontWeightMedium).TextColor(tk.TextPrimary)
+		FontWeight(fontWeightMedium).TextColor(tk.TextPrimary)
 	row.Children(func() {
 		text := ui.Text(c, label).FontSize(ControlTextSize).
 			FixedLineHeight(ControlTextLine).SingleLine()
@@ -188,7 +188,7 @@ func breadcrumbEllipsis(c *ui.Context, tk *theme.Tokens, hidden []string, onPick
 		}}
 	}
 	trig := Menu(c, open, items, nil)
-	trig.Height(InlineHeight).PaddingX(BreadcrumbItemPadX).Radius(tk.RadiusSM).
+	trig.Height(InlineHeight).PaddingX(breadcrumbItemPadX).Radius(tk.RadiusSM).
 		AlignItems(ui.Center).Justify(ui.Center).Shrink(0).
 		Cursor(ui.CursorPointer).Transition(RowTransition)
 	trig = withLabel(trig, name)
@@ -197,14 +197,14 @@ func breadcrumbEllipsis(c *ui.Context, tk *theme.Tokens, hidden []string, onPick
 	fg := choiceTextColor(tk, false, trig.Hovered(), false)
 	trig.Background(breadcrumbTone(tk, trig.Hovered(), trig.Pressed(), *open)).TextColor(fg)
 	trig.Children(func() {
-		Lucide(c, "ellipsis", IconButtonGlyphSize, fg)
+		Lucide(c, "ellipsis", iconButtonGlyphSize, fg)
 	})
 }
 
 // breadcrumbEllipsisWidth is the ellipsis button's width: its glyph and the
 // two insets of a step.
 func breadcrumbEllipsisWidth() float32 {
-	return IconButtonGlyphSize + 2*BreadcrumbItemPadX
+	return iconButtonGlyphSize + 2*breadcrumbItemPadX
 }
 
 // breadcrumbFit decides which steps a width shows. It keeps the current step
@@ -257,5 +257,5 @@ func breadcrumbCurrentRoom(widths []float32, start int, more bool, width, sep fl
 	for i := start; i < len(widths)-1; i++ {
 		room -= widths[i] + sep
 	}
-	return room - 2*BreadcrumbItemPadX
+	return room - 2*breadcrumbItemPadX
 }

@@ -61,11 +61,11 @@ type ColorPickerProps struct {
 	// it unnamed.
 	Label string
 	// Width is the panel's width in DIPs. Zero and negative take
-	// ColorPickerWidth; a narrower request is widened to ColorPickerMinWidth.
+	// ColorPickerWidth; a narrower request is widened to colorPickerMinWidth.
 	// The swatch rows take as many columns as the width leaves room for.
 	Width float32
 	// SquareRatio is the saturation and brightness area's height over its
-	// width. Zero takes ColorPickerSquareRatio; a negative value is clamped to
+	// width. Zero takes colorPickerSquareRatio; a negative value is clamped to
 	// zero.
 	SquareRatio float32
 	// HideAlpha hides the opacity bar. The color keeps its alpha and the text
@@ -162,9 +162,9 @@ func ColorPicker(c *ui.Context, color *ui.Color, p ColorPickerProps) ui.Element 
 	}
 	tk := theme.Of(c)
 	w := pickerWidth(p)
-	panel := ui.Column(c).Gap(ColorPickerGap).Width(w).
-		Padding(ColorPickerPadding).Radius(tk.RadiusLG).
-		Background(tk.SurfaceRaised).Border(ColorPickerBorder, tk.BorderHairline).
+	panel := ui.Column(c).Gap(colorPickerGap).Width(w).
+		Padding(colorPickerPadding).Radius(tk.RadiusLG).
+		Background(tk.SurfaceRaised).Border(colorPickerBorder, tk.BorderHairline).
 		TextColor(tk.TextPrimary).Disabled(p.Disabled)
 	if p.Label != "" {
 		panel.Label(p.Label)
@@ -182,13 +182,13 @@ func pickerWidth(p ColorPickerProps) float32 {
 	if w <= 0 {
 		w = ColorPickerWidth
 	}
-	return max(w, ColorPickerMinWidth)
+	return max(w, colorPickerMinWidth)
 }
 
 // pickerInner returns the width the picker's parts draw in: the panel's width
 // less its padding and its hairline edge on both sides.
 func pickerInner(w float32) float32 {
-	return w - 2*ColorPickerPadding - 2*ColorPickerBorder
+	return w - 2*colorPickerPadding - 2*colorPickerBorder
 }
 
 // colorPickerFill builds the picker's parts in panel. inner is the width the
@@ -199,7 +199,7 @@ func colorPickerFill(c *ui.Context, panel ui.Element, color *ui.Color, p ColorPi
 	st.sync(*color, p)
 	ratio := p.SquareRatio
 	if ratio == 0 {
-		ratio = ColorPickerSquareRatio
+		ratio = colorPickerSquareRatio
 	}
 	ratio = max(ratio, 0)
 	squareHeight := inner * ratio
@@ -325,7 +325,7 @@ func (st *colorPickerState) commit(color *ui.Color, p ColorPickerProps) {
 }
 
 // pushRecent puts c first in the recent list, without duplicates and up to
-// ColorPickerRecentMax entries.
+// colorPickerRecentMax entries.
 func (st *colorPickerState) pushRecent(c ui.Color) {
 	for i, old := range st.recent {
 		if old == c {
@@ -337,8 +337,8 @@ func (st *colorPickerState) pushRecent(c ui.Color) {
 	st.recent = append(st.recent, ui.Color{})
 	copy(st.recent[1:], st.recent[:len(st.recent)-1])
 	st.recent[0] = c
-	if len(st.recent) > ColorPickerRecentMax {
-		st.recent = st.recent[:ColorPickerRecentMax]
+	if len(st.recent) > colorPickerRecentMax {
+		st.recent = st.recent[:colorPickerRecentMax]
 	}
 }
 
@@ -442,7 +442,7 @@ func colorPickerChannel(c *ui.Context, tk *theme.Tokens, color *ui.Color, p Colo
 		label, hi = p.Labels.Alpha, 100
 		now, text = st.hsv.a*100, fmt.Sprintf("%d%%", roundInt(st.hsv.a*100))
 	}
-	bar := ui.ButtonBase(c).Height(ColorPickerBarHeight).FocusRing(false).
+	bar := ui.ButtonBase(c).Height(colorPickerBarHeight).FocusRing(false).
 		Role(ui.RoleSlider).Label(label).
 		Range(0, hi, now).Step(step).Value(text).
 		Cursor(ui.CursorPointer)
@@ -536,7 +536,7 @@ func colorPickerChannel(c *ui.Context, tk *theme.Tokens, color *ui.Color, p Colo
 // width, with the thumb's half width kept clear at both ends and the fraction
 // mirrored for a right-to-left bar.
 func channelFraction(x, width float32, rtl bool) float64 {
-	inset := float32(ColorPickerThumbSize / 2)
+	inset := float32(colorPickerThumbSize / 2)
 	track := width - 2*inset
 	if track <= 0 {
 		return 0
@@ -694,7 +694,7 @@ func colorPickerChannels(c *ui.Context, tk *theme.Tokens, color *ui.Color, p Col
 	if !p.HideAlpha {
 		letters = append(slices.Clip(letters), "A")
 	}
-	row := ui.Row(c).FillWidth().Wrap().Gap(ColorPickerChannelGap).AlignItems(ui.Center)
+	row := ui.Row(c).FillWidth().Wrap().Gap(colorPickerChannelGap).AlignItems(ui.Center)
 	row.Children(func() {
 		for i, letter := range letters {
 			colorPickerChannelBox(c, tk, color, p, st, f, i, letter)
@@ -710,9 +710,9 @@ func colorPickerChannelBox(c *ui.Context, tk *theme.Tokens, color *ui.Color, p C
 	expected := strconv.Itoa(reading.value)
 	draft := &st.chanDraft[i]
 
-	box := ui.Row(c).Height(InlineHeight).Basis(ColorPickerBoxWidth).Grow(1).Shrink(0).MinWidth(0).
-		Gap(ColorPickerChannelGap).AlignItems(ui.Center).
-		Padding(ControlPadY, ColorPickerChannelPadX).Radius(tk.RadiusSM).
+	box := ui.Row(c).Height(InlineHeight).Basis(colorPickerBoxWidth).Grow(1).Shrink(0).MinWidth(0).
+		Gap(colorPickerChannelGap).AlignItems(ui.Center).
+		Padding(controlPadY, colorPickerChannelPadX).Radius(tk.RadiusSM).
 		Background(tk.SurfaceInput).Border(1, tk.Border).FontSize(tk.FontSize).
 		TextColor(tk.TextPrimary).Transition(controlTransition)
 	name := p.Labels.channelName(f, i)
@@ -770,7 +770,7 @@ func colorPickerSwatches(c *ui.Context, tk *theme.Tokens, color *ui.Color, p Col
 	if len(swatches) == 0 {
 		return
 	}
-	group := ui.Column(c).Gap(ColorPickerSwatchGap)
+	group := ui.Column(c).Gap(colorPickerSwatchGap)
 	if groupLabel != "" {
 		group.Label(groupLabel)
 	}
@@ -783,7 +783,7 @@ func colorPickerSwatches(c *ui.Context, tk *theme.Tokens, color *ui.Color, p Col
 
 // colorPickerRecent draws the recently committed colors, named by their hex.
 func colorPickerRecent(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState) {
-	group := ui.Column(c).Gap(ColorPickerSwatchGap)
+	group := ui.Column(c).Gap(colorPickerSwatchGap)
 	if p.Labels.Recent != "" {
 		group.Label(p.Labels.Recent)
 	}
@@ -795,12 +795,12 @@ func colorPickerRecent(c *ui.Context, tk *theme.Tokens, color *ui.Color, p Color
 }
 
 // colorSwatchCols is the number of swatches a picker of the given props fits
-// on one row: ColorPickerSwatchCols when the panel has the room, fewer on a
+// on one row: colorPickerSwatchCols when the panel has the room, fewer on a
 // panel the caller narrowed.
 func colorSwatchCols(p ColorPickerProps) int {
 	inner := pickerInner(pickerWidth(p))
-	cols := int((inner + ColorPickerSwatchGap) / (ColorPickerSwatchSize + ColorPickerSwatchGap))
-	return max(1, min(cols, ColorPickerSwatchCols))
+	cols := int((inner + colorPickerSwatchGap) / (colorPickerSwatchSize + colorPickerSwatchGap))
+	return max(1, min(cols, colorPickerSwatchCols))
 }
 
 // colorPickerSwatchRows lays n swatches out in rows of colorSwatchCols, each
@@ -809,7 +809,7 @@ func colorPickerSwatchRows(c *ui.Context, tk *theme.Tokens, color *ui.Color, p C
 	cols := colorSwatchCols(p)
 	for start := 0; start < n; start += cols {
 		end := min(start+cols, n)
-		row := ui.Row(c).Gap(ColorPickerSwatchGap).AlignItems(ui.Center)
+		row := ui.Row(c).Gap(colorPickerSwatchGap).AlignItems(ui.Center)
 		row.Children(func() {
 			for i := start; i < end; i++ {
 				colorPickerSwatch(c, tk, color, p, st, swatch(i))
@@ -821,7 +821,7 @@ func colorPickerSwatchRows(c *ui.Context, tk *theme.Tokens, color *ui.Color, p C
 // colorPickerSwatch is one preset swatch. The chosen color takes an inner
 // accent ring, so it reads even beside a near-identical swatch.
 func colorPickerSwatch(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState, sw ColorSwatch) {
-	b := ui.ButtonBase(c).Size(ColorPickerSwatchSize, ColorPickerSwatchSize).Shrink(0).
+	b := ui.ButtonBase(c).Size(colorPickerSwatchSize, colorPickerSwatchSize).Shrink(0).
 		Radius(tk.RadiusXS).Cursor(ui.CursorPointer).FocusRing(false).
 		AccessSelected(sw.Color == *color)
 	if sw.Label != "" {
@@ -848,7 +848,7 @@ func colorPickerSwatch(c *ui.Context, tk *theme.Tokens, color *ui.Color, p Color
 func colorPickerContrast(c *ui.Context, tk *theme.Tokens, col ui.Color) {
 	bg := col.Over(tk.SurfaceRaised)
 	ratio := math.Max(contrastRatio(bg, ui.RGB(0, 0, 0)), contrastRatio(bg, ui.RGB(255, 255, 255)))
-	row := ui.Row(c).Gap(ColorPickerGap).AlignItems(ui.Center).AccessHidden(true)
+	row := ui.Row(c).Gap(colorPickerGap).AlignItems(ui.Center).AccessHidden(true)
 	row.Children(func() {
 		contrastSample(c, tk, col, ui.RGB(0, 0, 0))
 		contrastSample(c, tk, col, ui.RGB(255, 255, 255))
@@ -860,7 +860,7 @@ func colorPickerContrast(c *ui.Context, tk *theme.Tokens, col ui.Color) {
 // contrastSample draws one sample letter on the color. The letter is a glyph,
 // not copy: black and white are the two extremes the hint compares.
 func contrastSample(c *ui.Context, tk *theme.Tokens, col, ink ui.Color) {
-	chip := ui.Row(c).Size(ColorPickerChipWidth, ColorPickerChipHeight).Radius(tk.RadiusXS).Shrink(0).
+	chip := ui.Row(c).Size(colorPickerChipWidth, colorPickerChipHeight).Radius(tk.RadiusXS).Shrink(0).
 		AlignItems(ui.Center).Justify(ui.Center).Background(col).AccessHidden(true)
 	chip.Children(func() {
 		ui.Text(c, "A").FontSize(tk.FontSizeSM).TextColor(ink).SingleLine()
@@ -888,7 +888,7 @@ func drawColorArea(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, x hsva, focused 
 	pl.Stroke(r, tk.Border, radius, 1)
 	cx := r.X + r.W*float32(x.s)
 	cy := r.Y + r.H*float32(1-x.v)
-	d := ColorPickerMarkerSize
+	d := colorPickerMarkerSize
 	drawColorRing(pl, ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}, tk)
 	if focused {
 		pl.FocusRing(r, [4]float32{radius, radius, radius, radius})
@@ -900,17 +900,17 @@ func drawColorChannel(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, kind colorCha
 	if r.W <= 0 || r.H <= 0 {
 		return
 	}
-	inset := ColorPickerThumbSize / 2
+	inset := colorPickerThumbSize / 2
 	track := ui.Rect{
 		X: r.X + inset,
-		Y: r.Y + (r.H-ColorPickerBarTrack)/2,
+		Y: r.Y + (r.H-colorPickerBarTrack)/2,
 		W: r.W - 2*inset,
-		H: ColorPickerBarTrack,
+		H: colorPickerBarTrack,
 	}
 	if track.W <= 0 {
 		return
 	}
-	radius := ColorPickerBarTrack / 2
+	radius := colorPickerBarTrack / 2
 	if kind == colorChannelHue {
 		// The six hues are the color wheel itself, not palette colors: a hue
 		// bar has to show the whole space whatever the theme. A right-to-left
@@ -961,16 +961,16 @@ func drawColorChannel(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, kind colorCha
 	}
 	cx := track.X + track.W*float32(clamp01(f))
 	thumb := ui.Rect{
-		X: cx - ColorPickerThumbSize/2,
-		Y: r.Y + (r.H-ColorPickerThumbSize)/2,
-		W: ColorPickerThumbSize,
-		H: ColorPickerThumbSize,
+		X: cx - colorPickerThumbSize/2,
+		Y: r.Y + (r.H-colorPickerThumbSize)/2,
+		W: colorPickerThumbSize,
+		H: colorPickerThumbSize,
 	}
 	fill := hsva{x.h, 1, 1, 1}.color()
 	if kind == colorChannelAlpha {
 		fill = hsva{x.h, x.s, x.v, 1}.color()
 	}
-	pl.Fill(thumb, fill, ColorPickerThumbSize/2)
+	pl.Fill(thumb, fill, colorPickerThumbSize/2)
 	drawColorRing(pl, thumb, tk)
 	if focused {
 		focusRadius := float32(r.H) / 2
@@ -1006,7 +1006,7 @@ func drawColorSwatch(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, col ui.Color) 
 // drawColorCheckers paints the alternate squares of the transparency
 // checkerboard over a filled surface.
 func drawColorCheckers(pl *ui.Painter, r ui.Rect, tk *theme.Tokens) {
-	size := ColorPickerCheckerSize
+	size := colorPickerCheckerSize
 	for row, y := 0, r.Y; y < r.Y+r.H; row, y = row+1, y+size {
 		for col, x := 0, r.X; x < r.X+r.W; col, x = col+1, x+size {
 			if (row+col)%2 == 0 {

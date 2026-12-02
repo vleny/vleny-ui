@@ -48,10 +48,10 @@ func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T]) ui.E
 	tk := theme.Of(c)
 	on := *selected == opt.Value
 	row := ui.RadioBase(c.Key(opt.Value), selected, opt.Value).
-		Gap(ChoiceGap).AlignItems(ui.Center).FocusRing(false)
+		Gap(choiceGap).AlignItems(ui.Center).FocusRing(false)
 	row.Children(func() {
-		dot := ui.Box(c).Size(ChoiceBoxSize, ChoiceBoxSize).
-			Radius(ChoiceBoxSize / 2).Shrink(0)
+		dot := ui.Box(c).Size(choiceBoxSize, choiceBoxSize).
+			Radius(choiceBoxSize / 2).Shrink(0)
 		// The face and the inner dot share one amount, so the ring fills while
 		// the dot grows in the middle instead of appearing after the fill. The
 		// pointer steps the face on its own, over WinUI's faster beat.
@@ -61,7 +61,7 @@ func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T]) ui.E
 		dot.Background(bg).Border(1, border)
 		dot.DrawOver(func(p *ui.Painter, r ui.Rect) {
 			if pos > choiceGlyphFloor {
-				d := radioDotRectState(ChoiceBoxSize, pos, state)
+				d := radioDotRectState(choiceBoxSize, pos, state)
 				p.Fill(ui.Rect{
 					X: r.X + d.X, Y: r.Y + d.Y,
 					W: d.W, H: d.H,
@@ -105,9 +105,9 @@ func radioDotRectAt(size, pos float32) ui.Rect {
 func radioDotRectState(size, pos, state float32) ui.Rect {
 	hot := max(float32(0), min(state, 1))
 	press := max(float32(0), min(state-1, 1))
-	base := float32(RadioDotSize) +
-		(RadioDotHoverSize-RadioDotSize)*hot -
-		(RadioDotHoverSize-RadioDotPressSize)*press
+	base := float32(radioDotSize) +
+		(radioDotHoverSize-radioDotSize)*hot -
+		(radioDotHoverSize-radioDotPressSize)*press
 	scale := 0.4 + 0.6*max(0, min(pos, 1))
 	w := base * scale
 	d := radioDotRect(size)
@@ -122,10 +122,10 @@ func radioDotRectState(size, pos, state float32) ui.Rect {
 // radioDotRect is the chosen radio's dot inside a box of size, centered.
 func radioDotRect(size float32) ui.Rect {
 	return ui.Rect{
-		X: (size - RadioDotSize) / 2,
-		Y: (size - RadioDotSize) / 2,
-		W: RadioDotSize,
-		H: RadioDotSize,
+		X: (size - radioDotSize) / 2,
+		Y: (size - radioDotSize) / 2,
+		W: radioDotSize,
+		H: radioDotSize,
 	}
 }
 
@@ -133,7 +133,7 @@ func radioDotRect(size float32) ui.Rect {
 // row, which needs room for its labels.
 func radioGap(horizontal bool) float32 {
 	if horizontal {
-		return ChoiceGapWide
+		return choiceGapWide
 	}
-	return ChoiceGap
+	return choiceGap
 }

@@ -37,7 +37,7 @@ func Tabs(c *ui.Context, selected *int, labels []string, p TabsProps) ui.Element
 	}
 	tk := theme.Of(c)
 	tabs := ui.TabsBase(c, selected, len(labels))
-	list := tabs.List.Gap(TabsGap).AlignItems(ui.Center).
+	list := tabs.List.Gap(tabsGap).AlignItems(ui.Center).
 		AlignSelf(ui.Start)
 	parts := make([]ui.Element, len(labels))
 	list.Children(func() {
@@ -45,7 +45,7 @@ func Tabs(c *ui.Context, selected *int, labels []string, p TabsProps) ui.Element
 			on := i == *selected
 			disabled := tabDisabled(p, i)
 			tab := tabs.Tab(i)
-			tab.Height(InlineHeight).PaddingX(TabsPaddingX).
+			tab.Height(InlineHeight).PaddingX(tabsPaddingX).
 				Radius(tk.RadiusSM)
 			// An idle tab hovers on the tertiary fill; the chosen tab's fill is
 			// the sliding pill under it, so the two never read alike.

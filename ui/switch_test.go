@@ -40,9 +40,9 @@ func TestSwitchColors(t *testing.T) {
 // switchTrack is the test's reading of the track: its width, its knob and the
 // inset that keeps the knob off the rounded ends.
 const (
-	switchTrackWidth = float32(SwitchWidth)
-	switchKnob       = float32(SwitchKnobSize)
-	switchInset      = float32((SwitchHeight - SwitchKnobSize) / 2)
+	switchTrackWidth = float32(switchWidth)
+	switchKnob       = float32(switchKnobSize)
+	switchInset      = float32((switchHeight - switchKnobSize) / 2)
 	switchFar        = switchTrackWidth - switchInset - switchKnob
 )
 

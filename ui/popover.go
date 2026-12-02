@@ -31,7 +31,7 @@ func Popover(c *ui.Context, anchor ui.Element, open *bool, p PopoverProps, body 
 		applyPanel(c, panel, open, tk, popoverMetrics(tk))
 		// The panel hangs below the anchor by default; the layout reads the
 		// same margin as the gap above it when it flips.
-		panel.Margin(PopoverGap, 0, 0, 0)
+		panel.Margin(popoverGap, 0, 0, 0)
 		if p.Label != "" {
 			panel.Label(p.Label)
 		}
@@ -76,9 +76,9 @@ type panelMetrics struct {
 // run across the window.
 func popoverMetrics(tk *theme.Tokens) panelMetrics {
 	return panelMetrics{
-		padding:   PopoverPadding,
-		minWidth:  PopoverMinWidth,
-		maxWidth:  PopoverMaxWidth,
+		padding:   popoverPadding,
+		minWidth:  popoverMinWidth,
+		maxWidth:  popoverMaxWidth,
 		radius:    tk.RadiusLG,
 		elevation: theme.ElevationOverlay,
 	}
@@ -89,7 +89,7 @@ func popoverMetrics(tk *theme.Tokens) panelMetrics {
 // The dropdowns build on it with dropdownMetrics.
 func popupMetrics(tk *theme.Tokens) panelMetrics {
 	return panelMetrics{
-		padding:   SelectPopupPadding,
+		padding:   selectPopupPadding,
 		radius:    tk.RadiusLG,
 		elevation: theme.ElevationOverlay,
 	}
@@ -100,7 +100,7 @@ func popupMetrics(tk *theme.Tokens) panelMetrics {
 // drawing past the window.
 func dropdownMetrics(tk *theme.Tokens) panelMetrics {
 	m := popupMetrics(tk)
-	m.maxHeight = SelectPopupMaxHeight
+	m.maxHeight = selectPopupMaxHeight
 	return m
 }
 

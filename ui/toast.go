@@ -42,14 +42,14 @@ type toastMetrics struct {
 
 func toastMetricsOf(tk *theme.Tokens) toastMetrics {
 	return toastMetrics{
-		viewportPadding: ToastViewportPadding,
-		viewportGap:     ToastViewportGap,
-		maxWidth:        ToastMaxWidth,
-		gap:             ToastGap,
-		padY:            ToastPaddingY,
-		padX:            ToastPaddingX,
-		iconSize:        ToastIconSize,
-		textGap:         ToastTextGap,
+		viewportPadding: toastViewportPadding,
+		viewportGap:     toastViewportGap,
+		maxWidth:        toastMaxWidth,
+		gap:             toastGap,
+		padY:            toastPaddingY,
+		padX:            toastPaddingX,
+		iconSize:        toastIconSize,
+		textGap:         toastTextGap,
 		radius:          tk.RadiusLG,
 	}
 }

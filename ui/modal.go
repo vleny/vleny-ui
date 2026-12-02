@@ -16,11 +16,11 @@ type modalFrame struct {
 // defaultModalFrame is the one modal frame the kit's panels use.
 func defaultModalFrame() modalFrame {
 	return modalFrame{
-		padY:       DialogPaddingY,
-		padX:       DialogPaddingX,
-		sectionGap: DialogSectionGap,
-		headerGap:  DialogHeaderGap,
-		footerGap:  DialogFooterGap,
+		padY:       dialogPaddingY,
+		padX:       dialogPaddingX,
+		sectionGap: dialogSectionGap,
+		headerGap:  dialogHeaderGap,
+		footerGap:  dialogFooterGap,
 	}
 }
 

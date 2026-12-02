@@ -25,19 +25,19 @@ func Segmented(c *ui.Context, selected *int, labels []string) ui.Element {
 	tk := theme.Of(c)
 	parts := ui.SegmentedBase(c, selected, len(labels))
 	track := parts.Track.Height(InlineHeight).
-		Padding(SegmentedPadding).Gap(SegmentedGap).
+		Padding(segmentedPadding).Gap(segmentedGap).
 		Radius(tk.RadiusSM).Background(tk.FillSubtle).
 		AlignItems(ui.Center).AlignSelf(ui.Start)
-	segmentHeight := InlineHeight - 2*SegmentedPadding
+	segmentHeight := InlineHeight - 2*segmentedPadding
 	// The segment's corner stays concentric with the track's, whatever the
 	// track radius becomes.
-	segmentRadius := max(tk.RadiusSM-SegmentedPadding, 0)
+	segmentRadius := max(tk.RadiusSM-segmentedPadding, 0)
 	segments := make([]ui.Element, len(labels))
 	track.Children(func() {
 		for i, label := range labels {
 			on := i == *selected
 			seg := parts.Segment(i)
-			seg.Height(segmentHeight).PaddingX(SegmentedSegmentPadX).
+			seg.Height(segmentHeight).PaddingX(segmentedSegmentPadX).
 				Radius(segmentRadius)
 			styleStripChoice(seg, tk, on, seg.Hovered(), false)
 			seg.Children(func() { ui.Text(c, label).SingleLine() })
@@ -52,7 +52,7 @@ func Segmented(c *ui.Context, selected *int, labels []string) ui.Element {
 	slideChoicePill(track, segments, *selected, tk.ControlFill,
 		func(pl *ui.Painter, r ui.Rect, x, w float32) {
 			pl.Fill(ui.Rect{
-				X: r.X + x, Y: r.Y + SegmentedPadding,
+				X: r.X + x, Y: r.Y + segmentedPadding,
 				W: w, H: segmentHeight,
 			}, tk.ControlFill, segmentRadius)
 		})

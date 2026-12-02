@@ -52,7 +52,7 @@ func TestBadgeShrinksInColumn(t *testing.T) {
 	if !ok {
 		t.Fatal("the badge text was not drawn")
 	}
-	if want := text.W + 2*BadgePadX; math.Abs(float64(width-want)) > 1 {
+	if want := text.W + 2*badgePadX; math.Abs(float64(width-want)) > 1 {
 		t.Errorf("badge width %v, want the text plus padding %v", width, want)
 	}
 }

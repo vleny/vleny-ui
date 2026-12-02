@@ -82,7 +82,7 @@ func styleStripChoice(e ui.Element, tk *theme.Tokens, on, hovered, disabled bool
 		TextColor(choiceTextColor(tk, on, hovered, disabled)).Disabled(disabled).
 		Transition(RowTransition)
 	if on {
-		e.FontWeight(FontWeightMedium)
+		e.FontWeight(fontWeightMedium)
 	} else if hovered && !disabled {
 		e.Background(tk.FillSubtle)
 	}
@@ -115,7 +115,7 @@ func choiceFaceState(tk *theme.Tokens, pos, state float32) (bg, border ui.Color)
 	hot := max(float32(0), min(state, 1))
 	press := max(float32(0), min(state-1, 1))
 	offBg := pointerStep(tk.ControlFill, tk.ControlFillHover, tk.FillStrong, hot, press)
-	offBorder := pointerStep(tk.BorderHover(ChoiceBorderHoverLift), tk.Primary, tk.ControlStrokeStrong, hot, press)
+	offBorder := pointerStep(tk.BorderHover(choiceBorderHoverLift), tk.Primary, tk.ControlStrokeStrong, hot, press)
 	onBg := pointerStep(tk.Primary, tk.PrimaryHover, tk.PrimaryActive, hot, press)
 	return theme.Mix(offBg, onBg, pos), theme.Mix(offBorder, onBg, pos)
 }

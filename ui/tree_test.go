@@ -102,7 +102,7 @@ func TestTreeChevronClickToggles(t *testing.T) {
 
 	chevron := func() (float32, float32) {
 		row := treeItemInfo(t, tt, "src")
-		x := row.Bounds.X + row.Bounds.W - TreeRowPadX - SelectGlyphSize/2
+		x := row.Bounds.X + row.Bounds.W - treeRowPadX - selectGlyphSize/2
 		return x, row.Bounds.Y + row.Bounds.H/2
 	}
 	x, y := chevron()
@@ -145,7 +145,7 @@ func TestTreeChevronClickRightToLeft(t *testing.T) {
 	tt.SetDirection(ui.RightToLeft)
 
 	row := treeItemInfo(t, tt, "root")
-	x := row.Bounds.X + TreeRowPadX + SelectGlyphSize/2
+	x := row.Bounds.X + treeRowPadX + selectGlyphSize/2
 	tt.ClickAt(x, row.Bounds.Y+row.Bounds.H/2)
 	if !rootOpen || !tt.HasText("kid") {
 		t.Fatal("clicking the right-to-left chevron did not open the branch")
@@ -168,7 +168,7 @@ func TestTreeEmptyBranchHasNoChevron(t *testing.T) {
 	tt := treeView(nil, items, func(id string) { picked = id })
 
 	row := treeItemInfo(t, tt, "empty")
-	x := row.Bounds.X + row.Bounds.W - TreeRowPadX - SelectGlyphSize/2
+	x := row.Bounds.X + row.Bounds.W - treeRowPadX - selectGlyphSize/2
 	tt.ClickAt(x, row.Bounds.Y+row.Bounds.H/2)
 	if picked != "empty" {
 		t.Errorf("a click where the chevron would be picked %q, want the row", picked)
@@ -357,7 +357,7 @@ func TestTreeNilCallbackAndEmpty(t *testing.T) {
 	}
 }
 
-// Rows separated by a level still take HoverRowGap: a nested group is a
+// Rows separated by a level still take hoverRowGap: a nested group is a
 // sibling column of its parent row, so it must carry the gap itself. Only the
 // root column taking it would leave every level below the first touching.
 func TestTreeNestedRowGap(t *testing.T) {
@@ -380,12 +380,12 @@ func TestTreeNestedRowGap(t *testing.T) {
 	near := func(a, b ui.Rect) float32 { return b.Y - (a.Y + a.H) }
 
 	// One level down, first and branch are siblings in root's group.
-	if gap := near(rect("first"), rect("branch")); math.Abs(float64(gap-HoverRowGap)) > 0.01 {
-		t.Errorf("first to branch gap = %v, want %v", gap, HoverRowGap)
+	if gap := near(rect("first"), rect("branch")); math.Abs(float64(gap-hoverRowGap)) > 0.01 {
+		t.Errorf("first to branch gap = %v, want %v", gap, hoverRowGap)
 	}
 	// Two levels down, deep-a and deep-b are siblings in branch's group.
-	if gap := near(rect("deep-a"), rect("deep-b")); math.Abs(float64(gap-HoverRowGap)) > 0.01 {
-		t.Errorf("deep-a to deep-b gap = %v, want %v", gap, HoverRowGap)
+	if gap := near(rect("deep-a"), rect("deep-b")); math.Abs(float64(gap-hoverRowGap)) > 0.01 {
+		t.Errorf("deep-a to deep-b gap = %v, want %v", gap, hoverRowGap)
 	}
 }
 

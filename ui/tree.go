@@ -52,7 +52,7 @@ type TreeItem struct {
 func Tree(c *ui.Context, selected *string, items []TreeItem, onPick func(id string)) ui.Element {
 	tk := theme.Of(c)
 	tree := ui.TreeBase(c)
-	tree.Root.Gap(HoverRowGap).Children(func() {
+	tree.Root.Gap(hoverRowGap).Children(func() {
 		for _, it := range items {
 			treeItem(c, tk, tree, selected, it, onPick)
 		}
@@ -61,7 +61,7 @@ func Tree(c *ui.Context, selected *string, items []TreeItem, onPick func(id stri
 }
 
 // treeItem builds one item and, when it is a branch, the items inside it. The
-// row indents its start by one TreeIndent step per level, keeping the same
+// row indents its start by one treeIndent step per level, keeping the same
 // inset at every depth; PaddingStart flips that edge itself right to left, so
 // the row never mirrors the indent twice.
 func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *string, it TreeItem, onPick func(string)) {
@@ -82,11 +82,11 @@ func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *stri
 	// The chosen row keeps the stronger fill, so it never reads as a hover
 	// when the pointer passes over it.
 	bg := rowTone(tk, chosen, row.Hovered())
-	row.Gap(TreeGap).AlignItems(ui.Center).
-		Padding(TreeRowPadY, TreeRowPadX).
-		PaddingStart(TreeRowPadX + TreeIndent*float32(item.Depth())).
+	row.Gap(treeGap).AlignItems(ui.Center).
+		Padding(treeRowPadY, treeRowPadX).
+		PaddingStart(treeRowPadX + treeIndent*float32(item.Depth())).
 		Radius(tk.RadiusSM).FontSize(tk.FontSize).
-		MinHeight(TreeRowMinHeight).
+		MinHeight(treeRowMinHeight).
 		Background(bg).TextColor(fg).Cursor(ui.CursorPointer).
 		Transition(RowTransition).AccessSelected(chosen)
 	// A badge would otherwise join the row's name, so a badged row takes its
@@ -113,7 +113,7 @@ func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *stri
 		// A tree may be built from a saved model, so an icon name the set does
 		// not have drops the glyph instead of panicking.
 		if glyph := iconNamed(it.Icon); glyph != nil {
-			ui.Icon(c, glyph).Size(SelectGlyphSize, SelectGlyphSize).
+			ui.Icon(c, glyph).Size(selectGlyphSize, selectGlyphSize).
 				TextColor(fg).Shrink(0).AccessHidden(true)
 		}
 		ui.Text(c, it.Label).SingleLine().Grow(1)
@@ -142,7 +142,7 @@ func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *stri
 		for _, child := range it.Children {
 			treeItem(c, tk, tree, selected, child, onPick)
 		}
-	}).Gap(HoverRowGap)
+	}).Gap(hoverRowGap)
 }
 
 // treeOpen is the key of a row's chevron animation.
@@ -171,7 +171,7 @@ func chevronTurn(progress float32, rtl bool) float32 {
 // chevron from its closed direction down as the item unfolds; right to left it
 // starts at 180, pointing the way the item unfolds there.
 func treeChevron(c *ui.Context, fg ui.Color, open *bool, progress float32) {
-	arrow := ui.Icon(c, Icon("chevron-right")).Size(SelectGlyphSize, SelectGlyphSize).
+	arrow := ui.Icon(c, Icon("chevron-right")).Size(selectGlyphSize, selectGlyphSize).
 		TextColor(fg).Shrink(0).AccessHidden(true).Cursor(ui.CursorPointer).
 		Rotate(chevronTurn(progress, c.Direction() == ui.RightToLeft))
 	if arrow.Clicked() {

@@ -28,8 +28,8 @@ func Switch(c *ui.Context, on *bool) ui.Element {
 		panic("vlenyui: Switch needs a non-nil on pointer")
 	}
 	tk := theme.Of(c)
-	sw := ui.SwitchBase(c, on).Size(SwitchWidth, SwitchHeight).
-		Radius(SwitchHeight / 2)
+	sw := ui.SwitchBase(c, on).Size(switchWidth, switchHeight).
+		Radius(switchHeight / 2)
 	pos := sw.AnimateTo("knob", onAmount(*on), switchKnobMotion)
 	state := sw.AnimateTo("state", switchStateOf(sw), switchStateMotion)
 	track, knob := switchFaceAt(tk, *on, pos, state)
@@ -91,11 +91,11 @@ func switchFaceAt(tk *theme.Tokens, on bool, pos, state float32) (track, knob ui
 func switchKnobRect(r ui.Rect, pos, state float32, rtl bool) ui.Rect {
 	hot := max(float32(0), min(state, 1))
 	press := max(float32(0), min(state-1, 1))
-	size := float32(SwitchKnobSize) +
-		(SwitchKnobHoverSize-SwitchKnobSize)*hot
-	width := size + (SwitchKnobPressWidth-size)*press
+	size := float32(switchKnobSize) +
+		(switchKnobHoverSize-switchKnobSize)*hot
+	width := size + (switchKnobPressWidth-size)*press
 
-	center := switchKnobX(r.W, SwitchKnobSize, pos, rtl) + SwitchKnobSize/2
+	center := switchKnobX(r.W, switchKnobSize, pos, rtl) + switchKnobSize/2
 	p := max(float32(0), min(pos, 1))
 	if rtl {
 		p = 1 - p
@@ -117,7 +117,7 @@ func switchKnobRect(r ui.Rect, pos, state float32, rtl bool) ui.Rect {
 // knob's position from 0 at the off end to 1 at the on end. The knob stays
 // inside the track's inset; right to left the travel mirrors.
 func switchKnobX(width, knob, pos float32, rtl bool) float32 {
-	inset := (SwitchHeight - knob) / 2
+	inset := (switchHeight - knob) / 2
 	travel := max(float32(0), width-2*inset-knob)
 	p := max(float32(0), min(pos, 1))
 	if rtl {

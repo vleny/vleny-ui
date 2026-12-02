@@ -394,7 +394,7 @@ func TestColorPickerAdjust(t *testing.T) {
 func TestColorPickerSwatchesFitNarrowPanel(t *testing.T) {
 	col := ui.RGB(255, 0, 0)
 	var swatches []ColorSwatch
-	for i := 0; i < ColorPickerSwatchCols; i++ {
+	for i := 0; i < colorPickerSwatchCols; i++ {
 		swatches = append(swatches, ColorSwatch{Color: ui.RGB(byte(i*16+16), 0, 0)})
 	}
 	tr := ui.NewTester(func(c *ui.Context) {

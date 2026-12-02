@@ -31,8 +31,8 @@ func Slider(c *ui.Context, value *float64, lo, hi float64, p SliderProps) ui.Ele
 	// fraction.
 	rtl := c.Direction() == ui.RightToLeft
 	s := ui.SliderBase(c, value, lo, hi).
-		Height(SliderThumbSize).MinWidth(SliderMinWidth).
-		PaddingX(SliderThumbSize / 2)
+		Height(sliderThumbSize).MinWidth(sliderMinWidth).
+		PaddingX(sliderThumbSize / 2)
 	if p.Step > 0 {
 		s.Step(p.Step)
 	}
@@ -56,36 +56,36 @@ func Slider(c *ui.Context, value *float64, lo, hi float64, p SliderProps) ui.Ele
 // the right, so the fill runs from the right edge to the thumb. hot is how far
 // the thumb is toward its hover look.
 func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi float64, rightToLeft bool, hot float32) {
-	trackW := r.W - SliderThumbSize
+	trackW := r.W - sliderThumbSize
 	if trackW <= 0 || r.H <= 0 {
 		return
 	}
-	inset := SliderThumbSize / 2
+	inset := sliderThumbSize / 2
 	trackX := r.X + inset
-	trackY := r.Y + (r.H-SliderTrackHeight)/2
-	radius := SliderTrackHeight / 2
+	trackY := r.Y + (r.H-sliderTrackHeight)/2
+	radius := sliderTrackHeight / 2
 
-	pl.Fill(ui.Rect{X: trackX, Y: trackY, W: trackW, H: SliderTrackHeight},
+	pl.Fill(ui.Rect{X: trackX, Y: trackY, W: trackW, H: sliderTrackHeight},
 		tk.FillSubtle, radius)
 
 	center := sliderThumbX(trackX, trackW, value, lo, hi, rightToLeft)
 	if rightToLeft {
 		if w := trackX + trackW - center; w > 0 {
-			pl.Fill(ui.Rect{X: center, Y: trackY, W: w, H: SliderTrackHeight}, tk.Accent, radius)
+			pl.Fill(ui.Rect{X: center, Y: trackY, W: w, H: sliderTrackHeight}, tk.Accent, radius)
 		}
 	} else if w := center - trackX; w > 0 {
-		pl.Fill(ui.Rect{X: trackX, Y: trackY, W: w, H: SliderTrackHeight}, tk.Accent, radius)
+		pl.Fill(ui.Rect{X: trackX, Y: trackY, W: w, H: sliderTrackHeight}, tk.Accent, radius)
 	}
 
 	thumb := ui.Rect{
 		X: center - inset,
-		Y: r.Y + (r.H-SliderThumbSize)/2,
-		W: SliderThumbSize,
-		H: SliderThumbSize,
+		Y: r.Y + (r.H-sliderThumbSize)/2,
+		W: sliderThumbSize,
+		H: sliderThumbSize,
 	}
 	fill, edge := sliderThumbLook(tk, hot)
-	pl.Fill(thumb, fill, SliderThumbSize/2)
-	pl.Stroke(thumb, edge, SliderThumbSize/2, 1)
+	pl.Fill(thumb, fill, sliderThumbSize/2)
+	pl.Stroke(thumb, edge, sliderThumbSize/2, 1)
 }
 
 // sliderThumbLook returns the thumb's fill and outline at hot, how far it is

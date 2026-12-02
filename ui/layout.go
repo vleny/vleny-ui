@@ -14,8 +14,8 @@ func PageColumn(c *ui.Context, body func()) {
 	ui.Scroll(c).Fill().Children(func() {
 		ui.Row(c).FillWidth().Justify(ui.Center).AlignItems(ui.Start).Children(func() {
 			ui.Column(c).Padding(PageSidePadding, PageSidePadding,
-				PageSidePadding+PageColumnBottomSpace, PageSidePadding).
-				Gap(PageColumnGap).Width(PageColumnWidth).MaxWidthPercent(100).Children(body)
+				PageSidePadding+pageColumnBottomSpace, PageSidePadding).
+				Gap(pageColumnGap).Width(PageColumnWidth).MaxWidthPercent(100).Children(body)
 		})
 	})
 }
@@ -25,7 +25,7 @@ func RowAction(c *ui.Context, label string) ui.Element {
 	return Button(c, label, ButtonProps{
 		Variant: Default,
 		Size:    Middle,
-	}).MinWidth(RowActionMinWidth)
+	}).MinWidth(rowActionMinWidth)
 }
 
 // RowPrimary is the single focus action of a page.
@@ -33,7 +33,7 @@ func RowPrimary(c *ui.Context, label string) ui.Element {
 	return Button(c, label, ButtonProps{
 		Variant: Primary,
 		Size:    Middle,
-	}).MinWidth(RowPrimaryMinWidth)
+	}).MinWidth(rowPrimaryMinWidth)
 }
 
 // NoteLine is secondary copy: 12/18 muted, wrapping.
@@ -55,13 +55,13 @@ func noteListStyled(c *ui.Context, size, line float32, col ui.Color, lines ...st
 	if line == 0 {
 		line = size * 1.5
 	}
-	dot := NoteDotSize
+	dot := noteDotSize
 	if size >= BodySize {
-		dot = NoteDotSizeLarge
+		dot = noteDotSizeLarge
 	}
-	return ui.Column(c).FillWidth().Gap(NoteListGap).Children(func() {
+	return ui.Column(c).FillWidth().Gap(noteListGap).Children(func() {
 		for _, text := range lines {
-			ui.Row(c).Gap(NoteRowGap).AlignItems(ui.Start).Children(func() {
+			ui.Row(c).Gap(noteRowGap).AlignItems(ui.Start).Children(func() {
 				ui.Box(c).Size(dot, dot).Radius(dot/2).Background(tk.Border).
 					Margin((line-dot)/2, 0, 0, 0)
 				ui.Text(c, text).FontSize(size).FixedLineHeight(line).

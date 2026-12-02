@@ -61,8 +61,8 @@ func StyleButton(c *ui.Context, b ui.Element, label string, p ButtonProps) ui.El
 	tk := theme.Of(c)
 	m, radius := buttonSize(tk, p.Size)
 
-	b.Height(m.height).PaddingX(m.paddingX).Gap(ButtonGap).Radius(radius).
-		FontSize(m.fontSize).FontWeight(FontWeightMedium).
+	b.Height(m.height).PaddingX(m.paddingX).Gap(buttonGap).Radius(radius).
+		FontSize(m.fontSize).FontWeight(fontWeightMedium).
 		Cursor(ui.CursorPointer).Transition(buttonTransition)
 
 	state := stateOf(b)
@@ -90,11 +90,11 @@ func StyleButton(c *ui.Context, b ui.Element, label string, p ButtonProps) ui.El
 func buttonSize(tk *theme.Tokens, s Size) (buttonMetrics, float32) {
 	switch s {
 	case Small:
-		return buttonMetrics{ButtonHeightSmall, ButtonPadXSmall, ButtonTextSmall}, tk.RadiusSM
+		return buttonMetrics{buttonHeightSmall, buttonPadXSmall, buttonTextSmall}, tk.RadiusSM
 	case Large:
-		return buttonMetrics{ButtonHeightLarge, ButtonPadXLarge, ButtonTextLarge}, tk.RadiusSM
+		return buttonMetrics{buttonHeightLarge, buttonPadXLarge, buttonTextLarge}, tk.RadiusSM
 	default:
-		return buttonMetrics{ButtonHeightMiddle, ButtonPadXMiddle, ButtonTextMiddle}, tk.RadiusSM
+		return buttonMetrics{buttonHeightMiddle, buttonPadXMiddle, buttonTextMiddle}, tk.RadiusSM
 	}
 }
 
@@ -203,8 +203,8 @@ func StyleActionIcon(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps
 	box, radius, glyph := actionIconSize(tk, p.Size)
 	if p.GlyphSize > 0 {
 		glyph = p.GlyphSize
-		box = p.GlyphSize * ActionIconBoxRatio
-		radius = float32(math.Floor(float64(box / ActionIconRadiusDivisor)))
+		box = p.GlyphSize * actionIconBoxRatio
+		radius = float32(math.Floor(float64(box / actionIconRadiusDivisor)))
 	}
 	if p.BlockSize > 0 {
 		box, radius = p.BlockSize, tk.RadiusMD
@@ -231,11 +231,11 @@ func StyleActionIcon(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps
 func actionIconSize(tk *theme.Tokens, s Size) (box, radius, glyph float32) {
 	switch s {
 	case Small:
-		return ActionIconBoxSmall, tk.RadiusSM, ActionIconGlyphSmall
+		return actionIconBoxSmall, tk.RadiusSM, actionIconGlyphSmall
 	case Large:
-		return ActionIconBoxLarge, tk.RadiusLG, ActionIconGlyphLarge
+		return actionIconBoxLarge, tk.RadiusLG, actionIconGlyphLarge
 	default:
-		return ActionIconBoxMiddle, tk.RadiusMD, ActionIconGlyphMiddle
+		return actionIconBoxMiddle, tk.RadiusMD, actionIconGlyphMiddle
 	}
 }
 
@@ -266,7 +266,7 @@ func actionIconGlyphColor(tk *theme.Tokens, danger bool, s buttonState) ui.Color
 		case buttonHover:
 			return tk.Error
 		}
-		return tk.Error.Alpha(DangerGlyphRestAlpha)
+		return tk.Error.Alpha(dangerGlyphRestAlpha)
 	}
 	switch s {
 	case buttonActive:

@@ -8,15 +8,15 @@ import (
 
 // Divider draws a one pixel rule across the available width.
 func Divider(c *ui.Context) {
-	ui.Box(c).Height(RuleHeight).Shrink(0).FillWidth().Background(theme.Of(c).Border)
+	ui.Box(c).Height(ruleHeight).Shrink(0).FillWidth().Background(theme.Of(c).Border)
 }
 
 // ColumnRule separates two groups of actions in a row: a short vertical rule
 // with 12px of air on each side, so the groups read as blocks without adding a
 // second gap.
 func ColumnRule(c *ui.Context) {
-	ui.Box(c).Width(ColumnRuleWidth).Height(ColumnRuleHeight).Shrink(0).
-		Margin(0, ColumnRuleGap, 0, ColumnRuleGap).Background(theme.Of(c).Border)
+	ui.Box(c).Width(columnRuleWidth).Height(ColumnRuleHeight).Shrink(0).
+		Margin(0, columnRuleGap, 0, columnRuleGap).Background(theme.Of(c).Border)
 }
 
 // rowTone is the fill of a row a pointer or a choice can mark: the chosen row
@@ -107,7 +107,7 @@ func messageBar(c *ui.Context, p MessageBarProps, body, trailing func(fg ui.Colo
 	// Win11's InfoBar: a tinted fill inside a one-pixel edge of the same tone,
 	// with the small control corner. The edge is what keeps a tinted strip
 	// from dissolving into a card of a similar tone.
-	bar := ui.Row(c).Shrink(0).FillWidth().Gap(MessageBarGap).
+	bar := ui.Row(c).Shrink(0).FillWidth().Gap(messageBarGap).
 		Padding(p.PadY, p.PadX).Background(tone.BG).Border(1, tone.Edge)
 	if p.Height > 0 {
 		bar.Height(p.Height)
@@ -130,7 +130,7 @@ func messageBar(c *ui.Context, p MessageBarProps, body, trailing func(fg ui.Colo
 			}
 			size := p.IconSize
 			if size == 0 {
-				size = MessageIconSize
+				size = messageIconSize
 			}
 			ui.Icon(c, icon).FontSize(size).TextColor(tone.FG).Shrink(0)
 		}
@@ -155,7 +155,7 @@ const PageFullWidth float32 = 0
 func PageHeader(c *ui.Context, width float32, title, subtitle string, actions func()) {
 	tk := theme.Of(c)
 	head := func() {
-		ui.Row(c).FillWidth().Gap(PageHeaderGap).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).FillWidth().Gap(pageHeaderGap).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, title).FontSize(PageTitleSize).FixedLineHeight(PageTitleLine).
 				FontWeight(FontWeightSemibold).TextColor(tk.TextPrimary).SingleLine()
 			ui.Box(c).Grow(1)
@@ -169,13 +169,13 @@ func PageHeader(c *ui.Context, width float32, title, subtitle string, actions fu
 		}
 	}
 	if width == PageFullWidth {
-		ui.Column(c).Height(PageHeaderHeight).Shrink(0).FillWidth().
-			PaddingX(PageSidePadding).Justify(ui.Center).Gap(PageHeaderStackGap).Children(head)
+		ui.Column(c).Height(pageHeaderHeight).Shrink(0).FillWidth().
+			PaddingX(PageSidePadding).Justify(ui.Center).Gap(pageHeaderStackGap).Children(head)
 	} else {
-		ui.Row(c).Height(PageHeaderHeight).Shrink(0).FillWidth().
+		ui.Row(c).Height(pageHeaderHeight).Shrink(0).FillWidth().
 			Justify(ui.Center).Children(func() {
-			ui.Column(c).Width(width).MaxWidthPercent(100).Height(PageHeaderHeight).
-				PaddingX(PageSidePadding).Justify(ui.Center).Gap(PageHeaderStackGap).Children(head)
+			ui.Column(c).Width(width).MaxWidthPercent(100).Height(pageHeaderHeight).
+				PaddingX(PageSidePadding).Justify(ui.Center).Gap(pageHeaderStackGap).Children(head)
 		})
 	}
 }
@@ -228,10 +228,10 @@ func PickerButtonMarked(c *ui.Context, label string, marked bool, markedName str
 	b.Children(func() {
 		ui.Text(c, label).SingleLine()
 		if marked {
-			ui.Box(c).Size(PickerMarkSize, PickerMarkSize).Radius(PickerMarkSize / 2).
+			ui.Box(c).Size(pickerMarkSize, pickerMarkSize).Radius(pickerMarkSize / 2).
 				Background(tk.Warning)
 		}
-		Lucide(c, "chevron-down", PickerGlyphSize, tk.TextTertiary)
+		Lucide(c, "chevron-down", pickerGlyphSize, tk.TextTertiary)
 	})
 	return StyleButton(c, b, "", ButtonProps{
 		Variant: Default,
@@ -275,7 +275,7 @@ func DangerConfirmButton(c *ui.Context, label string) ui.Element {
 	b := Button(c, label, ButtonProps{
 		Variant: Primary,
 		Size:    Middle,
-	}).MinWidth(DangerButtonMinWidth)
+	}).MinWidth(dangerButtonMinWidth)
 	col := tk.ErrorFill
 	switch {
 	case b.Pressed():
@@ -296,17 +296,17 @@ func DangerConfirmButton(c *ui.Context, label string) ui.Element {
 func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func()) {
 	tk := theme.Of(c)
 	if onClick == nil {
-		ui.Column(c).Grow(1).MinWidth(0).Height(MetricCardHeight).
-			Padding(MetricCardPadding).Gap(MetricCardGap).
+		ui.Column(c).Grow(1).MinWidth(0).Height(metricCardHeight).
+			Padding(metricCardPadding).Gap(metricCardGap).
 			Radius(tk.RadiusLG).Background(tk.SurfaceRaised).
 			Border(1, tk.BorderHairline).Children(func() {
 			metricCardText(c, value, label, note)
 		})
 		return
 	}
-	card := ui.ButtonBase(c).Grow(1).Shrink(1).MinWidth(0).Height(MetricCardHeight).Column().
+	card := ui.ButtonBase(c).Grow(1).Shrink(1).MinWidth(0).Height(metricCardHeight).Column().
 		AlignItems(ui.Stretch).Justify(ui.Start).
-		Padding(MetricCardPadding).Gap(MetricCardGap).
+		Padding(metricCardPadding).Gap(metricCardGap).
 		Radius(tk.RadiusLG).Background(tk.SurfaceRaised).
 		Border(1, tk.BorderHairline).Cursor(ui.CursorPointer).
 		Transition(RowTransition)
@@ -348,9 +348,9 @@ func metricCardText(c *ui.Context, value, label, note string) {
 // it, then the body, separated by spacing alone.
 func Section(c *ui.Context, title, note string, body func()) {
 	tk := theme.Of(c)
-	ui.Column(c).FillWidth().Gap(SectionGap).Children(func() {
-		ui.Column(c).FillWidth().Gap(SectionHeaderGap).Children(func() {
-			ui.Row(c).FillWidth().Gap(SectionTitleGap).AlignItems(ui.Center).Children(func() {
+	ui.Column(c).FillWidth().Gap(sectionGap).Children(func() {
+		ui.Column(c).FillWidth().Gap(sectionHeaderGap).Children(func() {
+			ui.Row(c).FillWidth().Gap(sectionTitleGap).AlignItems(ui.Center).Children(func() {
 				ui.Text(c, title).FontSize(TitleSize).FixedLineHeight(TitleLine).
 					FontWeight(FontWeightSemibold).TextColor(tk.TextPrimary).Shrink(0)
 				if note != "" {
@@ -367,8 +367,8 @@ func Section(c *ui.Context, title, note string, body func()) {
 // control corner. The kit rounds a block icon to 6, the card corner, and a head
 // icon sits beside 32-high controls, so its corner follows them instead.
 func IconButton(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element {
-	p.BlockSize = IconButtonSize
-	p.GlyphSize = IconButtonGlyphSize
+	p.BlockSize = iconButtonSize
+	p.GlyphSize = iconButtonGlyphSize
 	return StyleActionIcon(c, b, svg, p).Radius(theme.Of(c).RadiusSM)
 }
 
@@ -392,10 +392,10 @@ func Hint(c *ui.Context, text string) ui.Element {
 // coverage.
 func Keycap(c *ui.Context, text string) ui.Element {
 	tk := theme.Of(c)
-	return ui.Text(c, text).FontSize(KeycapSize).
-		FontWeight(FontWeightMedium).FixedLineHeight(KeycapHeight).
+	return ui.Text(c, text).FontSize(keycapSize).
+		FontWeight(fontWeightMedium).FixedLineHeight(keycapHeight).
 		TextColor(tk.TextSecondary).Background(tk.FillSubtle).
 		Radius(tk.RadiusSM).
-		Padding(0, KeycapPadX).MinWidth(KeycapMinWidth).Height(KeycapHeight).
+		Padding(0, keycapPadX).MinWidth(keycapMinWidth).Height(keycapHeight).
 		TextAlign(ui.Center)
 }

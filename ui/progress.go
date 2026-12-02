@@ -26,7 +26,7 @@ func Progress(c *ui.Context, value float32, p ProgressProps) ui.Element {
 	tk := theme.Of(c)
 	_, fg := toneColorsOf(tk, p.Tone)
 	return ui.Progress(c, clampProgress(value)).
-		Height(ProgressHeight).Radius(ProgressHeight / 2).
+		Height(progressHeight).Radius(progressHeight / 2).
 		Background(tk.FillSubtle).TextColor(fg)
 }
 

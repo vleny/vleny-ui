@@ -115,7 +115,7 @@ func InfoBar(c *ui.Context, p InfoBarProps, body func(fg ui.Color)) ui.Element {
 				// The body fills the width, so the close button sits on the
 				// trailing edge rather than right after the text. Its gap is
 				// the bar's, so a body of several parts reads as before.
-				ui.Row(c).Grow(1).MinWidth(0).Gap(MessageBarGap).
+				ui.Row(c).Grow(1).MinWidth(0).Gap(messageBarGap).
 					AlignItems(ui.Center).Children(func() { body(fg) })
 			}, func(ui.Color) {
 				if p.CloseLabel == "" {
