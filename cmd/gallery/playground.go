@@ -81,26 +81,46 @@ func (g *gallery) playground(c *ui.Context, id string) {
 		return e
 	}
 
+	actions := func() {
+		if def.code != nil {
+			if vui.SmallGhostButton(c, "复制代码").Clicked() {
+				g.copyPlayCode(c, def.code(g))
+			}
+		}
+		if vui.SmallGhostButton(c, "重置").Clicked() {
+			def.reset(g)
+		}
+	}
 	ui.Column(c).FillWidth().Gap(12).Children(func() {
+		if compact(c) {
+			// A phone stacks the inspector above the stage, and every control in
+			// it would be built on each frame of a scroll. Folding it leaves the
+			// live stage on screen, and MyGo builds no panel body while the
+			// disclosure is closed.
+			vui.Collapsible(c, nil, vui.CollapsibleProps{
+				Label:       "参数调试台",
+				Description: "展开调整，改动即时生效",
+			}, func() {
+				ui.Column(c).FillWidth().Gap(12).Children(func() {
+					ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+						ui.Box(c).Grow(1)
+						actions()
+					})
+					panel(true, func() { def.params(g, c) })
+				})
+			})
+			stage(true)
+			return
+		}
 		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, "参数调试台").FontSize(vui.BodySize).
 				FixedLineHeight(vui.BodyLine).FontWeight(vui.FontWeightSemibold).
 				TextColor(tk.TextPrimary).Shrink(0)
-			if !compact(c) {
-				// At phone width the hint would squeeze the two actions.
-				vui.Hint(c, "改动即时生效")
-			}
+			vui.Hint(c, "改动即时生效")
 			ui.Box(c).Grow(1)
-			if def.code != nil {
-				if vui.SmallGhostButton(c, "复制代码").Clicked() {
-					g.copyPlayCode(c, def.code(g))
-				}
-			}
-			if vui.SmallGhostButton(c, "重置").Clicked() {
-				def.reset(g)
-			}
+			actions()
 		})
-		if compact(c) || def.wide {
+		if def.wide {
 			ui.Column(c).FillWidth().Gap(12).Children(func() {
 				panel(true, func() { def.params(g, c) })
 				stage(true)

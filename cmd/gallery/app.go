@@ -39,7 +39,11 @@ type gallery struct {
 	shown string
 	// jump is the component the content scrolls to once, when the pane chose
 	// a component that is not already on screen.
-	jump   string
+	jump string
+	// part is the component a family page shows in the compact layout. The
+	// folded rail lists families only, so the page keeps this choice itself;
+	// a wide window lists the components in the sidebar and leaves it unused.
+	part   string
 	folded bool
 	// navQuery is the sidebar's search field, empty while the pane lists every
 	// family. A non-empty query narrows the pane to the rows matching it.
@@ -252,10 +256,13 @@ func (g *gallery) currentPage() pageDef {
 
 // syncFold keeps the choice in the level the pane shows. A folded pane is a
 // rail of families, since a rail cannot show the section headings that would
-// group its components; unfolding returns to the family's first component.
+// group its components; the family page then draws one component at a time and
+// keeps the one a link named in g.part. Unfolding returns to the family's first
+// component.
 func (g *gallery) syncFold(folded bool) {
 	if folded {
 		if p, part := selection(g.page); part != nil {
+			g.part = part.id
 			g.page = p.id
 		}
 		g.lastFold = true
@@ -397,15 +404,35 @@ func (g *gallery) drawPage(c *ui.Context) {
 		// at phone width; the action stays because it opens the palette.
 		subtitle = ""
 	}
+	// A phone draws one component of the family, because a scroll rebuilds the
+	// page every frame and a whole family is too much to build that often. The
+	// rail cannot offer the components, so the page carries a picker of its own.
+	narrow := compact(c) && len(p.parts) > 0
+	var part partDef
+	if narrow {
+		part = g.compactPart(p)
+	}
 	demoui.PageHeader(c, vui.PageColumnWidth, p.title, subtitle, action)
+	if narrow {
+		g.drawPartBar(c, p)
+	}
 	// A key per page gives each one its own scroll element, so switching
-	// pages starts at the top instead of inheriting the last offset.
-	c.Key("page:" + p.id)
+	// pages starts at the top instead of inheriting the last offset. A narrow
+	// page keys its component too, so switching components also starts there.
+	key := "page:" + p.id
+	if narrow {
+		key += "/" + part.id
+	}
+	c.Key(key)
 	demoui.PageColumn(c, func() {
 		if len(p.parts) == 0 {
 			if p.draw != nil {
 				p.draw(g, c)
 			}
+			return
+		}
+		if narrow {
+			g.drawPart(c, part)
 			return
 		}
 		for _, part := range p.parts {
@@ -466,6 +493,45 @@ func (g *gallery) drawPart(c *ui.Context, part partDef) {
 					specimen(c, func() { part.body(g, c) })
 				}
 				g.playground(c, part.id)
+			})
+		})
+	})
+}
+
+// compactPart returns the component a family page shows in the compact layout:
+// the one the page's picker holds, or the family's first when a link or a
+// sidebar row moved to another family.
+func (g *gallery) compactPart(p pageDef) partDef {
+	for _, part := range p.parts {
+		if part.id == g.part {
+			return part
+		}
+	}
+	g.part = p.parts[0].id
+	return p.parts[0]
+}
+
+// drawPartBar is the compact page's component picker. The folded rail lists
+// families, not the components a family holds, so the page offers them itself;
+// the bar sits above the page's scroll, so the choice stays in reach while the
+// component scrolls under it.
+func (g *gallery) drawPartBar(c *ui.Context, p pageDef) {
+	if len(p.parts) < 2 {
+		// A family with one component has nothing to pick.
+		return
+	}
+	options := make([]vui.SelectOption[string], len(p.parts))
+	for i, part := range p.parts {
+		options[i] = vui.SelectOption[string]{Value: part.id, Label: part.label}
+	}
+	ui.Row(c).FillWidth().Shrink(0).Justify(ui.Center).Children(func() {
+		ui.Column(c).Width(vui.PageColumnWidth).MaxWidthPercent(100).
+			Padding(0, vui.PageSidePadding, 8, vui.PageSidePadding).Children(func() {
+			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
+				demoui.InlineLabel(c, "组件")
+				c.Key("compact-part:" + p.id)
+				vui.Select(c, &g.part, options, vui.SelectProps{Placeholder: "选择组件"}).
+					Label("选择组件").Grow(1)
 			})
 		})
 	})
