@@ -3,7 +3,9 @@ package vlenyui
 import (
 	"time"
 
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/ui/mobile"
 
 	"github.com/vleny/vleny-ui/theme"
 )
@@ -35,6 +37,12 @@ type TimeFieldProps struct {
 // padding or between the segments would otherwise clear it; the kit gives the
 // box the click, as a Field's caption focuses the control it names.
 //
+// A touch-first screen gets a trigger showing the time that opens MyGo's wheel
+// picker, as a date field opens its calendar. MyGo's time input takes hardware
+// keys alone: its segments are no text input, so a tap raises no on-screen
+// keyboard and its digits never reach the segments. Until the base takes text
+// there, the kit keeps the field usable with fingers.
+//
 // Known limitation: the base paints the focused segment with its accent fill,
 // a light background under dark text, and exposes no handle to the segments,
 // so the kit cannot restyle them.
@@ -46,6 +54,9 @@ func TimeField(c *ui.Context, tm *time.Time, p TimeFieldProps) ui.Element {
 	}
 	tk := theme.Of(c)
 	m := inputMetrics(tk)
+	if c.Preferences().Pointer == ui.PointerCoarse {
+		return timeFieldTouch(c, tm, p, tk, m)
+	}
 
 	// The row keeps the base's box and surface, and grows to the box around
 	// it, which takes the width and the height. Each is the other's label, as
@@ -66,4 +77,49 @@ func TimeField(c *ui.Context, tm *time.Time, p TimeFieldProps) ui.Element {
 	in.LabelledBy(box)
 	box.LabelledBy(in)
 	return withWidth(box, p.Width)
+}
+
+// timeFieldOpenKey keys the touch field's open state.
+type timeFieldOpenKey struct{}
+
+// timeFieldTouch is the touch-first field: a trigger showing the time, opening
+// MyGo's wheel picker. The trigger takes the field's box, width and name, so it
+// lines up with the segmented field a mouse gets.
+func timeFieldTouch(c *ui.Context, tm *time.Time, p TimeFieldProps, tk *theme.Tokens, m inputMetric) ui.Element {
+	open := detachedState(c, timeFieldOpenKey{}, func() bool { return false })
+	if p.Disabled {
+		*open = false
+	}
+	shown := timeFieldClock(c, *tm)
+	trig := ui.ButtonBase(c).Height(m.height).Gap(selectGap).
+		AlignItems(ui.Center).Cursor(ui.CursorPointer).Disabled(p.Disabled).
+		HasPopup(ui.PopupDialog).Expanded(*open)
+	name := p.Label
+	if name == "" {
+		name = shown
+	}
+	trig.Label(name).Value(shown)
+	active := *open || trig.FocusVisible() || trig.Hovered()
+	controlBox(trig, tk, m, triggerFill(tk, trig), controlBorder(tk, active), tk.TextPrimary)
+	fieldEdge(trig, tk, *open || trig.FocusVisible(), false)
+	withWidth(trig, p.Width)
+	trig.Children(func() {
+		ui.Text(c, shown).SingleLine().Grow(1)
+		selectChevron(c, tk, selectGlyphSize)
+	})
+	if trig.Clicked() {
+		*open = !*open
+	}
+	Popover(c, trig, open, PopoverProps{Label: p.Label}, func() {
+		body := ui.Column(c).Width(popoverMinWidth - 2*popoverPadding)
+		body.Children(func() { mobile.TimePicker(c, tm) })
+	})
+	return trig
+}
+
+// timeFieldClock writes t as the field shows it: the user's hour cycle, the
+// language's day periods and digits, as the base's segments do.
+func timeFieldClock(c *ui.Context, t time.Time) string {
+	r := c.Region()
+	return i18n.FormatDate(r.FormatLocale(c.Locale()), t, i18n.DateOptions{Skeleton: "jm", HourCycle: r.HourCycle})
 }
