@@ -777,3 +777,42 @@ const (
 	dockFloatCascadeStart float32 = 40
 	dockFloatCascade      float32 = 24
 )
+
+// The node editor. A node's header is 30 high and its port rows step 20, so a
+// title and a run of ports share one rhythm; the node pads 10 at the sides.
+// Ports are 4.5 dots on the node edge with a 10 hit radius in screen DIPs,
+// which stays a usable target at any zoom. Edges draw 2 DIPs wide and take a
+// hit within 8. Grid lines appear only when they are at least 12 DIPs apart;
+// snapping and alignment use the same 6 DIP threshold as a drag, and a drag
+// begins after 3 DIPs so a click stays a click.
+const (
+	nodeHeaderHeight   float32 = 30
+	nodePortRowHeight  float32 = 20
+	nodePaddingX       float32 = 10
+	nodeBodyPadding    float32 = 10
+	nodePortRadius     float32 = 4.5
+	nodePortRingWidth  float32 = 1.5
+	nodePortHitRadius  float32 = 10
+	nodePortSnapRadius float32 = 14
+	nodeEdgeWidth      float32 = 2
+	nodeEdgeHitWidth   float32 = 8
+	// nodeLODHeight is the on-screen height below which a node draws as one
+	// filled pill: its text, ports and body would be unreadable and cost more
+	// than they show. nodeEdgeLODZoom likewise straightens an edge when its
+	// curve is only a few pixels tall.
+	nodeLODHeight      float32 = 14
+	nodeEdgeLODZoom    float32 = 0.3
+	nodeGridSize       float32 = 20
+	nodeGridMinSpacing float32 = 12
+	nodeSnapThreshold  float32 = 6
+	nodeDragThreshold  float32 = 3
+	nodeZoomMin        float32 = 0.1
+	nodeZoomMax        float32 = 4
+	nodeZoomStep       float32 = 1.2
+	nodeFitPadding     float32 = 48
+	nodeGroupHeader    float32 = 24
+	nodeAnnotationPad  float32 = 8
+	nodeChevronSize    float32 = 10
+	nodeTitleSize      float32 = ControlTextSize
+	nodeMetaSize       float32 = MetaSize
+)

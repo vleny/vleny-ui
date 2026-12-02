@@ -36,6 +36,7 @@ var searchAliases = map[string]string{
 	"data":       "数据 展示",
 	"status":     "feedback 状态 反馈",
 	"layout":     "布局 文本 分栏 分隔",
+	"graph":      "node editor 节点 编辑器 画布 连线 graph",
 	"theme":      "typography 主题 字体 令牌 调色板 palette tokens",
 	"settings":   "设置 高级 expander 展开器",
 	"dock":       "dock 停靠 浮窗",

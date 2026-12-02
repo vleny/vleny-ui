@@ -1,0 +1,13 @@
+// Package graph is the node editor's data model: nodes, ports, edges, groups,
+// annotations, bookmarks, variables and subgraphs, with type registries,
+// connection rules, spatial indexes, commands and versioned serialization.
+//
+// The package depends only on the standard library. It knows nothing about
+// drawing, input or the window a graph is edited in; the NodeEditor control in
+// the parent package projects this model. That split is what lets a program
+// store, diff, validate, migrate and execute a graph without a window.
+//
+// A Graph owns its entities and is not safe for concurrent use. Read its maps
+// directly; change it through its methods, a Command or the History, so that
+// indexes, references and the revision stay consistent.
+package graph

@@ -1,0 +1,867 @@
+package vlenyui
+
+import (
+	"fmt"
+	"math"
+	"sort"
+	"strconv"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
+	"github.com/vleny/vleny-ui/ui/graph"
+)
+
+type nodeEditorTextKey struct {
+	text   string
+	size   float32
+	weight int
+	font   string
+}
+
+// draw paints the scene and then the parts that track the pointer. The graph
+// is projected through a world transform, so pan and zoom reach every
+// coordinate without rebuilding the model.
+func (s *NodeEditorState) draw(pl *ui.Painter, r ui.Rect) {
+	s.size = graph.Size{W: float64(r.W), H: float64(r.H)}
+	if s.tk == nil {
+		s.tk = theme.Of(s.ctx)
+	}
+	if s.active == nil {
+		pl.Fill(r, s.tk.Canvas, 0)
+		if s.focused {
+			pl.FocusRing(r, [4]float32{s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD})
+		}
+		return
+	}
+	zoom := s.View.Normalized().Zoom
+	pl.Transform(s.worldTransform(r.X, r.Y, float32(zoom)), 0, 0, func() {
+		s.drawScene(pl, float32(zoom), float32(zoom))
+	})
+	s.drawOverlay(pl, r)
+	if s.focused {
+		rr := [4]float32{s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD}
+		pl.FocusRing(r, rr)
+	}
+}
+
+func (s *NodeEditorState) worldTransform(offX, offY, k float32) ui.Transform {
+	pan := s.View.Normalized().Pan
+	return ui.Translation(offX-float32(pan.X)*k, offY-float32(pan.Y)*k).Then(ui.Scaling(k, k))
+}
+
+// drawScene paints world-space content. k is the scale from world units to the
+// painter's units (screen DIPs, or canvas pixels), so screen-constant widths
+// divide by k.
+func (s *NodeEditorState) drawScene(p *ui.Painter, k, zoom float32) {
+	g := s.active
+	tk := s.tk
+	if g == nil || tk == nil {
+		return
+	}
+	vis := s.View.Visible(s.size)
+	p.Fill(uiRect(vis.Inflate(8)), tk.Canvas, 0)
+	if !s.props.HideGrid {
+		s.drawGrid(p, vis, k, zoom)
+	}
+	for _, gr := range g.SortedGroups() {
+		s.drawGroup(p, gr, k, zoom)
+	}
+	for _, an := range g.SortedAnnotations() {
+		if an.Rect.Intersects(vis) {
+			s.drawAnnotation(p, an, k)
+		}
+	}
+	s.drawEdges(p, vis, k, zoom)
+	s.drawNodes(p, vis, k, zoom)
+}
+
+func (s *NodeEditorState) drawGrid(p *ui.Painter, vis graph.Rect, k, zoom float32) {
+	step := s.gridSize()
+	if step <= 0 {
+		return
+	}
+	for step*float64(zoom) < float64(nodeGridMinSpacing) {
+		step *= 2
+	}
+	x0 := math.Floor(vis.X/step) * step
+	y0 := math.Floor(vis.Y/step) * step
+	x1 := math.Ceil(vis.Right()/step) * step
+	y1 := math.Ceil(vis.Bottom()/step) * step
+	cols := int((x1 - x0) / step)
+	rows := int((y1 - y0) / step)
+	for cols+rows > 4000 {
+		step *= 5
+		x0 = math.Floor(vis.X/step) * step
+		y0 = math.Floor(vis.Y/step) * step
+		x1 = math.Ceil(vis.Right()/step) * step
+		y1 = math.Ceil(vis.Bottom()/step) * step
+		cols = int((x1 - x0) / step)
+		rows = int((y1 - y0) / step)
+	}
+	var path ui.Path
+	for x := x0; x <= x1; x += step {
+		path.MoveTo(float32(x), float32(vis.Y))
+		path.LineTo(float32(x), float32(vis.Bottom()))
+	}
+	for y := y0; y <= y1; y += step {
+		path.MoveTo(float32(vis.X), float32(y))
+		path.LineTo(float32(vis.Right()), float32(y))
+	}
+	p.StrokePath(&path, 1/k, s.tk.BorderHairline.Alpha(0.7))
+}
+
+func (s *NodeEditorState) drawGroup(p *ui.Painter, gr *graph.Group, k, zoom float32) {
+	if gr == nil || gr.Rect.Empty() {
+		return
+	}
+	tk := s.tk
+	r := uiRect(gr.Rect)
+	radius := tk.RadiusLG
+	selected := s.Selection.HasGroup(gr.ID)
+	if gr.Collapsed {
+		p.Fill(r, tk.SurfaceRaised, radius)
+	} else {
+		p.Fill(r, tk.FillSubtle.Alpha(0.45), radius)
+	}
+	p.Stroke(r, tk.Border, radius, 1/k)
+	if selected {
+		p.Stroke(r, tk.Accent, radius, 2/k)
+	}
+	headerH := minF(float64(nodeGroupHeader), gr.Rect.H)
+	header := uiRect(graph.Rect{X: gr.Rect.X, Y: gr.Rect.Y, W: gr.Rect.W, H: headerH})
+	p.FillRadii(header, [4]float32{radius, radius, 0, 0}, tk.FillSubtle)
+	p.Line(header.X, header.Y+header.H, header.X+header.W, header.Y+header.H, 1/k, tk.BorderHairline)
+
+	chev := float32(nodeChevronSize)
+	cx := float32(gr.Rect.X) + chev/2 + 8
+	cy := float32(gr.Rect.Y + headerH/2)
+	var path ui.Path
+	if gr.Collapsed {
+		path.MoveTo(cx-chev/2, cy-chev/2)
+		path.LineTo(cx+chev/2, cy)
+		path.LineTo(cx-chev/2, cy+chev/2)
+	} else {
+		path.MoveTo(cx-chev/2, cy-chev/2)
+		path.LineTo(cx+chev/2, cy-chev/2)
+		path.LineTo(cx, cy+chev/2)
+	}
+	p.StrokePath(&path, 1.4/k, tk.TextSecondary)
+
+	titleSize := float32(nodeMetaSize)
+	titleX := float32(gr.Rect.X + float64(nodeChevronSize) + 14)
+	maxW := float32(gr.Rect.W) - (titleX - float32(gr.Rect.X)) - 12
+	title := s.fitText(p, gr.Title, titleSize, maxW, 500)
+	p.Text(titleX, float32(cy)-titleSize*0.62, title, titleSize, tk.TextSecondary)
+	if gr.Collapsed {
+		count := strconv.Itoa(len(s.active.Members(gr.ID)))
+		w := s.measureText(p, count, titleSize, 0)
+		p.Text(float32(gr.Rect.Right())-w-8, float32(cy)-titleSize*0.62, count, titleSize, tk.TextTertiary)
+	}
+}
+
+func (s *NodeEditorState) drawAnnotation(p *ui.Painter, an *graph.Annotation, k float32) {
+	if an == nil || an.Rect.Empty() {
+		return
+	}
+	tk := s.tk
+	r := uiRect(an.Rect)
+	p.Fill(r, tk.WarningSubtle, tk.RadiusSM)
+	p.Stroke(r, tk.WarningBorder, tk.RadiusSM, 1/k)
+	pad := float32(nodeAnnotationPad)
+	x := float32(an.Rect.X) + pad
+	y := float32(an.Rect.Y) + pad
+	w := float32(an.Rect.W) - 2*pad
+	if w <= 0 {
+		return
+	}
+	p.RichText(x, y, w, ui.Span{
+		Text: an.Text, Size: float32(nodeMetaSize), Color: tk.TextSecondary,
+	})
+	if s.Selection.HasAnnotation(an.ID) {
+		p.Stroke(r, tk.Accent, tk.RadiusSM, 2/k)
+	}
+}
+
+func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float32) {
+	g := s.active
+	if g == nil {
+		return
+	}
+	ids := s.edgeGrid.Query(vis)
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	for _, id := range ids {
+		e := g.Edges[id]
+		if e == nil {
+			continue
+		}
+		if s.mode == modeLink && s.link.edge == id {
+			continue
+		}
+		from, to := g.Ports[e.From], g.Ports[e.To]
+		if from == nil || to == nil {
+			continue
+		}
+		s.drawEdge(p, e, k, zoom)
+	}
+}
+
+func (s *NodeEditorState) drawEdge(p *ui.Painter, e *graph.Edge, k, zoom float32) {
+	g := s.active
+	if g == nil || e == nil {
+		return
+	}
+	c, ok := s.curves[e.ID]
+	if !ok {
+		return
+	}
+	from, to := g.Ports[e.From], g.Ports[e.To]
+	if from == nil || to == nil {
+		return
+	}
+	selected := s.Selection.HasEdge(e.ID)
+	hovered := s.hover.kind == hitEdge && s.hover.edge == e.ID
+	active := s.props.Runtime != nil && s.props.Runtime.ActiveEdges[e.ID]
+	disabled := false
+	if n := g.Nodes[from.Node]; n != nil && (n.Disabled || n.Bypassed) {
+		disabled = true
+	}
+	if n := g.Nodes[to.Node]; n != nil && (n.Disabled || n.Bypassed) {
+		disabled = true
+	}
+	col := s.portColor(from)
+	if !s.isTyped(from) {
+		col = s.tk.TextTertiary
+	}
+	if disabled {
+		col = col.Alpha(0.35)
+	}
+	width := float32(nodeEdgeWidth)
+	switch {
+	case active:
+		col = s.tk.Success
+		width = 2.5
+	case selected:
+		col = s.tk.Accent
+		width = 2.6
+	case hovered:
+		col = s.tk.AccentHover
+		width = 2.4
+	}
+	if zoom < float32(nodeEdgeLODZoom) {
+		var path ui.Path
+		path.MoveTo(float32(c.P0.X), float32(c.P0.Y))
+		path.LineTo(float32(c.P3.X), float32(c.P3.Y))
+		p.StrokePath(&path, width/k, col)
+		return
+	}
+	s.edgePath(p, c, k, width, col)
+	s.drawArrow(p, c, k, zoom, col)
+}
+
+func (s *NodeEditorState) edgePath(p *ui.Painter, c graph.Curve, k, width float32, col ui.Color) {
+	var path ui.Path
+	path.MoveTo(float32(c.P0.X), float32(c.P0.Y))
+	path.CubeTo(float32(c.P1.X), float32(c.P1.Y), float32(c.P2.X), float32(c.P2.Y), float32(c.P3.X), float32(c.P3.Y))
+	p.StrokePath(&path, width/k, col)
+}
+
+func (s *NodeEditorState) drawArrow(p *ui.Painter, c graph.Curve, k, zoom float32, col ui.Color) {
+	prev := c.At(0.94)
+	d := c.P3.Sub(prev)
+	if d.Length() < 0.001 {
+		return
+	}
+	inv := 1 / d.Length()
+	d = d.Mul(inv)
+	perp := graph.Point{X: -d.Y, Y: d.X}
+	size := 6.0 / float64(zoom)
+	tip := c.P3.Sub(d.Mul(2 / float64(zoom)))
+	a := tip.Sub(d.Mul(size))
+	p1 := a.Add(perp.Mul(size * 0.5))
+	p2 := a.Sub(perp.Mul(size * 0.5))
+	var path ui.Path
+	path.MoveTo(float32(tip.X), float32(tip.Y))
+	path.LineTo(float32(p1.X), float32(p1.Y))
+	path.LineTo(float32(p2.X), float32(p2.Y))
+	path.Close()
+	p.FillPath(&path, col)
+}
+
+func (s *NodeEditorState) drawNodes(p *ui.Painter, vis graph.Rect, k, zoom float32) {
+	g := s.active
+	if g == nil {
+		return
+	}
+	ids := s.nodeGrid.Query(vis)
+	nodes := make([]*graph.Node, 0, len(ids))
+	for _, id := range ids {
+		if n := g.Nodes[id]; n != nil {
+			if gm := s.geom[id]; gm != nil && !gm.hidden {
+				nodes = append(nodes, n)
+			}
+		}
+	}
+	sort.Slice(nodes, func(i, j int) bool {
+		if nodes[i].Z != nodes[j].Z {
+			return nodes[i].Z < nodes[j].Z
+		}
+		return nodes[i].ID < nodes[j].ID
+	})
+	for _, n := range nodes {
+		s.drawNode(p, n, k, zoom)
+	}
+}
+
+func (s *NodeEditorState) drawNode(p *ui.Painter, n *graph.Node, k, zoom float32) {
+	tk := s.tk
+	gm := s.geom[n.ID]
+	if gm == nil {
+		return
+	}
+	r := gm.rect
+	if r.Empty() {
+		return
+	}
+	rect := uiRect(r)
+	radius := tk.RadiusLG
+	selected := s.Selection.HasNode(n.ID)
+	runtime := s.props.Runtime
+	active := runtime != nil && (runtime.ActiveNodes[n.ID] || runtime.Current == n.ID)
+	failed := runtime != nil && runtime.Errors[n.ID] != ""
+	broken := s.nodeSev[n.ID] == graph.Error
+	warn := s.nodeSev[n.ID] == graph.Warning
+
+	bodyFill := tk.SurfaceRaised
+	headerFill := tk.FillSubtle
+	textCol := tk.TextPrimary
+	if n.Disabled || n.Bypassed {
+		bodyFill = tk.Surface
+		headerFill = tk.FillSubtle.Alpha(0.5)
+		textCol = tk.TextDisabled
+	}
+	if n.Placeholder {
+		bodyFill = tk.WarningSubtle
+	}
+	if float32(r.H)*zoom < float32(nodeLODHeight) {
+		p.Fill(rect, bodyFill, radius)
+		p.Stroke(rect, tk.Border, radius, 1/k)
+		return
+	}
+	p.Fill(rect, bodyFill, radius)
+	header := uiRect(gm.header)
+	p.FillRadii(header, [4]float32{radius, radius, 0, 0}, headerFill)
+	p.Line(header.X, header.Y+header.H, header.X+header.W, header.Y+header.H, 1/k, tk.BorderHairline)
+
+	// Title and status marks.
+	titleSize := float32(nodeTitleSize)
+	maxW := float32(r.W) - 2*float32(nodePaddingX) - 10
+	if len(n.Ports) > 0 && n.Collapsed {
+		maxW -= 40
+	}
+	title := s.fitText(p, n.Title, titleSize, maxW, 500)
+	p.Text(float32(r.X)+float32(nodePaddingX), float32(gm.header.Center().Y)-titleSize*0.62, title, titleSize, textCol)
+	if runtime != nil && runtime.Breakpoints[n.ID] {
+		s.dot(p, graph.Point{X: r.Right() - 14, Y: gm.header.Center().Y}, 3.5/zoom, tk.Warning, k)
+	}
+	if s.nodeSev[n.ID] != 0 && s.nodeSev[n.ID] != graph.Info {
+		col := tk.Warning
+		if s.nodeSev[n.ID] == graph.Error {
+			col = tk.Error
+		}
+		s.dot(p, graph.Point{X: r.Right() - 7, Y: r.Y + 7}, 4/zoom, col, k)
+	}
+
+	// Ports before the body, so a custom renderer cannot cover them by
+	// accident; their labels are inside the node.
+	if !n.Collapsed {
+		s.drawPorts(p, n, gm, k, zoom)
+	} else {
+		s.drawPortDots(p, n, gm, k, zoom, false)
+	}
+
+	body := graph.Rect{X: r.X, Y: r.Y + gm.header.H, W: r.W, H: r.H - gm.header.H}
+	if body.W > 0 && body.H > 0 {
+		view := s.nodeView(n, gm, body)
+		renderer := s.props.DefaultRenderer
+		if r, ok := s.props.Renderers[n.Type]; ok && r != nil {
+			renderer = r
+		}
+		if renderer != nil {
+			p.Clip(uiRect(body), 0, func() { renderer(p, view) })
+		} else if !n.Collapsed {
+			s.drawDefaultBody(p, n, view, k, zoom)
+		}
+	}
+
+	border := tk.Border
+	bw := float32(1)
+	switch {
+	case failed || broken:
+		border = tk.Error
+		bw = 1.6
+	case active:
+		border = tk.Success
+		bw = 1.6
+	case selected:
+		border = tk.Accent
+		bw = 2
+	case warn:
+		border = tk.WarningBorder
+	}
+	p.Stroke(rect, border, radius, bw/k)
+
+	if runtime != nil && runtime.Current == n.ID {
+		bar := ui.Rect{X: rect.X + 1, Y: rect.Y + radius, W: 3 / k, H: rect.H - 2*radius}
+		if bar.H > 0 {
+			p.Fill(bar, tk.Accent, 1.5/k)
+		}
+	}
+}
+
+func (s *NodeEditorState) nodeView(n *graph.Node, gm *nodeGeom, body graph.Rect) NodeView {
+	g := s.active
+	var def *graph.NodeType
+	if s.props.Registry != nil {
+		def, _ = s.props.Registry.Node(n.Type)
+	}
+	ports := make([]NodePortView, 0, len(n.Ports))
+	for _, pid := range n.Ports {
+		p := g.Ports[pid]
+		if p == nil {
+			continue
+		}
+		pv := NodePortView{Port: p, Center: gm.ports[pid], Connected: s.connected[pid]}
+		if s.props.Runtime != nil {
+			if v, ok := s.props.Runtime.PortValues[pid]; ok {
+				pv.Value, pv.HasValue = v, true
+			}
+		}
+		ports = append(ports, pv)
+	}
+	var values map[graph.PortID]any
+	if s.props.Runtime != nil && len(s.props.Runtime.PortValues) > 0 {
+		sort.Slice(ports, func(i, j int) bool {
+			if ports[i].Port.Direction != ports[j].Port.Direction {
+				return ports[i].Port.Direction > ports[j].Port.Direction
+			}
+			return ports[i].Port.Index < ports[j].Port.Index
+		})
+		for _, pv := range ports {
+			if pv.HasValue {
+				if values == nil {
+					values = map[graph.PortID]any{}
+				}
+				values[pv.Port.ID] = pv.Value
+			}
+		}
+	}
+	return NodeView{
+		Node: n, Rect: gm.rect, Header: gm.header, Body: body, Ports: ports,
+		Selected: s.Selection.HasNode(n.ID), Collapsed: n.Collapsed,
+		Disabled: n.Disabled || n.Bypassed, Placeholder: n.Placeholder,
+		Runtime: s.props.Runtime, Labels: s.props.Labels, Type: def, PortValues: values,
+	}
+}
+
+func (s *NodeEditorState) drawPortDots(p *ui.Painter, n *graph.Node, gm *nodeGeom, k, zoom float32, labels bool) {
+	g := s.active
+	tk := s.tk
+	radius := float32(nodePortRadius)
+	if float32(radius)*zoom < 2.5 {
+		radius = 2.5 / zoom
+	}
+	ring := float32(nodePortRingWidth) / k
+	halfW := float32(gm.rect.W) / 2
+	for _, pid := range n.Ports {
+		port := g.Ports[pid]
+		at, ok := gm.ports[pid]
+		if port == nil || !ok {
+			continue
+		}
+		col := s.portColor(port)
+		connected := s.connected[pid]
+		outline := col
+		if !connected {
+			outline = tk.BorderStrong
+			if port.Required && port.Direction == graph.In {
+				outline = tk.WarningBorder
+			}
+		}
+		if portSev := s.portSev[pid]; portSev == graph.Error {
+			outline = tk.Error
+		}
+		if s.portSev[pid] == graph.Warning && port.Required {
+			outline = tk.WarningBorder
+		}
+		if connected {
+			p.Fill(uiRect(graph.Rect{X: at.X - float64(radius), Y: at.Y - float64(radius), W: float64(radius * 2), H: float64(radius * 2)}), col, radius)
+		} else {
+			p.Fill(uiRect(graph.Rect{X: at.X - float64(radius), Y: at.Y - float64(radius), W: float64(radius * 2), H: float64(radius * 2)}), tk.Surface, radius)
+		}
+		circle := ui.Rect{X: float32(at.X) - radius, Y: float32(at.Y) - radius, W: radius * 2, H: radius * 2}
+		p.Stroke(circle, outline, radius, ring)
+		if s.hover.kind == hitPort && s.hover.port == pid {
+			grow := 3 / zoom
+			outer := ui.Rect{X: circle.X - grow, Y: circle.Y - grow, W: circle.W + 2*grow, H: circle.H + 2*grow}
+			p.Stroke(outer, tk.Accent, radius+grow, 1.5/k)
+		}
+		if !labels {
+			continue
+		}
+		label := graph.PortLabel(port)
+		size := float32(nodeMetaSize)
+		lw := s.measureText(p, label, size, 0)
+		max := halfW - float32(nodePaddingX) - 8
+		if max < 8 {
+			continue
+		}
+		label = s.fitText(p, label, size, max, 0)
+		if label == "" {
+			continue
+		}
+		lw = s.measureText(p, label, size, 0)
+		x := float32(gm.rect.X) + float32(nodePaddingX)
+		if port.Direction == graph.Out {
+			x = float32(gm.rect.Right()) - float32(nodePaddingX) - lw
+		}
+		colText := tk.TextSecondary
+		if n.Disabled || n.Bypassed {
+			colText = tk.TextDisabled
+		}
+		p.Text(x, float32(at.Y)-size*0.62, label, size, colText)
+	}
+}
+
+func (s *NodeEditorState) drawPorts(p *ui.Painter, n *graph.Node, gm *nodeGeom, k, zoom float32) {
+	s.drawPortDots(p, n, gm, k, zoom, true)
+}
+
+func (s *NodeEditorState) drawDefaultBody(p *ui.Painter, n *graph.Node, view NodeView, k, zoom float32) {
+	tk := s.tk
+	body := view.Body
+	x := float32(body.X) + float32(nodeBodyPadding)
+	y := float32(body.Y) + float32(nodeBodyPadding)
+	w := float32(body.W) - 2*float32(nodeBodyPadding)
+	if w <= 0 {
+		return
+	}
+	// Port labels own the rows just below the header. The default body uses
+	// only the room a host sized beyond them.
+	rows := max(viewRowCount(view.Ports, graph.In), viewRowCount(view.Ports, graph.Out))
+	contentTop := body.Y + float64(rows)*float64(nodePortRowHeight) + 4
+	if contentTop > float64(y) {
+		y = float32(contentTop)
+	}
+	size := float32(nodeMetaSize)
+	if n.Placeholder {
+		col := tk.Warning
+		cy := float32(body.Center().Y)
+		tri := float32(6)
+		var path ui.Path
+		path.MoveTo(float32(body.Center().X), cy-tri)
+		path.LineTo(float32(body.Center().X)+tri, cy+tri)
+		path.LineTo(float32(body.Center().X)-tri, cy+tri)
+		path.Close()
+		p.StrokePath(&path, 1.5/k, col)
+		if s.props.Labels.Placeholder != "" {
+			s.drawCentered(p, s.props.Labels.Placeholder, body, float32(nodeMetaSize), col)
+		}
+		return
+	}
+	if view.Type != nil && !s.props.HideTypeNames && view.Type.Name != "" && view.Type.Name != n.Title && y+size <= float32(body.Bottom()) {
+		p.Text(x, y, s.fitText(p, view.Type.Name, size, w, 0), size, tk.TextTertiary)
+		y += size * 1.35
+	}
+	if s.props.Runtime != nil {
+		if msg := s.props.Runtime.Errors[n.ID]; msg != "" {
+			if y < float32(body.Bottom()) {
+				p.RichText(x, y, w, ui.Span{Text: msg, Size: size, Color: tk.Error})
+			}
+			return
+		}
+		count := 0
+		for _, pv := range view.Ports {
+			if !pv.HasValue || count >= 3 {
+				continue
+			}
+			line := graph.PortLabel(pv.Port) + ": " + formatNodeValue(pv.Value, 28)
+			if y+size > float32(body.Bottom()) {
+				break
+			}
+			p.Text(x, y, s.fitText(p, line, size, w, 0), size, tk.TextSecondary)
+			y += size * 1.25
+			count++
+		}
+	}
+}
+
+func viewRowCount(ports []NodePortView, dir graph.Direction) int {
+	n := 0
+	for _, p := range ports {
+		if p.Port != nil && p.Port.Direction == dir {
+			n++
+		}
+	}
+	return n
+}
+
+func (s *NodeEditorState) drawCentered(p *ui.Painter, text string, body graph.Rect, size float32, col ui.Color) {
+	if text == "" {
+		return
+	}
+	fit := s.fitText(p, text, size, float32(body.W)-2*float32(nodeBodyPadding), 0)
+	if fit == "" {
+		return
+	}
+	w := s.measureText(p, fit, size, 0)
+	p.Text(float32(body.Center().X)-w/2, float32(body.Center().Y)-size*0.62, fit, size, col)
+}
+
+func (s *NodeEditorState) dot(p *ui.Painter, at graph.Point, radius float32, col ui.Color, k float32) {
+	r := ui.Rect{X: float32(at.X) - radius, Y: float32(at.Y) - radius, W: radius * 2, H: radius * 2}
+	p.Fill(r, col, radius)
+}
+
+func (s *NodeEditorState) portColor(p *graph.Port) ui.Color {
+	if p == nil {
+		return s.tk.TextTertiary
+	}
+	if c, ok := s.props.TypeColors[p.DataType]; ok {
+		return c
+	}
+	if p.DataType == "" || p.DataType == graph.AnyType {
+		return s.tk.TextTertiary
+	}
+	return s.tk.Accent
+}
+
+func (s *NodeEditorState) isTyped(p *graph.Port) bool {
+	return p != nil && p.DataType != "" && p.DataType != graph.AnyType
+}
+
+func (s *NodeEditorState) measureText(p *ui.Painter, text string, size float32, weight int) float32 {
+	if text == "" {
+		return 0
+	}
+	key := nodeEditorTextKey{text: text, size: size, weight: weight, font: s.tk.Font}
+	if w, ok := s.textWidths[key]; ok {
+		return w
+	}
+	w, _ := p.MeasureText(0, ui.Span{Text: text, Size: size, Weight: weight})
+	if len(s.textWidths) > 4096 {
+		s.textWidths = map[nodeEditorTextKey]float32{}
+	}
+	s.textWidths[key] = w
+	return w
+}
+
+func (s *NodeEditorState) fitText(p *ui.Painter, text string, size, max float32, weight int) string {
+	if text == "" || max <= 0 {
+		return ""
+	}
+	if s.measureText(p, text, size, weight) <= max {
+		return text
+	}
+	runes := []rune(text)
+	lo, hi := 0, len(runes)
+	for lo < hi {
+		mid := (lo + hi + 1) / 2
+		candidate := string(runes[:mid]) + "…"
+		if s.measureText(p, candidate, size, weight) <= max {
+			lo = mid
+		} else {
+			hi = mid - 1
+		}
+	}
+	if lo == 0 {
+		return ""
+	}
+	return string(runes[:lo]) + "…"
+}
+
+func formatNodeValue(v any, max int) string {
+	var s string
+	switch x := v.(type) {
+	case nil:
+		return "—"
+	case string:
+		s = x
+	case bool:
+		s = strconv.FormatBool(x)
+	case float64:
+		s = strconv.FormatFloat(x, 'g', -1, 64)
+	case float32:
+		s = strconv.FormatFloat(float64(x), 'g', -1, 32)
+	case int:
+		s = strconv.Itoa(x)
+	case int64:
+		s = strconv.FormatInt(x, 10)
+	default:
+		s = fmt.Sprint(v)
+	}
+	runes := []rune(s)
+	if len(runes) > max {
+		return string(runes[:max]) + "…"
+	}
+	return s
+}
+
+// drawOverlay paints everything that must track a pointer at full frame rate:
+// hover, selection outlines, the link preview, guides and the marquee.
+func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
+	tk := s.tk
+	g := s.active
+	if tk == nil || g == nil {
+		return
+	}
+	ox, oy := r.X, r.Y
+	zoom := s.View.Normalized().Zoom
+
+	// Selected entity outlines sit above node and group fills.
+	if !s.Selection.Empty() {
+		for _, id := range s.Selection.NodeIDs() {
+			gm := s.geom[id]
+			if gm == nil || gm.hidden {
+				continue
+			}
+			s.outlineRect(p, gm.rect, ox, oy, tk.Accent, 2, tk.RadiusLG)
+		}
+		for _, id := range s.Selection.GroupIDs() {
+			if gr := g.Groups[id]; gr != nil {
+				s.outlineRect(p, gr.Rect, ox, oy, tk.Accent, 2, tk.RadiusLG)
+			}
+		}
+		for _, id := range s.Selection.AnnotationIDs() {
+			if an := g.Annotations[id]; an != nil {
+				s.outlineRect(p, an.Rect, ox, oy, tk.Accent, 2, tk.RadiusSM)
+			}
+		}
+	}
+	switch s.hover.kind {
+	case hitNode:
+		if gm := s.geom[s.hover.node]; gm != nil && !gm.hidden {
+			s.outlineRect(p, gm.rect, ox, oy, tk.AccentBorder, 1.5, tk.RadiusLG)
+		}
+	case hitPort:
+		if gm := s.geom[s.hover.node]; gm != nil {
+			if at, ok := gm.ports[s.hover.port]; ok {
+				sp := s.worldToScreen(at, ox, oy)
+				radius := float32(nodePortRadius)*float32(zoom) + 2
+				if radius < 5 {
+					radius = 5
+				}
+				box := ui.Rect{X: float32(sp.X) - radius, Y: float32(sp.Y) - radius, W: radius * 2, H: radius * 2}
+				p.Stroke(box, tk.Accent, radius, 1.5)
+			}
+		}
+	case hitEdge:
+		if c, ok := s.curves[s.hover.edge]; ok {
+			s.strokeCurveScreen(p, c, ox, oy, tk.AccentHover, 3, false)
+		}
+	}
+	if s.mode == modeLink {
+		if c, ok := s.curves[s.link.edge]; ok && s.link.edge != 0 {
+			s.strokeCurveScreen(p, c, ox, oy, tk.TextTertiary.Alpha(0.35), 2, true)
+		}
+		from := s.link.anchor
+		to := s.link.pointer
+		if s.link.target != 0 {
+			if gm := s.geom[s.link.targetNode]; gm != nil {
+				if at, ok := gm.ports[s.link.target]; ok {
+					to = at
+				}
+			}
+		}
+		col := tk.AccentBorder
+		if s.link.target != 0 {
+			if s.link.valid {
+				col = tk.Success
+			} else {
+				col = tk.Error
+			}
+		}
+		c := graph.CubicBetween(from, to)
+		s.strokeCurveScreen(p, c, ox, oy, col, 2.2, false)
+		if s.link.target != 0 {
+			if gm := s.geom[s.link.targetNode]; gm != nil {
+				if at, ok := gm.ports[s.link.target]; ok {
+					sp := s.worldToScreen(at, ox, oy)
+					radius := float32(nodePortRadius)*float32(zoom) + 3
+					if radius < 6 {
+						radius = 6
+					}
+					box := ui.Rect{X: float32(sp.X) - radius, Y: float32(sp.Y) - radius, W: radius * 2, H: radius * 2}
+					p.Stroke(box, col, radius, 2)
+				}
+			}
+		}
+	}
+	for _, gd := range s.guides {
+		if gd.vertical {
+			a := s.worldToScreen(graph.Point{X: gd.pos, Y: gd.from}, ox, oy)
+			b := s.worldToScreen(graph.Point{X: gd.pos, Y: gd.to}, ox, oy)
+			p.Line(float32(a.X), float32(a.Y), float32(b.X), float32(b.Y), 1, tk.AccentBorder)
+		} else {
+			a := s.worldToScreen(graph.Point{X: gd.from, Y: gd.pos}, ox, oy)
+			b := s.worldToScreen(graph.Point{X: gd.to, Y: gd.pos}, ox, oy)
+			p.Line(float32(a.X), float32(a.Y), float32(b.X), float32(b.Y), 1, tk.AccentBorder)
+		}
+	}
+	if s.mode == modeMarquee {
+		a := s.lastLocal
+		b := s.drag.localStart
+		ax, ay := float32(a.X), float32(a.Y)
+		bx, by := float32(b.X), float32(b.Y)
+		mr := ui.Rect{X: nodeMin32(r.X+ax, r.X+bx), Y: nodeMin32(r.Y+ay, r.Y+by), W: nodeAbs32(ax - bx), H: nodeAbs32(ay - by)}
+		p.Fill(mr, tk.AccentSubtle, 2)
+		p.Stroke(mr, tk.AccentBorder, 2, 1)
+	}
+}
+
+func (s *NodeEditorState) outlineRect(p *ui.Painter, r graph.Rect, ox, oy float32, col ui.Color, width float32, radius float32) {
+	sr := s.worldRectToScreen(r, ox, oy)
+	p.Stroke(sr, col, radius*float32(s.View.Normalized().Zoom), width)
+}
+
+func (s *NodeEditorState) strokeCurveScreen(p *ui.Painter, c graph.Curve, ox, oy float32, col ui.Color, width float32, dashed bool) {
+	a := s.worldToScreen(c.P0, ox, oy)
+	b := s.worldToScreen(c.P1, ox, oy)
+	cc := s.worldToScreen(c.P2, ox, oy)
+	d := s.worldToScreen(c.P3, ox, oy)
+	var path ui.Path
+	path.MoveTo(float32(a.X), float32(a.Y))
+	path.CubeTo(float32(b.X), float32(b.Y), float32(cc.X), float32(cc.Y), float32(d.X), float32(d.Y))
+	if dashed {
+		path.Dash(0, 6, 4)
+	}
+	p.StrokePath(&path, width, col)
+}
+
+func (s *NodeEditorState) worldToScreen(at graph.Point, ox, oy float32) graph.Point {
+	sp := s.View.WorldToScreen(at)
+	return graph.Point{X: float64(ox) + sp.X, Y: float64(oy) + sp.Y}
+}
+
+func (s *NodeEditorState) worldRectToScreen(r graph.Rect, ox, oy float32) ui.Rect {
+	sr := s.View.WorldRectToScreen(r)
+	return ui.Rect{X: ox + float32(sr.X), Y: oy + float32(sr.Y), W: float32(sr.W), H: float32(sr.H)}
+}
+
+func uiRect(r graph.Rect) ui.Rect {
+	return ui.Rect{X: float32(r.X), Y: float32(r.Y), W: float32(r.W), H: float32(r.H)}
+}
+
+func nodeMin32(a, b float32) float32 {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+func nodeAbs32(a float32) float32 {
+	if a < 0 {
+		return -a
+	}
+	return a
+}

@@ -1,0 +1,120 @@
+---
+title: "事件与覆盖层"
+summary: "选中、变更、指针、菜单与诊断回调，以及不改存档的运行态。"
+entries:
+  - "NodeEditorEvents"
+  - "NodeEditorChange"
+  - "NodeEditorChangeKind"
+  - "NodeEditorPointer"
+  - "NodeEditorPointerPhase"
+  - "NodeEditorCreate"
+  - "NodeEditorMenu"
+order: 2
+source: "https://github.com/vleny/vleny-ui/blob/main/ui/nodeeditor.go"
+api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NodeEditorEvents"
+---
+
+## 用法
+
+回调都是可选的，`nil` 表示不报告。控件从不替调用方保存业务状态：选中变化、图的修改、右键位置与诊断都只交出去。
+
+```go title="view.go"
+vui.NodeEditor(c, vui.NodeEditorProps{
+	Graph: g, Registry: reg, State: st,
+	Events: vui.NodeEditorEvents{
+		OnChange: func(ch vui.NodeEditorChange) {
+			markDirty()
+		},
+		OnNodeDoubleClick: func(id graph.NodeID) {
+			openInspector(id)
+		},
+		OnCreateNodeMenu: func(m vui.NodeEditorCreate) {
+			showNodeMenu(m.Screen, m.World)
+		},
+		OnDiagnostics: func(ds []graph.Diagnostic) {
+			setProblems(ds)
+		},
+		OnSave: func() { save(g) },
+	},
+})
+```
+
+## 签名
+
+```go title="type" sig
+type NodeEditorEvents struct {
+	OnSelectionChange func(graph.Selection)
+	OnChange          func(NodeEditorChange)
+	OnNodeDoubleClick func(graph.NodeID)
+	OnCreateNodeMenu  func(NodeEditorCreate)
+	OnContextMenu     func(NodeEditorMenu)
+	OnDiagnostics     func([]graph.Diagnostic)
+	OnViewportChange  func(graph.Viewport)
+	OnNodePointer     func(NodeEditorPointer) bool
+	OnConnectRejected func(from, to graph.PortID, check graph.ConnectCheck)
+	OnDanglingLinks   func([]graph.Dangling)
+	OnSave            func()
+}
+```
+
+| 回调 | 触发时机 |
+| --- | --- |
+| `OnSelectionChange` | 选中集合变化后，每帧最多一次。 |
+| `OnChange` | 命令提交后报告种类、名称与涉及的节点、边。 |
+| `OnNodeDoubleClick` | 双击节点或端口；先于可选的子图进入。 |
+| `OnCreateNodeMenu` | 右键空白处，或宿主没有处理右键时。 |
+| `OnContextMenu` | 右键命中了实体。返回后控件不再弹自己的菜单。 |
+| `OnDiagnostics` | 静态诊断在空闲帧重算后变化时，附带完整列表。 |
+| `OnViewportChange` | 平移、缩放或适应视图后。 |
+| `OnNodePointer` | 节点或端口的按下、移动、抬起；返回 `true` 时控件把该手势交给宿主。 |
+| `OnConnectRejected` | 连线校验失败，附带双方端口与原因。 |
+| `OnDanglingLinks` | 粘贴或展开后，原本的连接找不到目标。 |
+| `OnSave` | `Cmd/Ctrl+S`。保存动作由调用方执行。 |
+
+### NodeEditorChange
+
+```go title="type" sig
+type NodeEditorChange struct {
+	Kind  NodeEditorChangeKind
+	Label string
+	Nodes []graph.NodeID
+	Edges []graph.EdgeID
+}
+```
+
+`Kind` 取值：`NodeEditorChangeAdd`、`Remove`、`Move`、`Connect`、`Disconnect`、`Group`、`Collapse`、`Paste`、`Undo`、`Redo`、`Property`、`Clipboard`。`Label` 适合放进状态栏或通知。
+
+### 指针与菜单
+
+```go title="type" sig
+type NodeEditorPointer struct {
+	Node         graph.NodeID
+	Port         graph.PortID
+	Phase        NodeEditorPointerPhase
+	Button       int
+	Clicks       int
+	Mods         ui.Modifiers
+	World, Local graph.Point
+}
+
+type NodeEditorCreate struct {
+	World, Screen graph.Point
+	SourceNode    graph.NodeID
+	SourcePort    graph.PortID
+	Direction     graph.Direction
+}
+
+type NodeEditorMenu struct {
+	Target        graph.EntityRef
+	World, Screen graph.Point
+}
+```
+
+`NodeEditorPointer` 的 `Node` 与 `Port` 分别是节点和端口 ID；从端口拖线时两项都有值。`NodeEditorCreate` 的 `SourceNode` / `SourcePort` 只在从端口拉出时非零，`Direction` 是新节点端口应有的方向。`NodeEditorMenu.Target.Kind` 为 `graph.EntityNone` 表示空白处。
+
+## 行为与约束
+
+- 诊断只在空闲态、图修订号变化后重算，不会在拖动中途逐帧校验。
+- 运行态放在 `graph.Runtime`，不进入 `Graph`，序列化时被忽略。
+- `OnNodePointer` 返回 `true` 后，控件不再选择、拖动或连线该节点；宿主负责后续手势。
+- 回调在 UI 线程同步执行，不要阻塞。
