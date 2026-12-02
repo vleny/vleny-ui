@@ -6,7 +6,7 @@ order: 11
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/commandpalette.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#CommandPalette"
 ---
-`*open` 为真时，在查询框下列出匹配的命令。面板贴着窗口顶部、水平居中；Up / Down / Home / End 移动高亮，Enter 或点击运行并关闭，Escape 或点遮罩关闭且不运行。查询匹配标签或关键词，忽略大小写。**面板不保存状态**：开合、查询和光标都由调用方持有。
+`*open` 为真时，在查询框下列出匹配的命令。面板贴着窗口顶部、水平居中；Up / Down / Home / End 移动高亮，Enter 或点击运行并关闭，Escape 或点遮罩关闭且不运行。查询按空格分词，每个词都要匹配标签或关键词，忽略大小写：既接受中英文子串，也接受词内按顺序跳过一两个字符的宽松匹配（`btn` 找到 Button，`础钮` 找到基础按钮）；`Literal` 关闭宽松匹配，只按整段子串查。**面板不保存状态**：开合、查询和光标都由调用方持有。
 
 ## 签名
 
@@ -44,6 +44,7 @@ vui.CommandPalette(c, &paletteOpen, vui.CommandPaletteProps{
 | Query | *string | 已输入的查询；空指针是编程错误，会 panic。 |
 | Cursor | *int | 高亮项在匹配结果中的下标；空指针会 panic，库会夹取并把变化后的查询移到第一个匹配。 |
 | Commands | []Command | 按显示顺序排列的命令。 |
+| Literal | bool | 为真时只把整段查询当作不区分大小写的子串匹配，不分词，也不走词内顺序的宽松匹配；零值保留宽松匹配。 |
 | Width | float32 | 面板宽度；零或负数取 `DialogWidthWide`。 |
 | MaxHeight | float32 | 列表高度上限；零或负数取 `CommandPaletteMaxHeight`。窗口剩下的空间不够时按空间收窄，列表在面板内滚动。 |
 

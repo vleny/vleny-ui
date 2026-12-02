@@ -3,8 +3,8 @@ package main
 import (
 	"sort"
 	"strings"
-	"unicode"
-	"unicode/utf8"
+
+	"github.com/vleny/vleny-ui/internal/match"
 )
 
 // The sidebar's search is deliberately loose. A reader looking for a control
@@ -12,8 +12,9 @@ import (
 // reaches a row whose names, notes, IDs or aliases hold its words as a
 // substring, as an in-order subsequence ("btn" for a button, "buton" for the
 // button) or as an associated word ("弹窗", "modal" and "dialog" all find the
-// dialog). The kit keeps no search (L-004): this file owns the gallery's, and
-// the page order the results fall back to still comes from pages.
+// dialog). The loose scoring itself lives in internal/match, so the sidebar and
+// the command palette match the same way; this file owns what the gallery
+// searches, and the page order the results fall back to still comes from pages.
 
 // searchAliases are the words a row answers to beyond the text drawn for it:
 // the names other kits and readers use, English API names the ID does not
@@ -50,6 +51,7 @@ var searchAliases = map[string]string{
 	"inputs/search":   "search 查找 检索",
 	"inputs/number":   "number 数值 数字",
 	"inputs/stepper":  "stepper 加减 微调",
+	"inputs/scrub":    "scrub drag 拖动 拖拽 标签",
 	"inputs/token":    "token 标签输入 邮箱 邮件 tag-input",
 	"inputs/color":    "color 取色 选色 色板 pipette",
 	"inputs/texthelp": "省略 快捷键 keycap 帮助",
@@ -78,13 +80,14 @@ var searchAliases = map[string]string{
 	"navigation/sidenav":     "sidebar navpane 侧边栏 导航栏",
 
 	// Overlays.
-	"overlays/dialog":  "modal 弹窗 模态框",
-	"overlays/drawer":  "侧滑 侧边面板",
-	"overlays/menu":    "context-menu 右键 子菜单",
-	"overlays/popover": "气泡",
-	"overlays/tooltip": "悬停 属性提示",
-	"overlays/palette": "command 命令 快捷搜索",
-	"overlays/toast":   "notification 通知 消息 提示条",
+	"overlays/dialog":      "modal 弹窗 模态框",
+	"overlays/drawer":      "侧滑 侧边面板",
+	"overlays/menu":        "context-menu 右键 子菜单",
+	"overlays/popover":     "气泡",
+	"overlays/teachingtip": "teaching tip coachmark 教学 引导",
+	"overlays/tooltip":     "悬停 属性提示",
+	"overlays/palette":     "command 命令 快捷搜索",
+	"overlays/toast":       "notification 通知 消息 提示条",
 
 	// Industrial.
 	"industrial/readings": "仪表 液位 温度 数码管 指示灯 gauge",
@@ -99,6 +102,7 @@ var searchAliases = map[string]string{
 	"data/metric":    "kpi chart 数据卡 统计 图表",
 	"data/table":     "只读表格 静态表格",
 	"data/datatable": "grid 数据表格 列宽",
+	"data/list":      "list 虚拟列表 长列表 滚动",
 
 	// Status.
 	"status/message":  "infobar banner 消息条 横幅 可关闭",
@@ -210,6 +214,18 @@ func searchIDFields(id string) []searchField {
 	return searchFields([]string{strings.ReplaceAll(id, "/", " ")}, searchIDWeight)
 }
 
+// searchWords is a row's words beyond the text it draws: its associated words
+// and the English names its ID carries. The command palette folds them into
+// Command.Keywords, so a query that finds the row in the sidebar finds the same
+// command, and the two searches answer to one set of aliases.
+func searchWords(id string) string {
+	words := strings.ReplaceAll(id, "/", " ")
+	if alias := searchAliases[id]; alias != "" {
+		words = alias + " " + words
+	}
+	return words
+}
+
 // searchNav ranks the families against query. A family whose own text matches
 // keeps every component it holds, since a search should not hide a family's
 // members behind one word; otherwise only the components that match are kept.
@@ -268,7 +284,7 @@ func rowScore(fields []searchField, terms []string) (int, bool) {
 	for _, term := range terms {
 		best, found := 0, false
 		for _, field := range fields {
-			if s, ok := termScore(field.text, term); ok {
+			if s, ok := match.Score(field.text, term); ok {
 				found = true
 				best = max(best, s*field.weight/100)
 			}
@@ -279,94 +295,4 @@ func rowScore(fields []searchField, terms []string) (int, bool) {
 		total += best
 	}
 	return total, true
-}
-
-const (
-	// searchSubstringScore is where an exact substring match starts.
-	searchSubstringScore = 600
-	// searchSubsequenceScore is where an in-order match starts, well below any
-	// substring, so a literal hit always ranks above a loose one.
-	searchSubsequenceScore = 200
-	// searchRuneScore rewards a longer term, which says more about the row.
-	searchRuneScore = 10
-)
-
-// termScore scores how well a lowercased term matches a lowercased field. A
-// field holding the term as a substring scores highest, more so at the start
-// of the field, at the start of a word, and when the term is the whole field.
-// Without a substring, the term still matches when its characters appear in
-// one word of the field in order, which catches a skipped letter or two; that
-// score falls with the gaps it skips, and a word too scattered to hold the
-// term rejects it. A one-character term only ever matches literally, since any
-// field would otherwise hold it.
-func termScore(field, term string) (int, bool) {
-	if at := strings.Index(field, term); at >= 0 {
-		score := searchSubstringScore + searchRuneScore*utf8.RuneCountInString(term)
-		switch {
-		case at == 0 && len(term) == len(field):
-			score += 400
-		case at == 0:
-			score += 200
-		case atWordStart(field[:at]):
-			score += 100
-		}
-		return score, true
-	}
-	if utf8.RuneCountInString(term) < 2 {
-		return 0, false
-	}
-	// A loose match stays inside one word. Letting it cross a space would
-	// stitch "date" out of "data metric" and turn every long note into a hit.
-	best, found := 0, false
-	for word := range strings.FieldsSeq(field) {
-		if s, ok := subsequenceScore(word, term); ok {
-			found = true
-			best = max(best, s)
-		}
-	}
-	return best, found
-}
-
-// atWordStart reports whether a match after prefix begins a word: the
-// character before it is a separator, or it is a Han character, which stands
-// alone as a word. The prefix ends at a known match start, which sits on a
-// rune boundary, so the last rune decodes cleanly.
-func atWordStart(prefix string) bool {
-	r, _ := utf8.DecodeLastRuneInString(prefix)
-	return !unicode.IsLetter(r) || unicode.In(r, unicode.Han)
-}
-
-// subsequenceScore scores term against word when its runes appear there in
-// order. Unbroken runs earn more and skipped characters cost a little; a term
-// that skips more characters than it has is too weak to be a match, which
-// keeps the loose path from finding every row in a long note.
-func subsequenceScore(word, term string) (int, bool) {
-	runes := []rune(word)
-	wanted := []rune(term)
-	score, gaps, run, at := searchSubsequenceScore, 0, 0, 0
-	for _, want := range wanted {
-		found := -1
-		for j := at; j < len(runes); j++ {
-			if runes[j] == want {
-				found = j
-				break
-			}
-		}
-		if found < 0 {
-			return 0, false
-		}
-		if skipped := found - at; skipped == 0 {
-			run++
-			score += min(run, 6) * 20
-		} else {
-			run = 0
-			gaps += skipped
-			score += searchRuneScore
-		}
-		at = found + 1
-	}
-	if gaps > 3*len(wanted)/2 {
-		return 0, false
-	}
-	return score - 2*gaps, true
 }

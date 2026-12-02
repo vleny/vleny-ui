@@ -37,8 +37,39 @@ func TestCommandMatches(t *testing.T) {
 		{"nothing", nil},
 	}
 	for _, tc := range cases {
-		if got := commandMatches(cmds, tc.query); !slices.Equal(got, tc.want) {
+		if got := commandMatches(cmds, tc.query, false); !slices.Equal(got, tc.want) {
 			t.Errorf("commandMatches(%q) = %v, want %v", tc.query, got, tc.want)
+		}
+	}
+}
+
+// A query reaches a command by a literal substring in Chinese or English, or by
+// its characters in order when a letter or two is skipped, and every word of
+// the query has to match. Literal keeps only the substring path.
+func TestCommandMatchesLoose(t *testing.T) {
+	cmds := []Command{
+		{ID: "button", Label: "基础按钮", Keywords: "button primary"},
+		{ID: "dialog", Label: "对话框", Keywords: "dialog modal 弹窗"},
+	}
+	cases := []struct {
+		query   string
+		literal bool
+		want    []int
+	}{
+		{"按钮", false, []int{0}},
+		{"础钮", false, []int{0}},    // Han characters in order
+		{"buton", false, []int{0}}, // a skipped letter
+		{"btn", false, []int{0}},   // the loose acronym
+		{"弹窗", false, []int{1}},
+		{"button 按钮", false, []int{0}}, // each word may land in any field
+		{"按钮 dialog", false, nil},      // but every word has to reach one row
+		{"buton", true, nil},           // literal holds no loose path
+		{"基础按钮", true, []int{0}},
+		{"button primary", true, []int{0}}, // one substring of the keywords
+	}
+	for _, tc := range cases {
+		if got := commandMatches(cmds, tc.query, tc.literal); !slices.Equal(got, tc.want) {
+			t.Errorf("commandMatches(%q, literal=%v) = %v, want %v", tc.query, tc.literal, got, tc.want)
 		}
 	}
 }
