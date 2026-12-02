@@ -115,9 +115,13 @@ type gallery struct {
 	alarms                             []industrial.Alarm
 
 	// Layout.
-	splitSize  float32
-	iconQuery  string
-	dockLayout *vui.DockLayout
+	splitSize float32
+	iconQuery string
+	// iconShown is how many icon tiles the compact layout builds, and
+	// iconShownQuery the search it counts: a new search starts over.
+	iconShown      int
+	iconShownQuery string
+	dockLayout     *vui.DockLayout
 
 	// Play is every parameter bench's draft. The benches live on this
 	// demonstration program, not in the kit (L-004).
