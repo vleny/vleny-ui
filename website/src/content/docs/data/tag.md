@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/tag.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tag"
 ---
 
-静态标签：一个色调、可选的圆点或图标，以及可选的移除按钮。需要按下状态时用 `Chip`。移除按钮是真正的按钮，保留 Space、Enter 和焦点。
-
 ## 用法
+
+静态标签：一个色调、可选的圆点或图标，以及可选的移除按钮。需要按下状态时用 `Chip`。移除按钮是真正的按钮，保留 Space、Enter 和焦点。
 
 ```go title="view.go"
 vui.Tag(c, "已发布", vui.TagProps{Variant: vui.TagFilled, Tone: vui.ToneSuccess})

@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/colorpicker.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ColorPicker"
 ---
 
-内嵌的取色面板：饱和度 / 明度方块、色相条、可裁剪的透明度条、格式直选与各格式自己的通道输入，外加一个接受任意写法的文本框，以及可选的预设与最近色板。面板直接读本库令牌与主题，适合设置页、属性面板或任意需要常驻取色的位置。
-
 ## 用法
+
+内嵌的取色面板：饱和度 / 明度方块、色相条、可裁剪的透明度条、格式直选与各格式自己的通道输入，外加一个接受任意写法的文本框，以及可选的预设与最近色板。面板直接读本库令牌与主题，适合设置页、属性面板或任意需要常驻取色的位置。
 
 ```go title="view.go"
 vui.ColorPicker(c, &accent, vui.ColorPickerProps{
@@ -60,9 +60,9 @@ func ColorPicker(c *ui.Context, color *ui.Color, p ColorPickerProps) ui.Element
 | Labels | ColorPickerLabels | 方块、色相条、透明度条、文本框、格式行与色板组的无障碍名称；空字符串表示不命名。通道框由 `Channel(format, index)` 命名，返回空字符串时用字母本身作名称。 |
 | Header / Footer | func(c *ui.Context) | 在取色器自有内容之上 / 之下绘制调用方内容；可为 nil。 |
 
-> **为什么自绘：**MyGo 的 `ColorPicker` 没有换外观或读取 HSVA 的把手，无法跟随本库令牌，也无法在饱和度归零时保留色相。面板的几何、着色与棋盘格全部取自 `ui` 包令牌与 `theme.Tokens`。
-
 ## 行为与约束
+
+> **为什么自绘：**MyGo 的 `ColorPicker` 没有换外观或读取 HSVA 的把手，无法跟随本库令牌，也无法在饱和度归零时保留色相。面板的几何、着色与棋盘格全部取自 `ui` 包令牌与 `theme.Tokens`。
 
 - `color` 为空指针是编程错误，会 panic。
 - 颜色以 HSVA 维护：饱和度或明度归零时保留色相，再次调高不会跳变。

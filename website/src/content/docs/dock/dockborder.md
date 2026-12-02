@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/dock.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockBorder"
 ---
 
-贴着布局某一边的标签面板。按钮条常驻；打开时正文按 `Size` 占宽或高，可以挤压布局，也可以覆盖在布局上。
-
 ## 用法
+
+贴着布局某一边的标签面板。按钮条常驻；打开时正文按 `Size` 占宽或高，可以挤压布局，也可以覆盖在布局上。
 
 ```go title="view.go"
 layout.Borders = []vui.DockBorder{

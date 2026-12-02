@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/scrublabel.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ScrubLabel"
 ---
 
-像设计软件一样调节 `*value`：标签显示标题与数值，按住左键左右拖动改值，全程 `ScrubTravel`（200 DIP）走完整个区间，Shift 精调到十分之一。聚焦后方向键按步长步进，Page Up / Down 走十步，Home / End 到两端；读屏读作 slider。
-
 ## 用法
+
+像设计软件一样调节 `*value`：标签显示标题与数值，按住左键左右拖动改值，全程 `ScrubTravel`（200 DIP）走完整个区间，Shift 精调到十分之一。聚焦后方向键按步长步进，Page Up / Down 走十步，Home / End 到两端；读屏读作 slider。
 
 ```go title="view.go"
 vui.ScrubLabel(c, &opacity, 0, 100, 1, vui.ScrubLabelProps{

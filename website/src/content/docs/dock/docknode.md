@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/dock.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockNode"
 ---
 
-停靠树的一个节点：左右或上下分栏，或者一组标签。零值是空标签组；分栏的 `Ratio` 是第一个子节点占的百分比。
-
 ## 用法
+
+停靠树的一个节点：左右或上下分栏，或者一组标签。零值是空标签组；分栏的 `Ratio` 是第一个子节点占的百分比。
 
 ```go title="view.go"
 root := vui.NewDockSplit(false, 30,

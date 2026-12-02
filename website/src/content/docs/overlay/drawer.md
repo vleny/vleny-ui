@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/drawer.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Drawer"
 ---
 
-`*open` 为真时把面板贴在窗口边缘：遮罩与焦点陷阱和对话框相同，面板贴边而不是居中。`body` 构建页头与页脚之间的内容；点遮罩或按 Escape 关闭。
-
 ## 用法
+
+`*open` 为真时把面板贴在窗口边缘：遮罩与焦点陷阱和对话框相同，面板贴边而不是居中。`body` 构建页头与页脚之间的内容；点遮罩或按 Escape 关闭。
 
 ```go title="view.go"
 vui.Drawer(c, &inspectorOpen, vui.DrawerProps{

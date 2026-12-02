@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/spinner.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Spinner"
 ---
 
-时长未知的工作指示：MyGo 的旋转辐条，按库的图标色调绘制。辅助技术看到的是未知长度的进度指示器，名字由周围文字提供。
-
 ## 用法
+
+时长未知的工作指示：MyGo 的旋转辐条，按库的图标色调绘制。辅助技术看到的是未知长度的进度指示器，名字由周围文字提供。
 
 ```go title="view.go"
 vui.Spinner(c, 0) // zero takes IconSize (18)

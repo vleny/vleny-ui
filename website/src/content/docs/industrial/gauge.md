@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/industrial/gauge.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#Gauge"
 ---
 
-270° 指针表：刻度、预警弧带、指针与数值。首次绘制直接落在读数上，之后数值变化用短动画过渡；它不会为了动画去等待设备。
-
 ## 用法
+
+270° 指针表：刻度、预警弧带、指针与数值。首次绘制直接落在读数上，之后数值变化用短动画过渡；它不会为了动画去等待设备。
 
 ```go title="view.go"
 industrial.Gauge(c, industrial.GaugeProps{

@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/avatar.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Avatar"
 ---
 
-画一个名为 `name` 的人或事物：图片裁成圆形，或者姓名首字母叠在 spotlight 填充上。辅助技术看到一张名为 `name` 的图片。
-
 ## 用法
+
+画一个名为 `name` 的人或事物：图片裁成圆形，或者姓名首字母叠在 spotlight 填充上。辅助技术看到一张名为 `name` 的图片。
 
 ```go title="view.go"
 vui.Avatar(c, "Ada Lovelace", nil, vui.AvatarProps{})

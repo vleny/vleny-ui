@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/progress.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Progress"
 ---
 
-确定进度条，按 `value` 填充：色调前景叠在三级填充上，圆角是高度的一半。值被夹在 `[0,1]`；负数或 NaN 画空条。用 `Label` 命名。
-
 ## 用法
+
+确定进度条，按 `value` 填充：色调前景叠在三级填充上，圆角是高度的一半。值被夹在 `[0,1]`；负数或 NaN 画空条。用 `Label` 命名。
 
 ```go title="view.go"
 vui.Progress(c, float32(done)/float32(total), vui.ProgressProps{Tone: vui.ToneSuccess}).Label("导出进度")

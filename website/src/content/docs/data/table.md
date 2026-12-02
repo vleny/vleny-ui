@@ -49,7 +49,7 @@ for i, f := range files {
 	vui.TableRow(c, f.ID, cols, i == len(files)-1, func(col int) {
 		switch col {
 		case 0:
-			vui.TableCell(c, cols[col], f.Name, theme.Of(c).Text)
+			vui.TableCell(c, cols[col], f.Name, theme.Of(c).TextPrimary)
 		default:
 			vui.TableCell(c, cols[col], f.Size, theme.Of(c).TextSecondary)
 		}

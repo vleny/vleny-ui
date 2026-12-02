@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/industrial/knob.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#Knob"
 ---
 
-可写旋钮：拖动上下（或左右）修改草稿，松手才写入一次；方向键、Home、End 立即步进并写入。只读、未接绑定或 `Disabled` 时画成禁用态。
-
 ## 用法
+
+可写旋钮：拖动上下（或左右）修改草稿，松手才写入一次；方向键、Home、End 立即步进并写入。只读、未接绑定或 `Disabled` 时画成禁用态。
 
 ```go title="view.go"
 setpoint := &bind.Tag[float64]{

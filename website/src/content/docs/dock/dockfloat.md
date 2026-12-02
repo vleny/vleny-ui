@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/dock.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockFloat"
 ---
 
-dock 盒子里的一个浮窗。坐标相对 dock 左上角；库把窗口留在盒子内，超出部分不改变窗口尺寸。
-
 ## 用法
+
+dock 盒子里的一个浮窗。坐标相对 dock 左上角；库把窗口留在盒子内，超出部分不改变窗口尺寸。
 
 ```go title="view.go"
 layout.Floating = append(layout.Floating, vui.DockFloat{

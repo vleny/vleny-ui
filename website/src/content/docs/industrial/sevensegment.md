@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/industrial/sevensegment.
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#SevenSegment"
 ---
 
-固定位数的七段数码面板。前导零默认留空；数值放不下、NaN 或无穷时画一排短横线，而不是截断成一个假数字。
-
 ## 用法
+
+前导零默认留空；数值放不下、NaN 或无穷时画一排短横线，而不是截断成一个假数字。
 
 ```go title="view.go"
 industrial.SevenSegment(c, industrial.SevenSegmentProps{

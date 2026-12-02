@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/checkboxgroup.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#CheckboxGroup"
 ---
 
-一组互不排斥的选项，选中值写回 `*selected`。每个复选格都是自己的 Tab 停靠点，和单选组“整组一个停靠点”不同。不在 `options` 里的值不会画出。
-
 ## 用法
+
+一组互不排斥的选项，选中值写回 `*selected`。每个复选格都是自己的 Tab 停靠点，和单选组“整组一个停靠点”不同。不在 `options` 里的值不会画出。
 
 ```go title="view.go"
 topics := []string{"go", "ui"}

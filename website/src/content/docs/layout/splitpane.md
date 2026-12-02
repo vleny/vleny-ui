@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/splitpane.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SplitPane"
 ---
 
-把两个区域并排或上下叠放，中间是可拖动、也可用方向键移动的分隔条。`size` 指向第一栏的尺寸，单位由 `Percent` 决定。拖动、按键、焦点、分隔条角色与范围由 MyGo 提供；库选方向与单位，并应用双击复位。
-
 ## 用法
+
+把两个区域并排或上下叠放，中间是可拖动、也可用方向键移动的分隔条。`size` 指向第一栏的尺寸，单位由 `Percent` 决定。拖动、按键、焦点、分隔条角色与范围由 MyGo 提供；库选方向与单位，并应用双击复位。
 
 ```go title="view.go"
 selected := "overview"
@@ -43,11 +43,11 @@ func SplitPane(c *ui.Context, size *float32, p SplitPaneProps, first, second fun
 | Percent | bool | 把 `size` 读作第一栏占可用空间的百分比（0 到 100）；零值读作 DIP。 |
 | Reset | float32 | 双击分隔条时第一栏回到的尺寸，单位同 `size`；零值不复位。 |
 
+## 行为与约束
+
 > **已知限制**
 >
 > 分隔条的无障碍名称是 MyGo 自己的本地化词汇，因为基座自己构建分隔条，没有暴露给它命名的入口。需要自定义名称时只能把分栏拆成部件自己组合。
-
-## 行为与约束
 
 - `size` 为 `nil` 是编程错误，会 panic；两个栏回调为 `nil` 时画空。
 - 基座保证分隔条离两侧至少 10 DIP，并记住窗口太小时用户拖到过的尺寸。

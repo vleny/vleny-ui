@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/chip.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Chip"
 ---
 
-胶囊形状的切换按钮：分类筛选、标签选择、快捷过滤。button 角色、Space / Enter、焦点和 checked 状态由 MyGo 提供；胶囊外观、圆点与颜色由库提供。`Selected` 由调用方持有，在 `OnClick` 里翻转。
-
 ## 用法
+
+胶囊形状的切换按钮：分类筛选、标签选择、快捷过滤。button 角色、Space / Enter、焦点和 checked 状态由 MyGo 提供；胶囊外观、圆点与颜色由库提供。`Selected` 由调用方持有，在 `OnClick` 里翻转。
 
 ```go title="view.go"
 for _, f := range filters {

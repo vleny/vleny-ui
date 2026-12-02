@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/badge.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Badge"
 ---
 
-把文字画成小胶囊：色调填充与文字色、小圆角、12 / 18 字号。文字就是无障碍名称。`Tone` 超出集合时退回中性，不会 panic。
-
 ## 用法
+
+把文字画成小胶囊：色调填充与文字色、小圆角、12 / 18 字号。文字就是无障碍名称。`Tone` 超出集合时退回中性，不会 panic。
 
 ```go title="view.go"
 vui.Badge(c, "草稿", vui.BadgeProps{})

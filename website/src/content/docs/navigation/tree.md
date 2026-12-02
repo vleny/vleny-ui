@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/tree.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tree"
 ---
 
-层级列表，`*selected` 保存选中行 ID 时显示选中。焦点、Tab、方向键、Home / End、首字母跳转、展开 / 收起和树语义由 MyGo 提供；库负责行的盒子、颜色和箭头。点击行、Enter 或 Space 会把该行 ID 写进 `*selected`，再调用 `onPick`。
-
 ## 用法
+
+层级列表，`*selected` 保存选中行 ID 时显示选中。焦点、Tab、方向键、Home / End、首字母跳转、展开 / 收起和树语义由 MyGo 提供；库负责行的盒子、颜色和箭头。点击行、Enter 或 Space 会把该行 ID 写进 `*selected`，再调用 `onPick`。
 
 ```go title="view.go"
 items := []vui.TreeItem{

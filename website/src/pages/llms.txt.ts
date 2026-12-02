@@ -14,7 +14,7 @@ export const GET: APIRoute = async () => {
       // map a symbol to the page that documents it.
       const pages = list
         .map((doc) => {
-          const extra = doc.data.entries.slice(1).join("、");
+          const extra = doc.data.entries.filter((entry) => entry !== doc.data.title).join("、");
           const head = `[${doc.data.title}](https://ui.vleny.com/components/${family.slug}/${doc.id.split("/").slice(1).join("/")}/)`;
           return extra === "" ? head : `${head}（${extra}）`;
         })

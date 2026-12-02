@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/radio.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RadioGroup"
 ---
 
-互斥的一组选项。整组是一个 Tab 停靠点：方向键、Home / End 在选项之间移动（跳过禁用项），Space 选择当前焦点项。选中值不在选项中时该组没有选择。
-
 ## 用法
+
+互斥的一组选项。整组是一个 Tab 停靠点：方向键、Home / End 在选项之间移动（跳过禁用项），Space 选择当前焦点项。选中值不在选项中时该组没有选择。
 
 ```go title="view.go"
 size := "m"

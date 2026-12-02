@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/teachingtip.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TeachingTip"
 ---
 
-在 `*open` 为真时显示一条指向 `target` 的教学提示：标题、副标题、图标、正文与按钮全部来自调用方，尾部三角形对准目标。定位、空间不足时翻到另一侧、Escape 与点击外部由 MyGo 的浮层基座负责；库负责面板表面、尾部与按钮布局。没有 `target` 时显示无尾提示，居中贴在窗口底边上方。
-
 ## 用法
+
+在 `*open` 为真时显示一条指向 `target` 的教学提示：标题、副标题、图标、正文与按钮全部来自调用方，尾部三角形对准目标。定位、空间不足时翻到另一侧、Escape 与点击外部由 MyGo 的浮层基座负责；库负责面板表面、尾部与按钮布局。没有 `target` 时显示无尾提示，居中贴在窗口底边上方。
 
 ```go title="view.go"
 save := vui.PrimaryButton(c, "保存")

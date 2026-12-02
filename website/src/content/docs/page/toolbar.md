@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/toolbar.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Toolbar"
 ---
 
-44 高的页面指令带，装一排控件。键盘、焦点、溢出菜单和 toolbar 角色由 MyGo 提供，库提供表面、内边距与分隔线。
-
 ## 用法
+
+44 高的页面指令带，装一排控件。键盘、焦点、溢出菜单和 toolbar 角色由 MyGo 提供，库提供表面、内边距与分隔线。
 
 ```go title="view.go"
 vui.Toolbar(c, vui.ToolbarProps{Label: "页面操作"}, func() {

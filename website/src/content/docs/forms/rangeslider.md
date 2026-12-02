@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/rangeslider.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RangeSlider"
 ---
 
-设置 `*low` 与 `*high` 的区间，例如价格或置信范围。每个旋钮都能获得焦点，Tab 在两者之间移动，方向键、Home / End 移动聚焦的旋钮；按轨道会把最近的旋钮移过去。
-
 ## 用法
+
+设置 `*low` 与 `*high` 的区间，例如价格或置信范围。每个旋钮都能获得焦点，Tab 在两者之间移动，方向键、Home / End 移动聚焦的旋钮；按轨道会把最近的旋钮移过去。
 
 ```go title="view.go"
 vui.RangeSlider(c, &priceLow, &priceHigh, 0, 1000, vui.RangeSliderProps{

@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/industrial/common.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#Limits"
 ---
 
-刻度的预警与危险阈值。指针弧带、液位填充和数字颜色都从这组值取色；`nil` 表示没有阈值。
-
 ## 用法
+
+刻度的预警与危险阈值。指针弧带、液位填充和数字颜色都从这组值取色；`nil` 表示没有阈值。
 
 ```go title="view.go"
 industrial.Gauge(c, industrial.GaugeProps{

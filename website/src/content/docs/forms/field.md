@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/field.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Field"
 ---
 
-把控件包进字段：上方标签，下方说明与错误行。标签的激活、两行文字的字号和控件的无效态由 MyGo 提供，库补颜色。字段颜色会向下级联到 `body` 里没有自己设色的文字。
-
 ## 用法
+
+把控件包进字段：上方标签，下方说明与错误行。标签的激活、两行文字的字号和控件的无效态由 MyGo 提供，库补颜色。字段颜色会向下级联到 `body` 里没有自己设色的文字。
 
 ```go title="view.go"
 vui.Field(c, vui.FieldProps{

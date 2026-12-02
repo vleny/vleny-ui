@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/theme/theme.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Of"
 ---
 
-返回当前控件所处主题的令牌。窗口用库的主题时读库的暗色调色板；在 `Themed` 子树里读那棵子树的主题。返回的是共享令牌，调用方只读。
-
 ## 用法
+
+返回当前控件所处主题的令牌。窗口用库的主题时读库的暗色调色板；在 `Themed` 子树里读那棵子树的主题。返回的是共享令牌，调用方只读。
 
 ```go title="view.go"
 tk := theme.Of(c)

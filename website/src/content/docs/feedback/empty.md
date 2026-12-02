@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/empty.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Empty"
 ---
 
-空状态：可选图标、标题、说明和操作，纵向居中堆叠。堆叠填满父布局给的宽度，内容最多 `EmptyMaxWidth`（320）。作为固定高度或填充区域的唯一内容时，在垂直方向居中。
-
 ## 用法
+
+空状态：可选图标、标题、说明和操作，纵向居中堆叠。堆叠填满父布局给的宽度，内容最多 `EmptyMaxWidth`（320）。作为固定高度或填充区域的唯一内容时，在垂直方向居中。
 
 ```go title="view.go"
 vui.Empty(c, vui.EmptyProps{

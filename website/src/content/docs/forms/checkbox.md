@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/checkbox.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Checkbox"
 ---
 
-切换 `*checked` 的复选格，可带标签；标签为空时只画盒子。指针、Space、焦点和状态由 MyGo 提供。
-
 ## 用法
+
+切换 `*checked` 的复选格，可带标签；标签为空时只画盒子。指针、Space、焦点和状态由 MyGo 提供。
 
 ```go title="view.go"
 vui.Checkbox(c, &remember, "记住这台设备")

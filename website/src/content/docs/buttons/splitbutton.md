@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/splitbutton.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SplitButton"
 ---
 
-主动作和一组相关动作并排：前段执行 `OnClick`，箭头打开 `Items`。菜单行沿用 `MenuItemProps`。
-
 ## 用法
+
+主动作和一组相关动作并排：前段执行 `OnClick`，箭头打开 `Items`。菜单行沿用 `MenuItemProps`。
 
 ```go title="view.go"
 vui.SplitButton(c, "保存", vui.SplitButtonProps{
@@ -42,9 +42,9 @@ func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element
 | Disabled | bool | 同时禁用两段和菜单。 |
 | MoreLabel | string | 箭头的无障碍名称；为空时用基座的本地化词。 |
 
-> **已知限制：**箭头菜单是 MyGo 的窗口内菜单，因为基座把箭头当触发器创建，没有暴露挂载库菜单面板的把手。它读取库编译好的主题，颜色和字体一致；面板内边距与行样式仍属于基座。和 `DateField` 的日历是同一类限制。
-
 ## 行为与约束
+
+> **已知限制：**箭头菜单是 MyGo 的窗口内菜单，因为基座把箭头当触发器创建，没有暴露挂载库菜单面板的把手。它读取库编译好的主题，颜色和字体一致；面板内边距与行样式仍属于基座。和 `DateField` 的日历是同一类限制。
 
 - 零值是默认表面、无菜单的分割按钮。
 - 菜单行动作优先于 `OnPick`：行里设了 `Action` 就不会再走下标回调。

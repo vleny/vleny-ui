@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/popover.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Popover"
 ---
 
-在 `anchor` 下方显示 `body`，`*open` 为真时可见。定位、靠近窗口底部时翻到上方、Escape 和点击外部由 MyGo 提供；库提供抬高面板与间距。
-
 ## 用法
+
+在 `anchor` 下方显示 `body`，`*open` 为真时可见。定位、靠近窗口底部时翻到上方、Escape 和点击外部由 MyGo 提供；库提供抬高面板与间距。
 
 ```go title="view.go"
 trigger := vui.SecondaryButton(c, "选项")

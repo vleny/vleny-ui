@@ -95,9 +95,9 @@ func ColorWell(c *ui.Context, color *ui.Color, p ColorWellProps) ui.Element
 | Disabled | bool | 禁止色块并关闭取色器。 |
 | Picker | [ColorPickerProps](/components/forms/colorpicker/) | 浮层里的取色器配置，语义与 `ColorField` 相同。 |
 
-> **语义：**色块对无障碍技术是 color well 而不是普通按钮：值读出十六进制，`Expanded` 表示浮层是否打开，Escape 与点外关闭由 MyGo 的浮层负责。
-
 ## 行为与约束
+
+> **语义：**色块对无障碍技术是 color well 而不是普通按钮：值读出十六进制，`Expanded` 表示浮层是否打开，Escape 与点外关闭由 MyGo 的浮层负责。
 
 ### ColorField
 

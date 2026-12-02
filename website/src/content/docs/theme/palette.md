@@ -12,7 +12,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Dark"
 
 | 入口 | 用途 |
 | --- | --- |
-| [`theme.Dark`](#themedark) | 返回两套调色板的值拷贝，可派生变体。 |
+| [`theme.Dark`](#themedark) | 返回库的暗色调色板值拷贝，可派生变体。 |
 | [`theme.Light`](#themelight) | 返回库的亮色调色板值。 |
 | [`theme.WithAccent`](#themewithaccent) | 从一种颜色派生整套 accent ramp：hover、pressed、tint、边框与前景。 |
 

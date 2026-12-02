@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/theme/theme.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Mix"
 ---
 
-按权重把 `a` 混向 `b`，权重按 alpha 计算，和库的悬停与按下状态做法一致。`t` 被夹在 `[0,1]`；两者都透明时返回透明。
-
 ## 用法
+
+按权重把 `a` 混向 `b`，权重按 alpha 计算，和库的悬停与按下状态做法一致。`t` 被夹在 `[0,1]`；两者都透明时返回透明。
 
 ```go title="view.go"
 tk := theme.Of(c)

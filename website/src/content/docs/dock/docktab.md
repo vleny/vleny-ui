@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/dock.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockTab"
 ---
 
-停靠布局里的一个标签。它只带身份与外观，不持有业务状态；正文由 `DockProps.Content` 按标签画出。
-
 ## 用法
+
+停靠布局里的一个标签。它只带身份与外观，不持有业务状态；正文由 `DockProps.Content` 按标签画出。
 
 ```go title="view.go"
 vui.NewDockTabset(

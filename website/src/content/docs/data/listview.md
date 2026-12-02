@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/listview.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ListView"
 ---
 
-库的虚拟列表：MyGo 的 `List` 加名称、行内边距与最小行高。只构建视口内的行与前后几行，长列表滚动时不会一次建完。行内容由调用方构建，选中、多选、按 Key 保持位置与拖动重排都从调用方的 `ui.ListState` 读取。
-
 ## 用法
+
+库的虚拟列表：MyGo 的 `List` 加名称、行内边距与最小行高。只构建视口内的行与前后几行，长列表滚动时不会一次建完。行内容由调用方构建，选中、多选、按 Key 保持位置与拖动重排都从调用方的 `ui.ListState` 读取。
 
 ```go title="view.go"
 vui.ListView(c, &list, vui.ListViewProps{

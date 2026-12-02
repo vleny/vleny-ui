@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/switch.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Switch"
 ---
 
-切换 `*on` 的开关，没有可见标签。用返回元素的 `Label` 命名，或放进带标签的 `Field`。
-
 ## 用法
+
+切换 `*on` 的开关，没有可见标签。用返回元素的 `Label` 命名，或放进带标签的 `Field`。
 
 ```go title="view.go"
 vui.Switch(c, &autoSave).Label("自动保存")

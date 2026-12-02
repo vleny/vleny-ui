@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/bind/bind.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/bind#Source"
 ---
 
-读、写两种能力分开：只读控件只要 `Source`，可写控件才要 `Binding`。这样同一份 `Tag` 可以同时给只读与可写控件使用，也不会逼只读场景实现一个假的写入。
-
 ## 用法
+
+读、写两种能力分开：只读控件只要 `Source`，可写控件才要 `Binding`。这样同一份 `Tag` 可以同时给只读与可写控件使用，也不会逼只读场景实现一个假的写入。
 
 ```go title="view.go"
 // 只读：罐体液位只取快照。

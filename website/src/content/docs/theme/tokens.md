@@ -4,9 +4,11 @@ summary: "库唯一的调色板与几何来源，结构对齐 WinUI 3 / Fluent 2
 entries:
   - "theme.Tokens"
 order: 2
+source: "https://github.com/vleny/vleny-ui/blob/main/theme/tokens.go"
+api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Tokens"
 ---
 
-库唯一的调色板与几何来源，结构对齐 WinUI 3 / Fluent 2 的 4 / 8 圆角和 4px 网格。`theme.Compile` 把它转成 MyGo 主题，同时记住映射，供 `theme.Of` 查找。手写一份 `Tokens` 时，没填的编译设置会取默认值。
+`theme.Compile` 把一份 `Tokens` 转成 MyGo 主题，同时记住映射，供 `theme.Of` 查找。手写一份时，没填的编译设置会取默认值。
 
 ## 参数
 

@@ -57,7 +57,7 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/button.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Button"
 ```
 
-`entries` 列出本页覆盖的 Go 符号：首屏的入口表、页内锚点、侧栏与目录都读它。正文按 `## 用法` → `## 签名` → `## 参数` → `## 行为与约束` 分节，每个入口一个 `### 符号名`。
+`entries` 列出本页覆盖的 Go 符号：首屏的入口表、页内锚点、侧栏与目录都读它。正文按 `## 用法` → `## 签名` → `## 参数` → `## 行为与约束` 分节；多个入口的页每个入口一个 `### 符号名`，单入口页直接写正文。
 
 正文用 Markdown；代码块语言写 `go`，标题用 `title="view.go"`，签名块再加 `sig`：
 

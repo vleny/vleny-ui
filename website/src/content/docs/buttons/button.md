@@ -42,7 +42,7 @@ if btn.Clicked() {
 
 // A blank label lets children draw the content.
 vui.Button(c, "", vui.ButtonProps{}).Children(func() {
-	vui.Lucide(c, "plus", vui.IconSize, theme.Of(c).Text)
+	vui.Lucide(c, "plus", vui.IconSize, theme.Of(c).TextPrimary)
 	ui.Text(c, "新建")
 })
 ```

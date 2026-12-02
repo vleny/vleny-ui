@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/toast.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ToastViewport"
 ---
 
-在窗口右下角绘制通知堆栈，每条通知用自己 `Type` 的图标和色调。视图里调用一次，位置随意；没有通知时不构建。显示与关闭时机由 MyGo 决定，库只管外观。
-
 ## 用法
+
+在窗口右下角绘制通知堆栈，每条通知用自己 `Type` 的图标和色调。视图里调用一次，位置随意；没有通知时不构建。显示与关闭时机由 MyGo 决定，库只管外观。
 
 ```go title="view.go"
 // Call once per view; it floats above the status bar.

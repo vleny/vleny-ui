@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/calendar.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Calendar"
 ---
 
-独立月历，选择 `*date`：按窗口语言显示，周的起始日跟随区域。点击选日，方向键移动，Page Up / Page Down 或按钮翻月，Home / End 到当月首尾。网格、按键与表格语义由 MyGo 提供；库补抬高表面。
-
 ## 用法
+
+独立月历，选择 `*date`：按窗口语言显示，周的起始日跟随区域。点击选日，方向键移动，Page Up / Page Down 或按钮翻月，Home / End 到当月首尾。网格、按键与表格语义由 MyGo 提供；库补抬高表面。
 
 ```go title="view.go"
 vui.Calendar(c, &day, vui.CalendarProps{Label: "选择日期"})

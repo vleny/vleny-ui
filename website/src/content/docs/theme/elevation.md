@@ -8,9 +8,9 @@ source: "https://github.com/vleny/vleny-ui/blob/main/theme/theme.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Elevation"
 ---
 
-库的阴影层级：对话框最高，浮层居中，tooltip 最低。用 `tk.Elevate(e, level)` 给一个元素加上对应层级的阴影。
-
 ## 用法
+
+用 `tk.Elevate(e, level)` 给一个元素加上对应层级的阴影。
 
 ```go title="view.go"
 panel := ui.Column(c).Background(theme.Of(c).SurfaceOverlay).Radius(theme.Of(c).RadiusLG)
