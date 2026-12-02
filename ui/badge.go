@@ -6,9 +6,10 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// Tone is the meaning a status mark shows, whether a badge or a progress bar.
-// The zero value is neutral; the other tones take the message bar's color
-// roles, so a status reads the same in every mark on a page.
+// Tone is the meaning a status shows, whether a badge, a tag, a progress bar
+// or a message surface. The zero value is neutral; the other tones take the
+// message bar's color roles, so a status reads the same in every mark on a
+// page.
 type Tone int
 
 const (
@@ -19,25 +20,17 @@ const (
 	ToneInfo
 )
 
-// toneMessageKind maps a status tone onto the message kind whose pair it
-// borrows; only the neutral tone has no message bar to read.
-var toneMessageKind = map[Tone]MessageKind{
-	ToneSuccess: MessageSuccess,
-	ToneError:   MessageError,
-	ToneWarning: MessageWarning,
-	ToneInfo:    MessageInfo,
-}
-
 // toneColorsOf reads a tone's fill and text from the tokens. A status borrows
-// the message bar's pair rather than adding a color of its own; a tone outside
-// the set falls back to neutral, so a bad integer never panics.
+// the message surface's pair rather than adding a color of its own; the
+// neutral tone, and one outside the set, take the neutral pair, so a bad
+// integer never panics.
 func toneColorsOf(tk *theme.Tokens, tone Tone) (bg, fg ui.Color) {
-	kind, ok := toneMessageKind[tone]
-	if !ok {
-		return tk.FillSubtle, tk.TextSecondary
+	switch tone {
+	case ToneSuccess, ToneError, ToneWarning, ToneInfo:
+		t := messageToneOf(tk, tone)
+		return t.BG, t.FG
 	}
-	t := messageToneOf(tk, kind)
-	return t.BG, t.FG
+	return tk.FillSubtle, tk.TextSecondary
 }
 
 // BadgeProps is a badge's look. The zero value is the neutral tone.

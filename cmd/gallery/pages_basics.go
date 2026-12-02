@@ -98,10 +98,10 @@ func drawOverview(g *gallery, c *ui.Context) {
 
 	vui.Section(c, "消息条", "四种严重程度共享同一套表面", func() {
 		ui.Column(c).Gap(8).Children(func() {
-			overviewMessage(c, vui.MessageInfo, "这是一条信息消息。")
-			overviewMessage(c, vui.MessageSuccess, "保存成功，所有更改已写入。")
-			overviewMessage(c, vui.MessageWarning, "连接较慢，部分内容可能延迟。")
-			overviewMessage(c, vui.MessageError, "同步失败，请检查网络连接。")
+			overviewMessage(c, vui.ToneInfo, "这是一条信息消息。")
+			overviewMessage(c, vui.ToneSuccess, "保存成功，所有更改已写入。")
+			overviewMessage(c, vui.ToneWarning, "连接较慢，部分内容可能延迟。")
+			overviewMessage(c, vui.ToneError, "同步失败，请检查网络连接。")
 		})
 	})
 
@@ -147,8 +147,8 @@ func drawOverview(g *gallery, c *ui.Context) {
 	})
 }
 
-func overviewMessage(c *ui.Context, kind vui.MessageKind, text string) {
-	vui.MessageBar(c, vui.MessageBarProps{Kind: kind, Radius: theme.Of(c).RadiusSM, PadX: 12, PadY: 10}, func(fg ui.Color) {
+func overviewMessage(c *ui.Context, tone vui.Tone, text string) {
+	vui.MessageBar(c, vui.MessageBarProps{Tone: tone, Radius: theme.Of(c).RadiusSM, PadX: 12, PadY: 10}, func(fg ui.Color) {
 		ui.Text(c, text).FontSize(vui.ControlTextSize).
 			FixedLineHeight(vui.ControlTextLine).TextColor(fg)
 	})

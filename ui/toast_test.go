@@ -8,26 +8,26 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// A toast's Type selects the message kind, and so the icon, it shares with the
-// message bar. An unknown or empty type falls back to information rather than
+// A toast's Type selects the tone, and so the icon, it shares with the message
+// surface. An unknown or empty type falls back to information rather than
 // drawing nothing.
 func TestToastTypeMapping(t *testing.T) {
 	tk := theme.Dark()
 	cases := []struct {
 		typ      string
-		kind     MessageKind
+		tone     Tone
 		iconName string
 	}{
-		{"success", MessageSuccess, "circle-check"},
-		{"error", MessageError, "circle-alert"},
-		{"warning", MessageWarning, "triangle-alert"},
-		{"info", MessageInfo, "info"},
-		{"", MessageInfo, "info"},
-		{"nonsense", MessageInfo, "info"},
+		{"success", ToneSuccess, "circle-check"},
+		{"error", ToneError, "circle-alert"},
+		{"warning", ToneWarning, "triangle-alert"},
+		{"info", ToneInfo, "info"},
+		{"", ToneInfo, "info"},
+		{"nonsense", ToneInfo, "info"},
 	}
 	for _, tc := range cases {
-		if got := toastKind(tc.typ); got != tc.kind {
-			t.Errorf("type %q chose kind %v, want %v", tc.typ, got, tc.kind)
+		if got := toastKind(tc.typ); got != tc.tone {
+			t.Errorf("type %q chose tone %v, want %v", tc.typ, got, tc.tone)
 			continue
 		}
 		if got := toastTone(&tk, tc.typ).icon; got != Icon(tc.iconName) {

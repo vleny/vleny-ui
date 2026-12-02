@@ -9,7 +9,7 @@
 <h2>用法</h2>
 <div class="code-card doc-code">
   <div class="code-head"><span class="file">view.go</span></div>
-  <div class="code-body"><pre><code class="language-go">vui.MessageBar(c, vui.MessageBarProps{Kind: vui.MessageWarning}, func(fg ui.Color) {
+  <div class="code-body"><pre><code class="language-go">vui.MessageBar(c, vui.MessageBarProps{Tone: vui.ToneWarning}, func(fg ui.Color) {
 	ui.Text(c, "连接较慢，部分内容可能延迟。").TextColor(fg)
 	vui.SmallGhostButton(c, "重试")
 })</code></pre></div>
@@ -20,7 +20,7 @@
   <table class="api">
     <thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead>
     <tbody>
-      <tr><td>Kind</td><td>MessageKind</td><td>严重程度：<code>MessageInfo</code>（零值）、<code>MessageSuccess</code>、<code>MessageWarning</code>、<code>MessageError</code>。</td></tr>
+      <tr><td>Tone</td><td>Tone</td><td>严重程度：<code>ToneInfo</code>（零值 <code>ToneNeutral</code> 也画成信息）、<code>ToneSuccess</code>、<code>ToneWarning</code>、<code>ToneError</code>。与徽标、标签共用同一套色调。</td></tr>
       <tr><td>Icon</td><td>*ui.SVG</td><td>覆盖默认图标；<code>nil</code> 用该程度的图标。</td></tr>
       <tr><td>NoIcon</td><td>bool</td><td>不画图标。</td></tr>
       <tr><td>IconSize</td><td>float32</td><td>图标大小；零值取 14。</td></tr>

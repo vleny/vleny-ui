@@ -19,16 +19,16 @@ const (
 	AlarmCritical
 )
 
-// MessageKind maps the level to the shared message surface's tone, so alarm
-// colors match the rest of the library.
-func (l AlarmLevel) MessageKind() vui.MessageKind {
+// Tone maps the level to the shared status tone, so alarm colors match the
+// rest of the library.
+func (l AlarmLevel) Tone() vui.Tone {
 	switch l {
 	case AlarmCritical:
-		return vui.MessageError
+		return vui.ToneError
 	case AlarmWarning:
-		return vui.MessageWarning
+		return vui.ToneWarning
 	}
-	return vui.MessageInfo
+	return vui.ToneInfo
 }
 
 // Alarm is one active condition. ID identifies it to OnAck and must be unique
@@ -112,7 +112,7 @@ func AlarmBanner(c *ui.Context, p AlarmBannerProps) ui.Element {
 func alarmRow(c *ui.Context, a Alarm, p AlarmBannerProps) {
 	tk := theme.Of(c)
 	vui.MessageBar(c, vui.MessageBarProps{
-		Kind: a.Level.MessageKind(), Radius: tk.RadiusSM, PadX: 12, PadY: 8, Center: true,
+		Tone: a.Level.Tone(), Radius: tk.RadiusSM, PadX: 12, PadY: 8, Center: true,
 	}, func(fg ui.Color) {
 		ui.Row(c).Grow(1).Gap(12).AlignItems(ui.Center).Children(func() {
 			ui.Column(c).Grow(1).Gap(2).Children(func() {

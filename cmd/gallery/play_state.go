@@ -562,13 +562,17 @@ func drawerSideOf(i int) vui.DrawerSide {
 	return vui.DrawerRight
 }
 
-// messageKindOf folds an index onto a vui.MessageKind.
-func messageKindOf(i int) vui.MessageKind {
-	switch vui.MessageKind(i) {
-	case vui.MessageSuccess, vui.MessageWarning, vui.MessageError:
-		return vui.MessageKind(i)
+// messageToneOf folds the playground's index onto a vui.Tone.
+func messageToneOf(i int) vui.Tone {
+	switch i {
+	case 1:
+		return vui.ToneSuccess
+	case 2:
+		return vui.ToneWarning
+	case 3:
+		return vui.ToneError
 	}
-	return vui.MessageInfo
+	return vui.ToneInfo
 }
 
 // enumName returns names[i], or the first name for an index outside the list,

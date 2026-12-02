@@ -288,12 +288,12 @@ var messagePlay = playDef{
 		// The bar takes the stage's width rather than a fixed 420, so it
 		// never spills past the panel on a narrow inspector.
 		ui.Column(c).FillWidth().Children(func() {
-			overviewMessage(c, messageKindOf(p.messageKind), p.messageText)
+			overviewMessage(c, messageToneOf(p.messageKind), p.messageText)
 		})
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.MessageBar(c, vui.MessageBarProps{Kind: vui.Message%s}, func(fg ui.Color) {\n\tui.Text(c, %q).TextColor(fg)\n})",
+		return fmt.Sprintf("vui.MessageBar(c, vui.MessageBarProps{Tone: vui.Tone%s}, func(fg ui.Color) {\n\tui.Text(c, %q).TextColor(fg)\n})",
 			enumName(messageKinds, p.messageKind), p.messageText)
 	},
 	reset: func(g *gallery) { g.play.resetMessage() },
