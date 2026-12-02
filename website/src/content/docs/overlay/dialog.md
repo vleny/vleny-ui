@@ -1,20 +1,26 @@
 ---
 title: "Dialog"
-summary: "带遮罩与焦点陷阱的对话框。"
-kind: "函数"
-order: 7
+summary: "模态对话框、其中的带标题区块与确认框。"
+entries:
+  - "Dialog"
+  - "DialogSection"
+  - "Confirm"
+order: 4
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/dialog.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Dialog"
 ---
-`*open` 为真时显示模态对话框：调暗遮罩上加一块带页头和动作行的抬高面板，`body` 填充中间。点击遮罩或按 Escape 会把 `*open` 置为 `false`。
 
-## 签名
-
-```go title="func" sig
-func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element
-```
+| 入口 | 用途 |
+| --- | --- |
+| [`Dialog`](#dialog) | 带遮罩与焦点陷阱的对话框。 |
+| [`DialogSection`](#dialogsection) | 对话框里的带标题区块。 |
+| [`Confirm`](#confirm) | 确认对话框，返回用户是否确认。 |
 
 ## 用法
+
+### Dialog
+
+`*open` 为真时显示模态对话框：调暗遮罩上加一块带页头和动作行的抬高面板，`body` 填充中间。点击遮罩或按 Escape 会把 `*open` 置为 `false`。
 
 ```go title="view.go"
 panel := vui.Dialog(c, &renameOpen, vui.DialogProps{
@@ -36,7 +42,60 @@ if panel.Dismissed() {
 }
 ```
 
+### DialogSection
+
+给对话框内容分块：标题旁一条横线把它与上一组分开，长对话框因此分成几段。
+
+```go title="view.go"
+vui.Dialog(c, &open, vui.DialogProps{Title: "导出"}, func() {
+	vui.DialogSection(c, "范围", func() {
+		vui.RadioGroup(c, &scope, scopes, vui.RadioGroupProps{})
+	})
+	vui.DialogSection(c, "格式", func() {
+		vui.Select(c, &format, formats, vui.SelectProps{})
+	})
+})
+```
+
+### Confirm
+
+`*open` 为真时显示确认对话框。建在 `DialogBase` 而不是 `ui.AlertDialog` 上，用库自己的表面绘制。只在提交按钮被点击的那一帧返回 `true`，并把 `*open` 置为 `false`；取消、Escape、点击遮罩和已关闭的对话框都返回 `false`。
+
+```go title="view.go"
+if vui.Confirm(c, &deleteOpen, vui.ConfirmProps{
+	Title:        "删除这个项目？",
+	Description:  "项目及其历史会被移除，且无法恢复。",
+	ConfirmLabel: "删除",
+	CancelLabel:  "取消",
+	Danger:       true,
+}) {
+	removeProject()
+}
+```
+
+## 签名
+
+### Dialog
+
+```go title="func" sig
+func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element
+```
+
+### DialogSection
+
+```go title="func" sig
+func DialogSection(c *ui.Context, title string, body func())
+```
+
+### Confirm
+
+```go title="func" sig
+func Confirm(c *ui.Context, open *bool, p ConfirmProps) bool
+```
+
 ## 参数
+
+### Dialog
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -49,13 +108,27 @@ if panel.Dismissed() {
 | Close | DialogButton | 安全退出的动作，画在最右，用控件底色。`Label` 为空不画。 |
 | Danger | bool | 把 `Primary` 标成破坏性动作。 |
 
-## DialogButton
+#### DialogButton
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | Label | string | 动作文字；空字符串不画这个按钮。 |
 | Disabled | bool | 禁用后不响应指针与键盘。原因写进正文，`DisabledTip` 打不开在模态之上。 |
 | OnClick | func() | 按下时执行，此时对话框已经把 `*open` 置为 `false`；`nil` 只关闭。 |
+
+### Confirm
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| Title | string | 标题；空字符串不画。 |
+| Description | string | 说明；空字符串不画。 |
+| ConfirmLabel | string | 提交动作的文字；空字符串不画提交按钮。 |
+| CancelLabel | string | 退出的文字；空字符串不画取消按钮。 |
+| Danger | bool | 把提交标成破坏性动作，用错误色。 |
+
+## 行为与约束
+
+### Dialog
 
 - 三个动作按 Windows 的次序排：提交在左，退出在右。
 - 标题最多两行，超出的部分截断：标题无限换行会把正文一行行往下推，最后什么也说不了。
@@ -66,3 +139,10 @@ if panel.Dismissed() {
 - 关闭不是瞬间消失：面板放大回 1.05 倍、遮罩同步淡出，播完一个 `MotionFast`（167ms）后才返回空元素；这期间面板不接收输入。`*open` 为 `false` 时照常调用 `Dialog`，退场才播得出来。
 - `Dismissed()` 报告遮罩或 Escape 引起的关闭，这条路不触发 `OnClick`。
 - `open` 为空指针会 panic。
+
+### Confirm
+
+- 零值没有标题、没有说明、没有按钮；调用方必须提供文字。
+- 提交画在最左、退出画在最右，和 `Dialog` 的动作行同一套次序。确认框只是 `Dialog` 的薄封装，认准这两个槽位。
+- 只在回调为 `true` 时执行动作；点击遮罩或按 Escape 关闭不返回 `true`。
+- 宽度固定为 `DialogWidthConfirm`（420）。

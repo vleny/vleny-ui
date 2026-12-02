@@ -1,12 +1,25 @@
 ---
 title: "DockFloat"
 summary: "dock 内的浮窗，坐标相对 dock 左上角，可始终置顶。"
-kind: "类型"
-order: 4
+entries:
+  - "DockFloat"
+order: 5
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/dock.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockFloat"
 ---
+
+## 用法
+
 dock 盒子里的一个浮窗。坐标相对 dock 左上角；库把窗口留在盒子内，超出部分不改变窗口尺寸。
+
+```go title="view.go"
+layout.Floating = append(layout.Floating, vui.DockFloat{
+	ID:   "preview-window",
+	X:    320, Y:    80,
+	W:    420, H:    300,
+	Tabs: []vui.DockTab{{ID: "preview", Title: "预览", Icon: "eye"}},
+})
+```
 
 ## 签名
 
@@ -23,17 +36,6 @@ type DockFloat struct {
 }
 ```
 
-## 用法
-
-```go title="view.go"
-layout.Floating = append(layout.Floating, vui.DockFloat{
-	ID:   "preview-window",
-	X:    320, Y:    80,
-	W:    420, H:    300,
-	Tabs: []vui.DockTab{{ID: "preview", Title: "预览", Icon: "eye"}},
-})
-```
-
 ## 参数
 
 | 字段 | 类型 | 说明 |
@@ -44,6 +46,8 @@ layout.Floating = append(layout.Floating, vui.DockFloat{
 | Tabs | []DockTab | 浮窗里的标签。 |
 | Selected | int | 被选中的标签下标。 |
 | AlwaysOnTop | bool | 始终画在其他浮窗之上；普通浮窗之间仍按切片顺序与最近一次按下提升层级。 |
+
+## 行为与约束
 
 - 标签拖出 dock 之外会变成一个 `DockFloat`，位置与尺寸由库写回调用方的布局。
 - 浮窗没有标签后离开布局；`DockRemoveTab` 会处理这一步。

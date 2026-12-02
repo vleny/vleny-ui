@@ -33,7 +33,7 @@
 1. 查 MyGo 基座；有就用，没有才组合。
 2. 定 API、取令牌、写英文注释。
 3. 只有跨控件的长期选择才写 `docs/DECISIONS.md`。
-4. 控件文档进 `website/src/content/docs/<家族>/<id>.md`，frontmatter 写名称、摘要与顺序；只有新家族才动 README 与 `website/src/data/families.ts`。
+4. 文档按概念分页，进 `website/src/content/docs/<家族>/<id>.md`；frontmatter 写 `title`、`summary`、`entries`（本页覆盖的 Go 符号）与 `order`。兄弟形态与薄封装并进同一页；只有新家族才动 README 与 `website/src/data/families.ts`。
 
 完整步骤见 `docs/DEVELOPMENT.md`。
 
@@ -57,4 +57,4 @@
 
 - README 面向使用者；`docs/DEVELOPMENT.md` 面向贡献者；`docs/DECISIONS.md` 只记仍约束未来的决定；本文件只写每次任务都要用的规则（≤3,000 字符）。
 - 结构、API 清单从代码读（`go doc`），不另写文档。
-- 改 API 时同一提交内更新文档：取消导出、改名、改签名或改行为，都要处理 `website/src/content/docs/` 的页面与 frontmatter、`website/src/data/families.ts` 的家族摘要，以及首页 `website/src/pages/index.astro` 的能力表；删掉的符号连页面一起删。`llms.txt` 与组件索引由构建生成，不手改。只改代码不改文档算未完成。
+- 改 API 时同一提交内更新文档：取消导出、改名、改签名或改行为，都要处理 `website/src/content/docs/` 的页面与 `entries`、`website/src/data/families.ts` 的家族摘要与场景表，以及首页 `website/src/pages/index.astro` 的能力表；删掉的符号从 `entries` 移除，清空的页面整页删除，符号换了归属页就更新两边页面的 `entries`。`llms.txt` 与组件索引由构建生成，不手改。只改代码不改文档算未完成。

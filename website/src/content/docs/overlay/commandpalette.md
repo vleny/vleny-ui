@@ -1,20 +1,16 @@
 ---
 title: "CommandPalette"
 summary: "查询框加命令列表，只筛选与绘制。"
-kind: "函数"
-order: 11
+entries:
+  - "CommandPalette"
+order: 6
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/commandpalette.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#CommandPalette"
 ---
-`*open` 为真时，在查询框下列出匹配的命令。面板贴着窗口顶部、水平居中；Up / Down / Home / End 移动高亮，Enter 或点击运行并关闭，Escape 或点遮罩关闭且不运行。查询按空格分词，每个词都要匹配标签或关键词，忽略大小写：既接受中英文子串，也接受词内按顺序跳过一两个字符的宽松匹配（`btn` 找到 Button，`础钮` 找到基础按钮）；`Literal` 关闭宽松匹配，只按整段子串查。**面板不保存状态**：开合、查询和光标都由调用方持有。
-
-## 签名
-
-```go title="func" sig
-func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(id string)) ui.Element
-```
 
 ## 用法
+
+`*open` 为真时，在查询框下列出匹配的命令。面板贴着窗口顶部、水平居中；Up / Down / Home / End 移动高亮，Enter 或点击运行并关闭，Escape 或点遮罩关闭且不运行。查询按空格分词，每个词都要匹配标签或关键词，忽略大小写：既接受中英文子串，也接受词内按顺序跳过一两个字符的宽松匹配（`btn` 找到 Button，`础钮` 找到基础按钮）；`Literal` 关闭宽松匹配，只按整段子串查。**面板不保存状态**：开合、查询和光标都由调用方持有。
 
 ```go title="view.go"
 vui.CommandPalette(c, &paletteOpen, vui.CommandPaletteProps{
@@ -33,6 +29,12 @@ vui.CommandPalette(c, &paletteOpen, vui.CommandPaletteProps{
 })
 ```
 
+## 签名
+
+```go title="func" sig
+func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(id string)) ui.Element
+```
+
 ## 参数
 
 | 字段 | 类型 | 说明 |
@@ -48,7 +50,7 @@ vui.CommandPalette(c, &paletteOpen, vui.CommandPaletteProps{
 | Width | float32 | 面板宽度；零或负数取 `DialogWidthWide`。 |
 | MaxHeight | float32 | 列表高度上限；零或负数取 `CommandPaletteMaxHeight`。窗口剩下的空间不够时按空间收窄，列表在面板内滚动。 |
 
-## Command
+### Command
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -58,6 +60,8 @@ vui.CommandPalette(c, &paletteOpen, vui.CommandPaletteProps{
 | Icon | *ui.SVG | 行首图标；`nil` 不画。 |
 | Shortcut | string | 行尾的快捷键提示；已按平台写好，空字符串不画。 |
 | Disabled | bool | 行调暗，不能运行。 |
+
+## 行为与约束
 
 - `run` 为 `nil` 时行仍可选中，但 Enter 和点击什么都不做。
 - 遮罩、焦点陷阱、Escape 和 dialog 角色由 MyGo 提供；库把面板从居中改挂到顶部，并画行。

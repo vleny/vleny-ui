@@ -2,13 +2,14 @@
 // src/content; navigation is derived from that content and src/data.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { AstroIntegration, ShikiConfig } from "astro";
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import { createIndex, close } from "pagefind";
 
 // Shiki keeps the raw fence meta on the transformer, so a title can become an
 // attribute the stylesheet renders as the code card header.
-const codeTitle = {
+const codeTitle: NonNullable<ShikiConfig["transformers"]>[number] = {
   name: "code-title",
   pre(node) {
     const raw = this.options.meta?.__raw ?? "";
@@ -20,7 +21,7 @@ const codeTitle = {
 // The search index is a build step of `astro build`, not a separate command:
 // whatever runs the build also ships the index, so a site can never go out
 // without search.
-const pagefind = {
+const pagefind: AstroIntegration = {
   name: "pagefind",
   hooks: {
     "astro:build:done": async ({ dir, logger }) => {

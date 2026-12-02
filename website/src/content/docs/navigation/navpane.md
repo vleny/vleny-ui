@@ -1,20 +1,30 @@
 ---
 title: "NavPane"
-summary: "导航侧栏的框架：宽度、内边距与表面。"
-kind: "函数"
+summary: "导航侧栏的框架、分组、条目，以及折叠按钮与自动折叠判断。"
+entries:
+  - "NavPane"
+  - "NavSection"
+  - "NavItem"
+  - "NavFoldButton"
+  - "NavAutoFolded"
 order: 0
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/navpane.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavPane"
 ---
-导航侧栏的框架：固定宽度、8 的内边距、2 的组间距、容器表面，以及父布局留给它的全高。`body` 构建分组与条目，`*selected` 是当前选中项的 ID。点击与按键选择、首字母跳转、树角色和行的悬停填充由 MyGo 提供；选中条画在行之上，换选时先跨向新行再收回后缘，选中行的加粗标签也由库画。
 
-## 签名
-
-```go title="func" sig
-func NavPane(c *ui.Context, selected *string, p NavPaneProps, body func()) ui.Element
-```
+| 入口 | 用途 |
+| --- | --- |
+| [`NavPane`](#navpane) | 导航侧栏的框架：宽度、内边距与表面。 |
+| [`NavSection`](#navsection) | 侧栏里的一个分组。 |
+| [`NavItem`](#navitem) | 侧栏的一行，折叠时只画居中图标。 |
+| [`NavFoldButton`](#navfoldbutton) | 只翻转调用方的折叠状态。 |
+| [`NavAutoFolded`](#navautofolded) | 回答窗口是否窄于折叠阈值。 |
 
 ## 用法
+
+### NavPane
+
+导航侧栏的框架：固定宽度、8 的内边距、2 的组间距、容器表面，以及父布局留给它的全高。`body` 构建分组与条目，`*selected` 是当前选中项的 ID。点击与按键选择、首字母跳转、树角色和行的悬停填充由 MyGo 提供；选中条画在行之上，换选时先跨向新行再收回后缘，选中行的加粗标签也由库画。
 
 ```go title="view.go"
 vui.NavPane(c, &selected, vui.NavPaneProps{
@@ -40,7 +50,84 @@ vui.NavPane(c, &selected, vui.NavPaneProps{
 })
 ```
 
+### NavSection
+
+标题下的一个条目分组，`*open` 为真时显示；`nil` 表示保持展开。标题切换、层级语义和第一个分组之后的上间距由 MyGo 提供。
+
+```go title="view.go"
+vui.NavSection(c, "基础", nil, func() {
+	vui.NavItem(c, "overview", "概览", vui.NavItemProps{Selected: &selected, Icon: vui.Icon("star")})
+})
+vui.NavSection(c, "数据", &dataOpen, func() {
+	vui.NavItem(c, "records", "记录", vui.NavItemProps{Selected: &selected, Icon: vui.Icon("list-checks")})
+})
+```
+
+### NavItem
+
+侧栏里的一行，点击后把 `id` 写进侧栏的选中指针，并显示 `label`（可有前导图标）。行高、圆角和 8 的间距与其它控件行相同。悬停填充与点击由 MyGo 提供；选中行按 Fluent 2 的方式标记：前缘的 accent 竖条和加粗的标签，行本身不加填充。竖条由 `NavPane` 统一绘制在一行之上，换选时不会随行建出来又消失。
+
+```go title="view.go"
+vui.NavItem(c, "inbox", "收件箱", vui.NavItemProps{
+	Icon:     vui.Icon("list-checks"),
+	Badge:    "12",
+	Selected: &selected,
+	Folded:   folded,
+})
+```
+
+### NavFoldButton
+
+放在工具栏或状态栏里的图标按钮：`*folded` 为假时显示折叠图标，为真时显示展开图标，点击翻转标志。图标由库选，两个无障碍名称由调用方给。
+
+```go title="view.go"
+vui.NavFoldButton(c, &foldedByUser, "折叠导航", "展开导航")
+```
+
+### NavAutoFolded
+
+回答窗口是否窄到应该自动折叠侧栏：窄于 `NavFoldWidth`（1280）时为 `true`。调用方把它和自己的手动标志组合。
+
+```go title="view.go"
+// foldedByUser is the flag NavFoldButton toggles.
+folded := foldedByUser || (vui.NavAutoFolded(c) && !userUnfolded)
+```
+
+## 签名
+
+### NavPane
+
+```go title="func" sig
+func NavPane(c *ui.Context, selected *string, p NavPaneProps, body func()) ui.Element
+```
+
+### NavSection
+
+```go title="func" sig
+func NavSection(c *ui.Context, title string, open *bool, body func()) ui.Element
+```
+
+### NavItem
+
+```go title="func" sig
+func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element
+```
+
+### NavFoldButton
+
+```go title="func" sig
+func NavFoldButton(c *ui.Context, folded *bool, foldLabel, unfoldLabel string) ui.Element
+```
+
+### NavAutoFolded
+
+```go title="func" sig
+func NavAutoFolded(c *ui.Context) bool
+```
+
 ## 参数
+
+### NavPane
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -48,7 +135,42 @@ vui.NavPane(c, &selected, vui.NavPaneProps{
 | Label | string | 侧栏树的辅助技术名称；空字符串不命名。 |
 | Folded | bool | 把侧栏画成图标轨；各行要通过 `NavItemProps.Folded` 跟随同一标志。 |
 
+### NavItem
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| Icon | *ui.SVG | 行首图标；`nil` 不画。 |
+| Badge | string | 行尾的计数提示；空字符串不画。它对辅助技术隐藏，重要计数要写进标签。 |
+| Selected | *string | 传给 `NavPane` 的同一个选中指针；当它等于 `id` 时侧栏把选中条画在这一行；`nil` 不画。 |
+| Folded | bool | 画成折叠轨道的行：只有居中图标，`label` 成为提示与无障碍名称。折叠行不显示计数，也不参与首字母跳转。 |
+
+## 行为与约束
+
+### NavPane
+
 - 折叠的侧栏是 56 宽的轨道：每行一个居中图标，标签作为提示和无障碍名称。
 - 折叠时不显示分组标题：给 `NavSection` 传空标题，或者不建分组。
 - 折叠状态由调用方持有；需要开关时用 `NavFoldButton`，窄窗口用 `NavAutoFolded`。
 - `selected` 为空指针是编程错误，会 panic；侧栏总要有一个选择。
+
+### NavSection
+
+- 空标题仍保留分组语义；折叠侧栏里传空字符串。
+- `body` 为 `nil` 时画空分组，可以先出现分组再添加条目。
+
+### NavItem
+
+- 折叠行如果没有图标就什么都不显示。
+- 选中条是 4px 的 accent 竖条，画在行内前缘的垂直居中处，不影响行内容的位置。
+- 换选时竖条不直接平移：它先探出朝向新行的那条边、跨过两行之间的间距，再收回另一条边落定，借 WinUI 3 导航栏的节奏；减少动效或关闭动画时一步到位。
+- 选中行平时不改变底色，悬停时和其它行一样有悬停填充；选中标记是竖条、加粗标签和品牌色图标，侧栏焦点进出不改变它。
+
+### NavFoldButton
+
+- `folded` 为空指针是编程错误，会 panic。
+- 按钮只翻转状态；侧栏宽度、条目标签和标题由调用方按标志调整。
+
+### NavAutoFolded
+
+- 它只回答“窗口窄不窄”，不保存任何状态，也不画东西。
+- 阈值是库的令牌；页面不要自己写 1280。

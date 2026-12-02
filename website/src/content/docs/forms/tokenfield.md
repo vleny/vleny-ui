@@ -1,20 +1,16 @@
 ---
 title: "TokenField"
 summary: "芯片形式的标签集合输入。"
-kind: "函数"
-order: 4
+entries:
+  - "TokenField"
+order: 3
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/tokenfield.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TokenField"
 ---
-把 `*tokens` 包进一组芯片，例如标签或收件人。芯片、移除按钮、建议、Enter 与逗号添加、空输入时 Backspace 删除最后一个和 combo box 语义由 MyGo 提供；库只让外层字段与 `Input` 对齐表面。
-
-## 签名
-
-```go title="func" sig
-func TokenField(c *ui.Context, tokens *[]string, p TokenFieldProps) ui.Element
-```
 
 ## 用法
+
+把 `*tokens` 包进一组芯片，例如标签或收件人。芯片、移除按钮、建议、Enter 与逗号添加、空输入时 Backspace 删除最后一个和 combo box 语义由 MyGo 提供；库只让外层字段与 `Input` 对齐表面。
 
 ```go title="view.go"
 vui.Field(c, vui.FieldProps{Label: "收件人"}, func() {
@@ -23,6 +19,12 @@ vui.Field(c, vui.FieldProps{Label: "收件人"}, func() {
 		Placeholder: "输入姓名或地址",
 	})
 })
+```
+
+## 签名
+
+```go title="func" sig
+func TokenField(c *ui.Context, tokens *[]string, p TokenFieldProps) ui.Element
 ```
 
 ## 参数
@@ -34,6 +36,8 @@ vui.Field(c, vui.FieldProps{Label: "收件人"}, func() {
 | Width | float32 | 字段宽度；零值交给父布局。 |
 | Disabled | bool | 禁用芯片、移除按钮、输入和建议。 |
 | Label | string | 内部输入的无障碍名称；库不画可见标题。 |
+
+## 行为与约束
 
 - 令牌必须唯一：基座用令牌本身作为芯片的 key，重复值在 Tester 里会因重复 key 而 panic。
 - 芯片会换行，基座管理间距；给宽度，不要给高度。

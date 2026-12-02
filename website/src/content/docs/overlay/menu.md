@@ -1,20 +1,26 @@
 ---
 title: "Menu"
-summary: "由调用方持有开合状态的菜单，支持子菜单。"
-kind: "函数"
-order: 4
+summary: "菜单的三种持有方式：调用方持有开合、自管理开的菜单按钮与右键菜单。"
+entries:
+  - "Menu"
+  - "MenuButton"
+  - "ContextMenu"
+order: 3
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/menu.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Menu"
 ---
-`*open` 为真时显示 `items` 菜单。触发器的焦点、按键、Escape、点击外部和菜单角色由 MyGo 提供；库提供抬高面板与行外观。返回的触发器没有外观和内容，需要自己给它标签或图标。
 
-## 签名
-
-```go title="func" sig
-func Menu(c *ui.Context, open *bool, items []MenuItemProps, onPick func(i int)) ui.Element
-```
+| 入口 | 用途 |
+| --- | --- |
+| [`Menu`](#menu) | 由调用方持有开合状态的菜单，支持子菜单。 |
+| [`MenuButton`](#menubutton) | 自己管理开合的菜单按钮。 |
+| [`ContextMenu`](#contextmenu) | 右键菜单，包住任意目标。 |
 
 ## 用法
+
+### Menu
+
+`*open` 为真时显示 `items` 菜单。触发器的焦点、按键、Escape、点击外部和菜单角色由 MyGo 提供；库提供抬高面板与行外观。返回的触发器没有外观和内容，需要自己给它标签或图标。
 
 ```go title="view.go"
 items := []vui.MenuItemProps{
@@ -34,7 +40,50 @@ trigger := vui.Menu(c, &menuOpen, items, func(i int) {
 vui.StyleButton(c, trigger, "操作", vui.ButtonProps{})
 ```
 
-## MenuItemProps
+### MenuButton
+
+显示 `label` 的按钮，点击打开 `items` 菜单，并自己管理开合。相当于带样式的 `Menu` 触发器加一个箭头。
+
+```go title="view.go"
+vui.MenuButton(c, "菜单", items, func(i int) { pick(i) })
+```
+
+### ContextMenu
+
+给 `target` 一个右键菜单，返回同一个 `target`。次键按下、macOS 的 Control 点击、菜单键或 Shift+F10 都能打开；Escape、点击外部和菜单角色由 MyGo 提供，库提供面板与行外观。
+
+```go title="view.go"
+row := ui.Box(c).Focusable().Children(func() {
+	ui.Text(c, note.title)
+})
+vui.ContextMenu(c, row, items, func(i int) { pick(i) })
+```
+
+## 签名
+
+### Menu
+
+```go title="func" sig
+func Menu(c *ui.Context, open *bool, items []MenuItemProps, onPick func(i int)) ui.Element
+```
+
+### MenuButton
+
+```go title="func" sig
+func MenuButton(c *ui.Context, label string, items []MenuItemProps, onPick func(i int)) ui.Element
+```
+
+### ContextMenu
+
+```go title="func" sig
+func ContextMenu(c *ui.Context, target ui.Element, items []MenuItemProps, onPick func(i int)) ui.Element
+```
+
+## 参数
+
+### Menu
+
+#### MenuItemProps
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -48,8 +97,22 @@ vui.StyleButton(c, trigger, "操作", vui.ButtonProps{})
 | Submenu | []MenuItemProps | 右侧子菜单；有子菜单的行是父节点，不会执行 `Action`。 |
 | Action | func() | 选择该行时运行；设了它就不走菜单的 `onPick`。 |
 
+## 行为与约束
+
+### Menu
+
 - `onPick` 收到行在 `items` 里的下标；分隔线也占下标。
 - 子菜单里的行只通过自己的 `Action` 报告，单个下标无法表达路径。
 - 子菜单有预测锥：指针朝子菜单移动时，经过的其它行不会立刻切换；离开锥形 300ms 后才切换。
 - 空 `items` 画空面板；`onPick` 为 `nil` 时选择行不报告。
 - 开合状态由调用方持有；不想持有就用 `MenuButton`。
+
+### MenuButton
+
+- 需要自己持有开合状态，或换一个触发器外观时，用 `Menu` + `StyleButton`。
+- 菜单行的字段与行为见上一节。
+
+### ContextMenu
+
+- 开合状态存在 `target` 上，所以目标必须在本帧已经构建；零元素是编程错误。
+- 空 `items` 画空面板；子菜单行为与 `Menu` 相同。

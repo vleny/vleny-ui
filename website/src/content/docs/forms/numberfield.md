@@ -1,20 +1,24 @@
 ---
 title: "NumberField"
-summary: "带加减按钮的数值输入。"
-kind: "函数"
-order: 5
+summary: "数值输入，以及单独的一对增减箭头。"
+entries:
+  - "NumberField"
+  - "Stepper"
+order: 4
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/numberfield.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NumberField"
 ---
-在 `[lo, hi]` 内编辑 `*value`，按 `step` 步进：一个文本输入后接减、加两个按钮。输入的数字一旦落在范围内就生效，Up / Down 与按钮同样步进。输入、按钮、按键与范围语义由 MyGo 提供；库把行对齐到控件高度并命名。
 
-## 签名
-
-```go title="func" sig
-func NumberField(c *ui.Context, value *float64, lo, hi, step float64, p NumberFieldProps) ui.Element
-```
+| 入口 | 用途 |
+| --- | --- |
+| [`NumberField`](#numberfield) | 带加减按钮的数值输入。 |
+| [`Stepper`](#stepper) | 一对增减箭头。 |
 
 ## 用法
+
+### NumberField
+
+在 `[lo, hi]` 内编辑 `*value`，按 `step` 步进：一个文本输入后接减、加两个按钮。输入的数字一旦落在范围内就生效，Up / Down 与按钮同样步进。输入、按钮、按键与范围语义由 MyGo 提供；库把行对齐到控件高度并命名。
 
 ```go title="view.go"
 vui.NumberField(c, &count, 1, 99, 1, vui.NumberFieldProps{
@@ -23,7 +27,34 @@ vui.NumberField(c, &count, 1, 99, 1, vui.NumberFieldProps{
 })
 ```
 
+### Stepper
+
+一对增减箭头，按 `step` 在 `[lo, hi]` 内改变 `*value`，用在数值字段旁边。点击走一步，按住持续步进，聚焦时 Up / Down 也步进。
+
+```go title="view.go"
+vui.Stepper(c, &zoom, 50, 400, 10, vui.StepperProps{
+	Label: "缩放",
+	Width: 96,
+})
+```
+
+## 签名
+
+### NumberField
+
+```go title="func" sig
+func NumberField(c *ui.Context, value *float64, lo, hi, step float64, p NumberFieldProps) ui.Element
+```
+
+### Stepper
+
+```go title="func" sig
+func Stepper(c *ui.Context, value *float64, lo, hi, step float64, p StepperProps) ui.Element
+```
+
 ## 参数
+
+### NumberField
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -31,6 +62,23 @@ vui.NumberField(c, &count, 1, 99, 1, vui.NumberFieldProps{
 | Width | float32 | 整行宽度（输入与步进按钮）；零值用基座内容宽。 |
 | Disabled | bool | 禁止输入、方向键和按钮。 |
 
+### Stepper
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| Label | string | 无障碍名称；空字符串不命名。 |
+| Width | float32 | 宽度；零值保留基座的窄列，适合放在字段旁。 |
+| Disabled | bool | 禁止箭头和按键。 |
+
+## 行为与约束
+
+### NumberField
+
 - 基座的输入和按钮读取库编译好的主题，所以表面、描边和文字色已经一致；库不再包第二层盒子。
 - `value` 为空指针是编程错误，会 panic。
 - 输入超出范围的数字不会被接受；按钮在边界处停住。
+
+### Stepper
+
+- 基座已经用库主题绘制输入表面、描边和圆角。
+- `value` 为空指针是编程错误，会 panic。

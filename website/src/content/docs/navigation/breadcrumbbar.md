@@ -1,20 +1,16 @@
 ---
 title: "BreadcrumbBar"
 summary: "从根到当前页的路径，长路径折进省略号。"
-kind: "函数"
-order: 5
+entries:
+  - "BreadcrumbBar"
+order: 1
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/breadcrumb.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#BreadcrumbBar"
 ---
-一行从根到当前页的路径。除最后一层外都是链接，点击或按 Enter 把该层下标交给 `onPick`；最后一层是当前页，只读。给了 `Width` 而路径放不下时，靠前的层级折进省略号，省略号打开菜单列出被折起的层级，当前页始终保留。链接、菜单、焦点与键盘由 MyGo 提供；库负责盒子、箭头与颜色。
-
-## 签名
-
-```go title="func" sig
-func BreadcrumbBar(c *ui.Context, items []string, onPick func(i int), p BreadcrumbBarProps) ui.Element
-```
 
 ## 用法
+
+一行从根到当前页的路径。除最后一层外都是链接，点击或按 Enter 把该层下标交给 `onPick`；最后一层是当前页，只读。给了 `Width` 而路径放不下时，靠前的层级折进省略号，省略号打开菜单列出被折起的层级，当前页始终保留。链接、菜单、焦点与键盘由 MyGo 提供；库负责盒子、箭头与颜色。
 
 ```go title="view.go"
 path := []string{"项目", "vleny-ui", "ui", "breadcrumb.go"}
@@ -30,6 +26,12 @@ vui.BreadcrumbBar(c, path, nil, vui.BreadcrumbBarProps{
 })
 ```
 
+## 签名
+
+```go title="func" sig
+func BreadcrumbBar(c *ui.Context, items []string, onPick func(i int), p BreadcrumbBarProps) ui.Element
+```
+
 ## 参数
 
 | 字段 | 类型 | 说明 |
@@ -38,6 +40,8 @@ vui.BreadcrumbBar(c, path, nil, vui.BreadcrumbBarProps{
 | Width | float32 | 路径可占的宽度上限。放不下时折起靠前的层级，当前页按剩余宽度截断；零值画完整路径、永不折叠。 |
 | Overflow | string | 省略号按钮的无障碍名。空字符串不命名；`Width` 可能导致折叠时应传入。 |
 | onPick | func(i int) | 点击链接或在其上按 Enter 时报告该层在 `items` 里的下标；`nil` 时链接仍可聚焦、导航，只是不报告。 |
+
+## 行为与约束
 
 - 最后一层是当前页（`RoleText` + `aria-current="page"`），不可点击、不接收焦点；`onPick` 永远不会收到它的下标。
 - 每个上层链接都是独立的 Tab 停靠点，Enter 触发链接，Space 不触发（与网页链接一致）。WinUI 的 BreadcrumbBar 是单一停靠点并用左右键移动；本库跟随 MyGo 链接的逐项聚焦做法，没有方向键漫游。

@@ -1,26 +1,28 @@
 ---
 title: "RangeSlider"
 summary: "双端区间滑块。"
-kind: "函数"
-order: 9
+entries:
+  - "RangeSlider"
+order: 7
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/rangeslider.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RangeSlider"
 ---
-设置 `*low` 与 `*high` 的区间，例如价格或置信范围。每个旋钮都能获得焦点，Tab 在两者之间移动，方向键、Home / End 移动聚焦的旋钮；按轨道会把最近的旋钮移过去。
-
-## 签名
-
-```go title="func" sig
-func RangeSlider(c *ui.Context, low, high *float64, lo, hi float64, p RangeSliderProps) ui.Element
-```
 
 ## 用法
+
+设置 `*low` 与 `*high` 的区间，例如价格或置信范围。每个旋钮都能获得焦点，Tab 在两者之间移动，方向键、Home / End 移动聚焦的旋钮；按轨道会把最近的旋钮移过去。
 
 ```go title="view.go"
 vui.RangeSlider(c, &priceLow, &priceHigh, 0, 1000, vui.RangeSliderProps{
 	Step:  10,
 	Label: "价格",
 })
+```
+
+## 签名
+
+```go title="func" sig
+func RangeSlider(c *ui.Context, low, high *float64, lo, hi float64, p RangeSliderProps) ui.Element
 ```
 
 ## 参数
@@ -30,6 +32,8 @@ vui.RangeSlider(c, &priceLow, &priceHigh, 0, 1000, vui.RangeSliderProps{
 | Step | float64 | 步长并画出刻度；零值连续移动。 |
 | Label | string | 无障碍名称；基座会给每个旋钮追加角色，例如“价格 最小值”。 |
 | Disabled | bool | 禁止拖动和按键。 |
+
+## 行为与约束
 
 - 两个指针任一为空都是编程错误，会 panic。
 - 超出范围或顺序交叉的一对值由基座校正。

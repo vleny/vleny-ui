@@ -1,14 +1,18 @@
 ---
 title: "theme.Tokens"
 summary: "库唯一的调色板与几何来源，结构对齐 WinUI 3 / Fluent 2 的 4 / 8 圆角和 4px 网格。"
-kind: "类型 · theme"
-order: 3
+entries:
+  - "theme.Tokens"
+order: 2
 source: "https://github.com/vleny/vleny-ui/blob/main/theme/tokens.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Tokens"
 ---
-库唯一的调色板与几何来源，结构对齐 WinUI 3 / Fluent 2 的 4 / 8 圆角和 4px 网格。`theme.Compile` 把它转成 MyGo 主题，同时记住映射，供 `theme.Of` 查找。手写一份 `Tokens` 时，没填的编译设置会取默认值。
 
-## 字段分组
+`theme.Compile` 把一份 `Tokens` 转成 MyGo 主题，同时记住映射，供 `theme.Of` 查找。手写一份时，没填的编译设置会取默认值。
+
+## 参数
+
+### 字段分组
 
 | 组 | 字段 | 说明 |
 | --- | --- | --- |
@@ -23,6 +27,8 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Tokens"
 | 状态 | `Success*`、`Warning*`、`Error*`、`Info*`，另有 `ErrorFill`、`ErrorFillHover`、`ErrorFillActive`、`ErrorOnFill` | 每个状态一组纯色、填充、tint 底与边框；危险确认按钮用 `ErrorFill`。 |
 | 几何 | `RadiusXS`、`RadiusSM`、`RadiusMD`、`RadiusLG`、`RadiusXL`、`FontSize`、`FontSizeSM` | 键帽、控件、图标按钮、面板与浮层、停靠窗口的圆角阶梯，以及两档字号。 |
 | 编译设置 | `Dark`、`Font`、`FocusRingWidth`、`FocusRingOffset`、`ScrollbarWidth`、`Spacing`、`TooltipDelay` | 零值由 `Compile` 补默认；默认字体是 Segoe UI Variable。 |
+
+## 行为与约束
 
 - 新增一档颜色前先问是否已有组能表达；需要时按类别逐档加，并想清楚为什么已有各档都表达不了。
 - 库的控件只读这里的字段，不写死颜色、字号或圆角。

@@ -3,7 +3,14 @@ import { getCollection, getEntry, render } from "astro:content";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import Sidebar from "../../../components/Sidebar.astro";
 import { families } from "../../../data/families";
-import { componentURL, docsByFamily, familyURL, siblings, splitId } from "../../../lib/docs";
+import {
+  componentURL,
+  docsByFamily,
+  familyURL,
+  siblings,
+  slugify,
+  splitId,
+} from "../../../lib/docs";
 
 export async function getStaticPaths() {
   const docs = await getCollection("docs");
@@ -44,7 +51,18 @@ const sourcePath = doc.data.source?.split("/blob/main/")[1] ?? "";
         <span aria-hidden="true">/</span>
         <span aria-current="page">{doc.data.title}</span>
       </nav>
-      <h1>{doc.data.title} <span class="doc-kind" data-pagefind-ignore>{doc.data.kind}</span></h1>
+      <h1>{doc.data.title}</h1>
+      <p class="page-lead">{doc.data.summary}</p>
+      {doc.data.entries.length > 1 ? (
+        <p class="entry-links" data-pagefind-ignore>
+          {doc.data.entries.map((entry, i) => (
+            <>
+              {i > 0 ? <span class="sep" aria-hidden="true">·</span> : null}
+              <a href={`#${slugify(entry)}`}>{entry}</a>
+            </>
+          ))}
+        </p>
+      ) : null}
     </div>
   </div>
 

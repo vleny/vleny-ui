@@ -1,12 +1,20 @@
 ---
 title: "Switch"
 summary: "无可见标签的开关。"
-kind: "函数"
-order: 20
+entries:
+  - "Switch"
+order: 17
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/switch.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Switch"
 ---
+
+## 用法
+
 切换 `*on` 的开关，没有可见标签。用返回元素的 `Label` 命名，或放进带标签的 `Field`。
+
+```go title="view.go"
+vui.Switch(c, &autoSave).Label("自动保存")
+```
 
 ## 签名
 
@@ -14,11 +22,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Switch"
 func Switch(c *ui.Context, on *bool) ui.Element
 ```
 
-## 用法
-
-```go title="view.go"
-vui.Switch(c, &autoSave).Label("自动保存")
-```
+## 行为与约束
 
 - `on` 为空指针是编程错误，会 panic。
 - 轨道 36×20，旋钮 16，高度和复选格一致，所以同一行里的控件保持一条线。

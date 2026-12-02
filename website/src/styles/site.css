@@ -1749,6 +1749,163 @@ svg {
   line-height: 18px;
 }
 
+/* The Go symbols a concept page covers, so the catalog shows the API surface
+   without opening the page. */
+.entry-entries {
+  display: block;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--text-quaternary);
+  font: 400 11px / 16px var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The entry list under a concept page's title. */
+.entry-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: var(--space-3);
+  font: 400 12px / 18px var(--font-mono);
+}
+
+.entry-links a {
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.entry-links a:hover {
+  color: var(--text-heading);
+  border-bottom-color: var(--border);
+}
+
+.entry-links .sep {
+  color: var(--text-quaternary);
+}
+
+/* --------------------------------- catalog cards --------------------------------- */
+
+/* Each family answers "what do I need?" on the catalog's first screen:
+   one card per family with a preview and a task-to-entry table. */
+.family-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  padding: var(--space-2) 0 var(--space-12);
+}
+
+.family-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  transition: border-color var(--dur-faster) var(--ease-out);
+}
+
+.family-card:hover {
+  border-color: var(--border);
+}
+
+.family-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.family-card-head h2 {
+  font-size: var(--text-title);
+  line-height: 28px;
+}
+
+.family-card-head h2 a {
+  color: var(--text-heading);
+}
+
+.family-card-count {
+  color: var(--text-quaternary);
+  font: 400 11px / 16px var(--font-mono);
+}
+
+.family-card-preview {
+  margin: var(--space-3) 0 0;
+}
+
+.family-card-preview img {
+  width: 100%;
+  height: 96px;
+  object-fit: cover;
+  object-position: top left;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.family-card-picks {
+  width: 100%;
+  margin-top: var(--space-3);
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.family-card-picks th {
+  padding: 3px 0;
+  color: var(--text-secondary);
+  font-weight: 400;
+  text-align: left;
+}
+
+.family-card-picks td {
+  padding: 3px 0 3px var(--space-3);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.family-card-picks td a,
+.family-card-picks td span {
+  color: var(--text-heading);
+  font: 400 12px / 18px var(--font-mono);
+}
+
+.family-card-picks td a:hover {
+  color: var(--info);
+}
+
+.family-card-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-hairline);
+  color: var(--text-tertiary);
+  font-size: 12px;
+}
+
+.family-card-more:hover {
+  color: var(--text-heading);
+}
+
+.family-card-more svg {
+  width: 12px;
+  height: 12px;
+}
+
+.catalog-title {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-hairline);
+  color: var(--text-tertiary);
+  font: 600 11px / 16px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .catalog-empty {
   display: none;
   padding: var(--space-10) 0;
@@ -1855,6 +2012,10 @@ svg {
   .family-jump {
     display: flex;
   }
+
+  .family-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 760px) {
@@ -1943,6 +2104,14 @@ svg {
 
   .catalog {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .family-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .family-card-preview img {
+    height: 120px;
   }
 
   .footer-grid {
@@ -2158,16 +2327,6 @@ svg {
 
 .doc {
   padding-top: var(--space-10);
-}
-
-.doc-kind {
-  padding: 1px 6px;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-xs);
-  color: var(--text-tertiary);
-  font: 400 10px / 16px var(--font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .doc-lead {
@@ -2438,11 +2597,6 @@ svg {
 
 .crumbs [aria-current="page"] {
   color: var(--text);
-}
-
-.page-head h1 .doc-kind {
-  margin-left: var(--space-2);
-  vertical-align: middle;
 }
 
 .doc-page {

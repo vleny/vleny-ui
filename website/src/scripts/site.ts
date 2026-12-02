@@ -316,31 +316,78 @@
     const families = Array.from(document.querySelectorAll<HTMLElement>(".family"));
     const count = document.querySelector<HTMLElement>("#catalog-count");
     const empty = document.querySelector<HTMLElement>("#catalog-empty");
+    // Cards answer the first screen; a query filters them alongside the list,
+    // so a family with no matching card row still shows its list entries.
+    const cards = Array.from(document.querySelectorAll<HTMLElement>(".family-card"));
+    // List rows and card rows both point at a page, and one page can match
+    // through either, so hits are counted as unique pages: the counter keeps
+    // the same scale as the unfiltered total.
+    const pageOf = (link: HTMLAnchorElement | null) => (link ? link.href.split("#")[0] : null);
     const text = entries.map((entry) => entry.textContent?.toLowerCase() ?? "");
-    const total = entries.length;
+    const entryPages = entries.map((entry) => pageOf(entry.querySelector<HTMLAnchorElement>("a[href]")));
+    const rowPages = cards.map((card) =>
+      Array.from(card.querySelectorAll<HTMLElement>(".family-card-picks tr")).map((row) =>
+        pageOf(row.querySelector<HTMLAnchorElement>("a[href]")),
+      ),
+    );
+    const total = new Set(
+      [...entryPages, ...rowPages.flat()].filter((page): page is string => page !== null),
+    ).size;
 
     const apply = () => {
       const query = filter.value.trim().toLowerCase();
-      let shown = 0;
+      const hits = new Set<string>();
 
       entries.forEach((entry, index) => {
         const match = query === "" || text[index].includes(query);
         entry.hidden = !match;
-        if (match) shown += 1;
+        const page = entryPages[index];
+        if (match && page) hits.add(page);
       });
 
       for (const family of families) {
         family.hidden = family.querySelector(".entry:not([hidden])") === null;
       }
 
+      cards.forEach((card, index) => {
+        const rows = Array.from(card.querySelectorAll<HTMLElement>(".family-card-picks tr"));
+        let any = false;
+        rows.forEach((row, rowIndex) => {
+          const match = query === "" || (row.textContent ?? "").toLowerCase().includes(query);
+          row.hidden = !match;
+          any = any || match;
+          const page = rowPages[index][rowIndex];
+          if (match && page) hits.add(page);
+        });
+        card.hidden = !any;
+      });
+
+      // Jump links point at the family card, but a query can leave only the
+      // family's list visible; send the link there instead of at a hidden card.
       for (const link of document.querySelectorAll<HTMLAnchorElement>(".family-jump a, .catalog-side .side-link")) {
-        if (!link.hash) continue;
-        const target = document.querySelector(link.hash);
-        if (target instanceof HTMLElement && target.classList.contains("family")) {
+        const original = link.dataset.href ?? link.getAttribute("href") ?? "";
+        link.dataset.href = original;
+        const hash = original.split("#")[1];
+        if (!hash) continue;
+        const target = document.getElementById(hash);
+        if (!target) continue;
+        link.setAttribute("href", original);
+        if (!target.matches(".family-card")) {
           link.hidden = target.hidden;
+          continue;
+        }
+        const list = document.querySelector<HTMLElement>(`.family[id="${target.id}-list"]`);
+        if (!target.hidden) {
+          link.hidden = false;
+        } else if (list && !list.hidden) {
+          link.setAttribute("href", `#${list.id}`);
+          link.hidden = false;
+        } else {
+          link.hidden = true;
         }
       }
 
+      const shown = hits.size;
       if (count) count.textContent = query === "" ? `共 ${total} 项` : `显示 ${shown} / ${total}`;
       empty?.classList.toggle("is-visible", shown === 0);
     };
