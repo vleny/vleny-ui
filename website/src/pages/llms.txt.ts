@@ -1,0 +1,62 @@
+import type { APIRoute } from "astro";
+import pkg from "../../package.json";
+import { families } from "../data/families";
+import { docsByFamily } from "../lib/docs";
+
+// Generated at build time, so a new component is one content file away from
+// this index instead of another hand-synced list.
+export const GET: APIRoute = async () => {
+  const groups = await docsByFamily();
+  const components = families
+    .map((family) => {
+      const list = groups.get(family.slug) ?? [];
+      const names = list.map((doc) => doc.data.title).join("、");
+      return `- [${family.name}](https://ui.vleny.com/components/${family.slug}/)：${names}。`;
+    })
+    .join("\n");
+
+  const text = `# Vleny UI
+
+> Vleny UI 是基于 MyGo 的 Go 桌面界面库：暗色与亮色设计令牌、窗口骨架、常用控件与内嵌 Lucide 图标。页面、导航结构与业务状态由调用方管理，模块的直接依赖只有 MyGo。站内文档覆盖每个导出的用途、签名、Go 示例、零值含义、键盘与无障碍行为及已知限制。
+
+模块 \`github.com/vleny/vleny-ui\`；控件包 \`github.com/vleny/vleny-ui/ui\`（包名 \`vlenyui\`）；主题包 \`github.com/vleny/vleny-ui/theme\`；绑定包 \`github.com/vleny/vleny-ui/ui/bind\`；工业控件包 \`github.com/vleny/vleny-ui/ui/industrial\`。当前版本 \`v${pkg.version}\`，需要 Go 1.27.3+ 与 MyGo v0.10.1-0.20261201050417-1272cd35872c。
+
+## 组件文档
+
+先从 [组件目录](https://ui.vleny.com/components/) 按家族定位，再读家族概览或某个组件的独立页面（\`/components/<family>/<id>/\`）。每个组件页都带签名、示例、参数与行为说明：
+
+${components}
+
+## API 约定
+
+- 首参固定 \`*ui.Context\`；两个以上字段用 \`Props\`；可选回调接受 \`nil\`。
+- 零值可用：零宽、零高、空字符串表示「按默认」或「不画」。
+- 只有编程错误（缺失图标名、重复 Key、nil 的分栏尺寸指针等）会 panic；用户输入不会。
+- 组件返回 \`ui.Element\`；是否需要报告「是否绘制」时用 \`bool\`。
+- 取色与圆角用 \`theme.Of(c)\`；DIP 度量与字号阶梯用 \`ui\` 包令牌；不要写裸值。
+- MyGo 负责行为、键盘与无障碍；本库负责皮肤与令牌。
+
+## 页面
+
+- [首页](https://ui.vleny.com/)：定位、设计立场、能力家族、设计令牌、库与程序的边界、快速开始。
+- [组件目录](https://ui.vleny.com/components/)：十三个家族的全部组件索引，每个条目打开该组件的独立页面。
+
+## 事实
+
+- 纯 Go：不使用 WebView、JavaScript 或 Python。
+- 依赖边界：只允许标准库、\`github.com/egoist/mygo\` 与本模块，不引入第三方包。
+- 令牌唯一来源：\`theme.Tokens\` 管颜色、字号基数与圆角；\`ui\` 包常量管 DIP 度量与字号阶梯；动效时长与曲线也是库里的常量。
+- 外壳不提供页面、信息架构、导航结构、菜单项、业务状态或产品文案。
+- 图标：217 个内嵌 Lucide SVG；\`Icon("name")\` 按去扩展名的文件名取用，缺失即 panic；\`IconNames()\` 列出全集。
+- 主题：\`c.SetTheme(vui.Theme())\` 用暗色，\`vui.LightTheme()\` 用亮色；两个返回值都是共享指针，不得修改。
+
+## 文档
+
+- [API 文档](https://pkg.go.dev/github.com/vleny/vleny-ui/ui)：站内文档的补充，用于逐字核对签名。
+- [在线体验](https://ui-gallery.vleny.com)：编译成 WebAssembly 的组件画廊，在浏览器里直接操作全部常用控件。
+`;
+
+  return new Response(text, {
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+};

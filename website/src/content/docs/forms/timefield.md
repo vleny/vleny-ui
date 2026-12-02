@@ -1,0 +1,37 @@
+---
+title: "TimeField"
+summary: "一天中的时间输入。"
+kind: "函数"
+order: 11
+source: "https://github.com/vleny/vleny-ui/blob/main/ui/timefield.go"
+api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TimeField"
+---
+编辑 `*tm` 的一天中的时间。字段按用户的 12 / 24 小时制显示；小时、分钟和半天各自可获得焦点，Up / Down 循环步进聚焦的段，输入数字直接设置，Left / Right 在段之间移动。日期和位置保持不变。
+
+## 签名
+
+```go title="func" sig
+func TimeField(c *ui.Context, tm *time.Time, p TimeFieldProps) ui.Element
+```
+
+## 用法
+
+```go title="view.go"
+vui.Field(c, vui.FieldProps{Label: "提醒时间"}, func() {
+	vui.TimeField(c, &alarm, vui.TimeFieldProps{Width: 120})
+})
+```
+
+## 参数
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| Width | float32 | 字段宽度；零值按内容宽度（小时、分钟和半天三段）。 |
+| Disabled | bool | 禁止字段、按键和分段。 |
+| Label | string | 无障碍名称；基座会给每段追加名称，例如“提醒时间 小时”。 |
+
+> **已知限制：**基座用强调色填充聚焦的段（浅色底、深色字），且没有暴露段元素，库无法改这些段的样式。
+
+- 点击字段任意位置（含内边距与段间空白）都会聚焦第一个可编辑段：24 小时制是小时，12 小时制中半天写在前面时是半天；直接点某一段仍聚焦该段。
+- `tm` 为空指针是编程错误，会 panic。
+- 值按用户的小时制显示，但写回的仍是完整时间。

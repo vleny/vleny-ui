@@ -1,0 +1,68 @@
+---
+title: "Dialog"
+summary: "带遮罩与焦点陷阱的对话框。"
+kind: "函数"
+order: 7
+source: "https://github.com/vleny/vleny-ui/blob/main/ui/dialog.go"
+api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Dialog"
+---
+`*open` 为真时显示模态对话框：调暗遮罩上加一块带页头和动作行的抬高面板，`body` 填充中间。点击遮罩或按 Escape 会把 `*open` 置为 `false`。
+
+## 签名
+
+```go title="func" sig
+func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element
+```
+
+## 用法
+
+```go title="view.go"
+panel := vui.Dialog(c, &renameOpen, vui.DialogProps{
+	Title:       "重命名",
+	Description: "名称会显示在标题栏。",
+	Primary: vui.DialogButton{Label: "保存", OnClick: func() {
+		commit()
+	}},
+	Close: vui.DialogButton{Label: "取消"},
+}, func() {
+	vui.Field(c, vui.FieldProps{Label: "名称"}, func() {
+		vui.Input(c, &draftName, vui.InputProps{})
+	})
+})
+
+if panel.Dismissed() {
+	// The user clicked the backdrop or pressed Escape.
+	draftName = name
+}
+```
+
+## 参数
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| Title | string | 面板标题；空字符串不画标题行。 |
+| Description | string | 标题下方的一行；空字符串不画。 |
+| Width | float32 | 面板宽度；零或负数取 `DialogWidthDefault`。 |
+| MaxHeight | float32 | 面板高度上限；零或负数取 `DialogMaxHeight`（756）。窗口更矮时取窗口高度。 |
+| Primary | DialogButton | 提交动作，画在最左，用主题色填充；`Danger` 为真时用错误色。`Label` 为空不画。 |
+| Secondary | DialogButton | 第二个继续执行的动作，画在中间；`Label` 为空不画。 |
+| Close | DialogButton | 安全退出的动作，画在最右，用控件底色。`Label` 为空不画。 |
+| Danger | bool | 把 `Primary` 标成破坏性动作。 |
+
+## DialogButton
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| Label | string | 动作文字；空字符串不画这个按钮。 |
+| Disabled | bool | 禁用后不响应指针与键盘。原因写进正文，`DisabledTip` 打不开在模态之上。 |
+| OnClick | func() | 按下时执行，此时对话框已经把 `*open` 置为 `false`；`nil` 只关闭。 |
+
+- 三个动作按 Windows 的次序排：提交在左，退出在右。
+- 标题最多两行，超出的部分截断：标题无限换行会把正文一行行往下推，最后什么也说不了。
+- 正文超过高度上限时只有正文滚动，标题留在上方、动作行留在下方，都不会跑出窗口。
+- 对话框打开时焦点进入面板；回车按下的是当前获得焦点的那个按钮，和普通按钮一致。
+- 正文里的字段用 `AutoFocus()` 抢在动作行之前拿到焦点，表单类对话框因此直接落在第一个输入框。
+- 进场照 WinUI 3 的 ContentDialog：面板先以 1.05 倍出现，用 `MotionNormal`（250ms）收到原尺寸；不透明度另走一条 `MotionFaster`（83ms）的线性淡入，所以表面先实、缩放后停。没有位移。
+- 关闭不是瞬间消失：面板放大回 1.05 倍、遮罩同步淡出，播完一个 `MotionFast`（167ms）后才返回空元素；这期间面板不接收输入。`*open` 为 `false` 时照常调用 `Dialog`，退场才播得出来。
+- `Dismissed()` 报告遮罩或 Escape 引起的关闭，这条路不触发 `OnClick`。
+- `open` 为空指针会 panic。

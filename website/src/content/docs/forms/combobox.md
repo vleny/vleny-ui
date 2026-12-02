@@ -1,0 +1,38 @@
+---
+title: "Combobox"
+summary: "可输入并筛选的下拉。"
+kind: "函数"
+order: 17
+source: "https://github.com/vleny/vleny-ui/blob/main/ui/combobox.go"
+api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Combobox"
+---
+可输入并筛选的下拉，编辑 `*text`。输入、过滤、方向键、Enter、Escape 和 combo box 角色由 MyGo 提供；库把触发器画成 select 的样子，并复用选项行。选中的选项会整体替换 `*text` 并保持选中，下一次击键替换它而不是追加。
+
+## 签名
+
+```go title="func" sig
+func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui.Element
+```
+
+## 用法
+
+```go title="view.go"
+vui.Combobox(c, &city, cities, vui.ComboboxProps{
+	Placeholder: "输入城市",
+	Width:       240,
+}).Label("城市")
+```
+
+## 参数
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| Placeholder | string | 输入为空时的提示；空字符串不画。 |
+| Disabled | bool | 禁用输入、按键和弹出层。 |
+| Width | float32 | 触发器宽度；零值跟随父布局。 |
+
+- 用返回元素的 `Label` 命名；库不提供可见文字。
+- 弹出层显示时，点击输入框不会关闭它；Escape、失焦或选择选项才关闭。
+- 没有匹配项时弹出层直接消失，不画空结果行。
+- 匹配忽略大小写和首尾空格；以查询开头的选项排在前面。
+- 弹出层贴齐输入框；选项高度超过 504 时内部滚动。

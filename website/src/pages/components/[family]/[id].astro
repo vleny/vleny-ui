@@ -1,0 +1,90 @@
+---
+import { getCollection, getEntry, render } from "astro:content";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import Sidebar from "../../../components/Sidebar.astro";
+import { families } from "../../../data/families";
+import { componentURL, docsByFamily, familyURL, siblings, splitId } from "../../../lib/docs";
+
+export async function getStaticPaths() {
+  const docs = await getCollection("docs");
+  return docs.map((doc) => {
+    const { family, component } = splitId(doc.id);
+    return {
+      params: { family, id: component },
+      props: { doc },
+    };
+  });
+}
+
+const { doc } = Astro.props;
+const { family, component } = splitId(doc.id);
+const meta = families.find((item) => item.slug === family);
+if (!meta) throw new Error(`unknown family: ${family}`);
+
+const familyEntry = await getEntry("families", family);
+const { Content } = await render(doc);
+const groups = await docsByFamily();
+const list = groups.get(family) ?? [];
+const { prev, next } = siblings(list, doc.id);
+
+const sourcePath = doc.data.source?.split("/blob/main/")[1] ?? "";
+---
+
+<BaseLayout
+  title={`${doc.data.title} — Vleny UI 组件文档`}
+  description={doc.data.summary}
+  ogType="article"
+>
+  <div class="page-head">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="面包屑" data-pagefind-ignore>
+        <a href="/components/">组件</a>
+        <span aria-hidden="true">/</span>
+        <a href={familyURL(family)}>{meta.name}</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{doc.data.title}</span>
+      </nav>
+      <h1>{doc.data.title} <span class="doc-kind" data-pagefind-ignore>{doc.data.kind}</span></h1>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="docs-layout">
+      <Sidebar
+        groups={groups}
+        currentFamily={family}
+        currentComponent={component}
+        noteHtml={familyEntry?.data.noteHtml}
+      />
+
+      <div class="docs-main">
+        <article class="doc doc-page">
+          <Content />
+
+          {doc.data.source || doc.data.api ? (
+            <p class="doc-source">
+              {doc.data.source ? <a href={doc.data.source}>源码 {sourcePath}</a> : null}
+              {doc.data.api ? <a href={doc.data.api}>pkg.go.dev 完整签名</a> : null}
+            </p>
+          ) : null}
+        </article>
+
+        <nav class="component-nav" aria-label="相邻组件" data-pagefind-ignore>
+          {prev ? (
+            <a class="component-prev" href={componentURL(family, prev.id.split("/").slice(1).join("/"))}>
+              <span class="nav-dir">上一项</span>
+              <span class="nav-name">{prev.data.title}</span>
+            </a>
+          ) : <span />}
+          <a class="component-home" href={familyURL(family)}>返回概览</a>
+          {next ? (
+            <a class="component-next" href={componentURL(family, next.id.split("/").slice(1).join("/"))}>
+              <span class="nav-dir">下一项</span>
+              <span class="nav-name">{next.data.title}</span>
+            </a>
+          ) : <span />}
+        </nav>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

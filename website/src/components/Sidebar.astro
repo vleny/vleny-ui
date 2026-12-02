@@ -1,0 +1,69 @@
+---
+import { families } from "../data/families";
+import { componentURL, familyURL, type Doc } from "../lib/docs";
+
+const currentFamily = Astro.props.currentFamily as string | undefined;
+const currentComponent = Astro.props.currentComponent as string | undefined;
+const noteHtml = Astro.props.noteHtml as string | undefined;
+const groups = Astro.props.groups as Map<string, Doc[]>;
+---
+
+<aside class="docs-side" data-pagefind-ignore>
+  <p class="side-label">组件</p>
+  <nav class="side-tree" aria-label="组件导航">
+    <a
+      class="side-link side-home"
+      href="/components/"
+      aria-current={currentFamily ? undefined : "page"}
+    >组件目录</a>
+    {
+      families.map((family) => {
+        const list = groups.get(family.slug) ?? [];
+        if (list.length === 0) return null;
+        const open = family.slug === currentFamily;
+        return (
+          <details class="side-group" open={open}>
+            <summary>
+              <span class="side-name">{family.name}</span>
+              <span class="side-count">{list.length}</span>
+            </summary>
+            <div class="side-items">
+              <a
+                class:list={{ "side-link": true, "is-active": open && !currentComponent }}
+                href={familyURL(family.slug)}
+                aria-current={open && !currentComponent ? "page" : undefined}
+              >概览</a>
+              {list.map((doc) => {
+                const id = doc.id.split("/").slice(1).join("/");
+                const active = id === currentComponent;
+                return (
+                  <a
+                    class:list={{ "side-link": true, "is-active": active }}
+                    href={componentURL(family.slug, id)}
+                    aria-current={active ? "page" : undefined}
+                  >{doc.data.title}</a>
+                );
+              })}
+            </div>
+          </details>
+        );
+      })
+    }
+  </nav>
+  {currentFamily ? (
+    <nav class="side-chips" aria-label="本家族组件">
+      <a class="side-link" href="/components/">全部组件</a>
+      <a class="side-link" href={familyURL(currentFamily)}>概览</a>
+      {(groups.get(currentFamily) ?? []).map((doc) => {
+        const id = doc.id.split("/").slice(1).join("/");
+        return (
+          <a
+            class:list={{ "side-link": true, "is-active": id === currentComponent }}
+            href={componentURL(currentFamily, id)}
+          >{doc.data.title}</a>
+        );
+      })}
+    </nav>
+  ) : null}
+  {noteHtml ? <p class="side-note" set:html={noteHtml} /> : null}
+</aside>

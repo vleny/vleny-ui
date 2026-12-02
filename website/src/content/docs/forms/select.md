@@ -1,0 +1,44 @@
+---
+title: "Select"
+summary: "下拉选择，触发器与输入同高。"
+kind: "函数 · 泛型"
+order: 16
+source: "https://github.com/vleny/vleny-ui/blob/main/ui/select.go"
+api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Select"
+---
+在 `options` 里选择 `*selected`；触发器显示匹配选项的标签，没有匹配时显示占位文字。触发器焦点、方向键、Home / End、Enter / Space、Escape、点击外部和 popup button 角色由 MyGo 提供；库提供触发器盒子与弹出层表面。
+
+## 签名
+
+```go title="func" sig
+func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T], p SelectProps) ui.Element
+```
+
+## 用法
+
+```go title="view.go"
+choice := "a"
+vui.Select(c, &choice, []vui.SelectOption[string]{
+	{Value: "a", Label: "甲"},
+	{Value: "b", Label: "乙"},
+	{Value: "c", Label: "丙", Disabled: true},
+}, vui.SelectProps{Placeholder: "选择一项", Width: 200})
+```
+
+## 参数
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| Placeholder | string | 没有选中任何选项值时的触发器文字；空字符串画空触发器。 |
+| Disabled | bool | 禁用触发器、按键和弹出层。 |
+| Width | float32 | 触发器宽度；零值不限制，跟随父布局。 |
+| options[].Value | T | 写进 `selected` 的值。 |
+| options[].Label | string | 触发器与选项行显示的文字，也是无障碍名称。 |
+| options[].Disabled | bool | 跳过按键与指针。 |
+
+- `selected` 为空指针是编程错误，会 panic。
+- 选项为空时画一个空弹出层。
+- 触发器与输入框同高（32），所以表单里能对齐。
+- 弹出层贴齐触发器，与 WinUI 下拉一致；向上翻转时也贴着。
+- 选中项在行首画一条 accent 竖条；每行都保留这一列，标签不会因选中而错位。
+- 选项高度超过 504 时弹出层内部滚动，长列表不会画出窗口。

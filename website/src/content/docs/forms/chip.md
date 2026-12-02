@@ -1,0 +1,50 @@
+---
+title: "Chip"
+summary: "可切换的胶囊按钮。"
+kind: "函数"
+order: 22
+source: "https://github.com/vleny/vleny-ui/blob/main/ui/chip.go"
+api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Chip"
+---
+胶囊形状的切换按钮：分类筛选、标签选择、快捷过滤。button 角色、Space / Enter、焦点和 checked 状态由 MyGo 提供；胶囊外观、圆点与颜色由库提供。`Selected` 由调用方持有，在 `OnClick` 里翻转。
+
+## 签名
+
+```go title="func" sig
+func Chip(c *ui.Context, text string, p ChipProps) ui.Element
+```
+
+## 用法
+
+```go title="view.go"
+for _, f := range filters {
+	f := f
+	on := slices.Contains(active, f.ID)
+	vui.Chip(c, f.Label, vui.ChipProps{
+		Selected: on,
+		DotColor: f.Color,
+		OnClick: func() {
+			if on {
+				active = slices.DeleteFunc(active, func(id string) bool { return id == f.ID })
+			} else {
+				active = append(active, f.ID)
+			}
+		},
+	})
+}
+```
+
+## 参数
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| Selected | bool | 保留按下填充，并向辅助技术报告选中状态。 |
+| Disabled | bool | 禁止指针与按键；用 `DisabledTip` 解释。 |
+| DotColor | ui.Color | 文字前的小圆点，与别处的颜色对应；零颜色不画。 |
+| Icon | *ui.SVG | 圆点之后的图标；`nil` 不画。 |
+| OnClick | func() | 点击时运行；`nil` 时胶囊仍可获得焦点，但不响应点击。 |
+
+- 零值是未按下的胶囊，没有圆点和图标。
+- 选中的胶囊用填充色，未选中只有描边。
+- 空文字不画文字，但仍保留圆点和图标；只有图标的胶囊要从外层获得无障碍名称。
+- `OnClick` 为 `nil` 时可聚焦但不响应点击；要么给回调，要么禁用并说明。

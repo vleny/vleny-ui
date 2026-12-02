@@ -1,67 +1,91 @@
 # website
 
-Vleny UI 的静态站点，生成产物已提交。
+Vleny UI 的文档站，Astro + Bun 构建，产物是纯静态 HTML。
 
-## 生成
+## 开发
 
-组件文档从 `src/` 生成；生成产物已提交，部署时不需要再构建：
-
-```sh
-go run ./cmd/docsite   # 或 just docs
-```
-
-## 预览
+需要 Bun 1.4+。
 
 ```sh
-python -m http.server 8000 -d website   # 或 just website（先重建）
+bun install
+bun run dev      # http://localhost:4321，改动热更新
 ```
 
-打开 <http://localhost:8000/>。也可以直接双击 `index.html`，但复制按钮在 `file://` 下走兜底路径；用本地服务器更接近真实环境。
+构建并预览最终产物：
+
+```sh
+bun run build    # astro build + pagefind 索引，输出到 dist/
+bun run preview
+```
+
+根目录的 `just docs` 等同于 `bun run build`，`just website` 构建后在 4321 端口起服务。
 
 ## 结构
 
-| 文件 | 内容 |
+| 路径 | 内容 |
 |---|---|
-| `index.html` | 首页：定位、能力、令牌、边界与快速开始 |
-| `src/site.json` | 导航顺序、家族名称、组件摘要与版本 |
-| `src/families/*.html` | 十三个家族的开头：导语、预览图与「怎么选」表 |
-| `src/docs/<family>/*.html` | 每个组件的正文：签名、用法、参数与限制 |
-| `components.html` | 生成的组件索引：按家族列出全部组件 |
-| `components/<family>.html` | 生成的家族概览：预览、选型表与全部组件 |
-| `components/<family>/<id>.html` | 生成的组件页，侧边栏按家族展开 |
-| `assets/previews/*.png` | 由 `cmd/gallery` 无头渲染的预览图，每页一张 |
-| `assets/site.css` | 令牌层与版式；顶部变量镜像库的令牌 |
-| `assets/site.js` | 复制、目录筛选、家族高亮、Go 语法高亮、回到顶部与年份；全部为渐进增强 |
-| `assets/favicon.svg` | 站点图标 |
-| `llms.txt` | 给 LLM 与 Agent 的站点摘要 |
-| `AGENTS.md` | 本目录的编辑规则 |
-| `robots.txt` | 允许抓取 |
+| `src/content/docs/<family>/<id>.md` | 每个组件一篇：签名、用法、参数与限制 |
+| `src/content/families/<slug>.md` | 十三个家族的导语、预览图与「怎么选」表 |
+| `src/data/families.ts` | 家族顺序、名称、摘要与 SEO 描述 |
+| `src/pages/index.astro` | 首页：定位、能力、令牌、边界与快速开始 |
+| `src/pages/components/` | 组件目录、家族概览与组件页路由 |
+| `src/pages/llms.txt.ts` | 构建时生成 `/llms.txt` |
+| `src/components/` | 页头、页脚、侧栏与搜索对话框 |
+| `src/layouts/BaseLayout.astro` | 文档页外壳、主题初始化与元信息 |
+| `src/lib/docs.ts` | 按家族分组、排序与 URL 生成 |
+| `src/styles/tokens.css` | 令牌层，镜像 `../theme/tokens.go` |
+| `src/styles/site.css` | 版式与组件样式 |
+| `src/scripts/site.ts` | 主题、复制、搜索、筛选与回到顶部 |
+| `src/assets/previews/*.png` | 由 `cmd/gallery` 无头渲染的预览图 |
+| `public/` | favicon 与 robots.txt |
 
-## 源文件
+URL 一律使用无扩展名的目录形式，例如 `/components/buttons/button/`。站点配置在 `astro.config.mjs`：站点地址、Shiki 双主题与 sitemap。
 
-- `families/<slug>.html` 的开头内容用四段注释分隔：`<!-- lead -->`、`<!-- preview -->`、`<!-- guide -->`、`<!-- note -->`。
-- `docs/<slug>/<id>.html` 是组件正文，直接写 HTML；页头已有 `h1`，小节标题用 `h2`。
-- 组件顺序、名称、类型与摘要都在 `site.json`；文件名就是 URL 中的 id。
+## 内容
+
+组件页 frontmatter：
+
+```yaml
+title: "Button"
+summary: "基础按钮，六种表面与三档尺寸。"
+kind: "函数"
+order: 0
+source: "https://github.com/vleny/vleny-ui/blob/main/ui/button.go"
+api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Button"
+```
+
+正文用 Markdown；代码块语言写 `go`，标题用 `title="view.go"`，签名块再加 `sig`：
+
+````markdown
+```go title="func" sig
+func Button(c *ui.Context, props ButtonProps) ui.Element
+```
+````
+
+家族导语的 frontmatter 包含 `preview`、`previewAlt`、`previewCaption`、`leadHtml` 与 `noteHtml`，正文是「怎么选」表。
 
 ## 预览图
 
-预览图由组件画廊的无头模式生成，不手绘、不引用外部图片：
+预览图由组件画廊无头渲染，不手绘、不引用外部图片：
 
 ```sh
-go run ./cmd/gallery -page status -png website/assets/previews/status.png
+go run ./cmd/gallery -page status -png website/src/assets/previews/status.png
 ```
 
-画廊页 ID 与文件名的对应关系见 `cmd/gallery`；改了控件外观后重新生成受影响的图。`website/` 内的相对路径都以站点根为准。
+`just previews` 重新生成全部。改了控件外观后重跑受影响的页面。
 
-## 约束
+## 搜索与主题
 
-- 页面在禁用 JavaScript 时仍完整可读；组件条目是静态 HTML，不由脚本生成。
-- 组件文档在站内完成：每个组件一个页面，都有用途、签名、示例与限制；pkg.go.dev 只作逐字核对签名的补充，不作为上手入口。
-- 颜色、字号与圆角镜像 `theme/tokens.go`；度量镜像 `ui/tokens.go`；动效镜像 `ui/motion.go`。改库令牌时同步 `assets/site.css` 顶部变量。
-- 文案中文，术语保留英文；不写产品名或夸张宣传。
-- 不使用内联样式、外部脚本或外部字体。
-- 发布新 tag 时改 `src/site.json` 的 `version` 并重跑生成器，再同步 `index.html` 的版本徽标、安装命令、JSON-LD 与 `llms.txt`。
+- Pagefind 在构建后索引 `dist/`，前端按需加载；`Cmd/Ctrl+K` 打开搜索，`/` 聚焦目录筛选。
+- 主题跟随系统，切换后写入 `localStorage`；首屏用内联脚本在绘制前定主题，避免闪烁。
 
 ## 部署
 
-整个 `website/` 目录就是站点根，所有链接均为相对路径，不需要构建或配置。放到任意静态主机（GitHub Pages、对象存储、Nginx）即可。
+Cloudflare Pages 直接连接仓库：
+
+- Root directory：`website`
+- Build command：`bun run build`
+- Build output directory：`dist`
+- 环境变量：`BUN_VERSION=1.4.4`（或与本地一致）
+
+`dist/` 不提交。CI 会跑一次同样的构建，确认内容与依赖可复现。

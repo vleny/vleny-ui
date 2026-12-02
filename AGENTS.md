@@ -33,7 +33,7 @@
 1. 查 MyGo 基座；有就用，没有才组合。
 2. 定 API、取令牌、写英文注释。
 3. 只有跨控件的长期选择才写 `docs/DECISIONS.md`。
-4. 控件文档进 `website/src/docs/`；只有新家族才动 README。
+4. 控件文档进 `website/src/content/docs/<家族>/<id>.md`，frontmatter 写名称、摘要与顺序；只有新家族才动 README 与 `website/src/data/families.ts`。
 
 完整步骤见 `docs/DEVELOPMENT.md`。
 
@@ -57,4 +57,4 @@
 
 - README 面向使用者；`docs/DEVELOPMENT.md` 面向贡献者；`docs/DECISIONS.md` 只记仍约束未来的决定；本文件只写每次任务都要用的规则（≤3,000 字符）。
 - 结构、API 清单从代码读（`go doc`），不另写文档。
-- 改 API 时同一提交内更新文档：取消导出、改名、改签名或改行为，都要处理 `website/src/site.json`、`website/src/docs/`、`website/src/families/`、`llms.txt` 与 `index.html` 里的对应内容，再重跑 `just docs`；删掉的符号连页面和索引条目一起删。只改代码不改文档算未完成。
+- 改 API 时同一提交内更新文档：取消导出、改名、改签名或改行为，都要处理 `website/src/content/docs/` 的页面与 frontmatter、`website/src/data/families.ts` 的家族摘要，以及首页 `website/src/pages/index.astro` 的能力表；删掉的符号连页面一起删。`llms.txt` 与组件索引由构建生成，不手改。只改代码不改文档算未完成。

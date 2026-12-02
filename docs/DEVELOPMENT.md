@@ -13,7 +13,7 @@ go test ./...
 gofmt -l .
 ```
 
-CI（`.github/workflows/ci.yml`）在 push 和 PR 上跑 build、vet、test，并重跑站点生成器确认产物是最新的。
+CI（`.github/workflows/ci.yml`）在 push 和 PR 上跑 build、vet、test，再用 Bun 构建文档站，确认内容能通过 Astro 与 Pagefind。
 
 根目录的 `justfile` 把常用命令收成一组 recipe，`just --list` 列出全部：
 
@@ -21,9 +21,9 @@ CI（`.github/workflows/ci.yml`）在 push 和 PR 上跑 build、vet、test，�
 just check    # fmt-check、build、vet、test，合并前的完整门槛
 just gallery  # 打开组件画廊
 just png data out.png  # 渲染单页 PNG，尾部可再给宽高
-just previews # 重新生成 website/assets/previews/
-just docs     # 从 website/src 重建组件文档
-just website  # 重建组件文档并本地预览静态站点
+just previews # 重新生成 website/src/assets/previews/
+just docs     # 构建文档站到 website/dist
+just website  # 构建文档站并在 http://localhost:4321 预览
 just web      # 浏览器里跑画廊（mygo dev）
 ```
 
@@ -43,7 +43,7 @@ just web      # 浏览器里跑画廊（mygo dev）
 | `ui/motion.go` | 时长、曲线、入场位移 |
 | `cmd/gallery/` | 演示程序：组件画廊，不属于库 API |
 | `cmd/plant/` | 演示程序：工业 HMI 与过程仿真，不属于库 API |
-| `cmd/docsite/` | 站点生成器：把 `website/src/` 渲染成组件页，不属于库 API |
+| `website/` | 文档站：Astro + Bun，内容在 `src/content/`，不属于库 API |
 | 根 `dependency_test.go` | 遍历模块内所有包，守住依赖边界 |
 
 不维护逐文件清单；以 `go doc` 和源码为准。
@@ -105,7 +105,7 @@ go run github.com/egoist/mygo/cmd/mygo@v0.10.1-0.20261201050417-1272cd35872c bui
 4. **取令牌**：颜色、字号基数、圆角用 `theme.Of(c)`；DIP 度量用 `ui/tokens.go`；动效用 `ui/motion.go`。不要写裸值；新增一档先说明理由。
 5. **写注释**：英文，解释为什么和边界，不重复代码。调用方须知写进导出函数的 doc comment。
 6. **记决策**：只有会约束未来代码的跨控件选择才写进 `docs/DECISIONS.md`；不写实现细节、PR 编号或变更史。
-7. **更新文档**：控件文档写在 `website/src/docs/`，重跑生成器；只有出现新的控件家族或改变定位的能力，才动 README；不要加文件表。
+7. **更新文档**：控件文档写在 `website/src/content/docs/<家族>/<id>.md`，frontmatter 带标题、摘要与顺序；只有出现新的控件家族或改变定位的能力，才动 README 与 `website/src/data/families.ts`；不要加文件表。
 
 ### 基座构造器的挂载位置
 

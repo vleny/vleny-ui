@@ -1,0 +1,75 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { families } from "../../data/families";
+import { componentURL, docsByFamily, familyURL } from "../../lib/docs";
+
+const groups = await docsByFamily();
+const total = [...groups.values()].reduce((sum, list) => sum + list.length, 0);
+---
+
+<BaseLayout
+  title="组件 — Vleny UI 组件文档"
+  description="按用途浏览控件，名称打开独立页面。十三个家族覆盖全部导出函数与关键类型。"
+  ogDescription="按用途浏览控件，名称打开独立页面。"
+>
+  <div class="page-head">
+    <div class="wrap">
+      <p class="eyebrow">组件 · Components</p>
+      <h1>组件目录</h1>
+      <p class="page-lead">
+        十三个家族，覆盖全部导出函数与关键类型。每个组件都有独立页面，含签名、示例、参数与行为说明；源码与 pkg.go.dev 作为补充。
+      </p>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="catalog-tools" data-pagefind-ignore>
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <span class="visually-hidden">筛选组件</span>
+        <input id="catalog-search" type="search" placeholder="筛选名称或说明，按 / 聚焦" autocomplete="off" spellcheck="false">
+      </label>
+      <p class="search-count" id="catalog-count" aria-live="polite">共 {total} 项</p>
+    </div>
+
+    <nav class="family-jump" aria-label="跳到组件家族" data-pagefind-ignore>
+      {families.map((family) => <a href={`#${family.slug}`}>{family.name}</a>)}
+    </nav>
+
+    <div class="catalog-layout">
+      <aside class="catalog-side" data-pagefind-ignore>
+        <p class="side-label">家族</p>
+        <nav aria-label="组件家族">
+          {families.map((family) => <a class="side-link" href={`#${family.slug}`}>{family.name}</a>)}
+        </nav>
+        <p class="side-note">条目名称打开该组件的独立页面。</p>
+      </aside>
+
+      <div class="catalog-main">
+        {families.map((family) => {
+          const list = groups.get(family.slug) ?? [];
+          if (list.length === 0) return null;
+          return (
+            <section class="family" id={family.slug} aria-labelledby={`${family.slug}-title`}>
+              <div class="family-head">
+                <h2 id={`${family.slug}-title`}>{family.name}</h2>
+                <p>{family.blurb} · <a href={familyURL(family.slug)}>阅读全文</a></p>
+              </div>
+              <ul class="catalog">
+                {list.map((doc) => (
+                  <li class="entry">
+                    <a class="entry-name" href={componentURL(family.slug, doc.id.split("/").slice(1).join("/"))}>{doc.data.title}</a>
+                    <span class="entry-desc">{doc.data.summary}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+        <p class="catalog-empty" id="catalog-empty">没有匹配的组件。试试 Select、Dialog 或表格。</p>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

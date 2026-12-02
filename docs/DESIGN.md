@@ -278,7 +278,7 @@ just scenes
 
 1. 先改 token，再改 recipe，最后改展示层；每一步单独 PR。
 2. 调色板、圆角与字号基数被 `theme/parity_test.go` 冻结（L-009）。有意的视觉改版必须在同一个 PR 更新期望值，并在 PR 里说明是改版不是漂移。
-3. `website/assets/site.css` 镜像 token；改 token 的 PR 必须同步站点变量。
+3. `website/src/styles/tokens.css` 镜像 token；改 token 的 PR 必须同步站点变量。
 4. 不做像素快照测试；用基准场景预览做人工评审。
 5. 发版说明写清视觉改动与破坏性变化；调用方 API 不变。
 
