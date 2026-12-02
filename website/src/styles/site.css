@@ -2669,17 +2669,30 @@ svg {
   font: 400 10px / 16px var(--font-mono);
 }
 
+/* The dialog is a bare full-viewport layer so a tap anywhere outside the
+   panel lands on the backdrop; the visible card is `.search-panel`. */
 .search-dialog {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.search-panel {
   width: min(640px, calc(100vw - 32px));
   max-height: 72vh;
   margin: 12vh auto auto;
-  padding: 0;
-  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background: var(--surface-overlay);
   color: var(--text);
   box-shadow: var(--shadow-float);
+  overflow: hidden;
 }
 
 .search-dialog::backdrop {
@@ -2691,7 +2704,8 @@ svg {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
+  /* Matches the results' text inset so the glyph and the titles share a column. */
+  padding: 10px 18px;
   border-bottom: 1px solid var(--border-hairline);
 }
 
@@ -2711,6 +2725,7 @@ svg {
 .search-field input {
   flex: 1;
   height: 36px;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--text);
@@ -2718,19 +2733,57 @@ svg {
   outline: none;
 }
 
+/* Chromium draws its own clear button inside a search input; the panel
+   already has a close control, and two ✕ side by side read as a bug. */
+.search-field input::-webkit-search-cancel-button,
+.search-field input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* Ghost rather than a filled chip: the input row has no surface, so a boxed
+   button next to it reads heavier than the field it belongs to. */
 .search-close {
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid var(--border-hairline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
   border-radius: var(--radius-sm);
-  background: var(--fill-tertiary);
-  color: var(--text-tertiary);
+  background: transparent;
+  color: var(--text-secondary);
   cursor: pointer;
   font: 400 11px / 16px var(--font-mono);
 }
 
+.search-close:hover {
+  background: var(--fill-secondary);
+  color: var(--text-heading);
+}
+
+.search-close svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* The button is the touch path; the key hint is only useful with a keyboard,
+   and thumbs need a larger target than a pointer. */
+@media (hover: none) and (pointer: coarse) {
+  .search-close kbd {
+    display: none;
+  }
+
+  .search-close {
+    min-width: 36px;
+    height: 36px;
+  }
+}
+
 .search-status {
-  padding: 10px 16px 4px;
+  padding: 10px 18px 4px;
   color: var(--text-tertiary);
   font-size: 12px;
   line-height: 18px;
