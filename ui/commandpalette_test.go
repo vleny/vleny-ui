@@ -76,6 +76,74 @@ func TestCommandMatchesLoose(t *testing.T) {
 	}
 }
 
+// Order reorders the matches and changes nothing else: the matches it leaves
+// out follow in their own order, a repeat draws once, and a command it was not
+// given is ignored.
+func TestCommandMatchesOrdered(t *testing.T) {
+	cmds := []Command{
+		{ID: "a", Label: "Alpha"},
+		{ID: "b", Label: "Beta"},
+		{ID: "c", Label: "Gamma"},
+	}
+	cases := []struct {
+		name  string
+		order func(string, []Command) []Command
+		want  []int
+	}{
+		{"nil", nil, []int{0, 1, 2}},
+		{"reverse", func(_ string, m []Command) []Command {
+			return []Command{m[2], m[1], m[0]}
+		}, []int{2, 1, 0}},
+		{"subset", func(_ string, m []Command) []Command {
+			return []Command{m[1]}
+		}, []int{1, 0, 2}},
+		{"repeat and unknown", func(_ string, m []Command) []Command {
+			return []Command{m[1], m[1], {ID: "zzz", Label: "Zzz"}}
+		}, []int{1, 0, 2}},
+	}
+	for _, tc := range cases {
+		if got := commandMatchesOrdered(cmds, "", false, tc.order); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: commandMatchesOrdered = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// The palette hands Order the query and the matches only, draws the returned
+// order, and Enter runs the command the cursor points at in that order.
+func TestCommandPaletteOrder(t *testing.T) {
+	open, query, cursor := true, "file", 0
+	var ran, seenQuery string
+	var seen []string
+	tr := ui.NewTester(func(c *ui.Context) {
+		CommandPalette(c, &open, CommandPaletteProps{
+			Label:    "Commands",
+			Query:    &query,
+			Cursor:   &cursor,
+			Commands: paletteCommands(),
+			Order: func(q string, m []Command) []Command {
+				seenQuery = q
+				seen = nil
+				for _, cmd := range m {
+					seen = append(seen, cmd.ID)
+				}
+				return []Command{m[1], m[0]}
+			},
+		}, func(id string) { ran = id })
+	}, 800, 600)
+	tr.Frame()
+
+	if seenQuery != "file" {
+		t.Errorf("Order got query %q, want file", seenQuery)
+	}
+	if want := []string{"open", "save"}; !slices.Equal(seen, want) {
+		t.Errorf("Order got matches %v, want %v", seen, want)
+	}
+	tr.Key(0, ui.KeyEnter)
+	if ran != "save" {
+		t.Errorf("Enter ran %q, want save, the first command in Order's answer", ran)
+	}
+}
+
 // The label's highlight follows the query's terms: every literal occurrence,
 // or the characters of the word whose loose match wins, in rune indexes of the
 // label as drawn. Literal keeps only the substring path.
