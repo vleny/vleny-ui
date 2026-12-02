@@ -57,4 +57,4 @@
 
 - README 面向使用者；`docs/DEVELOPMENT.md` 面向贡献者；`docs/DECISIONS.md` 只记仍约束未来的决定；本文件只写每次任务都要用的规则（≤3,000 字符）。
 - 结构、API 清单从代码读（`go doc`），不另写文档。
-- 改 API 时同一提交内更新文档：取消导出、改名、改签名或改行为，都要处理 `website/src/content/docs/` 的页面与 `entries`、`website/src/data/families.ts` 的家族摘要与场景表，以及首页 `website/src/pages/index.astro` 的能力表；删掉的符号从 `entries` 移除，清空的页面整页删除，符号换了归属页则补 `website/src/data/legacy-redirects.mjs`。`llms.txt` 与组件索引由构建生成，不手改。只改代码不改文档算未完成。
+- 改 API 时同一提交内更新文档：取消导出、改名、改签名或改行为，都要处理 `website/src/content/docs/` 的页面与 `entries`、`website/src/data/families.ts` 的家族摘要与场景表，以及首页 `website/src/pages/index.astro` 的能力表；删掉的符号从 `entries` 移除，清空的页面整页删除，符号换了归属页就更新两边页面的 `entries`。`llms.txt` 与组件索引由构建生成，不手改。只改代码不改文档算未完成。

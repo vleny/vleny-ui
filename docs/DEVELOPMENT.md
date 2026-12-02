@@ -105,7 +105,7 @@ go run github.com/egoist/mygo/cmd/mygo@v0.10.1-0.20261201050417-1272cd35872c bui
 4. **取令牌**：颜色、字号基数、圆角用 `theme.Of(c)`；DIP 度量用 `ui/tokens.go`；动效用 `ui/motion.go`。不要写裸值；新增一档先说明理由。
 5. **写注释**：英文，解释为什么和边界，不重复代码。调用方须知写进导出函数的 doc comment。
 6. **记决策**：只有会约束未来代码的跨控件选择才写进 `docs/DECISIONS.md`；不写实现细节、PR 编号或变更史。
-7. **更新文档**：文档按概念分页，写在 `website/src/content/docs/<家族>/<id>.md`；frontmatter 的 `entries` 列出该页覆盖的全部 Go 符号，正文首屏给摘要与入口表，下面按入口分节。兄弟形态与薄封装并进同一页；符号换页时补 `website/src/data/legacy-redirects.mjs`。只有出现新的控件家族或改变定位的能力，才动 README 与 `website/src/data/families.ts`；不要加文件表。
+7. **更新文档**：文档按概念分页，写在 `website/src/content/docs/<家族>/<id>.md`；frontmatter 的 `entries` 列出该页覆盖的全部 Go 符号，正文首屏给摘要与入口表，下面按入口分节。兄弟形态与薄封装并进同一页；符号换页时更新两边页面的 `entries`。只有出现新的控件家族或改变定位的能力，才动 README 与 `website/src/data/families.ts`；不要加文件表。
 
 ### 基座构造器的挂载位置
 

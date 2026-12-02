@@ -27,7 +27,6 @@ bun run preview
 | `src/content/docs/<family>/<id>.md` | 每个概念一篇：入口表、用法、签名、参数与限制 |
 | `src/content/families/<slug>.md` | 十三个家族的导语、预览图与「怎么选」表 |
 | `src/data/families.ts` | 家族顺序、名称、摘要、场景表与 SEO 描述 |
-| `src/data/legacy-redirects.mjs` | 旧的一符号一页地址到概念页的 301 映射 |
 | `src/pages/index.astro` | 首页：定位、能力、令牌、边界与快速开始 |
 | `src/pages/components/` | 组件目录、家族概览与组件页路由 |
 | `src/pages/llms.txt.ts` | 构建时生成 `/llms.txt` |
@@ -58,7 +57,7 @@ source: "https://github.com/vleny/vleny-ui/blob/main/ui/button.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Button"
 ```
 
-`entries` 列出本页覆盖的 Go 符号：首屏的入口表、页内锚点、侧栏与目录都读它。正文按 `## 用法` → `## 签名` → `## 参数` → `## 行为与约束` 分节，每个入口一个 `### 符号名`。符号换了归属页时，旧地址写进 `src/data/legacy-redirects.mjs`，构建时生成 `_redirects`。
+`entries` 列出本页覆盖的 Go 符号：首屏的入口表、页内锚点、侧栏与目录都读它。正文按 `## 用法` → `## 签名` → `## 参数` → `## 行为与约束` 分节，每个入口一个 `### 符号名`。
 
 正文用 Markdown；代码块语言写 `go`，标题用 `title="view.go"`，签名块再加 `sig`：
 
