@@ -14,21 +14,12 @@ import (
 // neutral fill and text, so a bad tone never panics.
 func TestToneColorsOf(t *testing.T) {
 	tk := theme.Dark()
-	status := []struct {
-		tone Tone
-		kind MessageKind
-	}{
-		{ToneSuccess, MessageSuccess},
-		{ToneError, MessageError},
-		{ToneWarning, MessageWarning},
-		{ToneInfo, MessageInfo},
-	}
-	for _, tc := range status {
-		bg, fg := toneColorsOf(&tk, tc.tone)
-		want := messageToneOf(&tk, tc.kind)
+	for _, tone := range []Tone{ToneSuccess, ToneError, ToneWarning, ToneInfo} {
+		bg, fg := toneColorsOf(&tk, tone)
+		want := messageToneOf(&tk, tone)
 		if bg != want.BG || fg != want.FG {
 			t.Errorf("tone %v = %v/%v, want the message tone %v/%v",
-				tc.tone, bg, fg, want.BG, want.FG)
+				tone, bg, fg, want.BG, want.FG)
 		}
 	}
 	for _, tone := range []Tone{ToneNeutral, Tone(99)} {

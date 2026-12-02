@@ -16,18 +16,18 @@ var toastTransition = ui.ElementTransition{
 	Exit:     &ui.Motion{Y: MotionToastY},
 }
 
-// toastKind maps a toast's Type onto the message kind whose tone and icon it
-// takes. An unknown type is information, as an empty type is.
-func toastKind(typ string) MessageKind {
+// toastKind maps a toast's Type onto the tone whose surface and icon it takes.
+// An unknown type is information, as an empty type is.
+func toastKind(typ string) Tone {
 	switch typ {
 	case "success":
-		return MessageSuccess
+		return ToneSuccess
 	case "error":
-		return MessageError
+		return ToneError
 	case "warning":
-		return MessageWarning
+		return ToneWarning
 	}
-	return MessageInfo
+	return ToneInfo
 }
 
 func toastTone(tk *theme.Tokens, typ string) messageTone {

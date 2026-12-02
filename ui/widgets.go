@@ -53,31 +53,21 @@ func DisabledTip(c *ui.Context, tip string, control func() ui.Element) ui.Elemen
 	return el
 }
 
-// MessageKind is how loud a message bar is: its surface, text, edge and icon
-// come from the theme tokens, so the same level reads the same on every page.
-type MessageKind int
-
-const (
-	MessageInfo MessageKind = iota
-	MessageSuccess
-	MessageWarning
-	MessageError
-)
-
-// messageTone is the look of one message kind.
+// messageTone is the look of one tone on a message surface.
 type messageTone struct {
 	BG, FG, Edge ui.Color
 	icon         *ui.SVG
 }
 
-// messageToneOf reads a message kind's look from the tokens.
-func messageToneOf(tk *theme.Tokens, kind MessageKind) messageTone {
-	switch kind {
-	case MessageSuccess:
+// messageToneOf reads a tone's message surface from the tokens. A bar always
+// carries a message, so the neutral tone draws as information.
+func messageToneOf(tk *theme.Tokens, tone Tone) messageTone {
+	switch tone {
+	case ToneSuccess:
 		return messageTone{tk.SuccessSubtle, tk.Success, tk.SuccessBorder, Icon("circle-check")}
-	case MessageWarning:
+	case ToneWarning:
 		return messageTone{tk.WarningSubtle, tk.Warning, tk.WarningBorder, Icon("triangle-alert")}
-	case MessageError:
+	case ToneError:
 		return messageTone{tk.ErrorSubtle, tk.Error, tk.ErrorBorder, Icon("circle-alert")}
 	}
 	return messageTone{tk.InfoSubtle, tk.Info, tk.InfoBorder, Icon("info")}
@@ -86,7 +76,10 @@ func messageToneOf(tk *theme.Tokens, kind MessageKind) messageTone {
 // MessageBarProps is one message bar's geometry. Zero padding and height let the
 // content decide, which keeps a strip and an inset line on the same helper.
 type MessageBarProps struct {
-	Kind     MessageKind
+	// Tone is the bar's severity, drawn with the same color roles as a badge
+	// or a tag. The neutral tone draws as information, since a bar always
+	// carries a message.
+	Tone     Tone
 	Icon     *ui.SVG
 	NoIcon   bool
 	IconSize float32
@@ -110,7 +103,7 @@ func MessageBar(c *ui.Context, p MessageBarProps, body func(fg ui.Color)) ui.Ele
 // a control that puts an action of its own at the bar's edge.
 func messageBar(c *ui.Context, p MessageBarProps, body, trailing func(fg ui.Color)) ui.Element {
 	tk := theme.Of(c)
-	tone := messageToneOf(tk, p.Kind)
+	tone := messageToneOf(tk, p.Tone)
 	// Win11's InfoBar: a tinted fill inside a one-pixel edge of the same tone,
 	// with the small control corner. The edge is what keeps a tinted strip
 	// from dissolving into a card of a similar tone.

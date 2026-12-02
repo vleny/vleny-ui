@@ -52,10 +52,10 @@ func drawDiagnosticsPage(g *app, c *ui.Context) {
 	vui.Section(c, "通信链路", "断开后读数冻结、质量变坏；写回被拒绝并记录原因。", func() {
 		ui.Column(c).Gap(12).Children(func() {
 			if online {
-				messageBar(c, vui.MessageSuccess, "通信正常",
+				messageBar(c, vui.ToneSuccess, "通信正常",
 					"仿真适配器每 250 ms 发布一次读数；设定值写回约 700 ms 后被确认。")
 			} else {
-				messageBar(c, vui.MessageError, "通信中断",
+				messageBar(c, vui.ToneError, "通信中断",
 					"过程已冻结；停泵、改设定值与确认之外的设备操作都会被拒绝。")
 			}
 			ui.Row(c).Wrap().Gap(10).AlignItems(ui.Center).Children(func() {
@@ -113,10 +113,10 @@ func drawDiagnosticsPage(g *app, c *ui.Context) {
 	})
 }
 
-func messageBar(c *ui.Context, kind vui.MessageKind, title, detail string) {
+func messageBar(c *ui.Context, tone vui.Tone, title, detail string) {
 	tk := theme.Of(c)
 	vui.MessageBar(c, vui.MessageBarProps{
-		Kind: kind, Radius: tk.RadiusSM, PadX: 12, PadY: 8, Center: true,
+		Tone: tone, Radius: tk.RadiusSM, PadX: 12, PadY: 8, Center: true,
 	}, func(fg ui.Color) {
 		ui.Column(c).Gap(2).Children(func() {
 			ui.Text(c, title).FontSize(vui.BodySize).FixedLineHeight(vui.BodyLine).

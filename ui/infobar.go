@@ -17,8 +17,9 @@ type InfoBarProps struct {
 	// closes. The first frame takes it as it is, so a bar that must animate in
 	// starts closed and opens on a later frame.
 	Open bool
-	// Kind is the severity the bar takes its fill, edge, icon and tone from.
-	Kind MessageKind
+	// Tone is the severity the bar takes its fill, edge and icon from. The
+	// neutral tone draws as information.
+	Tone Tone
 	// Icon overrides the kind's icon. Nil takes the kind's own.
 	Icon *ui.SVG
 	// NoIcon draws no icon.
@@ -108,7 +109,7 @@ func InfoBar(c *ui.Context, p InfoBarProps, body func(fg ui.Color)) ui.Element {
 		inner = ui.Column(c).FillWidth().Shrink(0)
 		inner.Children(func() {
 			messageBar(c, MessageBarProps{
-				Kind: p.Kind, Icon: p.Icon, NoIcon: p.NoIcon,
+				Tone: p.Tone, Icon: p.Icon, NoIcon: p.NoIcon,
 				PadX: padX, PadY: padY, Radius: p.Radius, Center: true,
 			}, func(fg ui.Color) {
 				// The body fills the width, so the close button sits on the
