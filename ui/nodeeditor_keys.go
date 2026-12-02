@@ -1,0 +1,574 @@
+package vlenyui
+
+import (
+	"math"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/ui/graph"
+)
+
+func hasMod(mods, want ui.Modifiers) bool { return mods&want == want }
+
+func (s *NodeEditorState) keyDown(ev ui.InputEvent) bool {
+	mods := ev.Mods
+	cmd := hasMod(mods, ui.Cmd)
+	shift := hasMod(mods, ui.Shift)
+	alt := hasMod(mods, ui.Alt)
+	if ev.Key == ui.KeySpace && mods == 0 {
+		s.space = true
+		s.updateCursor()
+		return true
+	}
+	if ev.Key == ui.KeyEscape {
+		if s.mode != modeIdle {
+			s.cancelGesture()
+		} else if !s.Selection.Empty() {
+			s.Selection.Clear()
+			s.selectionChanged()
+		}
+		return true
+	}
+	if cmd {
+		switch ev.Key {
+		case ui.KeyZ:
+			if shift {
+				s.Redo()
+			} else {
+				s.Undo()
+			}
+			return true
+		case ui.KeyY:
+			s.Redo()
+			return true
+		case ui.KeyA:
+			s.SelectAll(s.active)
+			return true
+		case ui.KeyC:
+			return s.copySelection()
+		case ui.KeyX:
+			if s.copySelection() {
+				return s.deleteSelection()
+			}
+			return false
+		case ui.KeyV:
+			return s.paste()
+		case ui.KeyS:
+			if cb := s.props.Events.OnSave; cb != nil {
+				cb()
+			}
+			return true
+		case ui.KeyG:
+			if alt {
+				if shift {
+					return s.ExpandSelection()
+				}
+				return s.CollapseSelection(s.props.Labels.Subgraph)
+			}
+			if shift {
+				return s.ungroupSelection()
+			}
+			return s.groupSelection()
+		case ui.Key0:
+			s.ZoomTo(1)
+			return true
+		case ui.KeyEqual:
+			s.zoomAtCenter(float64(nodeZoomStep))
+			return true
+		case ui.KeyMinus:
+			s.zoomAtCenter(1 / float64(nodeZoomStep))
+			return true
+		}
+		return false
+	}
+	switch ev.Key {
+	case ui.KeyDelete, ui.KeyBackspace:
+		return s.deleteSelection()
+	case ui.KeyHome:
+		s.Fit(s.active, s.props.Registry)
+		return true
+	case ui.KeyEnd:
+		s.FitSelection(s.props.Registry)
+		return true
+	case ui.KeyF:
+		if shift {
+			s.FitSelection(s.props.Registry)
+		} else {
+			s.Fit(s.active, s.props.Registry)
+		}
+		return true
+	case ui.KeyEnter:
+		for _, id := range s.Selection.NodeIDs() {
+			if n := s.active.Nodes[id]; n != nil && n.Subgraph != 0 {
+				if s.EnterSubgraph(s.root, id) {
+					return true
+				}
+			}
+		}
+		return false
+	case ui.KeyLeft, ui.KeyRight, ui.KeyUp, ui.KeyDown:
+		return s.nudge(ev.Key, shift)
+	}
+	return false
+}
+
+func (s *NodeEditorState) keyUp(ev ui.InputEvent) bool {
+	if ev.Key == ui.KeySpace {
+		s.space = false
+		s.updateCursor()
+		return true
+	}
+	return false
+}
+
+func (s *NodeEditorState) command(ev ui.InputEvent) bool {
+	switch ev.Text {
+	case "undo":
+		s.Undo()
+		return true
+	case "redo":
+		s.Redo()
+		return true
+	case "selectAll":
+		s.SelectAll(s.active)
+		return true
+	case "copy":
+		return s.copySelection()
+	case "cut":
+		if s.copySelection() {
+			return s.deleteSelection()
+		}
+		return true
+	case "paste", "pasteAndMatchStyle":
+		return s.paste()
+	case "delete":
+		return s.deleteSelection()
+	}
+	return false
+}
+
+func (s *NodeEditorState) scroll(ev ui.InputEvent) bool {
+	if s.active == nil {
+		return false
+	}
+	if hasMod(ev.Mods, ui.Ctrl) || hasMod(ev.Mods, ui.Cmd) || hasMod(ev.Mods, ui.Alt) {
+		if ev.DY == 0 {
+			return false
+		}
+		factor := math.Pow(float64(nodeZoomStep), -float64(ev.DY)/120)
+		s.View = s.View.ZoomAt(s.local(ev), factor, s.minZoom(), s.maxZoom())
+		s.notifyView()
+		return true
+	}
+	s.View = s.View.PanBy(graph.Point{X: -float64(ev.DX), Y: -float64(ev.DY)})
+	s.notifyView()
+	return true
+}
+
+func (s *NodeEditorState) zoom(ev ui.InputEvent) bool {
+	if s.active == nil {
+		return false
+	}
+	factor := float64(ev.Scale)
+	if factor <= 0 || math.IsNaN(factor) || math.IsInf(factor, 0) {
+		return false
+	}
+	s.View = s.View.ZoomAt(s.local(ev), factor, s.minZoom(), s.maxZoom())
+	s.notifyView()
+	return true
+}
+
+func (s *NodeEditorState) zoomAtCenter(factor float64) {
+	size := s.size
+	if size.W <= 0 || size.H <= 0 {
+		size = graph.Sz(800, 600)
+	}
+	anchor := graph.Point{X: size.W / 2, Y: size.H / 2}
+	s.View = s.View.ZoomAt(anchor, factor, s.minZoom(), s.maxZoom())
+	s.notifyView()
+}
+
+func (s *NodeEditorState) nudge(key ui.Key, shift bool) bool {
+	g := s.active
+	if g == nil || s.props.ReadOnly {
+		return false
+	}
+	step := 1.0
+	if s.props.SnapToGrid {
+		step = s.gridSize()
+	}
+	if shift {
+		step *= 10
+	}
+	var d graph.Point
+	switch key {
+	case ui.KeyLeft:
+		d.X = -step
+	case ui.KeyRight:
+		d.X = step
+	case ui.KeyUp:
+		d.Y = -step
+	case ui.KeyDown:
+		d.Y = step
+	}
+	nodes := s.Selection.NodeIDs()
+	if len(nodes) > 0 {
+		before := make(map[graph.NodeID]graph.Point, len(nodes))
+		after := make(map[graph.NodeID]graph.Point, len(nodes))
+		for _, id := range nodes {
+			if n := g.Nodes[id]; n != nil {
+				before[id] = n.Position
+				after[id] = n.Position.Add(d)
+			}
+		}
+		if len(after) == 0 {
+			return false
+		}
+		if err := s.History.Do(g, graph.NewMoveNodes(before, after, "nudge")); err != nil {
+			return false
+		}
+		s.updateGeometryFor(nodes)
+		s.invalidate()
+		s.pendingChange(NodeEditorChangeMove, "Nudge", nodes, nil)
+		return true
+	}
+	groups := s.Selection.GroupIDs()
+	if len(groups) > 0 {
+		var cmds []graph.Command
+		var members []graph.NodeID
+		for _, id := range groups {
+			gr := g.Groups[id]
+			if gr == nil {
+				continue
+			}
+			cmd := graph.NewMoveGroup(g, id, gr.Rect.Translate(d), "nudge-group")
+			if cmd != nil {
+				cmds = append(cmds, cmd)
+				members = append(members, g.Members(id)...)
+			}
+		}
+		if len(cmds) == 0 {
+			return false
+		}
+		var cmd graph.Command = cmds[0]
+		if len(cmds) > 1 {
+			cmd = &graph.CompositeCommand{Name: "Nudge group", Commands: cmds}
+		}
+		if err := s.History.Do(g, cmd); err != nil {
+			return false
+		}
+		s.updateGeometryFor(members)
+		s.invalidate()
+		s.pendingChange(NodeEditorChangeGroup, "Nudge group", nil, nil)
+		return true
+	}
+	anns := s.Selection.AnnotationIDs()
+	if len(anns) > 0 {
+		cmd := graph.NewMoveAnnotations(g, anns, d, "nudge-note")
+		if cmd == nil || len(cmd.Before) == 0 {
+			return false
+		}
+		if err := s.History.Do(g, cmd); err != nil {
+			return false
+		}
+		s.invalidate()
+		s.pendingChange(NodeEditorChangeMove, "Nudge note", nil, nil)
+		return true
+	}
+	return false
+}
+
+func (s *NodeEditorState) copySelection() bool {
+	g := s.active
+	if g == nil || s.Selection.Empty() {
+		return false
+	}
+	cb := graph.CopySelection(g, &s.Selection)
+	if cb.Empty() {
+		return false
+	}
+	s.Clipboard = cb
+	if s.ctx != nil {
+		if raw, err := graph.EncodeClipboard(cb); err == nil {
+			s.ctx.WriteClipboard(string(raw))
+		}
+	}
+	s.pendingChange(NodeEditorChangeClipboard, "Copy", nil, nil)
+	return true
+}
+
+func (s *NodeEditorState) paste() bool {
+	g := s.active
+	if g == nil || s.props.ReadOnly {
+		return false
+	}
+	cb := s.Clipboard
+	if s.ctx != nil {
+		if text := s.ctx.ReadClipboard(); text != "" {
+			if parsed, err := graph.DecodeClipboard([]byte(text)); err == nil {
+				cb = parsed
+			}
+		}
+	}
+	if cb == nil || cb.Empty() {
+		return false
+	}
+	size := s.size
+	if size.W <= 0 || size.H <= 0 {
+		size = graph.Sz(800, 600)
+	}
+	target := graph.Point{X: size.W / 2, Y: size.H / 2}
+	if s.pointerSeen && s.lastLocal.X >= 0 && s.lastLocal.Y >= 0 && s.lastLocal.X < size.W && s.lastLocal.Y < size.H {
+		target = s.lastWorld
+	} else {
+		target = s.View.ScreenToWorld(target)
+	}
+	bounds := cb.Bounds(s.props.Registry)
+	offset := target
+	if !bounds.Empty() {
+		offset = target.Sub(graph.Point{X: bounds.X, Y: bounds.Y})
+	}
+	before := g.Clone()
+	res, err := g.Paste(cb, offset, s.props.Registry)
+	if err != nil || res == nil {
+		return false
+	}
+	after := g.Clone()
+	cmd := &graph.SnapshotCommand{Name: "Paste", Before: before, After: after}
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.Selection.Clear()
+	var nodes []graph.NodeID
+	for _, id := range res.Nodes {
+		s.Selection.AddNode(id)
+		nodes = append(nodes, id)
+	}
+	s.selectionChanged()
+	s.fullGeometry()
+	s.diagRev = 0
+	s.pendingChange(NodeEditorChangePaste, "Paste", nodes, nil)
+	if len(res.Dangling) > 0 {
+		if fn := s.props.Events.OnDanglingLinks; fn != nil {
+			fn(res.Dangling)
+		}
+	}
+	s.invalidate()
+	return true
+}
+
+func (s *NodeEditorState) deleteSelection() bool {
+	g := s.active
+	if g == nil || s.props.ReadOnly || s.Selection.Empty() {
+		return false
+	}
+	nodes := s.Selection.NodeIDs()
+	edges := s.Selection.EdgeIDs()
+	groups := s.Selection.GroupIDs()
+	anns := s.Selection.AnnotationIDs()
+	if len(nodes) == 0 && len(edges) == 0 && len(groups) == 0 && len(anns) == 0 {
+		return false
+	}
+	// Edges attached to a removed node come back with that node. Restoring
+	// them separately would try to insert them before their ports exist.
+	removedNodes := make(map[graph.NodeID]bool, len(nodes))
+	for _, id := range nodes {
+		removedNodes[id] = true
+	}
+	var keepEdges []graph.EdgeID
+	for _, id := range edges {
+		e := g.Edges[id]
+		if e == nil {
+			continue
+		}
+		a, b := g.Ports[e.From], g.Ports[e.To]
+		if a != nil && b != nil && (removedNodes[a.Node] || removedNodes[b.Node]) {
+			continue
+		}
+		keepEdges = append(keepEdges, id)
+	}
+	var cmds []graph.Command
+	if len(nodes) > 0 {
+		cmds = append(cmds, graph.NewRemoveNodes(g, nodes))
+	}
+	if len(keepEdges) > 0 {
+		cmds = append(cmds, graph.NewRemoveEdges(g, keepEdges))
+	}
+	for _, id := range groups {
+		if cmd := graph.NewUngroup(g, id); cmd != nil {
+			cmds = append(cmds, cmd)
+		}
+	}
+	if len(anns) > 0 {
+		cmds = append(cmds, graph.NewRemoveAnnotations(g, anns))
+	}
+	if len(cmds) == 0 {
+		return false
+	}
+	var cmd graph.Command = cmds[0]
+	if len(cmds) > 1 {
+		cmd = &graph.CompositeCommand{Name: "Delete", Commands: cmds}
+	}
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.Selection.Clear()
+	s.selectionChanged()
+	s.fullGeometry()
+	s.diagRev = 0
+	s.pendingChange(NodeEditorChangeRemove, "Delete", nodes, edges)
+	s.invalidate()
+	return true
+}
+
+func (s *NodeEditorState) groupSelection() bool {
+	g := s.active
+	if g == nil || s.props.ReadOnly {
+		return false
+	}
+	nodes := s.Selection.NodeIDs()
+	if len(nodes) == 0 {
+		return false
+	}
+	cmd, ok := graph.NewGroupNodes(g, nodes, "", s.props.Registry)
+	if !ok {
+		return false
+	}
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.Selection.Clear()
+	if cmd.Group != nil {
+		s.Selection.AddGroup(cmd.Group.ID)
+	}
+	s.selectionChanged()
+	s.fullGeometry()
+	s.diagRev = 0
+	s.pendingChange(NodeEditorChangeGroup, cmd.Label(), nodes, nil)
+	s.invalidate()
+	return true
+}
+
+func (s *NodeEditorState) ungroupSelection() bool {
+	g := s.active
+	if g == nil || s.props.ReadOnly {
+		return false
+	}
+	groups := s.Selection.GroupIDs()
+	if len(groups) == 0 {
+		return false
+	}
+	var cmds []graph.Command
+	for _, id := range groups {
+		if cmd := graph.NewUngroup(g, id); cmd != nil {
+			cmds = append(cmds, cmd)
+		}
+	}
+	if len(cmds) == 0 {
+		return false
+	}
+	var cmd graph.Command = cmds[0]
+	if len(cmds) > 1 {
+		cmd = &graph.CompositeCommand{Name: "Ungroup", Commands: cmds}
+	}
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.Selection.Clear()
+	s.selectionChanged()
+	s.fullGeometry()
+	s.diagRev = 0
+	s.pendingChange(NodeEditorChangeGroup, "Ungroup", nil, nil)
+	s.invalidate()
+	return true
+}
+
+// CollapseSelection replaces the selected nodes with one subgraph node. Name
+// becomes the host node's title; empty leaves it blank.
+func (s *NodeEditorState) CollapseSelection(name string) bool {
+	if s == nil || s.props.ReadOnly {
+		return false
+	}
+	g := s.active
+	if g == nil {
+		g = s.ActiveGraph(s.root)
+	}
+	if g == nil {
+		return false
+	}
+	ids := s.Selection.NodeIDs()
+	if len(ids) == 0 {
+		return false
+	}
+	cmd, err := graph.NewCollapseCommand(g, ids, name, s.props.Registry)
+	if err != nil {
+		return false
+	}
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.Selection.Clear()
+	s.selectionChanged()
+	s.fullGeometry()
+	s.diagRev = 0
+	s.pendingChange(NodeEditorChangeCollapse, "Collapse", nil, nil)
+	s.invalidate()
+	return true
+}
+
+// ExpandSelection replaces each selected subgraph node with its definition.
+// Connections the graph's rules reject come back through OnDanglingLinks.
+func (s *NodeEditorState) ExpandSelection() bool {
+	if s == nil || s.props.ReadOnly {
+		return false
+	}
+	g := s.active
+	if g == nil {
+		g = s.ActiveGraph(s.root)
+	}
+	if g == nil {
+		return false
+	}
+	var hosts []graph.NodeID
+	for _, id := range s.Selection.NodeIDs() {
+		if n := g.Nodes[id]; n != nil && n.Subgraph != 0 {
+			hosts = append(hosts, id)
+		}
+	}
+	if len(hosts) == 0 {
+		return false
+	}
+	before := g.Clone()
+	var dangling []graph.Dangling
+	for _, id := range hosts {
+		cmd, d, err := graph.NewExpandCommand(g, id, s.props.Registry)
+		if err != nil {
+			restore := &graph.SnapshotCommand{Name: "Expand", Before: before}
+			restore.Revert(g)
+			return false
+		}
+		dangling = append(dangling, d...)
+		if err := cmd.Apply(g); err != nil {
+			restore := &graph.SnapshotCommand{Name: "Expand", Before: before}
+			restore.Revert(g)
+			return false
+		}
+	}
+	after := g.Clone()
+	cmd := &graph.SnapshotCommand{Name: "Expand", Before: before, After: after}
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.Selection.Clear()
+	s.selectionChanged()
+	s.fullGeometry()
+	s.diagRev = 0
+	s.pendingChange(NodeEditorChangeCollapse, "Expand", nil, nil)
+	if len(dangling) > 0 {
+		if fn := s.props.Events.OnDanglingLinks; fn != nil {
+			fn(dangling)
+		}
+	}
+	s.invalidate()
+	return true
+}

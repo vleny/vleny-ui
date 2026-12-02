@@ -1,0 +1,1115 @@
+package vlenyui
+
+import (
+	"math"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/ui/graph"
+)
+
+// nodeEditorMode is the editor's one explicit pointer state. Every transition
+// either commits a command or leaves the graph untouched, so Esc and a lost
+// press have a single meaning.
+type nodeEditorMode uint8
+
+const (
+	modeIdle nodeEditorMode = iota
+	modePressNode
+	modePressGroup
+	modePressAnnotation
+	modePressEdge
+	modePressEmpty
+	modeNodeDrag
+	modeGroupDrag
+	modeAnnotationDrag
+	modeMarquee
+	modeLink
+	modePan
+	modeHost
+)
+
+type nodeEditorHitKind uint8
+
+const (
+	hitNone nodeEditorHitKind = iota
+	hitNode
+	hitPort
+	hitEdge
+	hitGroup
+	hitAnnotation
+)
+
+// nodeEditorHit is a world-space target. A port hit also carries its node, so
+// selecting a port and selecting its node stay one decision.
+type nodeEditorHit struct {
+	kind       nodeEditorHitKind
+	node       graph.NodeID
+	port       graph.PortID
+	edge       graph.EdgeID
+	group      graph.GroupID
+	annotation graph.AnnotationID
+}
+
+func (h nodeEditorHit) empty() bool { return h.kind == hitNone }
+
+type nodeEditorDrag struct {
+	start      graph.Point
+	localStart graph.Point
+	additive   bool
+	nodes      []graph.NodeID
+	before     map[graph.NodeID]graph.Point
+	baseBounds graph.Rect
+	group      graph.GroupID
+	groupBase  graph.Rect
+	anns       []graph.AnnotationID
+	gesture    string
+	applied    bool
+	moved      bool
+}
+
+type nodeEditorLink struct {
+	source     graph.PortID
+	sourceNode graph.NodeID
+	sourceDir  graph.Direction
+	anchor     graph.Point
+	edge       graph.EdgeID
+	target     graph.PortID
+	targetNode graph.NodeID
+	pointer    graph.Point
+	check      graph.ConnectCheck
+	valid      bool
+	moved      bool
+}
+
+func (s *NodeEditorState) handleInput(ev ui.InputEvent) bool {
+	s.ensure()
+	switch ev.Kind {
+	case ui.InputKeyDown:
+		return s.keyDown(ev)
+	case ui.InputKeyUp:
+		return s.keyUp(ev)
+	case ui.InputCommand:
+		return s.command(ev)
+	case ui.InputScroll:
+		return s.scroll(ev)
+	case ui.InputZoom:
+		return s.zoom(ev)
+	case ui.InputPointerDown:
+		return s.pointerDown(ev)
+	case ui.InputPointerMove:
+		return s.pointerMove(ev)
+	case ui.InputPointerUp:
+		return s.pointerUp(ev)
+	}
+	return false
+}
+
+func (s *NodeEditorState) local(ev ui.InputEvent) graph.Point {
+	return graph.Point{X: float64(ev.X), Y: float64(ev.Y)}
+}
+
+func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
+	s.pointerSeen = true
+	s.lastLocal = s.local(ev)
+	s.lastWorld = s.View.ScreenToWorld(s.lastLocal)
+	if s.active == nil {
+		return false
+	}
+	switch ev.Button {
+	case 0:
+	case 1:
+		s.contextMenu(ev)
+		return true
+	case 2:
+		s.mode = modePan
+		s.pointer = true
+		s.updateCursor()
+		return true
+	default:
+		return false
+	}
+	if s.space {
+		s.mode = modePan
+		s.pointer = true
+		s.updateCursor()
+		return true
+	}
+
+	hit := s.hitTest(s.lastWorld)
+	s.press = hit
+	s.pressAt = s.lastWorld
+	s.pressScr = s.lastLocal
+	s.selBefore = *s.Selection.Clone()
+	s.drag = nodeEditorDrag{}
+	s.link = nodeEditorLink{}
+	s.guides = nil
+	s.marquee = graph.Rect{}
+
+	if ev.Clicks >= 2 && !hit.empty() {
+		// Defer to the release: a second press that turns into a drag is a
+		// drag, not a double click.
+		s.double = true
+		s.doubleHit = hit
+	}
+
+	if hit.kind == hitNode || hit.kind == hitPort {
+		if cb := s.props.Events.OnNodePointer; cb != nil && !s.props.ReadOnly {
+			node := hit.node
+			if node == 0 {
+				if p := s.active.Ports[hit.port]; p != nil {
+					node = p.Node
+				}
+			}
+			if cb(NodeEditorPointer{
+				Node: node, Port: hit.port, Phase: NodeEditorPointerDown,
+				Button: ev.Button, Clicks: ev.Clicks, Mods: ev.Mods,
+				World: s.lastWorld, Local: s.lastLocal,
+			}) {
+				s.mode = modeHost
+				s.pointer = true
+				s.updateCursor()
+				return true
+			}
+		}
+	}
+
+	additive := ev.Mods&(ui.Shift|ui.Cmd|ui.Ctrl) != 0
+	switch hit.kind {
+	case hitPort:
+		if !s.Selection.HasNode(hit.node) {
+			if !additive {
+				s.Selection.Clear()
+			}
+			s.Selection.AddNode(hit.node)
+			s.selectionChanged()
+		}
+		if s.props.ReadOnly {
+			s.mode = modePressNode
+			return true
+		}
+		s.startLink(hit.port)
+		s.mode = modeLink
+		s.pointer = true
+		s.updateCursor()
+		return true
+	case hitNode:
+		s.selectNode(hit.node, additive)
+		s.prepareNodeDrag(hit.node, additive)
+		s.mode = modePressNode
+		s.pointer = true
+		s.updateCursor()
+		return true
+	case hitGroup:
+		s.selectGroup(hit.group, additive)
+		s.drag.group = hit.group
+		s.drag.additive = additive
+		s.drag.localStart = s.lastLocal
+		s.drag.start = s.lastWorld
+		if gr := s.active.Groups[hit.group]; gr != nil {
+			s.drag.groupBase = gr.Rect
+			s.drag.gesture = s.nextGesture("group", uint64(hit.group))
+		}
+		s.mode = modePressGroup
+		s.pointer = true
+		s.updateCursor()
+		return true
+	case hitAnnotation:
+		s.selectAnnotation(hit.annotation, additive)
+		s.drag.localStart = s.lastLocal
+		s.drag.start = s.lastWorld
+		s.drag.anns = s.Selection.AnnotationIDs()
+		s.drag.additive = additive
+		s.drag.gesture = s.nextGesture("note", uint64(hit.annotation))
+		s.mode = modePressAnnotation
+		s.pointer = true
+		s.updateCursor()
+		return true
+	case hitEdge:
+		s.selectEdge(hit.edge, additive)
+		s.drag.localStart = s.lastLocal
+		s.drag.start = s.lastWorld
+		s.mode = modePressEdge
+		s.pointer = true
+		s.updateCursor()
+		return true
+	}
+	if !additive {
+		s.Selection.Clear()
+		s.selectionChanged()
+	}
+	s.drag.localStart = s.lastLocal
+	s.drag.start = s.lastWorld
+	s.drag.additive = additive
+	s.mode = modePressEmpty
+	s.pointer = true
+	s.updateCursor()
+	return true
+}
+
+func (s *NodeEditorState) selectNode(id graph.NodeID, additive bool) {
+	if additive {
+		if !s.Selection.HasNode(id) {
+			s.Selection.AddNode(id)
+			s.selectionChanged()
+		}
+		return
+	}
+	if !s.Selection.HasNode(id) || s.Selection.Count() != 1 {
+		s.Selection.Clear()
+		s.Selection.AddNode(id)
+		s.selectionChanged()
+	}
+}
+
+func (s *NodeEditorState) selectEdge(id graph.EdgeID, additive bool) {
+	if additive {
+		s.Selection.ToggleEdge(id)
+	} else if !s.Selection.HasEdge(id) || s.Selection.Count() != 1 {
+		s.Selection.Clear()
+		s.Selection.AddEdge(id)
+	}
+	s.selectionChanged()
+}
+
+func (s *NodeEditorState) selectGroup(id graph.GroupID, additive bool) {
+	if additive {
+		if !s.Selection.HasGroup(id) {
+			s.Selection.AddGroup(id)
+			s.selectionChanged()
+		}
+		return
+	}
+	if !s.Selection.HasGroup(id) || s.Selection.Count() != 1 {
+		s.Selection.Clear()
+		s.Selection.AddGroup(id)
+		s.selectionChanged()
+	}
+}
+
+func (s *NodeEditorState) selectAnnotation(id graph.AnnotationID, additive bool) {
+	if additive {
+		if !s.Selection.HasAnnotation(id) {
+			s.Selection.AddAnnotation(id)
+			s.selectionChanged()
+		}
+		return
+	}
+	if !s.Selection.HasAnnotation(id) || s.Selection.Count() != 1 {
+		s.Selection.Clear()
+		s.Selection.AddAnnotation(id)
+		s.selectionChanged()
+	}
+}
+
+func (s *NodeEditorState) prepareNodeDrag(id graph.NodeID, additive bool) {
+	ids := s.Selection.NodeIDs()
+	if !s.Selection.HasNode(id) || len(ids) == 0 {
+		ids = []graph.NodeID{id}
+	}
+	s.drag.nodes = ids
+	s.drag.localStart = s.lastLocal
+	s.drag.start = s.lastWorld
+	s.drag.before = make(map[graph.NodeID]graph.Point, len(ids))
+	var bounds graph.Rect
+	for _, nid := range ids {
+		if n := s.active.Nodes[nid]; n != nil {
+			s.drag.before[nid] = n.Position
+			if gm := s.geom[nid]; gm != nil && !gm.hidden {
+				bounds = bounds.Union(gm.rect)
+			}
+		}
+	}
+	s.drag.baseBounds = bounds
+	s.drag.additive = additive
+	s.drag.gesture = s.nextGesture("nodes", uint64(id))
+}
+
+func (s *NodeEditorState) startLink(port graph.PortID) {
+	p := s.active.Ports[port]
+	if p == nil {
+		return
+	}
+	gm := s.geom[p.Node]
+	anchor := s.lastWorld
+	if gm != nil {
+		if at, ok := gm.ports[port]; ok {
+			anchor = at
+		}
+	}
+	s.link = nodeEditorLink{
+		source: port, sourceNode: p.Node, sourceDir: p.Direction,
+		anchor: anchor, pointer: s.lastWorld,
+	}
+}
+
+func (s *NodeEditorState) pointerMove(ev ui.InputEvent) bool {
+	s.pointerSeen = true
+	s.lastLocal = s.local(ev)
+	world := s.View.ScreenToWorld(s.lastLocal)
+	s.lastWorld = world
+	if s.active == nil {
+		return false
+	}
+	switch s.mode {
+	case modeIdle, modePressNode, modePressGroup, modePressAnnotation, modePressEdge, modePressEmpty:
+		if s.mode == modeIdle {
+			s.updateHover(world)
+		}
+	}
+	switch s.mode {
+	case modePan:
+		d := s.lastLocal.Sub(s.drag.localStart)
+		s.drag.localStart = s.lastLocal
+		s.View = s.View.PanBy(d)
+		s.notifyView()
+		return true
+	case modePressNode:
+		if s.props.ReadOnly || s.dragDistance() < float64(nodeDragThreshold) {
+			return true
+		}
+		s.mode = modeNodeDrag
+		s.drag.moved = true
+		s.updateCursor()
+		s.applyNodeDrag(world)
+		return true
+	case modeNodeDrag:
+		s.applyNodeDrag(world)
+		return true
+	case modePressGroup:
+		if s.props.ReadOnly || s.dragDistance() < float64(nodeDragThreshold) {
+			return true
+		}
+		s.mode = modeGroupDrag
+		s.drag.moved = true
+		s.updateCursor()
+		s.applyGroupDrag(world)
+		return true
+	case modeGroupDrag:
+		s.applyGroupDrag(world)
+		return true
+	case modePressAnnotation:
+		if s.props.ReadOnly || s.dragDistance() < float64(nodeDragThreshold) {
+			return true
+		}
+		s.mode = modeAnnotationDrag
+		s.drag.moved = true
+		s.updateCursor()
+		s.applyAnnotationDrag(world)
+		return true
+	case modeAnnotationDrag:
+		s.applyAnnotationDrag(world)
+		return true
+	case modePressEdge:
+		if s.props.ReadOnly || s.dragDistance() < float64(nodeDragThreshold) {
+			return true
+		}
+		s.startReconnect()
+		s.link.moved = true
+		s.mode = modeLink
+		s.updateLink(world)
+		return true
+	case modePressEmpty:
+		if s.dragDistance() < float64(nodeDragThreshold) {
+			return true
+		}
+		s.mode = modeMarquee
+		s.drag.moved = true
+		s.updateMarquee(world)
+		return true
+	case modeMarquee:
+		s.updateMarquee(world)
+		return true
+	case modeLink:
+		if !s.link.moved {
+			s.link.moved = true
+		}
+		s.updateLink(world)
+		return true
+	case modeHost:
+		if cb := s.props.Events.OnNodePointer; cb != nil {
+			hit := s.press
+			cb(NodeEditorPointer{
+				Node: hit.node, Port: hit.port, Phase: NodeEditorPointerMove,
+				Button: ev.Button, Mods: ev.Mods, World: world, Local: s.lastLocal,
+			})
+		}
+		return true
+	}
+	return false
+}
+
+func (s *NodeEditorState) dragDistance() float64 {
+	return s.lastLocal.Distance(s.drag.localStart)
+}
+
+func (s *NodeEditorState) pointerUp(ev ui.InputEvent) bool {
+	s.lastLocal = s.local(ev)
+	s.lastWorld = s.View.ScreenToWorld(s.lastLocal)
+	s.pointer = false
+	if s.active == nil {
+		s.resetInteraction()
+		return false
+	}
+	canceled := ev.Canceled
+	was := s.mode
+	switch was {
+	case modeHost:
+		if cb := s.props.Events.OnNodePointer; cb != nil {
+			hit := s.press
+			cb(NodeEditorPointer{
+				Node: hit.node, Port: hit.port, Phase: NodeEditorPointerUp,
+				Button: ev.Button, Clicks: ev.Clicks, Mods: ev.Mods,
+				World: s.lastWorld, Local: s.lastLocal,
+			})
+		}
+		s.resetInteraction()
+		return true
+	case modePan:
+		s.resetInteraction()
+		return true
+	}
+	if canceled {
+		s.cancelGesture()
+		return true
+	}
+	switch was {
+	case modePressNode:
+		if s.drag.additive && s.selBefore.HasNode(s.press.node) {
+			s.Selection.ToggleNode(s.press.node)
+			s.selectionChanged()
+		}
+	case modePressGroup:
+		if s.drag.additive && s.selBefore.HasGroup(s.press.group) {
+			s.Selection.ToggleGroup(s.press.group)
+			s.selectionChanged()
+		}
+	case modePressAnnotation:
+		if s.drag.additive && s.selBefore.HasAnnotation(s.press.annotation) {
+			s.Selection.ToggleAnnotation(s.press.annotation)
+			s.selectionChanged()
+		}
+	case modeNodeDrag:
+		s.commitNodeDrag()
+	case modeGroupDrag:
+		s.commitGroupDrag()
+	case modeAnnotationDrag:
+		s.commitAnnotationDrag()
+	case modeMarquee:
+		s.updateMarquee(s.lastWorld)
+	case modeLink:
+		s.finishLink()
+	case modePressEdge:
+		// A click on an edge only selects it.
+	case modePressEmpty:
+		// A click on empty canvas cleared the selection on press.
+	}
+	switch was {
+	case modePressNode, modePressGroup, modePressAnnotation, modePressEdge, modeLink:
+		if s.double {
+			s.doubleClick(s.doubleHit)
+		}
+	}
+	s.resetInteraction()
+	return true
+}
+
+func (s *NodeEditorState) resetInteraction() {
+	s.mode = modeIdle
+	s.double = false
+	s.doubleHit = nodeEditorHit{}
+	s.drag = nodeEditorDrag{}
+	s.link = nodeEditorLink{}
+	s.guides = nil
+	s.marquee = graph.Rect{}
+	s.press = nodeEditorHit{}
+	s.updateCursor()
+	s.invalidate()
+}
+
+func (s *NodeEditorState) cancelGesture() {
+	if s.drag.applied {
+		s.History.Undo(s.active)
+		s.fullGeometry()
+		s.diagRev = 0
+	}
+	if s.mode == modeMarquee || s.mode == modeLink || s.mode == modePressNode || s.mode == modePressGroup || s.mode == modePressAnnotation {
+		s.Selection = *s.selBefore.Clone()
+		s.selectionChanged()
+	}
+	s.resetInteraction()
+}
+
+func (s *NodeEditorState) applyNodeDrag(world graph.Point) {
+	g := s.active
+	if g == nil || len(s.drag.nodes) == 0 {
+		return
+	}
+	delta := world.Sub(s.drag.start)
+	delta, guides := s.snapDrag(delta, s.drag.baseBounds, s.drag.nodes)
+	s.guides = guides
+	after := make(map[graph.NodeID]graph.Point, len(s.drag.before))
+	for id, start := range s.drag.before {
+		after[id] = start.Add(delta)
+	}
+	cmd := graph.NewMoveNodes(s.drag.before, after, s.drag.gesture)
+	if err := s.History.Do(g, cmd); err != nil {
+		return
+	}
+	s.drag.applied = true
+	s.updateGeometryFor(s.drag.nodes)
+	s.invalidate()
+}
+
+func (s *NodeEditorState) applyGroupDrag(world graph.Point) {
+	g := s.active
+	if g == nil || s.drag.group == 0 {
+		return
+	}
+	gr := g.Groups[s.drag.group]
+	if gr == nil {
+		return
+	}
+	delta := world.Sub(s.drag.start)
+	after := s.drag.groupBase.Translate(delta)
+	cmd := graph.NewMoveGroup(g, s.drag.group, after, s.drag.gesture)
+	if cmd == nil {
+		return
+	}
+	if err := s.History.Do(g, cmd); err != nil {
+		return
+	}
+	s.drag.applied = true
+	members := g.Members(s.drag.group)
+	s.updateGeometryFor(members)
+	s.invalidate()
+}
+
+func (s *NodeEditorState) applyAnnotationDrag(world graph.Point) {
+	g := s.active
+	if g == nil || len(s.drag.anns) == 0 {
+		return
+	}
+	delta := world.Sub(s.drag.start)
+	cmd := graph.NewMoveAnnotations(g, s.drag.anns, delta, s.drag.gesture)
+	if cmd == nil || len(cmd.Before) == 0 {
+		return
+	}
+	if err := s.History.Do(g, cmd); err != nil {
+		return
+	}
+	s.drag.applied = true
+	s.invalidate()
+}
+
+func (s *NodeEditorState) commitNodeDrag() {
+	if !s.drag.moved || !s.drag.applied {
+		return
+	}
+	s.Selection.Clear()
+	for _, id := range s.drag.nodes {
+		if s.active.Nodes[id] != nil {
+			s.Selection.AddNode(id)
+		}
+	}
+	s.selectionChanged()
+	s.pendingChange(NodeEditorChangeMove, "Move", s.drag.nodes, nil)
+}
+
+func (s *NodeEditorState) commitGroupDrag() {
+	if !s.drag.moved || !s.drag.applied {
+		return
+	}
+	s.pendingChange(NodeEditorChangeGroup, "Move group", nil, nil)
+}
+
+func (s *NodeEditorState) commitAnnotationDrag() {
+	if !s.drag.moved || !s.drag.applied {
+		return
+	}
+	s.pendingChange(NodeEditorChangeMove, "Move note", nil, nil)
+}
+
+func (s *NodeEditorState) startReconnect() {
+	g := s.active
+	if g == nil || s.press.kind != hitEdge {
+		return
+	}
+	e := g.Edges[s.press.edge]
+	if e == nil {
+		return
+	}
+	s.link = nodeEditorLink{
+		source: e.From, edge: e.ID, sourceDir: graph.Out,
+		anchor: s.lastWorld, pointer: s.lastWorld,
+	}
+	if p := g.Ports[e.From]; p != nil {
+		s.link.sourceNode = p.Node
+		s.link.sourceDir = p.Direction
+		if gm := s.geom[p.Node]; gm != nil {
+			if at, ok := gm.ports[e.From]; ok {
+				s.link.anchor = at
+			}
+		}
+	}
+}
+
+func (s *NodeEditorState) updateLink(world graph.Point) {
+	s.link.pointer = world
+	s.link.target = 0
+	s.link.targetNode = 0
+	radius := float64(nodePortSnapRadius) / s.View.Normalized().Zoom
+	if port, node, at, ok := s.nearestPort(world, radius, s.link.source); ok {
+		s.link.target = port
+		s.link.targetNode = node
+		s.link.check = s.checkLink(port)
+		_ = at
+	} else {
+		s.link.check = graph.ConnectCheck{}
+	}
+	s.link.valid = s.link.target != 0 && s.link.check.Allowed
+	s.updateCursor()
+	s.invalidate()
+}
+
+func (s *NodeEditorState) checkLink(target graph.PortID) graph.ConnectCheck {
+	g := s.active
+	reg := s.props.Registry
+	if g == nil || target == 0 {
+		return graph.ConnectCheck{}
+	}
+	if s.link.sourceDir == graph.Out {
+		return g.CheckConnect(reg, s.link.source, target)
+	}
+	return g.CheckConnect(reg, target, s.link.source)
+}
+
+func (s *NodeEditorState) finishLink() {
+	g := s.active
+	if g == nil {
+		return
+	}
+	if !s.link.moved {
+		return
+	}
+	if s.link.target == 0 || !s.link.check.Allowed {
+		if s.link.target != 0 {
+			if cb := s.props.Events.OnConnectRejected; cb != nil {
+				from, to := s.link.source, s.link.target
+				if s.link.sourceDir != graph.Out {
+					from, to = to, from
+				}
+				cb(from, to, s.link.check)
+			}
+		}
+		return
+	}
+	from, to := s.link.source, s.link.target
+	if s.link.sourceDir != graph.Out {
+		from, to = to, from
+	}
+	if s.link.edge != 0 {
+		if e := g.Edges[s.link.edge]; e != nil && e.From == from && e.To == to {
+			return
+		}
+		connect := graph.NewConnect(from, to, s.props.Registry)
+		cmd := &graph.CompositeCommand{Name: "Reconnect", Commands: []graph.Command{
+			graph.NewRemoveEdges(g, []graph.EdgeID{s.link.edge}),
+			connect,
+		}}
+		if err := s.History.Do(g, cmd); err != nil {
+			s.rejectConnect(from, to, err)
+			return
+		}
+		if connect.Edge != nil {
+			s.link.edge = connect.Edge.ID
+		}
+	} else {
+		cmd := graph.NewConnect(from, to, s.props.Registry)
+		if err := s.History.Do(g, cmd); err != nil {
+			s.rejectConnect(from, to, err)
+			return
+		}
+		if cmd.Edge != nil {
+			s.link.edge = cmd.Edge.ID
+		}
+	}
+	s.fullGeometry()
+	s.diagRev = 0
+	s.Selection.Clear()
+	if s.link.edge != 0 {
+		s.Selection.AddEdge(s.link.edge)
+	}
+	s.selectionChanged()
+	s.pendingChange(NodeEditorChangeConnect, "Connect", nil, s.Selection.EdgeIDs())
+	s.invalidate()
+}
+
+func (s *NodeEditorState) rejectConnect(from, to graph.PortID, err error) {
+	if ce, ok := err.(*graph.ConnectError); ok {
+		if cb := s.props.Events.OnConnectRejected; cb != nil {
+			cb(from, to, ce.Check)
+		}
+	}
+}
+
+func (s *NodeEditorState) updateMarquee(world graph.Point) {
+	g := s.active
+	if g == nil {
+		return
+	}
+	a := s.View.ScreenToWorld(s.drag.localStart)
+	r := graph.RectBetween(a, world)
+	s.marquee = r
+	sel := *s.selBefore.Clone()
+	if !s.drag.additive {
+		sel.Clear()
+	}
+	for _, id := range s.nodeGrid.Query(r) {
+		gm := s.geom[id]
+		if gm == nil || gm.hidden {
+			continue
+		}
+		if gm.rect.Intersects(r) {
+			sel.AddNode(id)
+		}
+	}
+	for _, id := range s.edgeGrid.Query(r) {
+		if c, ok := s.curves[id]; ok && c.IntersectsRect(r) {
+			sel.AddEdge(id)
+		}
+	}
+	for _, gr := range g.Groups {
+		if gr != nil && r.ContainsRect(gr.Rect) {
+			sel.AddGroup(gr.ID)
+		}
+	}
+	for _, an := range g.Annotations {
+		if an != nil && r.Intersects(an.Rect) {
+			sel.AddAnnotation(an.ID)
+		}
+	}
+	s.Selection = sel
+	s.selectionChanged()
+}
+
+func (s *NodeEditorState) updateHover(world graph.Point) {
+	h := s.hitTest(world)
+	if h != s.hover {
+		s.hover = h
+		s.invalidate()
+	}
+	s.updateCursor()
+}
+
+func (s *NodeEditorState) updateCursor() {
+	cur := ui.CursorDefault
+	switch s.mode {
+	case modePan:
+		cur = ui.CursorGrabbing
+	case modeLink:
+		cur = ui.CursorCrosshair
+		if s.link.target != 0 && !s.link.valid {
+			cur = ui.CursorNotAllowed
+		}
+	case modeNodeDrag, modeGroupDrag:
+		cur = ui.CursorGrabbing
+	case modePressNode, modePressGroup, modePressAnnotation:
+		cur = ui.CursorDefault
+	case modeMarquee:
+		cur = ui.CursorCrosshair
+	}
+	if cur == ui.CursorDefault {
+		if s.space {
+			cur = ui.CursorGrab
+		} else {
+			switch s.hover.kind {
+			case hitPort:
+				cur = ui.CursorCrosshair
+			case hitNode:
+				cur = ui.CursorMove
+			case hitGroup:
+				cur = ui.CursorMove
+			case hitEdge, hitAnnotation:
+				cur = ui.CursorDefault
+			}
+		}
+	}
+	s.cursor = cur
+}
+
+// hitTest picks the topmost thing under a world point. Ports win over node
+// bodies, annotations over edges, and an edge is tested only after nothing
+// newer covers it.
+func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
+	g := s.active
+	if g == nil {
+		return nodeEditorHit{}
+	}
+	zoom := s.View.Normalized().Zoom
+	portR := float64(nodePortHitRadius) / zoom
+	best := float64(math.Inf(1))
+	var hit nodeEditorHit
+	query := graph.RectXY(world.X-portR, world.Y-portR, 2*portR, 2*portR)
+	for _, id := range s.nodeGrid.Query(query) {
+		gm := s.geom[id]
+		if gm == nil || gm.hidden {
+			continue
+		}
+		for pid, at := range gm.ports {
+			d := at.Distance(world)
+			if d <= portR && d < best {
+				best = d
+				hit = nodeEditorHit{kind: hitPort, node: id, port: pid}
+			}
+		}
+	}
+	if hit.kind == hitPort {
+		return hit
+	}
+	var top *graph.Node
+	var topID graph.NodeID
+	for _, id := range s.nodeGrid.At(world) {
+		n := g.Nodes[id]
+		gm := s.geom[id]
+		if n == nil || gm == nil || gm.hidden {
+			continue
+		}
+		if top == nil || n.Z > top.Z || n.Z == top.Z && id > topID {
+			top, topID = n, id
+		}
+	}
+	if top != nil {
+		return nodeEditorHit{kind: hitNode, node: top.ID}
+	}
+	for _, an := range g.SortedAnnotations() {
+		if an != nil && an.Rect.Contains(world) {
+			return nodeEditorHit{kind: hitAnnotation, annotation: an.ID}
+		}
+	}
+	var bestGroup *graph.Group
+	for _, gr := range g.Groups {
+		if gr == nil {
+			continue
+		}
+		headerH := minF(float64(nodeGroupHeader), gr.Rect.H)
+		if world.X >= gr.Rect.X && world.X < gr.Rect.Right() && world.Y >= gr.Rect.Y && world.Y < gr.Rect.Y+headerH {
+			if bestGroup == nil || gr.ID > bestGroup.ID {
+				bestGroup = gr
+			}
+		}
+	}
+	if bestGroup != nil {
+		return nodeEditorHit{kind: hitGroup, group: bestGroup.ID}
+	}
+	edgeR := float64(nodeEdgeHitWidth) / zoom
+	best = edgeR
+	for _, id := range s.edgeGrid.Query(graph.RectXY(world.X-edgeR, world.Y-edgeR, 2*edgeR, 2*edgeR)) {
+		c, ok := s.curves[id]
+		if !ok {
+			continue
+		}
+		if d := c.Distance(world); d <= best {
+			best = d
+			hit = nodeEditorHit{kind: hitEdge, edge: id}
+		}
+	}
+	return hit
+}
+
+// nearestPort returns the closest port to a world point within radius. The
+// source port itself is skipped when asked.
+func (s *NodeEditorState) nearestPort(world graph.Point, radius float64, skip graph.PortID) (graph.PortID, graph.NodeID, graph.Point, bool) {
+	best := radius
+	var port graph.PortID
+	var node graph.NodeID
+	var at graph.Point
+	q := graph.RectXY(world.X-radius, world.Y-radius, 2*radius, 2*radius)
+	for _, id := range s.nodeGrid.Query(q) {
+		gm := s.geom[id]
+		if gm == nil || gm.hidden {
+			continue
+		}
+		for pid, pos := range gm.ports {
+			if pid == skip {
+				continue
+			}
+			if d := pos.Distance(world); d <= best {
+				best = d
+				port, node, at = pid, id, pos
+			}
+		}
+	}
+	return port, node, at, port != 0
+}
+
+func (s *NodeEditorState) contextMenu(ev ui.InputEvent) {
+	if s.active == nil {
+		return
+	}
+	world := s.View.ScreenToWorld(s.local(ev))
+	hit := s.hitTest(world)
+	var ref graph.EntityRef
+	switch hit.kind {
+	case hitNode:
+		ref = graph.NodeRef(hit.node)
+		if !s.Selection.HasNode(hit.node) {
+			s.Selection.Clear()
+			s.Selection.AddNode(hit.node)
+			s.selectionChanged()
+		}
+	case hitPort:
+		ref = graph.PortRef(hit.port)
+	case hitEdge:
+		ref = graph.EdgeRef(hit.edge)
+		if !s.Selection.HasEdge(hit.edge) {
+			s.Selection.Clear()
+			s.Selection.AddEdge(hit.edge)
+			s.selectionChanged()
+		}
+	case hitGroup:
+		ref = graph.GroupRef(hit.group)
+	case hitAnnotation:
+		ref = graph.AnnotationRef(hit.annotation)
+	}
+	if ref.Kind == 0 && s.props.Events.OnCreateNodeMenu != nil {
+		s.props.Events.OnCreateNodeMenu(NodeEditorCreate{World: world, Screen: s.local(ev)})
+		return
+	}
+	if cb := s.props.Events.OnContextMenu; cb != nil {
+		cb(NodeEditorMenu{Target: ref, World: world, Screen: s.local(ev)})
+		return
+	}
+	if s.props.Events.OnCreateNodeMenu != nil {
+		s.props.Events.OnCreateNodeMenu(NodeEditorCreate{World: world, Screen: s.local(ev)})
+	}
+}
+
+func (s *NodeEditorState) doubleClick(hit nodeEditorHit) {
+	if s.active == nil {
+		return
+	}
+	switch hit.kind {
+	case hitNode, hitPort:
+		node := hit.node
+		if cb := s.props.Events.OnNodeDoubleClick; cb != nil {
+			cb(node)
+		}
+		if s.props.DoubleClickEntersSubgraph {
+			s.EnterSubgraph(s.root, node)
+		}
+	case hitGroup:
+		if gr := s.active.Groups[hit.group]; gr != nil {
+			cmd := graph.NewSetGroupCollapsed(s.active, gr.ID, !gr.Collapsed)
+			if cmd != nil {
+				if err := s.History.Do(s.active, cmd); err == nil {
+					s.fullGeometry()
+					s.diagRev = 0
+					s.pendingChange(NodeEditorChangeGroup, cmd.Label(), nil, nil)
+					s.invalidate()
+				}
+			}
+		}
+	case hitAnnotation:
+		// Double-click on a note is left to the host's menu or editor.
+	}
+}
+
+// snapDrag adjusts a drag delta to the grid or to another node's edges. It
+// returns the guides to paint while the drag continues.
+func (s *NodeEditorState) snapDrag(delta graph.Point, base graph.Rect, moving []graph.NodeID) (graph.Point, []nodeEditorGuide) {
+	if base.Empty() || s.active == nil {
+		return delta, nil
+	}
+	target := base.Translate(delta)
+	if s.props.SnapToGrid {
+		step := s.gridSize()
+		if step > 0 {
+			snappedX := math.Round(target.X/step) * step
+			snappedY := math.Round(target.Y/step) * step
+			delta.X += snappedX - target.X
+			delta.Y += snappedY - target.Y
+		}
+		return delta, nil
+	}
+	if s.props.DisableSnapAlign {
+		return delta, nil
+	}
+	zoom := s.View.Normalized().Zoom
+	threshold := float64(nodeSnapThreshold) / zoom
+	skip := make(map[graph.NodeID]bool, len(moving))
+	for _, id := range moving {
+		skip[id] = true
+	}
+	target = base.Translate(delta)
+	query := target.Inflate(threshold + 1)
+	var bestDX, bestDY float64
+	var guideX, guideY *nodeEditorGuide
+	bestX, bestY := threshold, threshold
+	targetCX, targetCY := target.Center().X, target.Center().Y
+	for _, id := range s.nodeGrid.Query(query) {
+		if skip[id] {
+			continue
+		}
+		gm := s.geom[id]
+		if gm == nil || gm.hidden {
+			continue
+		}
+		o := gm.rect
+		oX := []float64{o.X, o.Center().X, o.Right()}
+		oY := []float64{o.Y, o.Center().Y, o.Bottom()}
+		tX := []float64{target.X, targetCX, target.Right()}
+		tY := []float64{target.Y, targetCY, target.Bottom()}
+		for i := range tX {
+			if d := oX[i] - tX[i]; absf(d) <= bestX {
+				bestX = absf(d)
+				bestDX = d
+				pos := oX[i]
+				from := math.Min(o.Y, target.Y)
+				to := math.Max(o.Bottom(), target.Bottom())
+				g := nodeEditorGuide{vertical: true, pos: pos, from: from, to: to}
+				guideX = &g
+			}
+			if d := oY[i] - tY[i]; absf(d) <= bestY {
+				bestY = absf(d)
+				bestDY = d
+				pos := oY[i]
+				from := math.Min(o.X, target.X)
+				to := math.Max(o.Right(), target.Right())
+				g := nodeEditorGuide{vertical: false, pos: pos, from: from, to: to}
+				guideY = &g
+			}
+		}
+	}
+	delta.X += bestDX
+	delta.Y += bestDY
+	var guides []nodeEditorGuide
+	if guideX != nil {
+		guides = append(guides, *guideX)
+	}
+	if guideY != nil {
+		guides = append(guides, *guideY)
+	}
+	return delta, guides
+}
+
+func (s *NodeEditorState) nextGesture(prefix string, id uint64) string {
+	// Frames of one drag share a gesture so they merge into one undo step;
+	// the sequence keeps the next drag, even of the same entity, separate.
+	s.gestureSeq++
+	return prefix + "-" + itoa64(id) + "-" + itoa64(s.gestureSeq)
+}
+
+func itoa64(v uint64) string {
+	if v == 0 {
+		return "0"
+	}
+	var b [20]byte
+	i := len(b)
+	for v > 0 {
+		i--
+		b[i] = byte('0' + v%10)
+		v /= 10
+	}
+	return string(b[i:])
+}

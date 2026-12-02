@@ -1,0 +1,877 @@
+package vlenyui
+
+import (
+	"hash/fnv"
+	"math"
+	"sort"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
+	"github.com/vleny/vleny-ui/ui/graph"
+)
+
+// NodeEditorEdgeStyle picks how an edge is routed between its ports.
+type NodeEditorEdgeStyle uint8
+
+const (
+	// NodeEditorEdgeBezier draws a horizontal cubic, the default.
+	NodeEditorEdgeBezier NodeEditorEdgeStyle = iota
+	// NodeEditorEdgeStraight draws one straight segment, useful for dense
+	// diagrams where curves overlap.
+	NodeEditorEdgeStraight
+)
+
+// NodeEditorLabels are the few strings the editor itself can draw. Every one
+// is empty by default: product text belongs to the host, and an empty label is
+// skipped rather than replaced with English.
+type NodeEditorLabels struct {
+	// Placeholder marks a node whose type this build does not know. Empty
+	// draws a warning glyph only.
+	Placeholder string
+	// Subgraph names a subgraph created by CollapseSelection. Empty leaves
+	// the title to the host.
+	Subgraph string
+}
+
+// NodeView is what a custom node body renderer receives. Rect and Body are in
+// world units; the painter is already in world space, so a renderer draws with
+// those coordinates directly and needs no transform of its own.
+type NodeView struct {
+	Node        *graph.Node
+	Rect        graph.Rect
+	Header      graph.Rect
+	Body        graph.Rect
+	Ports       []NodePortView
+	Selected    bool
+	Collapsed   bool
+	Disabled    bool
+	Placeholder bool
+	Runtime     *graph.Runtime
+	Labels      NodeEditorLabels
+	Type        *graph.NodeType
+	// PortValues are the runtime values published for this node's ports.
+	PortValues map[graph.PortID]any
+}
+
+// NodePortView is one port dot in world space.
+type NodePortView struct {
+	Port      *graph.Port
+	Center    graph.Point
+	Connected bool
+	Value     any
+	HasValue  bool
+}
+
+// NodeRenderer paints a node body. It runs during the scene paint, so it must
+// only paint from the view it is given and must not query elements or mutate
+// the graph. Returning early paints an empty body.
+type NodeRenderer func(p *ui.Painter, view NodeView)
+
+// NodeEditorChangeKind names what a command did, for hosts that mirror the
+// graph in their own state or mark a document dirty.
+type NodeEditorChangeKind uint8
+
+const (
+	NodeEditorChangeAdd NodeEditorChangeKind = iota + 1
+	NodeEditorChangeRemove
+	NodeEditorChangeMove
+	NodeEditorChangeConnect
+	NodeEditorChangeDisconnect
+	NodeEditorChangeGroup
+	NodeEditorChangeCollapse
+	NodeEditorChangePaste
+	NodeEditorChangeUndo
+	NodeEditorChangeRedo
+	NodeEditorChangeProperty
+	NodeEditorChangeClipboard
+)
+
+// NodeEditorChange is one committed change. The slices are the entities the
+// editor knows were touched; a host that needs the full diff reads the graph.
+type NodeEditorChange struct {
+	Kind  NodeEditorChangeKind
+	Label string
+	Nodes []graph.NodeID
+	Edges []graph.EdgeID
+}
+
+// NodeEditorPointerPhase is the stage of a node-level pointer gesture.
+type NodeEditorPointerPhase uint8
+
+const (
+	NodeEditorPointerDown NodeEditorPointerPhase = iota + 1
+	NodeEditorPointerMove
+	NodeEditorPointerUp
+)
+
+// NodeEditorPointer is a pointer event over a node or port, for a host that
+// wants its own hit target such as an inline control. Returning true from
+// NodeEditorEvents.OnNodePointer takes the press away from the editor's own
+// drag and linking gestures; the same callback then receives the moves and the
+// release. Returning false lets the editor handle it as usual.
+type NodeEditorPointer struct {
+	Node   graph.NodeID
+	Port   graph.PortID
+	Phase  NodeEditorPointerPhase
+	Button int
+	Clicks int
+	Mods   ui.Modifiers
+	World  graph.Point
+	Local  graph.Point
+}
+
+// NodeEditorCreate asks the host to show its node palette. It is sent when a
+// link is dropped on empty canvas and, if OnContextMenu is nil, on a right
+// click on empty canvas.
+type NodeEditorCreate struct {
+	World      graph.Point
+	Screen     graph.Point
+	SourceNode graph.NodeID
+	SourcePort graph.PortID
+	Direction  graph.Direction
+}
+
+// NodeEditorMenu identifies what a context menu was opened on. Target.Kind is
+// EntityNone for empty canvas.
+type NodeEditorMenu struct {
+	Target graph.EntityRef
+	World  graph.Point
+	Screen graph.Point
+}
+
+// NodeEditorEvents are the editor's hooks. Every one may be nil. Callbacks run
+// on the thread that builds the frame; a callback that edits the graph should
+// do so through the graph's commands, not by assigning fields.
+type NodeEditorEvents struct {
+	OnSelectionChange func(graph.Selection)
+	OnChange          func(NodeEditorChange)
+	OnNodeDoubleClick func(graph.NodeID)
+	OnCreateNodeMenu  func(NodeEditorCreate)
+	OnContextMenu     func(NodeEditorMenu)
+	OnDiagnostics     func([]graph.Diagnostic)
+	OnViewportChange  func(graph.Viewport)
+	OnNodePointer     func(NodeEditorPointer) bool
+	OnConnectRejected func(from, to graph.PortID, check graph.ConnectCheck)
+	OnDanglingLinks   func([]graph.Dangling)
+	OnSave            func()
+}
+
+// NodeEditorProps configure the editor. Graph, Registry and State are the only
+// required fields; a nil Registry draws every node as a placeholder, and a nil
+// State keeps one locally for the element.
+type NodeEditorProps struct {
+	Graph    *graph.Graph
+	Registry *graph.Registry
+	State    *NodeEditorState
+	// Runtime holds run-state that must not be saved with the graph. The
+	// editor only reads it.
+	Runtime *graph.Runtime
+
+	// Label is the accessible name, for screen readers.
+	Label string
+	// ReadOnly keeps selection, pan and zoom but refuses every edit.
+	ReadOnly bool
+	// HideGrid turns off the background grid.
+	HideGrid bool
+	// SnapToGrid rounds a dragged node to the grid.
+	SnapToGrid bool
+	// DisableSnapAlign turns off the alignment guides a drag snaps to.
+	DisableSnapAlign bool
+	// HideTypeNames keeps the node type name out of a default node body.
+	HideTypeNames bool
+	// EdgeStyle routes edges as curves or straight segments.
+	EdgeStyle NodeEditorEdgeStyle
+	// DoubleClickEntersSubgraph makes a double click on a subgraph node open
+	// its definition. Without it the click only reaches OnNodeDoubleClick.
+	DoubleClickEntersSubgraph bool
+
+	// GridSize overrides the world spacing of grid lines and grid snapping.
+	GridSize float64
+	// MinZoom and MaxZoom bound the viewport scale; zero takes the editor's
+	// defaults.
+	MinZoom, MaxZoom float64
+
+	// Renderers replace the default body for a node type. DefaultRenderer is
+	// used when a type has no entry; nil draws the standard body.
+	Renderers       map[graph.NodeTypeID]NodeRenderer
+	DefaultRenderer NodeRenderer
+	// TypeColors override the port colors keyed by data type.
+	TypeColors map[graph.DataTypeID]ui.Color
+
+	Labels NodeEditorLabels
+	Events NodeEditorEvents
+}
+
+// NodeEditorState is the view and editing state of one editor. Its zero value
+// works: the host may declare it in a struct and pass its address. It is not
+// safe for concurrent use.
+type NodeEditorState struct {
+	// View is the world-to-screen transform.
+	View graph.Viewport
+	// Selection is the current selection in the active graph.
+	Selection graph.Selection
+	// History is the undo stack shared by every graph the editor visits.
+	History graph.History
+	// Clipboard is the last copy, kept when the system clipboard holds
+	// something that is not a graph.
+	Clipboard *graph.Clipboard
+
+	ctx     *ui.Context
+	props   NodeEditorProps
+	tk      *theme.Tokens
+	focused bool
+	size    graph.Size
+
+	root    *graph.Graph
+	active  *graph.Graph
+	frames  []nodeEditorFrame
+	wantFit bool
+
+	geomRev   uint64
+	regSeen   *graph.Registry
+	geom      map[graph.NodeID]*nodeGeom
+	nodeGrid  graph.Grid[graph.NodeID]
+	edgeGrid  graph.Grid[graph.EdgeID]
+	curves    map[graph.EdgeID]graph.Curve
+	connected map[graph.PortID]bool
+	hidden    map[graph.GroupID]bool
+
+	diag      []graph.Diagnostic
+	nodeSev   map[graph.NodeID]graph.Severity
+	portSev   map[graph.PortID]graph.Severity
+	diagRev   uint64
+	diagHash  uint64
+	diagsSent uint64
+
+	selHash   uint64
+	selSent   uint64
+	viewSent  graph.Viewport
+	viewDirty bool
+
+	mode        nodeEditorMode
+	area        ui.Element
+	hover       nodeEditorHit
+	press       nodeEditorHit
+	selBefore   graph.Selection
+	pressAt     graph.Point
+	pressScr    graph.Point
+	lastWorld   graph.Point
+	lastLocal   graph.Point
+	pointerSeen bool
+	drag        nodeEditorDrag
+	link        nodeEditorLink
+	marquee     graph.Rect
+	guides      []nodeEditorGuide
+	space       bool
+	pointer     bool
+	double      bool
+	gestureSeq  uint64
+	doubleHit   nodeEditorHit
+	cursor      ui.Cursor
+
+	textWidths map[nodeEditorTextKey]float32
+}
+
+type nodeEditorFrame struct {
+	host graph.NodeID
+	sub  graph.SubgraphID
+	g    *graph.Graph
+}
+
+// NewNodeEditorState returns a state ready for a first frame.
+func NewNodeEditorState() *NodeEditorState {
+	s := &NodeEditorState{View: graph.Viewport{Zoom: 1}}
+	s.ensure()
+	return s
+}
+
+type nodeEditorStateKey struct{}
+
+// NodeEditor draws and edits a graph. The graph model lives in ui/graph and is
+// presentation-free; this element projects it, decides hit targets, and turns
+// pointer and keyboard input into commands on the graph's history.
+func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element {
+	area := ui.Box(c).Fill().Clip().Focusable().Role(ui.RoleGroup)
+	if p.Label != "" {
+		area.Label(p.Label)
+	}
+	st := p.State
+	if st == nil {
+		st = *ui.Local(area, nodeEditorStateKey{}, NewNodeEditorState)
+	}
+	st.ensure()
+	st.bind(c, &p, area)
+	st.sync()
+	area.Cursor(st.cursor)
+	area.HandleInput(func(ev ui.InputEvent) bool { return st.handleInput(ev) })
+	area.Draw(func(pl *ui.Painter, r ui.Rect) { st.draw(pl, r) })
+	st.flush()
+	return area
+}
+
+func (s *NodeEditorState) ensure() {
+	if s.nodeGrid.Cell() == 0 {
+		s.nodeGrid = *graph.NewGrid[graph.NodeID](float64(nodeGridSize))
+	}
+	if s.edgeGrid.Cell() == 0 {
+		s.edgeGrid = *graph.NewGrid[graph.EdgeID](float64(nodeGridSize) * 2)
+	}
+	if s.geom == nil {
+		s.geom = map[graph.NodeID]*nodeGeom{}
+	}
+	if s.curves == nil {
+		s.curves = map[graph.EdgeID]graph.Curve{}
+	}
+	if s.connected == nil {
+		s.connected = map[graph.PortID]bool{}
+	}
+	if s.hidden == nil {
+		s.hidden = map[graph.GroupID]bool{}
+	}
+	if s.textWidths == nil {
+		s.textWidths = map[nodeEditorTextKey]float32{}
+	}
+	if s.View.Zoom == 0 {
+		s.View.Zoom = 1
+	}
+}
+
+func (s *NodeEditorState) bind(c *ui.Context, p *NodeEditorProps, area ui.Element) {
+	s.ctx = c
+	s.props = *p
+	s.tk = theme.Of(c)
+	s.area = area
+	s.focused = area.FocusVisible()
+	if s.root != p.Graph {
+		if s.root != nil {
+			s.frames = nil
+			s.Selection.Clear()
+		}
+		s.root = p.Graph
+		s.active = p.Graph
+		s.fullGeometry()
+		s.diagRev = 0
+	} else if s.active == nil {
+		s.active = s.ActiveGraph(p.Graph)
+	}
+	if s.wantFit && s.size.W > 0 {
+		s.fitActive()
+		s.wantFit = false
+	}
+}
+
+// ActiveGraph returns the graph the editor is showing. With no subgraph open it
+// is root itself; after EnterSubgraph it is the open definition's graph.
+func (s *NodeEditorState) ActiveGraph(root *graph.Graph) *graph.Graph {
+	if s == nil {
+		return root
+	}
+	if len(s.frames) == 0 {
+		return root
+	}
+	if g := s.frames[len(s.frames)-1].g; g != nil {
+		return g
+	}
+	return root
+}
+
+// EnterSubgraph opens the definition hosted by node in the active graph. It
+// reports false for a node that hosts none.
+func (s *NodeEditorState) EnterSubgraph(root *graph.Graph, node graph.NodeID) bool {
+	s.ensure()
+	active := s.ActiveGraph(root)
+	if active == nil {
+		return false
+	}
+	n := active.Nodes[node]
+	if n == nil || n.Subgraph == 0 {
+		return false
+	}
+	sub := active.Subgraphs[n.Subgraph]
+	if sub == nil || sub.Graph == nil {
+		return false
+	}
+	if s.root == nil {
+		s.root = root
+	}
+	s.frames = append(s.frames, nodeEditorFrame{host: node, sub: n.Subgraph, g: sub.Graph})
+	s.active = sub.Graph
+	s.Selection.Clear()
+	s.wantFit = true
+	s.fullGeometry()
+	s.invalidate()
+	return true
+}
+
+// ExitSubgraph closes the innermost open definition. It reports whether one
+// was open.
+func (s *NodeEditorState) ExitSubgraph() bool {
+	if s == nil || len(s.frames) == 0 {
+		return false
+	}
+	s.frames = s.frames[:len(s.frames)-1]
+	s.active = s.ActiveGraph(s.root)
+	s.Selection.Clear()
+	s.wantFit = true
+	s.fullGeometry()
+	s.invalidate()
+	return true
+}
+
+// Path returns the host nodes whose definitions are open, outermost first.
+func (s *NodeEditorState) Path() []graph.NodeID {
+	if s == nil || len(s.frames) == 0 {
+		return nil
+	}
+	out := make([]graph.NodeID, len(s.frames))
+	for i, f := range s.frames {
+		out[i] = f.host
+	}
+	return out
+}
+
+// Root is the graph handed to the editor, before any subgraph was opened.
+func (s *NodeEditorState) Root() *graph.Graph {
+	if s == nil {
+		return nil
+	}
+	return s.root
+}
+
+// Fit frames the whole active graph in the editor's current size. Before the
+// first frame the size is unknown and a 800×600 view is assumed.
+func (s *NodeEditorState) Fit(g *graph.Graph, reg *graph.Registry) {
+	if s == nil {
+		return
+	}
+	s.ensure()
+	if g == nil {
+		g = s.ActiveGraph(s.root)
+	}
+	if g == nil {
+		return
+	}
+	size := s.size
+	if size.W <= 0 || size.H <= 0 {
+		size = graph.Sz(800, 600)
+	}
+	s.View = graph.Fit(g.Bounds(reg), size, float64(nodeFitPadding), s.minZoom(), s.maxZoom())
+	s.notifyView()
+}
+
+// FitSelection frames the selected entities, or the whole graph when nothing
+// is selected.
+func (s *NodeEditorState) FitSelection(reg *graph.Registry) {
+	s.ensure()
+	g := s.active
+	if g == nil {
+		g = s.ActiveGraph(s.root)
+	}
+	if g == nil {
+		return
+	}
+	bounds := s.SelectionBounds(g, reg)
+	if bounds.Empty() {
+		s.Fit(g, reg)
+		return
+	}
+	size := s.size
+	if size.W <= 0 || size.H <= 0 {
+		size = graph.Sz(800, 600)
+	}
+	s.View = graph.Fit(bounds, size, float64(nodeFitPadding), s.minZoom(), s.maxZoom())
+	s.notifyView()
+}
+
+// SelectionBounds is the world rectangle around the selected entities.
+func (s *NodeEditorState) SelectionBounds(g *graph.Graph, reg *graph.Registry) graph.Rect {
+	var r graph.Rect
+	if s == nil || g == nil {
+		return r
+	}
+	for _, id := range s.Selection.NodeIDs() {
+		if n := g.Nodes[id]; n != nil {
+			r = r.Union(g.NodeBounds(n, reg))
+		}
+	}
+	for _, id := range s.Selection.GroupIDs() {
+		if gr := g.Groups[id]; gr != nil {
+			r = r.Union(gr.Rect)
+		}
+	}
+	for _, id := range s.Selection.AnnotationIDs() {
+		if a := g.Annotations[id]; a != nil {
+			r = r.Union(a.Rect)
+		}
+	}
+	for _, id := range s.Selection.EdgeIDs() {
+		if c, ok := s.curves[id]; ok {
+			r = r.Union(c.Bounds())
+		}
+	}
+	return r
+}
+
+// CenterOn puts a world point at the editor's centre.
+func (s *NodeEditorState) CenterOn(p graph.Point) {
+	if s == nil {
+		return
+	}
+	s.ensure()
+	size := s.size
+	if size.W <= 0 || size.H <= 0 {
+		size = graph.Sz(800, 600)
+	}
+	s.View = s.View.CenterOn(p, size)
+	s.notifyView()
+}
+
+// ZoomTo sets the zoom around the editor's centre.
+func (s *NodeEditorState) ZoomTo(zoom float64) {
+	if s == nil {
+		return
+	}
+	s.ensure()
+	size := s.size
+	if size.W <= 0 || size.H <= 0 {
+		size = graph.Sz(800, 600)
+	}
+	anchor := graph.Point{X: size.W / 2, Y: size.H / 2}
+	s.View = s.View.ZoomAt(anchor, zoom/s.View.Normalized().Zoom, s.minZoom(), s.maxZoom())
+	s.notifyView()
+}
+
+// Reveal centres the view on an entity. A missing target does nothing.
+func (s *NodeEditorState) Reveal(g *graph.Graph, reg *graph.Registry, target graph.EntityRef) {
+	if s == nil {
+		return
+	}
+	s.ensure()
+	if g == nil {
+		g = s.ActiveGraph(s.root)
+	}
+	if g == nil {
+		return
+	}
+	var r graph.Rect
+	switch target.Kind {
+	case graph.EntityNode:
+		if n := g.Nodes[target.Node]; n != nil {
+			r = g.NodeBounds(n, reg)
+		}
+	case graph.EntityPort:
+		if p := g.Ports[target.Port]; p != nil {
+			if n := g.Nodes[p.Node]; n != nil {
+				r = g.NodeBounds(n, reg)
+			}
+		}
+	case graph.EntityEdge:
+		if e := g.Edges[target.Edge]; e != nil {
+			if c, ok := s.curves[e.ID]; ok {
+				r = c.Bounds()
+			}
+		}
+	case graph.EntityGroup:
+		if gr := g.Groups[target.Group]; gr != nil {
+			r = gr.Rect
+		}
+	case graph.EntityAnnotation:
+		if a := g.Annotations[target.Annotation]; a != nil {
+			r = a.Rect
+		}
+	case graph.EntitySubgraph:
+		if n := g.Nodes[target.Node]; n != nil {
+			r = g.NodeBounds(n, reg)
+		}
+	}
+	if r.Empty() {
+		return
+	}
+	s.CenterOn(r.Center())
+}
+
+// SelectAll selects every node, edge, group and annotation in the active
+// graph.
+func (s *NodeEditorState) SelectAll(g *graph.Graph) {
+	if s == nil || g == nil {
+		return
+	}
+	s.Selection.Clear()
+	for id := range g.Nodes {
+		s.Selection.AddNode(id)
+	}
+	for id := range g.Edges {
+		s.Selection.AddEdge(id)
+	}
+	for id := range g.Groups {
+		s.Selection.AddGroup(id)
+	}
+	for id := range g.Annotations {
+		s.Selection.AddAnnotation(id)
+	}
+	s.selectionChanged()
+}
+
+// ClearSelection empties the selection.
+func (s *NodeEditorState) ClearSelection() {
+	if s == nil {
+		return
+	}
+	s.Selection.Clear()
+	s.selectionChanged()
+}
+
+// CanUndo and CanRedo report the history for a menu item.
+func (s *NodeEditorState) CanUndo() bool { return s != nil && s.History.CanUndo() }
+func (s *NodeEditorState) CanRedo() bool { return s != nil && s.History.CanRedo() }
+
+// UndoLabel and RedoLabel name the next history step.
+func (s *NodeEditorState) UndoLabel() string {
+	if s == nil {
+		return ""
+	}
+	return s.History.UndoLabel()
+}
+
+func (s *NodeEditorState) RedoLabel() string {
+	if s == nil {
+		return ""
+	}
+	return s.History.RedoLabel()
+}
+
+// Undo and Redo drive the same history the editor uses.
+func (s *NodeEditorState) Undo() bool {
+	s.ensure()
+	if s.active == nil || !s.History.Undo(s.active) {
+		return false
+	}
+	s.afterHistory(NodeEditorChangeUndo, "Undo")
+	return true
+}
+
+func (s *NodeEditorState) Redo() bool {
+	s.ensure()
+	if s.active == nil || !s.History.Redo(s.active) {
+		return false
+	}
+	s.afterHistory(NodeEditorChangeRedo, "Redo")
+	return true
+}
+
+func (s *NodeEditorState) activeGraph() *graph.Graph {
+	if s.active != nil {
+		return s.active
+	}
+	return s.ActiveGraph(s.root)
+}
+
+func (s *NodeEditorState) minZoom() float64 {
+	if s.props.MinZoom > 0 {
+		return s.props.MinZoom
+	}
+	return float64(nodeZoomMin)
+}
+
+func (s *NodeEditorState) maxZoom() float64 {
+	if s.props.MaxZoom > 0 {
+		return s.props.MaxZoom
+	}
+	return float64(nodeZoomMax)
+}
+
+func (s *NodeEditorState) gridSize() float64 {
+	if s.props.GridSize > 0 {
+		return s.props.GridSize
+	}
+	return float64(nodeGridSize)
+}
+
+func (s *NodeEditorState) invalidate() {
+	if s.ctx != nil {
+		s.ctx.Invalidate()
+	}
+}
+
+func (s *NodeEditorState) fitActive() {
+	if s.active != nil {
+		s.Fit(s.active, s.props.Registry)
+	}
+}
+
+// fullGeometry forces a rebuild on the next sync.
+func (s *NodeEditorState) fullGeometry() {
+	s.geomRev = 0
+}
+
+// sync refreshes the projected geometry and diagnostics for the active graph.
+func (s *NodeEditorState) sync() {
+	s.ensure()
+	active := s.activeGraph()
+	s.active = active
+	if active == nil {
+		s.geom = map[graph.NodeID]*nodeGeom{}
+		s.nodeGrid.Clear()
+		s.edgeGrid.Clear()
+		s.curves = map[graph.EdgeID]graph.Curve{}
+		s.diag = nil
+		s.nodeSev = nil
+		s.portSev = nil
+		s.geomRev = 0
+		return
+	}
+	if s.wantFit && s.size.W > 0 {
+		s.fitActive()
+		s.wantFit = false
+	}
+	if s.geomRev != active.Revision() || s.regSeen != s.props.Registry {
+		s.rebuildGeometry()
+		s.geomRev = active.Revision()
+		s.regSeen = s.props.Registry
+	}
+	if s.mode == modeIdle && (s.diagRev != active.Revision() || s.diag == nil) {
+		s.refreshDiagnostics()
+	}
+}
+
+func (s *NodeEditorState) refreshDiagnostics() {
+	g := s.active
+	if g == nil {
+		s.diag = nil
+		return
+	}
+	// A nil registry still validates structure and graph rules; it only has
+	// no type compatibility to check.
+	s.diag = g.Validate(s.props.Registry)
+	s.diagRev = g.Revision()
+}
+
+func (s *NodeEditorState) diagnosticHash() uint64 {
+	h := fnv.New64a()
+	for _, d := range s.diag {
+		var b [8]byte
+		b[0] = byte(d.Severity)
+		b[1] = byte(d.Target.Kind)
+		order := [...]uint64{uint64(d.Target.Node), uint64(d.Target.Port), uint64(d.Target.Edge), uint64(d.Target.Group), uint64(d.Target.Annotation)}
+		for _, v := range order {
+			for i := 0; i < 8; i++ {
+				b[i] = byte(v >> (8 * i))
+			}
+			h.Write(b[:])
+		}
+		h.Write([]byte(d.Code))
+	}
+	return h.Sum64()
+}
+
+func (s *NodeEditorState) selectionHash() uint64 {
+	h := fnv.New64a()
+	writeIDs := func(vals []uint64) {
+		var b [8]byte
+		for _, v := range vals {
+			for i := 0; i < 8; i++ {
+				b[i] = byte(v >> (8 * i))
+			}
+			h.Write(b[:])
+		}
+	}
+	nodes := s.Selection.NodeIDs()
+	edges := s.Selection.EdgeIDs()
+	groups := s.Selection.GroupIDs()
+	anns := s.Selection.AnnotationIDs()
+	ns := make([]uint64, len(nodes))
+	for i, v := range nodes {
+		ns[i] = uint64(v)
+	}
+	es := make([]uint64, len(edges))
+	for i, v := range edges {
+		es[i] = uint64(v)
+	}
+	gs := make([]uint64, len(groups))
+	for i, v := range groups {
+		gs[i] = uint64(v)
+	}
+	as := make([]uint64, len(anns))
+	for i, v := range anns {
+		as[i] = uint64(v)
+	}
+	sort.Slice(ns, func(i, j int) bool { return ns[i] < ns[j] })
+	sort.Slice(es, func(i, j int) bool { return es[i] < es[j] })
+	sort.Slice(gs, func(i, j int) bool { return gs[i] < gs[j] })
+	sort.Slice(as, func(i, j int) bool { return as[i] < as[j] })
+	writeIDs(ns)
+	writeIDs(es)
+	writeIDs(gs)
+	writeIDs(as)
+	return h.Sum64()
+}
+
+func (s *NodeEditorState) selectionChanged() {
+	s.selHash = s.selectionHash()
+	s.invalidate()
+}
+
+func (s *NodeEditorState) notifyView() {
+	s.viewDirty = true
+	s.invalidate()
+}
+
+func (s *NodeEditorState) afterHistory(kind NodeEditorChangeKind, label string) {
+	s.Selection.Clear()
+	s.fullGeometry()
+	s.diagRev = 0
+	s.invalidate()
+	s.pendingChange(kind, label, nil, nil)
+}
+
+// flush sends selection, diagnostics and viewport notices once per frame.
+func (s *NodeEditorState) flush() {
+	h := s.selectionHash()
+	if h != s.selSent {
+		s.selSent = h
+		if cb := s.props.Events.OnSelectionChange; cb != nil {
+			cb(*s.Selection.Clone())
+		}
+	}
+	if s.props.Events.OnDiagnostics != nil {
+		dh := s.diagnosticHash()
+		if dh != s.diagsSent {
+			s.diagsSent = dh
+			cb := s.props.Events.OnDiagnostics
+			cb(append([]graph.Diagnostic(nil), s.diag...))
+		}
+	}
+	if cb := s.props.Events.OnViewportChange; cb != nil && s.viewDirty {
+		s.viewDirty = false
+		s.viewSent = s.View
+		cb(s.View)
+	}
+}
+
+func (s *NodeEditorState) pendingChange(kind NodeEditorChangeKind, label string, nodes []graph.NodeID, edges []graph.EdgeID) {
+	if cb := s.props.Events.OnChange; cb != nil {
+		cb(NodeEditorChange{Kind: kind, Label: label, Nodes: nodes, Edges: edges})
+	}
+}
+
+func absf(v float64) float64 {
+	if v < 0 {
+		return -v
+	}
+	return v
+}
+
+func signf(v float64) float64 {
+	if v < 0 {
+		return -1
+	}
+	if v > 0 {
+		return 1
+	}
+	return 0
+}
+
+func clampf(v, lo, hi float64) float64 {
+	return math.Max(lo, math.Min(hi, v))
+}

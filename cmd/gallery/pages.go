@@ -179,6 +179,11 @@ var pages = []pageDef{
 		},
 	},
 	{
+		id: "graph", label: "节点编辑器", title: "节点编辑器",
+		subtitle: "图模型、视图投影与命令历史分开；拖动、连线、缩放与撤销都在同一块画布上。",
+		icon:     "git-branch", draw: drawNodeEditor,
+	},
+	{
 		id: "theme", label: "主题", title: "主题",
 		subtitle: "字体阶梯、调色板与设计令牌。",
 		icon:     "palette",

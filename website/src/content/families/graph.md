@@ -1,0 +1,17 @@
+---
+preview: "../../assets/previews/graph.png"
+previewAlt: "节点图预览：两个 Source 节点经端口连到 Add，再连到 Display。"
+previewCaption: "节点编辑器页。拖动、端口连线、框选与缩放都由控件处理，图与历史留在调用方。"
+leadHtml: "节点画布与纯模型分包：`ui/graph` 管节点、端口、边、命令与存档，`NodeEditor` 只负责投影与输入。"
+noteHtml: "控件不提供导航、页面清单或节点类型；类型、连接规则、运行态与执行引擎由调用方给出。"
+---
+## 怎么选
+
+| 场景 | 入口 |
+| --- | --- |
+| 在窗口里编辑节点图 | `NodeEditor` |
+| 从工具栏或快捷键驱动视图与编辑 | `NodeEditorState` |
+| 保存、读取、校验与迁移图 | `Graph`、`Registry`、`Encode` / `Decode` |
+| 监听选中、图的修改、诊断与右键 | `NodeEditorEvents` |
+| 对齐、分布、禁用、折叠或收进子图 | `AlignSelection`、`DistributeSelection`、`CollapseSelection` |
+| 运行态高亮、断点与端口值（不写存档） | `Runtime` |

@@ -1,0 +1,265 @@
+package vlenyui
+
+import (
+	"sort"
+
+	"github.com/vleny/vleny-ui/ui/graph"
+)
+
+// nodeGeom is one node's projection into world space: its box, its header and
+// the centres of its ports. The map is reused between rebuilds so a drag does
+// not allocate a map per node per frame.
+type nodeGeom struct {
+	rect   graph.Rect
+	header graph.Rect
+	ports  map[graph.PortID]graph.Point
+	ins    int
+	outs   int
+	hidden bool
+}
+
+// nodeEditorGuide is one alignment line shown while dragging: vertical lines
+// carry an X and a Y range, horizontal ones the reverse.
+type nodeEditorGuide struct {
+	vertical bool
+	pos      float64
+	from, to float64
+}
+
+func (s *NodeEditorState) rebuildGeometry() {
+	g := s.active
+	if g == nil {
+		return
+	}
+	s.ensure()
+	reg := s.props.Registry
+
+	s.hidden = make(map[graph.GroupID]bool, len(g.Groups))
+	for id, gr := range g.Groups {
+		if gr != nil && gr.Collapsed {
+			s.hidden[id] = true
+		}
+	}
+
+	seen := make(map[graph.NodeID]bool, len(g.Nodes))
+	for _, n := range g.SortedNodes() {
+		if n == nil {
+			continue
+		}
+		seen[n.ID] = true
+		geom := s.geom[n.ID]
+		if geom == nil {
+			geom = &nodeGeom{ports: map[graph.PortID]graph.Point{}}
+			s.geom[n.ID] = geom
+		}
+		size := g.NodeSize(n, reg)
+		geom.rect = graph.Rect{X: n.Position.X, Y: n.Position.Y, W: size.W, H: size.H}
+		geom.header = graph.Rect{X: geom.rect.X, Y: geom.rect.Y, W: size.W, H: float64(nodeHeaderHeight)}
+		if geom.header.H > geom.rect.H {
+			geom.header.H = geom.rect.H
+		}
+		geom.hidden = n.Group != 0 && s.hidden[n.Group]
+		layoutNodePorts(g, n, geom)
+		if geom.hidden {
+			s.nodeGrid.Remove(n.ID)
+		} else {
+			s.nodeGrid.Insert(n.ID, geom.rect)
+		}
+	}
+	for id := range s.geom {
+		if !seen[id] {
+			delete(s.geom, id)
+			s.nodeGrid.Remove(id)
+		}
+	}
+
+	seenEdges := make(map[graph.EdgeID]bool, len(g.Edges))
+	s.connected = make(map[graph.PortID]bool, len(g.Ports))
+	for _, e := range g.Edges {
+		if e == nil {
+			continue
+		}
+		c, ok := s.edgeCurve(e)
+		if !ok {
+			continue
+		}
+		seenEdges[e.ID] = true
+		s.connected[e.From] = true
+		s.connected[e.To] = true
+		s.curves[e.ID] = c
+		s.edgeGrid.Insert(e.ID, edgeIndexRect(c))
+	}
+	for id := range s.curves {
+		if !seenEdges[id] {
+			delete(s.curves, id)
+			s.edgeGrid.Remove(id)
+		}
+	}
+}
+
+// edgeIndexRect pads a curve's bounds so the grid keeps it even when the
+// curve is a straight horizontal or vertical line with zero thickness.
+func edgeIndexRect(c graph.Curve) graph.Rect {
+	r := c.Bounds()
+	pad := float64(nodeEdgeHitWidth)
+	return graph.Rect{X: r.X - pad, Y: r.Y - pad, W: r.W + 2*pad, H: r.H + 2*pad}
+}
+
+// layoutNodePorts places every port of a node, reusing the geometry's map.
+func layoutNodePorts(g *graph.Graph, n *graph.Node, geom *nodeGeom) {
+	ports := g.PortsOf(n.ID)
+	sort.SliceStable(ports, func(i, j int) bool {
+		if ports[i].Direction != ports[j].Direction {
+			return ports[i].Direction > ports[j].Direction
+		}
+		if ports[i].Index != ports[j].Index {
+			return ports[i].Index < ports[j].Index
+		}
+		return ports[i].Key < ports[j].Key
+	})
+	ins, outs := 0, 0
+	for _, p := range ports {
+		if p == nil {
+			continue
+		}
+		if p.Direction == graph.In {
+			ins++
+		} else {
+			outs++
+		}
+	}
+	geom.ins, geom.outs = ins, outs
+	in, out := 0, 0
+	for _, p := range ports {
+		if p == nil {
+			continue
+		}
+		var i int
+		if p.Direction == graph.In {
+			i = in
+			in++
+		} else {
+			i = out
+			out++
+		}
+		geom.ports[p.ID] = geomStatePortCenter(geom, n, p, i)
+	}
+}
+
+// portCenter is where a port's dot sits on a node's edge. A collapsed node
+// stacks its ports within the header so they stay clickable.
+func geomStatePortCenter(geom *nodeGeom, n *graph.Node, p *graph.Port, i int) graph.Point {
+	if n.Collapsed || geom.rect.H <= geom.header.H+1 {
+		count := geom.ins
+		if p.Direction == graph.Out {
+			count = geom.outs
+		}
+		spread := float64(nodePortRowHeight) * 0.55
+		if count > 1 {
+			spread = minF(spread, (geom.header.H-2*float64(nodePortRadius))/float64(count-1))
+		}
+		y := geom.header.Center().Y + (float64(i)-float64(count-1)/2)*spread
+		x := geom.rect.X
+		if p.Direction == graph.Out {
+			x = geom.rect.Right()
+		}
+		return graph.Point{X: x, Y: y}
+	}
+	y := geom.rect.Y + geom.header.H + float64(nodePortRowHeight)/2 + float64(i)*float64(nodePortRowHeight)
+	y = minF(y, geom.rect.Bottom()-3)
+	x := geom.rect.X
+	if p.Direction == graph.Out {
+		x = geom.rect.Right()
+	}
+	return graph.Point{X: x, Y: y}
+}
+
+func (s *NodeEditorState) edgeCurve(e *graph.Edge) (graph.Curve, bool) {
+	g := s.active
+	if g == nil {
+		return graph.Curve{}, false
+	}
+	a, b := g.Ports[e.From], g.Ports[e.To]
+	if a == nil || b == nil {
+		return graph.Curve{}, false
+	}
+	ga, gb := s.geom[a.Node], s.geom[b.Node]
+	if ga == nil || gb == nil || ga.hidden || gb.hidden {
+		return graph.Curve{}, false
+	}
+	from, okFrom := ga.ports[a.ID]
+	to, okTo := gb.ports[b.ID]
+	if !okFrom || !okTo {
+		return graph.Curve{}, false
+	}
+	if s.props.EdgeStyle == NodeEditorEdgeStraight {
+		return graph.Curve{
+			P0: from,
+			P1: from.Add(to.Sub(from).Mul(1.0 / 3)),
+			P2: from.Add(to.Sub(from).Mul(2.0 / 3)),
+			P3: to,
+		}, true
+	}
+	return graph.CubicBetween(from, to), true
+}
+
+// updateGeometryFor refreshes only the given nodes and their edges after a drag
+// applied a command. It keeps a 5,000-node drag from rebuilding the graph each
+// frame, and it leaves the geometry revision matching the graph so sync does
+// not rebuild either.
+func (s *NodeEditorState) updateGeometryFor(nodes []graph.NodeID) {
+	g := s.active
+	if g == nil {
+		return
+	}
+	reg := s.props.Registry
+	touched := make(map[graph.NodeID]bool, len(nodes))
+	for _, id := range nodes {
+		n := g.Nodes[id]
+		geom := s.geom[id]
+		if n == nil || geom == nil {
+			continue
+		}
+		touched[id] = true
+		size := g.NodeSize(n, reg)
+		geom.rect = graph.Rect{X: n.Position.X, Y: n.Position.Y, W: size.W, H: size.H}
+		geom.header = graph.Rect{X: geom.rect.X, Y: geom.rect.Y, W: size.W, H: minF(float64(nodeHeaderHeight), size.H)}
+		layoutNodePorts(g, n, geom)
+		if geom.hidden {
+			s.nodeGrid.Remove(id)
+		} else {
+			s.nodeGrid.Update(id, geom.rect)
+		}
+	}
+	for _, e := range g.Edges {
+		if e == nil {
+			continue
+		}
+		a, b := g.Ports[e.From], g.Ports[e.To]
+		if a == nil || b == nil || (!touched[a.Node] && !touched[b.Node]) {
+			continue
+		}
+		if c, ok := s.edgeCurve(e); ok {
+			s.curves[e.ID] = c
+			s.edgeGrid.Update(e.ID, edgeIndexRect(c))
+		} else {
+			delete(s.curves, e.ID)
+			s.edgeGrid.Remove(e.ID)
+		}
+	}
+	s.geomRev = g.Revision()
+}
+
+func minF(a, b float64) float64 {
+	if a < b {
+		return a
+	}
+	return b
+}
+
+func maxF(a, b float64) float64 {
+	if a > b {
+		return a
+	}
+	return b
+}
