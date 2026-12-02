@@ -380,7 +380,10 @@ var checkboxPlay = playDef{
 var radioPlay = playDef{
 	params: func(g *gallery, c *ui.Context) {
 		p := &g.play
-		tuneSwitchRow(c, "横向排列", &p.radioHorizontal)
+		tuneSwitchRow(c, "行式选项", &p.radioRow)
+		if !p.radioRow {
+			tuneSwitchRow(c, "横向排列", &p.radioHorizontal)
+		}
 		tuneSwitchRow(c, "禁用「从不」", &p.radioDisabled)
 		// The stage changes the same value the select shows, so the select
 		// reads the current choice each frame and writes a click back; a
@@ -398,7 +401,8 @@ var radioPlay = playDef{
 		}
 		vui.RadioGroup(c, &p.radioValue, options, vui.RadioGroupProps{
 			Label:      "同步频率",
-			Horizontal: p.radioHorizontal,
+			Horizontal: p.radioHorizontal && !p.radioRow,
+			Row:        p.radioRow,
 		})
 	},
 	code: func(g *gallery) string {
@@ -412,7 +416,13 @@ var radioPlay = playDef{
 			never = "\t{Value: \"never\", Label: \"从不\", Disabled: true},\n"
 		}
 		b.WriteString(never)
-		fmt.Fprintf(&b, "}, vui.RadioGroupProps{Label: \"同步频率\", Horizontal: %v})", p.radioHorizontal)
+		b.WriteString("}, vui.RadioGroupProps{Label: \"同步频率\"")
+		if p.radioRow {
+			b.WriteString(", Row: true")
+		} else {
+			fmt.Fprintf(&b, ", Horizontal: %v", p.radioHorizontal)
+		}
+		b.WriteString("})")
 		return b.String()
 	},
 	reset: func(g *gallery) { g.play.resetRadio() },

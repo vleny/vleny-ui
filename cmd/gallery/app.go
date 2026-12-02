@@ -69,7 +69,7 @@ type gallery struct {
 	// Choices.
 	check, disabledCheck bool
 	checks               []string
-	radio                string
+	radio, radioRow      string
 	sync                 bool
 	volume, low, high    float64
 	chips                map[string]bool
@@ -162,14 +162,15 @@ func newGallery() *gallery {
 		clock:    now,
 		calendar: now,
 
-		check:  true,
-		checks: []string{"sync"},
-		radio:  "daily",
-		sync:   true,
-		volume: 60,
-		low:    20,
-		high:   80,
-		chips:  map[string]bool{"设计": true, "工程": true},
+		check:    true,
+		checks:   []string{"sync"},
+		radio:    "daily",
+		radioRow: "daily",
+		sync:     true,
+		volume:   60,
+		low:      20,
+		high:     80,
+		chips:    map[string]bool{"设计": true, "工程": true},
 
 		combo: "上海",
 

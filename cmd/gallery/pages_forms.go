@@ -200,13 +200,22 @@ func drawCheckbox(g *gallery, c *ui.Context) {
 }
 
 func drawRadio(g *gallery, c *ui.Context) {
-	ui.Column(c).Gap(10).Children(func() {
-		vui.RadioGroup(c, &g.radio, []vui.RadioOption[string]{
-			{Value: "daily", Label: "每天"},
-			{Value: "weekly", Label: "每周"},
-			{Value: "never", Label: "从不", Disabled: true},
-		}, vui.RadioGroupProps{Label: "同步频率", Horizontal: true})
-		demoui.NoteLine(c, "当前频率："+g.radio)
+	ui.Column(c).Gap(16).Children(func() {
+		ui.Column(c).Gap(10).Children(func() {
+			vui.RadioGroup(c, &g.radio, []vui.RadioOption[string]{
+				{Value: "daily", Label: "每天"},
+				{Value: "weekly", Label: "每周"},
+				{Value: "never", Label: "从不", Disabled: true},
+			}, vui.RadioGroupProps{Label: "同步频率", Horizontal: true})
+			demoui.NoteLine(c, "当前频率："+g.radio)
+		})
+		// The row look reads as a settings list: the whole row is the target,
+		// and a description says what each choice means.
+		vui.RadioGroup(c, &g.radioRow, []vui.RadioOption[string]{
+			{Value: "daily", Label: "每天", Description: "每天早上同步一次。"},
+			{Value: "weekly", Label: "每周", Description: "每周一同步，节省带宽。"},
+			{Value: "manual", Label: "手动", Description: "只在点「同步」时运行。"},
+		}, vui.RadioGroupProps{Label: "同步频率（行式）", Row: true})
 	})
 }
 
