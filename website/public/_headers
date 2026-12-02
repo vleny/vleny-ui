@@ -1,0 +1,4 @@
+# Static hosting infers text/plain for .txt without a charset, so browsers
+# fall back to the system locale and render the Chinese content as mojibake.
+/llms.txt
+  Content-Type: text/plain; charset=utf-8

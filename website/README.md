@@ -37,7 +37,7 @@ bun run preview
 | `src/styles/site.css` | 版式与组件样式 |
 | `src/scripts/site.ts` | 主题、复制、搜索、筛选与回到顶部 |
 | `src/assets/previews/*.png` | 由 `cmd/gallery` 无头渲染的预览图 |
-| `public/` | favicon 与 robots.txt |
+| `public/` | favicon、robots.txt 与 `_headers`（为 `/llms.txt` 补 UTF-8 charset） |
 
 URL 一律使用无扩展名的目录形式，例如 `/components/buttons/button/`。站点配置在 `astro.config.ts`：站点地址、Shiki 双主题与 sitemap。
 
