@@ -116,5 +116,7 @@ type NodeEditorMenu struct {
 
 - 诊断只在空闲态、图修订号变化后重算，不会在拖动中途逐帧校验。
 - 运行态放在 `graph.Runtime`，不进入 `Graph`，序列化时被忽略。
+- `Runtime` 不执行图。调用方每执行一步填一次，用 `SetActiveNode`、`SetPortValue` 这类方法，或直接改字段后 `Touch()`；控件只读。
+- 节点主体里的运行态外观由渲染器画，`Runtime` 只提供活动、错误、断点、端口值与当前节点。
 - `OnNodePointer` 返回 `true` 后，控件不再选择、拖动或连线该节点；宿主负责后续手势。
 - 回调在 UI 线程同步执行，不要阻塞。

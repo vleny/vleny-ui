@@ -439,3 +439,44 @@ func TestNodeEditorRendererAndRuntimeOverlay(t *testing.T) {
 		t.Fatalf("OnSelectionChange reported %d selected, want 1", selected)
 	}
 }
+
+func TestNodeEditorRendererExtra(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	type engine struct{ Step int }
+	want := &engine{Step: 3}
+
+	var got []any
+	tr := ui.NewTester(func(c *ui.Context) {
+		NodeEditor(c, NodeEditorProps{
+			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
+			Extra: want,
+			Renderers: map[graph.NodeTypeID]NodeRenderer{
+				"source": func(_ *ui.Painter, v NodeView) { got = append(got, v.Extra) },
+			},
+		})
+	}, 600, 400)
+	tr.Frame()
+	if len(got) == 0 {
+		t.Fatal("custom renderer was never called")
+	}
+	if got[0] != want {
+		t.Fatalf("renderer Extra = %v, want the host payload", got[0])
+	}
+
+	var without []any
+	tr = ui.NewTester(func(c *ui.Context) {
+		NodeEditor(c, NodeEditorProps{
+			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
+			Renderers: map[graph.NodeTypeID]NodeRenderer{
+				"source": func(_ *ui.Painter, v NodeView) { without = append(without, v.Extra) },
+			},
+		})
+	}, 600, 400)
+	tr.Frame()
+	if len(without) == 0 {
+		t.Fatal("custom renderer was never called without Extra")
+	}
+	if without[0] != nil {
+		t.Fatalf("renderer Extra = %v, want nil", without[0])
+	}
+}

@@ -461,6 +461,7 @@ func (s *NodeEditorState) nodeView(n *graph.Node, gm *nodeGeom, body graph.Rect)
 		Selected: s.Selection.HasNode(n.ID), Collapsed: n.Collapsed,
 		Disabled: n.Disabled || n.Bypassed, Placeholder: n.Placeholder,
 		Runtime: s.props.Runtime, Labels: s.props.Labels, Type: def, PortValues: values,
+		Extra: s.props.Extra,
 	}
 }
 

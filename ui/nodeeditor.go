@@ -52,6 +52,8 @@ type NodeView struct {
 	Type        *graph.NodeType
 	// PortValues are the runtime values published for this node's ports.
 	PortValues map[graph.PortID]any
+	// Extra is NodeEditorProps.Extra, handed through unchanged.
+	Extra any
 }
 
 // NodePortView is one port dot in world space.
@@ -167,6 +169,10 @@ type NodeEditorProps struct {
 	// Runtime holds run-state that must not be saved with the graph. The
 	// editor only reads it.
 	Runtime *graph.Runtime
+	// Extra is handed unchanged to every NodeRenderer through NodeView.Extra.
+	// The editor never reads it; use it to pass engine state or services to a
+	// renderer that should not close over them.
+	Extra any
 
 	// Label is the accessible name, for screen readers.
 	Label string
