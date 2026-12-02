@@ -130,6 +130,12 @@ type gallery struct {
 	// Settings.
 	settingsSync, settingsWifi, settingsBackup bool
 	settingsOpen                               bool
+
+	// paletteCommands is the palette's list, built once: it changes only with
+	// the window width class, and a scroll rebuilds every frame.
+	paletteCommands []vui.Command
+	paletteNarrow   bool
+	paletteBuilt    bool
 }
 
 // newGallery starts the tour at the overview with representative values, so
@@ -780,7 +786,13 @@ func (g *gallery) drawDemoDrawer(c *ui.Context) {
 
 // commands lists every component plus the window actions for the palette.
 // The compact layout has no room to unfold into, so it leaves out the toggle.
+// The list is built once per width class: it is the same strings every frame,
+// and the palette asks for it on every frame of a scroll.
 func (g *gallery) commands(c *ui.Context) []vui.Command {
+	narrow := compact(c)
+	if g.paletteBuilt && g.paletteNarrow == narrow {
+		return g.paletteCommands
+	}
 	var cmds []vui.Command
 	for _, p := range pages {
 		if len(p.parts) == 0 {
@@ -801,12 +813,14 @@ func (g *gallery) commands(c *ui.Context) []vui.Command {
 			})
 		}
 	}
-	if !compact(c) {
+	if !narrow {
 		cmds = append(cmds, vui.Command{ID: "toggle-nav", Label: "折叠或展开导航栏", Keywords: "侧栏 导航 折叠", Icon: vui.Icon("panel-left-close")})
 	}
-	return append(cmds,
+	cmds = append(cmds,
 		vui.Command{ID: "toast", Label: "显示示例通知", Keywords: "通知 toast 消息", Icon: vui.Icon("info")},
 	)
+	g.paletteCommands, g.paletteNarrow, g.paletteBuilt = cmds, narrow, true
+	return cmds
 }
 
 // runCommand executes a palette row.
