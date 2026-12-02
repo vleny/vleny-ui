@@ -1,10 +1,26 @@
 // The documentation site is a static Astro build. Content lives in
 // src/content; navigation is derived from that content and src/data.
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import { createIndex, close } from "pagefind";
+import { legacyRedirects } from "./src/data/legacy-redirects.mjs";
+
+// Concept pages replaced one page per symbol; the old address for each symbol
+// is served as a 301 to the page covering it. The list is checked in because
+// the old slugs no longer exist in the content collection.
+const redirects = {
+  name: "legacy-redirects",
+  hooks: {
+    "astro:build:done": async ({ dir, logger }) => {
+      if (legacyRedirects.length === 0) return;
+      await writeFile(new URL("_redirects", dir), legacyRedirects.join("\n") + "\n");
+      logger.info(`wrote ${legacyRedirects.length} legacy redirects`);
+    },
+  },
+};
 
 // Shiki keeps the raw fence meta on the transformer, so a title can become an
 // attribute the stylesheet renders as the code card header.
@@ -57,7 +73,7 @@ export default defineConfig({
   build: {
     format: "directory",
   },
-  integrations: [sitemap(), pagefind],
+  integrations: [sitemap(), redirects, pagefind],
   markdown: {
     shikiConfig: {
       themes: {

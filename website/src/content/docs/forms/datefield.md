@@ -1,18 +1,14 @@
 ---
 title: "DateField"
 summary: "日期输入，日历由基座弹出。"
-kind: "函数"
-order: 10
+entries:
+  - "DateField"
+order: 8
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/datefield.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DateField"
 ---
+
 通过 MyGo 的日期输入编辑 `*date`。点击、Enter 或 Space 打开日历：方向键移动游标，Enter / Space 选择当天，Page Up / Page Down 翻月，Escape 关闭。字段与 `Input` 共用盒子和表面。
-
-## 签名
-
-```go title="func" sig
-func DateField(c *ui.Context, date *time.Time, p DateFieldProps) ui.Element
-```
 
 ## 用法
 
@@ -20,6 +16,12 @@ func DateField(c *ui.Context, date *time.Time, p DateFieldProps) ui.Element
 vui.Field(c, vui.FieldProps{Label: "截止日期"}, func() {
 	vui.DateField(c, &due, vui.DateFieldProps{Width: 160})
 })
+```
+
+## 签名
+
+```go title="func" sig
+func DateField(c *ui.Context, date *time.Time, p DateFieldProps) ui.Element
 ```
 
 ## 参数

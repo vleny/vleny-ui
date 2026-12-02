@@ -1,20 +1,26 @@
 ---
 title: "ActionIcon"
-summary: "只显示一个图标的按钮，三种表面。"
-kind: "函数"
-order: 9
+summary: "只有一枚图标的按钮：三种表面、三档盒子与外观包装。"
+entries:
+  - "ActionIcon"
+  - "StyleActionIcon"
+  - "IconButton"
+order: 1
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/button.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ActionIcon"
 ---
-只显示一枚图标的按钮。默认无边框，悬停才出现填充；三种表面、三档尺寸，也可按字形大小推导盒子。没有可见文字，`Title` 必须给。
 
-## 签名
-
-```go title="func" sig
-func ActionIcon(c *ui.Context, svg *ui.SVG, p ActionIconProps) ui.Element
-```
+| 入口 | 用途 |
+| --- | --- |
+| [`ActionIcon`](#actionicon) | 只显示一个图标的按钮，三种表面。 |
+| [`StyleActionIcon`](#styleactionicon) | 把任意按钮元素套上图标按钮的外观。 |
+| [`IconButton`](#iconbutton) | 页头里的 32 盒子图标操作。 |
 
 ## 用法
+
+### ActionIcon
+
+只显示一枚图标的按钮。默认无边框，悬停才出现填充；三种表面、三档尺寸，也可按字形大小推导盒子。没有可见文字，`Title` 必须给。
 
 ```go title="view.go"
 vui.ActionIcon(c, vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
@@ -26,7 +32,54 @@ vui.ActionIcon(c, vui.Icon("x"), vui.ActionIconProps{Danger: true, Title: "移�
 vui.ActionIcon(c, vui.Icon("check"), vui.ActionIconProps{Size: vui.Small, Title: "确认"})
 ```
 
+### StyleActionIcon
+
+把任意按钮元素套上 `ActionIcon` 的外观，用于菜单触发器或基座给的按钮。它不创建元素，只改外观并放入图标。
+
+```go title="view.go"
+trigger := vui.Menu(c, &menuOpen, items, pick)
+vui.StyleActionIcon(c, trigger, vui.Icon("ellipsis"), vui.ActionIconProps{Title: "更多"})
+```
+
+- 外形参数和 `ActionIcon` 相同。
+- 禁用、焦点和键盘行为仍属于传入元素。
+
+### IconButton
+
+页头里的图标操作：32 盒子、16 字形、控件圆角，与页头的 32 高按钮同高。
+
+```go title="view.go"
+ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+	vui.IconButton(c, ui.ButtonBase(c), vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
+})
+```
+
+- 传入的 `b` 通常是 `ui.ButtonBase(c)`；它提供键盘与焦点。
+- `p` 的盒子被固定为 32，其它字段照 `ActionIcon` 生效。
+
+## 签名
+
+### ActionIcon
+
+```go title="func" sig
+func ActionIcon(c *ui.Context, svg *ui.SVG, p ActionIconProps) ui.Element
+```
+
+### StyleActionIcon
+
+```go title="func" sig
+func StyleActionIcon(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element
+```
+
+### IconButton
+
+```go title="func" sig
+func IconButton(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element
+```
+
 ## 参数
+
+### ActionIcon
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -38,7 +91,7 @@ vui.ActionIcon(c, vui.Icon("check"), vui.ActionIconProps{Size: vui.Small, Title:
 | Danger | bool | 字形用错误色。 |
 | Title | string | 无障碍名称，同时作为 tooltip；图标按钮必须给。 |
 
-## ActionIconVariant
+#### ActionIconVariant
 
 | 取值 | 说明 |
 | --- | --- |

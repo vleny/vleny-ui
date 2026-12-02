@@ -52,7 +52,7 @@ const groups = Astro.props.groups as Map<string, Doc[]>;
   </nav>
   {currentFamily ? (
     <nav class="side-chips" aria-label="本家族组件">
-      <a class="side-link" href="/components/">全部组件</a>
+      <a class="side-link" href="/components/">组件目录</a>
       <a class="side-link" href={familyURL(currentFamily)}>概览</a>
       {(groups.get(currentFamily) ?? []).map((doc) => {
         const id = doc.id.split("/").slice(1).join("/");

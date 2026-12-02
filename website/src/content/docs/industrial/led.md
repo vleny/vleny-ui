@@ -1,23 +1,25 @@
 ---
 title: "LED"
 summary: "圆形状态灯；无障碍上是一个 switch。"
-kind: "函数"
-order: 9
+entries:
+  - "LED"
+order: 5
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/industrial/led.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#LED"
 ---
+
 圆形状态灯：亮时用 Success 色并带一层淡光，灭时是安静的填充。它是指示器，不是按钮；输入请用 `Switch`。
-
-## 签名
-
-```go title="func" sig
-func LED(c *ui.Context, p LEDProps) ui.Element
-```
 
 ## 用法
 
 ```go title="view.go"
 industrial.LED(c, industrial.LEDProps{Source: pumpRunning, Label: "泵运行"})
+```
+
+## 签名
+
+```go title="func" sig
+func LED(c *ui.Context, p LEDProps) ui.Element
 ```
 
 ## 参数

@@ -1,18 +1,14 @@
 ---
 title: "Knob"
 summary: "可写旋钮，拖动改草稿、释放写回一次。"
-kind: "函数"
-order: 8
+entries:
+  - "Knob"
+order: 4
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/industrial/knob.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#Knob"
 ---
+
 可写旋钮：拖动上下（或左右）修改草稿，松手才写入一次；方向键、Home、End 立即步进并写入。只读、未接绑定或 `Disabled` 时画成禁用态。
-
-## 签名
-
-```go title="func" sig
-func Knob(c *ui.Context, p KnobProps) ui.Element
-```
 
 ## 用法
 
@@ -26,6 +22,12 @@ industrial.Knob(c, industrial.KnobProps{
     Bind: setpoint, Min: 0, Max: 200, Step: 5,
     Unit: "°C", Title: "温度设定",
 })
+```
+
+## 签名
+
+```go title="func" sig
+func Knob(c *ui.Context, p KnobProps) ui.Element
 ```
 
 ## 参数

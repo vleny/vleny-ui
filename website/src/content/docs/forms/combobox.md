@@ -1,18 +1,14 @@
 ---
 title: "Combobox"
 summary: "可输入并筛选的下拉。"
-kind: "函数"
-order: 17
+entries:
+  - "Combobox"
+order: 14
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/combobox.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Combobox"
 ---
+
 可输入并筛选的下拉，编辑 `*text`。输入、过滤、方向键、Enter、Escape 和 combo box 角色由 MyGo 提供；库把触发器画成 select 的样子，并复用选项行。选中的选项会整体替换 `*text` 并保持选中，下一次击键替换它而不是追加。
-
-## 签名
-
-```go title="func" sig
-func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui.Element
-```
 
 ## 用法
 
@@ -21,6 +17,12 @@ vui.Combobox(c, &city, cities, vui.ComboboxProps{
 	Placeholder: "输入城市",
 	Width:       240,
 }).Label("城市")
+```
+
+## 签名
+
+```go title="func" sig
+func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui.Element
 ```
 
 ## 参数

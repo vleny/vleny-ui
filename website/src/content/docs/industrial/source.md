@@ -1,12 +1,28 @@
 ---
-title: "Source / Sink / Binding"
+title: "Source"
 summary: "只读快照、写入与两者合一；控件按需取用。"
-kind: "接口"
-order: 2
+entries:
+  - "Source / Sink / Binding"
+order: 0
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/bind/bind.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/bind#Source"
 ---
+
 读、写两种能力分开：只读控件只要 `Source`，可写控件才要 `Binding`。这样同一份 `Tag` 可以同时给只读与可写控件使用，也不会逼只读场景实现一个假的写入。
+
+## 用法
+
+```go title="view.go"
+// 只读：罐体液位只取快照。
+industrial.Tank(c, industrial.TankProps{
+    Source: level, Min: 0, Max: 100, Unit: "%", Title: "液位",
+})
+
+// 可写：同一份 Tag 也能交给旋钮，只要它有 Send。
+industrial.Knob(c, industrial.KnobProps{
+    Bind: setpoint, Min: 0, Max: 200, Step: 5, Unit: "°C", Title: "温度设定",
+})
+```
 
 ## 签名
 
@@ -24,20 +40,6 @@ type Binding[T any] interface {
     Sink[T]
     Writable() bool
 }
-```
-
-## 用法
-
-```go title="view.go"
-// 只读：罐体液位只取快照。
-industrial.Tank(c, industrial.TankProps{
-    Source: level, Min: 0, Max: 100, Unit: "%", Title: "液位",
-})
-
-// 可写：同一份 Tag 也能交给旋钮，只要它有 Send。
-industrial.Knob(c, industrial.KnobProps{
-    Bind: setpoint, Min: 0, Max: 200, Step: 5, Unit: "°C", Title: "温度设定",
-})
 ```
 
 ## 参数

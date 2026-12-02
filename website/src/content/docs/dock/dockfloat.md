@@ -1,12 +1,25 @@
 ---
 title: "DockFloat"
 summary: "dock 内的浮窗，坐标相对 dock 左上角，可始终置顶。"
-kind: "类型"
-order: 4
+entries:
+  - "DockFloat"
+order: 5
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/dock.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockFloat"
 ---
+
 dock 盒子里的一个浮窗。坐标相对 dock 左上角；库把窗口留在盒子内，超出部分不改变窗口尺寸。
+
+## 用法
+
+```go title="view.go"
+layout.Floating = append(layout.Floating, vui.DockFloat{
+	ID:   "preview-window",
+	X:    320, Y:    80,
+	W:    420, H:    300,
+	Tabs: []vui.DockTab{{ID: "preview", Title: "预览", Icon: "eye"}},
+})
+```
 
 ## 签名
 
@@ -21,17 +34,6 @@ type DockFloat struct {
     Selected    int
     AlwaysOnTop bool
 }
-```
-
-## 用法
-
-```go title="view.go"
-layout.Floating = append(layout.Floating, vui.DockFloat{
-	ID:   "preview-window",
-	X:    320, Y:    80,
-	W:    420, H:    300,
-	Tabs: []vui.DockTab{{ID: "preview", Title: "预览", Icon: "eye"}},
-})
 ```
 
 ## 参数

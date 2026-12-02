@@ -1,18 +1,14 @@
 ---
 title: "Drawer"
 summary: "贴边的抽屉，复用对话框的遮罩与焦点。"
-kind: "函数"
-order: 10
+entries:
+  - "Drawer"
+order: 5
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/drawer.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Drawer"
 ---
+
 `*open` 为真时把面板贴在窗口边缘：遮罩与焦点陷阱和对话框相同，面板贴边而不是居中。`body` 构建页头与页脚之间的内容；点遮罩或按 Escape 关闭。
-
-## 签名
-
-```go title="func" sig
-func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element
-```
 
 ## 用法
 
@@ -26,6 +22,12 @@ vui.Drawer(c, &inspectorOpen, vui.DrawerProps{
 		vui.TextArea(c, &note, vui.TextAreaProps{})
 	})
 })
+```
+
+## 签名
+
+```go title="func" sig
+func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element
 ```
 
 ## 参数

@@ -4,7 +4,7 @@ import { getEntry, render } from "astro:content";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 import Sidebar from "../../../components/Sidebar.astro";
 import { families } from "../../../data/families";
-import { componentURL, docsByFamily } from "../../../lib/docs";
+import { componentURL, docsByFamily, entriesLine } from "../../../lib/docs";
 
 export async function getStaticPaths() {
   return families.map((family) => ({
@@ -58,12 +58,13 @@ const list = groups.get(family.slug) ?? [];
           <Content />
         </article>
 
-        <h2 class="block-title">全部组件</h2>
+        <h2 class="block-title">全部页面</h2>
         <ul class="catalog">
           {list.map((doc) => (
             <li class="entry">
               <a class="entry-name" href={componentURL(family.slug, doc.id.split("/").slice(1).join("/"))}>{doc.data.title}</a>
               <span class="entry-desc">{doc.data.summary}</span>
+              <span class="entry-entries">{entriesLine(doc)}</span>
             </li>
           ))}
         </ul>

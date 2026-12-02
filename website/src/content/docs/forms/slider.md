@@ -1,23 +1,25 @@
 ---
 title: "Slider"
 summary: "单值滑块，可带刻度。"
-kind: "函数"
-order: 8
+entries:
+  - "Slider"
+order: 6
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/slider.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Slider"
 ---
+
 在 `[lo, hi]` 内设置 `*value`。拖动、方向键、Home / End 与范围语义由 MyGo 提供；库画轨道、已填部分与滑块，两端各留半个滑块，所以滑块不会越出边缘。
-
-## 签名
-
-```go title="func" sig
-func Slider(c *ui.Context, value *float64, lo, hi float64, p SliderProps) ui.Element
-```
 
 ## 用法
 
 ```go title="view.go"
 vui.Slider(c, &volume, 0, 100, vui.SliderProps{Step: 5}).Label("音量")
+```
+
+## 签名
+
+```go title="func" sig
+func Slider(c *ui.Context, value *float64, lo, hi float64, p SliderProps) ui.Element
 ```
 
 ## 参数

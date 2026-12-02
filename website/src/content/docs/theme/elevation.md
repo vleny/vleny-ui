@@ -1,11 +1,13 @@
 ---
 title: "Elevation"
 summary: "库的阴影层级：对话框最高，浮层居中，tooltip 最低。"
-kind: "类型 · theme"
-order: 9
+entries:
+  - "Elevation"
+order: 5
 source: "https://github.com/vleny/vleny-ui/blob/main/theme/theme.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Elevation"
 ---
+
 库的阴影层级：对话框最高，浮层居中，tooltip 最低。用 `tk.Elevate(e, level)` 给一个元素加上对应层级的阴影。
 
 | 取值 | 说明 |

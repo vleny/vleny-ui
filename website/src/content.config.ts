@@ -1,14 +1,16 @@
 import { defineCollection, z } from "astro:content";
 import { glob } from "astro/loaders";
 
-// One Markdown file per component. The id is "<family>/<component>", so the
-// family never has to be repeated in the frontmatter.
+// One Markdown file per concept, not per exported symbol: a thin wrapper such
+// as PrimaryButton lives on the Button page. The id is "<family>/<concept>",
+// so the family never has to be repeated in the frontmatter; entries name the
+// Go symbols the page covers and drive its old-address redirects.
 const docs = defineCollection({
   loader: glob({ pattern: "**/*.md", base: "./src/content/docs" }),
   schema: z.object({
     title: z.string(),
     summary: z.string(),
-    kind: z.string(),
+    entries: z.array(z.string()).nonempty(),
     order: z.number().int().nonnegative(),
     source: z.string().url().optional(),
     api: z.string().url().optional(),

@@ -1,18 +1,14 @@
 ---
 title: "Toolbar"
 summary: "44 高的页面指令带，承载一排控件与溢出菜单。"
-kind: "函数"
-order: 3
+entries:
+  - "Toolbar"
+order: 1
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/toolbar.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Toolbar"
 ---
+
 44 高的页面指令带，装一排控件。键盘、焦点、溢出菜单和 toolbar 角色由 MyGo 提供，库提供表面、内边距与分隔线。
-
-## 签名
-
-```go title="func" sig
-func Toolbar(c *ui.Context, p ToolbarProps, body func()) ui.Element
-```
 
 ## 用法
 
@@ -24,6 +20,12 @@ vui.Toolbar(c, vui.ToolbarProps{Label: "页面操作"}, func() {
 	})
 	vui.SecondaryButton(c, "筛选")
 })
+```
+
+## 签名
+
+```go title="func" sig
+func Toolbar(c *ui.Context, p ToolbarProps, body func()) ui.Element
 ```
 
 ## 参数

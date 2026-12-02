@@ -1,18 +1,14 @@
 ---
 title: "SevenSegment"
 summary: "固定位数的七段数码面板。"
-kind: "函数"
-order: 12
+entries:
+  - "SevenSegment"
+order: 7
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/industrial/sevensegment.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#SevenSegment"
 ---
+
 固定位数的七段数码面板。前导零默认留空；数值放不下、NaN 或无穷时画一排短横线，而不是截断成一个假数字。
-
-## 签名
-
-```go title="func" sig
-func SevenSegment(c *ui.Context, p SevenSegmentProps) ui.Element
-```
 
 ## 用法
 
@@ -21,6 +17,12 @@ industrial.SevenSegment(c, industrial.SevenSegmentProps{
     Source: flow, Digits: 4, Decimals: 1, Unit: "m³/h", Title: "流量",
     Limits: &industrial.Limits{Hi: 18},
 })
+```
+
+## 签名
+
+```go title="func" sig
+func SevenSegment(c *ui.Context, p SevenSegmentProps) ui.Element
 ```
 
 ## 参数

@@ -1,18 +1,14 @@
 ---
 title: "CheckboxGroup"
-summary: "一列独立复选选项。"
-kind: "函数 · 泛型"
-order: 19
+summary: "一列互不排斥的复选选项。"
+entries:
+  - "CheckboxGroup"
+order: 16
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/checkboxgroup.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#CheckboxGroup"
 ---
+
 一组互不排斥的选项，选中值写回 `*selected`。每个复选格都是自己的 Tab 停靠点，和单选组“整组一个停靠点”不同。不在 `options` 里的值不会画出。
-
-## 签名
-
-```go title="func" sig
-func CheckboxGroup[T comparable](c *ui.Context, selected *[]T, options []CheckboxOption[T], p CheckboxGroupProps) ui.Element
-```
 
 ## 用法
 
@@ -23,6 +19,12 @@ vui.CheckboxGroup(c, &topics, []vui.CheckboxOption[string]{
 	{Value: "ui", Label: "界面"},
 	{Value: "data", Label: "数据", Disabled: true},
 }, vui.CheckboxGroupProps{Label: "关注领域", Horizontal: true})
+```
+
+## 签名
+
+```go title="func" sig
+func CheckboxGroup[T comparable](c *ui.Context, selected *[]T, options []CheckboxOption[T], p CheckboxGroupProps) ui.Element
 ```
 
 ## 参数

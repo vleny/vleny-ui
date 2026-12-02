@@ -1,0 +1,75 @@
+---
+title: "Palette"
+summary: "两套调色板的值拷贝与品牌色派生。"
+entries:
+  - "theme.Dark"
+  - "theme.Light"
+  - "theme.WithAccent"
+order: 1
+source: "https://github.com/vleny/vleny-ui/blob/main/theme/tokens.go"
+api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Dark"
+---
+
+| 入口 | 用途 |
+| --- | --- |
+| [`theme.Dark`](#themedark) | 返回两套调色板的值拷贝，可派生变体。 |
+| [`theme.Light`](#themelight) | 返回库的亮色调色板值。 |
+| [`theme.WithAccent`](#themewithaccent) | 从一种颜色派生整套 accent ramp：hover、pressed、tint、边框与前景。 |
+
+## 用法
+
+### theme.Dark
+
+返回库的暗色调色板值。拿到的是值拷贝，可以在此基础上改字段，再做变体。
+
+```go title="main.go"
+t := theme.Dark()
+t.Accent = ui.RGB(96, 205, 255)
+th := theme.Compile(t) // Compile once and keep the result.
+```
+
+- 改完必须 `theme.Compile`，`theme.Of` 才能找到这组令牌。
+- 深色表面之间只差几档灰，控件靠半透明填充和描边浮出；改色时按阶梯整体调整，别只动一个值。
+
+### theme.Light
+
+返回库的亮色调色板值。它与 `theme.Dark()` 是同一套字段的两种取值，组件代码不需要区分主题。
+
+```go title="main.go"
+t := theme.Light()
+t.SurfaceRaised = ui.RGB(255, 255, 255)
+th := theme.Compile(t)
+```
+
+### theme.WithAccent
+
+从一种颜色派生整套 accent ramp：`Accent`、`AccentHover`、`AccentActive`、tint、边框与前景，并让 `Primary*` 与 `Info*` 跟着走。需要换品牌色时用它，不要手填十几个字段——漏一个就会出现主按钮和消息条不同色。
+
+```go title="view.go"
+t := theme.WithAccent(theme.Dark(), ui.RGB(123, 97, 255))
+th := theme.Compile(t)
+```
+
+- hover 与 pressed 沿亮度走：暗色主题变暗，亮色主题变浅，方向与 WinUI 的半透明 accent 一致。
+- 前景按 accent 自身的对比度在黑、白之间选，所以浅色品牌色会自动配黑字。
+- tint 与边框沿用原调色板的 alpha；传透明色则原样返回，不改动调色板。
+
+## 签名
+
+### theme.Dark
+
+```go title="func" sig
+func Dark() Tokens
+```
+
+### theme.Light
+
+```go title="func" sig
+func Light() Tokens
+```
+
+### theme.WithAccent
+
+```go title="func" sig
+func WithAccent(t Tokens, c ui.Color) Tokens
+```

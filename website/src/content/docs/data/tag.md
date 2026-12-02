@@ -1,18 +1,14 @@
 ---
 title: "Tag"
 summary: "静态标签，可附圆点、图标与移除按钮。"
-kind: "函数"
-order: 12
+entries:
+  - "Tag"
+order: 2
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/tag.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tag"
 ---
+
 静态标签：一个色调、可选的圆点或图标，以及可选的移除按钮。需要按下状态时用 `Chip`。移除按钮是真正的按钮，保留 Space、Enter 和焦点。
-
-## 签名
-
-```go title="func" sig
-func Tag(c *ui.Context, text string, p TagProps) ui.Element
-```
 
 ## 用法
 
@@ -23,6 +19,12 @@ vui.Tag(c, "可移除", vui.TagProps{
 	OnRemove:    func() { remove("可移除") },
 	RemoveLabel: "移除“可移除”",
 })
+```
+
+## 签名
+
+```go title="func" sig
+func Tag(c *ui.Context, text string, p TagProps) ui.Element
 ```
 
 ## 参数
@@ -36,7 +38,7 @@ vui.Tag(c, "可移除", vui.TagProps{
 | OnRemove | func() | 移除按钮的回调；只有同时给了 `RemoveLabel` 才画按钮。 |
 | RemoveLabel | string | 移除按钮的无障碍名称与 tooltip，例如“移除 红色”；空字符串不画按钮。 |
 
-## TagVariant
+### TagVariant
 
 | 取值 | 说明 |
 | --- | --- |

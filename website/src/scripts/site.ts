@@ -316,6 +316,9 @@
     const families = Array.from(document.querySelectorAll<HTMLElement>(".family"));
     const count = document.querySelector<HTMLElement>("#catalog-count");
     const empty = document.querySelector<HTMLElement>("#catalog-empty");
+    // Cards answer the first screen; a query filters them alongside the list,
+    // so a family with no matching card row still shows its list entries.
+    const cards = Array.from(document.querySelectorAll<HTMLElement>(".family-card"));
     const text = entries.map((entry) => entry.textContent?.toLowerCase() ?? "");
     const total = entries.length;
 
@@ -333,12 +336,27 @@
         family.hidden = family.querySelector(".entry:not([hidden])") === null;
       }
 
+      for (const card of cards) {
+        const rows = Array.from(card.querySelectorAll<HTMLElement>(".family-card-picks tr"));
+        let any = false;
+        rows.forEach((row) => {
+          const match = query === "" || (row.textContent ?? "").toLowerCase().includes(query);
+          row.hidden = !match;
+          any = any || match;
+        });
+        card.hidden = !any;
+      }
+
+      // A jump link points at the family card; hide it only when neither the
+      // card nor the family's list has anything left to show.
       for (const link of document.querySelectorAll<HTMLAnchorElement>(".family-jump a, .catalog-side .side-link")) {
         if (!link.hash) continue;
         const target = document.querySelector(link.hash);
-        if (target instanceof HTMLElement && target.classList.contains("family")) {
-          link.hidden = target.hidden;
-        }
+        if (!(target instanceof HTMLElement)) continue;
+        const list = document.querySelector<HTMLElement>(`.family[id="${target.id}-list"]`);
+        const cardHidden = target.matches(".family-card") ? target.hidden : false;
+        const listHidden = list === null ? true : list.hidden;
+        link.hidden = cardHidden && listHidden;
       }
 
       if (count) count.textContent = query === "" ? `共 ${total} 项` : `显示 ${shown} / ${total}`;

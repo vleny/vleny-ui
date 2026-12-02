@@ -1,23 +1,49 @@
 ---
+import { Image } from "astro:assets";
+import { getCollection } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { families } from "../../data/families";
-import { componentURL, docsByFamily, familyURL } from "../../lib/docs";
+import {
+  componentURL,
+  docsByFamily,
+  entriesLine,
+  familyURL,
+  slugify,
+} from "../../lib/docs";
 
 const groups = await docsByFamily();
-const total = [...groups.values()].reduce((sum, list) => sum + list.length, 0);
+const all = [...groups.values()].flat();
+const total = all.length;
+const guides = await getCollection("families");
+const guideBySlug = new Map(guides.map((guide) => [guide.id, guide]));
+
+// A card row names the symbol to type, and may fall back to a concept title
+// when the task is about the page as a whole. Either way it points at the page
+// that holds it, in whichever family that page lives.
+const byEntry = new Map(all.flatMap((doc) => doc.data.entries.map((entry) => [entry, doc])));
+const byTitle = new Map(all.map((doc) => [doc.data.title, doc]));
+
+function pickLink(entry: string): { href: string; label: string } | null {
+  const doc = byEntry.get(entry) ?? byTitle.get(entry);
+  if (!doc) return null;
+  const [family, ...rest] = doc.id.split("/");
+  const anchor =
+    doc.data.entries.includes(entry) && doc.data.entries.length > 1 ? `#${slugify(entry)}` : "";
+  return { href: `${componentURL(family, rest.join("/"))}${anchor}`, label: entry };
+}
 ---
 
 <BaseLayout
   title="组件 — Vleny UI 组件文档"
-  description="按用途浏览控件，名称打开独立页面。十三个家族覆盖全部导出函数与关键类型。"
-  ogDescription="按用途浏览控件，名称打开独立页面。"
+  description="按任务浏览控件：每个家族一张卡，写明场景与入口；下方是全部概念页与它覆盖的 Go 入口。"
+  ogDescription="按任务浏览控件：每个家族一张卡，下方是全部概念页。"
 >
   <div class="page-head">
     <div class="wrap">
       <p class="eyebrow">组件 · Components</p>
       <h1>组件目录</h1>
       <p class="page-lead">
-        十三个家族，覆盖全部导出函数与关键类型。每个组件都有独立页面，含签名、示例、参数与行为说明；源码与 pkg.go.dev 作为补充。
+        十三个家族，{total} 个概念页。一页讲一件事：一个控件、它的兄弟形态与薄封装放在同一页，页内再分示例、签名、参数与行为。先看家族卡上的场景表，再进页面。
       </p>
     </div>
   </div>
@@ -29,7 +55,7 @@ const total = [...groups.values()].reduce((sum, list) => sum + list.length, 0);
           <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
         </svg>
         <span class="visually-hidden">筛选组件</span>
-        <input id="catalog-search" type="search" placeholder="筛选名称或说明，按 / 聚焦" autocomplete="off" spellcheck="false">
+        <input id="catalog-search" type="search" placeholder="筛选名称、说明或入口，按 / 聚焦" autocomplete="off" spellcheck="false">
       </label>
       <p class="search-count" id="catalog-count" aria-live="polite">共 {total} 项</p>
     </div>
@@ -38,21 +64,75 @@ const total = [...groups.values()].reduce((sum, list) => sum + list.length, 0);
       {families.map((family) => <a href={`#${family.slug}`}>{family.name}</a>)}
     </nav>
 
+    <div class="family-cards">
+      {families.map((family) => {
+        const list = groups.get(family.slug) ?? [];
+        if (list.length === 0) return null;
+        const guide = guideBySlug.get(family.slug);
+        return (
+          <section class="family-card" id={family.slug} aria-labelledby={`${family.slug}-card`}>
+            <div class="family-card-head">
+              <h2 id={`${family.slug}-card`}><a href={familyURL(family.slug)}>{family.name}</a></h2>
+              <span class="family-card-count">{list.length} 页</span>
+            </div>
+            {guide ? (
+              <figure class="family-card-preview">
+                <Image
+                  src={guide.data.preview}
+                  alt={guide.data.previewAlt}
+                  widths={[320, 480, 720]}
+                  sizes="(max-width: 760px) 100vw, 320px"
+                  format="webp"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </figure>
+            ) : null}
+            <table class="family-card-picks">
+              <caption class="visually-hidden">{family.name}的常见任务</caption>
+              <tbody>
+                {family.picks.map((pick) => {
+                  const link = pickLink(pick.entry);
+                  return (
+                    <tr>
+                      <th scope="row">{pick.task}</th>
+                      <td>
+                        {link ? (
+                          <a href={link.href}>{link.label}</a>
+                        ) : (
+                          <span>{pick.entry}</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            <a class="family-card-more" href={familyURL(family.slug)}>
+              全部 {list.length} 页
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg>
+            </a>
+          </section>
+        );
+      })}
+    </div>
+
     <div class="catalog-layout">
       <aside class="catalog-side" data-pagefind-ignore>
         <p class="side-label">家族</p>
         <nav aria-label="组件家族">
           {families.map((family) => <a class="side-link" href={`#${family.slug}`}>{family.name}</a>)}
         </nav>
-        <p class="side-note">条目名称打开该组件的独立页面。</p>
+        <p class="side-note">条目名称是概念名，下面一行列出该页覆盖的 Go 入口；点开看示例、签名与参数。</p>
       </aside>
 
       <div class="catalog-main">
+        <h2 class="catalog-title">全部概念页</h2>
         {families.map((family) => {
           const list = groups.get(family.slug) ?? [];
           if (list.length === 0) return null;
           return (
-            <section class="family" id={family.slug} aria-labelledby={`${family.slug}-title`}>
+            <section class="family" id={`${family.slug}-list`} aria-labelledby={`${family.slug}-title`}>
               <div class="family-head">
                 <h2 id={`${family.slug}-title`}>{family.name}</h2>
                 <p>{family.blurb} · <a href={familyURL(family.slug)}>阅读全文</a></p>
@@ -62,6 +142,7 @@ const total = [...groups.values()].reduce((sum, list) => sum + list.length, 0);
                   <li class="entry">
                     <a class="entry-name" href={componentURL(family.slug, doc.id.split("/").slice(1).join("/"))}>{doc.data.title}</a>
                     <span class="entry-desc">{doc.data.summary}</span>
+                    <span class="entry-entries">{entriesLine(doc)}</span>
                   </li>
                 ))}
               </ul>

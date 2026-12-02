@@ -1,18 +1,14 @@
 ---
 title: "ScrubLabel"
 summary: "按住标签左右拖动改值的数值标签。"
-kind: "函数"
-order: 7
+entries:
+  - "ScrubLabel"
+order: 5
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/scrublabel.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ScrubLabel"
 ---
+
 像设计软件一样调节 `*value`：标签显示标题与数值，按住左键左右拖动改值，全程 `ScrubTravel`（200 DIP）走完整个区间，Shift 精调到十分之一。聚焦后方向键按步长步进，Page Up / Down 走十步，Home / End 到两端；读屏读作 slider。
-
-## 签名
-
-```go title="func" sig
-func ScrubLabel(c *ui.Context, value *float64, lo, hi, step float64, p ScrubLabelProps) ui.Element
-```
 
 ## 用法
 
@@ -24,6 +20,12 @@ vui.ScrubLabel(c, &opacity, 0, 100, 1, vui.ScrubLabelProps{
 
 // 连续值，不吸附步长，保留三位小数。
 vui.ScrubLabel(c, &scale, 0.1, 4, 0, vui.ScrubLabelProps{Caption: "缩放"})
+```
+
+## 签名
+
+```go title="func" sig
+func ScrubLabel(c *ui.Context, value *float64, lo, hi, step float64, p ScrubLabelProps) ui.Element
 ```
 
 ## 参数

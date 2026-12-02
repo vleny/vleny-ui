@@ -1,18 +1,14 @@
 ---
 title: "Gauge"
 summary: "270° 指针表，带刻度、预警弧带与数值。"
-kind: "函数"
-order: 7
+entries:
+  - "Gauge"
+order: 3
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/industrial/gauge.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#Gauge"
 ---
+
 270° 指针表：刻度、预警弧带、指针与数值。首次绘制直接落在读数上，之后数值变化用短动画过渡；它不会为了动画去等待设备。
-
-## 签名
-
-```go title="func" sig
-func Gauge(c *ui.Context, p GaugeProps) ui.Element
-```
 
 ## 用法
 
@@ -23,6 +19,12 @@ industrial.Gauge(c, industrial.GaugeProps{
     Limits: &industrial.Limits{Hi: 7.5, HiHi: 9},
     Format: func(v float64) string { return fmt.Sprintf("%.1f", v) },
 })
+```
+
+## 签名
+
+```go title="func" sig
+func Gauge(c *ui.Context, p GaugeProps) ui.Element
 ```
 
 ## 参数

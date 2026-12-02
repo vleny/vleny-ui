@@ -1,18 +1,14 @@
 ---
 title: "TeachingTip"
 summary: "指向目标的浮层，尾部随翻转变边。"
-kind: "函数"
+entries:
+  - "TeachingTip"
 order: 1
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/teachingtip.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TeachingTip"
 ---
+
 在 `*open` 为真时显示一条指向 `target` 的教学提示：标题、副标题、图标、正文与按钮全部来自调用方，尾部三角形对准目标。定位、空间不足时翻到另一侧、Escape 与点击外部由 MyGo 的浮层基座负责；库负责面板表面、尾部与按钮布局。没有 `target` 时显示无尾提示，居中贴在窗口底边上方。
-
-## 签名
-
-```go title="func" sig
-func TeachingTip(c *ui.Context, target ui.Element, open *bool, p TeachingTipProps, body func()) ui.Element
-```
 
 ## 用法
 
@@ -29,6 +25,12 @@ vui.TeachingTip(c, save, &tipOpen, vui.TeachingTipProps{
 }, func() {
 	ui.Text(c, "正文可以放链接、图示或表单。")
 })
+```
+
+## 签名
+
+```go title="func" sig
+func TeachingTip(c *ui.Context, target ui.Element, open *bool, p TeachingTipProps, body func()) ui.Element
 ```
 
 ## 参数
@@ -48,7 +50,7 @@ vui.TeachingTip(c, save, &tipOpen, vui.TeachingTipProps{
 | HideTail | bool | 隐藏尾部三角形，方位与间距保持不变。 |
 | LightDismiss | bool | 按 light-dismiss 提示布局：不画任何按钮，按钮由 `body` 提供。 |
 
-## 方位
+### 方位
 
 | 常量 | 位置 |
 | --- | --- |
@@ -58,7 +60,7 @@ vui.TeachingTip(c, save, &tipOpen, vui.TeachingTipProps{
 | TeachingTipLeftTop / LeftBottom / RightTop / RightBottom | 挂在目标左/右侧，尾部靠近提示的上/下边缘。 |
 | TeachingTipCenter | 覆盖目标上半部，尾部在面板底边指向目标中心。 |
 
-## 按钮布局
+### 按钮布局
 
 按钮组合与 WinUI 3 的 `TeachingTip` 一致：只有动作时页脚放动作、标题栏画 X；有页脚关闭时 X 消失，动作与关闭并排等宽；只有关闭时页脚占满整行；只有 light dismiss 时不画按钮；三者都没有时只剩标题栏 X。
 

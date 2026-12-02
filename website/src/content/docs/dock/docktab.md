@@ -1,12 +1,24 @@
 ---
 title: "DockTab"
-summary: "标签的身份、标题、外观、保活与禁用。"
-kind: "类型"
-order: 5
+summary: "标签的身份、标题、外观、保活与禁用，以及分组色。"
+entries:
+  - "DockTab"
+order: 3
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/dock.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockTab"
 ---
+
 停靠布局里的一个标签。它只带身份与外观，不持有业务状态；正文由 `DockProps.Content` 按标签画出。
+
+## 用法
+
+```go title="view.go"
+vui.NewDockTabset(
+	vui.DockTab{ID: "files", Title: "文件", Icon: "folder", Pinned: true},
+	vui.DockTab{ID: "code", Title: "main.go", Icon: "code", Group: "workspace"},
+	vui.DockTab{ID: "output", Title: "输出", Icon: "list", NoClose: true},
+)
+```
 
 ## 签名
 
@@ -24,16 +36,6 @@ type DockTab struct {
 }
 ```
 
-## 用法
-
-```go title="view.go"
-vui.NewDockTabset(
-	vui.DockTab{ID: "files", Title: "文件", Icon: "folder", Pinned: true},
-	vui.DockTab{ID: "code", Title: "main.go", Icon: "code", Group: "workspace"},
-	vui.DockTab{ID: "output", Title: "输出", Icon: "list", NoClose: true},
-)
-```
-
 ## 参数
 
 | 字段 | 类型 | 说明 |
@@ -48,7 +50,7 @@ vui.NewDockTabset(
 | KeepAlive | bool | 未被选中时正文仍保持构建并隐藏，滚动、焦点与 `ui.Local` 不会因切换标签而丢。关闭的边缘面板也会为它保留正文；跨标签组移动与最大化仍会重建。 |
 | Disabled | bool | 变灰且不接指针与键盘：不能点选、拖动、关闭、弹出或打开菜单。调用方仍可把它设为选中项，正文照常显示。 |
 
-## DockGroup
+### DockGroup
 
 ```go title="type"
 type DockGroup struct {

@@ -1,18 +1,14 @@
 ---
 title: "Field"
 summary: "标签、控件、说明与错误行的组合。"
-kind: "函数"
+entries:
+  - "Field"
 order: 0
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/field.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Field"
 ---
+
 把控件包进字段：上方标签，下方说明与错误行。标签的激活、两行文字的字号和控件的无效态由 MyGo 提供，库补颜色。字段颜色会向下级联到 `body` 里没有自己设色的文字。
-
-## 签名
-
-```go title="func" sig
-func Field(c *ui.Context, p FieldProps, body func()) ui.Element
-```
 
 ## 用法
 
@@ -24,6 +20,12 @@ vui.Field(c, vui.FieldProps{
 }, func() {
 	vui.Input(c, &email, vui.InputProps{Placeholder: "name@example.com"})
 })
+```
+
+## 签名
+
+```go title="func" sig
+func Field(c *ui.Context, p FieldProps, body func()) ui.Element
 ```
 
 ## 参数

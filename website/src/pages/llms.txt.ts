@@ -10,8 +10,16 @@ export const GET: APIRoute = async () => {
   const components = families
     .map((family) => {
       const list = groups.get(family.slug) ?? [];
-      const names = list.map((doc) => doc.data.title).join("、");
-      return `- [${family.name}](https://ui.vleny.com/components/${family.slug}/)：${names}。`;
+      // Each line is a concept page and the entries it covers, so a model can
+      // map a symbol to the page that documents it.
+      const pages = list
+        .map((doc) => {
+          const extra = doc.data.entries.slice(1).join("、");
+          const head = `[${doc.data.title}](https://ui.vleny.com/components/${family.slug}/${doc.id.split("/").slice(1).join("/")}/)`;
+          return extra === "" ? head : `${head}（${extra}）`;
+        })
+        .join("；");
+      return `- ${family.name}：${pages}。`;
     })
     .join("\n");
 
@@ -23,7 +31,7 @@ export const GET: APIRoute = async () => {
 
 ## 组件文档
 
-先从 [组件目录](https://ui.vleny.com/components/) 按家族定位，再读家族概览或某个组件的独立页面（\`/components/<family>/<id>/\`）。每个组件页都带签名、示例、参数与行为说明：
+先从 [组件目录](https://ui.vleny.com/components/) 按家族定位，再读家族概览或某个概念的独立页面（\`/components/<family>/<id>/\`）。一个概念页覆盖一个控件连同它的兄弟形态与薄封装，带示例、签名、参数与行为说明：
 
 ${components}
 
@@ -39,7 +47,7 @@ ${components}
 ## 页面
 
 - [首页](https://ui.vleny.com/)：定位、设计立场、能力家族、设计令牌、库与程序的边界、快速开始。
-- [组件目录](https://ui.vleny.com/components/)：十三个家族的全部组件索引，每个条目打开该组件的独立页面。
+- [组件目录](https://ui.vleny.com/components/)：十三张家族卡（场景与入口）加全部概念页清单。
 
 ## 事实
 

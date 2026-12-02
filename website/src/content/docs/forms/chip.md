@@ -1,18 +1,14 @@
 ---
 title: "Chip"
-summary: "可切换的胶囊按钮。"
-kind: "函数"
-order: 22
+summary: "可切换的胶囊按钮，用于筛选与快捷过滤。"
+entries:
+  - "Chip"
+order: 19
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/chip.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Chip"
 ---
+
 胶囊形状的切换按钮：分类筛选、标签选择、快捷过滤。button 角色、Space / Enter、焦点和 checked 状态由 MyGo 提供；胶囊外观、圆点与颜色由库提供。`Selected` 由调用方持有，在 `OnClick` 里翻转。
-
-## 签名
-
-```go title="func" sig
-func Chip(c *ui.Context, text string, p ChipProps) ui.Element
-```
 
 ## 用法
 
@@ -32,6 +28,12 @@ for _, f := range filters {
 		},
 	})
 }
+```
+
+## 签名
+
+```go title="func" sig
+func Chip(c *ui.Context, text string, p ChipProps) ui.Element
 ```
 
 ## 参数

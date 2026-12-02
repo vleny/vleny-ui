@@ -7,8 +7,8 @@ export function splitId(id: string): { family: string; component: string } {
   return { family, component: rest.join("/") };
 }
 
-// Components grouped by family and sorted by the explicit order in the
-// frontmatter. Both the sidebar and the catalog read this one map.
+// One page per concept, grouped by family and sorted by the explicit order in
+// the frontmatter. The sidebar, the catalogs and llms.txt read this one map.
 export async function docsByFamily(): Promise<Map<string, Doc[]>> {
   const docs = await getCollection("docs");
   const groups = new Map<string, Doc[]>();
@@ -39,4 +39,17 @@ export function siblings(list: Doc[], id: string): { prev?: Doc; next?: Doc } {
     prev: index > 0 ? list[index - 1] : undefined,
     next: index + 1 < list.length ? list[index + 1] : undefined,
   };
+}
+
+export function entriesLine(doc: Doc): string {
+  return doc.data.entries.join(" · ");
+}
+
+// The id Markdown gives a heading, so the entry list can link into the page.
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s-]/gu, "")
+    .trim()
+    .replace(/\s+/g, "-");
 }

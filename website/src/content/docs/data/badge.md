@@ -1,18 +1,14 @@
 ---
 title: "Badge"
 summary: "小号胶囊文字，标明状态或数量。"
-kind: "函数"
+entries:
+  - "Badge"
 order: 0
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/badge.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Badge"
 ---
+
 把文字画成小胶囊：色调填充与文字色、小圆角、12 / 18 字号。文字就是无障碍名称。`Tone` 超出集合时退回中性，不会 panic。
-
-## 签名
-
-```go title="func" sig
-func Badge(c *ui.Context, text string, p BadgeProps) ui.Element
-```
 
 ## 用法
 
@@ -20,6 +16,12 @@ func Badge(c *ui.Context, text string, p BadgeProps) ui.Element
 vui.Badge(c, "草稿", vui.BadgeProps{})
 vui.Badge(c, "已发布", vui.BadgeProps{Tone: vui.ToneSuccess})
 vui.Badge(c, "失败", vui.BadgeProps{Tone: vui.ToneError}).AlignSelf(ui.Center)
+```
+
+## 签名
+
+```go title="func" sig
+func Badge(c *ui.Context, text string, p BadgeProps) ui.Element
 ```
 
 ## 参数

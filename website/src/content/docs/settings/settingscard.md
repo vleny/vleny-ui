@@ -1,18 +1,14 @@
 ---
 title: "SettingsCard"
 summary: "设置页的一行：图标、标题、说明与右侧控件；可点时整行是链接。"
-kind: "函数"
+entries:
+  - "SettingsCard"
 order: 0
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/settings.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SettingsCard"
 ---
+
 设置页的一行：前置图标、14 / 20 标题、12 / 18 说明，右端放改变设置的控件。卡片用 raised 表面、1 DIP hairline 与 8 圆角，内边距 16，最小高 68；样式对齐 WinUI 3 的 SettingsCard，但圆角跟随本库的卡片档。
-
-## 签名
-
-```go title="func" sig
-func SettingsCard(c *ui.Context, p SettingsCardProps, body func()) ui.Element
-```
 
 ## 用法
 
@@ -30,6 +26,12 @@ vui.SettingsCard(c, vui.SettingsCardProps{
 	Description: "代理、DNS 与证书。",
 	OnClick:     func() { openNetwork() },
 }, nil)
+```
+
+## 签名
+
+```go title="func" sig
+func SettingsCard(c *ui.Context, p SettingsCardProps, body func()) ui.Element
 ```
 
 ## 参数

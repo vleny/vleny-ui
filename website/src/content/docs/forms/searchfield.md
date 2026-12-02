@@ -1,18 +1,14 @@
 ---
 title: "SearchField"
 summary: "带清除与提交语义的搜索框。"
-kind: "函数"
-order: 3
+entries:
+  - "SearchField"
+order: 2
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/searchfield.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SearchField"
 ---
+
 包住 MyGo 的搜索框，编辑 `*query`：放大镜、清除按钮、Escape 清空、Enter 提交和搜索语义都在基座；库让盒子和表面与 `Input` 对齐。
-
-## 签名
-
-```go title="func" sig
-func SearchField(c *ui.Context, query *string, p SearchFieldProps) ui.Element
-```
 
 ## 用法
 
@@ -27,6 +23,12 @@ if query != lastQuery {
 	results = filter(query)
 	lastQuery = query
 }
+```
+
+## 签名
+
+```go title="func" sig
+func SearchField(c *ui.Context, query *string, p SearchFieldProps) ui.Element
 ```
 
 ## 参数

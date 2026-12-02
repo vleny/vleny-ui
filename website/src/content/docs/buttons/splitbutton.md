@@ -1,18 +1,14 @@
 ---
 title: "SplitButton"
-summary: "主动作与相关菜单并排。"
-kind: "函数"
-order: 14
+summary: "主动作与一组相关菜单并排。"
+entries:
+  - "SplitButton"
+order: 3
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/splitbutton.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SplitButton"
 ---
+
 主动作和一组相关动作并排：前段执行 `OnClick`，箭头打开 `Items`。菜单行沿用 `MenuItemProps`。
-
-## 签名
-
-```go title="func" sig
-func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element
-```
 
 ## 用法
 
@@ -27,6 +23,12 @@ vui.SplitButton(c, "保存", vui.SplitButtonProps{
 	OnPick:    func(i int) { saveAs(i) },
 	MoreLabel: "更多保存方式",
 })
+```
+
+## 签名
+
+```go title="func" sig
+func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element
 ```
 
 ## 参数

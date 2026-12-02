@@ -1,20 +1,14 @@
 ---
 title: "Limits"
 summary: "低低、低、高、高高四个阈值，驱动预警与危险色。"
-kind: "类型"
-order: 6
+entries:
+  - "Limits"
+order: 9
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/industrial/common.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/industrial#Limits"
 ---
+
 刻度的预警与危险阈值。指针弧带、液位填充和数字颜色都从这组值取色；`nil` 表示没有阈值。
-
-## 签名
-
-```go title="type" sig
-type Limits struct {
-    LoLo, Lo, Hi, HiHi float64
-}
-```
 
 ## 用法
 
@@ -23,6 +17,14 @@ industrial.Gauge(c, industrial.GaugeProps{
     Source: pressure, Min: 0, Max: 10, Unit: "MPa",
     Limits: &industrial.Limits{Hi: 7.5, HiHi: 9},
 })
+```
+
+## 签名
+
+```go title="type" sig
+type Limits struct {
+    LoLo, Lo, Hi, HiHi float64
+}
 ```
 
 ## 参数

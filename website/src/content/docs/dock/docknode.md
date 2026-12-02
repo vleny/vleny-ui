@@ -1,12 +1,26 @@
 ---
 title: "DockNode"
 summary: "分栏或标签组的一个节点；支持百分比/固定尺寸、最小最大约束与保护。"
-kind: "类型"
+entries:
+  - "DockNode"
 order: 2
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/dock.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockNode"
 ---
+
 停靠树的一个节点：左右或上下分栏，或者一组标签。零值是空标签组；分栏的 `Ratio` 是第一个子节点占的百分比。
+
+## 用法
+
+```go title="view.go"
+root := vui.NewDockSplit(false, 30,
+	vui.NewDockTabset(vui.DockTab{ID: "files", Title: "文件"}),
+	vui.NewDockSplit(true, 70,
+		vui.NewDockTabset(vui.DockTab{ID: "code", Title: "代码"}),
+		vui.NewDockTabset(vui.DockTab{ID: "output", Title: "输出"}),
+	),
+)
+```
 
 ## 签名
 
@@ -29,18 +43,6 @@ func NewDockSplit(vertical bool, ratio float32, first, second *DockNode) *DockNo
 func NewDockTabset(tabs ...DockTab) *DockNode
 ```
 
-## 用法
-
-```go title="view.go"
-root := vui.NewDockSplit(false, 30,
-	vui.NewDockTabset(vui.DockTab{ID: "files", Title: "文件"}),
-	vui.NewDockSplit(true, 70,
-		vui.NewDockTabset(vui.DockTab{ID: "code", Title: "代码"}),
-		vui.NewDockTabset(vui.DockTab{ID: "output", Title: "输出"}),
-	),
-)
-```
-
 ## 参数
 
 | 字段 | 类型 | 说明 |
@@ -56,14 +58,14 @@ root := vui.NewDockSplit(false, 30,
 | Tabs | []DockTab | 标签组的标签。 |
 | Selected | int | 标签组里被选中的下标。 |
 
-## DockNodeType
+### DockNodeType
 
 | 取值 | 说明 |
 | --- | --- |
 | DockSplitNode | 沿轴把空间分给 First 与 Second，中间是可拖动的分隔线。 |
 | DockTabsetNode | 标签条压在被选中标签的正文上。 |
 
-## DockSplitUnit
+### DockSplitUnit
 
 | 取值 | 说明 |
 | --- | --- |
@@ -71,7 +73,7 @@ root := vui.NewDockSplit(false, 30,
 | `DockSplitFirst` | `Ratio` 是 First 的 DIP 宽/高；Second 拿走剩余空间。 |
 | `DockSplitSecond` | `Ratio` 是 Second 的 DIP 宽/高；First 拿走剩余空间，适合右侧检查器或底部终端。 |
 
-## DockLimits
+### DockLimits
 
 ```go title="type"
 type DockLimits struct {

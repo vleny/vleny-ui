@@ -1,18 +1,14 @@
 ---
 title: "SplitPane"
 summary: "可拖动的双栏或上下分栏。"
-kind: "函数"
-order: 1
+entries:
+  - "SplitPane"
+order: 2
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/splitpane.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SplitPane"
 ---
+
 把两个区域并排或上下叠放，中间是可拖动、也可用方向键移动的分隔条。`size` 指向第一栏的尺寸，单位由 `Percent` 决定。拖动、按键、焦点、分隔条角色与范围由 MyGo 提供；库选方向与单位，并应用双击复位。
-
-## 签名
-
-```go title="func" sig
-func SplitPane(c *ui.Context, size *float32, p SplitPaneProps, first, second func()) ui.Element
-```
 
 ## 用法
 
@@ -31,6 +27,12 @@ vui.SplitPane(c, &split, vui.SplitPaneProps{Reset: 280},
 		ui.Scroll(c).Fill().Children(body)
 	},
 )
+```
+
+## 签名
+
+```go title="func" sig
+func SplitPane(c *ui.Context, size *float32, p SplitPaneProps, first, second func()) ui.Element
 ```
 
 ## 参数
