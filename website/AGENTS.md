@@ -4,6 +4,7 @@
 
 ## 规则
 
+- 项目按 ESM 运行（`package.json` 的 `type: module`），配置与脚本用 TypeScript：`astro.config.ts`、`src/**/*.ts`；不新增 `.js` 或 `.mjs`。
 - 内容与呈现分离：页面由 `src/pages/` 的路由生成，内容只写在 `src/content/`，不要手写生成的 HTML，也不要提交 `dist/`。
 - 一个概念一篇 Markdown：`src/content/docs/<家族>/<id>.md`。概念是一个控件连同它的兄弟形态与薄封装（如 Button 与它的各种预设，Table 与它的行、单元格）。frontmatter 固定 `title`、`summary`、`entries`、`order`，可选 `source`、`api`；`entries` 列出本页覆盖的全部 Go 符号，决定页内锚点与目录。文件名就是 URL 的最后一段。
 - 正文按入口分节：`## 用法` → `## 签名` → `## 参数` → `## 行为与约束`，每个入口用 `### 符号名`。每节只放自己的内容：用法放导语与示例，参数放字段/取值表，行为、零值、panic 与限制统一进 `## 行为与约束`。首屏只给 `summary` 与入口表，正文不再重复摘要。

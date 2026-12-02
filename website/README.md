@@ -39,7 +39,7 @@ bun run preview
 | `src/assets/previews/*.png` | 由 `cmd/gallery` 无头渲染的预览图 |
 | `public/` | favicon 与 robots.txt |
 
-URL 一律使用无扩展名的目录形式，例如 `/components/buttons/button/`。站点配置在 `astro.config.mjs`：站点地址、Shiki 双主题与 sitemap。
+URL 一律使用无扩展名的目录形式，例如 `/components/buttons/button/`。站点配置在 `astro.config.ts`：站点地址、Shiki 双主题与 sitemap。
 
 ## 内容
 
@@ -81,7 +81,7 @@ go run ./cmd/gallery -page status -png website/src/assets/previews/status.png
 
 ## 搜索与主题
 
-- Pagefind 由 `astro.config.mjs` 的集成在 `astro:build:done` 阶段索引 `dist/`，索引失败会让构建失败，不会出现「构建成功但没有索引」；前端按需加载 `pagefind.js`。`Cmd/Ctrl+K` 打开搜索，`/` 聚焦目录筛选。
+- Pagefind 由 `astro.config.ts` 的集成在 `astro:build:done` 阶段索引 `dist/`，索引失败会让构建失败，不会出现「构建成功但没有索引」；前端按需加载 `pagefind.js`。`Cmd/Ctrl+K` 打开搜索，`/` 聚焦目录筛选。
 - 主题跟随系统，切换后写入 `localStorage`；首屏用内联脚本在绘制前定主题，避免闪烁。
 
 ## 部署
