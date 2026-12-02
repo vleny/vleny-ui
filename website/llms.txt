@@ -48,6 +48,7 @@
 ## 文档
 
 - [API 文档](https://pkg.go.dev/github.com/vleny/vleny-ui/ui)：站内文档的补充，用于逐字核对签名。
+- [在线体验](https://ui-gallery.vleny.com)：编译成 WebAssembly 的组件画廊，在浏览器里直接操作全部常用控件。
 
 ## 本站
 
