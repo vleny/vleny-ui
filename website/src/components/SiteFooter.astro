@@ -1,0 +1,59 @@
+---
+const year = new Date().getFullYear();
+const version = Astro.props.version as string;
+---
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="/" aria-label="Vleny UI 首页">
+          <svg class="brand-mark" viewBox="0 0 22 22" aria-hidden="true" focusable="false">
+            <rect width="22" height="22" rx="5" fill="#E8EAEE"></rect>
+            <path d="M6.5 6.5 11 15.5l4.5-9" fill="none" stroke="#0E1015" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+          <span>Vleny UI</span>
+        </a>
+        <p>基于 MyGo 的 Go 桌面界面库。</p>
+      </div>
+
+      <div class="footer-col">
+        <h4>项目</h4>
+        <ul>
+          <li><a href="https://ui-gallery.vleny.com">在线体验</a></li>
+          <li><a href="https://github.com/vleny/vleny-ui">GitHub</a></li>
+          <li><a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui">pkg.go.dev</a></li>
+          <li><span>{version}</span></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>文档</h4>
+        <ul>
+          <li><a href="/components/">组件目录</a></li>
+          <li><a href="/#tokens">设计令牌</a></li>
+          <li><a href="/#start">快速开始</a></li>
+          <li><a href="/llms.txt">llms.txt</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>参考</h4>
+        <ul>
+          <li><a href="https://github.com/egoist/mygo">MyGo</a></li>
+          <li><a href="https://lucide.dev">Lucide</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© {year} Vleny UI</span>
+    </div>
+  </div>
+</footer>
+
+<button class="to-top" type="button" aria-label="回到顶部" title="回到顶部" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    <path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path>
+  </svg>
+</button>

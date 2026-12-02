@@ -82,15 +82,15 @@ scenes:
         done
     done
 
-# Rebuild the component pages from website/src.
+# Build the documentation site into website/dist.
 [group('site')]
 docs:
-    go run ./cmd/docsite
+    cd website && bun run build
 
-# Rebuild the docs and serve the website at http://localhost:8000.
+# Build the docs and serve them at http://localhost:4321.
 [group('site')]
 website: docs
-    python -m http.server 8000 -d website
+    cd website && bunx astro preview --port 4321
 
 # Run the gallery in the browser with live reload.
 [group('site')]

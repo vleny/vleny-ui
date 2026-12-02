@@ -1,5 +1,8 @@
 /build/
 /cmd/gallery/dist/
+/website/dist/
+/website/node_modules/
+/website/.astro/
 *.exe
 *.test
 .DS_Store

@@ -1,0 +1,152 @@
+/*
+ * Vleny UI — site token layer
+ *
+ * Mirrors the library's two palettes:
+ *   colors, type bases, radii  → theme/tokens.go
+ *   DIP measures, type steps   → ui/tokens.go
+ *   durations and curves       → ui/motion.go
+ *
+ * light-dark() keeps one declaration per token. The theme script sets
+ * data-theme before paint; without JavaScript the system preference decides.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces climb in small steps away from the canvas. */
+  --canvas: light-dark(#f2f3f5, #1f2124);
+  --surface: light-dark(#f8f9fb, #25282c);
+  --surface-raised: light-dark(#ffffff, #2b2e33);
+  --surface-overlay: light-dark(#ffffff, #34373d);
+  --surface-input: light-dark(rgba(255, 255, 255, 0.70), rgba(255, 255, 255, 0.059));
+
+  /* One translucent control fill for buttons, fields and triggers. */
+  --control-fill: light-dark(rgba(255, 255, 255, 0.70), rgba(255, 255, 255, 0.059));
+  --control-fill-hover: light-dark(rgba(249, 249, 249, 0.50), rgba(255, 255, 255, 0.082));
+  --control-fill-pressed: light-dark(rgba(249, 249, 249, 0.30), rgba(255, 255, 255, 0.031));
+  --control-stroke: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.07));
+  --control-stroke-strong: light-dark(rgba(0, 0, 0, 0.16), rgba(255, 255, 255, 0.10));
+
+  /* Fills layer over a surface for hover, selection and pressed states. */
+  --fill: light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.11));
+  --fill-secondary: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.07));
+  --fill-tertiary: light-dark(rgba(0, 0, 0, 0.035), rgba(255, 255, 255, 0.04));
+
+  /* Borders carry the panel structure. */
+  --border: light-dark(rgba(0, 0, 0, 0.10), rgba(255, 255, 255, 0.08));
+  --border-hairline: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.06));
+  --border-strong: light-dark(rgba(0, 0, 0, 0.20), rgba(255, 255, 255, 0.14));
+  --border-disabled: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.05));
+
+  /* Text avoids both ends of the grey range. */
+  --text: light-dark(#1b1d21, #ffffff);
+  --text-base: light-dark(#1b1d21, #ffffff);
+  --text-heading: light-dark(#1b1d21, #ffffff);
+  --text-secondary: light-dark(#5d626b, #c3c7cd);
+  --text-tertiary: light-dark(#686d75, #969ca4);
+  --text-quaternary: light-dark(#6e737b, #8a9098);
+  --text-description: light-dark(#666b73, #adb3bb);
+  --text-label: light-dark(#3d4149, #d6dae0);
+  --text-disabled: light-dark(#a2a6ad, #71777f);
+  --text-placeholder: light-dark(#6e737b, #8a9098);
+
+  --icon: light-dark(#5d626b, #aab0b8);
+  --icon-hover: light-dark(#1b1d21, #ffffff);
+
+  /* The accent marks the primary action and state. */
+  --accent: light-dark(#005fb8, #60cdff);
+  --accent-hover: light-dark(#186dbe, #5abce9);
+  --accent-active: light-dark(#317cc4, #53aad2);
+  --accent-fg: light-dark(#ffffff, #000000);
+  --accent-subtle: light-dark(rgba(0, 95, 184, 0.10), rgba(96, 205, 255, 0.12));
+  --accent-border: light-dark(rgba(0, 95, 184, 0.32), rgba(96, 205, 255, 0.40));
+
+  --primary: light-dark(#005fb8, #60cdff);
+  --primary-hover: light-dark(#186dbe, #5abce9);
+  --primary-active: light-dark(#317cc4, #53aad2);
+  --primary-fg: light-dark(#ffffff, #000000);
+
+  /* Status tones keep their meaning at a lower saturation. */
+  --success: light-dark(#0f7b0f, #6ccb5f);
+  --success-bg: light-dark(rgba(15, 123, 15, 0.08), rgba(108, 203, 95, 0.10));
+  --success-border: light-dark(rgba(15, 123, 15, 0.30), rgba(108, 203, 95, 0.35));
+
+  --error: light-dark(#c42b1c, #ff99a4);
+  --error-bg: light-dark(rgba(196, 43, 28, 0.08), rgba(255, 153, 164, 0.10));
+  --error-border: light-dark(rgba(196, 43, 28, 0.30), rgba(255, 153, 164, 0.35));
+  --error-fill: light-dark(#c42b1c, #c42b1c);
+  --error-on-fill: #ffffff;
+
+  --warning: light-dark(#9d5d00, #fce100);
+  --warning-bg: light-dark(rgba(157, 93, 0, 0.08), rgba(252, 225, 0, 0.10));
+  --warning-border: light-dark(rgba(157, 93, 0, 0.30), rgba(252, 225, 0, 0.35));
+
+  --info: light-dark(#005fb8, #60cdff);
+  --info-bg: light-dark(rgba(0, 95, 184, 0.10), rgba(96, 205, 255, 0.12));
+  --info-border: light-dark(rgba(0, 95, 184, 0.32), rgba(96, 205, 255, 0.40));
+
+  /* Geometry. */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  /* Type. */
+  --font-ui: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI",
+    "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC",
+    system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "SFMono-Regular", "JetBrains Mono", Consolas,
+    "Liberation Mono", monospace;
+
+  --text-meta: 12px;
+  --text-body: 14px;
+  --text-title: 20px;
+  --text-page: 28px;
+  --text-display: 32px;
+
+  /* Motion: the library's three WinUI-derived steps. */
+  --dur-faster: 83ms;
+  --dur-fast: 167ms;
+  --dur-normal: 250ms;
+  --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
+
+  /* Site layout, not library tokens. */
+  --page-max: 1120px;
+  --prose-max: 720px;
+  --sidebar: 248px;
+  --rail: 56px;
+  --header-h: 56px;
+  --gutter: 32px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Shadows are stronger on the dark canvas, where a light edge would glare. */
+  --shadow-window: light-dark(
+    0 20px 48px rgba(0, 0, 0, 0.14),
+    0 20px 48px rgba(0, 0, 0, 0.42)
+  );
+  --shadow-window-near: light-dark(
+    0 4px 12px rgba(0, 0, 0, 0.08),
+    0 4px 12px rgba(0, 0, 0, 0.18)
+  );
+  --shadow-float: light-dark(
+    0 6px 20px rgba(0, 0, 0, 0.12),
+    0 6px 20px rgba(0, 0, 0, 0.35)
+  );
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

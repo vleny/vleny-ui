@@ -1,0 +1,62 @@
+---
+import pkg from "../../package.json";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import SearchDialog from "../components/SearchDialog.astro";
+import "../styles/tokens.css";
+import "../styles/site.css";
+
+const {
+  title,
+  description,
+  ogDescription = description,
+  ogType = "website",
+} = Astro.props;
+
+const version = `v${pkg.version}`;
+---
+
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{title}</title>
+    <meta name="description" content={description}>
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F3F5">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1F2124">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM 摘要">
+    <meta property="og:type" content={ogType}>
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:title" content={title}>
+    <meta property="og:description" content={ogDescription}>
+    <script is:inline>
+      // Pick the stored theme before the first paint; without JavaScript the
+      // stylesheet's light-dark() still follows the system preference.
+      (() => {
+        try {
+          const stored = localStorage.getItem("vleny-theme");
+          const system = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          document.documentElement.dataset.theme = stored === "light" || stored === "dark" ? stored : system;
+        } catch {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到正文</a>
+    <SiteHeader version={version} />
+
+    <main id="main" data-pagefind-body>
+      <slot />
+    </main>
+
+    <SiteFooter version={version} />
+    <SearchDialog />
+
+    <script>
+      import "../scripts/site";
+    </script>
+  </body>
+</html>

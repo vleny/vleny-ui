@@ -1,0 +1,73 @@
+---
+import { Image } from "astro:assets";
+import { getEntry, render } from "astro:content";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import Sidebar from "../../../components/Sidebar.astro";
+import { families } from "../../../data/families";
+import { componentURL, docsByFamily } from "../../../lib/docs";
+
+export async function getStaticPaths() {
+  return families.map((family) => ({
+    params: { family: family.slug },
+    props: { family },
+  }));
+}
+
+const { family } = Astro.props;
+const entry = await getEntry("families", family.slug);
+if (!entry) throw new Error(`missing family content: ${family.slug}`);
+
+const { Content } = await render(entry);
+const groups = await docsByFamily();
+const list = groups.get(family.slug) ?? [];
+---
+
+<BaseLayout
+  title={`${family.name} — Vleny UI 组件文档`}
+  description={family.description}
+  ogDescription={family.blurb}
+  ogType="article"
+>
+  <div class="page-head">
+    <div class="wrap">
+      <p class="eyebrow">组件 · {family.name} · {family.latin}</p>
+      <h1>{family.name}</h1>
+      <p class="page-lead" set:html={entry.data.leadHtml} />
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="docs-layout">
+      <Sidebar groups={groups} currentFamily={family.slug} noteHtml={entry.data.noteHtml} />
+
+      <div class="docs-main">
+        <figure class="family-preview">
+          <Image
+            src={entry.data.preview}
+            alt={entry.data.previewAlt}
+            widths={[640, 960, 1280]}
+            sizes="(max-width: 960px) 100vw, 720px"
+            format="webp"
+            loading="lazy"
+            decoding="async"
+          />
+          <figcaption set:html={entry.data.previewCaption} />
+        </figure>
+
+        <article class="doc family-guide">
+          <Content />
+        </article>
+
+        <h2 class="block-title">全部组件</h2>
+        <ul class="catalog">
+          {list.map((doc) => (
+            <li class="entry">
+              <a class="entry-name" href={componentURL(family.slug, doc.id.split("/").slice(1).join("/"))}>{doc.data.title}</a>
+              <span class="entry-desc">{doc.data.summary}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
