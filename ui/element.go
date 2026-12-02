@@ -9,6 +9,25 @@ import "github.com/egoist/mygo/ui"
 // The copy only fades out, so it draws without the state.
 func live(e ui.Element) bool { return e.Valid() }
 
+// pointerStateOf reads how far the pointer has taken a control from its rest
+// look: 0 at rest, 1 under the pointer, 2 while pressed. The base reports no
+// hover and no press while disabled, so a disabled control keeps the rest look.
+func pointerStateOf(e ui.Element) float32 {
+	if e.Pressed() {
+		return 2
+	}
+	if e.Hovered() {
+		return 1
+	}
+	return 0
+}
+
+// pointerAmounts splits a pointer state into a hover amount and a press amount,
+// each from 0 to 1, for a fill or a size that steps through the two.
+func pointerAmounts(state float32) (hot, press float32) {
+	return max(float32(0), min(state, 1)), max(float32(0), min(state-1, 1))
+}
+
 // withWidth gives e width when it is positive; a zero width leaves the
 // element to its parent's layout, the kit's zero-value contract.
 func withWidth(e ui.Element, width float32) ui.Element {

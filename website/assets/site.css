@@ -108,9 +108,10 @@
   --text-page: 28px;
   --text-display: 32px;
 
-  /* Motion: three WinUI-derived steps. */
-  --dur-fast: 83ms;
-  --dur-normal: 167ms;
+  /* Motion: the library's three WinUI-derived steps. */
+  --dur-faster: 83ms;
+  --dur-fast: 167ms;
+  --dur-normal: 250ms;
   --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1);
 
   /* Site layout, not library tokens. */
@@ -286,9 +287,9 @@ svg {
   font: 500 13px / 20px var(--font-ui);
   cursor: pointer;
   transition:
-    background-color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+    background-color var(--dur-faster) var(--ease-out),
+    border-color var(--dur-faster) var(--ease-out),
+    color var(--dur-faster) var(--ease-out);
 }
 
 .btn svg {
@@ -340,8 +341,8 @@ svg {
   font: 400 11px / 16px var(--font-ui);
   cursor: pointer;
   transition:
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+    background-color var(--dur-faster) var(--ease-out),
+    color var(--dur-faster) var(--ease-out);
 }
 
 .copy:hover {
@@ -415,8 +416,8 @@ svg {
   color: var(--text-secondary);
   font-size: 13px;
   transition:
-    background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+    background-color var(--dur-faster) var(--ease-out),
+    color var(--dur-faster) var(--ease-out);
 }
 
 .site-nav a:hover {
@@ -1673,7 +1674,7 @@ svg {
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   background: var(--surface);
-  transition: border-color var(--dur-fast) var(--ease-out);
+  transition: border-color var(--dur-faster) var(--ease-out);
 }
 
 .search:focus-within {
@@ -2465,7 +2466,7 @@ svg {
   border-top: 4px solid transparent;
   border-bottom: 4px solid transparent;
   opacity: 0.5;
-  transition: transform var(--dur-fast) var(--ease-out);
+  transition: transform var(--dur-faster) var(--ease-out);
 }
 
 .side-group[open] > summary::before {
@@ -2561,8 +2562,8 @@ svg {
   padding: 10px 12px;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
-  transition: background-color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-faster) var(--ease-out),
+    border-color var(--dur-faster) var(--ease-out);
 }
 
 .component-prev:hover,
@@ -2617,8 +2618,8 @@ svg {
   color: var(--text-secondary);
   cursor: pointer;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-  transition: background-color var(--dur-fast) var(--ease-out),
-    color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-faster) var(--ease-out),
+    color var(--dur-faster) var(--ease-out);
 }
 
 .to-top:hover {

@@ -20,7 +20,7 @@ type InfoBarProps struct {
 	// Tone is the severity the bar takes its fill, edge and icon from. The
 	// neutral tone draws as information.
 	Tone Tone
-	// Icon overrides the kind's icon. Nil takes the kind's own.
+	// Icon overrides the tone's icon. Nil takes the tone's own.
 	Icon *ui.SVG
 	// NoIcon draws no icon.
 	NoIcon bool

@@ -72,7 +72,7 @@ func drawDiagnosticsPage(g *app, c *ui.Context) {
 						showToast(c, "通信已恢复", "轮询继续，质量回到良好。", "success")
 					}
 				}
-				inlineLabel(c, "写入次数与质量变化都会进入写回日志。")
+				demoui.InlineLabel(c, "写入次数与质量变化都会进入写回日志。")
 			})
 		})
 	})

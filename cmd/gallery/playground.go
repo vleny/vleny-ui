@@ -26,8 +26,7 @@ func stageWidth(c *ui.Context, want float32) float32 {
 	if !compact(c) {
 		return want
 	}
-	w, _ := c.Size()
-	if room := w - vui.SidebarRailWidth - 2*vui.PageSidePadding - 2*playStagePad; want > room {
+	if room := contentRoom(c, playStagePad); want > room {
 		return room
 	}
 	return want

@@ -90,8 +90,8 @@ type MessageBarProps struct {
 	Center   bool
 }
 
-// MessageBar draws the shared message surface: the kind's fill, edge, icon and
-// tone; body adds the message and its actions. The editor banners, the recent
+// MessageBar draws the shared message surface: the tone's fill, edge and icon;
+// body adds the message and its actions. The editor banners, the recent
 // list's issue line and the export status all use it, so a severity never picks
 // a different color on another page. It owns no open state; a bar the user can
 // close, whose height animates, is InfoBar.

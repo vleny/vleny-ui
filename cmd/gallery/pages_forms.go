@@ -155,15 +155,15 @@ func drawColor(g *gallery, c *ui.Context) {
 				})
 			})
 			ui.Column(c).Gap(4).Children(func() {
-				inlineLabel(c, "当前值")
+				demoui.InlineLabel(c, "当前值")
 				ui.Box(c).Width(120).Height(32).Radius(tk.RadiusSM).Background(g.color).
 					Border(1, tk.Border)
-				ui.Text(c, hexColor(g.color)).FontSize(vui.MetaSize).
+				ui.Text(c, demoui.HexColor(g.color)).FontSize(vui.MetaSize).
 					FixedLineHeight(vui.MetaLine).TextColor(tk.TextTertiary)
 			})
 		})
 		vui.Divider(c)
-		inlineLabel(c, "内嵌面板")
+		demoui.InlineLabel(c, "内嵌面板")
 		inline := picker
 		inline.Label = "内嵌取色器"
 		vui.ColorPicker(c, &g.color, inline)
@@ -177,7 +177,7 @@ func drawTextHelp(g *gallery, c *ui.Context) {
 		demoui.NoteLine(c, "NoteLine：次级说明文字，会随列宽自动换行。")
 		demoui.NoteList(c, "第一条规则", "第二条规则", "第三条规则")
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			inlineLabel(c, "快捷键")
+			demoui.InlineLabel(c, "快捷键")
 			vui.Keycap(c, "Ctrl")
 			vui.Keycap(c, "K")
 			vui.Keycap(c, "Esc")
@@ -214,7 +214,7 @@ func drawSwitch(g *gallery, c *ui.Context) {
 	ui.Column(c).Gap(8).Children(func() {
 		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 			vui.Switch(c, &g.sync).Label("自动同步")
-			inlineLabel(c, "自动同步")
+			demoui.InlineLabel(c, "自动同步")
 		})
 		demoui.NoteLine(c, fmt.Sprintf("自动同步：%v", g.sync))
 	})

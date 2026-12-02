@@ -84,7 +84,7 @@ func drawTrendsPage(g *app, c *ui.Context) {
 				if win != g.trendWindow {
 					g.trendWindow = win
 				}
-				inlineLabel(c, fmt.Sprintf("单位 %s · 纵轴自动量程（工程量程 %g – %g）",
+				demoui.InlineLabel(c, fmt.Sprintf("单位 %s · 纵轴自动量程（工程量程 %g – %g）",
 					spec.unit, spec.lo, spec.hi))
 			})
 			trendCard(g, c, spec)
@@ -229,18 +229,18 @@ func trendCard(g *app, c *ui.Context, spec trendSpec) {
 		ui.Row(c).FillWidth().Wrap().Gap(16).AlignItems(ui.Center).Children(func() {
 			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 				ui.Box(c).Width(18).Height(2).Background(color)
-				inlineLabel(c, "测量值")
+				demoui.InlineLabel(c, "测量值")
 			})
 			if spec.sp != "" {
 				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 					ui.Box(c).Width(18).Height(1).Background(tk.TextTertiary)
-					inlineLabel(c, "设定值 "+string(spec.sp))
+					demoui.InlineLabel(c, "设定值 "+string(spec.sp))
 				})
 			}
 			if limitHi {
 				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 					ui.Box(c).Width(18).Height(1).Background(tk.Warning)
-					inlineLabel(c, fmt.Sprintf("报警限 %g %s", spec.limits.Hi, spec.unit))
+					demoui.InlineLabel(c, fmt.Sprintf("报警限 %g %s", spec.limits.Hi, spec.unit))
 				})
 			}
 		})
@@ -273,7 +273,7 @@ func trendStats(g *app, c *ui.Context, spec trendSpec) {
 	now := g.m.Reading(spec.id)
 	stat := func(label, value string, color ui.Color) {
 		ui.Column(c).Gap(2).MinWidth(96).Children(func() {
-			inlineLabel(c, label)
+			demoui.InlineLabel(c, label)
 			ui.Text(c, value).FontSize(vui.TitleSize).FixedLineHeight(vui.TitleLine).
 				FontWeight(vui.FontWeightSemibold).TextColor(color).SingleLine()
 		})
@@ -295,7 +295,7 @@ func trendStats(g *app, c *ui.Context, spec trendSpec) {
 			if uncertain > 0 {
 				vui.Badge(c, fmt.Sprintf("%d 个不确定", uncertain), vui.BadgeProps{Tone: vui.ToneWarning})
 			}
-			inlineLabel(c, "坏值采样不参与统计，也不连线。")
+			demoui.InlineLabel(c, "坏值采样不参与统计，也不连线。")
 		})
 	}
 }

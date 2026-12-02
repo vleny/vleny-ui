@@ -44,10 +44,10 @@ func drawOverviewPage(g *app, c *ui.Context) {
 		ui.Column(c).Gap(10).Children(func() {
 			processSchematic(c, g.m)
 			ui.Row(c).Wrap().Gap(16).AlignItems(ui.Center).Children(func() {
-				inlineLabel(c, fmt.Sprintf("进料 %.1f m³/h", g.m.Reading(pFeed).Value))
-				inlineLabel(c, fmt.Sprintf("出料 %.1f m³/h", g.m.Reading(pOutlet).Value))
-				inlineLabel(c, fmt.Sprintf("温度设定 %.0f °C", g.m.Reading(pTempSP).Value))
-				inlineLabel(c, fmt.Sprintf("进料设定 %.1f m³/h", g.m.Reading(pFeedSP).Value))
+				demoui.InlineLabel(c, fmt.Sprintf("进料 %.1f m³/h", g.m.Reading(pFeed).Value))
+				demoui.InlineLabel(c, fmt.Sprintf("出料 %.1f m³/h", g.m.Reading(pOutlet).Value))
+				demoui.InlineLabel(c, fmt.Sprintf("温度设定 %.0f °C", g.m.Reading(pTempSP).Value))
+				demoui.InlineLabel(c, fmt.Sprintf("进料设定 %.1f m³/h", g.m.Reading(pFeedSP).Value))
 			})
 		})
 	})
@@ -222,7 +222,7 @@ func recentEvents(g *app, c *ui.Context) {
 				ui.Text(c, e.title).FontSize(vui.MetaSize).
 					FixedLineHeight(vui.MetaLine).TextColor(tk.TextPrimary).
 					SingleLine().Grow(1).MinWidth(0)
-				ui.Text(c, eventLevelText(e.level)).FontSize(vui.MetaSize).
+				ui.Text(c, alarmLevelText(e.level)).FontSize(vui.MetaSize).
 					FixedLineHeight(vui.MetaLine).TextColor(tk.TextSecondary).Shrink(0)
 			})
 			if i < len(events)-1 {
@@ -246,14 +246,4 @@ func eventTone(e alarmEvent) vui.Tone {
 		return vui.ToneWarning
 	}
 	return vui.ToneInfo
-}
-
-func eventLevelText(l industrial.AlarmLevel) string {
-	switch l {
-	case industrial.AlarmCritical:
-		return "严重"
-	case industrial.AlarmWarning:
-		return "警告"
-	}
-	return "提示"
 }

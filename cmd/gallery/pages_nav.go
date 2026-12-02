@@ -20,8 +20,7 @@ func drawBreadcrumbBar(g *gallery, c *ui.Context) {
 	if compact(c) {
 		// The phone column is narrower than either path, so both bars cap at
 		// the sample's room and fold rather than run past its surface.
-		w, _ := c.Size()
-		room := w - vui.SidebarRailWidth - 2*vui.PageSidePadding - 2*specimenPad
+		room := contentRoom(c, specimenPad)
 		whole.Width, whole.Overflow = room, "显示上层"
 		capped.Width = room
 	}
@@ -32,7 +31,7 @@ func drawBreadcrumbBar(g *gallery, c *ui.Context) {
 		} else {
 			demoui.NoteLine(c, "点击上层链接；最后一层是当前页，不接收输入。")
 		}
-		inlineLabel(c, "宽度受限")
+		demoui.InlineLabel(c, "宽度受限")
 		vui.BreadcrumbBar(c, deep, pick, capped)
 		vui.Hint(c, "Width 放不下时，靠前的层级折进省略号；当前页始终保留。")
 	})
@@ -73,7 +72,7 @@ func drawCollapsible(g *gallery, c *ui.Context) {
 func drawTree(g *gallery, c *ui.Context) {
 	tk := theme.Of(c)
 	detail := func() {
-		inlineLabel(c, "当前选择")
+		demoui.InlineLabel(c, "当前选择")
 		ui.Text(c, treeLabel(g.treeItems(), g.treeSel)).FontSize(vui.BodySize).
 			FixedLineHeight(vui.BodyLine).TextColor(tk.TextPrimary)
 		vui.Hint(c, "箭头展开分支，首字母可以跳转。")
@@ -108,7 +107,7 @@ func drawSideNav(g *gallery, c *ui.Context) {
 		} else {
 			ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 				vui.NavFoldButton(c, &g.demoFolded, "折叠示例侧栏", "展开示例侧栏")
-				inlineLabel(c, "折叠后是图标轨道，标签变成 tip 与无障碍名。")
+				demoui.InlineLabel(c, "折叠后是图标轨道，标签变成 tip 与无障碍名。")
 			})
 		}
 		ui.Row(c).Height(260).FillWidth().Gap(16).AlignItems(ui.Stretch).Children(func() {

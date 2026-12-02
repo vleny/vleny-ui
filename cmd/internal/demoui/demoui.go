@@ -1,10 +1,12 @@
 // Package demoui holds the page furniture the two demos share: the column and
-// header of a demo page, and the copy helpers its pages are written with. The
+// header of a demo page, and the small helpers its pages are written with. The
 // library ships controls and shells, not a page layout (L-004), so the page
 // choices live with the applications that made them.
 package demoui
 
 import (
+	"fmt"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -21,14 +23,12 @@ const (
 	pageHeaderGap      = 12
 	pageHeaderStackGap = 2
 
-	noteListGap      = 2
-	noteRowGap       = 8
-	noteDotSize      = 4
-	noteDotSizeLarge = 6
+	noteListGap = 2
+	noteRowGap  = 8
+	noteDotSize = 4
 
-	sectionGap       = 40
-	sectionHeaderGap = 8
-	sectionTitleGap  = 12
+	sectionGap      = 40
+	sectionTitleGap = 12
 
 	metricCardHeight  = 140
 	metricCardPadding = 24
@@ -89,15 +89,13 @@ func PageHeader(c *ui.Context, width float32, title, subtitle string, actions fu
 func Section(c *ui.Context, title, note string, body func()) {
 	tk := theme.Of(c)
 	ui.Column(c).FillWidth().Gap(sectionGap).Children(func() {
-		ui.Column(c).FillWidth().Gap(sectionHeaderGap).Children(func() {
-			ui.Row(c).FillWidth().Gap(sectionTitleGap).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, title).FontSize(vui.TitleSize).FixedLineHeight(vui.TitleLine).
-					FontWeight(600).TextColor(tk.TextPrimary).Shrink(0)
-				if note != "" {
-					ui.Text(c, note).FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
-						TextColor(tk.TextSecondary).MaxLines(1)
-				}
-			})
+		ui.Row(c).FillWidth().Gap(sectionTitleGap).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, title).FontSize(vui.TitleSize).FixedLineHeight(vui.TitleLine).
+				FontWeight(600).TextColor(tk.TextPrimary).Shrink(0)
+			if note != "" {
+				ui.Text(c, note).FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
+					TextColor(tk.TextSecondary).MaxLines(1)
+			}
 		})
 		body()
 	})
@@ -163,27 +161,16 @@ func NoteLine(c *ui.Context, text string) ui.Element {
 // NoteList is NoteLine split into one rule per item, so several rules read as a
 // list instead of a paragraph.
 func NoteList(c *ui.Context, lines ...string) ui.Element {
-	return noteListStyled(c, vui.ControlTextSize, vui.ControlTextLine,
-		theme.Of(c).TextSecondary, lines...)
-}
-
-// noteListStyled is NoteList at another type step and color.
-func noteListStyled(c *ui.Context, size, line float32, col ui.Color, lines ...string) ui.Element {
 	tk := theme.Of(c)
-	if line == 0 {
-		line = size * 1.5
-	}
-	dot := float32(noteDotSize)
-	if size >= vui.BodySize {
-		dot = noteDotSizeLarge
-	}
+	const size, line = vui.ControlTextSize, vui.ControlTextLine
 	return ui.Column(c).FillWidth().Gap(noteListGap).Children(func() {
 		for _, text := range lines {
 			ui.Row(c).Gap(noteRowGap).AlignItems(ui.Start).Children(func() {
-				ui.Box(c).Size(dot, dot).Radius(dot/2).Background(tk.Border).
-					Margin((line-dot)/2, 0, 0, 0)
+				ui.Box(c).Size(noteDotSize, noteDotSize).Radius(noteDotSize/2).
+					Background(tk.Border).
+					Margin((line-noteDotSize)/2, 0, 0, 0)
 				ui.Text(c, text).FontSize(size).FixedLineHeight(line).
-					TextColor(col).Grow(1).Wrap()
+					TextColor(tk.TextSecondary).Grow(1).Wrap()
 			})
 		}
 	})
@@ -194,6 +181,11 @@ func ReasonLine(c *ui.Context, text string) {
 	mutedText(c, text, vui.MetaSize, vui.MetaLine, true)
 }
 
+// InlineLabel is a row's quiet name: 12/18 secondary, on one line.
+func InlineLabel(c *ui.Context, text string) ui.Element {
+	return mutedText(c, text, vui.MetaSize, vui.MetaLine, false)
+}
+
 // mutedText is secondary copy at one type step, wrapping when wrap is set.
 func mutedText(c *ui.Context, text string, size, line float32, wrap bool) ui.Element {
 	e := ui.Text(c, text).FontSize(size).FixedLineHeight(line).
@@ -202,6 +194,15 @@ func mutedText(c *ui.Context, text string, size, line float32, wrap bool) ui.Ele
 		e.Wrap()
 	}
 	return e
+}
+
+// HexColor writes a color the way the palette sheets label it. A translucent
+// color keeps its alpha.
+func HexColor(c ui.Color) string {
+	if c.A == 255 {
+		return fmt.Sprintf("#%02X%02X%02X", c.R, c.G, c.B)
+	}
+	return fmt.Sprintf("#%02X%02X%02X%02X", c.R, c.G, c.B, c.A)
 }
 
 // layer puts a translucent color over an opaque one.

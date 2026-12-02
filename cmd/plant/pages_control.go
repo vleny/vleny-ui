@@ -59,7 +59,7 @@ func drawControlPage(g *app, c *ui.Context) {
 					g.m.SetAuto(mode == 0)
 					showToast(c, "运行方式已切换", modeLabel(mode == 0), "info")
 				}
-				inlineLabel(c, "切换会写入操作记录。")
+				demoui.InlineLabel(c, "切换会写入操作记录。")
 			})
 			if !online {
 				vui.Hint(c, "通信中断：运行方式与手动输出只读，恢复后重新可用。")
@@ -68,7 +68,7 @@ func drawControlPage(g *app, c *ui.Context) {
 			if g.m.Auto() {
 				ui.Column(c).Gap(6).MaxWidth(520).Children(func() {
 					ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-						inlineLabel(c, "加热输出")
+						demoui.InlineLabel(c, "加热输出")
 						ui.Box(c).Grow(1)
 						ui.Text(c, fmt.Sprintf("%.0f%%", heater.Value)).
 							FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
@@ -83,7 +83,7 @@ func drawControlPage(g *app, c *ui.Context) {
 			manual := g.m.HeaterManual()
 			ui.Column(c).Gap(8).MaxWidth(520).Children(func() {
 				ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
-					inlineLabel(c, "手动加热输出")
+					demoui.InlineLabel(c, "手动加热输出")
 					ui.Box(c).Grow(1)
 					ui.Text(c, fmt.Sprintf("%.0f%%", manual)).
 						FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
@@ -184,15 +184,15 @@ func loopCard(g *app, c *ui.Context, s loopSpec) {
 				Disabled: s.disabled,
 			})
 			ui.Column(c).Grow(1).Gap(6).Children(func() {
-				inlineLabel(c, "测量值")
+				demoui.InlineLabel(c, "测量值")
 				ui.Text(c, fmt.Sprintf("%s %s", s.format(pv.Value), s.unit)).
 					FontSize(vui.TitleSize).FixedLineHeight(vui.TitleLine).
 					FontWeight(vui.FontWeightSemibold).
 					TextColor(qualityInk(tk, pv.Quality)).SingleLine()
-				inlineLabel(c, "设定值 "+s.format(sp.Value)+" "+s.unit)
-				inlineLabel(c, fmt.Sprintf("偏差 %+.1f %s", dev, s.unit))
+				demoui.InlineLabel(c, "设定值 "+s.format(sp.Value)+" "+s.unit)
+				demoui.InlineLabel(c, fmt.Sprintf("偏差 %+.1f %s", dev, s.unit))
 				vui.Divider(c)
-				inlineLabel(c, fmt.Sprintf("%s %.*f %s", s.extraLabel, metaOf(s.extraPoint).decimals, extra.Value, metaOf(s.extraPoint).unit))
+				demoui.InlineLabel(c, fmt.Sprintf("%s %.*f %s", s.extraLabel, metaOf(s.extraPoint).decimals, extra.Value, metaOf(s.extraPoint).unit))
 				if hasWrite {
 					ui.Text(c, write.result).FontSize(vui.MetaSize).
 						FixedLineHeight(vui.MetaLine).TextColor(writeColor(tk, write.ok)).

@@ -177,7 +177,7 @@ func eventTable(g *app, c *ui.Context, limit int) {
 				case 2:
 					vui.TableCell(c, cols[col], e.title, tk.TextPrimary)
 				default:
-					vui.TableCell(c, cols[col], eventLevelText(e.level),
+					vui.TableCell(c, cols[col], alarmLevelText(e.level),
 						alarmLevelColor(tk, e.level))
 				}
 			})

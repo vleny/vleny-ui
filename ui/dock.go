@@ -938,7 +938,7 @@ func (s *dockRenderState) split(n *DockNode) {
 	if fixed {
 		reset = DockSplitFixedSize
 	}
-	e = e.SplitReset(reset)
+	e.SplitReset(reset)
 }
 
 // splitLocked lays a split's panes out at their stored sizes without the

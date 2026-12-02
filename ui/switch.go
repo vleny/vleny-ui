@@ -31,7 +31,7 @@ func Switch(c *ui.Context, on *bool) ui.Element {
 	sw := ui.SwitchBase(c, on).Size(switchWidth, switchHeight).
 		Radius(switchHeight / 2)
 	pos := sw.AnimateTo("knob", onAmount(*on), switchKnobMotion)
-	state := sw.AnimateTo("state", switchStateOf(sw), switchStateMotion)
+	state := sw.AnimateTo("state", pointerStateOf(sw), switchStateMotion)
 	track, knob := switchFaceAt(tk, *on, pos, state)
 	sw.Background(track)
 
@@ -43,34 +43,13 @@ func Switch(c *ui.Context, on *bool) ui.Element {
 	return sw
 }
 
-// switchStateOf reads how far the pointer has taken a switch from its rest
-// look: 0 at rest, 1 under the pointer, 2 while pressed. The base reports no
-// hover and no press while disabled, so a disabled switch keeps the rest look.
-func switchStateOf(e ui.Element) float32 {
-	if e.Pressed() {
-		return 2
-	}
-	if e.Hovered() {
-		return 1
-	}
-	return 0
-}
-
-// switchColors returns the track color at pos and the knob color of a switch
-// at rest. The track follows the knob so the fill and the travel settle
-// together; the knob takes the state's color at once.
-func switchColors(tk *theme.Tokens, on bool, pos float32) (track, knob ui.Color) {
-	return switchFaceAt(tk, on, pos, 0)
-}
-
 // switchFaceAt returns the track color at pos and the knob color at pointer
 // state state, which runs from 0 at rest through 1 under the pointer to 2
 // pressed. Each end of the track steps one fill as the pointer comes in, as
 // WinUI's toggle switch does; the knob keeps the on or off ink, so the two
 // ends still read apart at every state.
 func switchFaceAt(tk *theme.Tokens, on bool, pos, state float32) (track, knob ui.Color) {
-	hot := max(float32(0), min(state, 1))
-	press := max(float32(0), min(state-1, 1))
+	hot, press := pointerAmounts(state)
 	off := pointerStep(tk.SurfaceOverlay,
 		layer(tk.SurfaceOverlay, tk.FillSubtle),
 		layer(tk.SurfaceOverlay, tk.Fill), hot, press)
@@ -89,8 +68,7 @@ func switchFaceAt(tk *theme.Tokens, on bool, pos, state float32) (track, knob ui
 // the handle leans the way a toggle would carry it and the off and on ends
 // both stay inside the track.
 func switchKnobRect(r ui.Rect, pos, state float32, rtl bool) ui.Rect {
-	hot := max(float32(0), min(state, 1))
-	press := max(float32(0), min(state-1, 1))
+	hot, press := pointerAmounts(state)
 	size := float32(switchKnobSize) +
 		(switchKnobHoverSize-switchKnobSize)*hot
 	width := size + (switchKnobPressWidth-size)*press

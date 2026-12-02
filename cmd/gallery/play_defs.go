@@ -449,7 +449,7 @@ var switchPlay = playDef{
 		p := &g.play
 		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
 			vui.Switch(c, &p.switchOn).Label("自动同步").Disabled(p.switchDisabled)
-			inlineLabel(c, "自动同步")
+			demoui.InlineLabel(c, "自动同步")
 		})
 	},
 	code: func(g *gallery) string {
@@ -787,7 +787,7 @@ var spinnerPlay = playDef{
 		ui.Column(c).Width(stageWidth(c, 320)).Gap(12).Children(func() {
 			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
 				vui.Spinner(c, float32(p.spinnerSize)).Label("加载中")
-				inlineLabel(c, fmt.Sprintf("%.0f DIP", p.spinnerSize))
+				demoui.InlineLabel(c, fmt.Sprintf("%.0f DIP", p.spinnerSize))
 			})
 			vui.Skeleton(c, stageWidth(c, float32(p.skeletonWidth)), float32(p.skeletonHeight))
 			vui.SkeletonText(c, clampInt(int(p.skeletonLines), 1, 5))

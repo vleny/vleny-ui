@@ -7,12 +7,12 @@ import (
 )
 
 // The track is the mix of the off and on colors at the knob's position, so the
-// fill and the travel settle together; the knob takes the state's color at
-// once.
-func TestSwitchColors(t *testing.T) {
+// fill and the travel settle together; the knob keeps the on or off ink at
+// every pointer state, so the ends still read apart.
+func TestSwitchFaceAt(t *testing.T) {
 	tk := theme.Dark()
 
-	track, knob := switchColors(&tk, true, 1)
+	track, knob := switchFaceAt(&tk, true, 1, 0)
 	if track != tk.Accent {
 		t.Errorf("on track = %v, want %v", track, tk.Accent)
 	}
@@ -20,7 +20,7 @@ func TestSwitchColors(t *testing.T) {
 		t.Errorf("on knob = %v, want %v", knob, tk.AccentForeground)
 	}
 
-	track, knob = switchColors(&tk, false, 0)
+	track, knob = switchFaceAt(&tk, false, 0, 0)
 	if track != tk.SurfaceOverlay {
 		t.Errorf("off track = %v, want %v", track, tk.SurfaceOverlay)
 	}
@@ -29,11 +29,20 @@ func TestSwitchColors(t *testing.T) {
 	}
 
 	want := theme.Mix(tk.SurfaceOverlay, tk.Accent, 0.5)
-	if track, _ := switchColors(&tk, true, 0.5); track != want {
+	if track, _ := switchFaceAt(&tk, true, 0.5, 0); track != want {
 		t.Errorf("midway track = %v, want %v", track, want)
 	}
-	if track, _ := switchColors(&tk, false, 0.5); track != want {
+	if track, _ := switchFaceAt(&tk, false, 0.5, 0); track != want {
 		t.Errorf("midway track while off = %v, want %v", track, want)
+	}
+
+	for _, state := range []float32{0, 1, 2} {
+		if _, k := switchFaceAt(&tk, true, 1, state); k != tk.AccentForeground {
+			t.Errorf("state %v: on knob = %v, want %v", state, k, tk.AccentForeground)
+		}
+		if _, k := switchFaceAt(&tk, false, 0, state); k != tk.TextSecondary {
+			t.Errorf("state %v: off knob = %v, want %v", state, k, tk.TextSecondary)
+		}
 	}
 }
 

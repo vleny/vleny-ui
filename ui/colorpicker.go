@@ -762,7 +762,7 @@ func colorPickerChannelBox(c *ui.Context, tk *theme.Tokens, color *ui.Color, p C
 	// after the edit above, so a rejected number marks its box in the frame it
 	// was typed.
 	in.Invalid(st.chanBad[i])
-	box = fieldEdge(box.Invalid(st.chanBad[i]), tk, in.Focused(), st.chanBad[i])
+	fieldEdge(box.Invalid(st.chanBad[i]), tk, in.Focused(), st.chanBad[i])
 }
 
 // colorPickerSwatches draws the preset swatches in rows of colorSwatchCols.

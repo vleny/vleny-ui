@@ -122,7 +122,7 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 - 颜色、字号基数、圆角：`theme/tokens.go`，通过 `theme.Of(c)` 读取。`Of` 与 `Theme()` 都返回共享值，只读；需要变体时新建 `theme.Tokens` 并 `theme.Compile`。
 - DIP 度量与字号/行高：`ui/tokens.go`，按家族分块。
 - 动效：`ui/motion.go`。
-- 组件内只保留以调用方尺寸为基准的比例与插值（如 `avatarInitialScale`、`radioDotRectAt`），它们不是独立的一档。
+- 组件内只保留以调用方尺寸为基准的比例与插值（如 `avatarInitialScale`、`radioDotRectState`），它们不是独立的一档。
 - 改颜色前先读 `docs/DESIGN.md` 的预算与阶梯，再看 `theme/tokens.go` 的注释；不要只改一个值。
 
 ## 测试
@@ -139,7 +139,7 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 
 - 时长用 `MotionFaster`、`MotionFast`、`MotionNormal`；曲线用 `EaseEnter`、`EaseExit`、`EaseOut`、`EaseStandard`。
 - 只给改变含义的变化加动效；循环动画只保留 `Spinner`。
-- 浮层只有进入动画；MyGo 的基座在关闭的同一帧移除 overlay。
+- 浮层进入用 `overlayEnter`；关闭时 MyGo 把离开的元素复制成 ghost，退出动画在 ghost 上播放（L-014）。
 - 减少动态时让 MyGo 直接落位。
 
 ## 提交与 PR

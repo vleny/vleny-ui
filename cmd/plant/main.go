@@ -24,6 +24,7 @@ import (
 	_ "github.com/egoist/mygo/locales/zh-Hans"
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 )
 
@@ -53,7 +54,7 @@ func main() {
 			MinWidth:        900,
 			MinHeight:       620,
 			TitleBarStyle:   mygo.TitleBarHidden,
-			BackgroundColor: hexColor(theme.Dark().Canvas),
+			BackgroundColor: demoui.HexColor(theme.Dark().Canvas),
 			Content:         ui.View(a.view),
 		})
 		// The scan loop is the demo's adapter: it owns the simulated device
@@ -91,13 +92,4 @@ func renderPNG(a *app, width, height int, path string) error {
 	}
 	fmt.Println(path)
 	return nil
-}
-
-// hexColor writes a token color the way the palette sheet labels it. A
-// translucent fill keeps its alpha.
-func hexColor(c ui.Color) string {
-	if c.A == 255 {
-		return fmt.Sprintf("#%02X%02X%02X", c.R, c.G, c.B)
-	}
-	return fmt.Sprintf("#%02X%02X%02X%02X", c.R, c.G, c.B, c.A)
 }
