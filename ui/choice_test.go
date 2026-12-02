@@ -8,33 +8,38 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// The check box face is the whole look: the box fill, its border and the
-// check. A hover border that survived while on would make the filled box
-// flicker as the pointer moves across the row.
-func TestCheckboxFace(t *testing.T) {
+// choiceState turns a rest/hover flag into the pointer amount choiceFaceState
+// takes: 0 at rest, 1 under the pointer.
+func choiceState(hovered bool) float32 {
+	if hovered {
+		return 1
+	}
+	return 0
+}
+
+// The choice face is the whole look a check box or a radio takes from it: the
+// fill and the border. A hover border that survived while on would make the
+// filled box flicker as the pointer moves across the row.
+func TestChoiceFace(t *testing.T) {
 	tk := theme.Dark()
 	offBorder := theme.Mix(tk.Border, tk.TextPrimary, 0.25)
 	cases := []struct {
 		name      string
 		on, hover bool
 		bg, edge  ui.Color
-		glyph     ui.Color
 	}{
-		{"off", false, false, tk.ControlFill, offBorder, ui.Transparent},
-		{"off hover", false, true, tk.ControlFillHover, tk.Primary, ui.Transparent},
-		{"on", true, false, tk.Primary, tk.Primary, tk.PrimaryForeground},
-		{"on hover", true, true, tk.PrimaryHover, tk.PrimaryHover, tk.PrimaryForeground},
+		{"off", false, false, tk.ControlFill, offBorder},
+		{"off hover", false, true, tk.ControlFillHover, tk.Primary},
+		{"on", true, false, tk.Primary, tk.Primary},
+		{"on hover", true, true, tk.PrimaryHover, tk.PrimaryHover},
 	}
 	for _, tc := range cases {
-		bg, edge, glyph := checkboxFace(&tk, tc.on, tc.hover)
+		bg, edge := choiceFaceState(&tk, onAmount(tc.on), choiceState(tc.hover))
 		if bg != tc.bg {
 			t.Errorf("%s: fill = %v, want %v", tc.name, bg, tc.bg)
 		}
 		if edge != tc.edge {
 			t.Errorf("%s: border = %v, want %v", tc.name, edge, tc.edge)
-		}
-		if glyph != tc.glyph {
-			t.Errorf("%s: check = %v, want %v", tc.name, glyph, tc.glyph)
 		}
 	}
 }
@@ -42,23 +47,24 @@ func TestCheckboxFace(t *testing.T) {
 // The animated face reads its ends off the still face, so a finished toggle
 // lands on exactly the colors a direct one draws, and the way between is the
 // plain mix of them.
-func TestCheckboxFaceAt(t *testing.T) {
+func TestChoiceFaceAt(t *testing.T) {
 	tk := theme.Dark()
 	for _, hover := range []bool{false, true} {
-		offBg, offBorder, _ := checkboxFace(&tk, false, hover)
-		onBg, onBorder, _ := checkboxFace(&tk, true, hover)
+		state := choiceState(hover)
+		offBg, offBorder := choiceFaceState(&tk, 0, state)
+		onBg, onBorder := choiceFaceState(&tk, 1, state)
 
-		bg, border := checkboxFaceAt(&tk, 0, hover)
+		bg, border := choiceFaceState(&tk, 0, state)
 		if bg != offBg || border != offBorder {
 			t.Errorf("hover=%v: face at 0 = %v/%v, want the off face %v/%v",
 				hover, bg, border, offBg, offBorder)
 		}
-		bg, border = checkboxFaceAt(&tk, 1, hover)
+		bg, border = choiceFaceState(&tk, 1, state)
 		if bg != onBg || border != onBorder {
 			t.Errorf("hover=%v: face at 1 = %v/%v, want the on face %v/%v",
 				hover, bg, border, onBg, onBorder)
 		}
-		bg, border = checkboxFaceAt(&tk, 0.5, hover)
+		bg, border = choiceFaceState(&tk, 0.5, state)
 		if want := theme.Mix(offBg, onBg, 0.5); bg != want {
 			t.Errorf("hover=%v: fill at 0.5 = %v, want %v", hover, bg, want)
 		}
@@ -70,16 +76,16 @@ func TestCheckboxFaceAt(t *testing.T) {
 
 // Past either end the face clamps to that end's colors instead of mixing on
 // past them.
-func TestCheckboxFaceAtClamps(t *testing.T) {
+func TestChoiceFaceAtClamps(t *testing.T) {
 	tk := theme.Dark()
-	offBg, offBorder, _ := checkboxFace(&tk, false, false)
-	onBg, onBorder, _ := checkboxFace(&tk, true, false)
+	offBg, offBorder := choiceFaceState(&tk, 0, 0)
+	onBg, onBorder := choiceFaceState(&tk, 1, 0)
 
-	bg, border := checkboxFaceAt(&tk, -1, false)
+	bg, border := choiceFaceState(&tk, -1, 0)
 	if bg != offBg || border != offBorder {
 		t.Errorf("face below 0 = %v/%v, want the off face %v/%v", bg, border, offBg, offBorder)
 	}
-	bg, border = checkboxFaceAt(&tk, 2, false)
+	bg, border = choiceFaceState(&tk, 2, 0)
 	if bg != onBg || border != onBorder {
 		t.Errorf("face above 1 = %v/%v, want the on face %v/%v", bg, border, onBg, onBorder)
 	}
@@ -87,9 +93,9 @@ func TestCheckboxFaceAtClamps(t *testing.T) {
 
 // The off border is the mix of the border and the text tokens, not either
 // alone: the box has to read on the layout surface without a full text edge.
-func TestCheckboxOffBorderIsTheTokenMix(t *testing.T) {
+func TestChoiceOffBorderIsTheTokenMix(t *testing.T) {
 	tk := theme.Dark()
-	_, edge, _ := checkboxFace(&tk, false, false)
+	_, edge := choiceFaceState(&tk, 0, 0)
 	if want := theme.Mix(tk.Border, tk.TextPrimary, 0.25); edge != want {
 		t.Errorf("off border = %v, want %v", edge, want)
 	}

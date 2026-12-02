@@ -56,19 +56,6 @@ func styleCheckboxRow(c *ui.Context, row ui.Element, checked *bool, label string
 	return row
 }
 
-// checkboxFace returns the fill, border and check color of a check box. The
-// check box shares the choice face with a radio, so the two cannot drift.
-func checkboxFace(tk *theme.Tokens, on, hovered bool) (bg, border, glyph ui.Color) {
-	return choiceFace(tk, on, hovered)
-}
-
-// checkboxFaceAt returns the box's fill and border part way to the checked
-// face: pos 0 is the off face and 1 the on face, so a toggle fills the box
-// while the mark grows.
-func checkboxFaceAt(tk *theme.Tokens, pos float32, hovered bool) (bg, border ui.Color) {
-	return choiceFaceAt(tk, pos, hovered)
-}
-
 // drawCheck paints the kit's check in r: a size-wide mark, centered, drawn as
 // a folded line rather than an icon so it keeps its weight at 16. progress
 // runs the stroke along the fold, as WinUI's check draws itself on rather than

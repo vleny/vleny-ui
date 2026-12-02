@@ -43,13 +43,6 @@ func Switch(c *ui.Context, on *bool) ui.Element {
 	return sw
 }
 
-// switchColors returns the track color at pos and the knob color of a switch
-// at rest. The track follows the knob so the fill and the travel settle
-// together; the knob takes the state's color at once.
-func switchColors(tk *theme.Tokens, on bool, pos float32) (track, knob ui.Color) {
-	return switchFaceAt(tk, on, pos, 0)
-}
-
 // switchFaceAt returns the track color at pos and the knob color at pointer
 // state state, which runs from 0 at rest through 1 under the pointer to 2
 // pressed. Each end of the track steps one fill as the pointer comes in, as

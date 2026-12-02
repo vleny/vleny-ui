@@ -79,29 +79,12 @@ func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T]) ui.E
 	return row
 }
 
-// radioFace returns the fill, border and inner dot colors of a radio. The
-// radio shares the choice face with a check box, so the two cannot drift.
-func radioFace(tk *theme.Tokens, selected, hovered bool) (bg, border, dot ui.Color) {
-	return choiceFace(tk, selected, hovered)
-}
-
-// radioFaceAt returns the radio's fill and border part way to the selected
-// face: pos 0 is the unselected face and 1 the selected face.
-func radioFaceAt(tk *theme.Tokens, pos float32, hovered bool) (bg, border ui.Color) {
-	return choiceFaceAt(tk, pos, hovered)
-}
-
-// radioDotRectAt is the dot part way in at rest: it starts at a little under
-// half its final size and grows to it, so a fresh selection reads as a dot
-// opening rather than one popping in.
-func radioDotRectAt(size, pos float32) ui.Rect {
-	return radioDotRectState(size, pos, 0)
-}
-
 // radioDotRectState is the dot part way in at pointer state state, which runs
 // from 0 at rest through 1 under the pointer to 2 pressed. The pointer steps
 // the dot as WinUI's radio does, a size larger under it and a size smaller on
-// a press, and the selection amount grows the dot in as radioDotRectAt does.
+// a press, and the selection amount grows it in: it starts at a little under
+// half its final size, so a fresh selection reads as a dot opening rather than
+// one popping in.
 func radioDotRectState(size, pos, state float32) ui.Rect {
 	hot, press := pointerAmounts(state)
 	base := float32(radioDotSize) +

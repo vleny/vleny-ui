@@ -26,26 +26,6 @@ func pointerStep(rest, hover, press ui.Color, hot, pressed float32) ui.Color {
 	return theme.Mix(theme.Mix(rest, hover, hot), press, pressed)
 }
 
-// choiceFace returns the fill, border and mark colors a choice shows at rest
-// under the pointer when hovered. The mark is transparent while off, so a
-// caller draws nothing there.
-//
-// An empty box takes the control fill rather than the canvas: a choice often
-// sits on a card, and an opaque canvas square would read as a well punched
-// through it. The translucent fill belongs to whatever surface holds the row,
-// as WinUI's check box does.
-func choiceFace(tk *theme.Tokens, on, hovered bool) (bg, border, mark ui.Color) {
-	state := float32(0)
-	if hovered {
-		state = 1
-	}
-	bg, border = choiceFaceState(tk, onAmount(on), state)
-	if !on {
-		return bg, border, ui.Transparent
-	}
-	return bg, border, tk.PrimaryForeground
-}
-
 // applyGroupLook gives a check box group or a radio group the look they share:
 // the step between choices, a row when horizontal, and the accessible name.
 func applyGroupLook(g ui.Element, label string, horizontal bool) ui.Element {
@@ -76,17 +56,6 @@ func styleStripChoice(e ui.Element, tk *theme.Tokens, on, hovered, disabled bool
 	return e
 }
 
-// choiceFaceAt returns the fill and border part way to the chosen face at the
-// rest pointer state: pos 0 is the off face and 1 the on face. The hover
-// border fades out as the fill comes in.
-func choiceFaceAt(tk *theme.Tokens, pos float32, hovered bool) (bg, border ui.Color) {
-	state := float32(0)
-	if hovered {
-		state = 1
-	}
-	return choiceFaceState(tk, pos, state)
-}
-
 // choiceFaceState returns the fill and border of a choice part way to the
 // chosen face at pointer state state, which runs from 0 at rest through 1
 // under the pointer to 2 pressed. Each end steps one fill as the pointer comes
@@ -98,6 +67,11 @@ func choiceFaceAt(tk *theme.Tokens, pos float32, hovered bool) (bg, border ui.Co
 // pressed step: WinUI's empty check box gathers its fill as the pointer presses
 // it, where a button's press is quieter than its rest. The pressed border
 // drops to the strong stroke, the kit's stand-in for WinUI's dimmed one.
+//
+// An empty box takes the control fill rather than the canvas: a choice often
+// sits on a card, and an opaque canvas square would read as a well punched
+// through it. The translucent fill belongs to whatever surface holds the row,
+// as WinUI's check box does.
 func choiceFaceState(tk *theme.Tokens, pos, state float32) (bg, border ui.Color) {
 	hot, press := pointerAmounts(state)
 	offBg := pointerStep(tk.ControlFill, tk.ControlFillHover, tk.FillStrong, hot, press)
