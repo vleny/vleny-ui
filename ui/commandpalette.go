@@ -57,6 +57,16 @@ type CommandPaletteProps struct {
 	Cursor *int
 	// Commands are the entries, in display order.
 	Commands []Command
+	// Order reorders the matches before they are drawn, for rules that depend
+	// on program state such as recency or a relevance score. The palette calls
+	// it after matching with the query and the matching commands, and draws
+	// them in the order it returns. It must return the commands it was given:
+	// others and repeats are ignored, and a match it leaves out still draws
+	// after the returned ones, in the order of Commands. Nil keeps the order of
+	// Commands. Order changes only the order, not which commands match, the
+	// cursor or what running one means. It runs on the render path, so keep it
+	// cheap and free of side effects.
+	Order func(query string, matches []Command) []Command
 	// Literal matches a query only as a case-insensitive substring of a
 	// label or keywords, with no split into words and no loose order match.
 	// The zero value matches loosely.
@@ -119,7 +129,7 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 			*last = *p.Query
 			*p.Cursor = 0
 		}
-		matches := commandMatches(p.Commands, *p.Query, p.Literal)
+		matches := commandMatchesOrdered(p.Commands, *p.Query, p.Literal, p.Order)
 		*p.Cursor = clampMatch(*p.Cursor, len(matches))
 
 		panel.Children(func() {
@@ -128,7 +138,7 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 			in.OnTextKey(func(k ui.TextKey) bool {
 				// The editor may hold text ahead of the bound query, so the
 				// keys match against the text as it comes.
-				found := commandMatches(p.Commands, k.Text(), p.Literal)
+				found := commandMatchesOrdered(p.Commands, k.Text(), p.Literal, p.Order)
 				switch k.Key {
 				case ui.KeyDown:
 					*p.Cursor = clampMatch(*p.Cursor+1, len(found))
@@ -242,6 +252,47 @@ func commandMatches(commands []Command, query string, literal bool) []int {
 			break
 		}
 		if matched {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
+// commandMatchesOrdered returns the indexes of the commands a query matches,
+// in the order the palette draws them. It starts from commandMatches and, when
+// order is set, lets it reorder the matches: order's answer comes first, and
+// any match it leaves out follows in the commands' own order. A command it
+// returns twice draws once, and a command it was not given is ignored, so order
+// changes the order and never the match set.
+func commandMatchesOrdered(
+	commands []Command, query string, literal bool,
+	order func(string, []Command) []Command,
+) []int {
+	matches := commandMatches(commands, query, literal)
+	if order == nil || len(matches) < 2 {
+		return matches
+	}
+	given := make([]Command, len(matches))
+	// positions maps a command to the matched indexes that carry its value, so
+	// telling two identical commands apart does not depend on the caller.
+	positions := make(map[Command][]int, len(matches))
+	for k, i := range matches {
+		given[k] = commands[i]
+		positions[commands[i]] = append(positions[commands[i]], i)
+	}
+	taken := make([]bool, len(commands))
+	out := make([]int, 0, len(matches))
+	for _, cmd := range order(query, given) {
+		queue := positions[cmd]
+		if len(queue) == 0 {
+			continue
+		}
+		out = append(out, queue[0])
+		taken[queue[0]] = true
+		positions[cmd] = queue[1:]
+	}
+	for _, i := range matches {
+		if !taken[i] {
 			out = append(out, i)
 		}
 	}
