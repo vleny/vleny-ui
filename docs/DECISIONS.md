@@ -144,7 +144,7 @@ MyGo 的 `Calendar` 只画网格与月份按钮，本身透明；`Calendar` 因�
 
 ## L-026 命令面板只筛选与绘制，不持有命令表
 
-`CommandPalette` 复用 `DialogBase` 的遮罩、焦点陷阱与 Escape；查询、光标与开关都归调用方，库不保存命令表或键位，命令内容、快捷键文本与提示全部由调用方给（L-004、L-008）。查询匹配由库做：忽略大小写的子串，匹配 label 与 keywords；规则简单且不依赖领域，需要模糊匹配或分组排序的程序自己过滤后传入 `Commands`。
+`CommandPalette` 复用 `DialogBase` 的遮罩、焦点陷阱与 Escape；查询、光标与开关都归调用方，库不保存命令表或键位，命令内容、快捷键文本与提示全部由调用方给（L-004、L-008）。查询匹配与命中区间由库做：忽略大小写，按空格分词，每个词匹配 label 或 keywords，先接受子串，再接受词内按顺序跳过一两个字符的宽松匹配；`Literal` 关掉宽松匹配。规则简单且不依赖领域。`Command.Group` 只把传入顺序里相邻的同组命中收在一条标题下，不排序、不改筛选与 `run` 语义；需要跨组排序的程序自己排好再传入 `Commands`。
 
 键盘在查询框的 `OnTextKey` 上截获：Up/Down/Home/End 移动高亮，Enter 执行并关闭，Escape 关闭；焦点始终留在查询框，行只用 `ButtonBase` 接鼠标点击。行是 `RoleOption`，输入框的 `ActiveDescendant` 指向当前行，列表是 `RoleListBox`。高亮只在移动时 `ScrollIntoView`，避免每一帧把用户滚走的列表拉回来。
 

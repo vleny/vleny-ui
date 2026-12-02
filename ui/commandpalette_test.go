@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/internal/match"
 )
 
 // paletteCommands is the list the tests below search: two file commands and a
@@ -74,6 +76,124 @@ func TestCommandMatchesLoose(t *testing.T) {
 	}
 }
 
+// The label's highlight follows the query's terms: every literal occurrence,
+// or the characters of the word whose loose match wins, in rune indexes of the
+// label as drawn. Literal keeps only the substring path.
+func TestCommandLabelRanges(t *testing.T) {
+	cases := []struct {
+		label, query string
+		literal      bool
+		want         []match.Range
+	}{
+		{"Open File", "", false, nil},
+		{"Open File", "file", false, []match.Range{{Start: 5, End: 9}}},
+		{"Open File", "FILE", false, []match.Range{{Start: 5, End: 9}}},
+		{"Open File", "open file", false, []match.Range{
+			{Start: 0, End: 4}, {Start: 5, End: 9},
+		}},
+		{"Button", "btn", false, []match.Range{
+			{Start: 0, End: 1}, {Start: 2, End: 3}, {Start: 5, End: 6},
+		}},
+		{"Button", "btn", true, nil},
+		{"Button", "but", true, []match.Range{{Start: 0, End: 3}}},
+		{"基础按钮", "础钮", false, []match.Range{
+			{Start: 1, End: 2}, {Start: 3, End: 4},
+		}},
+		{"基础按钮", "础按", false, []match.Range{{Start: 1, End: 3}}},
+		{"Open File", "zzz", false, nil},
+	}
+	for _, tc := range cases {
+		if got := commandLabelRanges(tc.label, tc.query, tc.literal); !slices.Equal(got, tc.want) {
+			t.Errorf("commandLabelRanges(%q, %q, literal=%v) = %v, want %v",
+				tc.label, tc.query, tc.literal, got, tc.want)
+		}
+	}
+}
+
+// Adjacent matches with one group share a heading, and a heading takes no
+// cursor stop: the arrows cross groups as they cross rows.
+func TestCommandPaletteGroupHeadings(t *testing.T) {
+	open, query, cursor := true, "", 0
+	var ran string
+	cmds := []Command{
+		{ID: "open", Label: "Open File", Group: "Files"},
+		{ID: "save", Label: "Save File", Group: "Files"},
+		{ID: "settings", Label: "Preferences", Group: "Settings"},
+		{ID: "help", Label: "Help"},
+	}
+	tr := ui.NewTester(func(c *ui.Context) {
+		paletteView(c, &open, &query, &cursor, cmds, &ran)
+	}, 800, 600)
+	tr.Frame()
+
+	if got := countTexts(tr.Texts(), "Files"); got != 1 {
+		t.Errorf("the Files heading appears %d times, want once for two rows", got)
+	}
+	if got := countTexts(tr.Texts(), "Settings"); got != 1 {
+		t.Errorf("the Settings heading appears %d times, want once", got)
+	}
+	tr.Key(0, ui.KeyDown) // Save File
+	tr.Key(0, ui.KeyDown) // Preferences, past the Settings heading
+	if cursor != 2 {
+		t.Fatalf("cursor = %d after two downs, want 2; a heading took a stop", cursor)
+	}
+	tr.Key(0, ui.KeyEnter)
+	if ran != "settings" {
+		t.Errorf("Enter ran %q, want the third match settings", ran)
+	}
+}
+
+// A query that leaves one group drops the other headings with their rows.
+func TestCommandPaletteGroupHeadingFilters(t *testing.T) {
+	open, query, cursor := true, "pref", 0
+	var ran string
+	cmds := []Command{
+		{ID: "open", Label: "Open File", Group: "Files"},
+		{ID: "settings", Label: "Preferences", Group: "Settings"},
+	}
+	tr := ui.NewTester(func(c *ui.Context) {
+		paletteView(c, &open, &query, &cursor, cmds, &ran)
+	}, 800, 600)
+	tr.Frame()
+
+	if !tr.HasText("Settings") {
+		t.Error("the remaining group has no heading")
+	}
+	if tr.HasText("Files") {
+		t.Error("a heading stayed after all its rows were filtered out")
+	}
+}
+
+// Group headings take room in the list, and the height stops before a chunk
+// that would cross the cap instead of showing a sliver of it.
+func TestCommandListHeight(t *testing.T) {
+	cmds := []Command{{Group: "Files"}, {Group: "Files"}, {Group: "Settings"}}
+	matches := []int{0, 1, 2}
+	row, head := float32(InlineHeight), commandPaletteGroupHeight
+	cases := []struct {
+		maxHeight, want float32
+	}{
+		{320, head + row + row + head + row},
+		{100, head + row + row},
+	}
+	for _, tc := range cases {
+		if got := commandListHeight(cmds, matches, tc.maxHeight); got != tc.want {
+			t.Errorf("commandListHeight(cap %v) = %v, want %v", tc.maxHeight, got, tc.want)
+		}
+	}
+}
+
+// countTexts counts the text nodes equal to want.
+func countTexts(texts []string, want string) int {
+	n := 0
+	for _, text := range texts {
+		if text == want {
+			n++
+		}
+	}
+	return n
+}
+
 // paletteView draws a palette over the test commands and keeps what its run
 // callback received.
 func paletteView(c *ui.Context, open *bool, query *string, cursor *int, cmds []Command, ran *string) {
@@ -113,6 +233,9 @@ func TestCommandPaletteFiltersAndRuns(t *testing.T) {
 	}
 	if tr.HasText("Settings") {
 		t.Error("the filtered list still shows Settings")
+	}
+	if _, ok := tr.AccessByRole(ui.RoleOption, "Open File"); !ok {
+		t.Error("the highlighted label lost its accessible name")
 	}
 	tr.Key(0, ui.KeyEnter)
 	if ran != "open" {

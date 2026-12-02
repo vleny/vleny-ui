@@ -800,6 +800,7 @@ func (g *gallery) commands(c *ui.Context) []vui.Command {
 				ID:       "page:" + p.id,
 				Label:    p.label,
 				Keywords: strings.Join([]string{p.title, p.subtitle, searchWords(p.id)}, " "),
+				Group:    p.title,
 				Icon:     vui.Icon(p.icon),
 			})
 			continue
@@ -813,15 +814,16 @@ func (g *gallery) commands(c *ui.Context) []vui.Command {
 				Keywords: strings.Join([]string{
 					p.title, searchAliases[p.id], part.label, part.note, searchWords(part.id),
 				}, " "),
-				Icon: vui.Icon(part.icon),
+				Group: p.title,
+				Icon:  vui.Icon(part.icon),
 			})
 		}
 	}
 	if !narrow {
-		cmds = append(cmds, vui.Command{ID: "toggle-nav", Label: "折叠或展开导航栏", Keywords: "侧栏 导航 折叠 nav sidebar fold unfold toggle", Icon: vui.Icon("panel-left-close")})
+		cmds = append(cmds, vui.Command{ID: "toggle-nav", Label: "折叠或展开导航栏", Keywords: "侧栏 导航 折叠 nav sidebar fold unfold toggle", Group: "窗口", Icon: vui.Icon("panel-left-close")})
 	}
 	cmds = append(cmds,
-		vui.Command{ID: "toast", Label: "显示示例通知", Keywords: "通知 toast 消息 notification", Icon: vui.Icon("info")},
+		vui.Command{ID: "toast", Label: "显示示例通知", Keywords: "通知 toast 消息 notification", Group: "窗口", Icon: vui.Icon("info")},
 	)
 	g.paletteCommands, g.paletteNarrow, g.paletteBuilt = cmds, narrow, true
 	return cmds
