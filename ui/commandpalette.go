@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/ui"
@@ -20,6 +21,11 @@ type Command struct {
 	// Keywords are extra words the query matches, such as a synonym or a
 	// category; the label always matches too.
 	Keywords string
+	// Group is the section the command belongs to. Adjacent matches with the
+	// same non-empty group share one heading, drawn above them; empty draws no
+	// heading. Group changes only what the list shows, not the order of the
+	// matches, the cursor or what running a command means.
+	Group string
 	// Icon is the row's leading icon, nil for none.
 	Icon *ui.SVG
 	// Shortcut is the row's trailing key hint, already written for the
@@ -188,20 +194,27 @@ func paletteMetricsOf(c *ui.Context, p CommandPaletteProps) paletteMetrics {
 	return paletteMetrics{width: width, top: top, maxHeight: height}
 }
 
+// commandTerms folds a query and splits it the way the palette matches.
+// Literal keeps the whole trimmed query as one term; the loose path splits it
+// on spaces. A query of spaces gives no terms, which matches every command.
+func commandTerms(query string, literal bool) []string {
+	q := strings.ToLower(strings.TrimSpace(query))
+	switch {
+	case q == "":
+		return nil
+	case literal:
+		return []string{q}
+	default:
+		return strings.Fields(q)
+	}
+}
+
 // commandMatches returns the indexes of the commands a query matches, without
 // case, in their own order. A query of spaces matches every command. By default
 // the query splits into terms and each must match a label or keywords, literally
 // or loosely; literal takes the whole query as one substring instead.
 func commandMatches(commands []Command, query string, literal bool) []int {
-	q := strings.ToLower(strings.TrimSpace(query))
-	var terms []string
-	switch {
-	case q == "":
-	case literal:
-		terms = []string{q}
-	default:
-		terms = strings.Fields(q)
-	}
+	terms := commandTerms(query, literal)
 	out := make([]int, 0, len(commands))
 	for i := range commands {
 		cmd := &commands[i]
@@ -235,6 +248,51 @@ func commandMatches(commands []Command, query string, literal bool) []int {
 	return out
 }
 
+// commandLabelRanges returns the rune ranges of label that the query hits,
+// merged and in order. It uses the same terms as commandMatches, but only the
+// label contributes: a row found through its keywords gets no label highlight.
+// The label is folded here, so the ranges count runes in the text as drawn.
+func commandLabelRanges(label, query string, literal bool) []match.Range {
+	terms := commandTerms(query, literal)
+	if len(terms) == 0 {
+		return nil
+	}
+	lower := strings.ToLower(label)
+	var ranges []match.Range
+	for _, term := range terms {
+		if literal {
+			ranges = append(ranges, match.Occurrences(lower, term)...)
+		} else {
+			ranges = append(ranges, match.Ranges(lower, term)...)
+		}
+	}
+	return mergeMatchRanges(ranges)
+}
+
+// mergeMatchRanges sorts ranges and joins the ones that touch or overlap, so a
+// label is painted once per run of matching characters.
+func mergeMatchRanges(ranges []match.Range) []match.Range {
+	if len(ranges) < 2 {
+		return ranges
+	}
+	slices.SortFunc(ranges, func(a, b match.Range) int {
+		if a.Start != b.Start {
+			return a.Start - b.Start
+		}
+		return a.End - b.End
+	})
+	out := ranges[:1]
+	for _, r := range ranges[1:] {
+		last := &out[len(out)-1]
+		if r.Start <= last.End {
+			last.End = max(last.End, r.End)
+			continue
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
 // clampMatch keeps a cursor inside n matches, at 0 when there are none.
 func clampMatch(cursor, n int) int {
 	if n <= 0 {
@@ -260,10 +318,8 @@ func commandList(
 		})
 		return nil
 	}
-	// A row taller than the cap would take the room of the one after it, so the
-	// list keeps a whole row.
-	rows := max(min(float32(len(matches))*InlineHeight, m.maxHeight)/InlineHeight, 1)
-	scroll := ui.Scroll(c).Height(rows * InlineHeight).FillWidth()
+	height := commandListHeight(p.Commands, matches, m.maxHeight)
+	scroll := ui.Scroll(c).Height(height).FillWidth()
 	// The highlight is scrolled into view only when it moves: doing it every
 	// frame would drag the list back from the user's wheel.
 	last := ui.Local(scroll, "cursor", func() int { return -1 })
@@ -273,8 +329,14 @@ func commandList(
 	var chosen *ui.Element
 	scroll.Children(func() {
 		ui.Column(c).FillWidth().Role(ui.RoleListBox).Label(p.Label).Children(func() {
+			group := ""
 			for k, i := range matches {
-				row := commandRow(c, tk, p.Commands[i], k == *p.Cursor, jumped, run, open)
+				cmd := p.Commands[i]
+				if cmd.Group != "" && cmd.Group != group {
+					commandGroupHeader(c, tk, cmd.Group)
+				}
+				group = cmd.Group
+				row := commandRow(c, tk, cmd, *p.Query, p.Literal, k == *p.Cursor, jumped, run, open)
 				if k == *p.Cursor {
 					chosen = &row
 				}
@@ -284,10 +346,43 @@ func commandList(
 	return chosen
 }
 
+// commandListHeight is the height of the matching rows and their group
+// headings, stopping at the chunk that would cross maxHeight so the list does
+// not open with a sliver of the next row. It keeps at least one row's room,
+// capped at maxHeight.
+func commandListHeight(commands []Command, matches []int, maxHeight float32) float32 {
+	height, group := float32(0), ""
+	for _, i := range matches {
+		cmd := commands[i]
+		next := float32(InlineHeight)
+		if cmd.Group != "" && cmd.Group != group {
+			next += commandPaletteGroupHeight
+		}
+		group = cmd.Group
+		if height > 0 && height+next > maxHeight {
+			break
+		}
+		height += next
+	}
+	return min(max(height, InlineHeight), maxHeight)
+}
+
+// commandGroupHeader draws the heading over a run of commands. It is a label,
+// not a command: it takes no cursor stop and stays out of the accessible tree,
+// so the rows keep the list's option semantics.
+func commandGroupHeader(c *ui.Context, tk *theme.Tokens, group string) {
+	ui.Row(c).Height(commandPaletteGroupHeight).FillWidth().
+		Padding(0, SelectItemPadX).AlignItems(ui.Center).
+		AccessHidden(true).Children(func() {
+		ui.Text(c, group).FontSize(MetaSize).FixedLineHeight(MetaLine).
+			FontWeight(fontWeightMedium).TextColor(tk.TextTertiary).SingleLine()
+	})
+}
+
 // commandRow draws one command. chosen is the palette's highlight; jumped says
 // it moved this frame, so the row scrolls itself into view.
 func commandRow(
-	c *ui.Context, tk *theme.Tokens, cmd Command,
+	c *ui.Context, tk *theme.Tokens, cmd Command, query string, literal bool,
 	chosen, jumped bool, run func(string), open *bool,
 ) ui.Element {
 	fg := tk.TextPrimary
@@ -314,7 +409,7 @@ func commandRow(
 			ui.Icon(c, cmd.Icon).Size(commandPaletteIconSize, commandPaletteIconSize).
 				TextColor(fg)
 		}
-		ui.Text(c, cmd.Label).FontSize(tk.FontSize).TextColor(fg).Grow(1).SingleLine()
+		commandLabel(c, tk, cmd, query, literal, fg)
 		if cmd.Shortcut != "" {
 			Keycap(c, cmd.Shortcut)
 		}
@@ -324,4 +419,33 @@ func commandRow(
 		*open = false
 	}
 	return row
+}
+
+// commandLabel draws a command's label, coloring the characters the query hit
+// so the row shows why it matched. A disabled row keeps its dimmed tone,
+// highlight included. The row's accessible name comes from the Command, so
+// splitting the text into spans changes nothing for assistive technology.
+func commandLabel(c *ui.Context, tk *theme.Tokens, cmd Command, query string, literal bool, fg ui.Color) ui.Element {
+	ranges := commandLabelRanges(cmd.Label, query, literal)
+	if len(ranges) == 0 {
+		return ui.Text(c, cmd.Label).FontSize(tk.FontSize).TextColor(fg).Grow(1).SingleLine()
+	}
+	hit := tk.Accent
+	if cmd.Disabled {
+		hit = fg
+	}
+	runes := []rune(cmd.Label)
+	spans := make([]ui.Span, 0, 2*len(ranges)+1)
+	at := 0
+	for _, r := range ranges {
+		if r.Start > at {
+			spans = append(spans, ui.Span{Text: string(runes[at:r.Start])})
+		}
+		spans = append(spans, ui.Span{Text: string(runes[r.Start:r.End]), Color: hit})
+		at = r.End
+	}
+	if at < len(runes) {
+		spans = append(spans, ui.Span{Text: string(runes[at:])})
+	}
+	return ui.RichText(c, spans...).FontSize(tk.FontSize).TextColor(fg).Grow(1).SingleLine()
 }

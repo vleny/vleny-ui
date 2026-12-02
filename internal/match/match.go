@@ -5,6 +5,7 @@
 package match
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -59,6 +60,71 @@ func Score(field, term string) (int, bool) {
 	return best, found
 }
 
+// Range is a run of runes in a field, from Start up to End, end exclusive.
+type Range struct {
+	Start, End int
+}
+
+// Occurrences returns the runs of field where term appears literally, in
+// order and without overlap. Both strings must already be lowercased, as for
+// Score.
+func Occurrences(field, term string) []Range {
+	if term == "" {
+		return nil
+	}
+	runes, want := []rune(field), []rune(term)
+	var out []Range
+	for at := 0; at+len(want) <= len(runes); {
+		if !slices.Equal(runes[at:at+len(want)], want) {
+			at++
+			continue
+		}
+		out = append(out, Range{Start: at, End: at + len(want)})
+		at += len(want)
+	}
+	return out
+}
+
+// Ranges returns the rune runs of field that term matches, following Score:
+// every occurrence of a literal substring, otherwise the characters of the
+// word whose loose match scores highest. Both strings must already be
+// lowercased, as for Score.
+func Ranges(field, term string) []Range {
+	if term == "" {
+		return nil
+	}
+	if found := Occurrences(field, term); len(found) > 0 {
+		return found
+	}
+	if utf8.RuneCountInString(term) < 2 {
+		return nil
+	}
+	runes, want := []rune(field), []rune(term)
+	var best []Range
+	bestScore := 0
+	for at := 0; at < len(runes); {
+		for at < len(runes) && unicode.IsSpace(runes[at]) {
+			at++
+		}
+		end := at
+		for end < len(runes) && !unicode.IsSpace(runes[end]) {
+			end++
+		}
+		if end > at {
+			if score, hits, ok := subsequenceScoreRunes(runes[at:end], want); ok &&
+				(best == nil || score > bestScore) {
+				bestScore = score
+				best = make([]Range, len(hits))
+				for i, hit := range hits {
+					best[i] = Range{Start: at + hit, End: at + hit + 1}
+				}
+			}
+		}
+		at = end
+	}
+	return best
+}
+
 // atWordStart reports whether a match after prefix begins a word: the
 // character before it is a separator, or it is a Han character, which stands
 // alone as a word. The prefix ends at a known match start, which sits on a rune
@@ -73,9 +139,15 @@ func atWordStart(prefix string) bool {
 // that skips more characters than it has is too weak to be a match, which keeps
 // the loose path from finding every row in a long note.
 func subsequenceScoreOf(word, term string) (int, bool) {
-	runes := []rune(word)
-	wanted := []rune(term)
+	score, _, ok := subsequenceScoreRunes([]rune(word), []rune(term))
+	return score, ok
+}
+
+// subsequenceScoreRunes is subsequenceScoreOf over runes, also reporting where
+// each wanted rune landed so a caller can mark the match.
+func subsequenceScoreRunes(runes, wanted []rune) (int, []int, bool) {
 	score, gaps, run, at := subsequenceScore, 0, 0, 0
+	hits := make([]int, 0, len(wanted))
 	for _, want := range wanted {
 		found := -1
 		for j := at; j < len(runes); j++ {
@@ -85,8 +157,9 @@ func subsequenceScoreOf(word, term string) (int, bool) {
 			}
 		}
 		if found < 0 {
-			return 0, false
+			return 0, nil, false
 		}
+		hits = append(hits, found)
 		if skipped := found - at; skipped == 0 {
 			run++
 			score += min(run, 6) * 20
@@ -98,7 +171,7 @@ func subsequenceScoreOf(word, term string) (int, bool) {
 		at = found + 1
 	}
 	if gaps > 3*len(wanted)/2 {
-		return 0, false
+		return 0, nil, false
 	}
-	return score - 2*gaps, true
+	return score - 2*gaps, hits, true
 }

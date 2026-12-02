@@ -623,6 +623,11 @@ const (
 	commandPaletteIconSize    float32 = 16
 	CommandPaletteTopInset    float32 = 64
 	commandPaletteBottomInset float32 = 24
+
+	// commandPaletteGroupHeight is a group heading's row: the caption line and
+	// the popup row's vertical inset above it, so a heading reads as a section
+	// label instead of a compressed command.
+	commandPaletteGroupHeight float32 = MetaLine + SelectItemPadY
 )
 
 // The empty and placeholder family. An empty state stacks its slots 8 apart
