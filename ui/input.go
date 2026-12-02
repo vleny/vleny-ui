@@ -150,5 +150,5 @@ func triggerFillAt(tk *theme.Tokens, pressed, hovered bool) ui.Color {
 // inputMetrics is the input's box: the inline height, the shared control
 // padding and the small corner token.
 func inputMetrics(tk *theme.Tokens) inputMetric {
-	return inputMetric{InlineHeight, ControlPadY, ControlPadX, tk.RadiusSM}
+	return inputMetric{InlineHeight, controlPadY, controlPadX, tk.RadiusSM}
 }

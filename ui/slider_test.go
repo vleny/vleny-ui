@@ -132,7 +132,7 @@ func TestSliderRTLDrag(t *testing.T) {
 	}
 }
 
-// A slider with no width of its own keeps SliderMinWidth in a row, so the
+// A slider with no width of its own keeps sliderMinWidth in a row, so the
 // track does not collapse to the thumb.
 func TestSliderRowKeepsATrack(t *testing.T) {
 	value := 50.0
@@ -147,12 +147,12 @@ func TestSliderRowKeepsATrack(t *testing.T) {
 	if !ok {
 		t.Fatal("the slider is not named Volume")
 	}
-	if info.Bounds.W < SliderMinWidth {
-		t.Errorf("unconstrained slider width = %v, want at least SliderMinWidth %v",
-			info.Bounds.W, SliderMinWidth)
+	if info.Bounds.W < sliderMinWidth {
+		t.Errorf("unconstrained slider width = %v, want at least sliderMinWidth %v",
+			info.Bounds.W, sliderMinWidth)
 	}
-	if info.Bounds.W <= SliderThumbSize {
-		t.Errorf("slider width %v leaves no track for the %v thumb", info.Bounds.W, SliderThumbSize)
+	if info.Bounds.W <= sliderThumbSize {
+		t.Errorf("slider width %v leaves no track for the %v thumb", info.Bounds.W, sliderThumbSize)
 	}
 }
 

@@ -24,13 +24,13 @@ func (s *dockRenderState) stripRow(host dockHost, wrap bool) dockStripRow {
 	// caller that removes the tab may rewrite the model midsentence.
 	data := append([]DockTab(nil), host.tabs()...)
 	order := dockVisualOrder(data)
-	row := ui.Row(s.c).Shrink(0).Gap(DockTabStripGap).
-		PaddingX(DockTabStripInset).AlignItems(ui.Center).
+	row := ui.Row(s.c).Shrink(0).Gap(dockTabStripGap).
+		PaddingX(dockTabStripInset).AlignItems(ui.Center).
 		Role(ui.RoleTabList)
 	if wrap {
-		row.Wrap().PaddingY(DockTabStripInset)
+		row.Wrap().PaddingY(dockTabStripInset)
 	} else {
-		row.Height(DockTabStripHeight)
+		row.Height(dockTabStripHeight)
 	}
 	res := dockStripRow{order: order, data: data}
 	row.Children(func() {
@@ -41,8 +41,8 @@ func (s *dockRenderState) stripRow(host dockHost, wrap bool) dockStripRow {
 				pinned = true
 			} else if pinned && !parted {
 				// A rule parts the pinned tabs from the rest, once.
-				ui.Box(s.c).Width(RuleHeight).Height(DockTabHeight - 2*DockTabStripInset).
-					Background(tk.Border).MarginX(DockTabStripGap).Shrink(0)
+				ui.Box(s.c).Width(ruleHeight).Height(dockTabHeight - 2*dockTabStripInset).
+					Background(tk.Border).MarginX(dockTabStripGap).Shrink(0)
 				parted = true
 			}
 			res.tabs = append(res.tabs, s.tabElement(host, model, t, data, pos, order, wrap))
@@ -54,8 +54,8 @@ func (s *dockRenderState) stripRow(host dockHost, wrap bool) dockStripRow {
 			func(pl *ui.Painter, r ui.Rect, x, w float32) {
 				// The row centers its tabs in the strip, so the pill takes the
 				// same offset instead of hugging the row's top edge.
-				y := r.Y + (r.H-DockTabHeight)/2
-				pl.Fill(ui.Rect{X: r.X + x, Y: y, W: w, H: DockTabHeight},
+				y := r.Y + (r.H-dockTabHeight)/2
+				pl.Fill(ui.Rect{X: r.X + x, Y: y, W: w, H: dockTabHeight},
 					tk.FillStrong, tk.RadiusSM)
 			})
 	}
@@ -104,8 +104,8 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 	// AccessSelected, not Selected: the strip marks the chosen tab with its
 	// own pill and label tones, and Selected would also paint MyGo's accent
 	// fill, which the strip's text colors then hide.
-	tab := ui.Row(c).Key(key).Height(DockTabHeight).MinWidth(DockTabMinWidth).
-		Shrink(0).PaddingX(DockTabPaddingX).Gap(DockTabGap).
+	tab := ui.Row(c).Key(key).Height(dockTabHeight).MinWidth(dockTabMinWidth).
+		Shrink(0).PaddingX(dockTabPaddingX).Gap(dockTabGap).
 		AlignItems(ui.Center).Radius(tk.RadiusSM).
 		Cursor(ui.CursorPointer).Focusable().Role(ui.RoleTab).
 		Label(t.Title).AccessSelected(on).PositionInSet(pos+1, len(order)).
@@ -114,29 +114,29 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 	if compactPinned {
 		// A pinned tab takes the pinned width alone; the least width of a
 		// labeled tab would otherwise widen it into a mostly empty pill.
-		tab.Width(DockTabPinnedWidth).MinWidth(DockTabPinnedWidth).
+		tab.Width(dockTabPinnedWidth).MinWidth(dockTabPinnedWidth).
 			PaddingX(0).Justify(ui.Center)
 	}
 	tab.Children(func() {
 		if g, ok := p.Groups[t.Group]; ok && g.Color.A > 0 {
-			ui.Box(c).Size(DockGroupDotSize, DockGroupDotSize).
-				Radius(DockGroupDotSize / 2).Background(g.Color).Shrink(0)
+			ui.Box(c).Size(dockGroupDotSize, dockGroupDotSize).
+				Radius(dockGroupDotSize / 2).Background(g.Color).Shrink(0)
 		}
 		if glyph != nil {
-			lucide(c, glyph, DockTabGlyphSize,
+			lucide(c, glyph, dockTabGlyphSize,
 				choiceTextColor(tk, on, tab.Hovered(), false)).Shrink(0)
 		}
 		if !compactPinned {
 			ui.Text(c, t.Title).FontSize(tk.FontSize).
 				FixedLineHeight(BodyLine).SingleLine().
-				MaxWidth(DockTabMaxWidth).
+				MaxWidth(dockTabMaxWidth).
 				TextColor(choiceTextColor(tk, on, tab.Hovered(), false))
 		}
 		if s.showsClose(host, t) {
 			close := StyleActionIcon(c, ui.ButtonBase(c), Icon("x"), ActionIconProps{
 				Size:      Small,
-				BlockSize: DockTabCloseSize,
-				GlyphSize: DockTabCloseGlyph,
+				BlockSize: dockTabCloseSize,
+				GlyphSize: dockTabCloseGlyph,
 				Title:     p.Labels.CloseTab(t),
 			}).TabStop(false).Shrink(0)
 			if !on && !tab.Hovered() {
@@ -156,7 +156,7 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 		tab.Background(tk.FillSubtle)
 	}
 	if on {
-		tab.FontWeight(FontWeightMedium)
+		tab.FontWeight(fontWeightMedium)
 	}
 	if compactPinned {
 		// The pinned tab shows its icon alone, so the tip names it.
@@ -406,7 +406,7 @@ func (s *dockRenderState) stripInsertIndex(row ui.Element, res dockStripRow) int
 	if rb.W <= 0 {
 		return len(res.tabs)
 	}
-	if rb.H > DockTabStripHeight {
+	if rb.H > dockTabStripHeight {
 		after := -1
 		for i, e := range res.tabs {
 			b := e.LayoutBounds()
@@ -444,7 +444,7 @@ func (s *dockRenderState) drawInsertBar(row ui.Element, res dockStripRow, at int
 	if rb.W <= 0 {
 		return
 	}
-	x := float32(DockTabStripInset)
+	x := float32(dockTabStripInset)
 	if at < len(res.tabs) && res.tabs[at].LayoutBounds().W > 0 {
 		x = res.tabs[at].LayoutBounds().X - rb.X
 	} else if len(res.tabs) > 0 {
@@ -454,8 +454,8 @@ func (s *dockRenderState) drawInsertBar(row ui.Element, res dockStripRow, at int
 		}
 	}
 	row.Children(func() {
-		ui.Box(s.c).Absolute().Left(x - DockDropBar/2).Top(DockTabStripInset - DockDropBar/2).
-			Width(DockDropBar).Bottom(DockTabStripInset - DockDropBar/2).Radius(DockDropBar / 2).
+		ui.Box(s.c).Absolute().Left(x - dockDropBar/2).Top(dockTabStripInset - dockDropBar/2).
+			Width(dockDropBar).Bottom(dockTabStripInset - dockDropBar/2).Radius(dockDropBar / 2).
 			Background(s.tk.Primary).IgnoreInput(true)
 	})
 }
@@ -521,7 +521,7 @@ func (s *dockRenderState) dropIndicator(body ui.Element, zone dockZone) {
 	if b.W <= 0 || b.H <= 0 {
 		return
 	}
-	const inset = DockDropInset
+	const inset = dockDropInset
 	var x, y, w, h float32
 	switch zone {
 	case dockZoneLeft:
@@ -540,7 +540,7 @@ func (s *dockRenderState) dropIndicator(body ui.Element, zone dockZone) {
 	body.Children(func() {
 		ui.Box(s.c).Absolute().Left(x).Top(y).Width(w).Height(h).
 			Radius(theme.Of(s.c).RadiusSM).
-			Background(s.tk.Primary.Alpha(DockDropFillAlpha)).
-			Border(RuleHeight, s.tk.Primary).IgnoreInput(true)
+			Background(s.tk.Primary.Alpha(dockDropFillAlpha)).
+			Border(ruleHeight, s.tk.Primary).IgnoreInput(true)
 	})
 }

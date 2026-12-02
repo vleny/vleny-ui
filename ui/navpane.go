@@ -70,7 +70,7 @@ func NavPane(c *ui.Context, selected *string, p NavPaneProps, body func()) ui.El
 	// fills a sized region and stays content-high where its parent sizes to
 	// the content, which is the "fill when there is room" contract.
 	pane := ui.Sidebar(c, selected, body).Width(width).
-		Padding(NavPanePadding).Gap(NavPaneGap).
+		Padding(NavPanePadding).Gap(navPaneGap).
 		Background(tk.Surface).Label(p.Label).FillHeight()
 	navPill(c, tk, pane, rows, selected)
 	return pane
@@ -192,7 +192,7 @@ func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element {
 	var item ui.Element
 	wrap.Children(func() {
 		item = ui.SidebarItem(c, id, p.Icon, shown).
-			MinHeight(InlineHeight).Radius(tk.RadiusSM).Gap(NavItemGap)
+			MinHeight(InlineHeight).Radius(tk.RadiusSM).Gap(navItemGap)
 	})
 	badged := p.Badge != "" && !p.Folded
 	if p.Folded {
@@ -252,7 +252,7 @@ func navPillTop(s navPillState, now time.Time) float32 {
 		return s.to
 	}
 	f := float32(now.Sub(s.start)) / float32(NavigationDistance)
-	top, _ := navPillSpan(s.from, s.to, RowIndicatorHeight, f)
+	top, _ := navPillSpan(s.from, s.to, rowIndicatorHeight, f)
 	return top
 }
 
@@ -313,7 +313,7 @@ func navPill(c *ui.Context, tk *theme.Tokens, pane ui.Element, rows *navRows, se
 			return // the row is not laid out yet
 		}
 		now := pl.Now()
-		top := b.Y + (b.H-RowIndicatorHeight)/2
+		top := b.Y + (b.H-rowIndicatorHeight)/2
 		if !state.seeded {
 			// The first choice starts settled, not sliding in from nowhere.
 			*state = navPillState{seeded: true, id: *selected, from: top, to: top}
@@ -332,18 +332,18 @@ func navPill(c *ui.Context, tk *theme.Tokens, pane ui.Element, rows *navRows, se
 			state.from = top
 		}
 		state.to = top
-		y, h := top, float32(RowIndicatorHeight)
+		y, h := top, float32(rowIndicatorHeight)
 		if state.moving {
 			f := float32(now.Sub(state.start)) / float32(NavigationDistance)
 			if f < 1 {
-				y, h = navPillSpan(state.from, top, RowIndicatorHeight, f)
+				y, h = navPillSpan(state.from, top, rowIndicatorHeight, f)
 				pl.AnimationFrame()
 			} else {
 				state.moving = false
 			}
 		}
 		pl.Clip(r, 0, func() {
-			pl.Fill(ui.Rect{X: b.X, Y: y, W: RowIndicatorWidth, H: h}, tk.Accent, tk.RadiusXS)
+			pl.Fill(ui.Rect{X: b.X, Y: y, W: rowIndicatorWidth, H: h}, tk.Accent, tk.RadiusXS)
 		})
 	})
 }
@@ -363,8 +363,8 @@ func NavFoldButton(c *ui.Context, folded *bool, foldLabel, unfoldLabel string) u
 		name, label = "panel-left-open", unfoldLabel
 	}
 	b := ActionIcon(c, Icon(name), ActionIconProps{
-		GlyphSize: IconButtonGlyphSize,
-		BlockSize: IconButtonSize,
+		GlyphSize: iconButtonGlyphSize,
+		BlockSize: iconButtonSize,
 		Title:     label,
 	})
 	if b.Clicked() {

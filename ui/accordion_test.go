@@ -130,13 +130,13 @@ func TestAccordionHeaderAboveBody(t *testing.T) {
 	if !ok {
 		t.Fatal("the open section does not show its body")
 	}
-	if want := header.Y + header.H + CollapsiblePanelGap; !near(body.Y, want) {
+	if want := header.Y + header.H + collapsiblePanelGap; !near(body.Y, want) {
 		t.Errorf("body at Y %v, want %v: the header ends at %v and the panel gap is %v",
-			body.Y, want, header.Y+header.H, CollapsiblePanelGap)
+			body.Y, want, header.Y+header.H, collapsiblePanelGap)
 	}
-	if !near(body.X, CollapsiblePadX) {
+	if !near(body.X, collapsiblePadX) {
 		t.Errorf("body starts at X %v, want %v: its leading edge should line up with the header text",
-			body.X, CollapsiblePadX)
+			body.X, collapsiblePadX)
 	}
 	if header.X < root.X || header.X+header.W > root.X+root.W {
 		t.Errorf("header %+v is not inside the accordion's width %+v", header, root)

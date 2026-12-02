@@ -64,7 +64,7 @@ func ColorField(c *ui.Context, color *ui.Color, p ColorFieldProps) ui.Element {
 		*open = false
 	}
 
-	trig := ui.ButtonBase(c).Height(m.height).Gap(SelectGap).
+	trig := ui.ButtonBase(c).Height(m.height).Gap(selectGap).
 		AlignItems(ui.Center).Cursor(ui.CursorPointer).Disabled(p.Disabled).
 		HasPopup(ui.PopupDialog).Expanded(*open)
 	name := p.Label
@@ -77,9 +77,9 @@ func ColorField(c *ui.Context, color *ui.Color, p ColorFieldProps) ui.Element {
 	fieldEdge(trig, tk, *open || trig.FocusVisible(), false)
 	withWidth(trig, p.Width)
 	trig.Children(func() {
-		colorSwatchBox(c, tk, *color, ColorSwatchSize, tk.RadiusXS)
+		colorSwatchBox(c, tk, *color, colorSwatchSize, tk.RadiusXS)
 		ui.Text(c, hex).SingleLine().Grow(1)
-		selectChevron(c, tk, SelectGlyphSize)
+		selectChevron(c, tk, selectGlyphSize)
 	})
 	if trig.Clicked() {
 		*open = !*open
@@ -120,11 +120,11 @@ func colorPickerPopover(c *ui.Context, color *ui.Color, p ColorPickerProps, st *
 	// The body draws on the popover's surface, with no edge or padding of its
 	// own, so its width is the panel's less the inline padding alone.
 	inner := float32(clampRange(
-		float64(pickerWidth(p)-2*ColorPickerPadding),
-		float64(PopoverMinWidth-2*PopoverPadding),
-		float64(PopoverMaxWidth-2*PopoverPadding),
+		float64(pickerWidth(p)-2*colorPickerPadding),
+		float64(popoverMinWidth-2*popoverPadding),
+		float64(popoverMaxWidth-2*popoverPadding),
 	))
-	body := ui.Column(c).Gap(ColorPickerGap).Width(inner).Disabled(p.Disabled)
+	body := ui.Column(c).Gap(colorPickerGap).Width(inner).Disabled(p.Disabled)
 	colorPickerFill(c, body, color, p, st, inner)
 }
 
@@ -194,7 +194,7 @@ func ColorWell(c *ui.Context, color *ui.Color, p ColorWellProps) ui.Element {
 			pressed, hovered = well.Pressed(), well.Hovered()
 		}
 		pl.Fill(r, triggerFillAt(tk, pressed, hovered), tk.RadiusSM)
-		inset := max((size-ColorSwatchSize)/2, 0)
+		inset := max((size-colorSwatchSize)/2, 0)
 		swatch := ui.Rect{
 			X: r.X + inset,
 			Y: r.Y + inset,

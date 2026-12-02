@@ -54,7 +54,7 @@ func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui
 	left, right := comboboxPads(rtl)
 	m := inputMetrics(tk)
 	in = controlBox(in, tk, m, triggerFill(tk, in), controlBorder(tk, active), tk.TextPrimary).
-		Height(m.height).Padding(ControlPadY, right, ControlPadY, left).
+		Height(m.height).Padding(controlPadY, right, controlPadY, left).
 		PlaceholderColor(tk.TextPlaceholder).
 		AutoComplete(ui.AutoCompleteList).Disabled(p.Disabled).
 		Placeholder(p.Placeholder)
@@ -65,15 +65,15 @@ func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui
 		// Below the chevron's slot plus its own size, the glyph is left
 		// out; the inset stays reserved, so a trigger this narrow may show
 		// no text either, and the caller should give it room.
-		if r.W < comboboxChevronSlot+SelectGlyphSize {
+		if r.W < comboboxChevronSlot+selectGlyphSize {
 			return
 		}
-		x := r.X + r.W - ControlPadX - SelectGlyphSize
+		x := r.X + r.W - controlPadX - selectGlyphSize
 		if rtl {
-			x = r.X + ControlPadX
+			x = r.X + controlPadX
 		}
-		y := r.Y + (r.H-SelectGlyphSize)/2
-		pl.Icon(chevron, ui.Rect{X: x, Y: y, W: SelectGlyphSize, H: SelectGlyphSize}, tk.Icon)
+		y := r.Y + (r.H-selectGlyphSize)/2
+		pl.Icon(chevron, ui.Rect{X: x, Y: y, W: selectGlyphSize, H: selectGlyphSize}, tk.Icon)
 	})
 
 	// The base reports whether the text is what the user typed; matching is
@@ -107,15 +107,15 @@ func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui
 
 // comboboxChevronSlot is the trigger's inset at the chevron's end: the control
 // padding, the glyph, and the gap before it.
-const comboboxChevronSlot = ControlPadX + SelectGlyphSize + SelectGap
+const comboboxChevronSlot = controlPadX + selectGlyphSize + selectGap
 
 // comboboxPads returns the trigger's left and right padding. The chevron's slot
 // sits at the inline end, which swaps with the start right to left.
 func comboboxPads(rightToLeft bool) (left, right float32) {
 	if rightToLeft {
-		return comboboxChevronSlot, ControlPadX
+		return comboboxChevronSlot, controlPadX
 	}
-	return ControlPadX, comboboxChevronSlot
+	return controlPadX, comboboxChevronSlot
 }
 
 // comboboxItem builds one option with the select's row recipe: the highlighted
@@ -124,7 +124,7 @@ func comboboxPads(rightToLeft bool) (left, right float32) {
 func comboboxItem(c *ui.Context, tk *theme.Tokens, cb ui.ComboboxParts, option string) {
 	item := cb.Item(option)
 	stylePopupRow(item, tk, popupRowProps{
-		gap:         SelectGap,
+		gap:         selectGap,
 		fg:          tk.TextPrimary,
 		highlighted: item.Highlighted(),
 	}).Label(option)

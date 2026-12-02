@@ -28,8 +28,8 @@ func Toolbar(c *ui.Context, p ToolbarProps, body func()) ui.Element {
 		body = func() {}
 	}
 	bar := ui.Toolbar(c, body)
-	bar.Height(ToolbarHeight).PaddingY(ToolbarPaddingY).PaddingX(ToolbarPaddingX).
-		Gap(ToolbarGap).Background(tk.Canvas).
+	bar.Height(toolbarHeight).PaddingY(toolbarPaddingY).PaddingX(toolbarPaddingX).
+		Gap(toolbarGap).Background(tk.Canvas).
 		BorderWidth(0, 0, 1, 0).BorderColor(tk.BorderHairline)
 	return withLabel(bar, p.Label)
 }

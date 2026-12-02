@@ -53,7 +53,7 @@ func rowBadge(c *ui.Context, text string) ui.Element {
 //
 // MyGo's Badge sets its child text's font size at build, so a wrapper cannot
 // replace it; the corner, fill, padding and text color are replaceable. The kit
-// composes the pill itself so the caption takes BadgeSize and BadgeLine from
+// composes the pill itself so the caption takes badgeSize and badgeLine from
 // the token block.
 func Badge(c *ui.Context, text string, p BadgeProps) ui.Element {
 	if text == "" {
@@ -61,9 +61,9 @@ func Badge(c *ui.Context, text string, p BadgeProps) ui.Element {
 	}
 	tk := theme.Of(c)
 	bg, fg := toneColorsOf(tk, p.Tone)
-	return ui.Box(c).Shrink(0).AlignSelf(ui.Start).Padding(BadgePadY, BadgePadX).
+	return ui.Box(c).Shrink(0).AlignSelf(ui.Start).Padding(badgePadY, badgePadX).
 		Radius(tk.RadiusSM).Background(bg).Children(func() {
-		ui.Text(c, text).FontSize(BadgeSize).FixedLineHeight(BadgeLine).
+		ui.Text(c, text).FontSize(badgeSize).FixedLineHeight(badgeLine).
 			TextColor(fg).SingleLine()
 	})
 }

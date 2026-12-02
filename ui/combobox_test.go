@@ -258,9 +258,9 @@ func TestComboboxRTLFiltersAndChooses(t *testing.T) {
 // left right to left, and the control padding at the other side.
 func TestComboboxPads(t *testing.T) {
 	left, right := comboboxPads(false)
-	if left != ControlPadX || right != comboboxChevronSlot {
+	if left != controlPadX || right != comboboxChevronSlot {
 		t.Errorf("left to right pads = %v, %v, want %v, %v",
-			left, right, ControlPadX, comboboxChevronSlot)
+			left, right, controlPadX, comboboxChevronSlot)
 	}
 	rtlLeft, rtlRight := comboboxPads(true)
 	if rtlLeft != right || rtlRight != left {

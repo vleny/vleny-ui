@@ -53,15 +53,15 @@ func TestSelectTriggerMetrics(t *testing.T) {
 	if m.height != InlineHeight {
 		t.Errorf("trigger height = %v, want the InlineHeight token %v", m.height, InlineHeight)
 	}
-	if m.triggerPadY != ControlPadY || m.triggerPadX != ControlPadX {
+	if m.triggerPadY != controlPadY || m.triggerPadX != controlPadX {
 		t.Errorf("trigger padding = %v, %v, want the control padding %v, %v",
-			m.triggerPadY, m.triggerPadX, ControlPadY, ControlPadX)
+			m.triggerPadY, m.triggerPadX, controlPadY, controlPadX)
 	}
-	if m.gap != SelectGap {
-		t.Errorf("gap = %v, want %v", m.gap, SelectGap)
+	if m.gap != selectGap {
+		t.Errorf("gap = %v, want %v", m.gap, selectGap)
 	}
-	if m.glyph != SelectGlyphSize {
-		t.Errorf("glyph = %v, want %v", m.glyph, SelectGlyphSize)
+	if m.glyph != selectGlyphSize {
+		t.Errorf("glyph = %v, want %v", m.glyph, selectGlyphSize)
 	}
 	if m.radius != tk.RadiusSM {
 		t.Errorf("radius = %v, want the BorderRadiusSM token %v", m.radius, tk.RadiusSM)

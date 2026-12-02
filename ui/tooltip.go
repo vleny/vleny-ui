@@ -38,10 +38,10 @@ func Tooltip(c *ui.Context, anchor ui.Element, text string) ui.Element {
 	anchor.Description(text)
 	tk := theme.Of(c)
 	return ui.TooltipBase(c, anchor, func(tip ui.Element) {
-		tip.AttachTo(anchor, ui.AnchorTop, ui.AnchorBottom).Margin(0, 0, PopoverGap, 0).AttachedOrigin()
+		tip.AttachTo(anchor, ui.AnchorTop, ui.AnchorBottom).Margin(0, 0, popoverGap, 0).AttachedOrigin()
 		// A tip caps at the floating panel's width: it is a short read, and
 		// past that a long hint belongs in the page, not over it.
-		tip.Padding(TooltipPaddingY, TooltipPaddingX).Radius(tk.RadiusSM).MaxWidth(PopoverMaxWidth).
+		tip.Padding(tooltipPaddingY, tooltipPaddingX).Radius(tk.RadiusSM).MaxWidth(popoverMaxWidth).
 			Background(tk.SurfaceRaised).TextColor(tk.TextLabel).FontSize(tk.FontSizeSM).
 			Transition(tipTransition)
 		tk.Elevate(tip, theme.ElevationTooltip)

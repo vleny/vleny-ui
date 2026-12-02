@@ -187,9 +187,9 @@ func TestTokenFieldMetrics(t *testing.T) {
 	if m.height != InlineHeight {
 		t.Errorf("min height = %v, want the InlineHeight token %v", m.height, InlineHeight)
 	}
-	if m.padY != ControlPadY || m.padX != ControlPadX {
+	if m.padY != controlPadY || m.padX != controlPadX {
 		t.Errorf("padding = %v, %v, want the control padding %v, %v",
-			m.padY, m.padX, ControlPadY, ControlPadX)
+			m.padY, m.padX, controlPadY, controlPadX)
 	}
 	if m.radius != tk.RadiusSM {
 		t.Errorf("radius = %v, want the BorderRadiusSM token %v", m.radius, tk.RadiusSM)

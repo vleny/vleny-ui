@@ -94,7 +94,7 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 		// grows and shrinks downward from a fixed edge.
 		backdrop.Justify(ui.Start).Padding(m.top, 0, 0, 0)
 		panel.Width(m.width).MaxWidthPercent(100).
-			Padding(CommandPalettePadding).Gap(CommandPaletteGap).
+			Padding(commandPalettePadding).Gap(commandPaletteGap).
 			Radius(tk.RadiusLG)
 		modalSurface(panel, tk)
 		withLabel(panel, p.Label)
@@ -170,12 +170,12 @@ func paletteMetricsOf(c *ui.Context, p CommandPaletteProps) paletteMetrics {
 	// The panel is a query field, a rule and the list, framed by its inset and
 	// its hairline border, with one gap above and one below the rule; the room
 	// left below them caps the list before the panel leaves the window.
-	chrome := 2*(CommandPalettePadding+RuleHeight) + InlineHeight + 2*CommandPaletteGap + RuleHeight
+	chrome := 2*(commandPalettePadding+ruleHeight) + InlineHeight + 2*commandPaletteGap + ruleHeight
 	_, windowH := c.Size()
 	// A window too short for the inset, the frame and one row keeps the row and
 	// gives up the inset instead: a cut-off panel serves nobody.
-	top = min(top, max(windowH-safeBottom-chrome-InlineHeight-CommandPaletteBottomInset, 0))
-	room := windowH - safeBottom - chrome - top - CommandPaletteBottomInset
+	top = min(top, max(windowH-safeBottom-chrome-InlineHeight-commandPaletteBottomInset, 0))
+	room := windowH - safeBottom - chrome - top - commandPaletteBottomInset
 	height = max(min(height, room), InlineHeight)
 	return paletteMetrics{width: width, top: top, maxHeight: height}
 }
@@ -214,7 +214,7 @@ func commandList(
 		if p.EmptyText == "" {
 			return nil
 		}
-		ui.Row(c).Height(CommandPaletteEmptyHeight).FillWidth().
+		ui.Row(c).Height(commandPaletteEmptyHeight).FillWidth().
 			Justify(ui.Center).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, p.EmptyText).FontSize(MetaSize).FixedLineHeight(MetaLine).
 				TextColor(tk.TextTertiary)
@@ -257,7 +257,7 @@ func commandRow(
 	}
 	row := ui.ButtonBase(c).Key(cmd.ID).Label(cmd.Label).
 		Height(InlineHeight).FillWidth().Padding(0, SelectItemPadX).
-		Radius(tk.RadiusSM).AlignItems(ui.Center).Gap(MenuItemGap).
+		Radius(tk.RadiusSM).AlignItems(ui.Center).Gap(menuItemGap).
 		Role(ui.RoleOption).Checked(chosen).Transition(RowTransition).
 		Disabled(cmd.Disabled)
 	switch {
@@ -272,7 +272,7 @@ func commandRow(
 	}
 	row.Children(func() {
 		if cmd.Icon != nil {
-			ui.Icon(c, cmd.Icon).Size(CommandPaletteIconSize, CommandPaletteIconSize).
+			ui.Icon(c, cmd.Icon).Size(commandPaletteIconSize, commandPaletteIconSize).
 				TextColor(fg)
 		}
 		ui.Text(c, cmd.Label).FontSize(tk.FontSize).TextColor(fg).Grow(1).SingleLine()

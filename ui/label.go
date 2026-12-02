@@ -10,7 +10,7 @@ import (
 // the mark to a color used elsewhere. The dot is visual only, hidden from
 // assistive technology.
 func colorDot(c *ui.Context, tk *theme.Tokens, col ui.Color) ui.Element {
-	return ui.Box(c).Size(ChipDotSize, ChipDotSize).Radius(ChipDotSize/2).
+	return ui.Box(c).Size(chipDotSize, chipDotSize).Radius(chipDotSize/2).
 		Shrink(0).Background(col).Border(1, tk.Border).AccessHidden(true)
 }
 

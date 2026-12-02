@@ -46,7 +46,7 @@ func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element {
 	// so in a window not drawn as active it is a couple of DIPs shorter than
 	// a button. The kit's buttons all take their height from the ladder, so
 	// pin the group to it and let the stretched segments follow.
-	parts.Group.Height(ButtonHeightMiddle)
+	parts.Group.Height(buttonHeightMiddle)
 	if p.MoreLabel != "" {
 		parts.Arrow.Label(p.MoreLabel)
 	}

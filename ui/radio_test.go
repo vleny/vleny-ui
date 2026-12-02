@@ -69,7 +69,7 @@ func TestRadioFaceAt(t *testing.T) {
 // The dot grows in from 0.4 of its size, stays centered on the way, and lands
 // on the resting dot at 1.
 func TestRadioDotRectAt(t *testing.T) {
-	size := float32(ChoiceBoxSize)
+	size := float32(choiceBoxSize)
 	full := radioDotRect(size)
 	center := [2]float32{full.X + full.W/2, full.Y + full.H/2}
 
@@ -98,7 +98,7 @@ func TestRadioDotRectAt(t *testing.T) {
 // Past either end the dot clamps to that end's size instead of shrinking away
 // or growing past the box.
 func TestRadioDotRectAtClamps(t *testing.T) {
-	size := float32(ChoiceBoxSize)
+	size := float32(choiceBoxSize)
 	full := radioDotRect(size)
 	if got := radioDotRectAt(size, -1); got != radioDotRectAt(size, 0) {
 		t.Errorf("dot below 0 = %v, want the dot at 0 %v", got, radioDotRectAt(size, 0))
@@ -112,8 +112,8 @@ func TestRadioDotRectAtClamps(t *testing.T) {
 func TestRadioDotRect(t *testing.T) {
 	for _, size := range []float32{16, 20} {
 		d := radioDotRect(size)
-		if d.W != RadioDotSize || d.H != RadioDotSize {
-			t.Errorf("size %v: dot = %vx%v, want %v", size, d.W, d.H, RadioDotSize)
+		if d.W != radioDotSize || d.H != radioDotSize {
+			t.Errorf("size %v: dot = %vx%v, want %v", size, d.W, d.H, radioDotSize)
 		}
 		if d.X != d.Y {
 			t.Errorf("size %v: dot is not centered vertically: %v", size, d)

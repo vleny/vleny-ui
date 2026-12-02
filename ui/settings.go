@@ -55,14 +55,14 @@ func SettingsCard(c *ui.Context, p SettingsCardProps, body func()) ui.Element {
 	var card ui.Element
 	if p.OnClick == nil {
 		card = settingsCardSurface(ui.Row(c), tk).AlignItems(ui.Center).
-			MinHeight(SettingsCardMinHeight).
-			PaddingY(SettingsCardPadY).PaddingStart(SettingsCardPadX).
-			PaddingEnd(SettingsCardPadX).Disabled(p.Disabled)
+			MinHeight(settingsCardMinHeight).
+			PaddingY(settingsCardPadY).PaddingStart(settingsCardPadX).
+			PaddingEnd(settingsCardPadX).Disabled(p.Disabled)
 	} else {
 		card = settingsCardSurface(ui.ButtonBase(c), tk).AlignItems(ui.Center).
-			MinHeight(SettingsCardMinHeight).
-			PaddingY(SettingsCardPadY).PaddingStart(SettingsCardPadX).
-			PaddingEnd(SettingsCardPadX).Cursor(ui.CursorPointer).
+			MinHeight(settingsCardMinHeight).
+			PaddingY(settingsCardPadY).PaddingStart(settingsCardPadX).
+			PaddingEnd(settingsCardPadX).Cursor(ui.CursorPointer).
 			Transition(RowTransition).Disabled(p.Disabled)
 		card.Label(settingsName(p.Header, p.Description))
 		if card.Pressed() {
@@ -86,12 +86,12 @@ func SettingsCard(c *ui.Context, p SettingsCardProps, body func()) ui.Element {
 // panel. It takes the same props and the same click behaviour as SettingsCard.
 func SettingsItem(c *ui.Context, p SettingsCardProps, body func()) ui.Element {
 	tk := theme.Of(c)
-	end := SettingsItemPadEndNoAction
+	end := settingsItemPadEndNoAction
 	var row ui.Element
 	if p.OnClick == nil {
 		row = settingsItemSurface(ui.Row(c), tk, end).Disabled(p.Disabled)
 	} else {
-		end = SettingsItemPadEnd
+		end = settingsItemPadEnd
 		row = settingsItemSurface(ui.ButtonBase(c), tk, end).
 			Cursor(ui.CursorPointer).Transition(RowTransition).Disabled(p.Disabled)
 		row.Label(settingsName(p.Header, p.Description))
@@ -157,9 +157,9 @@ func SettingsExpander(c *ui.Context, open *bool, p SettingsExpanderProps, conten
 	root.Children(func() {
 		var parts ui.CollapsibleParts
 		header := ui.Row(c).FillWidth().Shrink(0).AlignItems(ui.Center).
-			MinHeight(SettingsCardMinHeight).
-			PaddingY(SettingsCardPadY).PaddingStart(SettingsCardPadX).
-			PaddingEnd(SettingsExpanderPadEnd)
+			MinHeight(settingsCardMinHeight).
+			PaddingY(settingsCardPadY).PaddingStart(settingsCardPadX).
+			PaddingEnd(settingsExpanderPadEnd)
 		header.Children(func() {
 			settingsFace(c, tk, SettingsCardProps{
 				Header:      p.Header,
@@ -180,7 +180,7 @@ func SettingsExpander(c *ui.Context, open *bool, p SettingsExpanderProps, conten
 // expander share. The padding and the height belong to the content inside, so
 // the expander can pad its header alone and let the panel run to the edge.
 func settingsCardSurface(e ui.Element, tk *theme.Tokens) ui.Element {
-	return e.FillWidth().Shrink(0).MinWidth(SettingsCardMinWidth).
+	return e.FillWidth().Shrink(0).MinWidth(settingsCardMinWidth).
 		Radius(tk.RadiusLG).Background(tk.SurfaceRaised).
 		Border(1, tk.BorderHairline)
 }
@@ -190,8 +190,8 @@ func settingsCardSurface(e ui.Element, tk *theme.Tokens) ui.Element {
 // the row above.
 func settingsItemSurface(e ui.Element, tk *theme.Tokens, end float32) ui.Element {
 	return e.FillWidth().Shrink(0).AlignItems(ui.Center).
-		MinHeight(SettingsItemMinHeight).
-		PaddingY(SettingsItemPadY).PaddingStart(SettingsItemIndent).
+		MinHeight(settingsItemMinHeight).
+		PaddingY(settingsItemPadY).PaddingStart(settingsItemIndent).
 		PaddingEnd(end).
 		BorderWidth(1, 0, 0, 0).BorderColor(tk.BorderHairline)
 }
@@ -201,10 +201,10 @@ func settingsItemSurface(e ui.Element, tk *theme.Tokens, end float32) ui.Element
 // glyph when the row is clickable.
 func settingsFace(c *ui.Context, tk *theme.Tokens, p SettingsCardProps, body func()) {
 	if p.Icon != nil {
-		ui.Icon(c, p.Icon).Size(SettingsCardIconSize, SettingsCardIconSize).
-			TextColor(tk.Icon).Shrink(0).MarginEnd(SettingsCardIconGap)
+		ui.Icon(c, p.Icon).Size(settingsCardIconSize, settingsCardIconSize).
+			TextColor(tk.Icon).Shrink(0).MarginEnd(settingsCardIconGap)
 	}
-	ui.Row(c).Grow(1).MinWidth(0).Gap(SettingsCardGap).AlignItems(ui.Center).Children(func() {
+	ui.Row(c).Grow(1).MinWidth(0).Gap(settingsCardGap).AlignItems(ui.Center).Children(func() {
 		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
 			if p.Header != "" {
 				ui.Text(c, p.Header).FontSize(tk.FontSize).
@@ -232,9 +232,9 @@ func settingsFace(c *ui.Context, tk *theme.Tokens, p SettingsCardProps, body fun
 				turn = disclosureTurn
 			}
 		}
-		ui.Icon(c, glyph).Size(SettingsCardActionGlyph, SettingsCardActionGlyph).
+		ui.Icon(c, glyph).Size(settingsCardActionGlyph, settingsCardActionGlyph).
 			Rotate(turn).TextColor(tk.TextSecondary).Shrink(0).
-			MarginStart(SettingsCardActionGap).AccessHidden(true)
+			MarginStart(settingsCardActionGap).AccessHidden(true)
 	}
 }
 
@@ -246,9 +246,9 @@ func settingsChevron(c *ui.Context, tk *theme.Tokens, parts ui.CollapsibleParts,
 	if name == "" {
 		name = p.Header
 	}
-	tr := parts.Trigger.Size(SettingsExpanderChevronBox, SettingsExpanderChevronBox).
+	tr := parts.Trigger.Size(settingsExpanderChevronBox, settingsExpanderChevronBox).
 		AlignItems(ui.Center).Justify(ui.Center).Shrink(0).
-		MarginStart(SettingsExpanderChevronGap).
+		MarginStart(settingsExpanderChevronGap).
 		Radius(tk.RadiusSM).Cursor(ui.CursorPointer).Transition(RowTransition)
 	if name != "" {
 		tr.Label(name)
@@ -262,7 +262,7 @@ func settingsChevron(c *ui.Context, tk *theme.Tokens, parts ui.CollapsibleParts,
 		tr.Background(layer(tk.SurfaceRaised, tk.Fill))
 	}
 	tr.Children(func() {
-		ui.Icon(c, Icon("chevron-down")).Size(SettingsExpanderChevronGlyph, SettingsExpanderChevronGlyph).
+		ui.Icon(c, Icon("chevron-down")).Size(settingsExpanderChevronGlyph, settingsExpanderChevronGlyph).
 			Rotate(chevronAngle(parts.Progress(), c.Direction() == ui.RightToLeft)).
 			TextColor(tk.Icon).AccessHidden(true)
 	})
@@ -277,7 +277,7 @@ func settingsItems(c *ui.Context, parts ui.CollapsibleParts, items func()) {
 	}
 	parts.Panel(func() {
 		ui.Column(c).FillWidth().Shrink(0).
-			Padding(0, 0, SettingsExpanderBottomPad, 0).Children(items)
+			Padding(0, 0, settingsExpanderBottomPad, 0).Children(items)
 	})
 }
 

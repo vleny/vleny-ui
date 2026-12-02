@@ -53,8 +53,8 @@ func TestScrubShiftIsFine(t *testing.T) {
 	if got := scrubScale(0); got != 1 {
 		t.Errorf("with nothing held, travel counts %v, want 1", got)
 	}
-	if got := scrubScale(ui.Shift); got != ScrubFineFactor {
-		t.Errorf("with Shift, travel counts %v, want %v", got, ScrubFineFactor)
+	if got := scrubScale(ui.Shift); got != scrubFineFactor {
+		t.Errorf("with Shift, travel counts %v, want %v", got, scrubFineFactor)
 	}
 }
 

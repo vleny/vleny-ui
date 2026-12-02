@@ -71,7 +71,7 @@ func Menu(c *ui.Context, open *bool, items []MenuItemProps, onPick func(i int)) 
 		// The base attaches the panel flush to the trigger; the same gap as
 		// the popover and the select popup keeps it apart. The layout reads
 		// the margin as the gap on the side the panel flips to.
-		panel.Margin(PopoverGap, 0, 0, 0)
+		panel.Margin(popoverGap, 0, 0, 0)
 		// MyGo keys the menu's panel on the trigger itself, and refuses
 		// another key on a panel it initialized as a menu.
 		applyPanel(c, panel, nil, tk, popupMetrics(tk))
@@ -119,18 +119,18 @@ func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i
 	// The row shares the select option's inset and glyph size: the menu and the
 	// select popup are one surface family, and the two must not drift apart.
 	stylePopupRow(row, tk, popupRowProps{
-		gap:         MenuItemGap,
+		gap:         menuItemGap,
 		fg:          fg,
 		highlighted: row.Highlighted() && !p.Disabled,
 	}).Label(p.Label).Disabled(p.Disabled)
 	row.Children(func() {
 		switch {
 		case p.Checkbox && p.Checked:
-			ui.Icon(c, Icon("check")).Size(SelectGlyphSize, SelectGlyphSize).
+			ui.Icon(c, Icon("check")).Size(selectGlyphSize, selectGlyphSize).
 				TextColor(fg).Shrink(0).AccessHidden(true)
 		case marked:
 			// Keep the labels in line with the check box marks.
-			ui.Box(c).Size(SelectGlyphSize, SelectGlyphSize).Shrink(0).AccessHidden(true)
+			ui.Box(c).Size(selectGlyphSize, selectGlyphSize).Shrink(0).AccessHidden(true)
 		}
 		ui.Text(c, p.Label).SingleLine().Grow(1)
 		if p.Shortcut != "" {
@@ -142,7 +142,7 @@ func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i
 		if len(p.Submenu) > 0 {
 			// The base already tells assistive technology the row expands; the
 			// chevron is only its mark, pointing where the panel opens.
-			ui.Icon(c, Icon("chevron-right")).Size(SelectGlyphSize, SelectGlyphSize).
+			ui.Icon(c, Icon("chevron-right")).Size(selectGlyphSize, selectGlyphSize).
 				TextColor(tk.Icon).Shrink(0).AccessHidden(true).
 				Rotate(submenuChevronTurn(c.Direction() == ui.RightToLeft))
 		}
@@ -151,7 +151,7 @@ func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i
 		m.Submenu(row, func(panel ui.Element) {
 			// The base attaches the submenu flush to its row; the floating
 			// panels' gap keeps it apart on the side it opens to.
-			panel.MarginStart(PopoverGap)
+			panel.MarginStart(popoverGap)
 			applyPanel(c, panel, nil, tk, popupMetrics(tk))
 			// A submenu's rows are named by path, which onPick's one index
 			// cannot give: they report through their own Action.
@@ -180,8 +180,8 @@ func submenuChevronTurn(rtl bool) float32 {
 // insets another 4, as MyGo's drawn menu insets its separator rather than
 // running it to the panel's edge.
 func menuSeparator(c *ui.Context, tk *theme.Tokens) {
-	ui.Box(c).Height(RuleHeight).FillWidth().Shrink(0).
-		Margin(MenuSeparatorGap, MenuSeparatorGap).Background(tk.Border)
+	ui.Box(c).Height(ruleHeight).FillWidth().Shrink(0).
+		Margin(menuSeparatorGap, menuSeparatorGap).Background(tk.Border)
 }
 
 // menuItemColor is a row's text: the error color for a danger row, else the
@@ -206,9 +206,9 @@ func MenuButton(c *ui.Context, label string, items []MenuItemProps, onPick func(
 	// MenuBase needs its pointer before the trigger exists.
 	open := detachedState(c, menuOpenState{}, func() bool { return false })
 	trig := StyleButton(c, Menu(c, open, items, onPick), "", ButtonProps{})
-	trig.Gap(SelectGap).Children(func() {
+	trig.Gap(selectGap).Children(func() {
 		ui.Text(c, label).SingleLine().Grow(1)
-		selectChevron(c, tk, SelectGlyphSize)
+		selectChevron(c, tk, selectGlyphSize)
 	})
 	return trig
 }

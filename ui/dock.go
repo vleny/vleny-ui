@@ -473,10 +473,10 @@ func dockNormalize(l *DockLayout) {
 			f.ID = dockNextID(l, "dock-float-")
 		}
 		if f.W <= 0 {
-			f.W = DockFloatWidth
+			f.W = dockFloatWidth
 		}
 		if f.H <= 0 {
-			f.H = DockFloatHeight
+			f.H = dockFloatHeight
 		}
 		if f.X < 0 {
 			f.X = 0

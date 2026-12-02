@@ -140,9 +140,9 @@ func TestCollapsibleTriggerAboveBody(t *testing.T) {
 	if !ok {
 		t.Fatal("the open disclosure does not show its body")
 	}
-	if want := trigger.Y + trigger.H + CollapsiblePanelGap; !near(body.Y, want) {
+	if want := trigger.Y + trigger.H + collapsiblePanelGap; !near(body.Y, want) {
 		t.Errorf("body at Y %v, want %v: the trigger ends at %v and the panel gap is %v",
-			body.Y, want, trigger.Y+trigger.H, CollapsiblePanelGap)
+			body.Y, want, trigger.Y+trigger.H, collapsiblePanelGap)
 	}
 	if trigger.X < root.X || trigger.X+trigger.W > root.X+root.W {
 		t.Errorf("trigger %+v is not inside the disclosure's width %+v", trigger, root)
@@ -174,7 +174,7 @@ func TestCollapsibleRightToLeftMirrors(t *testing.T) {
 	if !ok {
 		t.Fatal("the description does not show")
 	}
-	if want := trigger.X + trigger.W - CollapsiblePadX; !near(hint.X+hint.W, want) {
+	if want := trigger.X + trigger.W - collapsiblePadX; !near(hint.X+hint.W, want) {
 		t.Errorf("the header text ends at X %v, want %v: the chevron should be on the left",
 			hint.X+hint.W, want)
 	}
@@ -182,7 +182,7 @@ func TestCollapsibleRightToLeftMirrors(t *testing.T) {
 	if !ok {
 		t.Fatal("the open disclosure does not show its body")
 	}
-	if want := trigger.X + trigger.W - CollapsibleGuideWidth - CollapsibleGuideGap; !near(body.X+body.W, want) {
+	if want := trigger.X + trigger.W - collapsibleGuideWidth - collapsibleGuideGap; !near(body.X+body.W, want) {
 		t.Errorf("the body ends at X %v, want %v: the guide should be on the right",
 			body.X+body.W, want)
 	}

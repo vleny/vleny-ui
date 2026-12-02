@@ -72,7 +72,7 @@ func TestSegmentedHeight(t *testing.T) {
 	if track.Bounds.H != InlineHeight {
 		t.Errorf("track height = %v, want the InlineHeight token %v", track.Bounds.H, InlineHeight)
 	}
-	want := InlineHeight - 2*SegmentedPadding
+	want := InlineHeight - 2*segmentedPadding
 	for _, name := range []string{"List", "Grid", "Board"} {
 		seg, ok := tt.AccessByRole(ui.RoleRadio, name)
 		if !ok {
@@ -110,7 +110,7 @@ func TestSegmentedTrackFitsContent(t *testing.T) {
 	if !ok {
 		t.Fatal("the control has no segment named Board")
 	}
-	wantRight := last.Bounds.X + last.Bounds.W + SegmentedPadding
+	wantRight := last.Bounds.X + last.Bounds.W + segmentedPadding
 	gotRight := track.Bounds.X + track.Bounds.W
 	if diff := gotRight - wantRight; diff > 0.5 || diff < -0.5 {
 		t.Errorf("track right edge = %v, want the last segment's plus the padding %v", gotRight, wantRight)

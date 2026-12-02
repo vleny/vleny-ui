@@ -35,13 +35,13 @@ func Empty(c *ui.Context, p EmptyProps) ui.Element {
 	}
 	tk := theme.Of(c)
 	return ui.Column(c).Fill().Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-		ui.Column(c).Gap(EmptyGap).AlignItems(ui.Center).
+		ui.Column(c).Gap(emptyGap).AlignItems(ui.Center).
 			MaxWidth(EmptyMaxWidth).Children(func() {
 			// The icon name may come from a saved model, so an unknown one
 			// drops the glyph instead of panicking.
 			if glyph := iconNamed(p.Icon); glyph != nil {
 				// The icon restates the text, so assistive technology skips it.
-				ui.Icon(c, glyph).Size(EmptyIconSize, EmptyIconSize).
+				ui.Icon(c, glyph).Size(emptyIconSize, emptyIconSize).
 					TextColor(tk.Icon).AccessHidden(true)
 			}
 			if p.Title != "" {
@@ -53,7 +53,7 @@ func Empty(c *ui.Context, p EmptyProps) ui.Element {
 					TextColor(tk.TextDescription).TextAlign(ui.Center).Wrap()
 			}
 			if p.Action != nil {
-				ui.Row(c).Gap(EmptyGap).Children(p.Action)
+				ui.Row(c).Gap(emptyGap).Children(p.Action)
 			}
 		})
 	})

@@ -43,7 +43,7 @@ type TagProps struct {
 func Tag(c *ui.Context, text string, p TagProps) ui.Element {
 	tk := theme.Of(c)
 	bg, border, fg := tagColors(tk, p.Variant, p.Tone)
-	tag := ui.Row(c).Height(TagHeight).PaddingX(TagPadX).Gap(TagGap).
+	tag := ui.Row(c).Height(tagHeight).PaddingX(tagPadX).Gap(tagGap).
 		Radius(tk.RadiusSM).AlignItems(ui.Center).Shrink(0).
 		Background(bg).Border(1, border)
 	tag.Children(func() {
@@ -51,15 +51,15 @@ func Tag(c *ui.Context, text string, p TagProps) ui.Element {
 			colorDot(c, tk, p.DotColor)
 		}
 		if p.Icon != nil {
-			leadingGlyph(c, p.Icon, TagGlyphSize, fg)
+			leadingGlyph(c, p.Icon, tagGlyphSize, fg)
 		}
-		ui.Text(c, text).FontSize(BadgeSize).FixedLineHeight(BadgeLine).
+		ui.Text(c, text).FontSize(badgeSize).FixedLineHeight(badgeLine).
 			TextColor(fg).SingleLine()
 		if tagShowsRemove(p.OnRemove, p.RemoveLabel) {
 			remove := StyleActionIcon(c, ui.ButtonBase(c), Icon("x"), ActionIconProps{
 				Size:      Small,
-				BlockSize: TagRemoveSize,
-				GlyphSize: TagRemoveGlyph,
+				BlockSize: tagRemoveSize,
+				GlyphSize: tagRemoveGlyph,
 				Title:     p.RemoveLabel,
 			})
 			remove.Shrink(0)

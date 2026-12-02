@@ -14,11 +14,11 @@ import (
 func TestPopoverPanelRecipe(t *testing.T) {
 	tk := theme.Dark()
 	m := popoverMetrics(&tk)
-	if m.padding != PopoverPadding {
-		t.Errorf("padding = %v, want %v", m.padding, PopoverPadding)
+	if m.padding != popoverPadding {
+		t.Errorf("padding = %v, want %v", m.padding, popoverPadding)
 	}
-	if m.minWidth != PopoverMinWidth || m.maxWidth != PopoverMaxWidth {
-		t.Errorf("width bounds = %v..%v, want %v..%v", m.minWidth, m.maxWidth, PopoverMinWidth, PopoverMaxWidth)
+	if m.minWidth != popoverMinWidth || m.maxWidth != popoverMaxWidth {
+		t.Errorf("width bounds = %v..%v, want %v..%v", m.minWidth, m.maxWidth, popoverMinWidth, popoverMaxWidth)
 	}
 	if m.radius != tk.RadiusLG {
 		t.Errorf("radius = %v, want the BorderRadiusLG token %v", m.radius, tk.RadiusLG)
@@ -34,14 +34,14 @@ func TestPopoverPanelRecipe(t *testing.T) {
 func TestSelectPopupPanelRecipe(t *testing.T) {
 	tk := theme.Dark()
 	m := dropdownMetrics(&tk)
-	if m.padding != SelectPopupPadding {
-		t.Errorf("padding = %v, want %v", m.padding, SelectPopupPadding)
+	if m.padding != selectPopupPadding {
+		t.Errorf("padding = %v, want %v", m.padding, selectPopupPadding)
 	}
 	if m.minWidth != 0 || m.maxWidth != 0 {
 		t.Errorf("width bounds = %v..%v, want the content's", m.minWidth, m.maxWidth)
 	}
-	if m.maxHeight != SelectPopupMaxHeight {
-		t.Errorf("max height = %v, want %v", m.maxHeight, SelectPopupMaxHeight)
+	if m.maxHeight != selectPopupMaxHeight {
+		t.Errorf("max height = %v, want %v", m.maxHeight, selectPopupMaxHeight)
 	}
 	if m.radius != tk.RadiusLG {
 		t.Errorf("radius = %v, want the BorderRadiusLG token %v", m.radius, tk.RadiusLG)

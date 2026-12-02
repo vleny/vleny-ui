@@ -51,10 +51,10 @@ func TestTeachingTipMetrics(t *testing.T) {
 	cases := []struct {
 		width, want float32
 	}{
-		{0, TeachingTipWidth},
-		{-10, TeachingTipWidth},
+		{0, teachingTipWidth},
+		{-10, teachingTipWidth},
 		{300, 300},
-		{TeachingTipMaxWidth + 100, TeachingTipMaxWidth},
+		{teachingTipMaxWidth + 100, teachingTipMaxWidth},
 	}
 	for _, tc := range cases {
 		if got := teachingTipMetricsOf(&tk, tc.width).width; got != tc.want {
@@ -62,14 +62,14 @@ func TestTeachingTipMetrics(t *testing.T) {
 		}
 	}
 	m := teachingTipMetricsOf(&tk, 0)
-	if m.padding != TeachingTipPadding || m.minHeight != TeachingTipMinHeight ||
-		m.maxHeight != TeachingTipMaxHeight || m.maxWidth != TeachingTipMaxWidth {
+	if m.padding != teachingTipPadding || m.minHeight != teachingTipMinHeight ||
+		m.maxHeight != teachingTipMaxHeight || m.maxWidth != teachingTipMaxWidth {
 		t.Errorf("frame = padding %v, height %v..%v, max width %v; want the tokens", m.padding, m.minHeight, m.maxHeight, m.maxWidth)
 	}
 	if m.radius != tk.RadiusLG {
 		t.Errorf("radius = %v, want the RadiusLG token %v", m.radius, tk.RadiusLG)
 	}
-	if want := TeachingTipTailShort - TeachingTipTailOverlap; m.tailGap() != want {
+	if want := teachingTipTailShort - teachingTipTailOverlap; m.tailGap() != want {
 		t.Errorf("tail gap = %v, want %v", m.tailGap(), want)
 	}
 }
@@ -100,8 +100,8 @@ func TestTeachingTipNilOpenPanics(t *testing.T) {
 // it on the target, which the test places in the middle of the window.
 func TestTeachingTipPlacementGeometry(t *testing.T) {
 	const (
-		wantW = float32(TeachingTipWidth)
-		gap   = float32(TeachingTipTailShort - TeachingTipTailOverlap)
+		wantW = float32(teachingTipWidth)
+		gap   = float32(teachingTipTailShort - teachingTipTailOverlap)
 	)
 	cases := []struct {
 		name      string
@@ -147,8 +147,8 @@ func TestTeachingTipPlacementGeometry(t *testing.T) {
 // A corner placement turns the tip so its body reaches past the target, with
 // the tail 28 DIPs from the tip's edge as WinUI 3 keeps it.
 func TestTeachingTipCornerGeometry(t *testing.T) {
-	const gap = float32(TeachingTipTailShort - TeachingTipTailOverlap)
-	slide := float32(TeachingTipWidth/2 - TeachingTipTailCorner)
+	const gap = float32(teachingTipTailShort - teachingTipTailOverlap)
+	slide := float32(teachingTipWidth/2 - teachingTipTailCorner)
 	cases := []struct {
 		name      string
 		placement TeachingTipPlacement
@@ -167,13 +167,13 @@ func TestTeachingTipCornerGeometry(t *testing.T) {
 			return nil
 		}},
 		{"left top", TeachingTipLeftTop, func(b ui.Rect) error {
-			if !near(b.X+b.W, 380-gap) || !near(b.Y+b.H, 300+TeachingTipTailCorner) {
+			if !near(b.X+b.W, 380-gap) || !near(b.Y+b.H, 300+teachingTipTailCorner) {
 				return placementError(b)
 			}
 			return nil
 		}},
 		{"right top", TeachingTipRightTop, func(b ui.Rect) error {
-			if !near(b.X, 420+gap) || !near(b.Y+b.H, 300+TeachingTipTailCorner) {
+			if !near(b.X, 420+gap) || !near(b.Y+b.H, 300+teachingTipTailCorner) {
 				return placementError(b)
 			}
 			return nil
@@ -196,7 +196,7 @@ func TestTeachingTipFlipsWithoutRoom(t *testing.T) {
 	open := true
 	tr := tipSceneTop(&open, TeachingTipProps{Title: "Tip", Placement: TeachingTipAuto})
 	b := tipPanel(t, tr, "Tip")
-	if want := float32(40 + TeachingTipTailShort - TeachingTipTailOverlap); !near(b.Y, want) {
+	if want := float32(40 + teachingTipTailShort - teachingTipTailOverlap); !near(b.Y, want) {
 		t.Fatalf("flipped tip top = %v, want %v below the target", b.Y, want)
 	}
 }
@@ -205,7 +205,7 @@ func TestTeachingTipFlipsWithoutRoom(t *testing.T) {
 func TestTeachingTipHideTailKeepsPlacement(t *testing.T) {
 	open := true
 	tr := tipScene(&open, TeachingTipProps{Title: "Tip", Placement: TeachingTipTop, HideTail: true})
-	if b := tipPanel(t, tr, "Tip"); !near(b.Y+b.H, 280-(TeachingTipTailShort-TeachingTipTailOverlap)) {
+	if b := tipPanel(t, tr, "Tip"); !near(b.Y+b.H, 280-(teachingTipTailShort-teachingTipTailOverlap)) {
 		t.Fatalf("tip bottom = %v, want the same gap with no tail", b.Y+b.H)
 	}
 }
@@ -344,8 +344,8 @@ func TestTeachingTipUntargeted(t *testing.T) {
 		TeachingTip(c, ui.Element{}, &open, TeachingTipProps{Title: "Tip"}, nil)
 	}, 800, 600)
 	b := tipPanel(t, tr, "Tip")
-	if !near(b.Y+b.H, 600-TeachingTipUntargetedMargin) {
-		t.Fatalf("untargeted tip bottom = %v, want %v", b.Y+b.H, float32(600-TeachingTipUntargetedMargin))
+	if !near(b.Y+b.H, 600-teachingTipUntargetedMargin) {
+		t.Fatalf("untargeted tip bottom = %v, want %v", b.Y+b.H, float32(600-teachingTipUntargetedMargin))
 	}
 	if !near(b.X+b.W/2, 400) {
 		t.Fatalf("untargeted tip centre x = %v, want 400", b.X+b.W/2)
@@ -389,8 +389,8 @@ func TestTeachingTipTailAlong(t *testing.T) {
 		origin = 100
 		length = 320
 	)
-	low := float32(origin + TeachingTipTailEdge + TeachingTipTailLong/2)
-	high := float32(origin + length - TeachingTipTailEdge - TeachingTipTailLong/2)
+	low := float32(origin + teachingTipTailEdge + teachingTipTailLong/2)
+	high := float32(origin + length - teachingTipTailEdge - teachingTipTailLong/2)
 	if got := tailAlong(origin, length, 250, m); got != 250 {
 		t.Errorf("tail centre = %v, want the target's 250", got)
 	}

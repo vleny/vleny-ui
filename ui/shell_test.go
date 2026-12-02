@@ -39,11 +39,11 @@ func TestShellBandsAndContentRoom(t *testing.T) {
 	if !ok {
 		t.Fatal("no content region")
 	}
-	if !near(info.Bounds.Y, TitleBarHeight+ToolbarHeight) {
+	if !near(info.Bounds.Y, titleBarHeight+toolbarHeight) {
 		t.Errorf("content top = %v, want the title bar %v plus the toolbar %v",
-			info.Bounds.Y, TitleBarHeight, ToolbarHeight)
+			info.Bounds.Y, titleBarHeight, toolbarHeight)
 	}
-	if !near(info.Bounds.H, 600-TitleBarHeight-ToolbarHeight-StatusBarHeight) {
+	if !near(info.Bounds.H, 600-titleBarHeight-toolbarHeight-StatusBarHeight) {
 		t.Errorf("content height = %v, want the window less the three bands", info.Bounds.H)
 	}
 	if !near(info.Bounds.W, 800) {

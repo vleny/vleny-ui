@@ -108,8 +108,8 @@ func TestSplitButtonMatchesButtonHeight(t *testing.T) {
 		{"split button", split},
 		{"primary split button", splitPrimary},
 	} {
-		if !near(tc.box.H, ButtonHeightMiddle) {
-			t.Errorf("%s is %v high, want the ButtonHeightMiddle token %v", tc.name, tc.box.H, ButtonHeightMiddle)
+		if !near(tc.box.H, buttonHeightMiddle) {
+			t.Errorf("%s is %v high, want the buttonHeightMiddle token %v", tc.name, tc.box.H, buttonHeightMiddle)
 		}
 	}
 }

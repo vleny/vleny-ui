@@ -421,13 +421,13 @@ func (s *dockRenderState) floatFromDrag(host dockHost, indexes []int, at ui.Poin
 	}
 	s.noteDropped(ids)
 	if x, y, ok := s.dock.WindowToLocal(at.X, at.Y); ok {
-		s.addFloat(moved, x-DockFloatWidth/3, y-DockFloatHeight/3)
+		s.addFloat(moved, x-dockFloatWidth/3, y-dockFloatHeight/3)
 		return
 	}
 	// Without a local point the window's would place the panel wrongly; the
 	// next free cascade slot is a sure place.
 	n := float32(len(s.layout.Floating))
-	off := DockFloatCascadeStart + DockFloatCascade*n
+	off := dockFloatCascadeStart + dockFloatCascade*n
 	s.addFloat(moved, off, off)
 }
 
@@ -442,7 +442,7 @@ func (s *dockRenderState) floatHostTab(host dockHost, model int) {
 		return
 	}
 	n := float32(len(s.layout.Floating))
-	off := DockFloatCascadeStart + DockFloatCascade*n
+	off := dockFloatCascadeStart + dockFloatCascade*n
 	s.addFloat(moved, off, off)
 }
 
@@ -479,7 +479,7 @@ func (s *dockRenderState) addFloat(tabs []DockTab, x, y float32) {
 		return
 	}
 	db := s.dock.LayoutBounds()
-	w, h := DockFloatWidth, DockFloatHeight
+	w, h := dockFloatWidth, dockFloatHeight
 	if db.W > 0 && db.W < w {
 		w = db.W
 	}

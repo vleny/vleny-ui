@@ -37,10 +37,10 @@ type AccordionItem struct {
 func Accordion(c *ui.Context, items []AccordionItem) ui.Element {
 	tk := theme.Of(c)
 	acc := ui.AccordionBase(c)
-	acc.Root.FillWidth().Shrink(0).Gap(AccordionGap)
+	acc.Root.FillWidth().Shrink(0).Gap(accordionGap)
 	acc.Root.Children(func() {
 		for _, it := range items {
-			item := ui.Column(c).FillWidth().Shrink(0).Gap(CollapsiblePanelGap)
+			item := ui.Column(c).FillWidth().Shrink(0).Gap(collapsiblePanelGap)
 			if it.Key != nil {
 				item.Key(it.Key)
 			}

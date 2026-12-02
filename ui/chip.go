@@ -37,8 +37,8 @@ type ChipProps struct {
 // else: pass it through the caller's own label or wrap the chip.
 func Chip(c *ui.Context, text string, p ChipProps) ui.Element {
 	tk := theme.Of(c)
-	b := ui.ButtonBase(c).Height(ChipHeight).PaddingX(ChipPadX).Gap(ChipGap).
-		Radius(ChipHeight / 2).AlignItems(ui.Center).Justify(ui.Center).
+	b := ui.ButtonBase(c).Height(chipHeight).PaddingX(chipPadX).Gap(chipGap).
+		Radius(chipHeight / 2).AlignItems(ui.Center).Justify(ui.Center).
 		Shrink(0).Cursor(ui.CursorPointer).Unselectable().
 		Transition(RowTransition).Checked(p.Selected).Disabled(p.Disabled)
 	if text != "" {
@@ -51,7 +51,7 @@ func Chip(c *ui.Context, text string, p ChipProps) ui.Element {
 			colorDot(c, tk, p.DotColor)
 		}
 		if p.Icon != nil {
-			leadingGlyph(c, p.Icon, ChipGlyphSize, fg)
+			leadingGlyph(c, p.Icon, chipGlyphSize, fg)
 		}
 		if text != "" {
 			ui.Text(c, text).FontSize(ControlTextSize).

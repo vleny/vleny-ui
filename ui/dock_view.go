@@ -30,8 +30,8 @@ func (s *dockRenderState) tabsetHeader(n *DockNode, host dockHost) {
 			// Every tab shows when they wrap, so only the maximize action
 			// has a place here.
 			s.stripRow(host, true)
-			ui.Row(s.c).Shrink(0).FillWidth().PaddingX(DockTabStripInset).
-				Gap(DockTabStripGap).Justify(ui.End).Children(func() {
+			ui.Row(s.c).Shrink(0).FillWidth().PaddingX(dockTabStripInset).
+				Gap(dockTabStripGap).Justify(ui.End).Children(func() {
 				s.maximizeAction(n)
 			})
 		})
@@ -39,17 +39,17 @@ func (s *dockRenderState) tabsetHeader(n *DockNode, host dockHost) {
 		s.headerRule(header)
 		return
 	}
-	header := ui.Row(s.c).Height(DockTabStripHeight).Shrink(0).FillWidth().
+	header := ui.Row(s.c).Height(dockTabStripHeight).Shrink(0).FillWidth().
 		Background(tk.Surface).AlignItems(ui.Center)
 	var res dockStripRow
 	var view ui.Element
 	header.Children(func() {
-		view = ui.ScrollHorizontal(s.c).Grow(1).Height(DockTabStripHeight)
+		view = ui.ScrollHorizontal(s.c).Grow(1).Height(dockTabStripHeight)
 		view.Children(func() {
 			res = s.stripRow(host, false)
 		})
 		// The trailing actions keep their room while the strip scrolls.
-		ui.Row(s.c).Shrink(0).PaddingX(DockTabStripInset).Gap(DockTabStripGap).
+		ui.Row(s.c).Shrink(0).PaddingX(dockTabStripInset).Gap(dockTabStripGap).
 			AlignItems(ui.Center).Children(func() {
 			s.overflowAction(header, host, view, res)
 			s.maximizeAction(n)
@@ -80,7 +80,7 @@ func (s *dockRenderState) headerDrag(header ui.Element, host dockHost) {
 // headerRule draws the hairline under a tabset header.
 func (s *dockRenderState) headerRule(header ui.Element) {
 	header.Draw(func(pl *ui.Painter, r ui.Rect) {
-		pl.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - RuleHeight, W: r.W, H: RuleHeight}, s.tk.Border, 0)
+		pl.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - ruleHeight, W: r.W, H: ruleHeight}, s.tk.Border, 0)
 	})
 }
 
@@ -119,8 +119,8 @@ func (s *dockRenderState) overflowAction(header ui.Element, host dockHost, view 
 	open := ui.Local(header, dockOverflowKey{}, func() bool { return false })
 	trig := Menu(s.c, open, items, nil)
 	StyleActionIcon(s.c, trig, Icon("ellipsis"), ActionIconProps{
-		BlockSize: DockHeaderActionSize,
-		GlyphSize: DockHeaderActionGlyph,
+		BlockSize: dockHeaderActionSize,
+		GlyphSize: dockHeaderActionGlyph,
 		Title:     s.props.Labels.Overflow,
 	})
 }
@@ -168,8 +168,8 @@ func (s *dockRenderState) maximizeAction(n *DockNode) {
 		return
 	}
 	b := ActionIcon(s.c, Icon(icon), ActionIconProps{
-		BlockSize: DockHeaderActionSize,
-		GlyphSize: DockHeaderActionGlyph,
+		BlockSize: dockHeaderActionSize,
+		GlyphSize: dockHeaderActionGlyph,
 		Title:     label,
 	})
 	if b.Clicked() {
@@ -309,7 +309,7 @@ func (s *dockRenderState) border(b *DockBorder, vertical bool) {
 		}
 	}
 	if vertical {
-		w := DockBorderRail
+		w := dockBorderRail
 		if open {
 			w += b.Size
 		}
@@ -328,7 +328,7 @@ func (s *dockRenderState) border(b *DockBorder, vertical bool) {
 		return
 	}
 	// A top or bottom border stacks its rail and its panel.
-	h := DockBorderBar
+	h := dockBorderBar
 	if open {
 		h += b.Size
 	}
@@ -352,9 +352,9 @@ func (s *dockRenderState) borderAutoHide(b *DockBorder) {
 	if db.W <= 0 || db.H <= 0 {
 		return
 	}
-	rail, size := DockBorderRail, b.Size
+	rail, size := dockBorderRail, b.Size
 	if b.Edge == DockTop || b.Edge == DockBottom {
-		rail = DockBorderBar
+		rail = dockBorderBar
 	}
 	var inside bool
 	if over {
@@ -382,12 +382,12 @@ func (s *dockRenderState) borderRail(b *DockBorder, vertical bool) func() {
 		tk := s.tk
 		var rail ui.Element
 		if vertical {
-			rail = ui.Column(s.c).Width(DockBorderRail).FillHeight().Shrink(0).
-				Padding(DockTabStripInset).Gap(DockTabStripGap).
+			rail = ui.Column(s.c).Width(dockBorderRail).FillHeight().Shrink(0).
+				Padding(dockTabStripInset).Gap(dockTabStripGap).
 				AlignItems(ui.Center).Background(tk.Surface)
 		} else {
-			rail = ui.Row(s.c).Height(DockBorderBar).FillWidth().Shrink(0).
-				PaddingX(DockTabStripInset).Gap(DockTabStripGap).
+			rail = ui.Row(s.c).Height(dockBorderBar).FillWidth().Shrink(0).
+				PaddingX(dockTabStripInset).Gap(dockTabStripGap).
 				AlignItems(ui.Center).Background(tk.Surface)
 		}
 		rail.Role(ui.RoleTabList)
@@ -403,13 +403,13 @@ func (s *dockRenderState) borderRail(b *DockBorder, vertical bool) func() {
 				if b.Edge == DockRight {
 					x = r.X
 				}
-				pl.Fill(ui.Rect{X: x, Y: r.Y, W: RuleHeight, H: r.H}, tk.Border, 0)
+				pl.Fill(ui.Rect{X: x, Y: r.Y, W: ruleHeight, H: r.H}, tk.Border, 0)
 			} else {
-				y := r.Y + r.H - RuleHeight
+				y := r.Y + r.H - ruleHeight
 				if b.Edge == DockBottom {
 					y = r.Y
 				}
-				pl.Fill(ui.Rect{X: r.X, Y: y, W: r.W, H: RuleHeight}, tk.Border, 0)
+				pl.Fill(ui.Rect{X: r.X, Y: y, W: r.W, H: ruleHeight}, tk.Border, 0)
 			}
 		})
 		s.borderDrop(host, rail)
@@ -424,10 +424,10 @@ func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bo
 		Selected(on).PositionInSet(i+1, len(host.tabs())).
 		Transition(RowTransition).Shrink(0).Disabled(t.Disabled)
 	if vertical {
-		btn.Size(DockBorderRail-2*DockTabStripInset, DockBorderRail-2*DockTabStripInset)
+		btn.Size(dockBorderRail-2*dockTabStripInset, dockBorderRail-2*dockTabStripInset)
 	} else {
-		btn.Height(DockBorderBar - 2*DockTabStripInset).
-			PaddingX(DockTabPaddingX).Gap(DockTabGap)
+		btn.Height(dockBorderBar - 2*dockTabStripInset).
+			PaddingX(dockTabPaddingX).Gap(dockTabGap)
 	}
 	if on {
 		btn.Background(tk.FillStrong)
@@ -438,11 +438,11 @@ func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bo
 		// A saved tab's icon name may come from another build, so an unknown
 		// one drops the glyph instead of panicking.
 		if glyph := iconNamed(t.Icon); glyph != nil {
-			lucide(c, glyph, DockTabGlyphSize, choiceTextColor(tk, on, btn.Hovered(), false)).Shrink(0)
+			lucide(c, glyph, dockTabGlyphSize, choiceTextColor(tk, on, btn.Hovered(), false)).Shrink(0)
 		}
 		if !vertical {
 			ui.Text(c, t.Title).FontSize(tk.FontSize).FixedLineHeight(tk.FontSize * 1.5).
-				SingleLine().MaxWidth(DockTabMaxWidth).
+				SingleLine().MaxWidth(dockTabMaxWidth).
 				TextColor(choiceTextColor(tk, on, btn.Hovered(), false))
 		}
 	})
@@ -511,7 +511,7 @@ func (s *dockRenderState) borderPanel(b *DockBorder) {
 	host := dockHostOfBorder(b)
 	b.Selected = dockClampIndex(b.Selected, len(b.Tabs))
 	panel := ui.Column(s.c).Clip().Background(tk.SurfaceRaised).
-		Border(RuleHeight, tk.Border)
+		Border(ruleHeight, tk.Border)
 	switch b.Edge {
 	case DockRight:
 		panel.Absolute().Right(0).Top(0).Bottom(0).Width(b.Size)
@@ -553,7 +553,7 @@ func (s *dockRenderState) borderDrop(host dockHost, e ui.Element) {
 // inside it.
 func (s *dockRenderState) dropOver(e ui.Element) {
 	e.Draw(func(pl *ui.Painter, r ui.Rect) {
-		pl.Fill(r, s.tk.Primary.Alpha(DockDropTintAlpha), 0)
+		pl.Fill(r, s.tk.Primary.Alpha(dockDropTintAlpha), 0)
 	})
 }
 
@@ -672,8 +672,8 @@ func dockRaiseFloat(l *DockLayout, id string) bool {
 	return changed
 }
 
-// dockFloatHandle names one resize grip of a floating panel.
-type dockFloatHandle struct {
+// dockFloatGrip names one resize grip of a floating panel.
+type dockFloatGrip struct {
 	x, y, w, h float32
 	cursor     ui.Cursor
 	left       bool
@@ -703,7 +703,7 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int) bool {
 	}
 	panel := ui.Column(c).Key(key).Absolute().Left(f.X).Top(f.Y).
 		Width(w).Height(h).Clip().Radius(tk.RadiusLG).
-		Background(tk.SurfaceRaised).Border(RuleHeight, tk.Border)
+		Background(tk.SurfaceRaised).Border(ruleHeight, tk.Border)
 	tk.Elevate(panel, theme.ElevationOverlay)
 	panel.Children(func() {
 		s.floatHeader(f, host)
@@ -745,11 +745,11 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int) bool {
 // the panel.
 func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost) {
 	c, tk := s.c, s.tk
-	header := ui.Row(c).Height(DockTabStripHeight).Shrink(0).FillWidth().
+	header := ui.Row(c).Height(dockTabStripHeight).Shrink(0).FillWidth().
 		Background(tk.SurfaceRaised).AlignItems(ui.Center).Cursor(ui.CursorDefault)
 	gone := false
 	header.Children(func() {
-		ui.ScrollHorizontal(c).Grow(1).Height(DockTabStripHeight).Children(func() {
+		ui.ScrollHorizontal(c).Grow(1).Height(dockTabStripHeight).Children(func() {
 			s.stripRow(host, false)
 		})
 		// The strip's close runs the caller's OnClose while the row is
@@ -767,8 +767,8 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost) {
 		f.Selected = dockClampIndex(f.Selected, len(f.Tabs))
 		if t := f.Tabs[f.Selected]; s.showsPopout(host, t) {
 			b := ActionIcon(c, Icon("external-link"), ActionIconProps{
-				BlockSize: DockHeaderActionSize,
-				GlyphSize: DockHeaderActionGlyph,
+				BlockSize: dockHeaderActionSize,
+				GlyphSize: dockHeaderActionGlyph,
 				Title:     s.props.Labels.PopoutTab(t),
 			})
 			if b.Clicked() {
@@ -777,7 +777,7 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost) {
 		}
 	})
 	header.Draw(func(pl *ui.Painter, r ui.Rect) {
-		pl.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - RuleHeight, W: r.W, H: RuleHeight}, tk.Border, 0)
+		pl.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - ruleHeight, W: r.W, H: ruleHeight}, tk.Border, 0)
 	})
 	if gone || s.props.Locked {
 		return
@@ -793,8 +793,8 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost) {
 
 // floatHandles draws the eight resize grips around a floating panel.
 func (s *dockRenderState) floatHandles(f *DockFloat, w, h float32) {
-	g := DockFloatHandle
-	handles := []dockFloatHandle{
+	g := dockFloatHandle
+	handles := []dockFloatGrip{
 		{x: 0, y: g, w: g, h: h - 2*g, cursor: ui.CursorResizeW, left: true},
 		{x: w - g, y: g, w: g, h: h - 2*g, cursor: ui.CursorResizeE, right: true},
 		{x: g, y: 0, w: w - 2*g, h: g, cursor: ui.CursorResizeN, top: true},
@@ -815,23 +815,23 @@ func (s *dockRenderState) floatHandles(f *DockFloat, w, h float32) {
 		// keeps its least size, and a leading edge stops at the dock's.
 		if g.left {
 			dx = max(dx, -f.X)
-			if f.W-dx >= DockFloatMinWidth {
+			if f.W-dx >= dockFloatMinWidth {
 				f.X += dx
 				f.W -= dx
 			}
 		}
 		if g.right {
-			f.W = max(DockFloatMinWidth, f.W+dx)
+			f.W = max(dockFloatMinWidth, f.W+dx)
 		}
 		if g.top {
 			dy = max(dy, -f.Y)
-			if f.H-dy >= DockFloatMinHeight {
+			if f.H-dy >= dockFloatMinHeight {
 				f.Y += dy
 				f.H -= dy
 			}
 		}
 		if g.bottom {
-			f.H = max(DockFloatMinHeight, f.H+dy)
+			f.H = max(dockFloatMinHeight, f.H+dy)
 		}
 		s.changed = true
 	}

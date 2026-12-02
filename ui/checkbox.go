@@ -25,9 +25,9 @@ func Checkbox(c *ui.Context, checked *bool, label string) ui.Element {
 // one value.
 func styleCheckboxRow(c *ui.Context, row ui.Element, checked *bool, label string) ui.Element {
 	tk := theme.Of(c)
-	row.Gap(ChoiceGap).AlignItems(ui.Center).FocusRing(false)
+	row.Gap(choiceGap).AlignItems(ui.Center).FocusRing(false)
 	row.Children(func() {
-		box := ui.Box(c).Size(ChoiceBoxSize, ChoiceBoxSize).
+		box := ui.Box(c).Size(choiceBoxSize, choiceBoxSize).
 			Radius(tk.RadiusSM).Shrink(0)
 		// One amount drives the face and the mark, so a box part way through
 		// the toggle reads as one state instead of a fill that steps and a
