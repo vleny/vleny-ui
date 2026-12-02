@@ -875,7 +875,7 @@
           "id": "bindtag",
           "name": "bind.Tag",
           "kind": "类型",
-          "summary": "线程安全的缓存读数，加可选 Send；零值可用。"
+          "summary": "线程安全的缓存读数，加可选写入函数；零值可用。"
         },
         {
           "id": "local",
@@ -887,7 +887,7 @@
           "id": "errreadonly",
           "name": "ErrReadOnly",
           "kind": "变量",
-          "summary": "Tag 没有 Send 时写入返回的哨兵错误。"
+          "summary": "Tag 没有写入函数时，Write 返回的哨兵错误。"
         },
         {
           "id": "limits",

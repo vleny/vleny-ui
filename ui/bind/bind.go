@@ -69,19 +69,38 @@ type Tag[T any] struct {
 	Name string
 	Unit string
 
-	// Send writes a value to the plant. A nil Send makes the tag read-only.
-	Send func(T) error
+	mu     sync.RWMutex
+	send   func(T) error
+	notify func()
+	last   Reading[T]
+	has    bool
+}
 
-	// Notify, when set, runs after each Publish on the publishing goroutine.
-	// An adapter sets it to the interface's frame request, such as
-	// Context.Invalidate, so a reading from a poll loop reaches the screen
-	// without waiting for the user to touch something. It must return
-	// quickly and must not block. Set it before publishing.
-	Notify func()
+// NewTag returns a writable tag whose Write calls send. A nil send makes a
+// read-only tag, as the zero value is.
+func NewTag[T any](send func(T) error) *Tag[T] {
+	return &Tag[T]{send: send}
+}
 
-	mu   sync.RWMutex
-	last Reading[T]
-	has  bool
+// SetSend replaces the function Write calls; nil makes the tag read-only. It
+// is safe to call from any goroutine, and an adapter may attach a writer after
+// construction. A Write already running keeps the function it took.
+func (t *Tag[T]) SetSend(send func(T) error) {
+	t.mu.Lock()
+	t.send = send
+	t.mu.Unlock()
+}
+
+// SetNotify replaces the function Publish runs after it stores a reading. It
+// must return quickly and must not block, because it runs on the publishing
+// goroutine. An adapter sets it to the interface's frame request, such as
+// Context.Invalidate, so a reading from a poll loop reaches the screen without
+// waiting for the user to touch something. It is safe to call from any
+// goroutine, so the function may arrive after the tag is shared.
+func (t *Tag[T]) SetNotify(notify func()) {
+	t.mu.Lock()
+	t.notify = notify
+	t.mu.Unlock()
 }
 
 // Publish replaces the cached reading and then calls Notify. It is safe to
@@ -90,7 +109,7 @@ func (t *Tag[T]) Publish(r Reading[T]) {
 	t.mu.Lock()
 	t.last = r
 	t.has = true
-	notify := t.Notify
+	notify := t.notify
 	t.mu.Unlock()
 	if notify != nil {
 		notify()
@@ -114,25 +133,33 @@ func (t *Tag[T]) Snapshot() Reading[T] {
 	return t.last
 }
 
-// Write sends v through Send. It returns ErrReadOnly when Send is nil.
+// Write sends v through the writer SetSend installed. It returns ErrReadOnly
+// when no writer is set.
 func (t *Tag[T]) Write(v T) error {
-	if t.Send == nil {
+	t.mu.RLock()
+	send := t.send
+	t.mu.RUnlock()
+	if send == nil {
 		return ErrReadOnly
 	}
-	return t.Send(v)
+	return send(v)
 }
 
 // Writable reports whether Write sends a value.
-func (t *Tag[T]) Writable() bool { return t.Send != nil }
+func (t *Tag[T]) Writable() bool {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	return t.send != nil
+}
 
 // Local returns a writable in-memory tag. It is for gallery examples, tests
 // and interface-only values, not for plant data.
 func Local[T any](v T) *Tag[T] {
 	t := &Tag[T]{}
-	t.Send = func(v T) error {
+	t.SetSend(func(v T) error {
 		t.PublishValue(v)
 		return nil
-	}
+	})
 	t.PublishValue(v)
 	return t
 }

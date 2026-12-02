@@ -11,11 +11,11 @@ import (
 
 // adapterSnippet is the integration shape the demo actually uses, reduced to
 // its essentials. It is shown in the page, not executed.
-const adapterSnippet = `tag := &bind.Tag[float64]{Name: "PT-103", Unit: "MPa"}
-tag.Send = func(v float64) error {
+const adapterSnippet = `tag := bind.NewTag(func(v float64) error {
     return outbox.Enqueue("PT-103", v)
-}
-tag.Notify = c.Invalidate
+})
+tag.Name, tag.Unit = "PT-103", "MPa"
+tag.SetNotify(c.Invalidate)
 
 go func() {
     for r := range subscription {
@@ -44,7 +44,7 @@ func drawIntegrationPage(g *app, c *ui.Context) {
 				title, detail string
 			}{
 				{"现场设备", "OPC UA、Modbus 或 PLC 客户端留在适配器一侧，库不导入任何协议包。"},
-				{"适配器", "轮询或订阅设备，把每次更新 Publish 进 bind.Tag；写回从 Tag.Send 发出。"},
+				{"适配器", "轮询或订阅设备，把每次更新 Publish 进 bind.Tag；写回从 NewTag 或 SetSend 给出的函数发出。"},
 				{"bind 契约", "Tag 缓存最新 Reading：值、Quality 与源时间。界面只读快照。"},
 				{"画面", "Gauge、Tank、Knob 在建帧时 Snapshot，不等待设备，也不伪造读数。"},
 			}
@@ -79,7 +79,7 @@ func drawIntegrationPage(g *app, c *ui.Context) {
 				"Tag 零值在读入首帧前报 Bad，启动阶段不会把「还没读到」画成正常的 0。",
 				"Quality 由适配器映射；控件只负责置灰、降低填充并标记状态点。",
 				"可写控件接收 Binding，只读控件接收 Source；两者可以是同一个 *Tag。",
-				"Tag.Notify 在每次发布后触发重绘；本演示在每轮扫描后调用 Context.Invalidate，单点适配器也可以直接装进 Tag.Notify。",
+				"Tag.SetNotify 在每次发布后触发重绘；本演示在每轮扫描后调用 Context.Invalidate，单点适配器也可以直接装进去。",
 				"点位表、权限、联锁、报警历史与趋势存储都属于应用，不属于库。",
 			)
 		})
@@ -91,7 +91,7 @@ func drawIntegrationPage(g *app, c *ui.Context) {
 				"用设备客户端替换 model.Start 里的仿真循环，保留 250 ms 的扫描节奏或改为订阅推送。",
 				"把点表地址写进 Tag.Name，页面不感知地址格式；诊断页继续读快照。",
 				"把设备状态映射成 Good、Uncertain、Bad；通信中断时冻结数值并发布 Bad。",
-				"把 Tag.Send 接到写回队列，界面释放旋钮后立即返回，不等设备确认。",
+				"把写回函数交给 NewTag 或 SetSend，界面释放旋钮后立即返回，不等设备确认。",
 				"用应用自己的存储保存历史与事件；bind 只承诺最新快照。",
 			)
 		})

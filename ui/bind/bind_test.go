@@ -33,15 +33,15 @@ func TestTagPublishAndSnapshot(t *testing.T) {
 	}
 }
 
-// A Tag with Send writes through it; Local is the writable in-memory form.
+// A Tag with a writer writes through it; Local is the writable in-memory form.
 func TestTagWrite(t *testing.T) {
 	var got float64
-	tag := &Tag[float64]{Send: func(v float64) error {
+	tag := NewTag(func(v float64) error {
 		got = v
 		return nil
-	}}
+	})
 	if !tag.Writable() {
-		t.Error("a tag with Send is not writable")
+		t.Error("a tag with a writer is not writable")
 	}
 	if err := tag.Write(12); err != nil {
 		t.Fatalf("Write: %v", err)
@@ -62,17 +62,36 @@ func TestTagWrite(t *testing.T) {
 	}
 }
 
+// SetSend attaches a writer after construction, and nil takes it away again.
+func TestTagSetSend(t *testing.T) {
+	var tag Tag[int]
+	tag.SetSend(func(v int) error { return nil })
+	if !tag.Writable() {
+		t.Error("a tag with a setter writer is not writable")
+	}
+	if err := tag.Write(1); err != nil {
+		t.Errorf("Write after SetSend = %v", err)
+	}
+	tag.SetSend(nil)
+	if tag.Writable() {
+		t.Error("a tag whose writer was cleared is writable")
+	}
+	if err := tag.Write(1); !errors.Is(err, ErrReadOnly) {
+		t.Errorf("Write after SetSend(nil) = %v, want ErrReadOnly", err)
+	}
+}
+
 // Notify runs after the cache is updated and outside its lock, so a frame
 // request can read the tag it was called for.
 func TestTagNotify(t *testing.T) {
 	var tag Tag[int]
 	calls := 0
-	tag.Notify = func() {
+	tag.SetNotify(func() {
 		calls++
 		if got := tag.Snapshot().Value; got != 5 {
 			t.Errorf("Notify snapshot = %v, want 5", got)
 		}
-	}
+	})
 	tag.PublishValue(5)
 	if calls != 1 {
 		t.Errorf("Notify calls = %d, want 1", calls)
