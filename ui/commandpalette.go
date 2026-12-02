@@ -348,8 +348,8 @@ func commandList(
 
 // commandListHeight is the height of the matching rows and their group
 // headings, stopping at the chunk that would cross maxHeight so the list does
-// not open with a sliver of the next row. It keeps the first row even when its
-// heading makes the chunk taller than the cap.
+// not open with a sliver of the next row. It keeps at least one row's room,
+// capped at maxHeight.
 func commandListHeight(commands []Command, matches []int, maxHeight float32) float32 {
 	height, group := float32(0), ""
 	for _, i := range matches {
