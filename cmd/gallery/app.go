@@ -724,6 +724,10 @@ func (g *gallery) drawOverlays(c *ui.Context) {
 		Query:       &g.paletteQuery,
 		Cursor:      &g.paletteCursor,
 		Commands:    g.commands(c),
+		Footer: func() {
+			ui.Text(c, "↑↓ 选择 · Enter 运行 · Esc 关闭").FontSize(vui.MetaSize).
+				FixedLineHeight(vui.MetaLine).TextColor(theme.Of(c).TextTertiary).SingleLine()
+		},
 	}, func(id string) {
 		g.runCommand(c, id)
 	})

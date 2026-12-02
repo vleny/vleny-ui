@@ -369,6 +369,81 @@ func TestCommandPaletteListFitsWindow(t *testing.T) {
 	}
 }
 
+// A footer draws inside the panel under the last row, not past its bottom edge.
+func TestCommandPaletteFooter(t *testing.T) {
+	open, query, cursor := true, "", 0
+	var ran string
+	tr := ui.NewTester(func(c *ui.Context) {
+		CommandPalette(c, &open, CommandPaletteProps{
+			Label:    "Commands",
+			Query:    &query,
+			Cursor:   &cursor,
+			Commands: paletteCommands(),
+			Footer: func() {
+				ui.Text(c, "Enter runs").FontSize(MetaSize)
+			},
+		}, func(id string) { ran = id })
+	}, 800, 600)
+	tr.Frame()
+	tr.Frame() // the footer's height reaches the list cap on the next frame
+
+	footer, ok := tr.Find("Enter runs")
+	if !ok {
+		t.Fatal("the footer is not drawn")
+	}
+	last, ok := tr.Find("Settings")
+	if !ok {
+		t.Fatal("the last command is not drawn")
+	}
+	if footer.Y < last.Y+last.H {
+		t.Errorf("footer top = %v, want it below the last row at %v", footer.Y, last.Y+last.H)
+	}
+	panel, ok := tr.AccessByRole(ui.RoleDialog, "Commands")
+	if !ok {
+		t.Fatal("the palette is not a named dialog")
+	}
+	if bottom := footer.Y + footer.H; bottom > panel.Bounds.Y+panel.Bounds.H {
+		t.Errorf("footer ends at %v, past the panel's %v", bottom, panel.Bounds.Y+panel.Bounds.H)
+	}
+	if ran != "" {
+		t.Errorf("drawing the footer ran %q", ran)
+	}
+}
+
+// The list gives the footer its room in a short window instead of pushing the
+// panel past the window's edge.
+func TestCommandPaletteFooterFitsWindow(t *testing.T) {
+	long := make([]Command, 60)
+	for i := range long {
+		long[i] = Command{ID: fmt.Sprintf("row-%d", i), Label: fmt.Sprintf("Row %02d", i)}
+	}
+	open, query, cursor := true, "", 0
+	tr := ui.NewTester(func(c *ui.Context) {
+		CommandPalette(c, &open, CommandPaletteProps{
+			Label:    "Commands",
+			Query:    &query,
+			Cursor:   &cursor,
+			Commands: long,
+			Footer: func() {
+				ui.Text(c, "Enter runs").FontSize(MetaSize)
+			},
+		}, nil)
+	}, 800, 300)
+	tr.Advance(300 * time.Millisecond)
+	tr.Frame()
+
+	info, ok := tr.AccessByRole(ui.RoleDialog, "Commands")
+	if !ok {
+		t.Fatal("the palette is not a named dialog")
+	}
+	if bottom := info.Bounds.Y + info.Bounds.H; bottom > 300 {
+		t.Errorf("the palette with a footer runs to %v in a 300 high window", bottom)
+	}
+	if !tr.HasText("Enter runs") {
+		t.Error("the footer is not drawn in a short window")
+	}
+}
+
 // The panel starts below what the system draws at the window's top edge, as a
 // phone's bar or a cutout: the backdrop covers the whole window, so the panel
 // adds the safe area to its own inset instead of trusting it.
