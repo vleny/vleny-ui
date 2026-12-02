@@ -42,7 +42,7 @@ var pages = []pageDef{
 	{
 		id: "overview", label: "概览", title: "概览",
 		subtitle: "Vleny UI 的组件画廊：按家族分页，所有控件都可以直接操作。",
-		icon:     "package", draw: drawOverview,
+		icon:     "house", draw: drawOverview,
 		action: func(g *gallery, c *ui.Context) {
 			if vui.PrimaryButton(c, "打开命令面板").Clicked() {
 				g.openPalette()
@@ -62,7 +62,7 @@ var pages = []pageDef{
 	{
 		id: "icons", label: "图标", title: "图标",
 		subtitle: "内嵌的 Lucide 常用集合，搜索后点击卡片复制代码。",
-		icon:     "star", draw: drawIcons,
+		icon:     "sparkles", draw: drawIcons,
 	},
 	{
 		id: "inputs", label: "文本输入", title: "文本输入",
@@ -97,7 +97,7 @@ var pages = []pageDef{
 	{
 		id: "pickers", label: "选择器", title: "选择器",
 		subtitle: "下拉、组合、日期、时间与月历。",
-		icon:     "settings",
+		icon:     "chevron-down",
 		parts: []partDef{
 			{id: "pickers/select", label: "下拉选择", note: "点击触发弹层，选项可以禁用。", icon: "chevron-down", body: drawSelect},
 			{id: "pickers/combobox", label: "组合框", note: "输入即筛选选项。", icon: "list", body: drawCombobox},
@@ -121,7 +121,7 @@ var pages = []pageDef{
 	{
 		id: "overlays", label: "浮层", title: "浮层与菜单",
 		subtitle: "菜单、弹出层、对话框、抽屉、命令面板与通知。",
-		icon:     "info",
+		icon:     "layers",
 		parts: []partDef{
 			{id: "overlays/dialog", label: "对话框", note: "遮罩、焦点陷阱与 Escape 都由基座负责。", icon: "message-square", body: drawDialog},
 			{id: "overlays/drawer", label: "抽屉", note: "沿用对话框的遮罩与焦点，从侧边滑入。", icon: "panel-right", body: drawDrawer},
@@ -161,7 +161,7 @@ var pages = []pageDef{
 	{
 		id: "status", label: "状态与反馈", title: "状态与反馈",
 		subtitle: "消息条、进度、加载占位与空态。",
-		icon:     "circle-alert",
+		icon:     "activity",
 		parts: []partDef{
 			{id: "status/message", label: "消息条", note: "同一严重程度在库的每一页都读同一种颜色。", icon: "megaphone", body: drawMessages},
 			{id: "status/progress", label: "进度", note: "确定进度条按色调取前景色，名称由调用方提供。", icon: "trending-up", body: drawProgress},
@@ -172,7 +172,7 @@ var pages = []pageDef{
 	{
 		id: "layout", label: "布局与文本", title: "布局与文本",
 		subtitle: "页面区块、分隔与分栏；文字辅助件在文本输入页。",
-		icon:     "tags",
+		icon:     "panel-top",
 		parts: []partDef{
 			{id: "layout/split", label: "分栏", note: "分隔线可以拖动，方向与单位由调用方选择。", icon: "panel-top", plain: true, body: drawSplit},
 			{id: "layout/divider", label: "分隔", note: "Divider 横贯，ColumnRule 只在动作之间。", icon: "minus", body: drawDividers},

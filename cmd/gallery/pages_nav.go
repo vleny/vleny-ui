@@ -171,8 +171,8 @@ func demoPane(c *ui.Context, selected *string, folded bool, width float32) {
 		items []struct{ id, label, icon string }
 	}{
 		{"工作区", []struct{ id, label, icon string }{
-			{"home", "主页", "package"},
-			{"inbox", "收件箱", "list-checks"},
+			{"home", "主页", "house"},
+			{"inbox", "收件箱", "inbox"},
 		}},
 		{"管理", []struct{ id, label, icon string }{
 			{"settings", "设置", "settings"},
