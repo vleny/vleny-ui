@@ -36,6 +36,8 @@ func Field(c *ui.Context, p FieldProps, body func()) ui.Element
 | Description | string | 控件下方的提示行；空字符串不画。 |
 | Error | string | 控件下方的错误行，并让控件进入无效态；空字符串不改变控件。 |
 
+## 行为与约束
+
 - 零值是“控件没有标题也没有辅助行”的字段。
 - 级联只到调用方的纯文字；每个库控件自己设置表面和文字色。
 - `body` 为 `nil` 时按空函数处理。

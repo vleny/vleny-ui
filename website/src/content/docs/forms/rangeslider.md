@@ -33,6 +33,8 @@ func RangeSlider(c *ui.Context, low, high *float64, lo, hi float64, p RangeSlide
 | Label | string | 无障碍名称；基座会给每个旋钮追加角色，例如“价格 最小值”。 |
 | Disabled | bool | 禁止拖动和按键。 |
 
+## 行为与约束
+
 - 两个指针任一为空都是编程错误，会 panic。
 - 超出范围或顺序交叉的一对值由基座校正。
 - 轨道和旋钮由基座按编译好的主题绘制。

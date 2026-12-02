@@ -50,6 +50,8 @@ type Binding[T any] interface {
 | `Write(T)` | `error` | 把新值入队给适配器，不等待设备。 |
 | `Writable()` | `bool` | `false` 时可写控件画成禁用态。 |
 
+## 行为与约束
+
 - **为什么叫 Snapshot 而不是 Read：**界面每帧都会构建，`Snapshot` 只返回已经缓存的值；真正读设备的是适配器自己的订阅或轮询循环。叫 Read 会诱导在渲染函数里做同步 I/O，卡住整帧。
 - `Write` 返回错误时，`Knob` 放弃本地草稿，下一次快照重新成为显示值。
 - 自定义实现只需满足这两个方法；不必使用 `Tag`。

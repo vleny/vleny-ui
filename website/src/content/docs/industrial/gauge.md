@@ -41,6 +41,8 @@ func Gauge(c *ui.Context, p GaugeProps) ui.Element
 | Format | `func(float64) string` | 数值与无障碍值文本；`nil` 用最短十进制。 |
 | Size | `float32` | 表盘边长（DIP）；0 取 `ui.GaugeSize`。 |
 
+## 行为与约束
+
 - 无障碍角色是 progress indicator，范围与当前值来自 Props；超出量程时可访问值夹在端点，可见文本仍是原读数。
 - 指针角度按 135° 到 405° 扫过，底部缺口放数值与单位；标题在表盘外。
 - 没有趋势图：`Source` 只给最新快照，历史与回放由应用保存。

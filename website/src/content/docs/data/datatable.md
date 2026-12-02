@@ -49,6 +49,8 @@ func DataTable(c *ui.Context, s *ui.ListState, p DataTableProps, cell func(row, 
 | Label | string | 表格的无障碍名称；空字符串不命名。 |
 | RowHeight | float32 | 每行高度；零值取 `InlineHeight`。 |
 
+## 行为与约束
+
 - `s` 为 `nil` 时沿用 MyGo 自己的列表状态和内容高行；传入状态可以保留选择、排序和行高。
 - 包装会把 `RowHeight` 写进 `s`，因为 MyGo 从那里读行高。
 - `cell` 为 `nil` 时画空单元格。

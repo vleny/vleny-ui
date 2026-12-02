@@ -57,10 +57,6 @@ trigger := vui.Menu(c, &menuOpen, items, pick)
 vui.StyleButton(c, trigger, "更多操作", vui.ButtonProps{})
 ```
 
-- 它不创建按钮，只改传入元素的高度、内边距、圆角、字体和随状态变化的颜色。
-- 标签只在 `label` 非空时绘制；触发器自己的内容会保留。
-- `p` 与 `Button` 相同，见上节的 `ButtonVariant` 与 `Size`。
-
 ### PrimaryButton
 
 区域里的主操作。一页或一个对话框通常只用一个。
@@ -70,9 +66,6 @@ if vui.PrimaryButton(c, "保存").Clicked() {
 	save()
 }
 ```
-
-- 等价于 `Button(c, label, ButtonProps{Variant: Primary})`。
-- 多与 `SecondaryButton` 并排放在页头、区块底部或对话框页脚。
 
 ### SecondaryButton
 
@@ -110,9 +103,6 @@ vui.GhostButtonColor(c, "移除", theme.Of(c).Error)
 vui.GhostButtonColor(c, "稍后处理", theme.Of(c).Warning)
 ```
 
-- 颜色取 `theme.Of(c)` 的令牌，不要写裸色值。
-- 颜色只是强化；文字本身要说清楚动作。
-
 ### DangerButton
 
 破坏性操作的入口。它自己不执行动作，点击后通常打开 `Confirm` 再确认一次。
@@ -140,8 +130,6 @@ if vui.DangerConfirmButton(c, "永久删除").Clicked() {
 	remove()
 }
 ```
-
-- 用于确认对话框的最终提交；首次入口用 `DangerButton` 打开 `Confirm`。
 
 ## 签名
 
@@ -235,3 +223,23 @@ func DangerConfirmButton(c *ui.Context, label string) ui.Element
 - `Clicked()` 只在点击所在的帧为真，不要把它存起来跨帧使用。
 - 禁用用 `.Disabled(true)`；禁用的按钮不画 tooltip，解释交给 `DisabledTip`（见 [浮层页](/components/overlay/tooltip/#disabledtip)）。
 - 文案、图标和动作都来自调用方。
+
+### StyleButton
+
+- 它不创建按钮，只改传入元素的高度、内边距、圆角、字体和随状态变化的颜色。
+- 标签只在 `label` 非空时绘制；触发器自己的内容会保留。
+- `p` 与 `Button` 相同，见上节的 `ButtonVariant` 与 `Size`。
+
+### PrimaryButton
+
+- 等价于 `Button(c, label, ButtonProps{Variant: Primary})`。
+- 多与 `SecondaryButton` 并排放在页头、区块底部或对话框页脚。
+
+### GhostButtonColor
+
+- 颜色取 `theme.Of(c)` 的令牌，不要写裸色值。
+- 颜色只是强化；文字本身要说清楚动作。
+
+### DangerConfirmButton
+
+- 用于确认对话框的最终提交；首次入口用 `DangerButton` 打开 `Confirm`。

@@ -103,11 +103,6 @@ func (l AlarmLevel) Tone() vui.Tone
 | MoreLabel | `func(int) string` | 超出上限后的说明行，参数是隐藏数量；`nil` 不画。 |
 | FormatTime | `func(time.Time) string` | 标题旁的时间文本；`nil` 不画。 |
 
-- **横幅不持有状态：**`OnAck` 只报告 ID；应用把对应 `Alarm.Acked` 置真，下一帧它自然消失。
-- 所有可见文案由调用方给出，库内没有“确认”“更多”这类写死的字符串。
-- 没有报警时返回一个空列，不占高度，也不画空态。
-- 排序不会改动传入的切片；应用仍按自己的顺序保存报警。
-
 ### Alarm
 
 | 字段 | 类型 | 说明 |
@@ -119,9 +114,6 @@ func (l AlarmLevel) Tone() vui.Tone
 | At | `time.Time` | 发生时间；同级内新的在前，也交给 `FormatTime`。 |
 | Acked | `bool` | 已确认的报警不画。 |
 
-- 结构体是值类型；横幅只读它，不修改 `Acked`。
-- 确认动作由 `OnAck` 交给应用；本库不持久化报警历史。
-
 ### AlarmLevel
 
 | 取值 | 含义 | 消息条外观 |
@@ -129,6 +121,22 @@ func (l AlarmLevel) Tone() vui.Tone
 | `AlarmInfo` | 提示 | Info 色与信息图标。 |
 | `AlarmWarning` | 警告 | Warning 色与三角图标。 |
 | `AlarmCritical` | 严重 | Error 色与圆形警示图标。 |
+
+## 行为与约束
+
+### AlarmBanner
+
+- **横幅不持有状态：**`OnAck` 只报告 ID；应用把对应 `Alarm.Acked` 置真，下一帧它自然消失。
+- 所有可见文案由调用方给出，库内没有“确认”“更多”这类写死的字符串。
+- 没有报警时返回一个空列，不占高度，也不画空态。
+- 排序不会改动传入的切片；应用仍按自己的顺序保存报警。
+
+### Alarm
+
+- 结构体是值类型；横幅只读它，不修改 `Acked`。
+- 确认动作由 `OnAck` 交给应用；本库不持久化报警历史。
+
+### AlarmLevel
 
 - 用常量，不要写整数。
 - `Tone` 让报警复用库内统一的状态色，而不是另起一套颜色。

@@ -91,12 +91,6 @@ func SettingsItem(c *ui.Context, p SettingsCardProps, body func()) ui.Element
 | content | func() | 头部右端的控件，画在箭头之前；`nil` 不画。 |
 | items | func() | 展开后显示的行，用 `SettingsItem` 构建；`nil` 画空面板。 |
 
-- 只有右端的箭头是 disclosure 触发器，不像 WinUI 那样整行可点。button 是叶子角色，把尾部控件包进触发器会让读屏看不到它；代价是点标题文字不开合，所以给 `ChevronLabel` 说明这个按钮做什么。
-- 箭头向辅助技术报告展开状态，点击、Enter 与 Space 都能开合；焦点只落在箭头上，不会落在静态的头部文字上。
-- 头部内容右对齐到 44 的位置，静态 `SettingsItem` 的控件也结束在同一列；头部右侧只留 4，好让 32 的箭头贴近卡片边缘。
-- 展开与收起沿用 MyGo 折叠基座的 200 ms 高度动画，箭头按同一进度翻转；减少动效时立即到位。
-- 宽度不足时不把头部控件折到标题下面；标题列先收缩，尾部控件保持可见。
-
 ### SettingsItem
 
 | 字段 | 类型 | 说明 |
@@ -107,6 +101,18 @@ func SettingsItem(c *ui.Context, p SettingsCardProps, body func()) ui.Element
 | OnClick | func() | 让整行成为链接，右端画 chevron-right；`nil` 保持静态行。 |
 | ActionIcon | *ui.SVG | 替换默认的 chevron-right；`OnClick` 为 `nil` 时忽略。 |
 | Disabled | bool | 禁用这一行与其中控件。 |
+
+## 行为与约束
+
+### SettingsExpander
+
+- 只有右端的箭头是 disclosure 触发器，不像 WinUI 那样整行可点。button 是叶子角色，把尾部控件包进触发器会让读屏看不到它；代价是点标题文字不开合，所以给 `ChevronLabel` 说明这个按钮做什么。
+- 箭头向辅助技术报告展开状态，点击、Enter 与 Space 都能开合；焦点只落在箭头上，不会落在静态的头部文字上。
+- 头部内容右对齐到 44 的位置，静态 `SettingsItem` 的控件也结束在同一列；头部右侧只留 4，好让 32 的箭头贴近卡片边缘。
+- 展开与收起沿用 MyGo 折叠基座的 200 ms 高度动画，箭头按同一进度翻转；减少动效时立即到位。
+- 宽度不足时不把头部控件折到标题下面；标题列先收缩，尾部控件保持可见。
+
+### SettingsItem
 
 - 只在 `SettingsExpander` 的面板里使用：它假设背景是展开器的 raised 卡片；单独放会看到一条没有上文的顶线。
 - 静态行的右内边距为 44，让控件与展开器头部的内容右对齐；可点击行右内边距 16，14 的动作图标与 14 的间距正好占掉另外 28。

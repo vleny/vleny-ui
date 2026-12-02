@@ -28,6 +28,8 @@ func Progress(c *ui.Context, value float32, p ProgressProps) ui.Element
 | --- | --- | --- |
 | Tone | Tone | 进度色；零值中性。 |
 
+## 行为与约束
+
 - role 和范围由 MyGo 提供：辅助技术看到 0 到 1 的进度指示器；库只替换轨道与填充色。
 - 条带取父布局给的宽度；放在单独一行里让它伸展或填满。
 - 时长未知时用 `Spinner`。

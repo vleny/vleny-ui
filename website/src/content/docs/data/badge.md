@@ -30,6 +30,8 @@ func Badge(c *ui.Context, text string, p BadgeProps) ui.Element
 | --- | --- | --- |
 | Tone | Tone | 含义色；零值 `ToneNeutral`。 |
 
+## 行为与约束
+
 - 空文字什么都不画。
 - 胶囊对齐前缘，所以一列徽标不会被拉长；在居中行的行里，对返回元素调用 `AlignSelf(ui.Center)`。
 - MyGo 的 Badge 在构建时固定了子文字的字号，包装无法替换；库自己组合胶囊，以采用 12 / 18 的字号阶梯。

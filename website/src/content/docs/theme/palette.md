@@ -28,9 +28,6 @@ t.Accent = ui.RGB(96, 205, 255)
 th := theme.Compile(t) // Compile once and keep the result.
 ```
 
-- 改完必须 `theme.Compile`，`theme.Of` 才能找到这组令牌。
-- 深色表面之间只差几档灰，控件靠半透明填充和描边浮出；改色时按阶梯整体调整，别只动一个值。
-
 ### theme.Light
 
 返回库的亮色调色板值。它与 `theme.Dark()` 是同一套字段的两种取值，组件代码不需要区分主题。
@@ -49,10 +46,6 @@ th := theme.Compile(t)
 t := theme.WithAccent(theme.Dark(), ui.RGB(123, 97, 255))
 th := theme.Compile(t)
 ```
-
-- hover 与 pressed 沿亮度走：暗色主题变暗，亮色主题变浅，方向与 WinUI 的半透明 accent 一致。
-- 前景按 accent 自身的对比度在黑、白之间选，所以浅色品牌色会自动配黑字。
-- tint 与边框沿用原调色板的 alpha；传透明色则原样返回，不改动调色板。
 
 ## 签名
 
@@ -73,3 +66,16 @@ func Light() Tokens
 ```go title="func" sig
 func WithAccent(t Tokens, c ui.Color) Tokens
 ```
+
+## 行为与约束
+
+### theme.Dark
+
+- 改完必须 `theme.Compile`，`theme.Of` 才能找到这组令牌。
+- 深色表面之间只差几档灰，控件靠半透明填充和描边浮出；改色时按阶梯整体调整，别只动一个值。
+
+### theme.WithAccent
+
+- hover 与 pressed 沿亮度走：暗色主题变暗，亮色主题变浅，方向与 WinUI 的半透明 accent 一致。
+- 前景按 accent 自身的对比度在黑、白之间选，所以浅色品牌色会自动配黑字。
+- tint 与边框沿用原调色板的 alpha；传透明色则原样返回，不改动调色板。

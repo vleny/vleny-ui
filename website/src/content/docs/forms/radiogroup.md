@@ -37,5 +37,7 @@ func RadioGroup[T comparable](c *ui.Context, selected *T, options []RadioOption[
 | options[].Label | string | 可见文字与无障碍名称。 |
 | options[].Disabled | bool | 禁用该选项。 |
 
+## 行为与约束
+
 - 选项非空而 `selected` 为空指针时会 panic；选项为空时画空组。
 - 环面与复选格共用同一套指针分档；选中项的内点按 WinUI 的步进缩放：静止 6 → 悬停 7 → 按下 5，居中缩放。

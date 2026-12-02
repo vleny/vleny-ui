@@ -68,10 +68,6 @@ func Thermometer(c *ui.Context, p ThermometerProps) ui.Element
 | Format | `func(float64) string` | 数值文本；`nil` 用最短十进制。 |
 | Width, Height | `float32` | 外框尺寸（DIP）；0 取 `ui.TankWidth` / `ui.TankHeight`。 |
 
-- 填充高度按夹紧后的比例；超出量程时罐体满或空，但数值行仍显示原读数。
-- 无障碍角色是 progress indicator，范围与值来自 Props。
-- 液位是参数，不是业务状态：本库不保存、不计算体积或密度。
-
 ### Thermometer
 
 | 字段 | 类型 | 说明 |
@@ -85,6 +81,16 @@ func Thermometer(c *ui.Context, p ThermometerProps) ui.Element
 | Limits | `*Limits` | 填充色阈值。 |
 | Format | `func(float64) string` | 数值文本；`nil` 用最短十进制。 |
 | Width, Height | `float32` | 外框尺寸（DIP）；0 取 `ui.ThermometerWidth` / `ui.ThermometerHeight`。 |
+
+## 行为与约束
+
+### Tank
+
+- 填充高度按夹紧后的比例；超出量程时罐体满或空，但数值行仍显示原读数。
+- 无障碍角色是 progress indicator，范围与值来自 Props。
+- 液位是参数，不是业务状态：本库不保存、不计算体积或密度。
+
+### Thermometer
 
 - 球泡与管的填充是同一段颜色；液柱不会越过管口。
 - 数值行决定标题下的宽度：默认 64 DIP 刚好容纳“86.0 °C”这类文本。

@@ -26,8 +26,6 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Hint"
 vui.Hint(c, "按 Enter 确认，Esc 取消。")
 ```
 
-- 单行，不会自动换行；需要多行说明时用 `ui.Text` 加 `Wrap` 自行排版。
-
 ### EllipsisText
 
 一行文字，宽度不足时在中间截断，并把完整值放进 tooltip。宽度为零时不设上限，交给布局决定，适合随行伸缩的字段。
@@ -36,9 +34,6 @@ vui.Hint(c, "按 Enter 确认，Esc 取消。")
 vui.EllipsisText(c, f.Path, 320)
 vui.EllipsisText(c, f.Path, 0).Grow(1)
 ```
-
-- 即使没有截断也会挂 tooltip，内容就是原文。
-- 中间截断保留开头的盘符和结尾的文件名，比尾部截断更好认。
 
 ### Keycap
 
@@ -51,9 +46,6 @@ ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
 	ui.Text(c, "打开命令面板").TextColor(theme.Of(c).TextSecondary)
 })
 ```
-
-- 键名由调用方按平台给，例如 `Ctrl`、`⌘` 或 `Ctrl+Shift+P`。
-- 一个键帽画一个键；组合键请拆成多个键帽。
 
 ## 签名
 
@@ -74,3 +66,19 @@ func EllipsisText(c *ui.Context, text string, width float32) ui.Element
 ```go title="func" sig
 func Keycap(c *ui.Context, text string) ui.Element
 ```
+
+## 行为与约束
+
+### Hint
+
+- 单行，不会自动换行；需要多行说明时用 `ui.Text` 加 `Wrap` 自行排版。
+
+### EllipsisText
+
+- 即使没有截断也会挂 tooltip，内容就是原文。
+- 中间截断保留开头的盘符和结尾的文件名，比尾部截断更好认。
+
+### Keycap
+
+- 键名由调用方按平台给，例如 `Ctrl`、`⌘` 或 `Ctrl+Shift+P`。
+- 一个键帽画一个键；组合键请拆成多个键帽。

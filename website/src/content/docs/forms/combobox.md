@@ -33,6 +33,8 @@ func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui
 | Disabled | bool | 禁用输入、按键和弹出层。 |
 | Width | float32 | 触发器宽度；零值跟随父布局。 |
 
+## 行为与约束
+
 - 用返回元素的 `Label` 命名；库不提供可见文字。
 - 弹出层显示时，点击输入框不会关闭它；Escape、失焦或选择选项才关闭。
 - 没有匹配项时弹出层直接消失，不画空结果行。

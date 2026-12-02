@@ -74,10 +74,6 @@ func Accordion(c *ui.Context, items []AccordionItem) ui.Element
 | Label | string | 触发器文字，也是 disclosure 的无障碍名称；空字符串不命名。 |
 | Description | string | 标签下的提示，只作视觉上下文；空字符串不画。 |
 
-- `open` 为 `nil` 时由库保存区块自己的状态，初始折叠；基座本身会解引用空指针，库替你接住。
-- `body` 为 `nil` 时画空面板。
-- 多个各自开合的区块用 `Accordion`。
-
 ### Accordion
 
 #### AccordionItem
@@ -88,6 +84,16 @@ func Accordion(c *ui.Context, items []AccordionItem) ui.Element
 | Open | *bool | 区块状态；`nil` 时由库保存，初始折叠。 |
 | Key | any | 在兄弟之间标识区块。没有 key 时库按位置保存 `nil Open` 的状态，列表重排后状态会跟错区块。 |
 | Body | func() | 展开时显示在标题下方；`nil` 画空面板。 |
+
+## 行为与约束
+
+### Collapsible
+
+- `open` 为 `nil` 时由库保存区块自己的状态，初始折叠；基座本身会解引用空指针，库替你接住。
+- `body` 为 `nil` 时画空面板。
+- 多个各自开合的区块用 `Accordion`。
+
+### Accordion
 
 - 空 `items` 画空堆叠。
 - 某个区块的 `Open` 为 `nil` 时，基座会解引用空指针；库在内部补一个状态，不 panic。

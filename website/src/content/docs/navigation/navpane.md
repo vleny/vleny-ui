@@ -63,9 +63,6 @@ vui.NavSection(c, "数据", &dataOpen, func() {
 })
 ```
 
-- 空标题仍保留分组语义；折叠侧栏里传空字符串。
-- `body` 为 `nil` 时画空分组，可以先出现分组再添加条目。
-
 ### NavItem
 
 侧栏里的一行，点击后把 `id` 写进侧栏的选中指针，并显示 `label`（可有前导图标）。行高、圆角和 8 的间距与其它控件行相同。悬停填充与点击由 MyGo 提供；选中行按 Fluent 2 的方式标记：前缘的 accent 竖条和加粗的标签，行本身不加填充。竖条由 `NavPane` 统一绘制在一行之上，换选时不会随行建出来又消失。
@@ -87,9 +84,6 @@ vui.NavItem(c, "inbox", "收件箱", vui.NavItemProps{
 vui.NavFoldButton(c, &foldedByUser, "折叠导航", "展开导航")
 ```
 
-- `folded` 为空指针是编程错误，会 panic。
-- 按钮只翻转状态；侧栏宽度、条目标签和标题由调用方按标志调整。
-
 ### NavAutoFolded
 
 回答窗口是否窄到应该自动折叠侧栏：窄于 `NavFoldWidth`（1280）时为 `true`。调用方把它和自己的手动标志组合。
@@ -98,9 +92,6 @@ vui.NavFoldButton(c, &foldedByUser, "折叠导航", "展开导航")
 // foldedByUser is the flag NavFoldButton toggles.
 folded := foldedByUser || (vui.NavAutoFolded(c) && !userUnfolded)
 ```
-
-- 它只回答“窗口窄不窄”，不保存任何状态，也不画东西。
-- 阈值是库的令牌；页面不要自己写 1280。
 
 ## 签名
 
@@ -144,11 +135,6 @@ func NavAutoFolded(c *ui.Context) bool
 | Label | string | 侧栏树的辅助技术名称；空字符串不命名。 |
 | Folded | bool | 把侧栏画成图标轨；各行要通过 `NavItemProps.Folded` 跟随同一标志。 |
 
-- 折叠的侧栏是 56 宽的轨道：每行一个居中图标，标签作为提示和无障碍名称。
-- 折叠时不显示分组标题：给 `NavSection` 传空标题，或者不建分组。
-- 折叠状态由调用方持有；需要开关时用 `NavFoldButton`，窄窗口用 `NavAutoFolded`。
-- `selected` 为空指针是编程错误，会 panic；侧栏总要有一个选择。
-
 ### NavItem
 
 | 字段 | 类型 | 说明 |
@@ -158,7 +144,33 @@ func NavAutoFolded(c *ui.Context) bool
 | Selected | *string | 传给 `NavPane` 的同一个选中指针；当它等于 `id` 时侧栏把选中条画在这一行；`nil` 不画。 |
 | Folded | bool | 画成折叠轨道的行：只有居中图标，`label` 成为提示与无障碍名称。折叠行不显示计数，也不参与首字母跳转。 |
 
+## 行为与约束
+
+### NavPane
+
+- 折叠的侧栏是 56 宽的轨道：每行一个居中图标，标签作为提示和无障碍名称。
+- 折叠时不显示分组标题：给 `NavSection` 传空标题，或者不建分组。
+- 折叠状态由调用方持有；需要开关时用 `NavFoldButton`，窄窗口用 `NavAutoFolded`。
+- `selected` 为空指针是编程错误，会 panic；侧栏总要有一个选择。
+
+### NavSection
+
+- 空标题仍保留分组语义；折叠侧栏里传空字符串。
+- `body` 为 `nil` 时画空分组，可以先出现分组再添加条目。
+
+### NavItem
+
 - 折叠行如果没有图标就什么都不显示。
 - 选中条是 4px 的 accent 竖条，画在行内前缘的垂直居中处，不影响行内容的位置。
 - 换选时竖条不直接平移：它先探出朝向新行的那条边、跨过两行之间的间距，再收回另一条边落定，借 WinUI 3 导航栏的节奏；减少动效或关闭动画时一步到位。
 - 选中行平时不改变底色，悬停时和其它行一样有悬停填充；选中标记是竖条、加粗标签和品牌色图标，侧栏焦点进出不改变它。
+
+### NavFoldButton
+
+- `folded` 为空指针是编程错误，会 panic。
+- 按钮只翻转状态；侧栏宽度、条目标签和标题由调用方按标志调整。
+
+### NavAutoFolded
+
+- 它只回答“窗口窄不窄”，不保存任何状态，也不画东西。
+- 阈值是库的令牌；页面不要自己写 1280。

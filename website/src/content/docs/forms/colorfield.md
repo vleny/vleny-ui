@@ -86,11 +86,6 @@ func ColorWell(c *ui.Context, color *ui.Color, p ColorWellProps) ui.Element
 
 > **变更：**浮层里的取色器已从 MyGo 的 `ColorPicker` 换成本库自绘的实现，外观会随库令牌与主题变化，不再是 MyGo 的方块、滑块与色板。调用方签名不变；需要旧行为的地方应改用 `ui.ColorPicker`。
 
-- `color` 为空指针是编程错误，会 panic。
-- 颜色以 HSVA 维护：饱和度或明度归零时保留色相，再次调高不会跳回红色。
-- 取色器在拖拽或编辑结束时调用 `Picker.OnCommit`；浮层关闭时也会提交未完成的编辑。
-- 吸管取色本版不提供：MyGo 没有屏幕像素 API，依赖边界也不允许引入第三方包。
-
 ### ColorWell
 
 | 字段 | 类型 | 说明 |
@@ -101,6 +96,17 @@ func ColorWell(c *ui.Context, color *ui.Color, p ColorWellProps) ui.Element
 | Picker | [ColorPickerProps](/components/forms/colorpicker/) | 浮层里的取色器配置，语义与 `ColorField` 相同。 |
 
 > **语义：**色块对无障碍技术是 color well 而不是普通按钮：值读出十六进制，`Expanded` 表示浮层是否打开，Escape 与点外关闭由 MyGo 的浮层负责。
+
+## 行为与约束
+
+### ColorField
+
+- `color` 为空指针是编程错误，会 panic。
+- 颜色以 HSVA 维护：饱和度或明度归零时保留色相，再次调高不会跳回红色。
+- 取色器在拖拽或编辑结束时调用 `Picker.OnCommit`；浮层关闭时也会提交未完成的编辑。
+- 吸管取色本版不提供：MyGo 没有屏幕像素 API，依赖边界也不允许引入第三方包。
+
+### ColorWell
 
 - `color` 为空指针是编程错误，会 panic。
 - 与 `ColorField` 共用同一套取色器与提交语义；区别只在触发器形态。

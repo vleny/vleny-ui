@@ -36,11 +36,6 @@ viewMode := 0
 vui.Segmented(c, &viewMode, []string{"列表", "网格"}).Label("视图")
 ```
 
-- 空标签列表画空轨道。
-- 返回轨道用调用方的 `Label` 命名；库不提供文字。
-- 轨道高 32，与输入框和按钮同高。
-- 轨道宽度随段内容，`Column` 不会把它拉满；需要占满父宽并均分段宽时，对返回的元素调 `FillEqually()`。
-
 ## 签名
 
 ### Tabs
@@ -63,6 +58,17 @@ func Segmented(c *ui.Context, selected *int, labels []string) ui.Element
 | --- | --- | --- |
 | Disabled | []bool | 与标签同下标的禁用标志；切片较短时，余下的标签保持可用。 |
 
+## 行为与约束
+
+### Tabs
+
 - 条带非空时，基座会把 `*selected` 夹到标签范围内。
 - 返回元素用调用方的 `Label` 命名；库不提供可见或无障碍文字。
 - 条带宽度随标签内容，`Column` 不会把它拉满。
+
+### Segmented
+
+- 空标签列表画空轨道。
+- 返回轨道用调用方的 `Label` 命名；库不提供文字。
+- 轨道高 32，与输入框和按钮同高。
+- 轨道宽度随段内容，`Column` 不会把它拉满；需要占满父宽并均分段宽时，对返回的元素调 `FillEqually()`。

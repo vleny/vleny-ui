@@ -18,12 +18,14 @@ ui.Text(c, "已同步").TextColor(tk.Success)
 ui.Box(c).Background(tk.SurfaceRaised).Border(1, tk.Border).Radius(tk.RadiusLG)
 ```
 
-- 这是组件代码取令牌的唯一入口；不要在组件里写裸色值。
-- 返回共享令牌，只读；要变体就新建 `theme.Tokens` 并 `theme.Compile`。查找按帧缓存，每帧的重复调用不分配内存。
-- 库没有编译过的主题仍会读到暗色调色板，所以自建主题的子树不会突然失去颜色。
-
 ## 签名
 
 ```go title="func" sig
 func Of(c *ui.Context) *Tokens
 ```
+
+## 行为与约束
+
+- 这是组件代码取令牌的唯一入口；不要在组件里写裸色值。
+- 返回共享令牌，只读；要变体就新建 `theme.Tokens` 并 `theme.Compile`。查找按帧缓存，每帧的重复调用不分配内存。
+- 库没有编译过的主题仍会读到暗色调色板，所以自建主题的子树不会突然失去颜色。

@@ -37,5 +37,7 @@ func CheckboxGroup[T comparable](c *ui.Context, selected *[]T, options []Checkbo
 | options[].Label | string | 行的可见文字和无障碍名称。 |
 | options[].Disabled | bool | 禁用该选项。 |
 
+## 行为与约束
+
 - 组不是 MyGo 的 `CheckboxGroup`，因为后者的标题是一个全选盒；需要全选时，调用方用同一个切片自己画 `CheckboxStateBase`。
 - 选项非空而 `selected` 为空指针时会 panic；选项为空时画空组。

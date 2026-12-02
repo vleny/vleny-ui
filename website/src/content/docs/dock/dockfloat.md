@@ -47,6 +47,8 @@ type DockFloat struct {
 | Selected | int | 被选中的标签下标。 |
 | AlwaysOnTop | bool | 始终画在其他浮窗之上；普通浮窗之间仍按切片顺序与最近一次按下提升层级。 |
 
+## 行为与约束
+
 - 标签拖出 dock 之外会变成一个 `DockFloat`，位置与尺寸由库写回调用方的布局。
 - 浮窗没有标签后离开布局；`DockRemoveTab` 会处理这一步。
 - 锁定布局后浮窗不能拖动或缩放，但仍可通过按下提升层级。

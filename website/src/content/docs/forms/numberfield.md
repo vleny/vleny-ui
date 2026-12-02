@@ -62,10 +62,6 @@ func Stepper(c *ui.Context, value *float64, lo, hi, step float64, p StepperProps
 | Width | float32 | 整行宽度（输入与步进按钮）；零值用基座内容宽。 |
 | Disabled | bool | 禁止输入、方向键和按钮。 |
 
-- 基座的输入和按钮读取库编译好的主题，所以表面、描边和文字色已经一致；库不再包第二层盒子。
-- `value` 为空指针是编程错误，会 panic。
-- 输入超出范围的数字不会被接受；按钮在边界处停住。
-
 ### Stepper
 
 | 字段 | 类型 | 说明 |
@@ -73,6 +69,16 @@ func Stepper(c *ui.Context, value *float64, lo, hi, step float64, p StepperProps
 | Label | string | 无障碍名称；空字符串不命名。 |
 | Width | float32 | 宽度；零值保留基座的窄列，适合放在字段旁。 |
 | Disabled | bool | 禁止箭头和按键。 |
+
+## 行为与约束
+
+### NumberField
+
+- 基座的输入和按钮读取库编译好的主题，所以表面、描边和文字色已经一致；库不再包第二层盒子。
+- `value` 为空指针是编程错误，会 panic。
+- 输入超出范围的数字不会被接受；按钮在边界处停住。
+
+### Stepper
 
 - 基座已经用库主题绘制输入表面、描边和圆角。
 - `value` 为空指针是编程错误，会 panic。

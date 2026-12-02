@@ -16,12 +16,14 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Switch"
 vui.Switch(c, &autoSave).Label("自动保存")
 ```
 
-- `on` 为空指针是编程错误，会 panic。
-- 轨道 36×20，旋钮 16，高度和复选格一致，所以同一行里的控件保持一条线。
-- 悬停时轨道提亮、Handle 放大；按下时 Handle 向轨道中间拉伸，切换后回落。基座目前只响应点击，不提供拖动切换。
-
 ## 签名
 
 ```go title="func" sig
 func Switch(c *ui.Context, on *bool) ui.Element
 ```
+
+## 行为与约束
+
+- `on` 为空指针是编程错误，会 panic。
+- 轨道 36×20，旋钮 16，高度和复选格一致，所以同一行里的控件保持一条线。
+- 悬停时轨道提亮、Handle 放大；按下时 Handle 向轨道中间拉伸，切换后回落。基座目前只响应点击，不提供拖动切换。

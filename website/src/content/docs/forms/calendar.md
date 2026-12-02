@@ -32,6 +32,8 @@ func Calendar(c *ui.Context, date *time.Time, p CalendarProps) ui.Element
 | Label | string | 命名整个分组；月表自己的年月名保留。 |
 | Browse | bool | 让按键和翻月按钮只移动游标、不选日，适合选中后立即关闭的弹出层；点击仍然选日。 |
 
+## 行为与约束
+
 - 零值是无名、点击选日的月历。
 - `date` 为空指针是编程错误，会 panic。
 - 独立月历需要一层抬高表面；`DateField` 的弹层由基座负责。

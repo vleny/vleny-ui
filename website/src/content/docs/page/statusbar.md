@@ -32,9 +32,6 @@ vui.StatusBar(c, func() {
 })
 ```
 
-- 在 `Shell` 的 `Status` 槽里调用，或直接放在窗口底部。
-- 带高 28，条目高 24，上下各留 2。
-
 ### StatusItem
 
 状态带里的一行文字，可带提示与点击。`onClick` 为 `nil` 时是纯文本。
@@ -44,9 +41,6 @@ vui.StatusItem(c, "12 项", "当前页面的条目数", nil)
 vui.StatusItem(c, "同步", "打开同步面板", func() { syncOpen = true })
 ```
 
-- `tooltip` 为空时不挂提示。
-- 回调在点击发生的帧执行。
-
 ### StatusItemColor
 
 `StatusItem` 的带色版本，用于成功或问题状态。
@@ -55,9 +49,6 @@ vui.StatusItem(c, "同步", "打开同步面板", func() { syncOpen = true })
 vui.StatusItemColor(c, "同步失败", "点击查看详情", theme.Of(c).Error, openSyncLog)
 vui.StatusItemColor(c, "已保存", "", theme.Of(c).Success, nil)
 ```
-
-- 颜色取令牌，状态色已为暗色页降低饱和。
-- 颜色不是唯一的信息：文字本身要说出状态。
 
 ### StatusSpacer
 
@@ -96,3 +87,20 @@ func StatusItemColor(c *ui.Context, label, tooltip string, col ui.Color, onClick
 ```go title="func" sig
 func StatusSpacer(c *ui.Context)
 ```
+
+## 行为与约束
+
+### StatusBar
+
+- 在 `Shell` 的 `Status` 槽里调用，或直接放在窗口底部。
+- 带高 28，条目高 24，上下各留 2。
+
+### StatusItem
+
+- `tooltip` 为空时不挂提示。
+- 回调在点击发生的帧执行。
+
+### StatusItemColor
+
+- 颜色取令牌，状态色已为暗色页降低饱和。
+- 颜色不是唯一的信息：文字本身要说出状态。

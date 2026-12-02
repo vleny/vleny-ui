@@ -31,9 +31,6 @@ view := func(c *ui.Context) {
 }
 ```
 
-- 同一主题值被所有调用方共享；改它会让别处一起变。
-- 库内部的 `darkTheme` 由 `theme.Compile(theme.Dark())` 在包初始化时生成。
-
 ### LightTheme
 
 返回库编译好的亮色主题。与 `Theme()` 一样在包初始化时编译一次，所有调用方共享。
@@ -45,9 +42,6 @@ if light {
 }
 c.SetTheme(th)
 ```
-
-- 切换主题就是切换 `c.SetTheme` 的实参；`theme.Of(c)` 随之返回对应调色板。
-- 亮色不是深色的反相：表面靠白与浅灰分层，阴影承担更多深度。
 
 ### theme.Compile
 
@@ -65,10 +59,6 @@ view := func(c *ui.Context) {
 	})
 }
 ```
-
-- 零值字段由 `Compile` 补默认，不必手填字体、焦点环和滚动条宽度。
-- 每次编译都会新建并登记主题；不要在大循环里编译。
-- `theme.Of` 返回的副本来自编译时登记的那份令牌。
 
 ## 签名
 
@@ -89,3 +79,21 @@ func LightTheme() *ui.Theme
 ```go title="func" sig
 func Compile(t Tokens) *ui.Theme
 ```
+
+## 行为与约束
+
+### Theme
+
+- 同一主题值被所有调用方共享；改它会让别处一起变。
+- 库内部的 `darkTheme` 由 `theme.Compile(theme.Dark())` 在包初始化时生成。
+
+### LightTheme
+
+- 切换主题就是切换 `c.SetTheme` 的实参；`theme.Of(c)` 随之返回对应调色板。
+- 亮色不是深色的反相：表面靠白与浅灰分层，阴影承担更多深度。
+
+### theme.Compile
+
+- 零值字段由 `Compile` 补默认，不必手填字体、焦点环和滚动条宽度。
+- 每次编译都会新建并登记主题；不要在大循环里编译。
+- `theme.Of` 返回的副本来自编译时登记的那份令牌。

@@ -38,6 +38,8 @@ func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T],
 | options[].Label | string | 触发器与选项行显示的文字，也是无障碍名称。 |
 | options[].Disabled | bool | 跳过按键与指针。 |
 
+## 行为与约束
+
 - `selected` 为空指针是编程错误，会 panic。
 - 选项为空时画一个空弹出层。
 - 触发器与输入框同高（32），所以表单里能对齐。

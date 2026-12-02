@@ -25,10 +25,6 @@ btn := vui.GhostButton(c, "同步")
 vui.Tooltip(c, btn, "把本地更改发送到服务器")
 ```
 
-- 返回提示本身；不显示时是空元素。
-- 只承载补充信息；按钮的文字和无障碍名称不能依赖提示。
-- 禁用元素自己不画 tooltip，改用 `DisabledTip`。
-
 ### DisabledTip
 
 给禁用控件挂一条紧贴它的说明。禁用元素自己不画 tooltip；这个包装保持控件原有的大小与位置。
@@ -38,8 +34,6 @@ vui.DisabledTip(c, "需要管理员权限", func() ui.Element {
 	return vui.PrimaryButton(c, "应用").Disabled(true)
 })
 ```
-
-- `control` 必须返回已经禁用的元素；包装只负责说明。
 
 ## 签名
 
@@ -54,3 +48,15 @@ func Tooltip(c *ui.Context, anchor ui.Element, text string) ui.Element
 ```go title="func" sig
 func DisabledTip(c *ui.Context, tip string, control func() ui.Element) ui.Element
 ```
+
+## 行为与约束
+
+### Tooltip
+
+- 返回提示本身；不显示时是空元素。
+- 只承载补充信息；按钮的文字和无障碍名称不能依赖提示。
+- 禁用元素自己不画 tooltip，改用 `DisabledTip`。
+
+### DisabledTip
+
+- `control` 必须返回已经禁用的元素；包装只负责说明。

@@ -51,6 +51,8 @@ func ListView(c *ui.Context, s *ui.ListState, p ListViewProps, row func(ui.ListR
 | Hovered() | bool | 指针是否停在该行上。 |
 | Pressed() | bool | 该行是否正被按下。 |
 
+## 行为与约束
+
 - `s` 是 MyGo 的 `ui.ListState`：填 `Selected` 得到单选，填 `Selection` 得到多选，填 `Key` 让位置与选择跟随条目，填 `Reorder` 允许拖动重排。传 `nil` 时列表自持状态，滚动位置会保留，但调用方拿不到选择指针。
 - `row` 为 `nil` 时画空行；`Count` 小于零按零处理。
 - 每行由本库加上 `SelectItemPadY` / `SelectItemPadX` 的内边距，与下拉选项、树行共用一套节奏。

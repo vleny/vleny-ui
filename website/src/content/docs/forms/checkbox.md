@@ -21,12 +21,14 @@ vui.DisabledTip(c, "需要管理员权限", func() ui.Element {
 })
 ```
 
-- `checked` 为空指针是编程错误，会 panic。
-- 单独的复选格是 Tab 停靠点；一组独立的复选用 `CheckboxGroup`。
-- 盒面按 WinUI 的节奏分档：悬停时未选中格提亮底色、边框转 accent，按下再提亮一档并压低边框；已选中格走 `Primary` → `PrimaryHover` → `PrimaryActive`。勾是沿折线画上来的，不是缩放出现。
-
 ## 签名
 
 ```go title="func" sig
 func Checkbox(c *ui.Context, checked *bool, label string) ui.Element
 ```
+
+## 行为与约束
+
+- `checked` 为空指针是编程错误，会 panic。
+- 单独的复选格是 Tab 停靠点；一组独立的复选用 `CheckboxGroup`。
+- 盒面按 WinUI 的节奏分档：悬停时未选中格提亮底色、边框转 accent，按下再提亮一档并压低边框；已选中格走 `Primary` → `PrimaryHover` → `PrimaryActive`。勾是沿折线画上来的，不是缩放出现。

@@ -37,6 +37,8 @@ func TokenField(c *ui.Context, tokens *[]string, p TokenFieldProps) ui.Element
 | Disabled | bool | 禁用芯片、移除按钮、输入和建议。 |
 | Label | string | 内部输入的无障碍名称；库不画可见标题。 |
 
+## 行为与约束
+
 - 令牌必须唯一：基座用令牌本身作为芯片的 key，重复值在 Tester 里会因重复 key 而 panic。
 - 芯片会换行，基座管理间距；给宽度，不要给高度。
 - `Placeholder` 通过基座字段传给内部输入。

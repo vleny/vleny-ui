@@ -46,9 +46,6 @@ industrial.Knob(c, industrial.KnobProps{
 })
 ```
 
-- 写入立即回读，因此旋钮的草稿在下一帧就被确认。
-- 现场数据请用 `NewTag` 或 `SetSend` 给出写入函数的 `Tag`，由适配器负责设备往返。
-
 ### ErrReadOnly
 
 `Tag.Write` 在 `Send == nil` 时返回的哨兵错误。可写控件通常先用 `Writable` 判断，而不是把写入错误当成正常路径。
@@ -58,9 +55,6 @@ if errors.Is(err, bind.ErrReadOnly) {
     // 控件本应禁用；这里通常是配置错误。
 }
 ```
-
-- 用 `errors.Is` 判断，不要比较错误文本。
-- 本库不会把这个错误弹给用户；调用方决定是否提示。
 
 ## 签名
 
@@ -112,7 +106,21 @@ var ErrReadOnly = errors.New("bind: read-only tag")
 | `Write` | `func(T) error` | 调用当前写入函数；没有写入函数时返回 `ErrReadOnly`。 |
 | `Writable` | `func() bool` | 是否设置了写入函数。 |
 
+## 行为与约束
+
+### bind.Tag
+
 - **为什么首次发布前是 Bad：**启动阶段零值 0 看起来像一个正常测量。报 `Bad` 让控件置灰，避免把“还没读到”伪装成“读到 0”。
 - 传 `*Tag`，不要复制：它含互斥量。零值即可用。
 - 写入函数在构造时交给 `NewTag`，也可以之后用 `SetSend` 补上；两者都与 `Write` 用同一把锁，跨 goroutine 调用是安全的。
 - `Publish` 只替换缓存，本身不安排重绘；适配器用 `SetNotify(c.Invalidate)` 让轮询线程的新读数及时显示。只靠用户操作驱动的演示可以不设。
+
+### Local
+
+- 写入立即回读，因此旋钮的草稿在下一帧就被确认。
+- 现场数据请用 `NewTag` 或 `SetSend` 给出写入函数的 `Tag`，由适配器负责设备往返。
+
+### ErrReadOnly
+
+- 用 `errors.Is` 判断，不要比较错误文本。
+- 本库不会把这个错误弹给用户；调用方决定是否提示。

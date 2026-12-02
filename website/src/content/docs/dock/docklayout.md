@@ -51,10 +51,6 @@ vui.Dock(c, layout, vui.DockProps{
 })
 ```
 
-- 通常从 `DockProps.OnClose` 里调用：库只报告关闭，删不删由应用决定。
-- 下一帧画更短的布局；当前帧仍按调用前读到的标签列表继续画。
-- ID 在整个布局里唯一；空 ID 不会被匹配。
-
 ## 签名
 
 ### DockLayout
@@ -91,6 +87,9 @@ func DockRemoveTab(l *DockLayout, id string) bool
 
 ### DockLayout
 
+- 结构不带运行时状态，所有字段都可序列化；保存与恢复由调用方负责，持久化格式用 `DockEncode`/`DockDecode`。
+- 拖放会改写这份结构，所以传给 `Dock` 的应该是调用方持有的指针，而不是每帧新建的值。
+
 #### 版本与迁移
 
 ```go title="type"
@@ -114,5 +113,8 @@ func DockClone(l *DockLayout) *DockLayout
 
 迁移步骤拿到的是解码后的 JSON 对象，在进入 `DockLayout` 之前运行；这样新版本删掉的字段也还能读到。键是源版本，例如将来从 1 升到 2 就登记 `1`。
 
-- 结构不带运行时状态，所有字段都可序列化；保存与恢复由调用方负责，持久化格式用 `DockEncode`/`DockDecode`。
-- 拖放会改写这份结构，所以传给 `Dock` 的应该是调用方持有的指针，而不是每帧新建的值。
+### DockRemoveTab
+
+- 通常从 `DockProps.OnClose` 里调用：库只报告关闭，删不删由应用决定。
+- 下一帧画更短的布局；当前帧仍按调用前读到的标签列表继续画。
+- ID 在整个布局里唯一；空 ID 不会被匹配。

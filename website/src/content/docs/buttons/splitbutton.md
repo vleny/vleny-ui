@@ -44,6 +44,8 @@ func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element
 
 > **已知限制：**箭头菜单是 MyGo 的窗口内菜单，因为基座把箭头当触发器创建，没有暴露挂载库菜单面板的把手。它读取库编译好的主题，颜色和字体一致；面板内边距与行样式仍属于基座。和 `DateField` 的日历是同一类限制。
 
+## 行为与约束
+
 - 零值是默认表面、无菜单的分割按钮。
 - 菜单行动作优先于 `OnPick`：行里设了 `Action` 就不会再走下标回调。
 - 菜单行的完整字段见 [Menu](/components/overlay/menu/)。

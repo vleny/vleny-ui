@@ -62,12 +62,12 @@ func ColorPicker(c *ui.Context, color *ui.Color, p ColorPickerProps) ui.Element
 
 > **为什么自绘：**MyGo 的 `ColorPicker` 没有换外观或读取 HSVA 的把手，无法跟随本库令牌，也无法在饱和度归零时保留色相。面板的几何、着色与棋盘格全部取自 `ui` 包令牌与 `theme.Tokens`。
 
+## 行为与约束
+
 - `color` 为空指针是编程错误，会 panic。
 - 颜色以 HSVA 维护：饱和度或明度归零时保留色相，再次调高不会跳变。
 - 格式选择只改变文本框与通道框的写法；`ColorField` / `ColorWell` 触发器上的十六进制值不随之改变。
 - 吸管取色本版不提供：MyGo 没有屏幕像素 API，依赖边界也不允许引入第三方包。
-
-## 行为与约束
 
 ### 交互
 

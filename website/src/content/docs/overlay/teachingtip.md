@@ -64,6 +64,8 @@ func TeachingTip(c *ui.Context, target ui.Element, open *bool, p TeachingTipProp
 
 按钮组合与 WinUI 3 的 `TeachingTip` 一致：只有动作时页脚放动作、标题栏画 X；有页脚关闭时 X 消失，动作与关闭并排等宽；只有关闭时页脚占满整行；只有 light dismiss 时不画按钮；三者都没有时只剩标题栏 X。
 
+## 行为与约束
+
 - `open` 为空指针会 panic；`body` 为 `nil` 时不画正文。
 - 尾部在绘制阶段读取本帧的锚点，因此面板被翻到另一侧时尾部跟着换边。
 - 本库不做 WinUI 的亚克力材质与 1 DIP 顶部高光：令牌表里没有对应项。

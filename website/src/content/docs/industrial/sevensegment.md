@@ -40,6 +40,8 @@ func SevenSegment(c *ui.Context, p SevenSegmentProps) ui.Element
 | Limits | `*Limits` | 亮段颜色阈值。 |
 | Width, Height | `float32` | 面板尺寸（DIP）；0 取 `ui.SevenSegmentWidth` / `ui.SevenSegmentHeight`。 |
 
+## 行为与约束
+
 - 数码管没有 `Format`：小数位由 `Decimals` 固定，保证位数稳定；四舍五入使用 `strconv` 的定点格式。
 - 小数点画在前一个数字格的右下角，不单独占一位。
 - 屏幕阅读器读到的是精确数字（例如 `12345`），即使面板已经放不下、画成短横线。

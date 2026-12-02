@@ -38,6 +38,8 @@ func Empty(c *ui.Context, p EmptyProps) ui.Element
 | Description | string | 标题下的说明；空字符串不画。 |
 | Action | func() | 底部内容，例如一个按钮；`nil` 不画。 |
 
+## 行为与约束
+
 - 所有字段都为空时什么都不画。
 - 图标、标题、说明和按钮文案都来自调用方。
 - 堆叠间距 8。

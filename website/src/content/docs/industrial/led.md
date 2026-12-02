@@ -31,6 +31,8 @@ func LED(c *ui.Context, p LEDProps) ui.Element
 | Label | `string` | 无障碍名称；空串不命名。 |
 | Size | `float32` | 直径（DIP）；0 取 `ui.LEDSize`。 |
 
+## 行为与约束
+
 - 无障碍角色是 switch，`Checked` 就是灯的状态；名字必须由调用方给出，否则屏幕阅读器只知道“开 / 关”。
 - `Bad` 时边缘转 Error 色，`Uncertain` 时转 Warning 色；灯芯本身变淡。
 - 没有内置闪烁；闪烁会干扰注意力，需要时由应用切 `On`。

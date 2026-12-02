@@ -41,6 +41,8 @@ func BreadcrumbBar(c *ui.Context, items []string, onPick func(i int), p Breadcru
 | Overflow | string | 省略号按钮的无障碍名。空字符串不命名；`Width` 可能导致折叠时应传入。 |
 | onPick | func(i int) | 点击链接或在其上按 Enter 时报告该层在 `items` 里的下标；`nil` 时链接仍可聚焦、导航，只是不报告。 |
 
+## 行为与约束
+
 - 最后一层是当前页（`RoleText` + `aria-current="page"`），不可点击、不接收焦点；`onPick` 永远不会收到它的下标。
 - 每个上层链接都是独立的 Tab 停靠点，Enter 触发链接，Space 不触发（与网页链接一致）。WinUI 的 BreadcrumbBar 是单一停靠点并用左右键移动；本库跟随 MyGo 链接的逐项聚焦做法，没有方向键漫游。
 - `Width` 是构建时按量出的标签宽计算的预算，不是布局回读；条带保持内容宽度，不拉满父容器，所以实际通常窄于预算。

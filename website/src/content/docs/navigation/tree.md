@@ -45,6 +45,8 @@ func Tree(c *ui.Context, selected *string, items []TreeItem, onPick func(id stri
 | Children | []TreeItem | 子项；`Open` 为 `nil` 的叶节点不会构建它们。 |
 | Badge | string | 行尾的视觉提示，对辅助技术隐藏；重要计数写进 `Label`。 |
 
+## 行为与约束
+
 - `selected` 可以和 `onPick` 一起为 `nil`：树仍可导航，只是没有选中行或不报告。
 - 每个 item 要有自己的 ID；重复 ID 是重复 key，Tester 会 panic，应用会记日志。
 - 没有子项的分支不画箭头；它没有可展开的内容，看起来仍是普通行。

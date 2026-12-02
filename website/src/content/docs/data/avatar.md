@@ -29,5 +29,7 @@ func Avatar(c *ui.Context, name string, image *ui.Bitmap, p AvatarProps) ui.Elem
 | --- | --- | --- |
 | Size | float32 | 直径（DIP）；零或负数取 `AvatarSize`（32）。 |
 
+## 行为与约束
+
 - 空名称且没有图片时什么都不画，而不是画一个无名的图片节点。
 - MyGo 的 Avatar 在构建时固定直径、子图大小、首字母字号和名称派生色，返回元素无法替换；库自己组合圆形，以遵循 `Size` 和库的填充与文字令牌。

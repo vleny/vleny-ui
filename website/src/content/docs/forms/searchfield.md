@@ -42,5 +42,7 @@ func SearchField(c *ui.Context, query *string, p SearchFieldProps) ui.Element
 
 > **已知限制：**可见盒子是 32 高，但里面的无障碍输入只有一行高。MyGo 把内边距和描边放在外层字段上，公开 API 不能调整；点击字段内任意位置（包括内边距）都会聚焦输入。
 
+## 行为与约束
+
 - Escape 清空、Enter 提交由基座处理，不需要另写键盘代码。
 - 占位文字属于调用方。

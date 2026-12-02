@@ -116,6 +116,20 @@ func Confirm(c *ui.Context, open *bool, p ConfirmProps) bool
 | Disabled | bool | 禁用后不响应指针与键盘。原因写进正文，`DisabledTip` 打不开在模态之上。 |
 | OnClick | func() | 按下时执行，此时对话框已经把 `*open` 置为 `false`；`nil` 只关闭。 |
 
+### Confirm
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| Title | string | 标题；空字符串不画。 |
+| Description | string | 说明；空字符串不画。 |
+| ConfirmLabel | string | 提交动作的文字；空字符串不画提交按钮。 |
+| CancelLabel | string | 退出的文字；空字符串不画取消按钮。 |
+| Danger | bool | 把提交标成破坏性动作，用错误色。 |
+
+## 行为与约束
+
+### Dialog
+
 - 三个动作按 Windows 的次序排：提交在左，退出在右。
 - 标题最多两行，超出的部分截断：标题无限换行会把正文一行行往下推，最后什么也说不了。
 - 正文超过高度上限时只有正文滚动，标题留在上方、动作行留在下方，都不会跑出窗口。
@@ -127,14 +141,6 @@ func Confirm(c *ui.Context, open *bool, p ConfirmProps) bool
 - `open` 为空指针会 panic。
 
 ### Confirm
-
-| 字段 | 类型 | 说明 |
-| --- | --- | --- |
-| Title | string | 标题；空字符串不画。 |
-| Description | string | 说明；空字符串不画。 |
-| ConfirmLabel | string | 提交动作的文字；空字符串不画提交按钮。 |
-| CancelLabel | string | 退出的文字；空字符串不画取消按钮。 |
-| Danger | bool | 把提交标成破坏性动作，用错误色。 |
 
 - 零值没有标题、没有说明、没有按钮；调用方必须提供文字。
 - 提交画在最左、退出画在最右，和 `Dialog` 的动作行同一套次序。确认框只是 `Dialog` 的薄封装，认准这两个槽位。

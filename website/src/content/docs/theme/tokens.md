@@ -26,6 +26,8 @@ order: 2
 | 几何 | `RadiusXS`、`RadiusSM`、`RadiusMD`、`RadiusLG`、`RadiusXL`、`FontSize`、`FontSizeSM` | 键帽、控件、图标按钮、面板与浮层、停靠窗口的圆角阶梯，以及两档字号。 |
 | 编译设置 | `Dark`、`Font`、`FocusRingWidth`、`FocusRingOffset`、`ScrollbarWidth`、`Spacing`、`TooltipDelay` | 零值由 `Compile` 补默认；默认字体是 Segoe UI Variable。 |
 
+## 行为与约束
+
 - 新增一档颜色前先问是否已有组能表达；需要时按类别逐档加，并想清楚为什么已有各档都表达不了。
 - 库的控件只读这里的字段，不写死颜色、字号或圆角。
 - 状态色的纯色字段（如 `Success`）用在文字与图标上，`*Subtle` 做背景 tint，两者不可互换。

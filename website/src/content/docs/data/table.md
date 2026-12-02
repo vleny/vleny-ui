@@ -57,8 +57,6 @@ for i, f := range files {
 }
 ```
 
-- 动态列表的每一行都要给唯一的 key；重复 key 是编程错误，增删行也会让状态错位。
-
 ### TableCell
 
 `TableRow` 里的一个值：按列宽定尺寸和对齐；放不下时截断。`TableCellWrap` 保留换行。
@@ -68,9 +66,6 @@ tk := theme.Of(c)
 vui.TableCell(c, cols[0], f.Name, tk.TextPrimary)
 vui.TableCell(c, cols[1], f.Size, tk.TextSecondary)
 ```
-
-- 中间截断，并自动把完整文字放进 tooltip；颜色取 `theme.Of(c)` 的令牌，状态色用 `tk.Success`、`tk.Error` 等。
-- 需要输入框或按钮时，直接在该单元格里构建控件，不必用 `TableCell`。
 
 ### TableCellWrap
 
@@ -89,8 +84,6 @@ vui.DataTable(c, &table, props, func(row, col int) {
 	vui.DataText(c, files[row].Cells[col])
 })
 ```
-
-- 只做单行截断，不挂提示；需要悬停看完整值时，在单元格里用 `EllipsisText`。
 
 ### TableCaption
 
@@ -125,9 +118,6 @@ vui.TableRow(c, f.ID, cols, false, func(col int) {
 	vui.SizeTableColumn(cell, cols[col])
 })
 ```
-
-- `TableHeader`、`TableRow` 和 `TableCell` 内部已经调用它；只有自己画单元格时才需要。
-- 列宽为零会让元素伸展；固定宽度的单元格不会分享剩余空间。
 
 ## 签名
 
@@ -178,3 +168,23 @@ func TableRule(c *ui.Context, color ui.Color)
 ```go title="func" sig
 func SizeTableColumn(e ui.Element, col TableCol)
 ```
+
+## 行为与约束
+
+### TableRow
+
+- 动态列表的每一行都要给唯一的 key；重复 key 是编程错误，增删行也会让状态错位。
+
+### TableCell
+
+- 中间截断，并自动把完整文字放进 tooltip；颜色取 `theme.Of(c)` 的令牌，状态色用 `tk.Success`、`tk.Error` 等。
+- 需要输入框或按钮时，直接在该单元格里构建控件，不必用 `TableCell`。
+
+### DataText
+
+- 只做单行截断，不挂提示；需要悬停看完整值时，在单元格里用 `EllipsisText`。
+
+### SizeTableColumn
+
+- `TableHeader`、`TableRow` 和 `TableCell` 内部已经调用它；只有自己画单元格时才需要。
+- 列宽为零会让元素伸展；固定宽度的单元格不会分享剩余空间。

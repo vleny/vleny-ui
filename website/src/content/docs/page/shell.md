@@ -80,9 +80,6 @@ ui.Column(c).PaddingTop(vui.TitleBarRoom(c)).Children(func() {
 })
 ```
 
-- 只在自绘标题栏时非零；系统标题栏或全屏时为 0，可以直接用。
-- 普通页面内容不需要调用它；`Shell` 已经让出这部分。
-
 ## 签名
 
 ### Shell
@@ -114,9 +111,6 @@ func TitleBarRoom(c *ui.Context) float32
 | Toolbar | func() | 内容上方的指令带；`nil` 不画。 |
 | Status | func() | 底部状态带；`nil` 不画。 |
 
-- 返回值与 `TitleBar` 相同：全屏时为 `false`。
-- `Nav` 槽里通常放 `NavPane`；它自己决定宽度与折叠，不要在外层再包宽度。
-
 ### TitleBar
 
 | 字段 | 类型 | 说明 |
@@ -127,6 +121,20 @@ func TitleBarRoom(c *ui.Context) float32
 | ContextWidth | float32 | `Context` 的宽度上限；零值取 320。 |
 | Actions | func() | 尾部条目，从右边缘开始；`nil` 不画。 |
 
+## 行为与约束
+
+### Shell
+
+- 返回值与 `TitleBar` 相同：全屏时为 `false`。
+- `Nav` 槽里通常放 `NavPane`；它自己决定宽度与折叠，不要在外层再包宽度。
+
+### TitleBar
+
 - 全屏时返回 `false`；打开着的标题栏菜单要在此时复位。
 - 窗口按钮的宽度由基座给出，不要固定横条的内边距。
 - 这里只放身份和少量全局操作。
+
+### TitleBarRoom
+
+- 只在自绘标题栏时非零；系统标题栏或全屏时为 0，可以直接用。
+- 普通页面内容不需要调用它；`Shell` 已经让出这部分。

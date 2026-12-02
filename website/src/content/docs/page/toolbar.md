@@ -34,6 +34,8 @@ func Toolbar(c *ui.Context, p ToolbarProps, body func()) ui.Element
 | --- | --- | --- |
 | Label | string | 指令带的无障碍名称；空字符串不命名。 |
 
+## 行为与约束
+
 - 控件保持在 32 高或以下。`ActionIcon` 中号盒子 36 会溢出，传 `Size: Small` 或 `BlockSize: 32`。
 - 基座追加的溢出按钮保留基座外观。
 - `body` 为 `nil` 时画空带。

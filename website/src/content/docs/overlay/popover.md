@@ -32,6 +32,8 @@ func Popover(c *ui.Context, anchor ui.Element, open *bool, p PopoverProps, body 
 | --- | --- | --- |
 | Label | string | 面板的无障碍名称；空字符串不命名。 |
 
+## 行为与约束
+
 - `anchor` 必须在本帧已经构建；零元素是编程错误。
 - `open` 为空指针会 panic。
 - `body` 为 `nil` 时画空面板。

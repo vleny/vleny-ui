@@ -17,11 +17,13 @@ vui.Spinner(c, 0) // zero takes IconSize (18)
 vui.Spinner(c, 32)
 ```
 
-- `size` 是宽高（DIP）；零或负数取 `IconSize`。
-- 放进带文字的已命名状态区域，读屏软件才知道它在忙什么。
-
 ## 签名
 
 ```go title="func" sig
 func Spinner(c *ui.Context, size float32) ui.Element
 ```
+
+## 行为与约束
+
+- `size` 是宽高（DIP）；零或负数取 `IconSize`。
+- 放进带文字的已命名状态区域，读屏软件才知道它在忙什么。

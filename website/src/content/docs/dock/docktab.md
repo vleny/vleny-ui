@@ -60,5 +60,7 @@ type DockGroup struct {
 
 分组的外观：库在分组标签的标题前画一个该颜色的圆点。名字由 `DockTab.Group` 给出。
 
+## 行为与约束
+
 - 标签是值类型；库只读它，不修改。拖放会搬动整份值，`KeepAlive` 与 `Disabled` 随标签一起走。
 - 正文状态（滚动、焦点、`ui.Local`）不放在标签里；默认只构建选中的正文，需要跨选中保留时打开 `KeepAlive`。

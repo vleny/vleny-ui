@@ -41,9 +41,6 @@ trigger := vui.Menu(c, &menuOpen, items, pick)
 vui.StyleActionIcon(c, trigger, vui.Icon("ellipsis"), vui.ActionIconProps{Title: "更多"})
 ```
 
-- 外形参数和 `ActionIcon` 相同。
-- 禁用、焦点和键盘行为仍属于传入元素。
-
 ### IconButton
 
 页头里的图标操作：32 盒子、16 字形、控件圆角，与页头的 32 高按钮同高。
@@ -53,9 +50,6 @@ ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 	vui.IconButton(c, ui.ButtonBase(c), vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
 })
 ```
-
-- 传入的 `b` 通常是 `ui.ButtonBase(c)`；它提供键盘与焦点。
-- `p` 的盒子被固定为 32，其它字段照 `ActionIcon` 生效。
 
 ## 签名
 
@@ -99,6 +93,20 @@ func IconButton(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.
 | ActionIconFilled | 静止就有次级填充。 |
 | ActionIconOutlined | 描边表面，靠近常规按钮。 |
 
+## 行为与约束
+
+### ActionIcon
+
 - 盒子固定 24 / 36 / 44（Small / Middle / Large）；页头的 32 盒子用 `IconButton`。
 - `GlyphSize` 和 `BlockSize` 都为零时按 `Size` 取固定盒子。
 - 工具栏里把盒子压到 32 或更小；中号 36 会溢出 44 高的指令带。
+
+### StyleActionIcon
+
+- 外形参数和 `ActionIcon` 相同。
+- 禁用、焦点和键盘行为仍属于传入元素。
+
+### IconButton
+
+- 传入的 `b` 通常是 `ui.ButtonBase(c)`；它提供键盘与焦点。
+- `p` 的盒子被固定为 32，其它字段照 `ActionIcon` 生效。

@@ -46,6 +46,8 @@ func Chip(c *ui.Context, text string, p ChipProps) ui.Element
 | Icon | *ui.SVG | 圆点之后的图标；`nil` 不画。 |
 | OnClick | func() | 点击时运行；`nil` 时胶囊仍可获得焦点，但不响应点击。 |
 
+## 行为与约束
+
 - 零值是未按下的胶囊，没有圆点和图标。
 - 选中的胶囊用填充色，未选中只有描边。
 - 空文字不画文字，但仍保留圆点和图标；只有图标的胶囊要从外层获得无障碍名称。

@@ -26,8 +26,6 @@ vui.Divider(c)
 vui.PrimaryButton(c, "开始导出")
 ```
 
-- 只画线，不提供标题或间距；区块请用 `Section`。
-
 ### ColumnRule
 
 在一行里分开两组操作：1 DIP 竖线，两侧各留 12。高度取 `ColumnRuleHeight`（18），与行内 32 高控件对齐。
@@ -39,9 +37,6 @@ ui.Row(c).AlignItems(ui.Center).Children(func() {
 	vui.PrimaryButton(c, "保存")
 })
 ```
-
-- 只用于同一行里已有间距的场景；纵向分组用 `Divider` 或 `Section`。
-- 宽度固定、不收缩，行太窄时优先压缩文字而不是竖线。
 
 ## 签名
 
@@ -56,3 +51,14 @@ func Divider(c *ui.Context)
 ```go title="func" sig
 func ColumnRule(c *ui.Context)
 ```
+
+## 行为与约束
+
+### Divider
+
+- 只画线，不提供标题或间距；区块请用 `Section`。
+
+### ColumnRule
+
+- 只用于同一行里已有间距的场景；纵向分组用 `Divider` 或 `Section`。
+- 宽度固定、不收缩，行太窄时优先压缩文字而不是竖线。

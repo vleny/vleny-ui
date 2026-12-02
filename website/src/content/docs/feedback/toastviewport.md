@@ -38,6 +38,8 @@ func ToastViewport(c *ui.Context, p ToastViewportProps) ui.Element
 | --- | --- | --- |
 | CloseLabel | string | 关闭按钮的无障碍名称与 tooltip；空字符串不画关闭按钮。 |
 
+## 行为与约束
+
 - 通知的 `Action` 画成文字按钮；只有当 `CloseLabel` 非空时才有关闭按钮。
 - 不会超时且没有 Action 的通知，在 `CloseLabel` 为空时只能靠 Escape 关闭；需要指针关闭就给它命名。
 - 宽度上限 360；长描述换行，不横跨宽窗口。

@@ -48,9 +48,6 @@ vui.StyleButton(c, trigger, "操作", vui.ButtonProps{})
 vui.MenuButton(c, "菜单", items, func(i int) { pick(i) })
 ```
 
-- 需要自己持有开合状态，或换一个触发器外观时，用 `Menu` + `StyleButton`。
-- 菜单行的字段与行为见上一节。
-
 ### ContextMenu
 
 给 `target` 一个右键菜单，返回同一个 `target`。次键按下、macOS 的 Control 点击、菜单键或 Shift+F10 都能打开；Escape、点击外部和菜单角色由 MyGo 提供，库提供面板与行外观。
@@ -61,9 +58,6 @@ row := ui.Box(c).Focusable().Children(func() {
 })
 vui.ContextMenu(c, row, items, func(i int) { pick(i) })
 ```
-
-- 开合状态存在 `target` 上，所以目标必须在本帧已经构建；零元素是编程错误。
-- 空 `items` 画空面板；子菜单行为与 `Menu` 相同。
 
 ## 签名
 
@@ -103,8 +97,22 @@ func ContextMenu(c *ui.Context, target ui.Element, items []MenuItemProps, onPick
 | Submenu | []MenuItemProps | 右侧子菜单；有子菜单的行是父节点，不会执行 `Action`。 |
 | Action | func() | 选择该行时运行；设了它就不走菜单的 `onPick`。 |
 
+## 行为与约束
+
+### Menu
+
 - `onPick` 收到行在 `items` 里的下标；分隔线也占下标。
 - 子菜单里的行只通过自己的 `Action` 报告，单个下标无法表达路径。
 - 子菜单有预测锥：指针朝子菜单移动时，经过的其它行不会立刻切换；离开锥形 300ms 后才切换。
 - 空 `items` 画空面板；`onPick` 为 `nil` 时选择行不报告。
 - 开合状态由调用方持有；不想持有就用 `MenuButton`。
+
+### MenuButton
+
+- 需要自己持有开合状态，或换一个触发器外观时，用 `Menu` + `StyleButton`。
+- 菜单行的字段与行为见上一节。
+
+### ContextMenu
+
+- 开合状态存在 `target` 上，所以目标必须在本帧已经构建；零元素是编程错误。
+- 空 `items` 画空面板；子菜单行为与 `Menu` 相同。

@@ -61,5 +61,7 @@ type DockBorder struct {
 | DockTop | 上边。 |
 | DockBottom | 下边。 |
 
+## 行为与约束
+
 - 每一边最多一个 `DockBorder`；同边出现第二个是编程错误，会 panic。
 - 没有标签的边不画任何东西，直到调用方重新给它标签。

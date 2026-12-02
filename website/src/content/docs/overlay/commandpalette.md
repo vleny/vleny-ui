@@ -61,6 +61,8 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 | Shortcut | string | 行尾的快捷键提示；已按平台写好，空字符串不画。 |
 | Disabled | bool | 行调暗，不能运行。 |
 
+## 行为与约束
+
 - `run` 为 `nil` 时行仍可选中，但 Enter 和点击什么都不做。
 - 遮罩、焦点陷阱、Escape 和 dialog 角色由 MyGo 提供；库把面板从居中改挂到顶部，并画行。
 - 面板不居中：查询每变一次，列表高度就变一次，居中的面板会按变化量的一半上下跳。

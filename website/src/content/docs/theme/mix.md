@@ -17,11 +17,13 @@ tk := theme.Of(c)
 edge := theme.Mix(tk.Border, tk.TextPrimary, 0.2)
 ```
 
-- 混合按 alpha 加权，半透明颜色不会因直接插值而发灰。
-- 按钮、开关与滑块的悬停、按下过渡都用它，两种主题走同一段代码。
-
 ## 签名
 
 ```go title="func" sig
 func Mix(a, b ui.Color, t float32) ui.Color
 ```
+
+## 行为与约束
+
+- 混合按 alpha 加权，半透明颜色不会因直接插值而发灰。
+- 按钮、开关与滑块的悬停、按下过渡都用它，两种主题走同一段代码。

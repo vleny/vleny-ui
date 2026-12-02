@@ -72,10 +72,6 @@ func InfoBar(c *ui.Context, p InfoBarProps, body func(fg ui.Color)) ui.Element
 | Radius | float32 | 圆角；零值用该形状的默认。 |
 | Center | bool | 内容垂直居中。 |
 
-- `body` 的参数 `fg` 是该程度的文字色；给正文文字用它，保证对比。
-- 消息条不自动消失；需要自动关闭的短提示用通知。
-- 需要用户关闭、并带开合高度动画时用 `InfoBar`；它复用本控件的外观，不另画一套表面。
-
 ### InfoBar
 
 | 字段 | 类型 | 说明 |
@@ -89,6 +85,16 @@ func InfoBar(c *ui.Context, p InfoBarProps, body func(fg ui.Color)) ui.Element
 | PadX | float32 | 横向内边距；零值取 `InfoBarPadX`（12）。 |
 | PadY | float32 | 纵向内边距；零值取 `InfoBarPadY`（10）。 |
 | Radius | float32 | 圆角；零值用该形状的默认。 |
+
+## 行为与约束
+
+### MessageBar
+
+- `body` 的参数 `fg` 是该程度的文字色；给正文文字用它，保证对比。
+- 消息条不自动消失；需要自动关闭的短提示用通知。
+- 需要用户关闭、并带开合高度动画时用 `InfoBar`；它复用本控件的外观，不另画一套表面。
+
+### InfoBar
 
 - 关闭时继续以 `Open: false` 调用它，合拢动画才有帧可播；把调用整个去掉会让它当帧消失。
 - 关闭后消息条留一个零高度的槽位，父布局的间距保持稳定，下方内容不会在最后一帧跳一下。把消息条放在不带间距的容器里，合拢后这个槽位就不占任何可见空间。

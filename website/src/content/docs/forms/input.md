@@ -38,9 +38,6 @@ vui.Field(c, vui.FieldProps{Label: "简介"}, func() {
 })
 ```
 
-- `TextAreaProps` 就是 `InputProps`，占位、只读和无效标记的含义相同。
-- 高度随内容增长；如果需要固定高度，在外层限制。
-
 ## 签名
 
 ### Input
@@ -67,6 +64,15 @@ type TextAreaProps = InputProps
 | ReadOnly | bool | 可选择、可复制，但不能编辑。 |
 | Invalid | bool | 描边用错误色，并向辅助技术报告值无效。 |
 
+## 行为与约束
+
+### Input
+
 - 零值是“可编辑、有效、无占位”的输入。
 - 和 `Field` 一起用时，`Label` 会命名控件。
 - `value` 为空指针是编程错误，会 panic。
+
+### TextArea
+
+- `TextAreaProps` 就是 `InputProps`，占位、只读和无效标记的含义相同。
+- 高度随内容增长；如果需要固定高度，在外层限制。

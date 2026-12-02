@@ -45,6 +45,8 @@ func SettingsCard(c *ui.Context, p SettingsCardProps, body func()) ui.Element
 | ActionIcon | *ui.SVG | 替换默认的 chevron-right；`OnClick` 为 `nil` 时忽略。 |
 | Disabled | bool | 禁用整卡与其中控件；默认整体调暗，用 `DisabledTip` 解释原因。 |
 
+## 行为与约束
+
 - 零值是一张没有文字、图标和控件的空卡，最小宽 148、最小高 68。
 - `body` 画右端控件；为 `nil` 时只留标题。长度不够时先压缩标题列，说明以省略号收尾，完整值在提示里。
 - 标题行是文本，不会自动成为内部控件的名称。不带可见标签的控件（如 `Switch`）仍要自己 `.Label(...)`。

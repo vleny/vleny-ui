@@ -39,6 +39,8 @@ func ScrubLabel(c *ui.Context, value *float64, lo, hi, step float64, p ScrubLabe
 | Disabled | bool | 禁止指针与按键；用 `DisabledTip` 说明原因。 |
 | OnCommit | func(float64) | 用户改完后回报一次：指针松开，或按键步进。拖动中的每一次变化不回报。 |
 
+## 行为与约束
+
 - `step > 0` 时数值吸附为从 `lo` 起的步长倍数，显示的小数位数也由步长决定；`step` 为零时连续，保留三位小数。
 - 一次按下期间的位移都从按下那一刻的数值算起，所以把指针拖回原处就回到原值；越过端点后不吞位移，指针一往回值就跟着回来。
 - 系统取消这次按下（窗口失去焦点、控件被移出构建）会把值恢复成按下前的数值，不触发 `OnCommit`。

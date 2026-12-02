@@ -27,10 +27,6 @@ vui.ActionIcon(c, vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
 vui.Tag(c, "已归档", vui.TagProps{Icon: vui.Icon("archive")})
 ```
 
-- 名字取 Lucide 的文件名，例如 `circle-check`、`chevron-right`、`trash-2`。
-- 名字来自代码常量，不是用户输入；做图标选择器时先用 `IconNames` 校验。
-- 名字列表在第一次调用时读取目录，不解析任何 SVG；解析按需发生。
-
 ### IconNames
 
 返回全部内嵌图标名，按字母排序，供选择器或搜索框使用。返回的是新副本，改它不会影响图标集合。
@@ -44,9 +40,6 @@ for _, name := range vui.IconNames() {
 }
 ```
 
-- 返回顺序稳定，适合直接做列表或索引。
-- 只读名字不解析 SVG，列一整套图标也不会付出解析成本。
-
 ### Lucide
 
 直接画一个内嵌 Lucide 图标，带颜色和尺寸。它等价于 `ui.Icon(c, Icon(name)).Size(size, size).TextColor(col)`，适合单独放一个图标而不是交给别的控件。
@@ -55,9 +48,6 @@ for _, name := range vui.IconNames() {
 vui.Lucide(c, "circle-check", vui.IconSize, theme.Of(c).Success)
 vui.Lucide(c, "info", 14, theme.Of(c).TextSecondary)
 ```
-
-- 尺寸单位是 DIP；通常给 `IconSize`（18）或更小的一档。
-- 装饰性图标不要让读屏软件读；需要语义时给外层控件命名。
 
 ## 签名
 
@@ -78,3 +68,21 @@ func IconNames() []string
 ```go title="func" sig
 func Lucide(c *ui.Context, name string, size float32, col ui.Color) ui.Element
 ```
+
+## 行为与约束
+
+### Icon
+
+- 名字取 Lucide 的文件名，例如 `circle-check`、`chevron-right`、`trash-2`。
+- 名字来自代码常量，不是用户输入；做图标选择器时先用 `IconNames` 校验。
+- 名字列表在第一次调用时读取目录，不解析任何 SVG；解析按需发生。
+
+### IconNames
+
+- 返回顺序稳定，适合直接做列表或索引。
+- 只读名字不解析 SVG，列一整套图标也不会付出解析成本。
+
+### Lucide
+
+- 尺寸单位是 DIP；通常给 `IconSize`（18）或更小的一档。
+- 装饰性图标不要让读屏软件读；需要语义时给外层控件命名。
