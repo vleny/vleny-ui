@@ -212,6 +212,18 @@
     trigger.addEventListener("click", openSearch);
   }
 
+  for (const closer of document.querySelectorAll("[data-search-close]")) {
+    closer.addEventListener("click", () => dialog?.close());
+  }
+
+  // The dialog fills the viewport and the card is `.search-panel` inside it,
+  // so a tap outside the card has the dialog itself as its target. Esc closes
+  // a modal dialog already; this is the pointer path for touch screens.
+  const panel = dialog?.querySelector(".search-panel");
+  dialog?.addEventListener("click", (event) => {
+    if (!panel?.contains(event.target as Node)) dialog.close();
+  });
+
   document.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
       event.preventDefault();

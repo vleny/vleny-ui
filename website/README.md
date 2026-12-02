@@ -14,7 +14,7 @@ bun run dev      # http://localhost:4321，改动热更新
 构建并预览最终产物：
 
 ```sh
-bun run build    # astro build + pagefind 索引，输出到 dist/
+bun run build    # astro build（含 pagefind 索引），输出到 dist/
 bun run preview
 ```
 
@@ -76,7 +76,7 @@ go run ./cmd/gallery -page status -png website/src/assets/previews/status.png
 
 ## 搜索与主题
 
-- Pagefind 在构建后索引 `dist/`，前端按需加载；`Cmd/Ctrl+K` 打开搜索，`/` 聚焦目录筛选。
+- Pagefind 由 `astro.config.mjs` 的集成在 `astro:build:done` 阶段索引 `dist/`，索引失败会让构建失败，不会出现「构建成功但没有索引」；前端按需加载 `pagefind.js`。`Cmd/Ctrl+K` 打开搜索，`/` 聚焦目录筛选。
 - 主题跟随系统，切换后写入 `localStorage`；首屏用内联脚本在绘制前定主题，避免闪烁。
 
 ## 部署

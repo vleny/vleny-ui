@@ -2669,17 +2669,30 @@ svg {
   font: 400 10px / 16px var(--font-mono);
 }
 
+/* The dialog is a bare full-viewport layer so a tap anywhere outside the
+   panel lands on the backdrop; the visible card is `.search-panel`. */
 .search-dialog {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.search-panel {
   width: min(640px, calc(100vw - 32px));
   max-height: 72vh;
   margin: 12vh auto auto;
-  padding: 0;
-  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background: var(--surface-overlay);
   color: var(--text);
   box-shadow: var(--shadow-float);
+  overflow: hidden;
 }
 
 .search-dialog::backdrop {
@@ -2719,7 +2732,10 @@ svg {
 }
 
 .search-close {
-  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
   padding: 0 8px;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
@@ -2727,6 +2743,27 @@ svg {
   color: var(--text-tertiary);
   cursor: pointer;
   font: 400 11px / 16px var(--font-mono);
+}
+
+.search-close:hover {
+  background: var(--fill-secondary);
+  color: var(--text-heading);
+}
+
+.search-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* The button is the touch path; the key hint is only useful with a keyboard. */
+@media (hover: none) and (pointer: coarse) {
+  .search-close kbd {
+    display: none;
+  }
+
+  .search-close {
+    padding: 0 10px;
+  }
 }
 
 .search-status {
