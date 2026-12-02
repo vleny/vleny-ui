@@ -7,6 +7,7 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 )
@@ -21,7 +22,7 @@ func drawIcons(g *gallery, c *ui.Context) {
 	all := vui.IconNames()
 	names := filterIcons(all, g.iconQuery)
 
-	vui.Section(c, "图标集", "点击卡片把 vui.Icon(...) 写入剪贴板", func() {
+	demoui.Section(c, "图标集", "点击卡片把 vui.Icon(...) 写入剪贴板", func() {
 		ui.Column(c).Gap(12).Children(func() {
 			if compact(c) {
 				// A 280-wide field would push the count off the page edge, so

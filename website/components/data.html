@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>数据展示 — Vleny UI 组件文档</title>
-  <meta name="description" content="Vleny UI 数据展示：Badge、Tag、Avatar、MetricCard、ListView、DataTable 与表格件的用法、参数与行为。">
+  <meta name="description" content="Vleny UI 数据展示：Badge、Tag、Avatar、ListView、DataTable 与表格件的用法、参数与行为。">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="数据展示 — Vleny UI 组件文档">
-  <meta property="og:description" content="头像、徽标、指标、列表与表格">
+  <meta property="og:description" content="头像、徽标、列表与表格">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -63,14 +63,12 @@
           <nav class="side-tree" aria-label="组件导航">
             <a class="side-link side-home" href="../components.html">组件目录</a>
             <details class="side-group">
-              <summary><span class="side-name">页面骨架</span><span class="side-count">10</span></summary>
+              <summary><span class="side-name">页面骨架</span><span class="side-count">8</span></summary>
               <div class="side-items">
                 <a class="side-link" href="../components/page.html">概览</a>
                 <a class="side-link" href="../components/page/shell.html">Shell</a>
                 <a class="side-link" href="../components/page/titlebar.html">TitleBar</a>
                 <a class="side-link" href="../components/page/titlebarroom.html">TitleBarRoom</a>
-                <a class="side-link" href="../components/page/pageheader.html">PageHeader</a>
-                <a class="side-link" href="../components/page/pagecolumn.html">PageColumn</a>
                 <a class="side-link" href="../components/page/toolbar.html">Toolbar</a>
                 <a class="side-link" href="../components/page/statusbar.html">StatusBar</a>
                 <a class="side-link" href="../components/page/statusitem.html">StatusItem</a>
@@ -164,12 +162,11 @@
                 </div>
             </details>
             <details class="side-group" open>
-              <summary><span class="side-name">数据展示</span><span class="side-count">14</span></summary>
+              <summary><span class="side-name">数据展示</span><span class="side-count">13</span></summary>
               <div class="side-items">
                 <a class="side-link is-active" href="../components/data.html" aria-current="page">概览</a>
                 <a class="side-link" href="../components/data/badge.html">Badge</a>
                 <a class="side-link" href="../components/data/avatar.html">Avatar</a>
-                <a class="side-link" href="../components/data/metriccard.html">MetricCard</a>
                 <a class="side-link" href="../components/data/datatable.html">DataTable</a>
                 <a class="side-link" href="../components/data/listview.html">ListView</a>
                 <a class="side-link" href="../components/data/datatext.html">DataText</a>
@@ -199,29 +196,23 @@
                 </div>
             </details>
             <details class="side-group">
-              <summary><span class="side-name">布局与文本</span><span class="side-count">9</span></summary>
+              <summary><span class="side-name">布局与文本</span><span class="side-count">5</span></summary>
               <div class="side-items">
                 <a class="side-link" href="../components/layout.html">概览</a>
-                <a class="side-link" href="../components/layout/section.html">Section</a>
                 <a class="side-link" href="../components/layout/divider.html">Divider</a>
                 <a class="side-link" href="../components/layout/splitpane.html">SplitPane</a>
                 <a class="side-link" href="../components/layout/keycap.html">Keycap</a>
-                <a class="side-link" href="../components/layout/noteline.html">NoteLine</a>
-                <a class="side-link" href="../components/layout/notelist.html">NoteList</a>
                 <a class="side-link" href="../components/layout/hint.html">Hint</a>
                 <a class="side-link" href="../components/layout/ellipsistext.html">EllipsisText</a>
-                <a class="side-link" href="../components/layout/reasonline.html">ReasonLine</a>
                 </div>
             </details>
             <details class="side-group">
-              <summary><span class="side-name">设置</span><span class="side-count">6</span></summary>
+              <summary><span class="side-name">设置</span><span class="side-count">4</span></summary>
               <div class="side-items">
                 <a class="side-link" href="../components/settings.html">概览</a>
                 <a class="side-link" href="../components/settings/settingscard.html">SettingsCard</a>
                 <a class="side-link" href="../components/settings/settingsitem.html">SettingsItem</a>
                 <a class="side-link" href="../components/settings/settingsexpander.html">SettingsExpander</a>
-                <a class="side-link" href="../components/settings/rowaction.html">RowAction</a>
-                <a class="side-link" href="../components/settings/rowprimary.html">RowPrimary</a>
                 <a class="side-link" href="../components/settings/columnrule.html">ColumnRule</a>
                 </div>
             </details>
@@ -292,7 +283,6 @@
             <a class="side-link is-active" href="../components/data.html">概览</a>
             <a class="side-link" href="../components/data/badge.html">Badge</a>
             <a class="side-link" href="../components/data/avatar.html">Avatar</a>
-            <a class="side-link" href="../components/data/metriccard.html">MetricCard</a>
             <a class="side-link" href="../components/data/datatable.html">DataTable</a>
             <a class="side-link" href="../components/data/listview.html">ListView</a>
             <a class="side-link" href="../components/data/datatext.html">DataText</a>
@@ -322,7 +312,6 @@
       <tr><td>状态或数量的短标记</td><td><code>Badge</code></td></tr>
       <tr><td>静态分类、来源或可移除的标记</td><td><code>Tag</code></td></tr>
       <tr><td>人物或事物的圆形标记</td><td><code>Avatar</code></td></tr>
-      <tr><td>概览页的一个数字</td><td><code>MetricCard</code></td></tr>
       <tr><td>大量可选择的行，内容由调用方构建</td><td><code>ListView</code></td></tr>
       <tr><td>数据表（可排序、选行与就地编辑）</td><td><code>DataTable</code>；手写布局用 <code>TableHeader</code> / <code>TableRow</code> / <code>TableCell</code></td></tr>
       <tr><td>单元格里的单行省略文本</td><td><code>DataText</code></td></tr>
@@ -339,10 +328,6 @@
             <li class="entry">
               <a class="entry-name" href="../components/data/avatar.html">Avatar</a>
               <span class="entry-desc">头像或姓名首字母。</span>
-            </li>
-            <li class="entry">
-              <a class="entry-name" href="../components/data/metriccard.html">MetricCard</a>
-              <span class="entry-desc">概览页的一个指标卡，可成为链接。</span>
             </li>
             <li class="entry">
               <a class="entry-name" href="../components/data/datatable.html">DataTable</a>

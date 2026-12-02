@@ -7,6 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 	"github.com/vleny/vleny-ui/ui/bind"
@@ -187,9 +188,9 @@ func (g *app) drawPage(c *ui.Context) {
 	if compact(c) {
 		subtitle = ""
 	}
-	vui.PageHeader(c, vui.PageColumnWidth, p.title, subtitle, action)
+	demoui.PageHeader(c, vui.PageColumnWidth, p.title, subtitle, action)
 	c.Key("page:" + p.id)
-	vui.PageColumn(c, func() { p.draw(g, c) })
+	demoui.PageColumn(c, func() { p.draw(g, c) })
 }
 
 // drawNav builds the side pane. Folded, the group headings go away because the

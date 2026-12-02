@@ -5,6 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 )
@@ -173,8 +174,8 @@ func drawTextHelp(g *gallery, c *ui.Context) {
 	ui.Column(c).Gap(10).Children(func() {
 		vui.EllipsisText(c, "这是一段很长很长、窄于容器时会被省略并保留完整提示的文字。", 260)
 		vui.Hint(c, "Hint：更安静的解释文字。")
-		vui.NoteLine(c, "NoteLine：次级说明文字，会随列宽自动换行。")
-		vui.NoteList(c, "第一条规则", "第二条规则", "第三条规则")
+		demoui.NoteLine(c, "NoteLine：次级说明文字，会随列宽自动换行。")
+		demoui.NoteList(c, "第一条规则", "第二条规则", "第三条规则")
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 			inlineLabel(c, "快捷键")
 			vui.Keycap(c, "Ctrl")
@@ -205,7 +206,7 @@ func drawRadio(g *gallery, c *ui.Context) {
 			{Value: "weekly", Label: "每周"},
 			{Value: "never", Label: "从不", Disabled: true},
 		}, vui.RadioGroupProps{Label: "同步频率", Horizontal: true})
-		vui.NoteLine(c, "当前频率："+g.radio)
+		demoui.NoteLine(c, "当前频率："+g.radio)
 	})
 }
 
@@ -215,7 +216,7 @@ func drawSwitch(g *gallery, c *ui.Context) {
 			vui.Switch(c, &g.sync).Label("自动同步")
 			inlineLabel(c, "自动同步")
 		})
-		vui.NoteLine(c, fmt.Sprintf("自动同步：%v", g.sync))
+		demoui.NoteLine(c, fmt.Sprintf("自动同步：%v", g.sync))
 	})
 }
 
@@ -280,7 +281,7 @@ func drawSegmented(g *gallery, c *ui.Context) {
 		ui.Row(c).Children(func() {
 			vui.Segmented(c, &g.segment, []string{"列表", "网格", "时间线"}).Label("视图")
 		})
-		vui.NoteLine(c, fmt.Sprintf("当前视图索引：%d", g.segment))
+		demoui.NoteLine(c, fmt.Sprintf("当前视图索引：%d", g.segment))
 	})
 }
 
@@ -321,7 +322,7 @@ func drawCalendar(g *gallery, c *ui.Context) {
 	details := func() {
 		ui.Text(c, g.calendar.Format("2006 年 1 月 2 日")).FontSize(vui.TitleSize).
 			FixedLineHeight(vui.TitleLine).TextColor(tk.TextPrimary)
-		vui.NoteLine(c, "点击选择日期，方向键在日期间移动，Page Up/Down 换月。")
+		demoui.NoteLine(c, "点击选择日期，方向键在日期间移动，Page Up/Down 换月。")
 		vui.Hint(c, "月表保留自己的月份与年份名称，包装层只提供分组名。")
 	}
 	calendar := func() {

@@ -19,7 +19,7 @@ go get github.com/vleny/vleny-ui@latest
 
 ## 快速开始
 
-下面的程序是一个可运行的窗口：设置库的主题，画标题栏、页头、页列和状态栏。
+下面的程序是一个可运行的窗口：设置库的主题，画标题栏、页面内容与状态栏。
 
 ```go
 package main
@@ -40,17 +40,14 @@ func main() {
 		vui.Shell(c, vui.ShellProps{
 			TitleBar: &vui.TitleBarProps{Title: "示例"},
 		}, func() {
-			vui.PageHeader(c, vui.PageColumnWidth, "设置", "一行说明", nil)
-			vui.PageColumn(c, func() {
-				vui.Section(c, "常规", "", func() {
-					vui.Field(c, vui.FieldProps{
-						Label:       "名称",
-						Description: "显示在标题栏",
-					}, func() {
-						vui.Input(c, &name, vui.InputProps{Placeholder: "输入名称"})
-					})
-					vui.PrimaryButton(c, "保存")
+			ui.Column(c).Padding(vui.PageSidePadding).Gap(24).Children(func() {
+				vui.Field(c, vui.FieldProps{
+					Label:       "名称",
+					Description: "显示在标题栏",
+				}, func() {
+					vui.Input(c, &name, vui.InputProps{Placeholder: "输入名称"})
 				})
+				vui.PrimaryButton(c, "保存")
 			})
 		})
 	}
@@ -70,7 +67,7 @@ func main() {
 }
 ```
 
-`c.SetTheme(vui.Theme())` 把库的暗色主题交给 MyGo，`vui.LightTheme()` 是同一套几何与字号的亮色版本；不调用它，MyGo 自带控件仍用系统主题。`TitleBarStyle: mygo.TitleBarHidden` 保留系统窗口按钮并让页面铺满窗口；使用默认标题栏时 `c.TitleBar().Height == 0`，依附标题栏的状态要在此时复位。`PageColumn` 自带滚动和 720 宽的居中列，页头、工具栏等保持在滚动区之外。
+`c.SetTheme(vui.Theme())` 把库的暗色主题交给 MyGo，`vui.LightTheme()` 是同一套几何与字号的亮色版本；不调用它，MyGo 自带控件仍用系统主题。`TitleBarStyle: mygo.TitleBarHidden` 保留系统窗口按钮并让页面铺满窗口；使用默认标题栏时 `c.TitleBar().Height == 0`，依附标题栏的状态要在此时复位。库只提供外壳槽位；页面标题、正文列与滚动由应用自己排版（L-004），需要对齐时取 `vui.PageColumnWidth` 等度量令牌。
 
 ## 文档与演示
 

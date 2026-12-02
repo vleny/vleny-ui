@@ -246,7 +246,7 @@
         <div class="caps">
           <div class="cap">
             <h3><a href="components/page.html">页面骨架</a></h3>
-            <p class="names">Shell<span class="sep">·</span>TitleBar<span class="sep">·</span>StatusBar<span class="sep">·</span>PageHeader<span class="sep">·</span>PageColumn<span class="sep">·</span>Toolbar</p>
+            <p class="names">Shell<span class="sep">·</span>TitleBar<span class="sep">·</span>StatusBar<span class="sep">·</span>Toolbar</p>
           </div>
           <div class="cap">
             <h3><a href="components/buttons.html">按钮</a></h3>
@@ -266,7 +266,7 @@
           </div>
           <div class="cap">
             <h3><a href="components/data.html">数据展示</a></h3>
-            <p class="names">Badge<span class="sep">·</span>Tag<span class="sep">·</span>Avatar<span class="sep">·</span>MetricCard<span class="sep">·</span>ListView<span class="sep">·</span>DataTable<span class="sep">·</span>TableCell</p>
+            <p class="names">Badge<span class="sep">·</span>Tag<span class="sep">·</span>Avatar<span class="sep">·</span>ListView<span class="sep">·</span>DataTable<span class="sep">·</span>TableCell</p>
           </div>
           <div class="cap">
             <h3><a href="components/feedback.html">状态与反馈</a></h3>
@@ -274,11 +274,11 @@
           </div>
           <div class="cap">
             <h3><a href="components/layout.html">布局与文本</a></h3>
-            <p class="names">Section<span class="sep">·</span>SplitPane<span class="sep">·</span>Divider<span class="sep">·</span>ReasonLine<span class="sep">·</span>NoteList<span class="sep">·</span>Keycap<span class="sep">·</span>EllipsisText</p>
+            <p class="names">SplitPane<span class="sep">·</span>Divider<span class="sep">·</span>Hint<span class="sep">·</span>Keycap<span class="sep">·</span>EllipsisText</p>
           </div>
           <div class="cap">
             <h3><a href="components/settings.html">设置</a></h3>
-            <p class="names">SettingsCard<span class="sep">·</span>SettingsItem<span class="sep">·</span>SettingsExpander<span class="sep">·</span>RowAction<span class="sep">·</span>RowPrimary<span class="sep">·</span>ColumnRule</p>
+            <p class="names">SettingsCard<span class="sep">·</span>SettingsItem<span class="sep">·</span>SettingsExpander<span class="sep">·</span>ColumnRule</p>
           </div>
           <div class="cap">
             <h3><a href="components/theme.html">主题</a></h3>
@@ -481,7 +481,7 @@
 
             <div class="step">
               <div class="step-head"><span>03</span><h3>叠外壳</h3></div>
-              <p><code>Shell</code> 组合标题栏、内容区与状态栏；<code>PageColumn</code> 提供 720 宽的居中滚动列。</p>
+              <p><code>Shell</code> 组合标题栏、内容区与状态栏；页面标题与正文列由应用自己排版（L-004）。</p>
             </div>
           </div>
 
@@ -540,17 +540,14 @@
 		vui.Shell(c, vui.ShellProps{
 			TitleBar: &amp;vui.TitleBarProps{Title: <span class="tok-s">"示例"</span>},
 		}, <span class="tok-k">func</span>() {
-			vui.PageHeader(c, vui.PageColumnWidth, <span class="tok-s">"设置"</span>, <span class="tok-s">"一行说明"</span>, <span class="tok-k">nil</span>)
-			vui.PageColumn(c, <span class="tok-k">func</span>() {
-				vui.Section(c, <span class="tok-s">"常规"</span>, <span class="tok-s">""</span>, <span class="tok-k">func</span>() {
-					vui.Field(c, vui.FieldProps{
-						Label:       <span class="tok-s">"名称"</span>,
-						Description: <span class="tok-s">"显示在标题栏"</span>,
-					}, <span class="tok-k">func</span>() {
-						vui.Input(c, &amp;name, vui.InputProps{Placeholder: <span class="tok-s">"输入名称"</span>})
-					})
-					vui.PrimaryButton(c, <span class="tok-s">"保存"</span>)
+			ui.Column(c).Padding(vui.PageSidePadding).Gap(24).Children(<span class="tok-k">func</span>() {
+				vui.Field(c, vui.FieldProps{
+					Label:       <span class="tok-s">"名称"</span>,
+					Description: <span class="tok-s">"显示在标题栏"</span>,
+				}, <span class="tok-k">func</span>() {
+					vui.Input(c, &amp;name, vui.InputProps{Placeholder: <span class="tok-s">"输入名称"</span>})
 				})
+				vui.PrimaryButton(c, <span class="tok-s">"保存"</span>)
 			})
 		})
 	}

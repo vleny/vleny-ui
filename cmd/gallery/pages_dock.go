@@ -3,6 +3,7 @@ package main
 import (
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 )
@@ -64,13 +65,13 @@ func drawDock(g *gallery, c *ui.Context) {
 	if compact(c) {
 		// A dock is a three-pane desktop workspace: at phone width it would
 		// squeeze its panes into vertical text.
-		vui.NoteLine(c, "停靠布局是桌面工作区：拖动标签换位、拉出浮窗、在边缘停靠。手机宽度放不下三栏，请在更宽的窗口查看。")
+		demoui.NoteLine(c, "停靠布局是桌面工作区：拖动标签换位、拉出浮窗、在边缘停靠。手机宽度放不下三栏，请在更宽的窗口查看。")
 		return
 	}
 	// The page header already names the family, so the block starts with the
 	// instruction instead of a section title that would repeat it.
 	ui.Column(c).Gap(12).Children(func() {
-		vui.NoteLine(c, "拖动标签换位，拖到正文边缘就地分栏，拖出停靠区成为浮窗；标题栏空白处拖动整个分组。")
+		demoui.NoteLine(c, "拖动标签换位，拖到正文边缘就地分栏，拖出停靠区成为浮窗；标题栏空白处拖动整个分组。")
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
 			if vui.SecondaryButton(c, "重置布局").Clicked() {
 				g.dockLayout = galleryDock()
@@ -114,6 +115,6 @@ func drawDockTab(c *ui.Context, tab vui.DockTab) {
 	ui.Column(c).Fill().Padding(16).Gap(6).Children(func() {
 		ui.Text(c, tab.Title).FontSize(vui.ControlTextSize).
 			FixedLineHeight(vui.ControlTextLine).TextColor(tk.TextPrimary).SingleLine()
-		vui.NoteLine(c, dockDemoNotes[tab.ID])
+		demoui.NoteLine(c, dockDemoNotes[tab.ID])
 	})
 }

@@ -30,7 +30,6 @@ const (
 // The page frame: the head, the toolbar, the two sidebars and the column every
 // project page shares.
 const (
-	pageHeaderHeight = 72
 	// The toolbar's inset is (44-32)/2, which centers a 32-high control in the
 	// band; its 1px bottom rule counts inside the height, so the control sits
 	// half a pixel past the content box on each side. toolbarGap is the
@@ -70,29 +69,13 @@ const (
 	// padding change would leave the two highlights touching.
 	hoverRowGap float32 = 4
 
-	// PageColumnWidth is the width of the single column every project page
-	// shares; pageColumnGap separates its blocks, so each one reads as a band
-	// of the page rather than as part of the one above.
+	// PageColumnWidth is the width of the single column a project page shares.
+	// The page's own layout, including the gaps between its blocks, belongs to
+	// the application (L-004).
 	PageColumnWidth float32 = 720
-	pageColumnGap   float32 = 32
-	// pageColumnBottomSpace is the empty band below the last row of a page
-	// column, so the final save action never sits on the fold.
-	pageColumnBottomSpace float32 = 40
 	// pageChrome is the main column's margin and border around a page
 	// (8+8 margins and 1+1 borders), as the page width tests count it.
 	pageChrome float32 = 18
-
-	// rowActionMinWidth and rowPrimaryMinWidth give a row's actions one width,
-	// so a stack of them keeps a single trailing edge.
-	rowActionMinWidth  float32 = 72
-	rowPrimaryMinWidth float32 = 96
-
-	// noteListGap stacks the rules tightly; noteRowGap separates the dot from
-	// its line, and the dot takes the caption step or the body step.
-	noteListGap      float32 = 2
-	noteRowGap       float32 = 8
-	noteDotSize      float32 = 4
-	noteDotSizeLarge float32 = 6
 
 	// ruleHeight is every hairline the kit draws: a divider, a table rule, a
 	// menu separator.
@@ -482,20 +465,13 @@ const (
 	tagRemoveGlyph float32 = 12
 )
 
-// The page widgets' geometry. A page header gaps its title, subtitle and
-// actions by 12; a column rule stands 18 high with 12 of air on each side; a
-// chosen-row indicator is a 4 by 20 bar; a message bar spaces its icon from its
-// text by 8 and defaults the icon to 14. A metric card is 120 high with 20 of
-// padding and 4 between its lines; a section is 20 from its body, 8 around its
-// heading and 12 between title and note. A picker's mark is a 6 dot and its
-// chevron 14; a destructive commit is at least 80 wide; a page-head icon button
-// draws a 16 glyph. The keycap follows the kit's small hotkey cap: 16 high, an
-// 11px legend, a 6px side pad and a 16px minimum width.
+// The page widgets' geometry. A column rule stands 18 high with 12 of air on
+// each side; a chosen-row indicator is a 4 by 20 bar; a message bar spaces its
+// icon from its text by 8 and defaults the icon to 14. A picker's mark is a 6
+// dot and its chevron 14; a destructive commit is at least 80 wide; a page-head
+// icon button draws a 16 glyph. The keycap follows the kit's small hotkey cap:
+// 16 high, an 11px legend, a 6px side pad and a 16px minimum width.
 const (
-	pageHeaderGap float32 = 12
-	// pageHeaderStackGap separates the title row from the description below it.
-	pageHeaderStackGap float32 = 2
-
 	columnRuleWidth  float32 = 1
 	ColumnRuleHeight float32 = 18
 	columnRuleGap    float32 = 12
@@ -517,14 +493,6 @@ const (
 	pickerGlyphSize float32 = 14
 
 	dangerButtonMinWidth float32 = 80
-
-	metricCardHeight  float32 = 140
-	metricCardPadding float32 = 24
-	metricCardGap     float32 = 6
-
-	sectionGap       float32 = 40
-	sectionHeaderGap float32 = 8
-	sectionTitleGap  float32 = 12
 
 	iconButtonGlyphSize float32 = 16
 
