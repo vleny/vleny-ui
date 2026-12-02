@@ -2607,13 +2607,12 @@ svg {
     width: 44%;
   }
 
+  /* Stack the two links instead of relying on inter-tag whitespace: the
+     rendered anchors sit next to each other, so inline blocks would touch. */
   .doc-source {
-    display: block;
-  }
-
-  .doc-source a {
-    display: inline-block;
-    margin-top: 4px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
   }
 
   .component-nav {
