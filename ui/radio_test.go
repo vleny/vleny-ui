@@ -2,6 +2,8 @@ package vlenyui
 
 import (
 	"testing"
+
+	"github.com/egoist/mygo/ui"
 )
 
 // The dot grows in from 0.4 of its size, stays centered on the way, and lands
@@ -68,6 +70,70 @@ func TestRadioGap(t *testing.T) {
 	}
 	if got := radioGap(true); got != 16 {
 		t.Errorf("horizontal gap = %v, want 16", got)
+	}
+}
+
+// A row-styled group fills its width, keeps the height it is given, and stacks
+// vertically even when Horizontal is set. A click in the row's own inset, away
+// from the dot and the label, still chooses it.
+func TestRadioGroupRowIsClickable(t *testing.T) {
+	selected := "a"
+	tr := ui.NewTester(func(c *ui.Context) {
+		ui.Column(c).Width(240).Children(func() {
+			RadioGroup(c, &selected, []RadioOption[string]{
+				{Value: "a", Label: "Alpha"},
+				{Value: "b", Label: "Beta"},
+			}, RadioGroupProps{Label: "Pick", Horizontal: true, Row: true, RowHeight: 44})
+		})
+	}, 400, 300)
+	tr.Frame()
+
+	alpha, ok := tr.AccessByRole(ui.RoleRadio, "Alpha")
+	if !ok {
+		t.Fatal("no Alpha row")
+	}
+	beta, ok := tr.AccessByRole(ui.RoleRadio, "Beta")
+	if !ok {
+		t.Fatal("no Beta row")
+	}
+	if !near(alpha.Bounds.W, 240) {
+		t.Errorf("Alpha row width = %v, want the group's 240", alpha.Bounds.W)
+	}
+	if !near(alpha.Bounds.H, 44) {
+		t.Errorf("Alpha row height = %v, want RowHeight 44", alpha.Bounds.H)
+	}
+	if beta.Bounds.Y < alpha.Bounds.Y+alpha.Bounds.H {
+		t.Errorf("Beta row starts at %v, want it below Alpha's %v", beta.Bounds.Y, alpha.Bounds.Y+alpha.Bounds.H)
+	}
+	// The inset before the dot is part of the row.
+	tr.ClickAt(beta.Bounds.X+2, beta.Bounds.Y+beta.Bounds.H/2)
+	if selected != "b" {
+		t.Errorf("a click in Beta's inset selected %q, want b", selected)
+	}
+}
+
+// A description sits under the label, keeps the choice's accessible name the
+// label alone, and lets the row grow past its minimum height.
+func TestRadioGroupDescription(t *testing.T) {
+	selected := "a"
+	tr := ui.NewTester(func(c *ui.Context) {
+		ui.Column(c).Width(240).Children(func() {
+			RadioGroup(c, &selected, []RadioOption[string]{
+				{Value: "a", Label: "Alpha", Description: "First choice"},
+			}, RadioGroupProps{Row: true, RowHeight: 32})
+		})
+	}, 400, 300)
+	tr.Frame()
+
+	if !tr.HasText("First choice") {
+		t.Error("the description is not drawn")
+	}
+	info, ok := tr.AccessByRole(ui.RoleRadio, "Alpha")
+	if !ok {
+		t.Fatal("the row's accessible name is not the label alone")
+	}
+	if info.Bounds.H <= 32 {
+		t.Errorf("the row is %v high with two lines, want it to grow past 32", info.Bounds.H)
 	}
 }
 

@@ -49,6 +49,7 @@ type playState struct {
 	radioValue      string
 	radioHorizontal bool
 	radioDisabled   bool
+	radioRow        bool
 
 	switchOn, switchDisabled bool
 
@@ -334,7 +335,7 @@ func (p *playState) resetCheckbox() {
 }
 
 func (p *playState) resetRadio() {
-	p.radioValue, p.radioHorizontal, p.radioDisabled = "daily", true, false
+	p.radioValue, p.radioHorizontal, p.radioDisabled, p.radioRow = "daily", true, false, false
 }
 
 func (p *playState) resetSwitch() { p.switchOn, p.switchDisabled = true, false }

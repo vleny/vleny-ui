@@ -52,6 +52,7 @@ export const families: Family[] = [
       { task: "输入或编辑一行文字", entry: "Input" },
       { task: "输入一段多行文字", entry: "TextArea" },
       { task: "从固定列表里选一项", entry: "Select" },
+      { task: "在一组互斥选项里选一个", entry: "RadioGroup" },
       { task: "勾选一个或多个选项", entry: "Checkbox" },
       { task: "用字段或色块选颜色", entry: "ColorField" },
     ],
