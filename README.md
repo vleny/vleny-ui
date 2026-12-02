@@ -15,7 +15,7 @@
 go get github.com/vleny/vleny-ui@latest
 ```
 
-模块路径 `github.com/vleny/vleny-ui`，控件包 `github.com/vleny/vleny-ui/ui`（包名 `vlenyui`）；本文示例统一以 `vui` 别名引用。生产使用请 pin 精确版本，当前最新 tag 为 `v0.1.1`。
+模块路径 `github.com/vleny/vleny-ui`，控件包 `github.com/vleny/vleny-ui/ui`（包名 `vlenyui`）；本文示例统一以 `vui` 别名引用。生产使用请 pin 精确版本，当前最新 tag 为 `v0.2.0`。
 
 ## 快速开始
 
