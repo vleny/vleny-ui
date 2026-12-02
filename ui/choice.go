@@ -20,19 +20,6 @@ var choiceToggleAnimation = ui.Animation{Duration: MotionFast, Ease: EaseEnter}
 // control-faster step, as the switch's.
 var choicePointerMotion = ui.Animation{Duration: MotionFaster, Ease: EaseEnter}
 
-// choicePointerOf reads how far the pointer has taken a row from its rest
-// look: 0 at rest, 1 under the pointer, 2 while pressed. The base reports no
-// hover and no press while disabled, so a disabled choice keeps the rest look.
-func choicePointerOf(e ui.Element) float32 {
-	if e.Pressed() {
-		return 2
-	}
-	if e.Hovered() {
-		return 1
-	}
-	return 0
-}
-
 // pointerStep walks a three-step state ramp far enough for hot and press, each
 // from 0 to 1: the rest color, the one under the pointer, and the pressed one.
 func pointerStep(rest, hover, press ui.Color, hot, pressed float32) ui.Color {
@@ -112,8 +99,7 @@ func choiceFaceAt(tk *theme.Tokens, pos float32, hovered bool) (bg, border ui.Co
 // it, where a button's press is quieter than its rest. The pressed border
 // drops to the strong stroke, the kit's stand-in for WinUI's dimmed one.
 func choiceFaceState(tk *theme.Tokens, pos, state float32) (bg, border ui.Color) {
-	hot := max(float32(0), min(state, 1))
-	press := max(float32(0), min(state-1, 1))
+	hot, press := pointerAmounts(state)
 	offBg := pointerStep(tk.ControlFill, tk.ControlFillHover, tk.FillStrong, hot, press)
 	offBorder := pointerStep(tk.BorderHover(choiceBorderHoverLift), tk.Primary, tk.ControlStrokeStrong, hot, press)
 	onBg := pointerStep(tk.Primary, tk.PrimaryHover, tk.PrimaryActive, hot, press)

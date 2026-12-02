@@ -292,18 +292,18 @@ func drawProgress(g *gallery, c *ui.Context) {
 
 func drawLoading(g *gallery, c *ui.Context) {
 	spinner := func() {
-		inlineLabel(c, "Spinner")
+		demoui.InlineLabel(c, "Spinner")
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
 			for _, size := range []float32{16, 20, 28} {
 				ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
 					vui.Spinner(c, size).Label("加载中")
-					inlineLabel(c, fmt.Sprintf("%.0f", size))
+					demoui.InlineLabel(c, fmt.Sprintf("%.0f", size))
 				})
 			}
 		})
 	}
 	skeletons := func() {
-		inlineLabel(c, "Skeleton")
+		demoui.InlineLabel(c, "Skeleton")
 		vui.Skeleton(c, 240, 16)
 		vui.SkeletonText(c, 3)
 	}
@@ -404,7 +404,7 @@ func drawPaletteSheet(g *gallery, c *ui.Context) {
 					Background(token.col).Border(1, tk.Border)
 				ui.Text(c, token.name).FontSize(vui.MetaSize).
 					FixedLineHeight(vui.MetaLine).TextColor(tk.TextPrimary).SingleLine()
-				ui.Text(c, hexColor(token.col)).FontSize(vui.MetaSize).
+				ui.Text(c, demoui.HexColor(token.col)).FontSize(vui.MetaSize).
 					FixedLineHeight(vui.MetaLine).TextColor(tk.TextTertiary).SingleLine()
 			})
 		}
@@ -437,7 +437,7 @@ func drawDividers(g *gallery, c *ui.Context) {
 			vui.SecondaryButton(c, "右组")
 		}
 		shortcuts := func() {
-			inlineLabel(c, "快捷键")
+			demoui.InlineLabel(c, "快捷键")
 			vui.Keycap(c, "Ctrl")
 			vui.Keycap(c, "Shift")
 			vui.Keycap(c, "P")

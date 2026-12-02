@@ -10,18 +10,11 @@ import (
 	vui "github.com/vleny/vleny-ui/ui"
 )
 
-// inlineLabel is the quiet caption the gallery puts beside a row of controls.
-func inlineLabel(c *ui.Context, text string) ui.Element {
-	tk := theme.Of(c)
-	return ui.Text(c, text).FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
-		TextColor(tk.TextSecondary)
-}
-
 // sampleRow labels one row of variants inside a component block, so several
 // demonstrations in one panel stay apart without a divider.
 func sampleRow(c *ui.Context, label string, body func()) {
 	ui.Column(c).Gap(8).Children(func() {
-		inlineLabel(c, label)
+		demoui.InlineLabel(c, label)
 		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(body)
 	})
 }
@@ -37,8 +30,7 @@ const metricCardMinWidth float32 = 124
 func metricCards(c *ui.Context, cards ...func()) {
 	per := len(cards)
 	if compact(c) {
-		w, _ := c.Size()
-		avail := w - vui.SidebarRailWidth - 2*vui.PageSidePadding - 2*specimenPad
+		avail := contentRoom(c, specimenPad)
 		per = 1
 		if avail >= 2*metricCardMinWidth+12 {
 			per = 2
@@ -89,7 +81,7 @@ func drawOverview(g *gallery, c *ui.Context) {
 				"命令面板可以跳到任意组件，也可以折叠导航栏。",
 			)
 			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-				inlineLabel(c, "快捷键")
+				demoui.InlineLabel(c, "快捷键")
 				vui.Keycap(c, shortcutLabel())
 				vui.Keycap(c, "K")
 			})
@@ -174,7 +166,7 @@ func drawButtons(g *gallery, c *ui.Context) {
 			demoui.ReasonLine(c, "禁用时用 ReasonLine 说明原因")
 		})
 		ui.Column(c).Gap(8).Children(func() {
-			inlineLabel(c, "状态")
+			demoui.InlineLabel(c, "状态")
 			ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
 				vui.DisabledTip(c, "该动作需要先选择项目", func() ui.Element {
 					return vui.SecondaryButton(c, "禁用按钮").Disabled(true)

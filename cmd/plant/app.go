@@ -105,9 +105,6 @@ type app struct {
 	trendWindow int
 	trendPoint  pointID
 
-	// Alarm page filter: 0 active, 1 events.
-	alarmView int
-
 	// Diagnostics quality injections, keyed by point.
 	faults map[pointID]bool
 
@@ -328,12 +325,6 @@ func showToast(c *ui.Context, title, description, kind string) {
 		Type:        kind,
 		Timeout:     4 * time.Second,
 	})
-}
-
-func inlineLabel(c *ui.Context, text string) ui.Element {
-	tk := theme.Of(c)
-	return ui.Text(c, text).FontSize(vui.MetaSize).FixedLineHeight(vui.MetaLine).
-		TextColor(tk.TextSecondary)
 }
 
 func bodyText(c *ui.Context, text string, color ui.Color) ui.Element {

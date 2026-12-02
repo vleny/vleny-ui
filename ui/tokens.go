@@ -49,8 +49,7 @@ const (
 	iconButtonSize = 32
 	IconSize       = 18
 
-	InlineHeight      = 32 // controls inside a table row or a field
-	tableHeaderHeight = 32
+	InlineHeight = 32 // controls inside a table row or a field
 
 	// controlPadY and controlPadX are the inner padding of a single-line
 	// control. 32 high less the 22 line height leaves 5 above and below, which
@@ -73,9 +72,6 @@ const (
 	// The page's own layout, including the gaps between its blocks, belongs to
 	// the application (L-004).
 	PageColumnWidth float32 = 720
-	// pageChrome is the main column's margin and border around a page
-	// (8+8 margins and 1+1 borders), as the page width tests count it.
-	pageChrome float32 = 18
 
 	// ruleHeight is every hairline the kit draws: a divider, a table rule, a
 	// menu separator.

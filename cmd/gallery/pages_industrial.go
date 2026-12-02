@@ -47,7 +47,7 @@ func drawReadings(g *gallery, c *ui.Context) {
 			})
 			ui.Column(c).Gap(4).AlignItems(ui.Center).Children(func() {
 				industrial.LED(c, industrial.LEDProps{Source: g.pump, Label: "泵运行"})
-				inlineLabel(c, "泵运行")
+				demoui.InlineLabel(c, "泵运行")
 			})
 		})
 
@@ -65,7 +65,7 @@ func drawReadings(g *gallery, c *ui.Context) {
 					Quality: g.industrialQuality, At: time.Now(),
 				})
 			}
-			inlineLabel(c, "信号质量")
+			demoui.InlineLabel(c, "信号质量")
 			for _, q := range []struct {
 				label string
 				value bind.Quality

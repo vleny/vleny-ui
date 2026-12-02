@@ -188,7 +188,7 @@ var stepperPlay = playDef{
 	sample: func(g *gallery, c *ui.Context) {
 		p := &g.play
 		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			inlineLabel(c, fmt.Sprintf("%.0f", p.stepperValue))
+			demoui.InlineLabel(c, fmt.Sprintf("%.0f", p.stepperValue))
 			vui.Stepper(c, &p.stepperValue, 0, 20, p.stepperStep, vui.StepperProps{
 				Label: "步进", Width: float32(p.stepperWidth),
 			})

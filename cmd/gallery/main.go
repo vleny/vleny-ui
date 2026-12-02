@@ -19,6 +19,8 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 )
 
 func main() {
@@ -54,7 +56,7 @@ func main() {
 			MinWidth:        900,
 			MinHeight:       600,
 			TitleBarStyle:   mygo.TitleBarHidden,
-			BackgroundColor: hexColor(g.palette().Canvas),
+			BackgroundColor: demoui.HexColor(g.palette().Canvas),
 			Content:         ui.View(g.view),
 		})
 	})

@@ -34,7 +34,8 @@ type SettingsCardProps struct {
 
 // SettingsCard is one row of a settings page: a leading icon, a header and a
 // description, and the control that changes the setting at the trailing edge.
-// The card is a raised fill inside a hairline, as MetricCard is.
+// The card is a raised fill inside a hairline, like the kit's other raised
+// surfaces.
 //
 // A nil onClick keeps the plain row and leaves the control visible to
 // assistive technology. A non-nil onClick makes the whole row a link, as

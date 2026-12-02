@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"runtime"
 	"strings"
 	"time"
@@ -422,6 +421,13 @@ func (g *gallery) drawPage(c *ui.Context) {
 // choice, not a kit metric: every control inside keeps its own size.
 const specimenPad float32 = 16
 
+// contentRoom is the width the compact layout leaves for a block inset by pad
+// on each side, after the folded rail and the page padding.
+func contentRoom(c *ui.Context, pad float32) float32 {
+	w, _ := c.Size()
+	return w - vui.SidebarRailWidth - 2*vui.PageSidePadding - 2*pad
+}
+
 // sampleWidth caps a fixed-width control to the room inside a sample, so a
 // wide field folds to the phone column instead of running past the sample's
 // surface.
@@ -429,8 +435,7 @@ func sampleWidth(c *ui.Context, want float32) float32 {
 	if !compact(c) {
 		return want
 	}
-	w, _ := c.Size()
-	if avail := w - vui.SidebarRailWidth - 2*vui.PageSidePadding - 2*specimenPad; want > avail {
+	if avail := contentRoom(c, specimenPad); want > avail {
 		return avail
 	}
 	return want
@@ -757,13 +762,4 @@ func shortcutLabel() string {
 		return "⌘"
 	}
 	return "Ctrl"
-}
-
-// hexColor writes a token color the way the palette sheet labels it. A
-// translucent fill keeps its alpha, since its RGB alone would read as white.
-func hexColor(c ui.Color) string {
-	if c.A == 255 {
-		return fmt.Sprintf("#%02X%02X%02X", c.R, c.G, c.B)
-	}
-	return fmt.Sprintf("#%02X%02X%02X%02X", c.R, c.G, c.B, c.A)
 }

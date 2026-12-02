@@ -56,7 +56,7 @@ func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T]) ui.E
 		// the dot grows in the middle instead of appearing after the fill. The
 		// pointer steps the face on its own, over WinUI's faster beat.
 		pos := dot.AnimateTo("state", onAmount(on), choiceToggleAnimation)
-		state := dot.AnimateTo("pointer", choicePointerOf(row), choicePointerMotion)
+		state := dot.AnimateTo("pointer", pointerStateOf(row), choicePointerMotion)
 		bg, border := choiceFaceState(tk, pos, state)
 		dot.Background(bg).Border(1, border)
 		dot.DrawOver(func(p *ui.Painter, r ui.Rect) {
@@ -103,8 +103,7 @@ func radioDotRectAt(size, pos float32) ui.Rect {
 // the dot as WinUI's radio does, a size larger under it and a size smaller on
 // a press, and the selection amount grows the dot in as radioDotRectAt does.
 func radioDotRectState(size, pos, state float32) ui.Rect {
-	hot := max(float32(0), min(state, 1))
-	press := max(float32(0), min(state-1, 1))
+	hot, press := pointerAmounts(state)
 	base := float32(radioDotSize) +
 		(radioDotHoverSize-radioDotSize)*hot -
 		(radioDotHoverSize-radioDotPressSize)*press
