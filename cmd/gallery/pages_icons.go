@@ -16,11 +16,26 @@ import (
 // the longest icon name still reads on one line.
 const iconCardWidth float32 = 156
 
+// iconBatch is how many tiles the compact layout builds at a time. A phone
+// shows a tile or two per row, and a scroll rebuilds the page every frame, so
+// building the whole set would cost far more than the tiles on screen.
+const iconBatch = 48
+
 // drawIcons shows the embedded icon set with a search field. Clicking a tile
 // copies the code that draws it; the file name is the whole API.
 func drawIcons(g *gallery, c *ui.Context) {
 	all := vui.IconNames()
 	names := filterIcons(all, g.iconQuery)
+	shown := names
+	if compact(c) {
+		if g.iconShownQuery != g.iconQuery || g.iconShown == 0 {
+			g.iconShownQuery = g.iconQuery
+			g.iconShown = iconBatch
+		}
+		if g.iconShown < len(names) {
+			shown = names[:g.iconShown]
+		}
+	}
 
 	demoui.Section(c, "图标集", "点击卡片把 vui.Icon(...) 写入剪贴板", func() {
 		ui.Column(c).Gap(12).Children(func() {
@@ -54,10 +69,18 @@ func drawIcons(g *gallery, c *ui.Context) {
 				return
 			}
 			ui.Row(c).Wrap().Gap(8).Children(func() {
-				for _, name := range names {
+				for _, name := range shown {
 					iconCard(c, name)
 				}
 			})
+			if len(shown) < len(names) {
+				ui.Row(c).FillWidth().Justify(ui.Center).Children(func() {
+					more := fmt.Sprintf("显示更多（还有 %d 个）", len(names)-len(shown))
+					if vui.SmallGhostButton(c, more).Clicked() {
+						g.iconShown += iconBatch
+					}
+				})
+			}
 		})
 	})
 }
