@@ -8,6 +8,7 @@ import (
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/chart"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 	"github.com/vleny/vleny-ui/ui/bind"
@@ -62,7 +63,7 @@ func drawTrendsPage(g *app, c *ui.Context) {
 	tk := theme.Of(c)
 	spec := trendSpecOf(g.trendPoint)
 
-	vui.Section(c, "采样趋势", "每秒一个采样，窗口最长十五分钟；坏值处断开，不下探成假曲线。", func() {
+	demoui.Section(c, "采样趋势", "每秒一个采样，窗口最长十五分钟；坏值处断开，不下探成假曲线。", func() {
 		ui.Column(c).Gap(14).Children(func() {
 			ui.Row(c).FillWidth().Wrap().Gap(14).AlignItems(ui.Center).Children(func() {
 				for _, s := range trendSpecs {
@@ -91,9 +92,9 @@ func drawTrendsPage(g *app, c *ui.Context) {
 		})
 	})
 
-	vui.Section(c, "读图说明", "趋势是应用的视图，不是 bind 契约的一部分。", func() {
+	demoui.Section(c, "读图说明", "趋势是应用的视图，不是 bind 契约的一部分。", func() {
 		ui.Column(c).MaxWidth(720).Gap(6).Children(func() {
-			vui.NoteList(c,
+			demoui.NoteList(c,
 				"采样由适配器每秒写入应用自己的环形缓冲；bind.Source 只承诺最新快照。",
 				"质量不是良好时不再连线，红点标出坏值采样，黄点标出不确定值。",
 				"设定值叠加在同一张图上，用于观察回路是否收敛，不参与质量判断。",

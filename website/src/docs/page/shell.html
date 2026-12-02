@@ -22,9 +22,10 @@
 		vui.StatusItem(c, "已保存", "", nil)
 	},
 }, func() {
-	vui.PageHeader(c, vui.PageColumnWidth, "设置", "更改会立即生效", nil)
-	vui.PageColumn(c, func() {
-		vui.Section(c, "常规", "", func() {
+	// The page's own layout: title and body column belong to the application.
+	ui.Scroll(c).Fill().Children(func() {
+		ui.Column(c).Width(vui.PageColumnWidth).MaxWidthPercent(100).
+			Padding(vui.PageSidePadding).Gap(24).Children(func() {
 			// The page body.
 		})
 	})

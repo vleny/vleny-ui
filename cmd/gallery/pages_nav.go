@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 )
@@ -27,9 +28,9 @@ func drawBreadcrumbBar(g *gallery, c *ui.Context) {
 	ui.Column(c).Gap(12).Children(func() {
 		vui.BreadcrumbBar(c, path, pick, whole)
 		if g.crumb >= 0 {
-			vui.NoteLine(c, fmt.Sprintf("最近点击：第 %d 层", g.crumb+1))
+			demoui.NoteLine(c, fmt.Sprintf("最近点击：第 %d 层", g.crumb+1))
 		} else {
-			vui.NoteLine(c, "点击上层链接；最后一层是当前页，不接收输入。")
+			demoui.NoteLine(c, "点击上层链接；最后一层是当前页，不接收输入。")
 		}
 		inlineLabel(c, "宽度受限")
 		vui.BreadcrumbBar(c, deep, pick, capped)
@@ -41,7 +42,7 @@ func drawTabs(g *gallery, c *ui.Context) {
 	ui.Column(c).Gap(8).Children(func() {
 		labels := []string{"概览", "活动", "设置"}
 		vui.Tabs(c, &g.tab, labels, vui.TabsProps{Disabled: []bool{false, false, true}}).Label("示例标签页")
-		vui.NoteLine(c, "当前标签："+labels[g.tab])
+		demoui.NoteLine(c, "当前标签："+labels[g.tab])
 	})
 }
 
@@ -57,13 +58,13 @@ func drawCollapsible(g *gallery, c *ui.Context) {
 		})
 		vui.Accordion(c, []vui.AccordionItem{
 			{Key: "general", Label: "常规", Body: func() {
-				vui.NoteLine(c, "常规设置：面板高度由基座动画。")
+				demoui.NoteLine(c, "常规设置：面板高度由基座动画。")
 			}},
 			{Key: "privacy", Label: "隐私", Body: func() {
-				vui.NoteLine(c, "隐私设置：每个条目独立开合。")
+				demoui.NoteLine(c, "隐私设置：每个条目独立开合。")
 			}},
 			{Key: "advanced", Label: "高级", Body: func() {
-				vui.NoteLine(c, "高级设置：nil Open 由库自持状态。")
+				demoui.NoteLine(c, "高级设置：nil Open 由库自持状态。")
 			}},
 		})
 	})
@@ -116,8 +117,8 @@ func drawSideNav(g *gallery, c *ui.Context) {
 				Radius(tk.RadiusLG).Background(tk.SurfaceRaised).Children(func() {
 				ui.Text(c, "内容区").FontSize(vui.TitleSize).
 					FixedLineHeight(vui.TitleLine).TextColor(tk.TextPrimary)
-				vui.NoteLine(c, "侧栏只占自身宽度，内容区与页面结构由程序持有。")
-				vui.NoteLine(c, fmt.Sprintf("NavAutoFolded() = %v", vui.NavAutoFolded(c)))
+				demoui.NoteLine(c, "侧栏只占自身宽度，内容区与页面结构由程序持有。")
+				demoui.NoteLine(c, fmt.Sprintf("NavAutoFolded() = %v", vui.NavAutoFolded(c)))
 			})
 		})
 	})
@@ -213,7 +214,7 @@ func drawDialog(g *gallery, c *ui.Context) {
 			}
 		})
 		if g.confirmResult != "" {
-			vui.NoteLine(c, g.confirmResult)
+			demoui.NoteLine(c, g.confirmResult)
 		}
 	})
 }
@@ -260,11 +261,11 @@ func drawTeachingTip(g *gallery, c *ui.Context) {
 			vui.Hint(c, "尾部指向这个按钮；点击外部或按 Escape 关闭。")
 		})
 		if g.lastAction != "" {
-			vui.NoteLine(c, g.lastAction)
+			demoui.NoteLine(c, g.lastAction)
 		}
 	})
 	vui.TeachingTip(c, anchor, &g.tipOpen, g.teachingTipProps(), func() {
-		vui.NoteLine(c, g.play.tipBody)
+		demoui.NoteLine(c, g.play.tipBody)
 	})
 }
 
@@ -312,7 +313,7 @@ func (g *gallery) popoverDemo(c *ui.Context, open *bool) {
 		ui.Column(c).Width(220).Gap(8).Children(func() {
 			ui.Text(c, p.popoverText).FontSize(vui.TitleSize).
 				FixedLineHeight(vui.TitleLine).TextColor(tk.TextPrimary)
-			vui.NoteLine(c, p.popoverBody)
+			demoui.NoteLine(c, p.popoverBody)
 			ui.Row(c).Children(func() {
 				if vui.GhostButton(c, "关闭").Clicked() {
 					*open = false
@@ -355,7 +356,7 @@ func drawToastDemo(g *gallery, c *ui.Context) {
 			}
 		})
 		if g.lastAction != "" {
-			vui.NoteLine(c, "最近动作："+g.lastAction)
+			demoui.NoteLine(c, "最近动作："+g.lastAction)
 		}
 	})
 }

@@ -5,6 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 )
@@ -38,7 +39,7 @@ const knobSnippet = `industrial.Knob(c, industrial.KnobProps{
 func drawIntegrationPage(g *app, c *ui.Context) {
 	tk := theme.Of(c)
 
-	vui.Section(c, "数据流", "本演示与真实装置只差一个适配器。", func() {
+	demoui.Section(c, "数据流", "本演示与真实装置只差一个适配器。", func() {
 		ui.Column(c).Gap(10).MaxWidth(720).Children(func() {
 			steps := []struct {
 				title, detail string
@@ -65,16 +66,16 @@ func drawIntegrationPage(g *app, c *ui.Context) {
 		})
 	})
 
-	vui.Section(c, "适配器骨架", "把仿真循环换成设备订阅即可；本页缩短了错误处理。", func() {
+	demoui.Section(c, "适配器骨架", "把仿真循环换成设备订阅即可；本页缩短了错误处理。", func() {
 		ui.Column(c).Gap(16).Children(func() {
 			codeBlock(c, adapterSnippet)
 			codeBlock(c, knobSnippet)
 		})
 	})
 
-	vui.Section(c, "接入要点", "这些约束来自 L-027，和本演示的具体页面无关。", func() {
+	demoui.Section(c, "接入要点", "这些约束来自 L-027，和本演示的具体页面无关。", func() {
 		ui.Column(c).MaxWidth(720).Gap(6).Children(func() {
-			vui.NoteList(c,
+			demoui.NoteList(c,
 				"Source.Snapshot 返回缓存，绝不阻塞；轮询与协议回调都在适配器 goroutine 里。",
 				"Tag 零值在读入首帧前报 Bad，启动阶段不会把「还没读到」画成正常的 0。",
 				"Quality 由适配器映射；控件只负责置灰、降低填充并标记状态点。",
@@ -85,9 +86,9 @@ func drawIntegrationPage(g *app, c *ui.Context) {
 		})
 	})
 
-	vui.Section(c, "换成真实设备", "从演示走到现场的五步。", func() {
+	demoui.Section(c, "换成真实设备", "从演示走到现场的五步。", func() {
 		ui.Column(c).MaxWidth(720).Gap(6).Children(func() {
-			vui.NoteList(c,
+			demoui.NoteList(c,
 				"用设备客户端替换 model.Start 里的仿真循环，保留 250 ms 的扫描节奏或改为订阅推送。",
 				"把点表地址写进 Tag.Name，页面不感知地址格式；诊断页继续读快照。",
 				"把设备状态映射成 Good、Uncertain、Bad；通信中断时冻结数值并发布 Bad。",

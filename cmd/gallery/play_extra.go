@@ -7,6 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	vui "github.com/vleny/vleny-ui/ui"
 	"github.com/vleny/vleny-ui/ui/industrial"
 )
@@ -262,7 +263,7 @@ var metricPlay = playDef{
 			onClick = func() { g.lastAction = "指标卡：" + p.metricLabel }
 		}
 		ui.Row(c).Children(func() {
-			vui.MetricCard(c, p.metricValue, p.metricLabel, p.metricNote, "", onClick)
+			demoui.MetricCard(c, p.metricValue, p.metricLabel, p.metricNote, "", onClick)
 		})
 	},
 	code: func(g *gallery) string {
@@ -271,7 +272,7 @@ var metricPlay = playDef{
 		if p.metricClick {
 			click = "onClick"
 		}
-		return fmt.Sprintf("vui.MetricCard(c, %q, %q, %q, \"\", %s)",
+		return fmt.Sprintf("demoui.MetricCard(c, %q, %q, %q, \"\", %s)",
 			p.metricValue, p.metricLabel, p.metricNote, click)
 	},
 	reset: func(g *gallery) { g.play.resetMetric() },

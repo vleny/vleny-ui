@@ -8,8 +8,8 @@
       "anchor": "page",
       "name": "页面骨架",
       "latin": "Page frame",
-      "blurb": "窗口横条、页面列与指令带",
-      "description": "Vleny UI 页面骨架：Shell、TitleBar、PageHeader、PageColumn、Toolbar 与 StatusBar 的用法、参数与行为。",
+      "blurb": "窗口横条、指令带与状态带",
+      "description": "Vleny UI 页面骨架：Shell、TitleBar、Toolbar 与 StatusBar 的用法、参数与行为。",
       "components": [
         {
           "id": "shell",
@@ -28,18 +28,6 @@
           "name": "TitleBarRoom",
           "kind": "函数",
           "summary": "窗口按钮占去的高度；浮层用它避开按钮。"
-        },
-        {
-          "id": "pageheader",
-          "name": "PageHeader",
-          "kind": "函数",
-          "summary": "48 高的页面标题行，含说明与右侧操作。"
-        },
-        {
-          "id": "pagecolumn",
-          "name": "PageColumn",
-          "kind": "函数",
-          "summary": "720 宽的居中页面列，自带滚动与底部留白。"
         },
         {
           "id": "toolbar",
@@ -484,8 +472,8 @@
       "anchor": "data",
       "name": "数据展示",
       "latin": "Data",
-      "blurb": "头像、徽标、指标、列表与表格",
-      "description": "Vleny UI 数据展示：Badge、Tag、Avatar、MetricCard、ListView、DataTable 与表格件的用法、参数与行为。",
+      "blurb": "头像、徽标、列表与表格",
+      "description": "Vleny UI 数据展示：Badge、Tag、Avatar、ListView、DataTable 与表格件的用法、参数与行为。",
       "components": [
         {
           "id": "badge",
@@ -498,12 +486,6 @@
           "name": "Avatar",
           "kind": "函数",
           "summary": "头像或姓名首字母。"
-        },
-        {
-          "id": "metriccard",
-          "name": "MetricCard",
-          "kind": "函数",
-          "summary": "概览页的一个指标卡，可成为链接。"
         },
         {
           "id": "datatable",
@@ -642,15 +624,9 @@
       "anchor": "layout",
       "name": "布局与文本",
       "latin": "Layout",
-      "blurb": "区块、分隔、分栏与说明文字",
-      "description": "Vleny UI 布局与文本：Section、Divider、SplitPane、ReasonLine、Keycap、NoteLine、NoteList、Hint 与 EllipsisText 的用法、参数与行为。",
+      "blurb": "分隔、分栏与说明文字",
+      "description": "Vleny UI 布局与文本：Divider、SplitPane、Keycap、Hint 与 EllipsisText 的用法、参数与行为。",
       "components": [
-        {
-          "id": "section",
-          "name": "Section",
-          "kind": "函数",
-          "summary": "无边框页面区块：标题、说明、分隔与正文。"
-        },
         {
           "id": "divider",
           "name": "Divider",
@@ -670,18 +646,6 @@
           "summary": "不依赖字体覆盖的键帽。"
         },
         {
-          "id": "noteline",
-          "name": "NoteLine",
-          "kind": "函数",
-          "summary": "次要说明文字。"
-        },
-        {
-          "id": "notelist",
-          "name": "NoteList",
-          "kind": "函数",
-          "summary": "逐条分行的说明列表。"
-        },
-        {
           "id": "hint",
           "name": "Hint",
           "kind": "函数",
@@ -692,12 +656,6 @@
           "name": "EllipsisText",
           "kind": "函数",
           "summary": "单行省略文本，完整值留在提示里。"
-        },
-        {
-          "id": "reasonline",
-          "name": "ReasonLine",
-          "kind": "函数",
-          "summary": "禁用按钮旁边的理由说明。"
         }
       ]
     },
@@ -706,8 +664,8 @@
       "anchor": "settings",
       "name": "设置",
       "latin": "Settings",
-      "blurb": "设置卡片、展开器与行尾动作",
-      "description": "Vleny UI 设置：SettingsCard、SettingsItem、SettingsExpander、RowAction、RowPrimary 与 ColumnRule 的用法、参数与行为。",
+      "blurb": "设置卡片与展开器",
+      "description": "Vleny UI 设置：SettingsCard、SettingsItem、SettingsExpander 与 ColumnRule 的用法、参数与行为。",
       "components": [
         {
           "id": "settingscard",
@@ -726,18 +684,6 @@
           "name": "SettingsExpander",
           "kind": "函数",
           "summary": "可折叠的设置卡：右端箭头开合一组 SettingsItem。"
-        },
-        {
-          "id": "rowaction",
-          "name": "RowAction",
-          "kind": "函数",
-          "summary": "设置行末尾的常规按钮。"
-        },
-        {
-          "id": "rowprimary",
-          "name": "RowPrimary",
-          "kind": "函数",
-          "summary": "设置行末尾的主操作。"
         },
         {
           "id": "columnrule",

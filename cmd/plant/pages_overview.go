@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 	"github.com/vleny/vleny-ui/ui/bind"
@@ -16,7 +17,7 @@ func drawOverviewPage(g *app, c *ui.Context) {
 	active := g.m.ActiveAlarms()
 	unacked := g.m.UnackedCount()
 
-	vui.Section(c, "当前报警", fmt.Sprintf("活动 %d 条 · 未确认 %d 条", len(active), unacked), func() {
+	demoui.Section(c, "当前报警", fmt.Sprintf("活动 %d 条 · 未确认 %d 条", len(active), unacked), func() {
 		if len(active) == 0 {
 			vui.MessageBar(c, vui.MessageBarProps{
 				Tone: vui.ToneSuccess, Radius: theme.Of(c).RadiusSM, PadX: 12, PadY: 8, Center: true,
@@ -39,7 +40,7 @@ func drawOverviewPage(g *app, c *ui.Context) {
 		})
 	})
 
-	vui.Section(c, "工艺流程", "进料 → R-101 反应釜 → P-102 出料泵 → T-103 成品罐", func() {
+	demoui.Section(c, "工艺流程", "进料 → R-101 反应釜 → P-102 出料泵 → T-103 成品罐", func() {
 		ui.Column(c).Gap(10).Children(func() {
 			processSchematic(c, g.m)
 			ui.Row(c).Wrap().Gap(16).AlignItems(ui.Center).Children(func() {
@@ -51,11 +52,11 @@ func drawOverviewPage(g *app, c *ui.Context) {
 		})
 	})
 
-	vui.Section(c, "现场仪表", "同一份 bind.Source 同时喂给示意图和仪表；坏值只影响显示，不改数值。", func() {
+	demoui.Section(c, "现场仪表", "同一份 bind.Source 同时喂给示意图和仪表；坏值只影响显示，不改数值。", func() {
 		instrumentRow(g, c)
 	})
 
-	vui.Section(c, "运行摘要", "本班次的数字与最近事件", func() {
+	demoui.Section(c, "运行摘要", "本班次的数字与最近事件", func() {
 		ui.Column(c).Gap(16).Children(func() {
 			metricRow(g, c)
 			recentEvents(g, c)
@@ -172,7 +173,7 @@ func metricRow(g *app, c *ui.Context) {
 		value, label, note string
 		onClick            func()
 	}) {
-		vui.MetricCard(c, card.value, card.label, card.note, card.label, card.onClick)
+		demoui.MetricCard(c, card.value, card.label, card.note, card.label, card.onClick)
 	}
 	if compact(c) {
 		ui.Column(c).Gap(12).Children(func() {

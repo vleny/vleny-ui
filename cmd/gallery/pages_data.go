@@ -5,6 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 )
@@ -83,13 +84,13 @@ func drawAvatars(g *gallery, c *ui.Context) {
 func drawMetrics(g *gallery, c *ui.Context) {
 	metricCards(c,
 		func() {
-			vui.MetricCard(c, "128", "项目", "按状态分组", "项目数", nil)
+			demoui.MetricCard(c, "128", "项目", "按状态分组", "项目数", nil)
 		},
 		func() {
-			vui.MetricCard(c, "92%", "完成率", "较上周 +4", "完成率", nil)
+			demoui.MetricCard(c, "92%", "完成率", "较上周 +4", "完成率", nil)
 		},
 		func() {
-			vui.MetricCard(c, "3", "问题", "需要处理", "问题数", nil)
+			demoui.MetricCard(c, "3", "问题", "需要处理", "问题数", nil)
 		},
 	)
 }
@@ -179,7 +180,7 @@ func drawDataTable(g *gallery, c *ui.Context) {
 			})
 		})
 		if g.tableRow >= 0 && g.tableRow < len(demoFiles) {
-			vui.NoteLine(c, "已选择："+demoFiles[g.tableRow].name)
+			demoui.NoteLine(c, "已选择："+demoFiles[g.tableRow].name)
 		} else {
 			vui.Hint(c, "尚未选择行。")
 		}
@@ -213,7 +214,7 @@ func drawListView(g *gallery, c *ui.Context) {
 			})
 		})
 		if g.listRow >= 0 && g.listRow < len(demoFiles) {
-			vui.NoteLine(c, "已选择："+demoFiles[g.listRow].name)
+			demoui.NoteLine(c, "已选择："+demoFiles[g.listRow].name)
 		} else {
 			vui.Hint(c, "点击一行选择；方向键与 Home/End 移动选择。")
 		}
@@ -338,7 +339,7 @@ func drawEmpty(g *gallery, c *ui.Context) {
 			})
 		})
 		if g.lastAction != "" {
-			vui.NoteLine(c, "最近动作："+g.lastAction)
+			demoui.NoteLine(c, "最近动作："+g.lastAction)
 		}
 	})
 }
@@ -507,7 +508,7 @@ func drawSettings(g *gallery, c *ui.Context) {
 			}, nil)
 		})
 		if g.lastAction != "" {
-			vui.NoteLine(c, "最近动作："+g.lastAction)
+			demoui.NoteLine(c, "最近动作："+g.lastAction)
 		}
 	})
 }
@@ -519,6 +520,6 @@ func splitPanel(c *ui.Context, title, note string) {
 		Background(tk.Surface).Children(func() {
 		ui.Text(c, title).FontSize(vui.ControlTextSize).
 			FixedLineHeight(vui.ControlTextLine).TextColor(tk.TextPrimary)
-		vui.NoteLine(c, note)
+		demoui.NoteLine(c, note)
 	})
 }

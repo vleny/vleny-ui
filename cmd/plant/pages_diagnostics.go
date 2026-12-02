@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 	"github.com/vleny/vleny-ui/ui/bind"
@@ -33,23 +34,23 @@ func drawDiagnosticsPage(g *app, c *ui.Context) {
 	if compact(c) {
 		ui.Column(c).Gap(12).Children(func() {
 			ui.Row(c).FillWidth().Gap(12).Children(func() {
-				vui.MetricCard(c, cards[0].value, cards[0].label, cards[0].note, cards[0].label, nil)
-				vui.MetricCard(c, cards[1].value, cards[1].label, cards[1].note, cards[1].label, nil)
+				demoui.MetricCard(c, cards[0].value, cards[0].label, cards[0].note, cards[0].label, nil)
+				demoui.MetricCard(c, cards[1].value, cards[1].label, cards[1].note, cards[1].label, nil)
 			})
 			ui.Row(c).FillWidth().Gap(12).Children(func() {
-				vui.MetricCard(c, cards[2].value, cards[2].label, cards[2].note, cards[2].label, nil)
-				vui.MetricCard(c, cards[3].value, cards[3].label, cards[3].note, cards[3].label, nil)
+				demoui.MetricCard(c, cards[2].value, cards[2].label, cards[2].note, cards[2].label, nil)
+				demoui.MetricCard(c, cards[3].value, cards[3].label, cards[3].note, cards[3].label, nil)
 			})
 		})
 	} else {
 		ui.Row(c).FillWidth().Gap(12).Children(func() {
 			for _, card := range cards {
-				vui.MetricCard(c, card.value, card.label, card.note, card.label, nil)
+				demoui.MetricCard(c, card.value, card.label, card.note, card.label, nil)
 			}
 		})
 	}
 
-	vui.Section(c, "通信链路", "断开后读数冻结、质量变坏；写回被拒绝并记录原因。", func() {
+	demoui.Section(c, "通信链路", "断开后读数冻结、质量变坏；写回被拒绝并记录原因。", func() {
 		ui.Column(c).Gap(12).Children(func() {
 			if online {
 				messageBar(c, vui.ToneSuccess, "通信正常",
@@ -76,7 +77,7 @@ func drawDiagnosticsPage(g *app, c *ui.Context) {
 		})
 	})
 
-	vui.Section(c, "信号注入", "质量不是平均：坏值会置灰控件并标出状态点，不会伪造读数。", func() {
+	demoui.Section(c, "信号注入", "质量不是平均：坏值会置灰控件并标出状态点，不会伪造读数。", func() {
 		ui.Column(c).Gap(12).Children(func() {
 			ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
 				faultChip(g, c, "压力坏值", pPress, bind.Bad)
@@ -95,15 +96,15 @@ func drawDiagnosticsPage(g *app, c *ui.Context) {
 		})
 	})
 
-	vui.Section(c, "测点表", "地址是演示用的点位名；真实系统由适配器映射 OPC UA 或 Modbus 地址。", func() {
+	demoui.Section(c, "测点表", "地址是演示用的点位名；真实系统由适配器映射 OPC UA 或 Modbus 地址。", func() {
 		pointTable(g, c)
 	})
 
-	vui.Section(c, "写入记录", "下发与确认分开记录，能看清一次写回是否真正到达设备。", func() {
+	demoui.Section(c, "写入记录", "下发与确认分开记录，能看清一次写回是否真正到达设备。", func() {
 		writeTable(g, c, 12)
 	})
 
-	vui.Section(c, "重置", "把过程状态、质量注入、报警与日志恢复到开场值。", func() {
+	demoui.Section(c, "重置", "把过程状态、质量注入、报警与日志恢复到开场值。", func() {
 		ui.Row(c).Wrap().Gap(12).AlignItems(ui.Center).Children(func() {
 			if vui.DangerButton(c, "重置演示数据…").Clicked() {
 				g.resetOpen = true

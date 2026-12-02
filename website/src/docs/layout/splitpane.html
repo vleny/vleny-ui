@@ -19,7 +19,9 @@ vui.SplitPane(c, &amp;split, vui.SplitPaneProps{Reset: 280},
 			})
 		})
 	},
-	func() { vui.PageColumn(c, body) },
+	func() {
+		ui.Scroll(c).Fill().Children(body)
+	},
 )</code></pre></div>
 </div>
 

@@ -7,6 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 	"github.com/vleny/vleny-ui/ui/bind"
@@ -91,7 +92,7 @@ func drawSetpoint(g *gallery, c *ui.Context) {
 			Format: func(v float64) string { return fmt.Sprintf("%.0f", v) },
 		})
 		ui.Column(c).Grow(1).Gap(6).Children(func() {
-			vui.NoteList(c,
+			demoui.NoteList(c,
 				"按下时控件只改本地草稿，松手才通过 Sink 写入一次，避免拖动途中刷爆设备。",
 				"写入后不立即信任设备：等更新的读数回来才放弃草稿；两秒内没有回读，才让位给源值。",
 				"只读、未接绑定或 Disabled 时，旋钮画成禁用态，而不会 panic。",
@@ -122,7 +123,7 @@ func drawAlarm(g *gallery, c *ui.Context) {
 
 func drawBinding(g *gallery, c *ui.Context) {
 	ui.Column(c).MaxWidth(720).Gap(6).Children(func() {
-		vui.NoteList(c,
+		demoui.NoteList(c,
 			"Source.Snapshot 只在建帧时读缓存，绝不做 I/O；订阅或轮询循环用 Tag.Publish 推入最新读数。",
 			"Tag 零值即可读，首次发布前报 Bad；因此启动阶段不会显示一个看似正常的 0。",
 			"Knob 需要读写能力，所以接收 Binding；只读控件只接收 Source，调用方可以传同一个 *Tag。",

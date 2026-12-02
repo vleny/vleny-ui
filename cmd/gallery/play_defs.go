@@ -6,6 +6,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 )
@@ -898,7 +899,7 @@ var collapsiblePlay = playDef{
 		}
 		ui.Column(c).Width(stageWidth(c, 320)).Children(func() {
 			vui.Collapsible(c, &p.collapseOpen, props, func() {
-				vui.NoteLine(c, "面板内容：高度由基座动画。")
+				demoui.NoteLine(c, "面板内容：高度由基座动画。")
 			})
 		})
 	},
@@ -1136,7 +1137,7 @@ var teachingTipPlay = playDef{
 			vui.Hint(c, "尾部指向这个按钮，翻边时跟着转。")
 		})
 		vui.TeachingTip(c, anchor, &p.tipOpen, g.teachingTipProps(), func() {
-			vui.NoteLine(c, p.tipBody)
+			demoui.NoteLine(c, p.tipBody)
 		})
 	},
 	code: func(g *gallery) string {

@@ -144,42 +144,6 @@ func messageBar(c *ui.Context, p MessageBarProps, body, trailing func(fg ui.Colo
 	return bar
 }
 
-// PageFullWidth tells PageHeader to run to the page's edges, for a body that is
-// a full-bleed grid rather than a centred text column.
-const PageFullWidth float32 = 0
-
-// PageHeader is the one title row of a page: the title, an optional guidance
-// line, and the air below it. It draws no rule, as Win11's page headers do not;
-// the page's spacing groups the header with its body. width is the body column
-// the title lines up with; PageFullWidth follows a full-bleed body.
-func PageHeader(c *ui.Context, width float32, title, subtitle string, actions func()) {
-	tk := theme.Of(c)
-	head := func() {
-		ui.Row(c).FillWidth().Gap(pageHeaderGap).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, title).FontSize(PageTitleSize).FixedLineHeight(PageTitleLine).
-				FontWeight(FontWeightSemibold).TextColor(tk.TextPrimary).SingleLine()
-			ui.Box(c).Grow(1)
-			if actions != nil {
-				actions()
-			}
-		})
-		if subtitle != "" {
-			ui.Text(c, subtitle).FontSize(BodySize).FixedLineHeight(BodyLine).
-				TextColor(tk.TextSecondary).MaxLines(1)
-		}
-	}
-	if width == PageFullWidth {
-		ui.Column(c).Height(pageHeaderHeight).Shrink(0).FillWidth().
-			PaddingX(PageSidePadding).Justify(ui.Center).Gap(pageHeaderStackGap).Children(head)
-	} else {
-		ui.Row(c).Height(pageHeaderHeight).Shrink(0).FillWidth().
-			Justify(ui.Center).Children(func() {
-			ui.Column(c).Width(width).MaxWidthPercent(100).Height(pageHeaderHeight).
-				PaddingX(PageSidePadding).Justify(ui.Center).Gap(pageHeaderStackGap).Children(head)
-		})
-	}
-}
-
 // EllipsisText is one line of text that keeps its whole value in a tooltip when
 // the line is narrower than the text. A zero width leaves the cap to the
 // layout, for a field that grows with its row.
@@ -284,83 +248,6 @@ func DangerConfirmButton(c *ui.Context, label string) ui.Element {
 		col = tk.ErrorFillHover
 	}
 	return b.Background(col).Border(1, col).TextColor(tk.ErrorOnFill)
-}
-
-// MetricCard is one figure of an overview page: a large number, its name and a
-// line of context. A card with an onClick is a link into the view behind the
-// figure: it takes the focus, points at its destination and lights up on hover.
-// A nil onClick keeps the plain card.
-//
-// Win11's card is a raised fill inside a hairline: the stroke is what keeps a
-// card on the canvas from dissolving into it when the two fills sit close.
-func MetricCard(c *ui.Context, value, label, note, tooltip string, onClick func()) {
-	tk := theme.Of(c)
-	if onClick == nil {
-		ui.Column(c).Grow(1).MinWidth(0).Height(metricCardHeight).
-			Padding(metricCardPadding).Gap(metricCardGap).
-			Radius(tk.RadiusLG).Background(tk.SurfaceRaised).
-			Border(1, tk.BorderHairline).Children(func() {
-			metricCardText(c, value, label, note)
-		})
-		return
-	}
-	card := ui.ButtonBase(c).Grow(1).Shrink(1).MinWidth(0).Height(metricCardHeight).Column().
-		AlignItems(ui.Stretch).Justify(ui.Start).
-		Padding(metricCardPadding).Gap(metricCardGap).
-		Radius(tk.RadiusLG).Background(tk.SurfaceRaised).
-		Border(1, tk.BorderHairline).Cursor(ui.CursorPointer).
-		Transition(RowTransition)
-	// A button is a leaf role, so its text children never reach assistive
-	// technology: the name carries the figure and its context instead.
-	name := value + " " + label
-	if note != "" {
-		name += " " + note
-	}
-	card.Label(name)
-	Tooltip(c, card, tooltip)
-	if card.Hovered() {
-		card.Background(layer(tk.SurfaceRaised, tk.Fill))
-	}
-	card.Children(func() {
-		metricCardText(c, value, label, note)
-	})
-	if card.Clicked() {
-		onClick()
-	}
-}
-
-// metricCardText is the figure, name and context a MetricCard shows.
-func metricCardText(c *ui.Context, value, label, note string) {
-	tk := theme.Of(c)
-	ui.Text(c, value).FontSize(MetricSize).FixedLineHeight(MetricLine).
-		FontWeight(FontWeightSemibold).FontFeatures("tnum").TextColor(tk.TextPrimary).SingleLine()
-	ui.Text(c, label).FontSize(ControlTextSize).FixedLineHeight(ControlTextLine).
-		TextColor(tk.TextPrimary)
-	// A figure without context draws no note line, so the card carries only
-	// what it has to say.
-	if note != "" {
-		ui.Text(c, note).FontSize(MetaSize).FixedLineHeight(MetaLine).
-			TextColor(tk.TextSecondary).SingleLine()
-	}
-}
-
-// Section is a borderless page section: its title with an optional note beside
-// it, then the body, separated by spacing alone.
-func Section(c *ui.Context, title, note string, body func()) {
-	tk := theme.Of(c)
-	ui.Column(c).FillWidth().Gap(sectionGap).Children(func() {
-		ui.Column(c).FillWidth().Gap(sectionHeaderGap).Children(func() {
-			ui.Row(c).FillWidth().Gap(sectionTitleGap).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, title).FontSize(TitleSize).FixedLineHeight(TitleLine).
-					FontWeight(FontWeightSemibold).TextColor(tk.TextPrimary).Shrink(0)
-				if note != "" {
-					ui.Text(c, note).FontSize(MetaSize).FixedLineHeight(MetaLine).
-						TextColor(tk.TextSecondary).MaxLines(1)
-				}
-			})
-		})
-		body()
-	})
 }
 
 // IconButton is one icon action of a page head: a 32 box, a 16 glyph and the

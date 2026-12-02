@@ -5,6 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 	"github.com/vleny/vleny-ui/ui/industrial"
@@ -16,12 +17,12 @@ func drawAlarmsPage(g *app, c *ui.Context) {
 	unacked := g.m.UnackedCount()
 
 	ui.Row(c).FillWidth().Gap(12).Children(func() {
-		vui.MetricCard(c, fmt.Sprint(unacked), "未确认", "需要操作员处理", "未确认报警", nil)
-		vui.MetricCard(c, fmt.Sprint(len(active)), "活动报警", "确认后仍留在列表", "活动报警", nil)
-		vui.MetricCard(c, fmt.Sprint(len(g.m.Events(0))), "事件记录", "发生、恢复与确认", "事件记录", nil)
+		demoui.MetricCard(c, fmt.Sprint(unacked), "未确认", "需要操作员处理", "未确认报警", nil)
+		demoui.MetricCard(c, fmt.Sprint(len(active)), "活动报警", "确认后仍留在列表", "活动报警", nil)
+		demoui.MetricCard(c, fmt.Sprint(len(g.m.Events(0))), "事件记录", "发生、恢复与确认", "事件记录", nil)
 	})
 
-	vui.Section(c, "活动报警", "按严重程度排序；确认只移除横幅，不掩盖仍在发生的条件。", func() {
+	demoui.Section(c, "活动报警", "按严重程度排序；确认只移除横幅，不掩盖仍在发生的条件。", func() {
 		ui.Column(c).Gap(12).Children(func() {
 			if len(active) == 0 {
 				ui.Column(c).Height(180).FillWidth().Radius(tk.RadiusLG).
@@ -57,13 +58,13 @@ func drawAlarmsPage(g *app, c *ui.Context) {
 		})
 	})
 
-	vui.Section(c, "事件记录", "发生、恢复与确认都留痕；最多保留八十条。", func() {
+	demoui.Section(c, "事件记录", "发生、恢复与确认都留痕；最多保留八十条。", func() {
 		eventTable(g, c, 14)
 	})
 
-	vui.Section(c, "报警规则", "演示程序自己的规则引擎，不在库内。", func() {
+	demoui.Section(c, "报警规则", "演示程序自己的规则引擎，不在库内。", func() {
 		ui.Column(c).MaxWidth(720).Gap(6).Children(func() {
-			vui.NoteList(c,
+			demoui.NoteList(c,
 				"每条报警有独立的触发值与恢复值；回差避免数值贴着阈值反复鸣叫。",
 				"报警恢复后离开活动列表，但已确认标记保留在事件记录里。",
 				"通信中断与信号坏值是独立的报警源：前者冻结全部读数，后者只降级对应测点。",

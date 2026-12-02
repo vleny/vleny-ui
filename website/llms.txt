@@ -8,15 +8,15 @@
 
 先从 [组件目录](components.html) 按家族定位，再读家族概览或某个组件的独立页面（`components/<family>/<id>.html`）。每个组件页都带签名、示例、参数与行为说明：
 
-- [页面骨架](components/page.html)：Shell、TitleBar、PageHeader、PageColumn、Toolbar、StatusBar。
+- [页面骨架](components/page.html)：Shell、TitleBar、Toolbar、StatusBar。
 - [按钮](components/buttons.html)：Button 与变体、ActionIcon、IconButton、PickerButton、SplitButton。
 - [表单](components/forms.html)：Field、Input、TextArea、SearchField、TokenField、NumberField、Stepper、ScrubLabel、Slider、RangeSlider、日期 / 时间字段、ColorField、ColorPicker、ColorWell、Select、Combobox、Checkbox、CheckboxGroup、Switch、RadioGroup、Chip。
 - [浮层与菜单](components/overlay.html)：Popover、TeachingTip、Tooltip、DisabledTip、Menu、MenuButton、ContextMenu、Dialog、DialogSection、Confirm、Drawer、CommandPalette。
 - [导航与展开](components/navigation.html)：NavPane、BreadcrumbBar、Tabs、Segmented、Collapsible、Accordion、Tree。
-- [数据展示](components/data.html)：Badge、Tag、Avatar、MetricCard、ListView、DataTable 与表格件。
+- [数据展示](components/data.html)：Badge、Tag、Avatar、ListView、DataTable 与表格件。
 - [状态与反馈](components/feedback.html)：Tone、MessageBar、InfoBar、Progress、Spinner、Skeleton、SkeletonText、Empty、ToastViewport。
-- [布局与文本](components/layout.html)：Section、Divider、SplitPane、ReasonLine、Keycap、NoteLine、NoteList、Hint、EllipsisText。
-- [设置](components/settings.html)：SettingsCard、SettingsItem、SettingsExpander、RowAction、RowPrimary、ColumnRule。
+- [布局与文本](components/layout.html)：Divider、SplitPane、Hint、Keycap、EllipsisText。
+- [设置](components/settings.html)：SettingsCard、SettingsItem、SettingsExpander、ColumnRule。
 - [主题](components/theme.html)：theme.Of、Theme、LightTheme、Dark、Light、Tokens、Compile、Mix、WithAccent、Elevation。
 - [图标](components/icons.html)：Icon、IconNames、Lucide。
 - [工业与绑定](components/industrial.html)：Quality、Reading、Source / Sink / Binding、bind.Tag、Local、ErrReadOnly、Limits、Gauge、Knob、LED、Tank、Thermometer、SevenSegment、AlarmLevel、Alarm、AlarmBanner。

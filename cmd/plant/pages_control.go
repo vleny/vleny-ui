@@ -5,6 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 	"github.com/vleny/vleny-ui/ui/bind"
@@ -15,7 +16,7 @@ func drawControlPage(g *app, c *ui.Context) {
 	tk := theme.Of(c)
 	online := g.m.Online()
 
-	vui.Section(c, "回路设定", "拖动或方向键修改，释放时写回一次；设备确认后读数才更新。", func() {
+	demoui.Section(c, "回路设定", "拖动或方向键修改，释放时写回一次；设备确认后读数才更新。", func() {
 		ui.Row(c).FillWidth().Wrap().Gap(16).AlignItems(ui.Start).Children(func() {
 			loopCard(g, c, loopSpec{
 				point: pTempSP,
@@ -46,7 +47,7 @@ func drawControlPage(g *app, c *ui.Context) {
 		})
 	})
 
-	vui.Section(c, "运行方式", "自动时由温度设定推算加热输出；手动时由操作员直接给定。", func() {
+	demoui.Section(c, "运行方式", "自动时由温度设定推算加热输出；手动时由操作员直接给定。", func() {
 		ui.Column(c).Gap(12).Children(func() {
 			mode := 0
 			if !g.m.Auto() {
@@ -99,7 +100,7 @@ func drawControlPage(g *app, c *ui.Context) {
 		})
 	})
 
-	vui.Section(c, "设备启停", "开关直接写状态；联锁与通信状态决定它是否可用。", func() {
+	demoui.Section(c, "设备启停", "开关直接写状态；联锁与通信状态决定它是否可用。", func() {
 		ui.Row(c).FillWidth().Wrap().Gap(16).AlignItems(ui.Start).Children(func() {
 			equipmentCard(c, equipmentSpec{
 				title:       "P-102 · 出料泵",
@@ -133,7 +134,7 @@ func drawControlPage(g *app, c *ui.Context) {
 		})
 	})
 
-	vui.Section(c, "操作记录", "每次写回都留一条记录；读写都在这里可追溯。", func() {
+	demoui.Section(c, "操作记录", "每次写回都留一条记录；读写都在这里可追溯。", func() {
 		writeTable(g, c, 8)
 	})
 }

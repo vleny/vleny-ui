@@ -7,7 +7,7 @@
 <h2>用法</h2>
 <div class="code-card doc-code">
   <div class="code-head"><span class="file">view.go</span></div>
-  <div class="code-body"><pre><code class="language-go">vui.PageHeader(c, vui.PageColumnWidth, "设置", "", func() {
+  <div class="code-body"><pre><code class="language-go">ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 	vui.IconButton(c, ui.ButtonBase(c), vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
 })</code></pre></div>
 </div>

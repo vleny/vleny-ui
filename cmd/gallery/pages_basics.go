@@ -5,6 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 )
@@ -67,22 +68,22 @@ func drawOverview(g *gallery, c *ui.Context) {
 	tk := theme.Of(c)
 	metricCards(c,
 		func() {
-			vui.MetricCard(c, fmt.Sprint(len(vui.IconNames())), "图标", "内嵌 Lucide 图标", "图标数量", nil)
+			demoui.MetricCard(c, fmt.Sprint(len(vui.IconNames())), "图标", "内嵌 Lucide 图标", "图标数量", nil)
 		},
 		func() {
-			vui.MetricCard(c, "13", "控件家族", "从表单到工业", "", nil)
+			demoui.MetricCard(c, "13", "控件家族", "从表单到工业", "", nil)
 		},
 		func() {
-			vui.MetricCard(c, "15", "画廊页面", "按家族分页", "", nil)
+			demoui.MetricCard(c, "15", "画廊页面", "按家族分页", "", nil)
 		},
 		func() {
-			vui.MetricCard(c, "100%", "Go", "不使用 WebView", "", nil)
+			demoui.MetricCard(c, "100%", "Go", "不使用 WebView", "", nil)
 		},
 	)
 
-	vui.Section(c, "巡览", "点击左侧导航或按快捷键", func() {
+	demoui.Section(c, "巡览", "点击左侧导航或按快捷键", func() {
 		ui.Column(c).Gap(8).Children(func() {
-			vui.NoteList(c,
+			demoui.NoteList(c,
 				"展开左侧的家族，再点选其中的组件；展开状态会保留，也可以一次全部展开或折叠。",
 				"库本身只提供令牌、骨架和控件，不带页面和信息架构。",
 				"命令面板可以跳到任意组件，也可以折叠导航栏。",
@@ -96,7 +97,7 @@ func drawOverview(g *gallery, c *ui.Context) {
 		})
 	})
 
-	vui.Section(c, "消息条", "四种严重程度共享同一套表面", func() {
+	demoui.Section(c, "消息条", "四种严重程度共享同一套表面", func() {
 		ui.Column(c).Gap(8).Children(func() {
 			overviewMessage(c, vui.ToneInfo, "这是一条信息消息。")
 			overviewMessage(c, vui.ToneSuccess, "保存成功，所有更改已写入。")
@@ -105,7 +106,7 @@ func drawOverview(g *gallery, c *ui.Context) {
 		})
 	})
 
-	vui.Section(c, "表面层级", "卡片用填充分层，不靠描边", func() {
+	demoui.Section(c, "表面层级", "卡片用填充分层，不靠描边", func() {
 		type surface struct {
 			name string
 			col  ui.Color
@@ -165,12 +166,12 @@ func drawButtons(g *gallery, c *ui.Context) {
 			vui.DangerConfirmButton(c, "确认删除")
 		})
 		sampleRow(c, "行内与文字", func() {
-			vui.RowAction(c, "行动作")
-			vui.RowPrimary(c, "行主按钮")
+			vui.SecondaryButton(c, "行动作").MinWidth(72)
+			vui.PrimaryButton(c, "行主按钮").MinWidth(96)
 			vui.SmallGhostButton(c, "小号幽灵")
 			vui.GhostButtonColor(c, "警告文字", tk.Warning)
 			vui.ColumnRule(c)
-			vui.ReasonLine(c, "禁用时用 ReasonLine 说明原因")
+			demoui.ReasonLine(c, "禁用时用 ReasonLine 说明原因")
 		})
 		ui.Column(c).Gap(8).Children(func() {
 			inlineLabel(c, "状态")

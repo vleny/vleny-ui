@@ -8,6 +8,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 	"github.com/vleny/vleny-ui/ui/bind"
@@ -397,11 +398,11 @@ func (g *gallery) drawPage(c *ui.Context) {
 		// at phone width; the action stays because it opens the palette.
 		subtitle = ""
 	}
-	vui.PageHeader(c, vui.PageColumnWidth, p.title, subtitle, action)
+	demoui.PageHeader(c, vui.PageColumnWidth, p.title, subtitle, action)
 	// A key per page gives each one its own scroll element, so switching
 	// pages starts at the top instead of inheriting the last offset.
 	c.Key("page:" + p.id)
-	vui.PageColumn(c, func() {
+	demoui.PageColumn(c, func() {
 		if len(p.parts) == 0 {
 			if p.draw != nil {
 				p.draw(g, c)
@@ -452,7 +453,7 @@ func (g *gallery) drawPart(c *ui.Context, part partDef) {
 		block.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollStart})
 	}
 	block.Children(func() {
-		vui.Section(c, part.label, part.note, func() {
+		demoui.Section(c, part.label, part.note, func() {
 			ui.Column(c).FillWidth().Gap(16).Children(func() {
 				if part.plain {
 					part.body(g, c)
@@ -696,7 +697,7 @@ func (g *gallery) drawDemoDrawer(c *ui.Context) {
 		vui.Field(c, vui.FieldProps{Label: "名称", Description: "抽屉里的表单"}, func() {
 			vui.Input(c, &g.name, vui.InputProps{Placeholder: "输入名称"})
 		})
-		vui.NoteLine(c, "抽屉贴边滑入，不设圆角。")
+		demoui.NoteLine(c, "抽屉贴边滑入，不设圆角。")
 		// Push the footer to the panel's bottom edge.
 		ui.Box(c).Grow(1)
 	})
