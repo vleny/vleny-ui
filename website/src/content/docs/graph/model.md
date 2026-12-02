@@ -61,7 +61,7 @@ func Decode(data []byte) (*Graph, error)
 | `Selection` | 各实体 ID 的集合，可克隆、切换与按类型读取。 |
 | `Command` | `Apply` / `Revert` / `Label` / `Merge`；所有编辑都能撤销。 |
 | `Clipboard` | 跨图复制的内容；粘贴时重映射 ID 并保留内部边。 |
-| `Runtime` | 活动节点与边、端口值、错误、断点与暂停；独立于存档。 |
+| `Runtime` | 活动节点与边、端口值、错误、断点、暂停与当前节点；独立于存档，不执行图。 |
 
 ## 行为与约束
 

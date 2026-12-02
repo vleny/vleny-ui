@@ -50,7 +50,8 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element
 | Graph | *graph.Graph | 根图；为空时不画内容，也不接受编辑。 |
 | Registry | *graph.Registry | 节点类型、端口类型、转换与迁移；为空时每个节点按占位方式绘制，连接规则放行。 |
 | State | *NodeEditorState | 视图、选中、历史与剪贴板；为空时由控件持有。 |
-| Runtime | *graph.Runtime | 运行态覆盖层：活动节点与边、断点、端口值、错误、暂停。不会写进存档。 |
+| Runtime | *graph.Runtime | 运行态：活动节点与边、端口值、错误、断点、暂停与当前节点；控件只读，调用方填写，不写入存档。 |
+| Extra | any | 原样放进 `NodeView.Extra`，控件不读；渲染器用它取引擎状态或服务。 |
 | Label | string | 画布的无障碍名称；空字符串不命名。 |
 | ReadOnly | bool | 保留选中、平移与缩放，拒绝一切修改。 |
 | HideGrid | bool | 不画网格。 |
@@ -75,6 +76,8 @@ type NodeRenderer func(p *ui.Painter, view NodeView)
 
 渲染器在世界坐标下运行，`view.Rect`、`view.Body` 与端口中心都是世界单位。主体区域已经被裁剪；渲染器只画内容，不负责节点边框与端口。
 
+渲染器决定节点里的运行态画成什么样。它读 `view.Runtime`，也可以读 `view.Extra` 或调用方自己的数据，用来画进度、指标等。
+
 ### NodeView 与 NodePortView
 
 ```go title="type" sig
@@ -90,6 +93,7 @@ type NodeView struct {
 	Labels      NodeEditorLabels
 	Type        *graph.NodeType
 	PortValues  map[graph.PortID]any
+	Extra       any
 }
 
 type NodePortView struct {
