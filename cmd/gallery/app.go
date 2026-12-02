@@ -799,25 +799,29 @@ func (g *gallery) commands(c *ui.Context) []vui.Command {
 			cmds = append(cmds, vui.Command{
 				ID:       "page:" + p.id,
 				Label:    p.label,
-				Keywords: p.title + " " + p.subtitle,
+				Keywords: strings.Join([]string{p.title, p.subtitle, searchWords(p.id)}, " "),
 				Icon:     vui.Icon(p.icon),
 			})
 			continue
 		}
 		for _, part := range p.parts {
 			cmds = append(cmds, vui.Command{
-				ID:       "page:" + part.id,
-				Label:    part.label,
-				Keywords: p.title + " " + part.label + " " + part.note,
-				Icon:     vui.Icon(part.icon),
+				ID:    "page:" + part.id,
+				Label: part.label,
+				// The family's words ride along, as they do in the sidebar: a
+				// family match keeps every component it holds.
+				Keywords: strings.Join([]string{
+					p.title, searchAliases[p.id], part.label, part.note, searchWords(part.id),
+				}, " "),
+				Icon: vui.Icon(part.icon),
 			})
 		}
 	}
 	if !narrow {
-		cmds = append(cmds, vui.Command{ID: "toggle-nav", Label: "折叠或展开导航栏", Keywords: "侧栏 导航 折叠", Icon: vui.Icon("panel-left-close")})
+		cmds = append(cmds, vui.Command{ID: "toggle-nav", Label: "折叠或展开导航栏", Keywords: "侧栏 导航 折叠 nav sidebar fold unfold toggle", Icon: vui.Icon("panel-left-close")})
 	}
 	cmds = append(cmds,
-		vui.Command{ID: "toast", Label: "显示示例通知", Keywords: "通知 toast 消息", Icon: vui.Icon("info")},
+		vui.Command{ID: "toast", Label: "显示示例通知", Keywords: "通知 toast 消息 notification", Icon: vui.Icon("info")},
 	)
 	g.paletteCommands, g.paletteNarrow, g.paletteBuilt = cmds, narrow, true
 	return cmds

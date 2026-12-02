@@ -64,7 +64,7 @@ go run ./cmd/gallery -page data -png gallery-data.png
 go run ./cmd/plant -page trends -png plant-trends.png
 ```
 
-画廊侧栏的搜索是模糊匹配：子串优先，其次是单个词内的顺序匹配（漏一两个字母也能找到），再加一层关联词。新增控件时把读者可能输入的同义词补进 `cmd/gallery/search.go` 的 `searchAliases`；家族级的词会保留整个家族，指向单个控件的词只放在那个控件上。
+画廊侧栏与命令面板共用同一套模糊匹配（`internal/match`）：既接受中英文子串，也接受单个词内按顺序跳过一两个字符的匹配；查询按空格分词，每个词都要命中。两者还共用 `cmd/gallery/search.go` 的 `searchAliases` 关联词，所以中英文同义词补一次就够。新增控件时把读者可能输入的同义词补进 `searchAliases`；家族级的词会保留整个家族，指向单个控件的词只放在那个控件上，命令面板也靠它找到该控件。
 
 ### 在浏览器运行
 

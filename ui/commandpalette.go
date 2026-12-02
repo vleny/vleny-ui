@@ -5,6 +5,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/vleny/vleny-ui/internal/match"
 	"github.com/vleny/vleny-ui/theme"
 )
 
@@ -50,6 +51,10 @@ type CommandPaletteProps struct {
 	Cursor *int
 	// Commands are the entries, in display order.
 	Commands []Command
+	// Literal matches a query only as a case-insensitive substring of a
+	// label or keywords, with no split into words and no loose order match.
+	// The zero value matches loosely.
+	Literal bool
 	// Width is the panel's width in DIPs. Zero and negative take
 	// DialogWidthWide.
 	Width float32
@@ -63,7 +68,10 @@ type CommandPaletteProps struct {
 // *open is true. Up, Down, Home and End move the highlight; Enter or a click
 // runs the highlighted command and closes the palette; Escape or a click on
 // the backdrop closes it without running one. A query matches a command's
-// label or keywords without case.
+// label or keywords without case: its words each match, literally or loosely.
+// A loose term may skip a letter or two in a word, and the same rule serves
+// Chinese and English, so "btn" finds "Button" and "础钮" finds "基础按钮".
+// Literal turns the loose path off and matches the whole query as a substring.
 //
 // The panel hangs from the top edge, CommandPaletteTopInset below it, and
 // stays horizontally centered. It is not centered in the window as a dialog
@@ -105,7 +113,7 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 			*last = *p.Query
 			*p.Cursor = 0
 		}
-		matches := commandMatches(p.Commands, *p.Query)
+		matches := commandMatches(p.Commands, *p.Query, p.Literal)
 		*p.Cursor = clampMatch(*p.Cursor, len(matches))
 
 		panel.Children(func() {
@@ -114,7 +122,7 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 			in.OnTextKey(func(k ui.TextKey) bool {
 				// The editor may hold text ahead of the bound query, so the
 				// keys match against the text as it comes.
-				found := commandMatches(p.Commands, k.Text())
+				found := commandMatches(p.Commands, k.Text(), p.Literal)
 				switch k.Key {
 				case ui.KeyDown:
 					*p.Cursor = clampMatch(*p.Cursor+1, len(found))
@@ -181,15 +189,46 @@ func paletteMetricsOf(c *ui.Context, p CommandPaletteProps) paletteMetrics {
 }
 
 // commandMatches returns the indexes of the commands a query matches, without
-// case, in their own order. A query of spaces matches every command.
-func commandMatches(commands []Command, query string) []int {
+// case, in their own order. A query of spaces matches every command. By default
+// the query splits into terms and each must match a label or keywords, literally
+// or loosely; literal takes the whole query as one substring instead.
+func commandMatches(commands []Command, query string, literal bool) []int {
 	q := strings.ToLower(strings.TrimSpace(query))
+	var terms []string
+	switch {
+	case q == "":
+	case literal:
+		terms = []string{q}
+	default:
+		terms = strings.Fields(q)
+	}
 	out := make([]int, 0, len(commands))
 	for i := range commands {
 		cmd := &commands[i]
-		if q == "" ||
-			strings.Contains(strings.ToLower(cmd.Label), q) ||
-			strings.Contains(strings.ToLower(cmd.Keywords), q) {
+		if len(terms) == 0 {
+			out = append(out, i)
+			continue
+		}
+		label, keywords := strings.ToLower(cmd.Label), strings.ToLower(cmd.Keywords)
+		matched := true
+		for _, term := range terms {
+			if literal {
+				if !strings.Contains(label, term) && !strings.Contains(keywords, term) {
+					matched = false
+					break
+				}
+				continue
+			}
+			if _, ok := match.Score(label, term); ok {
+				continue
+			}
+			if _, ok := match.Score(keywords, term); ok {
+				continue
+			}
+			matched = false
+			break
+		}
+		if matched {
 			out = append(out, i)
 		}
 	}
