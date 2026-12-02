@@ -33,7 +33,7 @@
     <tbody>
       <tr><td>ID</td><td>string</td><td>跨帧识别与持久化；整个布局里唯一，两个非空 ID 相同会 panic。没有 ID 的标签按位置保留正文状态，移动后丢失。</td></tr>
       <tr><td>Title</td><td>string</td><td>标签条上的文字，也是读屏名称；库不提供默认标题。</td></tr>
-      <tr><td>Icon</td><td>string</td><td>内嵌 Lucide 图标名；空字符串不画，未内嵌的名字会 panic。</td></tr>
+      <tr><td>Icon</td><td>string</td><td>内嵌 Lucide 图标名；空字符串不画。布局会被持久化，所以未内嵌的名字（例如别的版本存下的）只丢图标，不 panic。</td></tr>
       <tr><td>Pinned</td><td>bool</td><td>把标签固定在标签条前端，只画图标，并隐藏关闭按钮。</td></tr>
       <tr><td>Group</td><td>string</td><td>标签组的名字，取 <code>DockProps.Groups</code> 里的颜色；空字符串不分组。</td></tr>
       <tr><td>NoClose</td><td>bool</td><td>即使 dock 给了 <code>OnClose</code> 与关闭文案，也不画这个标签的关闭按钮；固定标签同样不画。</td></tr>

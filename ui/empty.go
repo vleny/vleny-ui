@@ -10,7 +10,8 @@ import (
 // come from the caller: the kit carries no default copy.
 type EmptyProps struct {
 	// Icon is an embedded icon name drawn above the title. An empty name draws
-	// no icon; a missing one is a programming error and panics.
+	// no icon, and so does a name the set does not have: the props may come
+	// from a saved view.
 	Icon string
 	// Title is the heading. An empty title draws no heading line.
 	Title string
@@ -36,9 +37,11 @@ func Empty(c *ui.Context, p EmptyProps) ui.Element {
 	return ui.Column(c).Fill().Justify(ui.Center).AlignItems(ui.Center).Children(func() {
 		ui.Column(c).Gap(EmptyGap).AlignItems(ui.Center).
 			MaxWidth(EmptyMaxWidth).Children(func() {
-			if p.Icon != "" {
+			// The icon name may come from a saved model, so an unknown one
+			// drops the glyph instead of panicking.
+			if glyph := iconNamed(p.Icon); glyph != nil {
 				// The icon restates the text, so assistive technology skips it.
-				ui.Icon(c, Icon(p.Icon)).Size(EmptyIconSize, EmptyIconSize).
+				ui.Icon(c, glyph).Size(EmptyIconSize, EmptyIconSize).
 					TextColor(tk.Icon).AccessHidden(true)
 			}
 			if p.Title != "" {

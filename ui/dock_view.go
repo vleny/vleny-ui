@@ -435,8 +435,10 @@ func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bo
 		btn.Background(tk.FillSubtle)
 	}
 	btn.Children(func() {
-		if t.Icon != "" {
-			Lucide(c, t.Icon, DockTabGlyphSize, choiceTextColor(tk, on, btn.Hovered(), false)).Shrink(0)
+		// A saved tab's icon name may come from another build, so an unknown
+		// one drops the glyph instead of panicking.
+		if glyph := iconNamed(t.Icon); glyph != nil {
+			lucide(c, glyph, DockTabGlyphSize, choiceTextColor(tk, on, btn.Hovered(), false)).Shrink(0)
 		}
 		if !vertical {
 			ui.Text(c, t.Title).FontSize(tk.FontSize).FixedLineHeight(tk.FontSize * 1.5).

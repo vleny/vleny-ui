@@ -31,17 +31,22 @@ func DockEncode(l *DockLayout) ([]byte, error) {
 	if err := DockValidate(l); err != nil {
 		return nil, err
 	}
-	out := *l
+	// Write the layout Dock draws, not the one the caller kept: normalization
+	// repairs node types, ratios, indexes and boxes, and a document that needs
+	// no repair on load keeps the two ends of a round trip equal.
+	out := DockClone(l)
+	dockNormalize(out)
 	out.Version = DockSchemaVersion
-	return json.Marshal(&out)
+	return json.Marshal(out)
 }
 
 // DockDecode reads a document DockEncode wrote, or one from before
 // versioning, and brings it to DockSchemaVersion. m supplies the steps a
 // document older than the current version needs; a missing step is an
 // error, so an old document never loads half-migrated. The layout is
-// validated and normalized, so its IDs are unique, its indexes fit and its
-// ratios and floating boxes hold usable values.
+// validated and normalized, so its IDs are unique, its tree is shallow enough
+// to walk, its indexes fit and its ratios and floating boxes hold usable
+// values.
 func DockDecode(data []byte, m DockMigrations) (*DockLayout, error) {
 	var raw map[string]any
 	if err := json.Unmarshal(data, &raw); err != nil {
@@ -117,8 +122,9 @@ func dockRawVersion(raw map[string]any) (int, error) {
 }
 
 // DockValidate reports what would keep a layout from drawing: two tabs or
-// tabsets with one non-empty ID, two borders on one edge, or a negative
-// version. Values the kit can repair, such as a selected index past the
+// tabsets with one non-empty ID, two borders on one edge, a negative version,
+// or a tree deeper than the kit walks, which is what a node pointing at itself
+// looks like. Values the kit can repair, such as a selected index past the
 // last tab, are not errors.
 func DockValidate(l *DockLayout) error {
 	if l == nil {
@@ -126,6 +132,9 @@ func DockValidate(l *DockLayout) error {
 	}
 	if l.Version < 0 {
 		return fmt.Errorf("vlenyui: dock layout has a negative version %d", l.Version)
+	}
+	if _, tooDeep := dockDepth(l.Root); tooDeep {
+		return fmt.Errorf("vlenyui: dock layout is deeper than %d levels (a cycle?)", dockMaxDepth)
 	}
 	seen := map[string]bool{}
 	check := func(id, what string) error {
@@ -203,11 +212,14 @@ func dockIsSplit(n *DockNode) bool {
 }
 
 // DockClone returns a deep copy of l, for a perspective a caller keeps
-// beside the live layout without sharing its nodes or slices.
+// beside the live layout without sharing its nodes or slices. A nil layout
+// clones to nil; a tree deeper than the kit walks, which a node pointing at
+// itself makes, panics rather than overflow the stack.
 func DockClone(l *DockLayout) *DockLayout {
 	if l == nil {
 		return nil
 	}
+	dockCheckDepth(l.Root)
 	out := &DockLayout{Version: l.Version, Maximized: l.Maximized}
 	out.Root = dockCloneNode(l.Root)
 	if l.Borders != nil {
