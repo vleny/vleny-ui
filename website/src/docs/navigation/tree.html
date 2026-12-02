@@ -29,7 +29,7 @@ vui.Tree(c, &amp;selectedID, items, func(id string) {
     <tbody>
       <tr><td>ID</td><td>string</td><td>行的 key，在同一棵树里必须唯一。</td></tr>
       <tr><td>Label</td><td>string</td><td>行文字与无障碍名称。</td></tr>
-      <tr><td>Icon</td><td>string</td><td>内嵌图标名，空字符串不画；不存在的名字是编程错误，会 panic。</td></tr>
+      <tr><td>Icon</td><td>string</td><td>内嵌图标名，空字符串不画。树可能来自存档，不存在的名字只丢图标，不 panic。</td></tr>
       <tr><td>Open</td><td>*bool</td><td>非 <code>nil</code> 时把该项变成分支，<code>Children</code> 只在展开时构建；方向键和箭头会设置它。</td></tr>
       <tr><td>Children</td><td>[]TreeItem</td><td>子项；<code>Open</code> 为 <code>nil</code> 的叶节点不会构建它们。</td></tr>
       <tr><td>Badge</td><td>string</td><td>行尾的视觉提示，对辅助技术隐藏；重要计数写进 <code>Label</code>。</td></tr>

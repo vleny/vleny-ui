@@ -96,6 +96,9 @@ func dockVisualIndex(order []int, i int) int {
 func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data []DockTab, pos int, order []int, wrap bool) ui.Element {
 	c, tk, p := s.c, s.tk, s.props
 	on := *host.selectedPtr() == model
+	// The icon name comes from the caller's model and may have been saved by
+	// another build, so an unknown name drops the glyph instead of panicking.
+	glyph := iconNamed(t.Icon)
 
 	key := dockBodyKey(t, model)
 	// AccessSelected, not Selected: the strip marks the chosen tab with its
@@ -107,7 +110,7 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 		Cursor(ui.CursorPointer).Focusable().Role(ui.RoleTab).
 		Label(t.Title).AccessSelected(on).PositionInSet(pos+1, len(order)).
 		Transition(RowTransition).Disabled(t.Disabled)
-	compactPinned := t.Pinned && t.Icon != ""
+	compactPinned := t.Pinned && glyph != nil
 	if compactPinned {
 		// A pinned tab takes the pinned width alone; the least width of a
 		// labeled tab would otherwise widen it into a mostly empty pill.
@@ -119,8 +122,8 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 			ui.Box(c).Size(DockGroupDotSize, DockGroupDotSize).
 				Radius(DockGroupDotSize / 2).Background(g.Color).Shrink(0)
 		}
-		if t.Icon != "" {
-			Lucide(c, t.Icon, DockTabGlyphSize,
+		if glyph != nil {
+			lucide(c, glyph, DockTabGlyphSize,
 				choiceTextColor(tk, on, tab.Hovered(), false)).Shrink(0)
 		}
 		if !compactPinned {

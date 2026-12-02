@@ -42,8 +42,7 @@ func loadIconNames() {
 // first call for a name parses its SVG and caches the result. The set is
 // embedded, so a missing name is a programming error, not user input.
 func Icon(name string) *ui.SVG {
-	loadIconNames()
-	if i := sort.SearchStrings(iconNames, name); i == len(iconNames) || iconNames[i] != name {
+	if !hasIcon(name) {
 		panic("missing icon: " + name)
 	}
 
@@ -61,6 +60,25 @@ func Icon(name string) *ui.SVG {
 	return s
 }
 
+// hasIcon reports whether the embedded set has an icon called name.
+func hasIcon(name string) bool {
+	loadIconNames()
+	i := sort.SearchStrings(iconNames, name)
+	return i < len(iconNames) && iconNames[i] == name
+}
+
+// iconNamed returns the embedded icon called name, or nil when the set has no
+// such name. A name that arrives with data, as a saved dock tab's does, may
+// come from another build of the kit; the view draws it through this instead of
+// Icon, which reports a missing name as a programming error. ui.Icon draws
+// nothing for a nil SVG, so an unknown name costs the glyph, not the frame.
+func iconNamed(name string) *ui.SVG {
+	if name == "" || !hasIcon(name) {
+		return nil
+	}
+	return Icon(name)
+}
+
 // IconNames returns every embedded icon name in sorted order, for a picker or a
 // search field. The slice is a fresh copy, so changing it leaves the set alone.
 func IconNames() []string {
@@ -70,5 +88,14 @@ func IconNames() []string {
 
 // Lucide draws an embedded Lucide icon in a given color and size.
 func Lucide(c *ui.Context, name string, size float32, col ui.Color) ui.Element {
-	return ui.Icon(c, Icon(name)).Size(size, size).TextColor(col)
+	return lucide(c, Icon(name), size, col)
+}
+
+// lucide draws an already looked up icon in a given color and size. A nil SVG
+// draws nothing, so a view can pass the result of iconNamed.
+func lucide(c *ui.Context, s *ui.SVG, size float32, col ui.Color) ui.Element {
+	if s == nil {
+		return ui.Element{}
+	}
+	return ui.Icon(c, s).Size(size, size).TextColor(col)
 }

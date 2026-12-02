@@ -18,8 +18,11 @@ import (
 // a leaf and leaves Children unbuilt, so the same slice can describe a leaf and
 // grow into a branch.
 type TreeItem struct {
-	ID       string
-	Label    string
+	ID    string
+	Label string
+	// Icon is an embedded icon name shown before the label. An empty name
+	// draws no icon, and so does a name the set does not have: the tree may
+	// come from a saved model.
 	Icon     string
 	Open     *bool
 	Children []TreeItem
@@ -107,8 +110,10 @@ func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *stri
 		progress = row.Animate(treeOpen{}, target, treeChevronTurn)
 	}
 	row.Children(func() {
-		if it.Icon != "" {
-			ui.Icon(c, Icon(it.Icon)).Size(SelectGlyphSize, SelectGlyphSize).
+		// A tree may be built from a saved model, so an icon name the set does
+		// not have drops the glyph instead of panicking.
+		if glyph := iconNamed(it.Icon); glyph != nil {
+			ui.Icon(c, glyph).Size(SelectGlyphSize, SelectGlyphSize).
 				TextColor(fg).Shrink(0).AccessHidden(true)
 		}
 		ui.Text(c, it.Label).SingleLine().Grow(1)

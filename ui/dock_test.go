@@ -1318,6 +1318,80 @@ func TestDockDecodeRefusesBadDocuments(t *testing.T) {
 	}
 }
 
+// A tab's icon name is data: a layout saved by another build may name an icon
+// this one does not have. Loading and drawing it keeps the tab and drops the
+// glyph instead of panicking.
+func TestDockUnknownIconDrawsNothing(t *testing.T) {
+	layout := &DockLayout{Root: NewDockTabset(
+		DockTab{ID: "a", Title: "Alpha", Icon: "no-such-icon"},
+	)}
+	data, err := DockEncode(layout)
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	loaded, err := DockDecode(data, nil)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	tt := dockTester(loaded, dockSampleProps(), 640, 480)
+	if _, ok := tt.AccessByRole(ui.RoleTab, "Alpha"); !ok {
+		t.Fatal("the tab disappeared with its unknown icon")
+	}
+}
+
+// A tree deeper than the limit, usually a node pointing at itself, is reported
+// rather than walked until the stack overflows.
+func TestDockDepthLimit(t *testing.T) {
+	root := NewDockTabset(DockTab{ID: "a", Title: "Alpha"})
+	for range dockMaxDepth {
+		root = NewDockSplit(false, 50, root, NewDockTabset())
+	}
+	if err := DockValidate(&DockLayout{Root: root}); err == nil {
+		t.Fatal("DockValidate accepted a tree past the depth limit")
+	}
+	cycle := NewDockTabset(DockTab{ID: "b", Title: "Beta"})
+	cycle.Type = DockSplitNode
+	cycle.First = cycle
+	cycle.Second = nil
+	defer func() {
+		if recover() == nil {
+			t.Fatal("a cyclic model did not stop before the recursive walk")
+		}
+	}()
+	dockCheckDepth(cycle)
+}
+
+// DockEncode writes the layout Dock draws: normalization repairs the document,
+// and the caller's layout stays as it was.
+func TestDockEncodeWritesNormalizedLayout(t *testing.T) {
+	layout := &DockLayout{
+		Root: NewDockTabset(DockTab{ID: "a", Title: "Alpha"}),
+		Borders: []DockBorder{{
+			Edge:     DockLeft,
+			Tabs:     []DockTab{{ID: "b", Title: "Beta"}},
+			Selected: 5,
+		}},
+	}
+	layout.Root.Selected = 9
+	data, err := DockEncode(layout)
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	var got DockLayout
+	if err := json.Unmarshal(data, &got); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	if got.Root.Selected != 0 {
+		t.Errorf("encoded selected = %d, want 0", got.Root.Selected)
+	}
+	if got.Borders[0].Size != DockBorderSize {
+		t.Errorf("encoded border size = %v, want %v", got.Borders[0].Size, DockBorderSize)
+	}
+	if layout.Root.Selected != 9 || layout.Borders[0].Size != 0 {
+		t.Error("encode changed the caller's layout")
+	}
+}
+
 // DockClone copies the tree and the tabs a perspective keeps.
 func TestDockClone(t *testing.T) {
 	src := dockSample()

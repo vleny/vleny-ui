@@ -58,8 +58,10 @@ type DockTab struct {
 	// Title is the tab's label, shown in the strip and read by assistive
 	// technology. The kit supplies no title of its own (L-008).
 	Title string `json:"title"`
-	// Icon is an embedded Lucide icon name, empty for none. A name that is
-	// not embedded is a programming error and panics (L-007).
+	// Icon is an embedded Lucide icon name, empty for none. The layout
+	// persists, so a name the set does not have, such as one an older or newer
+	// build saved, draws no icon instead of panicking: layout is data (L-007
+	// covers the literal names in code).
 	Icon string `json:"icon,omitempty"`
 	// Pinned keeps the tab at the leading edge of its strip, drawn as an
 	// icon, and hides its close button.
@@ -345,12 +347,13 @@ type DockProps struct {
 // inside a body (scroll, focus, ui.Local) is lost when its tab is not
 // chosen; state that must survive belongs in the caller's own structures.
 //
-// A nil layout, two tabs sharing a non-empty ID, or two borders on one edge
-// are programming errors and panic.
+// A nil layout, two tabs sharing a non-empty ID, two borders on one edge, or a
+// tree deeper than the kit walks are programming errors and panic.
 func Dock(c *ui.Context, layout *DockLayout, p DockProps) ui.Element {
 	if layout == nil {
 		panic("vlenyui: Dock needs a non-nil layout")
 	}
+	dockCheckDepth(layout.Root)
 	tk := theme.Of(c)
 	dockNormalize(layout)
 	dock := ui.Column(c).Fill().Clip().Background(tk.Canvas)
@@ -380,6 +383,49 @@ func Dock(c *ui.Context, layout *DockLayout, p DockProps) ui.Element {
 	}
 	state.fire()
 	return dock
+}
+
+// dockMaxDepth bounds a layout tree. A model deeper than this is a bug in the
+// caller's nodes, almost always one that points at itself. The recursive
+// walkers below would otherwise overflow the stack, and a stack overflow is a
+// fatal error no recover can catch, so the depth is checked before they run.
+const dockMaxDepth = 512
+
+// dockDepth reports how deep the tree goes and whether it passes dockMaxDepth.
+// It walks with its own stack, so it can guard the recursive helpers. A cycle
+// keeps adding a level, so it trips the limit rather than looping forever.
+func dockDepth(n *DockNode) (int, bool) {
+	type frame struct {
+		node  *DockNode
+		depth int
+	}
+	deepest := 0
+	stack := []frame{{n, 1}}
+	for len(stack) > 0 {
+		f := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if f.node == nil {
+			continue
+		}
+		if f.depth > dockMaxDepth {
+			return f.depth, true
+		}
+		deepest = max(deepest, f.depth)
+		if dockIsSplit(f.node) {
+			stack = append(stack,
+				frame{f.node.First, f.depth + 1},
+				frame{f.node.Second, f.depth + 1})
+		}
+	}
+	return deepest, false
+}
+
+// dockCheckDepth panics before a recursive walk of a model too deep to be a
+// window layout.
+func dockCheckDepth(n *DockNode) {
+	if _, tooDeep := dockDepth(n); tooDeep {
+		panic(fmt.Sprintf("vlenyui: dock layout is deeper than %d levels (a cycle?)", dockMaxDepth))
+	}
 }
 
 // dockNormalize repairs what the renderer needs and the caller may leave
@@ -557,6 +603,7 @@ func DockRemoveTab(l *DockLayout, id string) bool {
 	if l == nil || id == "" {
 		return false
 	}
+	dockCheckDepth(l.Root)
 	removed := false
 	var walk func(np **DockNode)
 	walk = func(np **DockNode) {

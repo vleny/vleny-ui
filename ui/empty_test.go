@@ -188,12 +188,12 @@ func TestEmptyZeroValueLeavesSiblingsAlone(t *testing.T) {
 	}
 }
 
-// A missing icon name is a programming error, not a silent blank.
-func TestEmptyMissingIconPanics(t *testing.T) {
-	_, panicked := recoverMessage(func() {
-		emptyTestView(EmptyProps{Icon: "no-such-icon", Title: emptyTestTitle})
-	})
-	if !panicked {
-		t.Fatal("Empty with a missing icon name did not panic")
+// The icon name may come from saved data, so a name the set does not have
+// draws no icon and leaves the rest of the state alone.
+func TestEmptyUnknownIconDrawsNothing(t *testing.T) {
+	tr := emptyTestView(EmptyProps{Icon: "no-such-icon", Title: emptyTestTitle})
+	tr.Frame()
+	if !tr.HasText(emptyTestTitle) {
+		t.Fatal("the title disappeared with its unknown icon")
 	}
 }
