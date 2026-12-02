@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>bind.Tag — Vleny UI 组件文档</title>
-  <meta name="description" content="线程安全的缓存读数，加可选 Send；零值可用。">
+  <meta name="description" content="线程安全的缓存读数，加可选写入函数；零值可用。">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0E1015">
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
@@ -13,7 +13,7 @@
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="bind.Tag — Vleny UI 组件文档">
-  <meta property="og:description" content="线程安全的缓存读数，加可选 Send；零值可用。">
+  <meta property="og:description" content="线程安全的缓存读数，加可选写入函数；零值可用。">
 </head>
 <body>
   <a class="skip" href="#main">跳到正文</a>
@@ -322,13 +322,14 @@
 <div class="code-card doc-code doc-sig">
   <div class="code-head"><span class="file">type</span></div>
   <div class="code-body"><pre><code class="language-go">type Tag[T any] struct {
-    Name   string
-    Unit   string
-    Send   func(T) error
-    Notify func()
+    Name string
+    Unit string
     // 含互斥量，未导出字段从略
 }
 
+func NewTag[T any](send func(T) error) *Tag[T]
+func (t *Tag[T]) SetSend(send func(T) error)
+func (t *Tag[T]) SetNotify(notify func())
 func (t *Tag[T]) Publish(r Reading[T])
 func (t *Tag[T]) PublishValue(v T)
 func (t *Tag[T]) Snapshot() Reading[T]
@@ -340,7 +341,7 @@ func (t *Tag[T]) Writable() bool</code></pre></div>
 <div class="code-card doc-code">
   <div class="code-head"><span class="file">plant.go</span></div>
   <div class="code-body"><pre><code class="language-go">// 适配器循环：把设备读数推入缓存，并安排下一帧。
-level.Notify = c.Invalidate // c 是应用保存的 *ui.Context
+level.SetNotify(c.Invalidate) // c 是应用保存的 *ui.Context
 level.Publish(bind.Reading[float64]{
     Value: 62, Quality: bind.Good, At: time.Now(),
 })
@@ -358,13 +359,14 @@ industrial.Tank(c, industrial.TankProps{
     <tbody>
       <tr><td>Name</td><td><code>string</code></td><td>给应用自己的点位标注；控件不读。</td></tr>
       <tr><td>Unit</td><td><code>string</code></td><td>给应用自己的单位标注；可见单位仍由 Props 传入。</td></tr>
-      <tr><td>Send</td><td><code>func(T) error</code></td><td>写入设备的回调；<code>nil</code> 表示只读。</td></tr>
-      <tr><td>Notify</td><td><code>func()</code></td><td>每次发布后调用，用于安排下一帧；<code>nil</code> 不通知。</td></tr>
+      <tr><td><code>NewTag</code></td><td><code>func(send) *Tag[T]</code></td><td>构造时给出写入函数；<code>nil</code> 表示只读。</td></tr>
+      <tr><td><code>SetSend</code></td><td><code>func(func(T) error)</code></td><td>替换写入函数；<code>nil</code> 使标签只读。任意 goroutine 可调用。</td></tr>
+      <tr><td><code>SetNotify</code></td><td><code>func(func())</code></td><td>设置每次发布后的回调，用于安排下一帧；<code>nil</code> 不通知。任意 goroutine 可调用。</td></tr>
       <tr><td><code>Publish</code></td><td><code>func(Reading[T])</code></td><td>替换缓存；任意 goroutine 可调用。</td></tr>
       <tr><td><code>PublishValue</code></td><td><code>func(T)</code></td><td>以 <code>Good</code> 和当前时间发布一个值。</td></tr>
       <tr><td><code>Snapshot</code></td><td><code>func() Reading[T]</code></td><td>读缓存；从未发布时返回 <code>Bad</code>。</td></tr>
-      <tr><td><code>Write</code></td><td><code>func(T) error</code></td><td>调用 <code>Send</code>；没有 <code>Send</code> 时返回 <code>ErrReadOnly</code>。</td></tr>
-      <tr><td><code>Writable</code></td><td><code>func() bool</code></td><td><code>Send != nil</code>。</td></tr>
+      <tr><td><code>Write</code></td><td><code>func(T) error</code></td><td>调用当前写入函数；没有写入函数时返回 <code>ErrReadOnly</code>。</td></tr>
+      <tr><td><code>Writable</code></td><td><code>func() bool</code></td><td>是否设置了写入函数。</td></tr>
     </tbody>
   </table>
 </div>
@@ -372,8 +374,8 @@ industrial.Tank(c, industrial.TankProps{
 <ul class="doc-notes">
   <li><strong>为什么首次发布前是 Bad：</strong>启动阶段零值 0 看起来像一个正常测量。报 <code>Bad</code> 让控件置灰，避免把“还没读到”伪装成“读到 0”。</li>
   <li>传 <code>*Tag</code>，不要复制：它含互斥量。零值即可用。</li>
-  <li><code>Send</code> 可以在构造时设置；写入路径不加锁，运行中改它需要调用方自己保证同步。</li>
-  <li><code>Publish</code> 只替换缓存，本身不安排重绘；适配器把 <code>Notify</code> 设为 <code>c.Invalidate</code>，轮询线程的新读数才会及时显示。只靠用户操作驱动的演示可以不设。</li>
+  <li>写入函数在构造时交给 <code>NewTag</code>，也可以之后用 <code>SetSend</code> 补上；两者都与 <code>Write</code> 用同一把锁，跨 goroutine 调用是安全的。</li>
+  <li><code>Publish</code> 只替换缓存，本身不安排重绘；适配器用 <code>SetNotify(c.Invalidate)</code> 让轮询线程的新读数及时显示。只靠用户操作驱动的演示可以不设。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/bind/bind.go">源码 ui/bind/bind.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/bind#Tag">pkg.go.dev 完整签名</a></p></article>
 

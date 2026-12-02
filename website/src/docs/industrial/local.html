@@ -17,6 +17,6 @@ industrial.Knob(c, industrial.KnobProps{
 
 <ul class="doc-notes">
   <li>写入立即回读，因此旋钮的草稿在下一帧就被确认。</li>
-  <li>现场数据请用带 <code>Send</code> 的 <code>Tag</code>，由适配器负责设备往返。</li>
+  <li>现场数据请用 <code>NewTag</code> 或 <code>SetSend</code> 给出写入函数的 <code>Tag</code>，由适配器负责设备往返。</li>
 </ul>
 <p class="doc-source"><a href="https://github.com/vleny/vleny-ui/blob/main/ui/bind/bind.go">源码 ui/bind/bind.go</a> <a href="https://pkg.go.dev/github.com/vleny/vleny-ui/ui/bind#Local">pkg.go.dev 完整签名</a></p>

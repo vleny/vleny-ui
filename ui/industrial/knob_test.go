@@ -124,10 +124,10 @@ func TestKnobDragWrites(t *testing.T) {
 func TestKnobDraftHoldsUntilReadback(t *testing.T) {
 	// A tag whose Send records the write without publishing a readback.
 	var sent []float64
-	tag := &bind.Tag[float64]{Send: func(v float64) error {
+	tag := bind.NewTag(func(v float64) error {
 		sent = append(sent, v)
 		return nil
-	}}
+	})
 	tag.PublishValue(10)
 	tr := ui.NewTester(func(c *ui.Context) {
 		Knob(c, KnobProps{Bind: tag, Min: 0, Max: 100, Step: 10, Title: "Setpoint"})

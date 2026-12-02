@@ -345,8 +345,8 @@ func newModel() *model {
 		m.tags[p.id] = t
 		m.hist[p.id] = newHistory(historyCapacity)
 	}
-	m.tags[pTempSP].Send = func(v float64) error { return m.writeSetpoint(pTempSP, v) }
-	m.tags[pFeedSP].Send = func(v float64) error { return m.writeSetpoint(pFeedSP, v) }
+	m.tags[pTempSP].SetSend(func(v float64) error { return m.writeSetpoint(pTempSP, v) })
+	m.tags[pFeedSP].SetSend(func(v float64) error { return m.writeSetpoint(pFeedSP, v) })
 	m.pumpTag = &bind.Tag[bool]{Name: "P-102.RUN"}
 	m.agitatorTag = &bind.Tag[bool]{Name: "M-101.RUN"}
 
