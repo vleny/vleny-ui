@@ -63,7 +63,7 @@ func TestSettingsCardShowsTextAndControl(t *testing.T) {
 // has the focus, and its name carries the description a leaf button hides.
 func TestSettingsCardClickAndKeys(t *testing.T) {
 	clicks := 0
-	name := settingsName("Sync", "Keep files up to date")
+	name := linkName("Sync", "Keep files up to date")
 	tt := settingsView(func(c *ui.Context) {
 		SettingsCard(c, SettingsCardProps{
 			Header:      "Sync",
@@ -98,7 +98,7 @@ func TestSettingsCardClickAndKeys(t *testing.T) {
 // A disabled card takes neither the pointer nor the focus.
 func TestSettingsCardDisabled(t *testing.T) {
 	clicks := 0
-	name := settingsName("Sync", "Keep files up to date")
+	name := linkName("Sync", "Keep files up to date")
 	tt := settingsView(func(c *ui.Context) {
 		SettingsCard(c, SettingsCardProps{
 			Header:      "Sync",
@@ -334,7 +334,7 @@ func TestSettingsItemClick(t *testing.T) {
 		})
 	})
 
-	if err := tt.Click(settingsName("Wi-Fi", "Join networks")); err != nil {
+	if err := tt.Click(linkName("Wi-Fi", "Join networks")); err != nil {
 		t.Fatal(err)
 	}
 	if clicks != 1 {

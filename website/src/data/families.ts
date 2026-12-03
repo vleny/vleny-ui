@@ -119,9 +119,10 @@ export const families: Family[] = [
     slug: "layout",
     name: "布局与文本",
     latin: "Layout",
-    blurb: "分隔、分栏与说明文字",
-    description: "Vleny UI 布局与文本：Divider、SplitPane、Keycap、Hint 与 EllipsisText 的用法、参数与行为。",
+    blurb: "卡片、分隔、分栏与说明文字",
+    description: "Vleny UI 布局与文本：Card、Divider、SplitPane、Keycap、Hint 与 EllipsisText 的用法、参数与行为。",
     picks: [
+      { task: "把一组内容放到独立表面", entry: "Card" },
       { task: "并排放两个可拖动分栏", entry: "SplitPane" },
       { task: "分开相邻的两个区块", entry: "Divider" },
       { task: "显示快捷键或省略文字", entry: "Text" },

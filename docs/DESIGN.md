@@ -218,6 +218,7 @@
 | Nav | 选中 = accent subtle 底 + 左 3×16 accent 圆角条 + 文字 primary；hover 4% 中性填充；图标与文字同档 |
 | Tabs | 选中 = 文字 primary + 2px accent 底边；未选中 = secondary |
 | Table | 单元格 14；表头 12/500 secondary；行高 32；hairline 分隔；hover 4%；选中 accent subtle |
+| Card | filled：raised 表面 + hairline，8 圆角，16 内边距；outline：透明底 + 1px `border`；subtle：静止无表面，hover `fill`、pressed `fill strong`。预览贴边并由圆角裁剪；图标 20 距标题 12；标题 14/20 primary，说明 12/18 description 可换行；正文与页脚各距上一段 12，页脚动作 8。可点击时整卡是 button，hover/pressed 只换填充 |
 | SettingsCard | raised 表面 + hairline，8 圆角，16 内边距，最小高 68；图标 20，距标题 20；标题 14/20 primary，说明 12/18 description，控件距标题列 24；可点击时右端 14 动作图标，hover `fill`、pressed `fill strong` |
 | SettingsExpander | 头部同 SettingsCard，右侧只留 4 给 32 的箭头；行缩进 56（16+20+20），最小高 52，上下 8，无圆角，顶线 hairline；静态行右内边距 44，可点击行 16 加 14 图标与 14 间距 |
 | MessageBar | Win11 InfoBar：tint 底 + 1px 同色描边 + 4 圆角；图标 14；正文由调用方按控件档 14/20 排；不画左侧色条 |

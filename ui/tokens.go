@@ -498,7 +498,23 @@ const (
 	keycapMinWidth float32 = 16
 )
 
-// The settings family. A card pads 16 and keeps 68 high, so a row with one line
+// The card family. A card pads 16 and steps 12 between its header, body and
+// footer, so a short card still reads as one surface rather than a stack that
+// touches. Its icon takes 20 with 12 before the header, a step lighter than the
+// settings row because a card is read as content, not as a control; the title
+// and the description sit 2 apart, the tight stack text pairs use. A footer's
+// actions sit 8 apart, the step between sibling buttons.
+const (
+	cardPadX      float32 = 16
+	cardPadY      float32 = 16
+	cardGap       float32 = 12
+	cardIconSize  float32 = 20
+	cardIconGap   float32 = 12
+	cardTitleGap  float32 = 2
+	cardFooterGap float32 = 8
+)
+
+// The settings family. A settings card pads 16 and keeps 68 high, so a row with one line
 // of text still has the air of WinUI's SettingsCard. Its icon takes 20 with 20
 // before the header, the trailing control sits 24 after the header column, and
 // a clickable card adds a 14 action glyph with 14 of gap. A card takes the 8

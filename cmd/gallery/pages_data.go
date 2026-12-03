@@ -460,6 +460,64 @@ func drawDividers(g *gallery, c *ui.Context) {
 	})
 }
 
+func drawCards(g *gallery, c *ui.Context) {
+	tk := theme.Of(c)
+	cardWidth := sampleWidth(c, 200)
+	ui.Column(c).Gap(8).Children(func() {
+		demoui.InlineLabel(c, "填充 · 描边 · 安静")
+		ui.Row(c).Wrap().Gap(12).AlignItems(ui.Stretch).Children(func() {
+			vui.Card(c, vui.CardProps{
+				Header:      "发布",
+				Description: "把构建推到集群。",
+				Icon:        vui.Icon("rocket"),
+				Footer: func() {
+					vui.SecondaryButton(c, "查看")
+				},
+			}, func() {
+				vui.Hint(c, "最近一次：12 分钟前")
+			}).Width(cardWidth)
+			vui.Card(c, vui.CardProps{
+				Header:      "审计",
+				Description: "检查最近的访问记录。",
+				Icon:        vui.Icon("shield-check"),
+				Appearance:  vui.CardOutline,
+				Footer: func() {
+					vui.SecondaryButton(c, "打开")
+				},
+			}, func() {
+				vui.Hint(c, "上周 42 次访问")
+			}).Width(cardWidth)
+			vui.Card(c, vui.CardProps{
+				Header:      "缓存",
+				Description: "2.4 GB 缩略图。",
+				Icon:        vui.Icon("database"),
+				Appearance:  vui.CardSubtle,
+			}, func() {
+				vui.Hint(c, "上次清理：昨天")
+			}).Width(cardWidth)
+		})
+	})
+	ui.Column(c).Gap(8).Children(func() {
+		demoui.InlineLabel(c, "可点击 + 预览")
+		vui.Card(c, vui.CardProps{
+			Header:      "本月报告",
+			Description: "打开报表查看趋势。",
+			Preview: func() {
+				ui.Column(c).FillWidth().Height(88).Background(tk.FillSubtle).
+					Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+					vui.Lucide(c, "chart-line", 28, tk.Icon)
+				})
+			},
+			OnClick: func() {
+				g.lastAction = "卡片：打开本月报告"
+			},
+		}, nil).Width(sampleWidth(c, 300))
+	})
+	if g.lastAction != "" {
+		demoui.NoteLine(c, "最近动作："+g.lastAction)
+	}
+}
+
 func drawSettings(g *gallery, c *ui.Context) {
 	ui.Column(c).Gap(8).Children(func() {
 		vui.SettingsCard(c, vui.SettingsCardProps{
