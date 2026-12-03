@@ -67,6 +67,8 @@ type gallery struct {
 	tokens                                     []string
 	color                                      ui.Color
 	date, clock, calendar                      time.Time
+	shortcut, shortcutChord                    vui.Shortcut
+	shortcutRecording, shortcutOverride        bool
 
 	// Choices.
 	check, disabledCheck bool
@@ -148,24 +150,26 @@ type gallery struct {
 func newGallery() *gallery {
 	now := time.Date(2026, time.November, 29, 10, 30, 0, 0, time.Local)
 	g := &gallery{
-		page:     "overview",
-		shown:    "overview",
-		open:     sectionToggles(),
-		seen:     map[string]bool{},
-		name:     "Vleny",
-		email:    "hello@example.com",
-		readonly: "只读内容",
-		bio:      "一套基于 MyGo 的 Go 原生界面库。",
-		locked:   "由管理员设置",
-		quantity: 12,
-		step:     3,
-		opacity:  68,
-		blur:     4,
-		tokens:   []string{"design", "go"},
-		color:    ui.Hex("#4F8CFF"),
-		date:     now,
-		clock:    now,
-		calendar: now,
+		page:          "overview",
+		shown:         "overview",
+		open:          sectionToggles(),
+		seen:          map[string]bool{},
+		name:          "Vleny",
+		email:         "hello@example.com",
+		readonly:      "只读内容",
+		bio:           "一套基于 MyGo 的 Go 原生界面库。",
+		locked:        "由管理员设置",
+		quantity:      12,
+		step:          3,
+		opacity:       68,
+		blur:          4,
+		tokens:        []string{"design", "go"},
+		color:         ui.Hex("#4F8CFF"),
+		shortcut:      vui.Shortcut{{Mods: ui.Ctrl | ui.Shift, Code: ui.CodeKeyP}},
+		shortcutChord: vui.Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyK}, {Mods: ui.Ctrl, Code: ui.CodeKeyC}},
+		date:          now,
+		clock:         now,
+		calendar:      now,
 
 		check:    true,
 		checks:   []string{"sync"},
@@ -257,8 +261,10 @@ func (g *gallery) selectPage(id string) {
 	if part != nil {
 		g.page = part.id
 		// The page draws its whole family; jump to the chosen component so a
-		// deep link opens on it rather than at the family's top.
+		// deep link opens on it rather than at the family's top. The compact
+		// layout draws one component at a time, so it keeps the same choice.
 		g.jump = part.id
+		g.part = part.id
 		return
 	}
 	g.page = firstSelection(p)
