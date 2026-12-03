@@ -647,7 +647,8 @@ func bundleThickWorld(zoom float64) float64 {
 	return thick
 }
 
-// bundleTailWorld is the free tail past the head, with a screen minimum.
+// bundleTailWorld is how far the head and its trimmed stub reach past the
+// band, with a screen minimum; it bounds the hit area, not the drawn tail.
 func bundleTailWorld(zoom float64) float64 {
 	tail := float64(nodeBundleTail)
 	if tail*zoom < 4 {
@@ -792,7 +793,6 @@ func (s *NodeEditorState) drawBundle(p *ui.Painter, b *graph.Bundle, k, zoom flo
 	tk := s.tk
 	half := float32(bundleHalfWorld(len(b.Edges), float64(zoom)))
 	thick := float32(bundleThickWorld(float64(zoom)))
-	tail := float32(bundleTailWorld(float64(zoom)))
 
 	dir := s.bundleDir[b.ID]
 	if dir.Length() < 0.001 {
@@ -824,15 +824,18 @@ func (s *NodeEditorState) drawBundle(p *ui.Painter, b *graph.Bundle, k, zoom flo
 		cx, cy := float32(b.At.X), float32(b.At.Y)
 		band := ui.Rect{X: cx - half, Y: cy - thick/2, W: 2 * half, H: thick}
 		p.Fill(band, bandColor, thick/2)
-		// The head is the block the strap locks into, a little wider than the
-		// band; the trimmed tail leaves it straight along the band. A diagonal
-		// tail reads as an arrowhead, not a tie.
+		// The head is the pawl block: about 1.6 strap widths square, raised
+		// over the band, with the slot the strap threads through.
 		headRect := ui.Rect{X: cx + half - thick*0.8, Y: cy - thick*0.75, W: thick * 1.6, H: thick * 1.5}
 		p.Fill(headRect, headColor, thick*0.35)
-		var path ui.Path
-		path.MoveTo(cx+half+thick*0.5, cy)
-		path.LineTo(cx+half+thick*0.5+tail, cy)
-		p.StrokePath(&path, 1.6/k, headColor)
+		var slot ui.Path
+		slot.MoveTo(cx+half+thick*0.35, cy-thick*0.45)
+		slot.LineTo(cx+half+thick*0.35, cy+thick*0.45)
+		p.StrokePath(&slot, 1.2/k, bandColor)
+		// A trimmed tail is a short cut stub as wide as the strap and square
+		// at the end, not a thin whip: proper trims leave almost nothing.
+		stub := ui.Rect{X: cx + half + thick*0.8, Y: cy - thick/2, W: thick * 0.5, H: thick}
+		p.Fill(stub, headColor, thick*0.1)
 	})
 }
 

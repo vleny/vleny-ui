@@ -851,9 +851,10 @@ const (
 	// strap, at least 6 world units from the anchor to each end and 5 thick,
 	// that hugs the lanes instead of ringing them with air. Members cross it
 	// 4 units apart, one gap between two-pixel wires, so the strands sit like
-	// a real tied harness. The tail adds 7, and an 8 screen-DIP hit radius
-	// pads the whole strap. A tied edge's label moves three quarters along its
-	// route, past the tie that owns the middle.
+	// a real tied harness. A trimmed tail is a cut stub half a strap width
+	// past the head; 7 units of reach cover head and stub, and an 8 screen-DIP
+	// hit radius pads the whole tie. A tied edge's label moves three quarters
+	// along its route, past the tie that owns the middle.
 	nodeBundleHalf        float32 = 6
 	nodeBundleThick       float32 = 5
 	nodeBundleTail        float32 = 7
