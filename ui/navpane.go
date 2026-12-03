@@ -185,18 +185,23 @@ func navItemChosen(selected *string, id string) bool {
 var navRowThemes sync.Map // *ui.Theme -> *ui.Theme
 
 // navRowTheme is the theme a navigation row draws with: the window's, with the
-// color of text on the accent set to the accent itself. MyGo fills a chosen row
-// that has the focus with the accent and writes that text color on its label
-// and icon. The kit fills no chosen row and keeps the accent for the bar, so
-// the icon must stay accent rather than invert with an accent fill that is not
-// drawn; NavItem sets the label back to the text color.
+// accent set to the row's text color. MyGo draws a sidebar item's leading icon
+// in the accent and fills a chosen row that has the focus with the accent,
+// writing the inverted text color over the label and the icon. The kit marks
+// the chosen row with the bar and the heavier label instead, and Fluent's nav
+// keeps the icon on the text color: WinUI 3's selected foreground is the same
+// text fill as the resting one, and only the selection indicator takes the
+// accent. The variant leaves no accent inside the row, so the icon matches the
+// label in every state, while the pane draws the bar and the row's focus ring
+// from the real tokens.
 func navRowTheme(c *ui.Context, tk *theme.Tokens) *ui.Theme {
 	base := c.Theme()
 	if v, ok := navRowThemes.Load(base); ok {
 		return v.(*ui.Theme)
 	}
 	variant := *tk
-	variant.AccentForeground = tk.Accent
+	variant.Accent = tk.TextPrimary
+	variant.AccentForeground = tk.TextPrimary
 	v := theme.Compile(variant)
 	navRowThemes.Store(base, v)
 	return v
@@ -208,8 +213,10 @@ func navRowTheme(c *ui.Context, tk *theme.Tokens) *ui.Theme {
 // the pane's selected pointer. The kit marks the chosen row as Fluent 2's nav
 // marks the active page: the accent bar at the leading edge and a heavier
 // label, with no fill of its own, so the bar reads against the pane instead of
-// dissolving into an accent fill; hovering the row still fills it like any
-// other, and the choice looks the same whether or not the pane has the focus.
+// dissolving into an accent fill; the icon stays in the text color, as WinUI
+// 3's NavigationViewItem keeps its selected foreground the same as its resting
+// one. Hovering the row still fills it like any other, and the choice looks the
+// same whether or not the pane has the focus.
 //
 // Pass NavPane's selected pointer as Selected to mark the chosen row: the pane
 // finds it through that pointer and draws the bar over it.
@@ -219,9 +226,9 @@ func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element {
 	if p.Folded {
 		shown = ""
 	}
-	// The row is built under the row theme so MyGo never inverts its icon and
-	// label, and the chosen look is set after MyGo's own, which follows the
-	// focus.
+	// The row is built under the row theme so MyGo draws its icon and label in
+	// the text color and never inverts them, and the chosen look is set after
+	// MyGo's own, which follows the focus.
 	wrap := ui.Themed(c, navRowTheme(c, tk)).Shrink(0).Background(ui.Transparent)
 	var item ui.Element
 	wrap.Children(func() {
@@ -243,10 +250,12 @@ func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element {
 	}
 	chosen := navItemChosen(p.Selected, id)
 	if chosen {
-		// The chosen row takes no fill of its own: the bar, the heavier label
-		// and the accent icon say it is chosen. Hovering it fills it as MyGo
-		// fills any other row.
-		item.TextColor(tk.TextPrimary).FontWeight(FontWeightSemibold)
+		// The chosen row takes no fill of its own: the bar and the heavier label
+		// say it is chosen. Hovering it fills it as MyGo fills any other row. The
+		// row theme carries no accent, so the focus ring MyGo draws around the
+		// chosen row takes the pane's accent here.
+		item.TextColor(tk.TextPrimary).FontWeight(FontWeightSemibold).
+			FocusRingColor(tk.Accent.Alpha(0.9))
 		if item.Hovered() {
 			item.Background(tk.Fill)
 		} else {
