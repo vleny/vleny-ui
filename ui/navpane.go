@@ -22,6 +22,11 @@ type NavPaneProps struct {
 	// through NavItemProps.Folded; the caller keeps the flag, toggles it and
 	// passes it to each row.
 	Folded bool
+	// BeforeSelect decides a choice the pane would otherwise take, given the
+	// ID the user chose by click or by key. Returning false keeps the current
+	// choice, so a caller can refuse to leave a page whose data is in a bad
+	// state, for example after an operation failed. nil allows every choice.
+	BeforeSelect func(id string) bool
 }
 
 // NavPane is a navigation sidebar of the sections and items body builds, of
@@ -41,6 +46,10 @@ type NavPaneProps struct {
 // leave the sections out. The kit keeps no fold state: the caller owns the
 // flag, draws a toggle with NavFoldButton when it wants one, and may fold on a
 // narrow window with NavAutoFolded.
+//
+// BeforeSelect can refuse a choice the user made by click or key: the pane
+// asks it with the target ID and keeps the current choice when it returns
+// false.
 //
 // A nil selected is a programming error and panics, because a pane always shows
 // a choice. A nil body draws an empty pane.
@@ -66,12 +75,26 @@ func NavPane(c *ui.Context, selected *string, p NavPaneProps, body func()) ui.El
 		rows.list = rows.list[:0]
 		rows.open = true
 	}
+	// MyGo writes a click or key choice while it builds the rows, before the
+	// pane can refuse it, so a guarded pane hands the sidebar a pending choice
+	// of its own and commits that to selected once BeforeSelect allows it.
+	choice := selected
+	if p.BeforeSelect != nil {
+		choice = navChoiceOf(c, selected)
+		*choice = *selected
+	}
 	// FillHeight only resolves against a known parent height, so the pane
 	// fills a sized region and stays content-high where its parent sizes to
 	// the content, which is the "fill when there is room" contract.
-	pane := ui.Sidebar(c, selected, body).Width(width).
+	pane := ui.Sidebar(c, choice, body).Width(width).
 		Padding(NavPanePadding).Gap(navPaneGap).
 		Background(tk.Surface).Label(p.Label).FillHeight()
+	if choice != selected && *choice != *selected {
+		if p.BeforeSelect(*choice) {
+			*selected = *choice
+		}
+		*choice = *selected
+	}
 	navPill(c, tk, pane, rows, selected)
 	return pane
 }
@@ -99,6 +122,17 @@ type navRowsKey struct{ selected *string }
 // navRowsOf returns the registry of the pane choosing through selected.
 func navRowsOf(c *ui.Context, selected *string) *navRows {
 	return ui.Local(c.Root(), navRowsKey{selected}, func() navRows { return navRows{} })
+}
+
+// navChoiceKey keys a guarded pane's pending choice on the root, one per
+// selected pointer.
+type navChoiceKey struct{ selected *string }
+
+// navChoiceOf returns where a guarded pane's sidebar writes the choice the
+// user made, before the pane commits it to the caller's pointer. The value
+// lives on the root because the sidebar writes it deep in the body it builds.
+func navChoiceOf(c *ui.Context, selected *string) *string {
+	return ui.Local(c.Root(), navChoiceKey{selected}, func() string { return *selected })
 }
 
 // find returns the row choosing id, if this frame built it.

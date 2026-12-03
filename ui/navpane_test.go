@@ -102,6 +102,65 @@ func TestNavPaneKeysMoveSelection(t *testing.T) {
 	}
 }
 
+// BeforeSelect can refuse a click: the pane stays on its row and assistive
+// technology keeps it selected, and a click it allows still moves the choice.
+func TestNavPaneBeforeSelectRefusesClick(t *testing.T) {
+	selected := "inbox"
+	var asked []string
+	tt := navPaneView(&selected, NavPaneProps{
+		Label: "Mailboxes",
+		BeforeSelect: func(id string) bool {
+			asked = append(asked, id)
+			return id != "sent"
+		},
+	}, navItems(&selected, nil, ""), nil)
+
+	if err := tt.Click("Sent"); err != nil {
+		t.Fatal(err)
+	}
+	if selected != "inbox" {
+		t.Errorf("a refused click left selected at %q, want inbox", selected)
+	}
+	if len(asked) != 1 || asked[0] != "sent" {
+		t.Errorf("BeforeSelect was asked %v, want [sent]", asked)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleTreeItem, "Inbox"); !ok || !info.Selected {
+		t.Errorf("the row kept = (%+v, %v), want it still selected", info, ok)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleTreeItem, "Sent"); !ok || info.Selected {
+		t.Errorf("the refused row = (%+v, %v), want it unselected", info, ok)
+	}
+
+	if err := tt.Click("Drafts"); err != nil {
+		t.Fatal(err)
+	}
+	if selected != "drafts" {
+		t.Errorf("an allowed click left selected at %q, want drafts", selected)
+	}
+}
+
+// BeforeSelect also decides the choices the keys make.
+func TestNavPaneBeforeSelectRefusesKey(t *testing.T) {
+	selected := "inbox"
+	refuse := true
+	tt := navPaneView(&selected, NavPaneProps{
+		Label:        "Mailboxes",
+		BeforeSelect: func(string) bool { return !refuse },
+	}, navItems(&selected, nil, ""), nil)
+
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown)
+	if selected != "inbox" {
+		t.Errorf("a refused key left selected at %q, want inbox", selected)
+	}
+
+	refuse = false
+	tt.Key(0, ui.KeyDown)
+	if selected != "sent" {
+		t.Errorf("an allowed key left selected at %q, want sent", selected)
+	}
+}
+
 // An empty pane draws nothing and still names its tree; a section with a nil
 // body draws an empty group rather than panicking.
 func TestNavPaneEmptyBodyAndSection(t *testing.T) {

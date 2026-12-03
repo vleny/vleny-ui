@@ -26,6 +26,8 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavPane"
 
 导航侧栏的框架：固定宽度、8 的内边距、2 的组间距、容器表面，以及父布局留给它的全高。`body` 构建分组与条目，`*selected` 是当前选中项的 ID。点击与按键选择、首字母跳转、树角色和行的悬停填充由 MyGo 提供；选中条画在行之上，换选时先跨向新行再收回后缘，选中行的加粗标签也由库画。
 
+`BeforeSelect` 在换选之前拿到目标 ID，返回 `false` 就拒绝这次跳转：当前页的数据出错或还有操作没完成时，可以用它把用户留在原处。
+
 ```go title="view.go"
 vui.NavPane(c, &selected, vui.NavPaneProps{
 	Label:  "主导航",
@@ -48,6 +50,17 @@ vui.NavPane(c, &selected, vui.NavPaneProps{
 		})
 	})
 })
+```
+
+拒绝跳转时把 `BeforeSelect` 交给侧栏，它拿到的是用户想去的 ID：
+
+```go title="view.go"
+vui.NavPane(c, &selected, vui.NavPaneProps{
+	Label: "主导航",
+	BeforeSelect: func(id string) bool {
+		return !recordFailed // 数据异常时留在当前页
+	},
+}, body)
 ```
 
 ### NavSection
@@ -134,6 +147,7 @@ func NavAutoFolded(c *ui.Context) bool
 | Width | float32 | 侧栏宽度；零或负数取 `SidebarWidth`。折叠时忽略，取 `SidebarRailWidth`。 |
 | Label | string | 侧栏树的辅助技术名称；空字符串不命名。 |
 | Folded | bool | 把侧栏画成图标轨；各行要通过 `NavItemProps.Folded` 跟随同一标志。 |
+| BeforeSelect | func(id string) bool | 点选或按键换选前的拦截，参数是目标 ID；返回 `false` 保持当前选择。`nil` 允许所有换选。 |
 
 ### NavItem
 
@@ -151,6 +165,7 @@ func NavAutoFolded(c *ui.Context) bool
 - 折叠的侧栏是 56 宽的轨道：每行一个居中图标，标签作为提示和无障碍名称。
 - 折叠时不显示分组标题：给 `NavSection` 传空标题，或者不建分组。
 - 折叠状态由调用方持有；需要开关时用 `NavFoldButton`，窄窗口用 `NavAutoFolded`。
+- `BeforeSelect` 覆盖点击、方向键、Home/End 和首字母跳转；返回 `false` 时选中指针不变，侧栏停在原来的行。
 - `selected` 为空指针是编程错误，会 panic；侧栏总要有一个选择。
 
 ### NavSection
