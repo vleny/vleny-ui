@@ -409,36 +409,40 @@ func drawNetworkEdge(p *ui.Painter, view vui.EdgeView, tk *theme.Tokens) {
 		col, width = tk.Success, 2.2
 	}
 	zoom := float32(view.Zoom)
-	c := view.Curve
+	route := view.Path
 	if start, end, ok := netAnchor(from, to); ok {
 		// A cubic that leaves straight down and enters straight down keeps the
 		// tiers apart without a shared bus between a parent and its children.
 		mid := (end.Y - start.Y) / 2
-		c = graph.Curve{
+		route = graph.Path{{
 			P0: start,
 			P1: graph.Pt(start.X, start.Y+mid),
 			P2: graph.Pt(end.X, end.Y-mid),
 			P3: end,
+		}}
+	}
+	// A wire may pass through ties, so its route is one or more cubics joined
+	// end to end.
+	buildPath := func() ui.Path {
+		var q ui.Path
+		for i, seg := range route {
+			if i == 0 {
+				q.MoveTo(float32(seg.P0.X), float32(seg.P0.Y))
+			}
+			q.CubeTo(
+				float32(seg.P1.X), float32(seg.P1.Y),
+				float32(seg.P2.X), float32(seg.P2.Y),
+				float32(seg.P3.X), float32(seg.P3.Y),
+			)
 		}
+		return q
 	}
 	// A faint solid line stays under the dashes, so a moving gap never leaves
 	// a wire looking detached from its two devices.
-	var base ui.Path
-	base.MoveTo(float32(c.P0.X), float32(c.P0.Y))
-	base.CubeTo(
-		float32(c.P1.X), float32(c.P1.Y),
-		float32(c.P2.X), float32(c.P2.Y),
-		float32(c.P3.X), float32(c.P3.Y),
-	)
+	base := buildPath()
 	p.StrokePath(&base, width/zoom, col.Alpha(0.3))
 
-	var path ui.Path
-	path.MoveTo(float32(c.P0.X), float32(c.P0.Y))
-	path.CubeTo(
-		float32(c.P1.X), float32(c.P1.Y),
-		float32(c.P2.X), float32(c.P2.Y),
-		float32(c.P3.X), float32(c.P3.Y),
-	)
+	path := buildPath()
 	// The phase runs backwards on purpose: a growing offset walks the dashes
 	// towards the start of the curve, and the curve starts at the source. The
 	// lengths and the pace are screen DIPs, so the dashes hold their look at
