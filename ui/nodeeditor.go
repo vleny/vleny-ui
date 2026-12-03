@@ -70,6 +70,43 @@ type NodePortView struct {
 // the graph. Returning early paints an empty body.
 type NodeRenderer func(p *ui.Painter, view NodeView)
 
+// EdgeView is what an EdgeRenderer or an EdgeLabel receives. Curve and the
+// port centers are in world units, the space the painter is already
+// transformed into. Color and Width are the values the default wire would use,
+// so a renderer that only changes the shape still follows the data type,
+// disabled endpoints, selection, hover and run state. Label is Edge.Label, or
+// EdgeLabel's result when that hook is set.
+type EdgeView struct {
+	Edge             *graph.Edge
+	Curve            graph.Curve
+	From, To         *graph.Port
+	FromNode, ToNode *graph.Node
+	Selected         bool
+	Hovered          bool
+	Active           bool
+	Disabled         bool
+	Color            ui.Color
+	// Width is the stroke width in DIPs. The painter is in world units, so
+	// divide by Zoom for a screen-constant stroke.
+	Width float32
+	Zoom  float64
+	Label string
+}
+
+// EdgeRenderer replaces the default wire, arrow and label of an edge. It runs
+// during the scene paint under the same rules as NodeRenderer: paint only from
+// the view and do not query elements or mutate the graph. It runs at every
+// zoom, so a renderer that wants a level of detail checks view.Zoom itself.
+// Hit-testing, selection, hover and the marquee keep using the logical curve.
+type EdgeRenderer func(p *ui.Painter, view EdgeView)
+
+// EdgeLabel resolves the text of an edge's default midpoint label. It receives
+// the view before the default wire and label are drawn; returning "" skips the
+// label. With the default renderer the hook is not called when edges draw at
+// their level-of-detail line; a custom EdgeRenderer gets the resolved text at
+// every zoom.
+type EdgeLabel func(view EdgeView) string
+
 // NodeWidget is one interactive control a node type places in its body. Rect
 // is in the body's local world units: the body's top-left is (0,0), and the
 // editor scales the widget with the viewport. Key is stable within the node
@@ -240,6 +277,14 @@ type NodeEditorProps struct {
 	// WidgetMinZoom hides inline controls below this scale; zero takes the
 	// editor's default.
 	WidgetMinZoom float64
+
+	// EdgeRenderer replaces the default wire, arrow and label of every edge.
+	// Hit-testing, selection and hover stay on the logical curve. Nil draws the
+	// default edge.
+	EdgeRenderer EdgeRenderer
+	// EdgeLabel resolves the text of the default midpoint label. Nil draws
+	// Edge.Label. An empty result draws no label.
+	EdgeLabel EdgeLabel
 
 	// TypeColors override the port colors keyed by data type.
 	TypeColors map[graph.DataTypeID]ui.Color

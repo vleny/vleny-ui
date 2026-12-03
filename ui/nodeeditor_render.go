@@ -72,8 +72,17 @@ func (s *NodeEditorState) drawScene(p *ui.Painter, k, zoom float32) {
 			s.drawAnnotation(p, an, k)
 		}
 	}
-	s.drawEdges(p, vis, k, zoom)
+	labels := s.drawEdges(p, vis, k, zoom)
 	s.drawNodes(p, vis, k, zoom)
+	// Labels sit above nodes so a pill stays readable over a body it crosses.
+	for _, l := range labels {
+		s.drawEdgeLabel(p, l.curve, l.text, k)
+	}
+}
+
+type nodeEdgeLabel struct {
+	curve graph.Curve
+	text  string
 }
 
 func (s *NodeEditorState) drawGrid(p *ui.Painter, vis graph.Rect, k, zoom float32) {
@@ -183,13 +192,16 @@ func (s *NodeEditorState) drawAnnotation(p *ui.Painter, an *graph.Annotation, k 
 	}
 }
 
-func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float32) {
+// drawEdges paints visible wires and returns the default labels to draw after
+// nodes. A custom EdgeRenderer replaces the whole edge, labels included.
+func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float32) []nodeEdgeLabel {
 	g := s.active
 	if g == nil {
-		return
+		return nil
 	}
 	ids := s.edgeGrid.Query(vis)
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	var labels []nodeEdgeLabel
 	for _, id := range ids {
 		e := g.Edges[id]
 		if e == nil {
@@ -202,32 +214,57 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 		if from == nil || to == nil {
 			continue
 		}
-		s.drawEdge(p, e, k, zoom)
+		c, ok := s.curves[id]
+		if !ok {
+			continue
+		}
+		view := s.edgeView(e, c, from, to, zoom)
+		if s.props.EdgeRenderer != nil {
+			if s.props.EdgeLabel != nil {
+				view.Label = s.props.EdgeLabel(view)
+			}
+			s.props.EdgeRenderer(p, view)
+			continue
+		}
+		if zoom < float32(nodeEdgeLODZoom) {
+			var path ui.Path
+			path.MoveTo(float32(c.P0.X), float32(c.P0.Y))
+			path.LineTo(float32(c.P3.X), float32(c.P3.Y))
+			p.StrokePath(&path, view.Width/k, view.Color)
+			continue
+		}
+		s.edgePath(p, c, k, view.Width, view.Color)
+		s.drawArrow(p, c, k, zoom, view.Color)
+		if s.props.EdgeLabel != nil {
+			view.Label = s.props.EdgeLabel(view)
+		}
+		if view.Label != "" {
+			labels = append(labels, nodeEdgeLabel{curve: c, text: view.Label})
+		}
 	}
+	return labels
 }
 
-func (s *NodeEditorState) drawEdge(p *ui.Painter, e *graph.Edge, k, zoom float32) {
+// edgeView resolves the state the default wire would draw with, so a custom
+// renderer inherits the same colors and widths.
+func (s *NodeEditorState) edgeView(e *graph.Edge, c graph.Curve, from, to *graph.Port, zoom float32) EdgeView {
 	g := s.active
-	if g == nil || e == nil {
-		return
-	}
-	c, ok := s.curves[e.ID]
-	if !ok {
-		return
-	}
-	from, to := g.Ports[e.From], g.Ports[e.To]
-	if from == nil || to == nil {
-		return
-	}
 	selected := s.Selection.HasEdge(e.ID)
 	hovered := s.hover.kind == hitEdge && s.hover.edge == e.ID
 	active := s.props.Runtime != nil && s.props.Runtime.ActiveEdges[e.ID]
 	disabled := false
-	if n := g.Nodes[from.Node]; n != nil && (n.Disabled || n.Bypassed) {
-		disabled = true
+	var fromNode, toNode *graph.Node
+	if from != nil {
+		fromNode = g.Nodes[from.Node]
+		if fromNode != nil && (fromNode.Disabled || fromNode.Bypassed) {
+			disabled = true
+		}
 	}
-	if n := g.Nodes[to.Node]; n != nil && (n.Disabled || n.Bypassed) {
-		disabled = true
+	if to != nil {
+		toNode = g.Nodes[to.Node]
+		if toNode != nil && (toNode.Disabled || toNode.Bypassed) {
+			disabled = true
+		}
 	}
 	col := s.portColor(from)
 	if !s.isTyped(from) {
@@ -248,15 +285,37 @@ func (s *NodeEditorState) drawEdge(p *ui.Painter, e *graph.Edge, k, zoom float32
 		col = s.tk.AccentHover
 		width = 2.4
 	}
-	if zoom < float32(nodeEdgeLODZoom) {
-		var path ui.Path
-		path.MoveTo(float32(c.P0.X), float32(c.P0.Y))
-		path.LineTo(float32(c.P3.X), float32(c.P3.Y))
-		p.StrokePath(&path, width/k, col)
+	return EdgeView{
+		Edge: e, Curve: c, From: from, To: to, FromNode: fromNode, ToNode: toNode,
+		Selected: selected, Hovered: hovered, Active: active, Disabled: disabled,
+		Color: col, Width: width, Zoom: float64(zoom), Label: e.Label,
+	}
+}
+
+// drawEdgeLabel paints a label on an opaque pill slightly above the curve, so
+// the wire stays visible and the text stays readable over nodes.
+func (s *NodeEditorState) drawEdgeLabel(p *ui.Painter, c graph.Curve, text string, k float32) {
+	tk := s.tk
+	size := float32(nodeMetaSize)
+	maxW := float32(nodeEdgeLabelMax) - 2*float32(nodeEdgeLabelPadX)
+	if maxW <= 0 {
 		return
 	}
-	s.edgePath(p, c, k, width, col)
-	s.drawArrow(p, c, k, zoom, col)
+	text = s.fitText(p, text, size, maxW, 0)
+	if text == "" {
+		return
+	}
+	mid := c.At(0.5)
+	tw := s.measureText(p, text, size, 0)
+	padX, padY := float32(nodeEdgeLabelPadX), float32(nodeEdgeLabelPadY)
+	w := tw + 2*padX
+	h := size + 2*padY
+	cx := float32(mid.X)
+	cy := float32(mid.Y) - float32(nodeEdgeLabelGap) - h/2
+	r := ui.Rect{X: cx - w/2, Y: cy - h/2, W: w, H: h}
+	p.Fill(r, tk.SurfaceOverlay, tk.RadiusSM)
+	p.Stroke(r, tk.Border, tk.RadiusSM, 1/k)
+	p.Text(cx-tw/2, cy-size*0.62, text, size, tk.TextSecondary)
 }
 
 func (s *NodeEditorState) edgePath(p *ui.Painter, c graph.Curve, k, width float32, col ui.Color) {

@@ -11,6 +11,9 @@ entries:
   - "NodeWidgetView"
   - "NodeView"
   - "NodePortView"
+  - "EdgeView"
+  - "EdgeRenderer"
+  - "EdgeLabel"
   - "NodeEditorEdgeStyle"
 order: 0
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/nodeeditor.go"
@@ -66,6 +69,33 @@ Widgets: map[graph.NodeTypeID]vui.NodeWidgets{
 
 `Rect` 用节点 body 的局部世界坐标：body 左上角是 `(0,0)`，随缩放一起放大。编辑器只构建视口内、未折叠且不是占位节点的控件；低于 `WidgetMinZoom` 时整层隐藏，由 `NodeRenderer` 继续画摘要。
 
+边的标签默认取 `Edge.Label`，画在曲线中点；用 `EdgeLabel` 可以把运行值拼进去，用 `EdgeRenderer` 可以整条自绘：
+
+```go title="view.go"
+vui.NodeEditor(c, vui.NodeEditorProps{
+	Graph: g, Registry: reg, State: st, Label: "节点图",
+	// 没有钩子时画 Edge.Label；这里演示换成调用方的运行值。
+	EdgeLabel: func(v vui.EdgeView) string {
+		if text, ok := values[v.Edge.ID]; ok {
+			return text
+		}
+		return v.Edge.Label
+	},
+	// 正交连线：照抄 Color 与 Width，命中与选中仍按逻辑曲线。
+	EdgeRenderer: func(p *ui.Painter, v vui.EdgeView) {
+		px, py := float32(v.Curve.P0.X), float32(v.Curve.P0.Y)
+		qx, qy := float32(v.Curve.P3.X), float32(v.Curve.P3.Y)
+		midX := (px + qx) / 2
+		var path ui.Path
+		path.MoveTo(px, py)
+		path.LineTo(midX, py)
+		path.LineTo(midX, qy)
+		path.LineTo(qx, qy)
+		p.StrokePath(&path, v.Width/float32(v.Zoom), v.Color)
+	},
+})
+```
+
 ## 签名
 
 ```go title="func" sig
@@ -96,6 +126,8 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element
 | Widgets | map[graph.NodeTypeID]NodeWidgets | 按类型在节点 body 里放真实控件。 |
 | DefaultWidgets | NodeWidgets | 没有类型条目时的控件；`nil` 不放。 |
 | WidgetMinZoom | float64 | 低于此缩放不构建控件；零值取令牌。 |
+| EdgeRenderer | EdgeRenderer | 替换每条边的连线、箭头与标签；命中、选中与悬停仍在逻辑曲线上。 |
+| EdgeLabel | EdgeLabel | 解析默认中点标签的文本；为空时用 `Edge.Label`，返回空串不画。 |
 | TypeColors | map[graph.DataTypeID]ui.Color | 按数据类型覆盖端口与连线颜色。 |
 | Labels | NodeEditorLabels | 控件自绘的占位与子图文案。 |
 | Events | NodeEditorEvents | 选中、变更、诊断、右键、保存等回调，见[事件与覆盖层](events)。 |
@@ -109,6 +141,32 @@ type NodeRenderer func(p *ui.Painter, view NodeView)
 渲染器在世界坐标下运行，`view.Rect`、`view.Body` 与端口中心都是世界单位。主体区域已经被裁剪；渲染器只画内容，不负责节点边框与端口。
 
 渲染器决定节点里的运行态画成什么样。它读 `view.Runtime`，也可以读 `view.Extra` 或调用方自己的数据，用来画进度、指标等。
+
+### EdgeView、EdgeRenderer 与 EdgeLabel
+
+```go title="type" sig
+type EdgeView struct {
+	Edge             *graph.Edge
+	Curve            graph.Curve
+	From, To         *graph.Port
+	FromNode, ToNode *graph.Node
+	Selected         bool
+	Hovered          bool
+	Active           bool
+	Disabled         bool
+	Color            ui.Color
+	Width            float32
+	Zoom             float64
+	Label            string
+}
+
+type EdgeRenderer func(p *ui.Painter, view EdgeView)
+type EdgeLabel func(view EdgeView) string
+```
+
+`Curve` 与端口中心是世界坐标：painter 已在视图变换里，渲染器直接用这些值画，不需要再换算。`Color` 与 `Width` 是默认连线此刻会用的值——数据类型色、禁用端点透明度、选中 / 悬停 / 运行态覆盖都已解析好；自绘只改形状时照抄即可。`Width` 以屏幕 DIP 计，painter 在世界单位里，`Width / Zoom` 得到与默认线一致的屏幕粗细。`Label` 是解析后的文本：没有 `EdgeLabel` 时取 `Edge.Label`。
+
+`EdgeRenderer` 替换整条边的连线、箭头与默认标签。它在所有缩放都运行，需要分级显示时自己看 `Zoom`；命中、选中、悬停与框选仍用缓存的逻辑曲线，不受自绘形状影响。接上渲染器时 `Label` 在所有缩放都是解析后的文本。`EdgeLabel` 不设置时默认画 `Edge.Label`；返回空串不画。只有默认标签受 LOD 限制：缩放低于 `nodeEdgeLODZoom` 时不解析，与连线的退化阈值一致。
 
 ### NodeView 与 NodePortView
 
@@ -167,6 +225,8 @@ type NodeWidgetView struct {
 - 只渲染视口内的节点与边，长图滚动与框选不遍历整张图。
 - 节点主体、端口、连线与选中轮廓每帧重画；几何只在图修订号或注册表变化时重建。
 - 缩得很小时节点退化为单块填充、连线退化为直线，不为看不见的文字和端口付代价。
+- 边的标签默认画在曲线中点上方的小胶囊上，用主题令牌填充与描边；文本为空或缩放低于连线 LOD 时不画。
+- 设置 `EdgeRenderer` 后默认连线、箭头与标签都不再绘制；自定义渲染器在所有缩放运行，命中与选中仍按逻辑曲线。
 - 节点渲染器在场景绘制中调用，不能回查捕获的 `ui.Element`，否则浮层重放时会 panic（L-030）。
 - 节点控件是与画布同层的真实元素，随视口平移、缩放与节点拖动；指针落在控件上时由控件接管，画布不再开始拖动或连线。
 - 只构建视口内、未折叠、非占位节点的控件；低于 `WidgetMinZoom` 时整层不构建，避免为看不见的小控件付代价。
@@ -175,4 +235,4 @@ type NodeWidgetView struct {
 - 控件 builder 每帧运行，必须便宜且不能阻塞；不要把状态存在 builder 的闭包里，用 `ui.Local` 或 `Node.Data`。
 - 控件布局是调用方的事：编辑器只接受矩形，不自动排列；端口行仍由节点主体绘制，`Rect` 应避开它们。
 - 焦点在控件里时，画布快捷键让给控件（输入框里的 `Cmd+Z` 撤销文字，而不是图）。
-- 零值可用：零宽、零高不画；`ReadOnly` 下只读操作仍有效；缺失类型不 panic。
+- 零值可用：零宽、零高不画；`ReadOnly` 下只读操作仍有效；缺失类型不 panic；`EdgeRenderer` 与 `EdgeLabel` 为 `nil` 时画默认连线与 `Edge.Label`。
