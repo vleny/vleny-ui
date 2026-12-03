@@ -190,7 +190,7 @@ var pages = []pageDef{
 	},
 	{
 		id: "graph", label: "节点编辑器", title: "节点编辑器",
-		subtitle: "图模型、视图投影与命令历史分开；拖动、连线、缩放与撤销都在同一块画布上。",
+		subtitle: "以 GitHub Actions 工作流为例：节点、依赖边与作业状态都由宿主数据驱动，画布负责命中、选择与缩放。",
 		icon:     "git-branch", draw: drawNodeEditor,
 	},
 	{

@@ -1,12 +1,36 @@
 package main
 
 import (
+	"math"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 	"github.com/vleny/vleny-ui/ui/graph"
 )
+
+// The gallery's node editor sample draws a GitHub Actions workflow graph. The
+// model is still an ordinary graph: a job is a node, a `needs` relation is an
+// edge, and the run status lives in the node's Data, which the library never
+// interprets. Only the appearance is adapted.
+
+type jobStatus uint8
+
+const (
+	jobSuccess jobStatus = iota
+	jobFailed
+	jobRunning
+	jobSkipped
+)
+
+const (
+	jobStatusKey   = "status"
+	jobRunnerKey   = "runner"
+	jobDurationKey = "duration"
+)
+
+const workflowDataType graph.DataTypeID = "workflow"
 
 // nodeDemo is the gallery's node editor sample. The graph, its registry and
 // the editor's undo history live here, outside the library, which only
@@ -15,27 +39,40 @@ type nodeDemo struct {
 	g   *graph.Graph
 	reg *graph.Registry
 	st  *vui.NodeEditorState
+	// sel is the job the detail line names, kept from the editor's selection
+	// event so the line does not have to reach into the editor's state.
+	sel graph.NodeID
 }
 
 func newNodeDemo() *nodeDemo {
 	r := graph.NewRegistry()
-	r.RegisterType(graph.DataType{ID: "number", Name: "Number"})
-	r.RegisterNode(graph.NodeType{
-		ID: "source", Name: "Source", Version: 1,
-		Outputs: []graph.PortSpec{{Key: "out", Name: "Out", DataType: "number"}},
-	})
-	r.RegisterNode(graph.NodeType{
-		ID: "add", Name: "Add", Version: 1,
-		Inputs: []graph.PortSpec{
-			{Key: "a", Name: "A", DataType: "number", Required: true},
-			{Key: "b", Name: "B", DataType: "number", Required: true},
-		},
-		Outputs: []graph.PortSpec{{Key: "sum", Name: "Sum", DataType: "number"}},
-	})
-	r.RegisterNode(graph.NodeType{
-		ID: "display", Name: "Display", Version: 1,
-		Inputs: []graph.PortSpec{{Key: "value", Name: "Value", DataType: "number", Required: true}},
-	})
+	r.RegisterType(graph.DataType{ID: workflowDataType, Name: "Workflow"})
+
+	// The editor paints a port's label inside the node. A workflow graph has
+	// no port labels, so every port carries a zero-width name while its key
+	// stays readable to the graph and the connection code.
+	noLabel := string(rune(0x200b))
+	// Three columns of 180 read at 1:1 on the wide canvas the page opens at;
+	// a narrow window pans, or the page's fit button reframes the whole graph.
+	size := graph.Sz(180, 76)
+	in := []graph.PortSpec{{
+		Key: "in", Name: noLabel, DataType: workflowDataType,
+		MaxConnections: graph.MultiConnection,
+	}}
+	out := []graph.PortSpec{{Key: "out", Name: noLabel, DataType: workflowDataType}}
+	register := func(id graph.NodeTypeID, ins, outs []graph.PortSpec) {
+		r.RegisterNode(graph.NodeType{
+			ID: id, Name: "Job", Version: 1, Size: size,
+			Inputs: ins, Outputs: outs,
+		})
+	}
+	// Four shapes keep every port connected: a root has no input, a leaf has
+	// no output, and an isolated job has neither, so no dangling dot suggests
+	// a connection that is not there.
+	register("wf/root", nil, out)  // build
+	register("wf/job", in, out)    // test, security
+	register("wf/leaf", in, nil)   // deploy
+	register("wf/alone", nil, nil) // lint
 
 	g := graph.New()
 	must := func(n *graph.Node, err error) *graph.Node {
@@ -44,12 +81,25 @@ func newNodeDemo() *nodeDemo {
 		}
 		return n
 	}
-	a := must(g.NewNode(r, "source", graph.Pt(40, 50)))
-	b := must(g.NewNode(r, "source", graph.Pt(40, 210)))
-	sum := must(g.NewNode(r, "add", graph.Pt(250, 130)))
-	out := must(g.NewNode(r, "display", graph.Pt(470, 130)))
-	connect := func(node *graph.Node, fromKey string, to *graph.Node, toKey string) {
-		from, ok := g.PortByKey(node.ID, fromKey)
+	add := func(typeID graph.NodeTypeID, title, status, duration string, x, y float64) *graph.Node {
+		n := must(g.NewNode(r, typeID, graph.Pt(x, y)))
+		n.Title = title
+		n.Data[jobStatusKey] = status
+		n.Data[jobRunnerKey] = "ubuntu-latest"
+		n.Data[jobDurationKey] = duration
+		return n
+	}
+	// Three dependency levels, left to right. The matrix split and the lint
+	// job share the first two columns, as the run page lays parallel jobs out.
+	add("wf/alone", "lint", "success", "21s", 16, 110)
+	build := add("wf/root", "build", "success", "1m 04s", 16, 220)
+	test312 := add("wf/job", "test (3.12)", "success", "2m 12s", 234, 140)
+	test313 := add("wf/job", "test (3.13)", "failed", "1m 58s", 234, 230)
+	security := add("wf/job", "security", "running", "1m 27s", 234, 320)
+	deploy := add("wf/leaf", "deploy", "skipped", "", 452, 230)
+
+	connect := func(from *graph.Node, fromKey string, to *graph.Node, toKey string) {
+		fromPort, ok := g.PortByKey(from.ID, fromKey)
 		if !ok {
 			panic("missing source port")
 		}
@@ -57,14 +107,23 @@ func newNodeDemo() *nodeDemo {
 		if !ok {
 			panic("missing target port")
 		}
-		if _, check := g.AddEdge(r, from.ID, toPort.ID); !check.Allowed {
+		if _, check := g.AddEdge(r, fromPort.ID, toPort.ID); !check.Allowed {
 			panic(check.Message)
 		}
 	}
-	connect(a, "out", sum, "a")
-	connect(b, "out", sum, "b")
-	connect(sum, "sum", out, "value")
-	return &nodeDemo{g: g, reg: r, st: vui.NewNodeEditorState()}
+	connect(build, "out", test312, "in")
+	connect(build, "out", test313, "in")
+	connect(build, "out", security, "in")
+	connect(test312, "out", deploy, "in")
+	connect(test313, "out", deploy, "in")
+	connect(security, "out", deploy, "in")
+
+	// The layout above is already at 1:1 world units, so the sample opens
+	// without moving the viewport; the page's fit button frames the measured
+	// canvas.
+	st := vui.NewNodeEditorState()
+	st.Selection.AddNode(build.ID)
+	return &nodeDemo{g: g, reg: r, st: st, sel: build.ID}
 }
 
 func drawNodeEditor(g *gallery, c *ui.Context) {
@@ -73,8 +132,26 @@ func drawNodeEditor(g *gallery, c *ui.Context) {
 	}
 	d := g.nodeDemo
 	tk := theme.Of(c)
+	jobRenderer := func(p *ui.Painter, view vui.NodeView) {
+		drawWorkflowJob(p, view, tk)
+	}
+	edgeRenderer := func(p *ui.Painter, view vui.EdgeView) {
+		drawWorkflowEdge(p, view, tk)
+	}
+	renderers := map[graph.NodeTypeID]vui.NodeRenderer{
+		"wf/root": jobRenderer, "wf/job": jobRenderer,
+		"wf/leaf": jobRenderer, "wf/alone": jobRenderer,
+	}
+
 	ui.Column(c).Gap(12).Children(func() {
 		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+			vui.Lucide(c, "git-branch", 16, tk.TextSecondary).AlignSelf(ui.Center)
+			ui.Text(c, "CI").FontSize(vui.BodySize).FontWeight(vui.FontWeightSemibold).
+				TextColor(tk.TextPrimary)
+			vui.Badge(c, "main", vui.BadgeProps{})
+			ui.Text(c, "#128").FontSize(vui.MetaSize).TextColor(tk.TextTertiary)
+			vui.Badge(c, "进行中", vui.BadgeProps{Tone: vui.ToneWarning}).AlignSelf(ui.Center)
+			ui.Box(c).Grow(1)
 			if vui.SecondaryButton(c, "适应视图").Clicked() {
 				d.st.Fit(d.g, d.reg)
 			}
@@ -84,31 +161,178 @@ func drawNodeEditor(g *gallery, c *ui.Context) {
 			if vui.SecondaryButton(c, "放大").Clicked() {
 				d.st.ZoomTo(d.st.View.Normalized().Zoom * 1.25)
 			}
-			if vui.SecondaryButton(c, "撤销").Disabled(!d.st.CanUndo()).Clicked() {
-				d.st.Undo()
-			}
-			if vui.SecondaryButton(c, "重做").Disabled(!d.st.CanRedo()).Clicked() {
-				d.st.Redo()
-			}
-			if vui.SecondaryButton(c, "禁用所选").Clicked() {
-				d.st.SetSelectionDisabled(true)
-			}
-			vui.Hint(c, "拖动节点、拖角缩放、从端口拉线、框选与滚轮缩放都由控件处理；触屏上单指拖动画布、双指缩放、双击空白添加节点。")
 		})
 		ui.Box(c).FillWidth().Height(540).Clip().
 			Radius(tk.RadiusMD).Border(1, tk.Border).Children(func() {
 			vui.NodeEditor(c, vui.NodeEditorProps{
 				Graph: d.g, Registry: d.reg, State: d.st,
-				Label: "节点画布", HideTypeNames: true,
-				AddSearch: true, Resizable: true,
-				Labels: vui.NodeEditorLabels{
-					Placeholder:    "未知节点",
-					Subgraph:       "子图",
-					AddTitle:       "添加节点",
-					AddPlaceholder: "搜索节点类型",
-					AddEmpty:       "没有匹配的节点类型",
+				Label: "GitHub Actions 工作流图", ReadOnly: true, HideGrid: true,
+				Renderers:    renderers,
+				EdgeRenderer: edgeRenderer,
+				TypeColors: map[graph.DataTypeID]ui.Color{
+					// The graph anchors an edge on a port dot. A run graph
+					// shows only the wire, so the dot itself stays invisible
+					// while its hit target and hover ring still work.
+					workflowDataType: ui.RGBA(0, 0, 0, 0),
+				},
+				Events: vui.NodeEditorEvents{
+					OnSelectionChange: func(sel graph.Selection) {
+						d.sel = 0
+						for id := range sel.Nodes {
+							d.sel = id
+							break
+						}
+					},
 				},
 			})
 		})
+		vui.Hint(c, jobDetail(d.g, d.sel))
 	})
+}
+
+// jobDetail names the selected job the way a run page summarises one, and
+// falls back to the gestures the canvas accepts.
+func jobDetail(g *graph.Graph, id graph.NodeID) string {
+	n := g.Nodes[id]
+	if n == nil {
+		return "点击作业查看详情；拖动空白处平移画布，滚轮或按钮缩放。"
+	}
+	status := jobStatusText(jobStatusOf(n))
+	line := n.Title + " · " + status
+	if d := jobData(n, jobDurationKey); d != "" {
+		line += " · " + d
+	}
+	return line + " · " + jobData(n, jobRunnerKey)
+}
+
+func jobData(n *graph.Node, key string) string {
+	if n == nil {
+		return ""
+	}
+	s, _ := n.Data[key].(string)
+	return s
+}
+
+func jobStatusOf(n *graph.Node) jobStatus {
+	switch jobData(n, jobStatusKey) {
+	case "failed":
+		return jobFailed
+	case "running":
+		return jobRunning
+	case "skipped":
+		return jobSkipped
+	default:
+		return jobSuccess
+	}
+}
+
+func jobStatusText(s jobStatus) string {
+	switch s {
+	case jobFailed:
+		return "Failed"
+	case jobRunning:
+		return "Running"
+	case jobSkipped:
+		return "Skipped"
+	default:
+		return "Success"
+	}
+}
+
+// drawWorkflowJob paints a job's body under the editor's title bar: a status
+// mark, the status and the runner on two quiet lines. The body is in world
+// units, so every size scales with the viewport.
+func drawWorkflowJob(p *ui.Painter, view vui.NodeView, tk *theme.Tokens) {
+	body := view.Body
+	if body.W <= 0 || body.H <= 0 {
+		return
+	}
+	n := view.Node
+	status := jobStatusOf(n)
+	icon := float32(15)
+	cx := float32(body.X) + 12 + icon/2
+	cy := float32(body.Center().Y)
+	drawJobStatus(p, tk, status, cx, cy, icon)
+
+	textX := cx + icon/2 + 9
+	size := float32(vui.MetaSize)
+	first := jobStatusText(status)
+	if d := jobData(n, jobDurationKey); d != "" {
+		first += " · " + d
+	}
+	top := float32(body.Center().Y) - 13
+	p.Text(textX, top-size*0.62, first, size, tk.TextSecondary)
+	p.Text(textX, top+13-size*0.62, jobData(n, jobRunnerKey), size, tk.TextTertiary)
+}
+
+// drawJobStatus draws the mark GitHub puts before a job name. A running job
+// turns an arc, so the renderer asks for the next frame while it is visible.
+func drawJobStatus(p *ui.Painter, tk *theme.Tokens, status jobStatus, cx, cy, size float32) {
+	r := size / 2
+	rect := ui.Rect{X: cx - r, Y: cy - r, W: size, H: size}
+	switch status {
+	case jobFailed:
+		p.Fill(rect, tk.ErrorFill, r)
+		var x ui.Path
+		x.MoveTo(cx-r*0.36, cy-r*0.36)
+		x.LineTo(cx+r*0.36, cy+r*0.36)
+		x.MoveTo(cx+r*0.36, cy-r*0.36)
+		x.LineTo(cx-r*0.36, cy+r*0.36)
+		p.StrokePath(&x, size*0.13, tk.ErrorOnFill)
+	case jobRunning:
+		now := p.Now()
+		start := float32(now.UnixMilli()%1000) / 1000 * 2 * math.Pi
+		arc := ui.Path{}
+		const steps = 24
+		for i := 0; i <= steps; i++ {
+			a := start + 1.5*math.Pi*float32(i)/steps
+			x := cx + r*0.78*float32(math.Cos(float64(a)))
+			y := cy + r*0.78*float32(math.Sin(float64(a)))
+			if i == 0 {
+				arc.MoveTo(x, y)
+			} else {
+				arc.LineTo(x, y)
+			}
+		}
+		p.StrokePath(&arc, size*0.15, tk.Warning)
+		if !p.Preferences().ReduceMotion {
+			p.AnimationFrameRate(30)
+		}
+	case jobSkipped:
+		p.Fill(rect, tk.TextTertiary, r)
+		var slash ui.Path
+		slash.MoveTo(cx-r*0.34, cy+r*0.34)
+		slash.LineTo(cx+r*0.34, cy-r*0.34)
+		p.StrokePath(&slash, size*0.12, tk.SurfaceRaised)
+	default:
+		p.Fill(rect, tk.Success, r)
+		var check ui.Path
+		check.MoveTo(cx-r*0.4, cy)
+		check.LineTo(cx-r*0.08, cy+r*0.32)
+		check.LineTo(cx+r*0.42, cy-r*0.3)
+		p.StrokePath(&check, size*0.13, tk.SuccessForeground)
+	}
+}
+
+// drawWorkflowEdge paints a dependency as a quiet line, the way a run graph
+// does: no arrow and no data-type colour, but the editor's hover and selection
+// still read on top of it.
+func drawWorkflowEdge(p *ui.Painter, view vui.EdgeView, tk *theme.Tokens) {
+	c := view.Curve
+	col := tk.BorderStrong
+	width := float32(1.5)
+	switch {
+	case view.Selected || view.Hovered:
+		col, width = tk.Accent, 2.2
+	case view.Active:
+		col, width = tk.Success, 2.2
+	}
+	var path ui.Path
+	path.MoveTo(float32(c.P0.X), float32(c.P0.Y))
+	path.CubeTo(
+		float32(c.P1.X), float32(c.P1.Y),
+		float32(c.P2.X), float32(c.P2.Y),
+		float32(c.P3.X), float32(c.P3.Y),
+	)
+	p.StrokePath(&path, width/float32(view.Zoom), col)
 }
