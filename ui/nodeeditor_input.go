@@ -66,6 +66,10 @@ type nodeEditorDrag struct {
 	gesture    string
 	applied    bool
 	moved      bool
+	// panOnEmpty marks a finger's press on empty canvas, which pans the view
+	// once it moves instead of starting a marquee: a phone has no marquee
+	// modifier and no wheel, so dragging the background is the only pan.
+	panOnEmpty bool
 }
 
 type nodeEditorLink struct {
@@ -120,6 +124,10 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 	s.lastWorld = s.View.ScreenToWorld(s.lastLocal)
 	if s.active == nil {
 		return false
+	}
+	s.touch = ev.Pointer == ui.PointerTouch
+	if ev.Button == 0 && s.touch {
+		s.armLongPress(s.lastWorld, s.lastLocal)
 	}
 	switch ev.Button {
 	case 0:
@@ -246,6 +254,7 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 	s.drag.localStart = s.lastLocal
 	s.drag.start = s.lastWorld
 	s.drag.additive = additive
+	s.drag.panOnEmpty = s.touch
 	s.mode = modePressEmpty
 	s.pointer = true
 	s.updateCursor()
@@ -356,6 +365,14 @@ func (s *NodeEditorState) pointerMove(ev ui.InputEvent) bool {
 	if s.active == nil {
 		return false
 	}
+	if s.pinch.active {
+		// The two-finger gesture owns the view; the first finger's movement is
+		// no longer a drag of what it started on.
+		return true
+	}
+	if s.longPress.armed && s.lastLocal.Distance(s.longPress.from) > s.dragThreshold() {
+		s.disarmLongPress()
+	}
 	switch s.mode {
 	case modeIdle, modePressNode, modePressGroup, modePressAnnotation, modePressEdge, modePressEmpty:
 		if s.mode == modeIdle {
@@ -370,7 +387,7 @@ func (s *NodeEditorState) pointerMove(ev ui.InputEvent) bool {
 		s.notifyView()
 		return true
 	case modePressNode:
-		if s.props.ReadOnly || s.dragDistance() < float64(nodeDragThreshold) {
+		if s.props.ReadOnly || s.dragDistance() < s.dragThreshold() {
 			return true
 		}
 		s.mode = modeNodeDrag
@@ -382,7 +399,7 @@ func (s *NodeEditorState) pointerMove(ev ui.InputEvent) bool {
 		s.applyNodeDrag(world)
 		return true
 	case modePressGroup:
-		if s.props.ReadOnly || s.dragDistance() < float64(nodeDragThreshold) {
+		if s.props.ReadOnly || s.dragDistance() < s.dragThreshold() {
 			return true
 		}
 		s.mode = modeGroupDrag
@@ -394,7 +411,7 @@ func (s *NodeEditorState) pointerMove(ev ui.InputEvent) bool {
 		s.applyGroupDrag(world)
 		return true
 	case modePressAnnotation:
-		if s.props.ReadOnly || s.dragDistance() < float64(nodeDragThreshold) {
+		if s.props.ReadOnly || s.dragDistance() < s.dragThreshold() {
 			return true
 		}
 		s.mode = modeAnnotationDrag
@@ -406,7 +423,7 @@ func (s *NodeEditorState) pointerMove(ev ui.InputEvent) bool {
 		s.applyAnnotationDrag(world)
 		return true
 	case modePressEdge:
-		if s.props.ReadOnly || s.dragDistance() < float64(nodeDragThreshold) {
+		if s.props.ReadOnly || s.dragDistance() < s.dragThreshold() {
 			return true
 		}
 		s.startReconnect()
@@ -415,7 +432,16 @@ func (s *NodeEditorState) pointerMove(ev ui.InputEvent) bool {
 		s.updateLink(world)
 		return true
 	case modePressEmpty:
-		if s.dragDistance() < float64(nodeDragThreshold) {
+		if s.dragDistance() < s.dragThreshold() {
+			return true
+		}
+		if s.drag.panOnEmpty {
+			// Start the pan where the finger crossed the threshold, so the
+			// view does not jump by the slop the press kept still.
+			s.mode = modePan
+			s.drag.localStart = s.lastLocal
+			s.drag.moved = true
+			s.updateCursor()
 			return true
 		}
 		s.mode = modeMarquee
@@ -455,6 +481,11 @@ func (s *NodeEditorState) pointerUp(ev ui.InputEvent) bool {
 	if s.active == nil {
 		s.resetInteraction()
 		return false
+	}
+	if s.pinch.active {
+		// A pinch never also clicks or commits the first finger's press.
+		s.resetInteraction()
+		return true
 	}
 	canceled := ev.Canceled
 	was := s.mode
@@ -532,6 +563,7 @@ func (s *NodeEditorState) resetInteraction() {
 	s.guides = nil
 	s.marquee = graph.Rect{}
 	s.press = nodeEditorHit{}
+	s.disarmLongPress()
 	s.updateCursor()
 	s.invalidate()
 }
@@ -542,7 +574,9 @@ func (s *NodeEditorState) cancelGesture() {
 		s.fullGeometry()
 		s.diagRev = 0
 	}
-	if s.mode == modeMarquee || s.mode == modeLink || s.mode == modePressNode || s.mode == modePressGroup || s.mode == modePressAnnotation {
+	if s.mode == modeMarquee || s.mode == modeLink || s.mode == modePressNode ||
+		s.mode == modePressGroup || s.mode == modePressAnnotation ||
+		s.mode == modePressEdge || s.mode == modePressEmpty {
 		s.Selection = *s.selBefore.Clone()
 		s.selectionChanged()
 	}
@@ -667,7 +701,7 @@ func (s *NodeEditorState) updateLink(world graph.Point) {
 	s.link.pointer = world
 	s.link.target = 0
 	s.link.targetNode = 0
-	radius := float64(nodePortSnapRadius) / s.View.Normalized().Zoom
+	radius := s.portSnapRadius() / s.View.Normalized().Zoom
 	if port, node, at, ok := s.nearestPort(world, radius, s.link.source); ok {
 		s.link.target = port
 		s.link.targetNode = node
@@ -856,7 +890,7 @@ func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
 		return nodeEditorHit{}
 	}
 	zoom := s.View.Normalized().Zoom
-	portR := float64(nodePortHitRadius) / zoom
+	portR := s.portHitRadius() / zoom
 	best := float64(math.Inf(1))
 	var hit nodeEditorHit
 	query := graph.RectXY(world.X-portR, world.Y-portR, 2*portR, 2*portR)
@@ -876,12 +910,24 @@ func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
 	if hit.kind == hitPort {
 		return hit
 	}
+	slop := s.bodySlop() / zoom
 	var top *graph.Node
 	var topID graph.NodeID
-	for _, id := range s.nodeGrid.At(world) {
+	var bodies []graph.NodeID
+	if slop > 0 {
+		// A finger beside a node still means the node: the index takes the
+		// padded box and the exact rect check keeps neighbours apart.
+		bodies = s.nodeGrid.Query(graph.RectXY(world.X-slop, world.Y-slop, 2*slop, 2*slop))
+	} else {
+		bodies = s.nodeGrid.At(world)
+	}
+	for _, id := range bodies {
 		n := g.Nodes[id]
 		gm := s.geom[id]
 		if n == nil || gm == nil || gm.hidden {
+			continue
+		}
+		if slop > 0 && !gm.rect.Inflate(slop).Contains(world) {
 			continue
 		}
 		if top == nil || n.Z > top.Z || n.Z == top.Z && id > topID {
@@ -892,7 +938,7 @@ func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
 		return nodeEditorHit{kind: hitNode, node: top.ID}
 	}
 	for _, an := range g.SortedAnnotations() {
-		if an != nil && an.Rect.Contains(world) {
+		if an != nil && an.Rect.Inflate(slop).Contains(world) {
 			return nodeEditorHit{kind: hitAnnotation, annotation: an.ID}
 		}
 	}
@@ -902,7 +948,7 @@ func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
 			continue
 		}
 		headerH := minF(float64(nodeGroupHeader), gr.Rect.H)
-		if world.X >= gr.Rect.X && world.X < gr.Rect.Right() && world.Y >= gr.Rect.Y && world.Y < gr.Rect.Y+headerH {
+		if world.X >= gr.Rect.X && world.X < gr.Rect.Right() && world.Y >= gr.Rect.Y-slop && world.Y < gr.Rect.Y+headerH+slop {
 			if bestGroup == nil || gr.ID > bestGroup.ID {
 				bestGroup = gr
 			}
@@ -911,7 +957,7 @@ func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
 	if bestGroup != nil {
 		return nodeEditorHit{kind: hitGroup, group: bestGroup.ID}
 	}
-	edgeR := float64(nodeEdgeHitWidth) / zoom
+	edgeR := s.edgeHitWidth() / zoom
 	best = edgeR
 	for _, id := range s.edgeGrid.Query(graph.RectXY(world.X-edgeR, world.Y-edgeR, 2*edgeR, 2*edgeR)) {
 		c, ok := s.curves[id]
@@ -953,10 +999,17 @@ func (s *NodeEditorState) nearestPort(world graph.Point, radius float64, skip gr
 }
 
 func (s *NodeEditorState) contextMenu(ev ui.InputEvent) {
+	s.contextMenuAt(s.View.ScreenToWorld(s.local(ev)), s.local(ev))
+}
+
+// contextMenuAt opens the host's menu at a world point and the screen anchor to
+// place it. A finger reaches it by resting on the canvas, as a mouse does with
+// the right button. With no host menu, resting on empty canvas opens the add
+// palette when the editor has one: a phone has no right button to find it with.
+func (s *NodeEditorState) contextMenuAt(world, screen graph.Point) {
 	if s.active == nil {
 		return
 	}
-	world := s.View.ScreenToWorld(s.local(ev))
 	hit := s.hitTest(world)
 	var ref graph.EntityRef
 	switch hit.kind {
@@ -982,15 +1035,20 @@ func (s *NodeEditorState) contextMenu(ev ui.InputEvent) {
 		ref = graph.AnnotationRef(hit.annotation)
 	}
 	if ref.Kind == 0 && s.props.Events.OnCreateNodeMenu != nil {
-		s.props.Events.OnCreateNodeMenu(NodeEditorCreate{World: world, Screen: s.local(ev)})
+		s.props.Events.OnCreateNodeMenu(NodeEditorCreate{World: world, Screen: screen})
 		return
 	}
 	if cb := s.props.Events.OnContextMenu; cb != nil {
-		cb(NodeEditorMenu{Target: ref, World: world, Screen: s.local(ev)})
+		cb(NodeEditorMenu{Target: ref, World: world, Screen: screen})
 		return
 	}
+	if ref.Kind == 0 && s.props.Events.OnCreateNodeMenu == nil && s.props.AddSearch {
+		if s.openAdd(world, screen) {
+			return
+		}
+	}
 	if s.props.Events.OnCreateNodeMenu != nil {
-		s.props.Events.OnCreateNodeMenu(NodeEditorCreate{World: world, Screen: s.local(ev)})
+		s.props.Events.OnCreateNodeMenu(NodeEditorCreate{World: world, Screen: screen})
 	}
 }
 

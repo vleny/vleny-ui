@@ -60,6 +60,7 @@ func (s *NodeEditorState) drawScene(p *ui.Painter, k, zoom float32) {
 		return
 	}
 	vis := s.View.Visible(s.size)
+	low := s.lowDetail()
 	p.Fill(uiRect(vis.Inflate(8)), tk.Canvas, 0)
 	if !s.props.HideGrid {
 		s.drawGrid(p, vis, k, zoom)
@@ -69,11 +70,11 @@ func (s *NodeEditorState) drawScene(p *ui.Painter, k, zoom float32) {
 	}
 	for _, an := range g.SortedAnnotations() {
 		if an.Rect.Intersects(vis) {
-			s.drawAnnotation(p, an, k)
+			s.drawAnnotation(p, an, k, low)
 		}
 	}
-	labels := s.drawEdges(p, vis, k, zoom)
-	s.drawNodes(p, vis, k, zoom)
+	labels := s.drawEdges(p, vis, k, zoom, low)
+	s.drawNodes(p, vis, k, zoom, low)
 	// Labels sit above nodes so a pill stays readable over a body it crosses.
 	for _, l := range labels {
 		s.drawEdgeLabel(p, l.curve, l.text, k)
@@ -169,7 +170,7 @@ func (s *NodeEditorState) drawGroup(p *ui.Painter, gr *graph.Group, k, zoom floa
 	}
 }
 
-func (s *NodeEditorState) drawAnnotation(p *ui.Painter, an *graph.Annotation, k float32) {
+func (s *NodeEditorState) drawAnnotation(p *ui.Painter, an *graph.Annotation, k float32, low bool) {
 	if an == nil || an.Rect.Empty() {
 		return
 	}
@@ -181,7 +182,7 @@ func (s *NodeEditorState) drawAnnotation(p *ui.Painter, an *graph.Annotation, k 
 	x := float32(an.Rect.X) + pad
 	y := float32(an.Rect.Y) + pad
 	w := float32(an.Rect.W) - 2*pad
-	if w <= 0 {
+	if w <= 0 || low {
 		return
 	}
 	p.RichText(x, y, w, ui.Span{
@@ -194,7 +195,7 @@ func (s *NodeEditorState) drawAnnotation(p *ui.Painter, an *graph.Annotation, k 
 
 // drawEdges paints visible wires and returns the default labels to draw after
 // nodes. A custom EdgeRenderer replaces the whole edge, labels included.
-func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float32) []nodeEdgeLabel {
+func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float32, low bool) []nodeEdgeLabel {
 	g := s.active
 	if g == nil {
 		return nil
@@ -220,7 +221,7 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 		}
 		view := s.edgeView(e, c, from, to, zoom)
 		if s.props.EdgeRenderer != nil {
-			if s.props.EdgeLabel != nil {
+			if s.props.EdgeLabel != nil && !low {
 				view.Label = s.props.EdgeLabel(view)
 			}
 			s.props.EdgeRenderer(p, view)
@@ -235,6 +236,9 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 		}
 		s.edgePath(p, c, k, view.Width, view.Color)
 		s.drawArrow(p, c, k, zoom, view.Color)
+		if low {
+			continue
+		}
 		if s.props.EdgeLabel != nil {
 			view.Label = s.props.EdgeLabel(view)
 		}
@@ -347,7 +351,7 @@ func (s *NodeEditorState) drawArrow(p *ui.Painter, c graph.Curve, k, zoom float3
 	p.FillPath(&path, col)
 }
 
-func (s *NodeEditorState) drawNodes(p *ui.Painter, vis graph.Rect, k, zoom float32) {
+func (s *NodeEditorState) drawNodes(p *ui.Painter, vis graph.Rect, k, zoom float32, low bool) {
 	g := s.active
 	if g == nil {
 		return
@@ -368,11 +372,11 @@ func (s *NodeEditorState) drawNodes(p *ui.Painter, vis graph.Rect, k, zoom float
 		return nodes[i].ID < nodes[j].ID
 	})
 	for _, n := range nodes {
-		s.drawNode(p, n, k, zoom)
+		s.drawNode(p, n, k, zoom, low)
 	}
 }
 
-func (s *NodeEditorState) drawNode(p *ui.Painter, n *graph.Node, k, zoom float32) {
+func (s *NodeEditorState) drawNode(p *ui.Painter, n *graph.Node, k, zoom float32, low bool) {
 	tk := s.tk
 	gm := s.geom[n.ID]
 	if gm == nil {
@@ -434,7 +438,7 @@ func (s *NodeEditorState) drawNode(p *ui.Painter, n *graph.Node, k, zoom float32
 	// Ports before the body, so a custom renderer cannot cover them by
 	// accident; their labels are inside the node.
 	if !n.Collapsed {
-		s.drawPorts(p, n, gm, k, zoom)
+		s.drawPortDots(p, n, gm, k, zoom, !low)
 	} else {
 		s.drawPortDots(p, n, gm, k, zoom, false)
 	}
@@ -591,10 +595,6 @@ func (s *NodeEditorState) drawPortDots(p *ui.Painter, n *graph.Node, gm *nodeGeo
 		}
 		p.Text(x, float32(at.Y)-size*0.62, label, size, colText)
 	}
-}
-
-func (s *NodeEditorState) drawPorts(p *ui.Painter, n *graph.Node, gm *nodeGeom, k, zoom float32) {
-	s.drawPortDots(p, n, gm, k, zoom, true)
 }
 
 func (s *NodeEditorState) drawDefaultBody(p *ui.Painter, n *graph.Node, view NodeView, k, zoom float32) {

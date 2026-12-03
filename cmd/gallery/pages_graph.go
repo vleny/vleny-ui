@@ -78,6 +78,12 @@ func drawNodeEditor(g *gallery, c *ui.Context) {
 			if vui.SecondaryButton(c, "适应视图").Clicked() {
 				d.st.Fit(d.g, d.reg)
 			}
+			if vui.SecondaryButton(c, "缩小").Clicked() {
+				d.st.ZoomTo(d.st.View.Normalized().Zoom / 1.25)
+			}
+			if vui.SecondaryButton(c, "放大").Clicked() {
+				d.st.ZoomTo(d.st.View.Normalized().Zoom * 1.25)
+			}
 			if vui.SecondaryButton(c, "撤销").Disabled(!d.st.CanUndo()).Clicked() {
 				d.st.Undo()
 			}
@@ -87,13 +93,21 @@ func drawNodeEditor(g *gallery, c *ui.Context) {
 			if vui.SecondaryButton(c, "禁用所选").Clicked() {
 				d.st.SetSelectionDisabled(true)
 			}
-			vui.Hint(c, "拖动节点、从端口拉线、框选与滚轮缩放都由控件处理。")
+			vui.Hint(c, "拖动节点、从端口拉线、框选与滚轮缩放都由控件处理；触屏上单指拖动画布、双指缩放、双击空白添加节点。")
 		})
 		ui.Box(c).FillWidth().Height(540).Clip().
 			Radius(tk.RadiusMD).Border(1, tk.Border).Children(func() {
 			vui.NodeEditor(c, vui.NodeEditorProps{
 				Graph: d.g, Registry: d.reg, State: d.st,
 				Label: "节点画布", HideTypeNames: true,
+				AddSearch: true,
+				Labels: vui.NodeEditorLabels{
+					Placeholder:    "未知节点",
+					Subgraph:       "子图",
+					AddTitle:       "添加节点",
+					AddPlaceholder: "搜索节点类型",
+					AddEmpty:       "没有匹配的节点类型",
+				},
 			})
 		})
 	})

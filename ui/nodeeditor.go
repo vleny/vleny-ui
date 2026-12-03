@@ -379,6 +379,15 @@ type NodeEditorState struct {
 	doubleHit   nodeEditorHit
 	cursor      ui.Cursor
 
+	// touch is the last primary press a finger's, and coarse the window's
+	// primary pointer a touch screen's. Both widen hit targets and let an
+	// empty-canvas drag pan instead of marquee. pinch and longPress carry the
+	// two touch-only gestures; their zero values are idle.
+	touch     bool
+	coarse    bool
+	pinch     nodeEditorPinch
+	longPress nodeEditorLongPress
+
 	addOpen   bool
 	addQuery  string
 	addLast   string
@@ -423,7 +432,16 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element {
 		st = *ui.Local(root, nodeEditorStateKey{}, NewNodeEditorState)
 	}
 	st.ensure()
+	if st.pointer {
+		// Following the pointer keeps a finger's press with the canvas: without
+		// it MyGo reads a finger drag as the window's scroll and cancels the
+		// press before the first move reaches the editor. Asking only during a
+		// press keeps hovering from rebuilding the canvas.
+		area.PointerPosition()
+	}
 	st.bind(c, &p, area)
+	st.pollLongPress()
+	st.touchFrame(area.Touches())
 	st.sync()
 	area.Cursor(st.cursor)
 	area.HandleInput(func(ev ui.InputEvent) bool { return st.handleInput(ev) })
@@ -466,6 +484,7 @@ func (s *NodeEditorState) bind(c *ui.Context, p *NodeEditorProps, area ui.Elemen
 	s.ctx = c
 	s.props = *p
 	s.tk = theme.Of(c)
+	s.coarse = c.Preferences().Pointer == ui.PointerCoarse
 	s.area = area
 	if s.addReturn {
 		// The palette closed outside a frame; give the canvas the focus it
