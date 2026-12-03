@@ -19,9 +19,43 @@ type nodeEditorTextKey struct {
 	font   string
 }
 
+// nodeTextOp is one run of canvas text, placed in world units. drawScene
+// paints these after the world transform has ended: scaled text is resampled
+// through an affine every frame the zoom changes, while untransformed text
+// rasterizes once per size and blits. The zoom reaches it as the size and the
+// screen position it is painted at.
+type nodeTextOp struct {
+	x, y, w float32
+	size    float32
+	text    string
+	col     ui.Color
+	rich    bool
+}
+
+func (s *NodeEditorState) addText(op nodeTextOp) {
+	s.texts = append(s.texts, op)
+}
+
+// paintTexts draws an entity's world-placed text at its screen position,
+// sized by the zoom.
+func (s *NodeEditorState) paintTexts(p *ui.Painter, area ui.Rect, ops []nodeTextOp, zoom float32) {
+	for _, op := range ops {
+		if op.text == "" {
+			continue
+		}
+		at := s.worldToScreen(graph.Point{X: float64(op.x), Y: float64(op.y)}, area.X, area.Y)
+		size := op.size * zoom
+		if op.rich {
+			p.RichText(float32(at.X), float32(at.Y), op.w*zoom, ui.Span{Text: op.text, Size: size, Color: op.col})
+			continue
+		}
+		p.Text(float32(at.X), float32(at.Y), op.text, size, op.col)
+	}
+}
+
 // draw paints the scene and then the parts that track the pointer. The graph
 // is projected through a world transform, so pan and zoom reach every
-// coordinate without rebuilding the model.
+// coordinate without rebuilding the model; text is painted outside it.
 func (s *NodeEditorState) draw(pl *ui.Painter, r ui.Rect) {
 	s.size = graph.Size{W: float64(r.W), H: float64(r.H)}
 	if s.tk == nil {
@@ -34,10 +68,8 @@ func (s *NodeEditorState) draw(pl *ui.Painter, r ui.Rect) {
 		}
 		return
 	}
-	zoom := s.View.Normalized().Zoom
-	pl.Transform(s.worldTransform(r.X, r.Y, float32(zoom)), 0, 0, func() {
-		s.drawScene(pl, float32(zoom), float32(zoom))
-	})
+	zoom := float32(s.View.Normalized().Zoom)
+	s.drawScene(pl, r, zoom)
 	s.drawOverlay(pl, r)
 	if s.focused {
 		rr := [4]float32{s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD}
@@ -55,8 +87,9 @@ func (s *NodeEditorState) worldTransform(offX, offY, k float32) ui.Transform {
 
 // drawScene paints world-space content. k is the scale from world units to the
 // painter's units (screen DIPs, or canvas pixels), so screen-constant widths
-// divide by k.
-func (s *NodeEditorState) drawScene(p *ui.Painter, k, zoom float32) {
+// divide by k. Shapes paint inside the world transform; each entity's text
+// paints after it, without one.
+func (s *NodeEditorState) drawScene(p *ui.Painter, area ui.Rect, k float32) {
 	g := s.active
 	tk := s.tk
 	if g == nil || tk == nil {
@@ -64,23 +97,29 @@ func (s *NodeEditorState) drawScene(p *ui.Painter, k, zoom float32) {
 	}
 	vis := s.View.Visible(s.size)
 	low := s.lowDetail()
-	p.Fill(uiRect(vis.Inflate(8)), tk.Canvas, 0)
-	if !s.props.HideGrid {
-		s.drawGrid(p, vis, k, zoom)
-	}
+	world := s.worldTransform(area.X, area.Y, k)
+	p.Transform(world, 0, 0, func() {
+		p.Fill(uiRect(vis.Inflate(8)), tk.Canvas, 0)
+		if !s.props.HideGrid {
+			s.drawGrid(p, vis, k, k)
+		}
+	})
 	for _, gr := range g.SortedGroups() {
-		s.drawGroup(p, gr, k, zoom)
+		s.drawGroup(p, area, gr, k)
 	}
 	for _, an := range g.SortedAnnotations() {
 		if an.Rect.Intersects(vis) {
-			s.drawAnnotation(p, an, k, low)
+			s.drawAnnotation(p, area, an, k, low)
 		}
 	}
-	labels := s.drawEdges(p, vis, k, zoom, low)
-	s.drawNodes(p, vis, k, zoom, low)
+	var labels []nodeEdgeLabel
+	p.Transform(world, 0, 0, func() {
+		labels = s.drawEdges(p, vis, k, k, low)
+	})
+	s.drawNodes(p, area, vis, k, k, low)
 	// Labels sit above nodes so a pill stays readable over a body it crosses.
 	for _, l := range labels {
-		s.drawEdgeLabel(p, l.curve, l.text, k)
+		s.drawEdgeLabel(p, area, l.curve, l.text, k)
 	}
 }
 
@@ -124,7 +163,7 @@ func (s *NodeEditorState) drawGrid(p *ui.Painter, vis graph.Rect, k, zoom float3
 	p.StrokePath(&path, 1/k, s.tk.BorderHairline.Alpha(0.7))
 }
 
-func (s *NodeEditorState) drawGroup(p *ui.Painter, gr *graph.Group, k, zoom float32) {
+func (s *NodeEditorState) drawGroup(p *ui.Painter, area ui.Rect, gr *graph.Group, k float32) {
 	frame := groupFrame(gr)
 	if gr == nil || frame.Empty() {
 		return
@@ -146,22 +185,12 @@ func (s *NodeEditorState) drawGroup(p *ui.Painter, gr *graph.Group, k, zoom floa
 			fill, border, headerFill = tint.Alpha(0.10), tint.Alpha(0.55), tint.Alpha(0.20)
 		}
 	}
-	p.Fill(r, fill, radius)
-	p.Stroke(r, border, radius, 1/k)
-	if selected {
-		p.Stroke(r, tk.Accent, radius, 2/k)
-	}
 	headerH := minF(float64(nodeGroupHeader), frame.H)
 	header := uiRect(graph.Rect{X: frame.X, Y: frame.Y, W: frame.W, H: headerH})
 	headerRadius := [4]float32{radius, radius, 0, 0}
 	if gr.Collapsed {
 		headerRadius = [4]float32{radius, radius, radius, radius}
 	}
-	p.FillRadii(header, headerRadius, headerFill)
-	if !gr.Collapsed {
-		p.Line(header.X, header.Y+header.H, header.X+header.W, header.Y+header.H, 1/k, tk.BorderHairline)
-	}
-
 	chev := float32(nodeChevronSize)
 	cx := float32(frame.X) + chev/2 + 8
 	cy := float32(frame.Y + headerH/2)
@@ -175,18 +204,31 @@ func (s *NodeEditorState) drawGroup(p *ui.Painter, gr *graph.Group, k, zoom floa
 		path.LineTo(cx+chev/2, cy-chev/2)
 		path.LineTo(cx, cy+chev/2)
 	}
-	p.StrokePath(&path, 1.4/k, tk.TextSecondary)
+	p.Transform(s.worldTransform(area.X, area.Y, k), 0, 0, func() {
+		p.Fill(r, fill, radius)
+		p.Stroke(r, border, radius, 1/k)
+		if selected {
+			p.Stroke(r, tk.Accent, radius, 2/k)
+		}
+		p.FillRadii(header, headerRadius, headerFill)
+		if !gr.Collapsed {
+			p.Line(header.X, header.Y+header.H, header.X+header.W, header.Y+header.H, 1/k, tk.BorderHairline)
+		}
+		p.StrokePath(&path, 1.4/k, tk.TextSecondary)
+	})
 
+	s.texts = s.texts[:0]
 	titleSize := float32(nodeMetaSize)
 	titleX := float32(frame.X + float64(nodeChevronSize) + 14)
 	maxW := float32(frame.W) - (titleX - float32(frame.X)) - 12
 	title := s.fitText(p, gr.Title, titleSize, maxW, 500)
-	p.Text(titleX, float32(cy)-titleSize*0.62, title, titleSize, tk.TextSecondary)
+	s.addText(nodeTextOp{x: titleX, y: float32(cy) - titleSize*0.62, size: titleSize, text: title, col: tk.TextSecondary})
 	if gr.Collapsed {
 		count := strconv.Itoa(len(s.active.Members(gr.ID)))
 		w := s.measureText(p, count, titleSize, 0)
-		p.Text(float32(frame.Right())-w-8, float32(cy)-titleSize*0.62, count, titleSize, tk.TextTertiary)
+		s.addText(nodeTextOp{x: float32(frame.Right()) - w - 8, y: float32(cy) - titleSize*0.62, size: titleSize, text: count, col: tk.TextTertiary})
 	}
+	s.paintTexts(p, area, s.texts, k)
 }
 
 // groupTint resolves a group's palette key through the host's GroupColors. The
@@ -199,14 +241,20 @@ func (s *NodeEditorState) groupTint(gr *graph.Group) (ui.Color, bool) {
 	return c, ok
 }
 
-func (s *NodeEditorState) drawAnnotation(p *ui.Painter, an *graph.Annotation, k float32, low bool) {
+func (s *NodeEditorState) drawAnnotation(p *ui.Painter, area ui.Rect, an *graph.Annotation, k float32, low bool) {
 	if an == nil || an.Rect.Empty() {
 		return
 	}
 	tk := s.tk
 	r := uiRect(an.Rect)
-	p.Fill(r, tk.WarningSubtle, tk.RadiusSM)
-	p.Stroke(r, tk.WarningBorder, tk.RadiusSM, 1/k)
+	selected := s.Selection.HasAnnotation(an.ID)
+	p.Transform(s.worldTransform(area.X, area.Y, k), 0, 0, func() {
+		p.Fill(r, tk.WarningSubtle, tk.RadiusSM)
+		p.Stroke(r, tk.WarningBorder, tk.RadiusSM, 1/k)
+		if selected {
+			p.Stroke(r, tk.Accent, tk.RadiusSM, 2/k)
+		}
+	})
 	pad := float32(nodeAnnotationPad)
 	x := float32(an.Rect.X) + pad
 	y := float32(an.Rect.Y) + pad
@@ -214,12 +262,9 @@ func (s *NodeEditorState) drawAnnotation(p *ui.Painter, an *graph.Annotation, k 
 	if w <= 0 || low {
 		return
 	}
-	p.RichText(x, y, w, ui.Span{
-		Text: an.Text, Size: float32(nodeMetaSize), Color: tk.TextSecondary,
-	})
-	if s.Selection.HasAnnotation(an.ID) {
-		p.Stroke(r, tk.Accent, tk.RadiusSM, 2/k)
-	}
+	s.texts = s.texts[:0]
+	s.addText(nodeTextOp{x: x, y: y, w: w, size: float32(nodeMetaSize), text: an.Text, col: tk.TextSecondary, rich: true})
+	s.paintTexts(p, area, s.texts, k)
 }
 
 // drawEdges paints visible wires and returns the default labels to draw after
@@ -327,7 +372,7 @@ func (s *NodeEditorState) edgeView(e *graph.Edge, c graph.Curve, from, to *graph
 
 // drawEdgeLabel paints a label on an opaque pill slightly above the curve, so
 // the wire stays visible and the text stays readable over nodes.
-func (s *NodeEditorState) drawEdgeLabel(p *ui.Painter, c graph.Curve, text string, k float32) {
+func (s *NodeEditorState) drawEdgeLabel(p *ui.Painter, area ui.Rect, c graph.Curve, text string, k float32) {
 	tk := s.tk
 	size := float32(nodeMetaSize)
 	maxW := float32(nodeEdgeLabelMax) - 2*float32(nodeEdgeLabelPadX)
@@ -346,9 +391,13 @@ func (s *NodeEditorState) drawEdgeLabel(p *ui.Painter, c graph.Curve, text strin
 	cx := float32(mid.X)
 	cy := float32(mid.Y) - float32(nodeEdgeLabelGap) - h/2
 	r := ui.Rect{X: cx - w/2, Y: cy - h/2, W: w, H: h}
-	p.Fill(r, tk.SurfaceOverlay, tk.RadiusSM)
-	p.Stroke(r, tk.Border, tk.RadiusSM, 1/k)
-	p.Text(cx-tw/2, cy-size*0.62, text, size, tk.TextSecondary)
+	p.Transform(s.worldTransform(area.X, area.Y, k), 0, 0, func() {
+		p.Fill(r, tk.SurfaceOverlay, tk.RadiusSM)
+		p.Stroke(r, tk.Border, tk.RadiusSM, 1/k)
+	})
+	s.texts = s.texts[:0]
+	s.addText(nodeTextOp{x: cx - tw/2, y: cy - size*0.62, size: size, text: text, col: tk.TextSecondary})
+	s.paintTexts(p, area, s.texts, k)
 }
 
 func (s *NodeEditorState) edgePath(p *ui.Painter, c graph.Curve, k, width float32, col ui.Color) {
@@ -380,7 +429,7 @@ func (s *NodeEditorState) drawArrow(p *ui.Painter, c graph.Curve, k, zoom float3
 	p.FillPath(&path, col)
 }
 
-func (s *NodeEditorState) drawNodes(p *ui.Painter, vis graph.Rect, k, zoom float32, low bool) {
+func (s *NodeEditorState) drawNodes(p *ui.Painter, area ui.Rect, vis graph.Rect, k, zoom float32, low bool) {
 	g := s.active
 	if g == nil {
 		return
@@ -401,11 +450,11 @@ func (s *NodeEditorState) drawNodes(p *ui.Painter, vis graph.Rect, k, zoom float
 		return nodes[i].ID < nodes[j].ID
 	})
 	for _, n := range nodes {
-		s.drawNode(p, n, k, zoom, low)
+		s.drawNode(p, area, n, k, zoom, low)
 	}
 }
 
-func (s *NodeEditorState) drawNode(p *ui.Painter, n *graph.Node, k, zoom float32, low bool) {
+func (s *NodeEditorState) drawNode(p *ui.Painter, area ui.Rect, n *graph.Node, k, zoom float32, low bool) {
 	tk := s.tk
 	gm := s.geom[n.ID]
 	if gm == nil {
@@ -435,80 +484,92 @@ func (s *NodeEditorState) drawNode(p *ui.Painter, n *graph.Node, k, zoom float32
 	if n.Placeholder {
 		bodyFill = tk.WarningSubtle
 	}
-	if float32(r.H)*zoom < float32(nodeLODHeight) {
-		p.Fill(rect, bodyFill, radius)
-		p.Stroke(rect, tk.Border, radius, 1/k)
-		return
-	}
-	p.Fill(rect, bodyFill, radius)
-	header := uiRect(gm.header)
-	p.FillRadii(header, [4]float32{radius, radius, 0, 0}, headerFill)
-	p.Line(header.X, header.Y+header.H, header.X+header.W, header.Y+header.H, 1/k, tk.BorderHairline)
 
-	// Title and status marks.
+	// Title and status marks. The title joins the text painted after the
+	// shapes, first so it stays above them.
+	s.texts = s.texts[:0]
 	titleSize := float32(nodeTitleSize)
-	maxW := float32(r.W) - 2*float32(nodePaddingX) - 10
-	if len(n.Ports) > 0 && n.Collapsed {
-		maxW -= 40
-	}
-	title := s.fitText(p, n.Title, titleSize, maxW, 500)
-	p.Text(float32(r.X)+float32(nodePaddingX), float32(gm.header.Center().Y)-titleSize*0.62, title, titleSize, textCol)
-	if runtime != nil && runtime.Breakpoints[n.ID] {
-		s.dot(p, graph.Point{X: r.Right() - 14, Y: gm.header.Center().Y}, 3.5/zoom, tk.Warning, k)
-	}
-	if s.nodeSev[n.ID] != 0 && s.nodeSev[n.ID] != graph.Info {
-		col := tk.Warning
-		if s.nodeSev[n.ID] == graph.Error {
-			col = tk.Error
+	if float32(r.H)*zoom >= float32(nodeLODHeight) {
+		maxW := float32(r.W) - 2*float32(nodePaddingX) - 10
+		if len(n.Ports) > 0 && n.Collapsed {
+			maxW -= 40
 		}
-		s.dot(p, graph.Point{X: r.Right() - 7, Y: r.Y + 7}, 4/zoom, col, k)
-	}
-
-	// Ports before the body, so a custom renderer cannot cover them by
-	// accident; their labels are inside the node.
-	if !n.Collapsed {
-		s.drawPortDots(p, n, gm, k, zoom, !low)
-	} else {
-		s.drawPortDots(p, n, gm, k, zoom, false)
+		title := s.fitText(p, n.Title, titleSize, maxW, 500)
+		s.addText(nodeTextOp{
+			x: float32(r.X) + float32(nodePaddingX), y: float32(gm.header.Center().Y) - titleSize*0.62,
+			size: titleSize, text: title, col: textCol,
+		})
 	}
 
 	body := graph.Rect{X: r.X, Y: r.Y + gm.header.H, W: r.W, H: r.H - gm.header.H}
-	if body.W > 0 && body.H > 0 {
-		view := s.nodeView(n, gm, body)
-		renderer := s.props.DefaultRenderer
-		if r, ok := s.props.Renderers[n.Type]; ok && r != nil {
-			renderer = r
+	p.Transform(s.worldTransform(area.X, area.Y, k), 0, 0, func() {
+		if float32(r.H)*zoom < float32(nodeLODHeight) {
+			p.Fill(rect, bodyFill, radius)
+			p.Stroke(rect, tk.Border, radius, 1/k)
+			return
 		}
-		if renderer != nil {
-			p.Clip(uiRect(body), 0, func() { renderer(p, view) })
-		} else if !n.Collapsed {
-			s.drawDefaultBody(p, n, view, k, zoom)
-		}
-	}
+		p.Fill(rect, bodyFill, radius)
+		header := uiRect(gm.header)
+		p.FillRadii(header, [4]float32{radius, radius, 0, 0}, headerFill)
+		p.Line(header.X, header.Y+header.H, header.X+header.W, header.Y+header.H, 1/k, tk.BorderHairline)
 
-	border := tk.Border
-	bw := float32(1)
-	switch {
-	case failed || broken:
-		border = tk.Error
-		bw = 1.6
-	case active:
-		border = tk.Success
-		bw = 1.6
-	case selected:
-		border = tk.Accent
-		bw = 2
-	case warn:
-		border = tk.WarningBorder
-	}
-	p.Stroke(rect, border, radius, bw/k)
-
-	if runtime != nil && runtime.Current == n.ID {
-		bar := ui.Rect{X: rect.X + 1, Y: rect.Y + radius, W: 3 / k, H: rect.H - 2*radius}
-		if bar.H > 0 {
-			p.Fill(bar, tk.Accent, 1.5/k)
+		if runtime != nil && runtime.Breakpoints[n.ID] {
+			s.dot(p, graph.Point{X: r.Right() - 14, Y: gm.header.Center().Y}, 3.5/zoom, tk.Warning, k)
 		}
-	}
+		if s.nodeSev[n.ID] != 0 && s.nodeSev[n.ID] != graph.Info {
+			col := tk.Warning
+			if s.nodeSev[n.ID] == graph.Error {
+				col = tk.Error
+			}
+			s.dot(p, graph.Point{X: r.Right() - 7, Y: r.Y + 7}, 4/zoom, col, k)
+		}
+
+		// Ports before the body, so a custom renderer cannot cover them by
+		// accident; their labels are inside the node.
+		if !n.Collapsed {
+			s.drawPortDots(p, n, gm, k, zoom, !low)
+		} else {
+			s.drawPortDots(p, n, gm, k, zoom, false)
+		}
+
+		if body.W > 0 && body.H > 0 {
+			view := s.nodeView(n, gm, body)
+			renderer := s.props.DefaultRenderer
+			if r, ok := s.props.Renderers[n.Type]; ok && r != nil {
+				renderer = r
+			}
+			if renderer != nil {
+				p.Clip(uiRect(body), 0, func() { renderer(p, view) })
+			} else if !n.Collapsed {
+				s.drawDefaultBody(p, n, view, k, zoom)
+			}
+		}
+
+		border := tk.Border
+		bw := float32(1)
+		switch {
+		case failed || broken:
+			border = tk.Error
+			bw = 1.6
+		case active:
+			border = tk.Success
+			bw = 1.6
+		case selected:
+			border = tk.Accent
+			bw = 2
+		case warn:
+			border = tk.WarningBorder
+		}
+		p.Stroke(rect, border, radius, bw/k)
+
+		if runtime != nil && runtime.Current == n.ID {
+			bar := ui.Rect{X: rect.X + 1, Y: rect.Y + radius, W: 3 / k, H: rect.H - 2*radius}
+			if bar.H > 0 {
+				p.Fill(bar, tk.Accent, 1.5/k)
+			}
+		}
+	})
+	s.paintTexts(p, area, s.texts, zoom)
 }
 
 func (s *NodeEditorState) nodeView(n *graph.Node, gm *nodeGeom, body graph.Rect) NodeView {
@@ -622,7 +683,7 @@ func (s *NodeEditorState) drawPortDots(p *ui.Painter, n *graph.Node, gm *nodeGeo
 		if n.Disabled || n.Bypassed {
 			colText = tk.TextDisabled
 		}
-		p.Text(x, float32(at.Y)-size*0.62, label, size, colText)
+		s.addText(nodeTextOp{x: x, y: float32(at.Y) - size*0.62, size: size, text: label, col: colText})
 	}
 }
 
@@ -659,13 +720,13 @@ func (s *NodeEditorState) drawDefaultBody(p *ui.Painter, n *graph.Node, view Nod
 		return
 	}
 	if view.Type != nil && !s.props.HideTypeNames && view.Type.Name != "" && view.Type.Name != n.Title && y+size <= float32(body.Bottom()) {
-		p.Text(x, y, s.fitText(p, view.Type.Name, size, w, 0), size, tk.TextTertiary)
+		s.addText(nodeTextOp{x: x, y: y, size: size, text: s.fitText(p, view.Type.Name, size, w, 0), col: tk.TextTertiary})
 		y += size * 1.35
 	}
 	if s.props.Runtime != nil {
 		if msg := s.props.Runtime.Errors[n.ID]; msg != "" {
 			if y < float32(body.Bottom()) {
-				p.RichText(x, y, w, ui.Span{Text: msg, Size: size, Color: tk.Error})
+				s.addText(nodeTextOp{x: x, y: y, w: w, size: size, text: msg, col: tk.Error, rich: true})
 			}
 			return
 		}
@@ -678,7 +739,7 @@ func (s *NodeEditorState) drawDefaultBody(p *ui.Painter, n *graph.Node, view Nod
 			if y+size > float32(body.Bottom()) {
 				break
 			}
-			p.Text(x, y, s.fitText(p, line, size, w, 0), size, tk.TextSecondary)
+			s.addText(nodeTextOp{x: x, y: y, size: size, text: s.fitText(p, line, size, w, 0), col: tk.TextSecondary})
 			y += size * 1.25
 			count++
 		}
@@ -704,7 +765,7 @@ func (s *NodeEditorState) drawCentered(p *ui.Painter, text string, body graph.Re
 		return
 	}
 	w := s.measureText(p, fit, size, 0)
-	p.Text(float32(body.Center().X)-w/2, float32(body.Center().Y)-size*0.62, fit, size, col)
+	s.addText(nodeTextOp{x: float32(body.Center().X) - w/2, y: float32(body.Center().Y) - size*0.62, size: size, text: fit, col: col})
 }
 
 func (s *NodeEditorState) dot(p *ui.Painter, at graph.Point, radius float32, col ui.Color, k float32) {
