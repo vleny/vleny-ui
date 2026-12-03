@@ -96,6 +96,8 @@ vui.NodeEditor(c, vui.NodeEditorProps{
 })
 ```
 
+打开 `Minimap` 后，画布右下角出现一张小地图：点击或拖动它，就把对应的世界点移到画布中心。它只改视图，不改图，所以 `ReadOnly` 下仍然可用。
+
 ## 签名
 
 ```go title="func" sig
@@ -117,6 +119,7 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element
 | SnapToGrid | bool | 拖动吸附网格；`GridSize` 为零时取 `nodeGridSize`。 |
 | DisableSnapAlign | bool | 关闭拖动时对其他节点边缘与中心的对齐参考线。 |
 | HideTypeNames | bool | 默认节点主体不显示类型名。 |
+| Minimap | bool | 右下角显示小地图；点击或拖动平移视图，不编辑图。零值不显示。 |
 | EdgeStyle | NodeEditorEdgeStyle | 连线走向：`NodeEditorEdgeBezier`（默认）或 `NodeEditorEdgeStraight`。 |
 | DoubleClickEntersSubgraph | bool | 双击子图宿主进入其定义；关闭时只触发 `OnNodeDoubleClick`。 |
 | GridSize | float64 | 网格间距与世界坐标吸附步长；零值取令牌。 |
@@ -235,4 +238,8 @@ type NodeWidgetView struct {
 - 控件 builder 每帧运行，必须便宜且不能阻塞；不要把状态存在 builder 的闭包里，用 `ui.Local` 或 `Node.Data`。
 - 控件布局是调用方的事：编辑器只接受矩形，不自动排列；端口行仍由节点主体绘制，`Rect` 应避开它们。
 - 焦点在控件里时，画布快捷键让给控件（输入框里的 `Cmd+Z` 撤销文字，而不是图）。
+- 小地图按内容包围盒等比缩放并居中，节点画成小色块，选中的节点用强调色；视口没有覆盖全部内容时画出当前视口框。
+- 小地图是画布的同层真实元素，指针落在上面时不会开始拖动、框选或连线；它只取指针，不抢键盘焦点。
+- 点击或拖动小地图把对应世界点移到画布中心；平移不算编辑，`ReadOnly` 下仍工作。小地图上的滚轮被忽略，不会变成画布手势。
+- 图没有节点、画布还没有尺寸或 `Minimap` 为零值时不构建小地图；组与注释只参与包围盒，不单独绘制。
 - 零值可用：零宽、零高不画；`ReadOnly` 下只读操作仍有效；缺失类型不 panic；`EdgeRenderer` 与 `EdgeLabel` 为 `nil` 时画默认连线与 `Edge.Label`。

@@ -252,6 +252,10 @@ type NodeEditorProps struct {
 	DisableSnapAlign bool
 	// HideTypeNames keeps the node type name out of a default node body.
 	HideTypeNames bool
+	// Minimap shows a small overview in the canvas's bottom-right corner.
+	// A click or drag recentres the view; it never edits the graph, so it
+	// works while ReadOnly. Zero hides it.
+	Minimap bool
 	// EdgeStyle routes edges as curves or straight segments.
 	EdgeStyle NodeEditorEdgeStyle
 	// DoubleClickEntersSubgraph makes a double click on a subgraph node open
@@ -355,6 +359,7 @@ type NodeEditorState struct {
 	guides      []nodeEditorGuide
 	space       bool
 	pointer     bool
+	miniDrag    bool
 	double      bool
 	gestureSeq  uint64
 	doubleHit   nodeEditorHit
@@ -402,6 +407,7 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element {
 	area.HandleInput(func(ev ui.InputEvent) bool { return st.handleInput(ev) })
 	area.Draw(func(pl *ui.Painter, r ui.Rect) { st.draw(pl, r) })
 	root.Children(func() { st.buildWidgets() })
+	root.Children(func() { st.buildMinimap() })
 	st.flush()
 	return root
 }
