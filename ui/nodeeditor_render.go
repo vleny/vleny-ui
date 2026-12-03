@@ -47,7 +47,10 @@ func (s *NodeEditorState) draw(pl *ui.Painter, r ui.Rect) {
 
 func (s *NodeEditorState) worldTransform(offX, offY, k float32) ui.Transform {
 	pan := s.View.Normalized().Pan
-	return ui.Translation(offX-float32(pan.X)*k, offY-float32(pan.Y)*k).Then(ui.Scaling(k, k))
+	// Scale first, then move: Then applies the receiver first, so the
+	// translation is in screen DIPs and is not scaled again. With the pan
+	// already scaled by k, a view that had been panned or zoomed drifted.
+	return ui.Scaling(k, k).Then(ui.Translation(offX-float32(pan.X)*k, offY-float32(pan.Y)*k))
 }
 
 // drawScene paints world-space content. k is the scale from world units to the
