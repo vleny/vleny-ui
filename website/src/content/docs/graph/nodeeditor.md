@@ -14,6 +14,8 @@ entries:
   - "EdgeView"
   - "EdgeRenderer"
   - "EdgeLabel"
+  - "EdgeDash"
+  - "EdgeDashResolver"
   - "NodeEditorEdgeStyle"
 order: 0
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/nodeeditor.go"
@@ -159,6 +161,7 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element
 | WidgetMinZoom | float64 | 低于此缩放不构建控件；零值取令牌。 |
 | EdgeRenderer | EdgeRenderer | 替换每条边的连线、箭头与标签；命中、选中与悬停仍在逻辑曲线上。 |
 | EdgeLabel | EdgeLabel | 解析默认中点标签的文本；为空时用 `Edge.Label`，返回空串不画。 |
+| Dash | EdgeDashResolver | 默认连线的虚线与流动；零值或空 `Pattern` 画实线，`Pattern` 全为正且 `Speed` 非零时推进相位并请求动画帧（减弱动效时冻结）。 |
 | TypeColors | map[graph.DataTypeID]ui.Color | 按数据类型覆盖端口与连线颜色。 |
 | GroupColors | map[string]ui.Color | 把组的 `Color` 键映射到组框与标题栏的色调；缺失的键保持默认外观，控件不解释键本身。 |
 | Labels | NodeEditorLabels | 控件自绘的占位、子图与添加面板文案。 |
@@ -213,6 +216,41 @@ type EdgeLabel func(view EdgeView) string
 `Curve` 与端口中心是世界坐标：painter 已在视图变换里，渲染器直接用这些值画，不需要再换算。`Color` 与 `Width` 是默认连线此刻会用的值——数据类型色、禁用端点透明度、选中 / 悬停 / 运行态覆盖都已解析好；自绘只改形状时照抄即可。`Width` 以屏幕 DIP 计，painter 在世界单位里，`Width / Zoom` 得到与默认线一致的屏幕粗细。`Label` 是解析后的文本：没有 `EdgeLabel` 时取 `Edge.Label`。
 
 `EdgeRenderer` 替换整条边的连线、箭头与默认标签。它在所有缩放都运行，需要分级显示时自己看 `Zoom`；命中、选中、悬停与框选仍用缓存的逻辑曲线，不受自绘形状影响。接上渲染器时 `Label` 在所有缩放都是解析后的文本。`EdgeLabel` 不设置时默认画 `Edge.Label`；返回空串不画。只有默认标签受 LOD 限制：缩放低于 `nodeEdgeLODZoom` 时不解析，与连线的退化阈值一致。
+
+### EdgeDash
+
+```go title="type" sig
+type EdgeDash struct {
+	Pattern []float32
+	Speed   float32
+	Offset  float32
+}
+
+type EdgeDashResolver func(view EdgeView) EdgeDash
+
+// NodeEditorProps.Dash
+Dash EdgeDashResolver
+```
+
+`Dash` 只描述默认连线的外观，不解释原因：哪条边虚线、哪条边流动，由调用方按自己的语义决定，可以是执行引擎的运行态、选中、校验结果，或 `Extra` 里的任意状态。返回零值或空 `Pattern` 画实线。`Pattern` 是交替的实线与空隙长度，`Offset` 是相位，`Speed` 是每秒推进的 DIP 数，符号决定方向；三者都按屏幕 DIP 计，缩放时观感不变。
+
+当至少一条可见边的 `Pattern` 全为正、`Speed` 非零时，编辑器按固定帧率请求重绘，不做逐边状态；窗口要求减弱动效时相位停住，也不再请求帧。`Pattern` 为空或含非正长度时按实线画，只有 `Speed` 不产生动画。相位由绘制时钟计算，虚线本身不写入图、不进入存档。设置 `EdgeRenderer` 后整条边由渲染器接管，`Dash` 不生效。
+
+```go title="view.go"
+// 模式只声明一次：钩子在每条可见边、每一帧都会运行。
+var flowDash = []float32{6, 4}
+
+vui.NodeEditor(c, vui.NodeEditorProps{
+	Graph: g, Registry: reg, State: st, Label: "节点图",
+	// 运行态只是这里的一种用法，换成任何宿主状态都可以。
+	Dash: func(v vui.EdgeView) vui.EdgeDash {
+		if v.Active {
+			return vui.EdgeDash{Pattern: flowDash, Speed: -12}
+		}
+		return vui.EdgeDash{}
+	},
+})
+```
 
 ### NodeView 与 NodePortView
 
@@ -286,6 +324,7 @@ type NodeWidgetView struct {
 - 组框颜色只来自 `GroupColors` 映射：调用方给 `Group.Color` 一个键，控件用映射出的颜色染组框与标题栏，缺失时保持主题默认。
 - 边的标签默认画在曲线中点上方的小胶囊上，用主题令牌填充与描边；文本为空或缩放低于连线 LOD 时不画。
 - 设置 `EdgeRenderer` 后默认连线、箭头与标签都不再绘制；自定义渲染器在所有缩放运行，命中与选中仍按逻辑曲线。
+- `Dash` 只改变默认连线的虚线相位，颜色、线宽、箭头、命中与选中都不变；模式里有非正长度时按实线画。
 - 节点渲染器在场景绘制中调用，不能回查捕获的 `ui.Element`，否则浮层重放时会 panic（L-030）。
 - 节点控件是与画布同层的真实元素，随视口平移、缩放与节点拖动；指针落在控件上时由控件接管，画布不再开始拖动或连线。
 - 只构建视口内、未折叠、非占位节点的控件；低于 `WidgetMinZoom` 时整层不构建，避免为看不见的小控件付代价。
@@ -303,4 +342,4 @@ type NodeWidgetView struct {
 - 条目来自 `Registry.NodeTypes()`，标题是 `NodeType.Name`（空时用 ID），次要文字是 `Category`，没有分类时用 ID。筛选规则与命令面板相同：忽略大小写、按词匹配；不额外过滤或排序。
 - 选中一条会在面板打开的世界坐标插入一个节点，走 `AddNodeCommand` 与共用的 `History`，发出 `NodeEditorChangeAdd`、选中新节点并让键盘焦点回到画布；一次撤销即可移除。
 - 搜索框持有焦点时画布快捷键不触发；`Escape` 或面板外的按下关闭面板，都不改图。
-- 零值可用：零宽、零高不画；`ReadOnly` 下只读操作仍有效；缺失类型不 panic；`EdgeRenderer` 与 `EdgeLabel` 为 `nil` 时画默认连线与 `Edge.Label`。
+- 零值可用：零宽、零高不画；`ReadOnly` 下只读操作仍有效；缺失类型不 panic；`EdgeRenderer`、`EdgeLabel` 与 `Dash` 为 `nil` 时画默认连线与 `Edge.Label`。
