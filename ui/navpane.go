@@ -146,14 +146,58 @@ func (r *navRows) find(id string) (ui.Element, bool) {
 }
 
 // NavSection is a group of items under title, shown while *open is true; a nil
-// open keeps the section open. A nil body draws an empty group, so a section can
-// appear before its items exist. MyGo owns the heading's toggle, its level for
-// assistive technology and the gap above a section after the first.
+// open keeps the section open. A non-nil open makes the group foldable and
+// gives its heading a chevron that stays visible, turning as the group opens,
+// as Fluent 2's navigation groups show one. A nil body draws an empty group, so
+// a section can appear before its items exist. MyGo owns the heading's toggle,
+// its level for assistive technology and the gap above a section after the
+// first.
 func NavSection(c *ui.Context, title string, open *bool, body func()) ui.Element {
 	if body == nil {
 		body = func() {}
 	}
-	return ui.SidebarSection(c, title, open, body)
+	sec := ui.SidebarSection(c, title, open, body)
+	if open != nil {
+		navSectionChevron(c, sec, open)
+	}
+	return sec
+}
+
+// navSectionOpen keys a section chevron's turn among its cover's animations.
+type navSectionOpen struct{}
+
+// navSectionChevron keeps the disclosure chevron of a foldable section shown at
+// rest. MyGo's SidebarSection paints its own arrow only while the pointer rests
+// on the heading, so a group that folds reads as a plain label. The kit covers
+// the base's square with the pane surface and draws the chevron there, turning
+// it as the group opens; the cover takes no pointer input, so the heading still
+// gets the click. The heading's toggle and expanded state stay MyGo's.
+func navSectionChevron(c *ui.Context, sec ui.Element, open *bool) {
+	tk := theme.Of(c)
+	target := float32(0)
+	if *open {
+		target = 1
+	}
+	rtl := c.Direction() == ui.RightToLeft
+	sec.Children(func() {
+		cover := ui.Box(c).Absolute().
+			Width(navSectionArrowSlot).Height(navSectionArrowTall).
+			Top(navSectionArrowTop).Background(tk.Surface).
+			AlignItems(ui.Center).Justify(ui.Center).
+			IgnoreInput(true).AccessHidden(true)
+		if rtl {
+			cover.Left(navSectionArrowInset)
+		} else {
+			cover.Right(navSectionArrowInset)
+		}
+		progress := cover.Animate(navSectionOpen{}, target, MotionFast)
+		cover.Children(func() {
+			ui.Icon(c, Icon("chevron-right")).
+				Size(selectGlyphSize, selectGlyphSize).
+				TextColor(tk.TextSecondary).AccessHidden(true).
+				Rotate(chevronTurn(progress, rtl))
+		})
+	})
 }
 
 // NavItemProps is what a navigation row shows beyond its ID and label.

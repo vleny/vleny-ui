@@ -93,6 +93,18 @@ const (
 	navPaneGap     float32 = 2
 	navItemGap     float32 = 8
 
+	// The section chevron. MyGo's SidebarSection reserves a 16 square at the
+	// heading's trailing edge, 8 in from it, and paints an arrow there only
+	// while the pointer rests on the heading. The kit covers that square with
+	// the pane surface and keeps its own chevron shown, so the base's arrow
+	// never shows beside it; the cover starts one DIP above the heading's top
+	// padding, where a line taller than the glyph would let the base arrow peek
+	// out below.
+	navSectionArrowSlot  float32 = 16
+	navSectionArrowInset float32 = 8
+	navSectionArrowTop   float32 = 3
+	navSectionArrowTall  float32 = 20
+
 	// navRailGlyphSize is the icon a folded pane's row shows. MyGo's
 	// SidebarItem draws its icon at 16 whatever size the kit asks, and the
 	// rail centers that glyph, so the token records the base's value.
