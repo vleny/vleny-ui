@@ -199,6 +199,37 @@ func TestHistoryUndoRedoAndMerge(t *testing.T) {
 	}
 }
 
+func TestSetNodeDataMergesGestureAndUndoes(t *testing.T) {
+	r := testRegistry()
+	g := New()
+	n := mustNode(t, g, r, "source", 0, 0)
+	var h History
+	if err := h.Do(g, NewSetNodeData(g, n.ID, map[string]any{"radius": 2.0}, "radius", "Set radius")); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.Do(g, NewSetNodeData(g, n.ID, map[string]any{"radius": 6.0}, "radius", "Set radius")); err != nil {
+		t.Fatal(err)
+	}
+	if undo, _ := h.Depth(); undo != 1 {
+		t.Fatalf("two edits in one gesture made %d undo steps, want 1", undo)
+	}
+	if got := g.Nodes[n.ID].Data["radius"]; got != 6.0 {
+		t.Fatalf("radius = %v, want 6", got)
+	}
+	if !h.Undo(g) {
+		t.Fatal("undo ran nothing")
+	}
+	if got := g.Nodes[n.ID].Data["radius"]; got != nil {
+		t.Fatalf("undo left radius = %v, want nil", got)
+	}
+	if !h.Redo(g) {
+		t.Fatal("redo ran nothing")
+	}
+	if got := g.Nodes[n.ID].Data["radius"]; got != 6.0 {
+		t.Fatalf("redo radius = %v, want 6", got)
+	}
+}
+
 func TestRemoveNodesUndoRestoresEdges(t *testing.T) {
 	r := testRegistry()
 	g := New()

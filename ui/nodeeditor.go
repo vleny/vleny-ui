@@ -70,6 +70,35 @@ type NodePortView struct {
 // the graph. Returning early paints an empty body.
 type NodeRenderer func(p *ui.Painter, view NodeView)
 
+// NodeWidget is one interactive control a node type places in its body. Rect
+// is in the body's local world units: the body's top-left is (0,0), and the
+// editor scales the widget with the viewport. Key is stable within the node
+// and keys the control's focus and local state; it must not be empty. Build
+// runs while the editor builds the frame and returns the control to place in
+// Rect.
+type NodeWidget struct {
+	Key   string
+	Rect  graph.Rect
+	Build func(c *ui.Context, w NodeWidgetView) ui.Element
+}
+
+// NodeWidgets returns a node's inline controls in paint order. It runs for
+// each node the editor draws; return nil when the node has none.
+type NodeWidgets func(view NodeView) []NodeWidget
+
+// NodeWidgetView is what a widget builder receives. View is the node around
+// the widget; Rect is the widget's absolute rect in world units and Local is
+// the Rect it declared. Zoom is the viewport scale applied to both. State is
+// the editor that owns the node, for Commit; a builder may ignore it.
+type NodeWidgetView struct {
+	View     NodeView
+	Rect     graph.Rect
+	Local    graph.Rect
+	Zoom     float64
+	ReadOnly bool
+	State    *NodeEditorState
+}
+
 // NodeEditorChangeKind names what a command did, for hosts that mirror the
 // graph in their own state or mark a document dirty.
 type NodeEditorChangeKind uint8
@@ -202,6 +231,16 @@ type NodeEditorProps struct {
 	// used when a type has no entry; nil draws the standard body.
 	Renderers       map[graph.NodeTypeID]NodeRenderer
 	DefaultRenderer NodeRenderer
+	// Widgets place interactive controls in a node body. DefaultWidgets is
+	// used when a type has no entry; nil draws none. The editor builds only
+	// visible, uncollapsed nodes, scales the controls with the viewport, and
+	// hides them below WidgetMinZoom.
+	Widgets        map[graph.NodeTypeID]NodeWidgets
+	DefaultWidgets NodeWidgets
+	// WidgetMinZoom hides inline controls below this scale; zero takes the
+	// editor's default.
+	WidgetMinZoom float64
+
 	// TypeColors override the port colors keyed by data type.
 	TypeColors map[graph.DataTypeID]ui.Color
 
@@ -298,13 +337,18 @@ type nodeEditorStateKey struct{}
 // presentation-free; this element projects it, decides hit targets, and turns
 // pointer and keyboard input into commands on the graph's history.
 func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element {
-	area := ui.Box(c).Fill().Clip().Focusable().Role(ui.RoleGroup)
+	// The canvas and the node widgets are siblings: a press on a widget
+	// never enters the canvas's input handler, so a real control keeps its
+	// own click, drag and keyboard handling.
+	root := ui.Box(c).Fill().Clip().Role(ui.RoleGroup)
 	if p.Label != "" {
-		area.Label(p.Label)
+		root.Label(p.Label)
 	}
+	var area ui.Element
+	root.Children(func() { area = ui.Box(c).Fill().Clip().Focusable() })
 	st := p.State
 	if st == nil {
-		st = *ui.Local(area, nodeEditorStateKey{}, NewNodeEditorState)
+		st = *ui.Local(root, nodeEditorStateKey{}, NewNodeEditorState)
 	}
 	st.ensure()
 	st.bind(c, &p, area)
@@ -312,8 +356,9 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element {
 	area.Cursor(st.cursor)
 	area.HandleInput(func(ev ui.InputEvent) bool { return st.handleInput(ev) })
 	area.Draw(func(pl *ui.Painter, r ui.Rect) { st.draw(pl, r) })
+	root.Children(func() { st.buildWidgets() })
 	st.flush()
-	return area
+	return root
 }
 
 func (s *NodeEditorState) ensure() {
@@ -349,6 +394,13 @@ func (s *NodeEditorState) bind(c *ui.Context, p *NodeEditorProps, area ui.Elemen
 	s.tk = theme.Of(c)
 	s.area = area
 	s.focused = area.FocusVisible()
+	if s.size.W <= 0 || s.size.H <= 0 {
+		// draw records the viewport size after the first paint; the layout
+		// from the previous frame lets the first build place widgets too.
+		if b := area.LayoutBounds(); b.W > 0 && b.H > 0 {
+			s.size = graph.Size{W: float64(b.W), H: float64(b.H)}
+		}
+	}
 	if s.root != p.Graph {
 		if s.root != nil {
 			s.frames = nil
@@ -663,6 +715,34 @@ func (s *NodeEditorState) Redo() bool {
 		return false
 	}
 	s.afterHistory(NodeEditorChangeRedo, "Redo")
+	return true
+}
+
+// Commit applies a host edit through the editor's history and reports it as
+// kind. Use it for edits made outside the canvas, such as a node widget's
+// control, so they undo with the rest of the document. Unlike the editor's
+// structural edits, Commit keeps the selection. nodes names the nodes whose
+// size, title or ports may have changed; pass the edited node for a data
+// change, or no nodes when the command is structural. ReadOnly refuses it.
+func (s *NodeEditorState) Commit(cmd graph.Command, kind NodeEditorChangeKind, nodes ...graph.NodeID) bool {
+	if s == nil || cmd == nil || s.props.ReadOnly {
+		return false
+	}
+	g := s.activeGraph()
+	if g == nil {
+		return false
+	}
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	if len(nodes) == 0 {
+		s.fullGeometry()
+	} else {
+		s.updateGeometryFor(nodes)
+	}
+	s.diagRev = 0
+	s.invalidate()
+	s.pendingChange(kind, cmd.Label(), nodes, nil)
 	return true
 }
 

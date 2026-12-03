@@ -800,8 +800,12 @@ const (
 	// filled pill: its text, ports and body would be unreadable and cost more
 	// than they show. nodeEdgeLODZoom likewise straightens an edge when its
 	// curve is only a few pixels tall.
-	nodeLODHeight      float32 = 14
-	nodeEdgeLODZoom    float32 = 0.3
+	nodeLODHeight   float32 = 14
+	nodeEdgeLODZoom float32 = 0.3
+	// nodeWidgetMinZoom hides inline node controls below this scale: their
+	// text is under half size and no longer a useful target. The renderer
+	// still draws values, so a zoomed-out graph keeps its shape.
+	nodeWidgetMinZoom  float32 = 0.5
 	nodeGridSize       float32 = 20
 	nodeGridMinSpacing float32 = 12
 	nodeSnapThreshold  float32 = 6
