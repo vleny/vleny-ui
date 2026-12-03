@@ -16,7 +16,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/graph"
 
 ## 用法
 
-`ui/graph` 是不依赖界面的纯模型包：只导入标准库。程序可以单独创建、校验、保存、迁移和执行图，再交给 `NodeEditor` 显示。
+`ui/graph` 是不依赖界面的纯模型包：只导入标准库。程序可以单独创建、校验、保存、迁移和执行图，再交给 `NodeEditor` 显示。存档字段见[存档格式](archive)，类型定义见[类型目录](catalog)。
 
 ```go title="model.go"
 g := graph.New()

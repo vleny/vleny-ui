@@ -144,7 +144,7 @@ export const families: Family[] = [
     name: "节点图",
     latin: "Node graph",
     blurb: "节点画布、图模型与命令历史",
-    description: "Vleny UI 节点图：NodeEditor 画布与节点内控件、连线标签与自绘、NodeEditorState 视图与编辑动作、事件与运行态覆盖层，以及 ui/graph 的图模型、校验、命令、剪贴板与版本化存档。",
+    description: "Vleny UI 节点图：NodeEditor 画布与节点内控件、连线标签与自绘、NodeEditorState 视图与编辑动作、事件与运行态覆盖层，以及 ui/graph 的图模型、校验、命令、剪贴板、版本化存档与跨框架类型目录。",
     picks: [
       { task: "在窗口里编辑节点图", entry: "NodeEditor" },
       { task: "在节点里放可编辑控件", entry: "NodeWidget" },
@@ -153,6 +153,7 @@ export const families: Family[] = [
       { task: "对齐、分布与折叠", entry: "AlignSelection" },
       { task: "监听选中、修改与诊断", entry: "NodeEditorEvents" },
       { task: "保存、读取与迁移图", entry: "Graph" },
+      { task: "导出节点类型目录给其他框架", entry: "EncodeCatalog" },
     ],
   },
   {

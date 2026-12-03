@@ -17,40 +17,42 @@ type NodeTypeID string
 // DataType describes a value type for pickers and diagnostics. The model does
 // not interpret Name.
 type DataType struct {
-	ID   DataTypeID
-	Name string
+	ID   DataTypeID `json:"id"`
+	Name string     `json:"name,omitempty"`
 }
 
 // Conversion allows an edge from one type to another. Explicit conversions are
 // accepted but reported as a conversion in ConnectCheck, so an editor can draw
 // a different preview or ask the user.
 type Conversion struct {
-	From     DataTypeID
-	To       DataTypeID
-	Explicit bool
+	From     DataTypeID `json:"from"`
+	To       DataTypeID `json:"to"`
+	Explicit bool       `json:"explicit,omitempty"`
 }
 
 // PortSpec is one declared port of a node type, or a port added at run time.
+// Direction is implied by an enclosing NodeType's Inputs or Outputs, so a
+// catalog document does not repeat it per port.
 type PortSpec struct {
-	Key            string
-	Name           string
-	Direction      Direction
-	DataType       DataTypeID
-	MaxConnections int
-	Required       bool
-	Default        any
+	Key            string     `json:"key"`
+	Name           string     `json:"name,omitempty"`
+	Direction      Direction  `json:"-"`
+	DataType       DataTypeID `json:"dataType,omitempty"`
+	MaxConnections int        `json:"maxConnections,omitempty"`
+	Required       bool       `json:"required,omitempty"`
+	Default        any        `json:"default,omitempty"`
 }
 
 // NodeType is a registered node definition: its default size, its ports and
 // the version used to migrate saved instances.
 type NodeType struct {
-	ID       NodeTypeID
-	Name     string
-	Version  int
-	Category string
-	Size     Size
-	Inputs   []PortSpec
-	Outputs  []PortSpec
+	ID       NodeTypeID `json:"id"`
+	Name     string     `json:"name,omitempty"`
+	Version  int        `json:"version,omitempty"`
+	Category string     `json:"category,omitempty"`
+	Size     Size       `json:"size,omitzero"`
+	Inputs   []PortSpec `json:"inputs,omitempty"`
+	Outputs  []PortSpec `json:"outputs,omitempty"`
 }
 
 // NodeTypeMigration upgrades a saved node of one type version. It may rewrite
