@@ -65,7 +65,7 @@ vui.NavPane(c, &selected, vui.NavPaneProps{
 
 ### NavSection
 
-标题下的一个条目分组，`*open` 为真时显示；`nil` 表示保持展开。标题切换、层级语义和第一个分组之后的上间距由 MyGo 提供。
+标题下的一个条目分组，`*open` 为真时显示；`nil` 表示保持展开。可折叠分组的标题尾部始终显示一个 chevron，随开合转动；MyGo 只在指针停在标题上时才画自己的箭头，库用侧栏表面盖住它并画常显的箭头。标题切换、层级语义和第一个分组之后的上间距由 MyGo 提供。
 
 ```go title="view.go"
 vui.NavSection(c, "基础", nil, func() {
@@ -172,6 +172,7 @@ func NavAutoFolded(c *ui.Context) bool
 
 - 空标题仍保留分组语义；折叠侧栏里传空字符串。
 - `body` 为 `nil` 时画空分组，可以先出现分组再添加条目。
+- 非 `nil` 的 `open` 让分组可折叠，标题尾部的 chevron 常显并随开合转动；`nil` 的 `open` 不画 chevron。
 
 ### NavItem
 
