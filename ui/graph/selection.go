@@ -10,6 +10,7 @@ type Selection struct {
 	Edges       map[EdgeID]struct{}
 	Groups      map[GroupID]struct{}
 	Annotations map[AnnotationID]struct{}
+	Bundles     map[BundleID]struct{}
 }
 
 func addID[K comparable](m *map[K]struct{}, id K) {
@@ -36,7 +37,8 @@ func (s *Selection) Empty() bool {
 	if s == nil {
 		return true
 	}
-	return len(s.Nodes) == 0 && len(s.Edges) == 0 && len(s.Groups) == 0 && len(s.Annotations) == 0
+	return len(s.Nodes) == 0 && len(s.Edges) == 0 && len(s.Groups) == 0 &&
+		len(s.Annotations) == 0 && len(s.Bundles) == 0
 }
 
 // Count is the number of selected entities.
@@ -44,7 +46,7 @@ func (s *Selection) Count() int {
 	if s == nil {
 		return 0
 	}
-	return len(s.Nodes) + len(s.Edges) + len(s.Groups) + len(s.Annotations)
+	return len(s.Nodes) + len(s.Edges) + len(s.Groups) + len(s.Annotations) + len(s.Bundles)
 }
 
 // Clear removes every selection.
@@ -52,14 +54,15 @@ func (s *Selection) Clear() {
 	if s == nil {
 		return
 	}
-	s.Nodes, s.Edges, s.Groups, s.Annotations = nil, nil, nil, nil
+	s.Nodes, s.Edges, s.Groups, s.Annotations, s.Bundles = nil, nil, nil, nil, nil
 }
 
-// HasNode, HasEdge, HasGroup and HasAnnotation report membership.
+// HasNode, HasEdge, HasGroup, HasAnnotation and HasBundle report membership.
 func (s *Selection) HasNode(id NodeID) bool             { return s != nil && hasID(s.Nodes, id) }
 func (s *Selection) HasEdge(id EdgeID) bool             { return s != nil && hasID(s.Edges, id) }
 func (s *Selection) HasGroup(id GroupID) bool           { return s != nil && hasID(s.Groups, id) }
 func (s *Selection) HasAnnotation(id AnnotationID) bool { return s != nil && hasID(s.Annotations, id) }
+func (s *Selection) HasBundle(id BundleID) bool         { return s != nil && hasID(s.Bundles, id) }
 
 // AddNode and ToggleNode change node membership.
 func (s *Selection) AddNode(id NodeID) { addID(&s.Nodes, id) }
@@ -110,6 +113,19 @@ func (s *Selection) ToggleAnnotation(id AnnotationID) {
 		delID(&s.Annotations, id)
 	} else {
 		addID(&s.Annotations, id)
+	}
+}
+
+// AddBundle and ToggleBundle change bundle membership.
+func (s *Selection) AddBundle(id BundleID) { addID(&s.Bundles, id) }
+func (s *Selection) ToggleBundle(id BundleID) {
+	if s == nil {
+		return
+	}
+	if s.HasBundle(id) {
+		delID(&s.Bundles, id)
+	} else {
+		addID(&s.Bundles, id)
 	}
 }
 
@@ -173,6 +189,19 @@ func (s *Selection) AnnotationIDs() []AnnotationID {
 	return out
 }
 
+// BundleIDs returns selected bundles ordered by ID.
+func (s *Selection) BundleIDs() []BundleID {
+	if s == nil {
+		return nil
+	}
+	out := make([]BundleID, 0, len(s.Bundles))
+	for id := range s.Bundles {
+		out = append(out, id)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	return out
+}
+
 // Clone returns a copy, for a host that keeps a previous selection.
 func (s *Selection) Clone() *Selection {
 	out := &Selection{}
@@ -183,6 +212,7 @@ func (s *Selection) Clone() *Selection {
 	out.Edges = cloneSet(s.Edges)
 	out.Groups = cloneSet(s.Groups)
 	out.Annotations = cloneSet(s.Annotations)
+	out.Bundles = cloneSet(s.Bundles)
 	return out
 }
 
@@ -210,6 +240,8 @@ func (s *Selection) Contains(ref EntityRef) bool {
 		return s.HasGroup(ref.Group)
 	case EntityAnnotation:
 		return s.HasAnnotation(ref.Annotation)
+	case EntityBundle:
+		return s.HasBundle(ref.Bundle)
 	}
 	return false
 }

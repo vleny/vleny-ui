@@ -67,6 +67,7 @@ type Migration struct {
 | `edges` | array | 边，见「边」。 |
 | `groups` | array | 组。 |
 | `annotations` | array | 注释。 |
+| `bundles` | array | 扎带：锚点与成员边，见「扎带」。 |
 | `bookmarks` | array | 书签（命名视口）。 |
 | `variables` | array | 图级变量。 |
 | `subgraphs` | array | 子图定义，`graph` 字段递归同一结构。 |
@@ -119,12 +120,13 @@ type Migration struct {
 | `to` | number | 终点端口 ID，必须是输入端口。 |
 | `label` | string | 可选标签，由画布决定是否绘制。 |
 
-组、注释、书签与变量：
+组、注释、扎带、书签与变量：
 
 | 实体 | 字段 |
 | --- | --- |
 | `groups` | `id`、`title`、`rect`（`x`/`y`/`w`/`h`）、`color`、`collapsed` |
 | `annotations` | `id`、`text`、`rect`、`color`、`anchor`（锚定节点 ID） |
+| `bundles` | `id`、`at`（锚点 `x`/`y`）、`title`、`color`、`edges`（成员边 ID 数组） |
 | `bookmarks` | `id`、`name`、`position`、`zoom` |
 | `variables` | `name`、`type`、`default`、`exposed`、`scope` |
 | `subgraphs` | `id`、`name`、`graph`（递归的完整存档，含自己的 `schemaVersion` 与 `nextId`） |
@@ -138,6 +140,7 @@ type Migration struct {
 - 用 `DecodeWith` 传入注册表时，未知节点类型、找不到迁移链或迁移失败会把节点标为 `placeholder`，端口与 `data` 原样保留，不静默删除；无注册表的 `Decode` 不判断类型，保留原字段。
 - 读入后校验结构引用：端口必须属于其节点，节点列出的端口必须存在且归属一致，边的两端端口必须存在。违反时整份文档报错。
 - 引用修复只用于非用户数据：节点指向的组不存在时清空 `group`；子图定义缺失时写入 `missingSubgraph` 并标为占位。
+- 扎带不是连接：指向已不存在边的成员被丢弃，同一扎带内重复的成员只保留一次，去重后为空的扎带整条丢弃；一条边可以出现在多个扎带里。
 - `Decode` 不替调用方执行图策略校验；环、类型不兼容、必需输入未连接等由 `Validate` 报告。
 - 选中、视口、撤销历史与运行态（`Runtime`）不写入存档。
 - 子图定义递归保存完整图；宿主节点的 `boundary` 指向宿主端口与内部端口，读取方按此还原折叠前的连接。

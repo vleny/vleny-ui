@@ -116,17 +116,22 @@ func (s *NodeEditorState) drawScene(p *ui.Painter, area ui.Rect, k float32) {
 	var labels []nodeEdgeLabel
 	p.Transform(world, 0, 0, func() {
 		labels = s.drawEdges(p, vis, k, k, low)
+		s.drawBundles(p, vis, k, k)
+		s.drawBundlePreview(p, vis, k, k)
 	})
 	s.drawNodes(p, area, vis, k, k, low)
 	// Labels sit above nodes so a pill stays readable over a body it crosses.
 	for _, l := range labels {
-		s.drawEdgeLabel(p, area, l.curve, l.text, k)
+		s.drawEdgeLabel(p, area, l.path, l.text, l.at, k)
 	}
 }
 
 type nodeEdgeLabel struct {
-	curve graph.Curve
-	text  string
+	path graph.Path
+	text string
+	// at is the point along the route the label pill sits on. A tied edge
+	// moves it past the tie, which owns the route's midpoint.
+	at float64
 }
 
 func (s *NodeEditorState) drawGrid(p *ui.Painter, vis graph.Rect, k, zoom float32) {
@@ -293,11 +298,11 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 		if from == nil || to == nil {
 			continue
 		}
-		c, ok := s.curves[id]
+		path, ok := s.paths[id]
 		if !ok {
 			continue
 		}
-		view := s.edgeView(e, c, from, to, zoom)
+		view := s.edgeView(e, path, from, to, zoom)
 		if s.props.EdgeRenderer != nil {
 			if s.props.EdgeLabel != nil && !low {
 				view.Label = s.props.EdgeLabel(view)
@@ -312,12 +317,30 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 		if edgeDashMoving(dash) {
 			moving = true
 		}
+		hot := s.bundleHot(id)
 		if zoom < float32(nodeEdgeLODZoom) {
-			s.edgeLine(p, c, k, view.Width, view.Color, dash, now)
+			// Far out, one straight hop per segment is below a pixel of error.
+			var line ui.Path
+			started := false
+			for _, c := range path {
+				if !started {
+					line.MoveTo(float32(c.P0.X), float32(c.P0.Y))
+					started = true
+				}
+				line.LineTo(float32(c.P3.X), float32(c.P3.Y))
+			}
+			if hot {
+				p.StrokePath(&line, (view.Width+3)/k, s.tk.Accent.Alpha(0.22))
+			}
+			s.strokeEdgePath(p, &line, k, view.Width, view.Color, dash, now)
 			continue
 		}
-		s.edgePath(p, c, k, view.Width, view.Color, dash, now)
-		s.drawArrow(p, c, k, zoom, view.Color)
+		if hot {
+			// A soft halo marks every wire untie would release.
+			s.edgeRoute(p, path, k, view.Width+3, s.tk.Accent.Alpha(0.22), EdgeDash{}, now)
+		}
+		s.edgeRoute(p, path, k, view.Width, view.Color, dash, now)
+		s.drawArrow(p, path.Last(), k, zoom, view.Color)
 		if low {
 			continue
 		}
@@ -325,7 +348,11 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 			view.Label = s.props.EdgeLabel(view)
 		}
 		if view.Label != "" {
-			labels = append(labels, nodeEdgeLabel{curve: c, text: view.Label})
+			at := 0.5
+			if view.Bundle != nil {
+				at = nodeBundleLabelAt
+			}
+			labels = append(labels, nodeEdgeLabel{path: path, text: view.Label, at: at})
 		}
 	}
 	if moving {
@@ -346,8 +373,12 @@ func (s *NodeEditorState) edgeDash(view EdgeView) EdgeDash {
 
 // edgeView resolves the state the default wire would draw with, so a custom
 // renderer inherits the same colors and widths.
-func (s *NodeEditorState) edgeView(e *graph.Edge, c graph.Curve, from, to *graph.Port, zoom float32) EdgeView {
+func (s *NodeEditorState) edgeView(e *graph.Edge, path graph.Path, from, to *graph.Port, zoom float32) EdgeView {
 	g := s.active
+	var bundle *graph.Bundle
+	if lanes := s.bundleLanes[e.ID]; len(lanes) > 0 {
+		bundle = g.Bundles[lanes[0].bundle]
+	}
 	selected := s.Selection.HasEdge(e.ID)
 	hovered := s.hover.kind == hitEdge && s.hover.edge == e.ID
 	active := s.props.Runtime != nil && s.props.Runtime.ActiveEdges[e.ID]
@@ -385,15 +416,15 @@ func (s *NodeEditorState) edgeView(e *graph.Edge, c graph.Curve, from, to *graph
 		width = 2.4
 	}
 	return EdgeView{
-		Edge: e, Curve: c, From: from, To: to, FromNode: fromNode, ToNode: toNode,
-		Selected: selected, Hovered: hovered, Active: active, Disabled: disabled,
+		Edge: e, Path: path, From: from, To: to, FromNode: fromNode, ToNode: toNode,
+		Bundle: bundle, Selected: selected, Hovered: hovered, Active: active, Disabled: disabled,
 		Color: col, Width: width, Zoom: float64(zoom), Label: e.Label,
 	}
 }
 
 // drawEdgeLabel paints a label on an opaque pill slightly above the curve, so
 // the wire stays visible and the text stays readable over nodes.
-func (s *NodeEditorState) drawEdgeLabel(p *ui.Painter, area ui.Rect, c graph.Curve, text string, k float32) {
+func (s *NodeEditorState) drawEdgeLabel(p *ui.Painter, area ui.Rect, path graph.Path, text string, at float64, k float32) {
 	tk := s.tk
 	size := float32(nodeMetaSize)
 	maxW := float32(nodeEdgeLabelMax) - 2*float32(nodeEdgeLabelPadX)
@@ -404,7 +435,7 @@ func (s *NodeEditorState) drawEdgeLabel(p *ui.Painter, area ui.Rect, c graph.Cur
 	if text == "" {
 		return
 	}
-	mid := c.At(0.5)
+	mid := path.At(float64(at))
 	tw := s.measureText(p, text, size, 0)
 	padX, padY := float32(nodeEdgeLabelPadX), float32(nodeEdgeLabelPadY)
 	w := tw + 2*padX
@@ -421,18 +452,18 @@ func (s *NodeEditorState) drawEdgeLabel(p *ui.Painter, area ui.Rect, c graph.Cur
 	s.paintTexts(p, area, s.texts, k)
 }
 
-func (s *NodeEditorState) edgePath(p *ui.Painter, c graph.Curve, k, width float32, col ui.Color, dash EdgeDash, now time.Time) {
+// edgeRoute strokes a whole wire route with the edge's dash. A tied wire is
+// several cubics, so the dash runs across the joints instead of restarting.
+func (s *NodeEditorState) edgeRoute(p *ui.Painter, route graph.Path, k, width float32, col ui.Color, dash EdgeDash, now time.Time) {
 	var path ui.Path
-	path.MoveTo(float32(c.P0.X), float32(c.P0.Y))
-	path.CubeTo(float32(c.P1.X), float32(c.P1.Y), float32(c.P2.X), float32(c.P2.Y), float32(c.P3.X), float32(c.P3.Y))
-	s.strokeEdgePath(p, &path, k, width, col, dash, now)
-}
-
-// edgeLine draws the straight segment an edge collapses to at low zoom.
-func (s *NodeEditorState) edgeLine(p *ui.Painter, c graph.Curve, k, width float32, col ui.Color, dash EdgeDash, now time.Time) {
-	var path ui.Path
-	path.MoveTo(float32(c.P0.X), float32(c.P0.Y))
-	path.LineTo(float32(c.P3.X), float32(c.P3.Y))
+	started := false
+	for _, c := range route {
+		if !started {
+			path.MoveTo(float32(c.P0.X), float32(c.P0.Y))
+			started = true
+		}
+		path.CubeTo(float32(c.P1.X), float32(c.P1.Y), float32(c.P2.X), float32(c.P2.Y), float32(c.P3.X), float32(c.P3.Y))
+	}
 	s.strokeEdgePath(p, &path, k, width, col, dash, now)
 }
 
@@ -538,6 +569,274 @@ func (s *NodeEditorState) drawNodes(p *ui.Painter, area ui.Rect, vis graph.Rect,
 	for _, n := range nodes {
 		s.drawNode(p, area, n, k, zoom, low)
 	}
+}
+
+// bundleHot reports whether an edge belongs to a tie the user selected, is
+// pointing at, or would lose when untie runs on the selected wires.
+func (s *NodeEditorState) bundleHot(id graph.EdgeID) bool {
+	if s.hover.kind == hitBundle {
+		for _, lane := range s.bundleLanes[id] {
+			if lane.bundle == s.hover.bundle {
+				return true
+			}
+		}
+	}
+	for _, lane := range s.bundleLanes[id] {
+		b := s.active.Bundles[lane.bundle]
+		if b == nil {
+			continue
+		}
+		if s.Selection.HasBundle(b.ID) || s.bundleWouldUntie(b) {
+			return true
+		}
+	}
+	return false
+}
+
+// bundleWouldUntie reports whether unbundling the selection would remove b:
+// no tie is selected, and a selected wire runs through it.
+func (s *NodeEditorState) bundleWouldUntie(b *graph.Bundle) bool {
+	if b == nil || len(s.Selection.BundleIDs()) > 0 {
+		return false
+	}
+	edges := s.Selection.EdgeIDs()
+	for _, id := range b.Edges {
+		for _, sel := range edges {
+			if sel == id {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// bundleVisible reports whether any member wire still has a route; a tie on
+// hidden wires has nothing to cinch and stays off the canvas.
+func (s *NodeEditorState) bundleVisible(b *graph.Bundle) bool {
+	for _, id := range b.Edges {
+		if _, ok := s.paths[id]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+// bundleHalfWorld is the band's half length in world units for a tie with n
+// members: wide enough for every lane, and at least a few screen pixels at
+// this zoom.
+func bundleHalfWorld(n int, zoom float64) float64 {
+	half := float64(nodeBundleHalf)
+	if n > 1 {
+		if spread := float64(n-1)*float64(nodeBundleLane)/2 + 1.5; spread > half {
+			half = spread
+		}
+	}
+	if half*zoom < 8 {
+		half = 8 / zoom
+	}
+	return half
+}
+
+// bundleThickWorld is the band's thickness in world units, with the same
+// screen minimum.
+func bundleThickWorld(zoom float64) float64 {
+	thick := float64(nodeBundleThick)
+	if thick*zoom < 4 {
+		thick = 4 / zoom
+	}
+	return thick
+}
+
+// bundleTailWorld is how far the head and its trimmed stub reach past the
+// band, with a screen minimum; it bounds the hit area, not the drawn tail.
+func bundleTailWorld(zoom float64) float64 {
+	tail := float64(nodeBundleTail)
+	if tail*zoom < 4 {
+		tail = 4 / zoom
+	}
+	return tail
+}
+
+// drawBundlePreview shows the tie a shortcut would add for the selected
+// wires. Each wire is drawn as the ghost of the route the tie would give it:
+// port, its lane on the band, port. The band itself is a dashed outline, so
+// the mark reads as not yet real while the funnel shows exactly which wires
+// are grouped and in what order. A selection that already runs through a tie
+// gets no preview: tying again there is a no-op, and the ties that untie would
+// remove are ringed instead.
+func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zoom float32) {
+	if s.props.ReadOnly || len(s.Selection.BundleIDs()) > 0 {
+		return
+	}
+	ids := s.Selection.EdgeIDs()
+	if len(ids) == 0 {
+		return
+	}
+	at, ok := s.bundleAnchor(ids)
+	if !ok || !vis.Inflate(24).Contains(at) {
+		return
+	}
+	// Order the wires exactly as the tie will: by where they cross the band.
+	type previewWire struct {
+		id       graph.EdgeID
+		key      float64
+		from, to graph.Point
+	}
+	flow := s.edgeFlow(ids)
+	across := graph.Point{X: -flow.Y, Y: flow.X}
+	wires := make([]previewWire, 0, len(ids))
+	for _, id := range ids {
+		if len(s.bundleLanes[id]) > 0 {
+			return
+		}
+		e := s.active.Edges[id]
+		if e == nil {
+			continue
+		}
+		from, to, ok := s.edgePortPoints(e)
+		if !ok {
+			continue
+		}
+		key := (from.Sub(at).Dot(across) + to.Sub(at).Dot(across)) / 2
+		wires = append(wires, previewWire{id: id, key: key, from: from, to: to})
+	}
+	if len(wires) == 0 {
+		return
+	}
+	sort.SliceStable(wires, func(i, j int) bool {
+		if wires[i].key != wires[j].key {
+			return wires[i].key < wires[j].key
+		}
+		return wires[i].id < wires[j].id
+	})
+	col := s.tk.Accent
+	for i, w := range wires {
+		off := (float64(i) - float64(len(wires)-1)/2) * float64(nodeBundleLane)
+		lane := at.Add(across.Mul(off))
+		dir := flow
+		if w.to.Sub(w.from).Dot(dir) < 0 {
+			dir = dir.Mul(-1)
+		}
+		along := graph.Point{X: 1}
+		if w.to.X < w.from.X {
+			along = graph.Point{X: -1}
+		}
+		var ghost graph.Path
+		if s.props.EdgeStyle == NodeEditorEdgeStraight {
+			ghost = graph.Path{linearCurve(w.from, lane), linearCurve(lane, w.to)}
+		} else {
+			ghost = graph.Path{
+				graph.CubicJoin(w.from, lane, along, dir),
+				graph.CubicJoin(lane, w.to, dir, along),
+			}
+		}
+		s.strokePathDashed(p, ghost, k, zoom, 1.6, col.Alpha(0.5))
+	}
+
+	half := float32(bundleHalfWorld(len(wires), float64(zoom)))
+	thick := float32(bundleThickWorld(float64(zoom)))
+	angle := math.Atan2(flow.Y, flow.X) + math.Pi/2
+	tr := ui.Translation(-float32(at.X), -float32(at.Y)).
+		Then(ui.Rotation(float32(angle * 180 / math.Pi))).
+		Then(ui.Translation(float32(at.X), float32(at.Y)))
+	p.Transform(tr, 0, 0, func() {
+		cx, cy := float32(at.X), float32(at.Y)
+		var band ui.Path
+		band.MoveTo(cx-half, cy-thick/2)
+		band.LineTo(cx+half, cy-thick/2)
+		band.LineTo(cx+half, cy+thick/2)
+		band.LineTo(cx-half, cy+thick/2)
+		band.Close()
+		band.Dash(0, 5/zoom, 3/zoom)
+		p.StrokePath(&band, 1.5/k, col.Alpha(0.8))
+	})
+}
+
+// strokePathDashed draws a world-space route with a dashed stroke. Dash
+// lengths shrink with zoom so the pattern keeps its screen size.
+func (s *NodeEditorState) strokePathDashed(p *ui.Painter, path graph.Path, k, zoom, width float32, col ui.Color) {
+	var draw ui.Path
+	started := false
+	for _, c := range path {
+		if !started {
+			draw.MoveTo(float32(c.P0.X), float32(c.P0.Y))
+			started = true
+		}
+		draw.CubeTo(float32(c.P1.X), float32(c.P1.Y), float32(c.P2.X), float32(c.P2.Y), float32(c.P3.X), float32(c.P3.Y))
+	}
+	draw.Dash(0, 5/zoom, 4/zoom)
+	p.StrokePath(&draw, width/k, col)
+}
+
+// drawBundles paints each tie over the wires it cinches, so the convergence
+// reads as one bundle. The band, its head and its tail are a zip tie seen from
+// above; the long axis crosses the average flow of the member edges.
+func (s *NodeEditorState) drawBundles(p *ui.Painter, vis graph.Rect, k, zoom float32) {
+	g := s.active
+	if g == nil {
+		return
+	}
+	for _, b := range g.SortedBundles() {
+		if b == nil {
+			continue
+		}
+		if !s.bundleVisible(b) || !vis.Inflate(24).Contains(b.At) {
+			continue
+		}
+		selected := s.Selection.HasBundle(b.ID)
+		hovered := s.hover.kind == hitBundle && s.hover.bundle == b.ID
+		s.drawBundle(p, b, k, zoom, selected, hovered, s.bundleWouldUntie(b))
+	}
+}
+
+func (s *NodeEditorState) drawBundle(p *ui.Painter, b *graph.Bundle, k, zoom float32, selected, hovered, removable bool) {
+	tk := s.tk
+	half := float32(bundleHalfWorld(len(b.Edges), float64(zoom)))
+	thick := float32(bundleThickWorld(float64(zoom)))
+
+	dir := s.bundleDir[b.ID]
+	if dir.Length() < 0.001 {
+		dir = graph.Point{X: 1}
+	}
+	angle := math.Atan2(dir.Y, dir.X) + math.Pi/2
+	tr := ui.Translation(-float32(b.At.X), -float32(b.At.Y)).
+		Then(ui.Rotation(float32(angle * 180 / math.Pi))).
+		Then(ui.Translation(float32(b.At.X), float32(b.At.Y)))
+	// The band is a tool, not a surface: a neutral fill reads on both
+	// appearances where a surface color would melt into the background. The
+	// head and tail take the text color as the tie's dark plastic; on the dark
+	// appearance one step down keeps the tie from becoming the brightest thing
+	// on the canvas. Selection repaints the whole tie in the accent.
+	bandColor, headColor := tk.TextSecondary, tk.TextPrimary
+	if tk.Dark {
+		bandColor, headColor = tk.TextTertiary, tk.TextSecondary
+	}
+	switch {
+	case selected:
+		bandColor, headColor = tk.Accent, tk.Accent
+	case removable:
+		// The tie goes if untie runs, so say so louder than a hover does.
+		bandColor, headColor = tk.Accent.Alpha(0.85), tk.Accent.Alpha(0.85)
+	case hovered:
+		bandColor, headColor = tk.AccentHover, tk.AccentHover
+	}
+	p.Transform(tr, 0, 0, func() {
+		cx, cy := float32(b.At.X), float32(b.At.Y)
+		band := ui.Rect{X: cx - half, Y: cy - thick/2, W: 2 * half, H: thick}
+		p.Fill(band, bandColor, thick/2)
+		// The head is the pawl block: about 1.6 strap widths square, raised
+		// over the band, with the slot the strap threads through.
+		headRect := ui.Rect{X: cx + half - thick*0.8, Y: cy - thick*0.75, W: thick * 1.6, H: thick * 1.5}
+		p.Fill(headRect, headColor, thick*0.35)
+		var slot ui.Path
+		slot.MoveTo(cx+half+thick*0.35, cy-thick*0.45)
+		slot.LineTo(cx+half+thick*0.35, cy+thick*0.45)
+		p.StrokePath(&slot, 1.2/k, bandColor)
+		// A trimmed tail is a short cut stub as wide as the strap and square
+		// at the end, not a thin whip: proper trims leave almost nothing.
+		stub := ui.Rect{X: cx + half + thick*0.8, Y: cy - thick/2, W: thick * 0.5, H: thick}
+		p.Fill(stub, headColor, thick*0.1)
+	})
 }
 
 func (s *NodeEditorState) drawNode(p *ui.Painter, area ui.Rect, n *graph.Node, k, zoom float32, low bool) {
@@ -992,8 +1291,8 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 			}
 		}
 	case hitEdge:
-		if c, ok := s.curves[s.hover.edge]; ok {
-			s.strokeCurveScreen(p, c, ox, oy, tk.AccentHover, 3, false)
+		if path, ok := s.paths[s.hover.edge]; ok {
+			s.strokePathScreen(p, path, ox, oy, tk.AccentHover, 3, false)
 		}
 	}
 	s.drawResizeHandles(p, ox, oy)
@@ -1006,8 +1305,8 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 		}
 	}
 	if s.mode == modeLink {
-		if c, ok := s.curves[s.link.edge]; ok && s.link.edge != 0 {
-			s.strokeCurveScreen(p, c, ox, oy, tk.TextTertiary.Alpha(0.35), 2, true)
+		if path, ok := s.paths[s.link.edge]; ok && s.link.edge != 0 {
+			s.strokePathScreen(p, path, ox, oy, tk.TextTertiary.Alpha(0.35), 2, true)
 		}
 		from := s.link.anchor
 		to := s.link.pointer
@@ -1076,6 +1375,26 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 func (s *NodeEditorState) outlineRect(p *ui.Painter, r graph.Rect, ox, oy float32, col ui.Color, width float32, radius float32) {
 	sr := s.worldRectToScreen(r, ox, oy)
 	p.Stroke(sr, col, radius*float32(s.View.Normalized().Zoom), width)
+}
+
+func (s *NodeEditorState) strokePathScreen(p *ui.Painter, path graph.Path, ox, oy float32, col ui.Color, width float32, dashed bool) {
+	var draw ui.Path
+	started := false
+	for _, c := range path {
+		a := s.worldToScreen(c.P0, ox, oy)
+		b := s.worldToScreen(c.P1, ox, oy)
+		cc := s.worldToScreen(c.P2, ox, oy)
+		d := s.worldToScreen(c.P3, ox, oy)
+		if !started {
+			draw.MoveTo(float32(a.X), float32(a.Y))
+			started = true
+		}
+		draw.CubeTo(float32(b.X), float32(b.Y), float32(cc.X), float32(cc.Y), float32(d.X), float32(d.Y))
+	}
+	if dashed {
+		draw.Dash(0, 6, 4)
+	}
+	p.StrokePath(&draw, width, col)
 }
 
 func (s *NodeEditorState) strokeCurveScreen(p *ui.Painter, c graph.Curve, ox, oy float32, col ui.Color, width float32, dashed bool) {

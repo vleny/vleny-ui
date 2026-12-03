@@ -377,7 +377,6 @@ func drawJobStatus(p *ui.Painter, tk *theme.Tokens, status jobStatus, cx, cy, si
 // does: no arrow and no data-type colour, but the editor's hover and selection
 // still read on top of it.
 func drawWorkflowEdge(p *ui.Painter, view vui.EdgeView, tk *theme.Tokens) {
-	c := view.Curve
 	col := tk.BorderStrong
 	width := float32(1.5)
 	switch {
@@ -386,12 +385,16 @@ func drawWorkflowEdge(p *ui.Painter, view vui.EdgeView, tk *theme.Tokens) {
 	case view.Active:
 		col, width = tk.Success, 2.2
 	}
-	var path ui.Path
-	path.MoveTo(float32(c.P0.X), float32(c.P0.Y))
-	path.CubeTo(
-		float32(c.P1.X), float32(c.P1.Y),
-		float32(c.P2.X), float32(c.P2.Y),
-		float32(c.P3.X), float32(c.P3.Y),
-	)
-	p.StrokePath(&path, width/float32(view.Zoom), col)
+	var route ui.Path
+	for i, c := range view.Path {
+		if i == 0 {
+			route.MoveTo(float32(c.P0.X), float32(c.P0.Y))
+		}
+		route.CubeTo(
+			float32(c.P1.X), float32(c.P1.Y),
+			float32(c.P2.X), float32(c.P2.Y),
+			float32(c.P3.X), float32(c.P3.Y),
+		)
+	}
+	p.StrokePath(&route, width/float32(view.Zoom), col)
 }

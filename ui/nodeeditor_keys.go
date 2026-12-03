@@ -80,6 +80,11 @@ func (s *NodeEditorState) keyDown(ev ui.InputEvent) bool {
 				return s.ungroupSelection()
 			}
 			return s.groupSelection()
+		case ui.KeyB:
+			if shift {
+				return s.UnbundleSelection()
+			}
+			return s.BundleSelection("")
 		case ui.Key0:
 			s.ZoomTo(1)
 			return true
@@ -380,7 +385,8 @@ func (s *NodeEditorState) deleteSelection() bool {
 	edges := s.Selection.EdgeIDs()
 	groups := s.Selection.GroupIDs()
 	anns := s.Selection.AnnotationIDs()
-	if len(nodes) == 0 && len(edges) == 0 && len(groups) == 0 && len(anns) == 0 {
+	bundles := s.Selection.BundleIDs()
+	if len(nodes) == 0 && len(edges) == 0 && len(groups) == 0 && len(anns) == 0 && len(bundles) == 0 {
 		return false
 	}
 	// Edges attached to a removed node come back with that node. Restoring
@@ -415,6 +421,11 @@ func (s *NodeEditorState) deleteSelection() bool {
 	}
 	if len(anns) > 0 {
 		cmds = append(cmds, graph.NewRemoveAnnotations(g, anns))
+	}
+	if len(bundles) > 0 {
+		if cmd := graph.NewUnbundle(g, bundles, ""); cmd != nil {
+			cmds = append(cmds, cmd)
+		}
 	}
 	if len(cmds) == 0 {
 		return false

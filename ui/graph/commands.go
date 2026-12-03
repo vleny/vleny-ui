@@ -446,6 +446,116 @@ func (c *RemoveEdgesCommand) Revert(g *Graph) {
 }
 func (c *RemoveEdgesCommand) Merge(Command) bool { return false }
 
+// BundlesCommand replaces the graph's bundle set. A bundle carries no geometry
+// of its own, so one whole-set snapshot keeps tie, retie, drag and untie on a
+// single undo path. A non-empty gesture lets a pointer drag merge its updates.
+type BundlesCommand struct {
+	Name    string
+	Gesture string
+	Before  map[BundleID]*Bundle
+	After   map[BundleID]*Bundle
+	// Created is the tie a bundling command adds, or zero for a command that
+	// only moves or removes ties. A selection can name it without guessing.
+	Created BundleID
+}
+
+func cloneBundles(in map[BundleID]*Bundle) map[BundleID]*Bundle {
+	out := make(map[BundleID]*Bundle, len(in))
+	for id, b := range in {
+		if b == nil {
+			continue
+		}
+		cp := *b
+		cp.Edges = append([]EdgeID(nil), b.Edges...)
+		out[id] = &cp
+	}
+	return out
+}
+
+// NewBundleEdges ties edges in one new bundle at at. An edge already in
+// another tie stays there, so a harness can be cinched at more than one point.
+// It returns nil when no edge exists.
+func NewBundleEdges(g *Graph, ids []EdgeID, at Point, title, gesture string) *BundlesCommand {
+	if g == nil {
+		return nil
+	}
+	seen := make(map[EdgeID]bool, len(ids))
+	b := &Bundle{ID: BundleID(g.allocate()), At: at, Title: title}
+	for _, id := range ids {
+		if g.Edges[id] == nil || seen[id] {
+			continue
+		}
+		seen[id] = true
+		b.Edges = append(b.Edges, id)
+	}
+	if len(b.Edges) == 0 {
+		return nil
+	}
+	sort.Slice(b.Edges, func(i, j int) bool { return b.Edges[i] < b.Edges[j] })
+	before := cloneBundles(g.Bundles)
+	after := cloneBundles(g.Bundles)
+	after[b.ID] = b
+	return &BundlesCommand{Name: "Tie", Gesture: gesture, Before: before, After: after, Created: b.ID}
+}
+
+// NewUnbundle removes bundles, leaving their edges connected.
+func NewUnbundle(g *Graph, ids []BundleID, gesture string) *BundlesCommand {
+	if g == nil {
+		return nil
+	}
+	after := cloneBundles(g.Bundles)
+	changed := false
+	for _, id := range ids {
+		if after[id] != nil {
+			delete(after, id)
+			changed = true
+		}
+	}
+	if !changed {
+		return nil
+	}
+	return &BundlesCommand{Name: "Untie", Gesture: gesture, Before: cloneBundles(g.Bundles), After: after}
+}
+
+// NewMoveBundle moves a bundle's cinch point.
+func NewMoveBundle(g *Graph, id BundleID, at Point, gesture string) *BundlesCommand {
+	if g == nil || g.Bundles[id] == nil {
+		return nil
+	}
+	after := cloneBundles(g.Bundles)
+	after[id].At = at
+	return &BundlesCommand{Name: "Move tie", Gesture: gesture, Before: cloneBundles(g.Bundles), After: after}
+}
+
+func (c *BundlesCommand) Label() string { return labelOr(c.Name, "Tie") }
+
+func (c *BundlesCommand) Apply(g *Graph) error {
+	g.ensure()
+	g.Bundles = cloneBundles(c.After)
+	// The command may run in the same composite as an edge removal, whose
+	// snapshot predates the deletion; never keep a tie on a missing wire.
+	g.pruneBundles()
+	g.touch()
+	return nil
+}
+
+func (c *BundlesCommand) Revert(g *Graph) {
+	g.Bundles = cloneBundles(c.Before)
+	g.touch()
+}
+
+func (c *BundlesCommand) Merge(next Command) bool {
+	n, ok := next.(*BundlesCommand)
+	if !ok || n.Gesture == "" || n.Gesture != c.Gesture {
+		return false
+	}
+	if c.Name == "" {
+		c.Name = n.Name
+	}
+	c.After = cloneBundles(n.After)
+	return true
+}
+
 // GroupNodesCommand creates a group and assigns members.
 type GroupNodesCommand struct {
 	Name     string

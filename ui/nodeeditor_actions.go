@@ -165,6 +165,148 @@ func (s *NodeEditorState) DistributeSelection(axis NodeEditorAxis) bool {
 	return true
 }
 
+// BundleSelection cinches the selected edges with a new tie at their average
+// midpoint. The tie can then be dragged, which re-routes every member edge
+// through it. title names the tie for the host and may be empty. It needs at
+// least one selected edge and returns whether a tie was made.
+func (s *NodeEditorState) BundleSelection(title string) bool {
+	if s == nil || s.props.ReadOnly {
+		return false
+	}
+	g := s.active
+	if g == nil {
+		return false
+	}
+	edges := s.Selection.EdgeIDs()
+	if len(edges) == 0 {
+		return false
+	}
+	at, ok := s.bundleAnchor(edges)
+	if !ok {
+		return false
+	}
+	// The same wires at the same place would hide a second tie under the
+	// first, and the next delete would look broken. Select the existing one.
+	for _, b := range g.SortedBundles() {
+		if len(b.Edges) == len(edges) && sameEdgeSet(b.Edges, edges) && b.At.Distance(at) <= 1e-6 {
+			s.Selection.Clear()
+			s.Selection.AddBundle(b.ID)
+			s.selectionChanged()
+			s.invalidate()
+			return false
+		}
+	}
+	cmd := graph.NewBundleEdges(g, edges, at, title, "")
+	if cmd == nil {
+		return false
+	}
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.Selection.Clear()
+	if cmd.Created.Valid() {
+		s.Selection.AddBundle(cmd.Created)
+	}
+	s.selectionChanged()
+	s.fullGeometry()
+	s.diagRev = 0
+	s.pendingChange(NodeEditorChangeBundle, cmd.Label(), nil, edges)
+	s.invalidate()
+	return true
+}
+
+// bundleAnchor is where a tie over ids would sit: the average of their
+// port-to-port midpoints. Ports do not move when a tie bends the route, so
+// repeating the action lands in the same place instead of drifting.
+func (s *NodeEditorState) bundleAnchor(ids []graph.EdgeID) (graph.Point, bool) {
+	g := s.active
+	if g == nil {
+		return graph.Point{}, false
+	}
+	var at graph.Point
+	count := 0
+	for _, id := range ids {
+		e := g.Edges[id]
+		if e == nil {
+			continue
+		}
+		from, to, ok := s.edgePortPoints(e)
+		if !ok {
+			continue
+		}
+		at = at.Add(from.Add(to).Mul(0.5))
+		count++
+	}
+	if count == 0 {
+		return graph.Point{}, false
+	}
+	return at.Mul(1 / float64(count)), true
+}
+
+// sameEdgeSet reports whether two edge lists hold the same IDs.
+func sameEdgeSet(a, b []graph.EdgeID) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	seen := make(map[graph.EdgeID]bool, len(a))
+	for _, id := range a {
+		seen[id] = true
+	}
+	for _, id := range b {
+		if !seen[id] {
+			return false
+		}
+	}
+	return true
+}
+
+// UnbundleSelection removes the selected ties. Their edges stay connected.
+func (s *NodeEditorState) UnbundleSelection() bool {
+	if s == nil || s.props.ReadOnly {
+		return false
+	}
+	g := s.active
+	if g == nil {
+		return false
+	}
+	ids := s.Selection.BundleIDs()
+	if len(ids) == 0 {
+		// Untying by wires is the convenient mirror of tying them: with no
+		// tie selected, undo every tie the selected edges run through. The
+		// graph is the source of truth here, so a tie whose wires are hidden
+		// in a collapsed group still comes off.
+		in := make(map[graph.EdgeID]bool)
+		for _, id := range s.Selection.EdgeIDs() {
+			in[id] = true
+		}
+		for _, b := range g.SortedBundles() {
+			for _, id := range b.Edges {
+				if in[id] {
+					ids = append(ids, b.ID)
+					break
+				}
+			}
+		}
+	}
+	if len(ids) == 0 {
+		return false
+	}
+	cmd := graph.NewUnbundle(g, ids, "")
+	if cmd == nil {
+		return false
+	}
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.Selection.Clear()
+	s.selectionChanged()
+	s.fullGeometry()
+	s.diagRev = 0
+	s.pendingChange(NodeEditorChangeBundle, cmd.Label(), nil, nil)
+	s.invalidate()
+	return true
+}
+
 // SetSelectionDisabled disables or enables every selected node.
 func (s *NodeEditorState) SetSelectionDisabled(disabled bool) bool {
 	return s.setSelectionStates("Disable", func(n *graph.Node) {

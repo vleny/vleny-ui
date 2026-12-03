@@ -12,6 +12,7 @@ type (
 	AnnotationID uint64
 	BookmarkID   uint64
 	SubgraphID   uint64
+	BundleID     uint64
 )
 
 // Valid reports whether the ID names an entity.
@@ -22,6 +23,7 @@ func (id GroupID) Valid() bool      { return id != 0 }
 func (id AnnotationID) Valid() bool { return id != 0 }
 func (id BookmarkID) Valid() bool   { return id != 0 }
 func (id SubgraphID) Valid() bool   { return id != 0 }
+func (id BundleID) Valid() bool     { return id != 0 }
 
 func (id NodeID) String() string       { return fmt.Sprintf("node:%d", uint64(id)) }
 func (id PortID) String() string       { return fmt.Sprintf("port:%d", uint64(id)) }
@@ -30,6 +32,7 @@ func (id GroupID) String() string      { return fmt.Sprintf("group:%d", uint64(i
 func (id AnnotationID) String() string { return fmt.Sprintf("annotation:%d", uint64(id)) }
 func (id BookmarkID) String() string   { return fmt.Sprintf("bookmark:%d", uint64(id)) }
 func (id SubgraphID) String() string   { return fmt.Sprintf("subgraph:%d", uint64(id)) }
+func (id BundleID) String() string     { return fmt.Sprintf("bundle:%d", uint64(id)) }
 
 // Direction is which side of a node a port belongs to.
 type Direction uint8
@@ -53,6 +56,7 @@ const (
 	EntityBookmark
 	EntitySubgraph
 	EntityVariable
+	EntityBundle
 )
 
 // EntityRef points at one entity in a graph. Only the field for Kind is set.
@@ -66,6 +70,7 @@ type EntityRef struct {
 	Bookmark   BookmarkID
 	Subgraph   SubgraphID
 	Variable   int
+	Bundle     BundleID
 }
 
 // NodeRef, PortRef, EdgeRef, GroupRef and AnnotationRef build refs for the
@@ -78,3 +83,4 @@ func AnnotationRef(id AnnotationID) EntityRef {
 	return EntityRef{Kind: EntityAnnotation, Annotation: id}
 }
 func SubgraphRef(id SubgraphID) EntityRef { return EntityRef{Kind: EntitySubgraph, Subgraph: id} }
+func BundleRef(id BundleID) EntityRef     { return EntityRef{Kind: EntityBundle, Bundle: id} }

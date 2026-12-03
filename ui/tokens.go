@@ -847,6 +847,21 @@ const (
 	nodeEdgeLabelPadY float32 = 2
 	nodeEdgeLabelGap  float32 = 3
 	nodeEdgeLabelMax  float32 = 160
+	// A cable tie cinches its wires into one thin bundle: the band is a small
+	// strap, at least 6 world units from the anchor to each end and 5 thick,
+	// that hugs the lanes instead of ringing them with air. Members cross it
+	// 4 units apart, one gap between two-pixel wires, so the strands sit like
+	// a real tied harness. A trimmed tail is a cut stub half a strap width
+	// past the head; 7 units of reach cover head and stub, and an 8 screen-DIP
+	// hit radius pads the whole tie. A tied edge's label moves three quarters
+	// along its route, past the tie that owns the middle.
+	nodeBundleHalf        float32 = 6
+	nodeBundleThick       float32 = 5
+	nodeBundleTail        float32 = 7
+	nodeBundleHitRadius   float32 = 8
+	nodeBundleLane        float32 = 4
+	nodeBundleLabelAt     float64 = 0.75
+	nodeTouchBundleRadius float32 = 18
 	// A resizable node shows square handles at its four corners and the
 	// midpoints of its top and bottom edges; the left and right edges stay
 	// ports. Sizes are screen DIPs, so a handle stays grabbable at any zoom,

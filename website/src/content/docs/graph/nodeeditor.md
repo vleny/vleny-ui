@@ -83,10 +83,11 @@ vui.NodeEditor(c, vui.NodeEditorProps{
 		}
 		return v.Edge.Label
 	},
-	// 正交连线：照抄 Color 与 Width，命中与选中仍按逻辑曲线。
+	// 正交连线：照抄 Color 与 Width，命中与选中仍按逻辑路径。
 	EdgeRenderer: func(p *ui.Painter, v vui.EdgeView) {
-		px, py := float32(v.Curve.P0.X), float32(v.Curve.P0.Y)
-		qx, qy := float32(v.Curve.P3.X), float32(v.Curve.P3.Y)
+		first, last := v.Path[0].P0, v.Path[len(v.Path)-1].P3
+		px, py := float32(first.X), float32(first.Y)
+		qx, qy := float32(last.X), float32(last.Y)
 		midX := (px + qx) / 2
 		var path ui.Path
 		path.MoveTo(px, py)
@@ -113,6 +114,24 @@ vui.NodeEditor(c, vui.NodeEditorProps{
 	},
 })
 ```
+
+## 扎带
+
+扎带把一组连线在一点束起，像电线被扎带收紧。每条成员边按进入与离开的顺序分到扎带上的一个位置，在带内并排穿过，因此线束在扎带处与两侧都保持整齐，不会各自向外拱起。同一条边可以穿过多个扎带：两个扎带之间，成员边保持平行，形成一段线束。扎带是 `ui/graph` 里的独立实体 `graph.Bundle`，记录锚点、成员边和可选的标题与颜色；它只改连线走向，不改变连接关系。
+
+```go title="view.go"
+st.Selection.Clear()
+st.Selection.AddEdge(edgeA.ID)
+st.Selection.AddEdge(edgeB.ID)
+// 选中边后按 Cmd+B，或从工具栏调用；锚点取所选边中点的平均。
+st.BundleSelection("数据总线")
+```
+
+选中边但还没打扎带时，画布用虚线画出这些线将会变成的走线：每条线从端口拐进带上的自己的位置，再拐回端口，带身只是虚线轮廓。这样按键前就能看到哪些线会被扎在一起、按什么顺序并排、扎在哪里。选中的线已经穿过某条扎带时不画预览，因为这些线穿过的扎带会变色提示，`Cmd/Ctrl+Shift+B` 撤掉的就是它们；同一组线在同一处再打一次也会被忽略，改为选中已有的扎带。选中或悬停一条扎带时，它的成员边带一层淡色描边，解除前就知道会松开哪些线。
+
+渲染出来的扎带本身是一个横跨线束的小扎带，可以点选、拖动，拖动时所有成员边跟着重新穿过新位置；带、头、尾巴整段都可点中，放大后不用瞄准中心。`Cmd/Ctrl+B` 给选中边打扎带，`Cmd/Ctrl+Shift+B` 解除：选中扎带时撤掉这些扎带；只选中线时，撤掉这些线穿过的每一个扎带。删除键同样撤掉选中的扎带。两种解除都只断开捆扎，连线保持连接。选中扎带后 `Selection.BundleIDs()` 能读到它，`OnSelectionChange` 也会报告。
+
+`EdgeView.Bundle` 指向这条边沿行进方向遇到的第一个扎带（可能为空）；自绘 `EdgeRenderer` 可以据此换颜色或标记，但命中与选中仍按 `Path`。成员边的默认标签从路线中点挪到四分之三处，避免标签压住扎带。穿线的顺序按这条边在扎带两侧的位置排列，同向的线不会在带内交叉。
 
 ## 触屏
 
@@ -196,9 +215,10 @@ type NodeRenderer func(p *ui.Painter, view NodeView)
 ```go title="type" sig
 type EdgeView struct {
 	Edge             *graph.Edge
-	Curve            graph.Curve
+	Path             graph.Path
 	From, To         *graph.Port
 	FromNode, ToNode *graph.Node
+	Bundle           *graph.Bundle
 	Selected         bool
 	Hovered          bool
 	Active           bool
@@ -213,7 +233,7 @@ type EdgeRenderer func(p *ui.Painter, view EdgeView)
 type EdgeLabel func(view EdgeView) string
 ```
 
-`Curve` 与端口中心是世界坐标：painter 已在视图变换里，渲染器直接用这些值画，不需要再换算。`Color` 与 `Width` 是默认连线此刻会用的值——数据类型色、禁用端点透明度、选中 / 悬停 / 运行态覆盖都已解析好；自绘只改形状时照抄即可。`Width` 以屏幕 DIP 计，painter 在世界单位里，`Width / Zoom` 得到与默认线一致的屏幕粗细。`Label` 是解析后的文本：没有 `EdgeLabel` 时取 `Edge.Label`。
+`Path` 的每段与端口中心都是世界坐标：painter 已在视图变换里，渲染器直接用这些值画，不需要再换算。`Color` 与 `Width` 是默认连线此刻会用的值——数据类型色、禁用端点透明度、选中 / 悬停 / 运行态覆盖都已解析好；自绘只改形状时照抄即可。`Width` 以屏幕 DIP 计，painter 在世界单位里，`Width / Zoom` 得到与默认线一致的屏幕粗细。`Label` 是解析后的文本：没有 `EdgeLabel` 时取 `Edge.Label`。
 
 `EdgeRenderer` 替换整条边的连线、箭头与默认标签。它在所有缩放都运行，需要分级显示时自己看 `Zoom`；命中、选中、悬停与框选仍用缓存的逻辑曲线，不受自绘形状影响。接上渲染器时 `Label` 在所有缩放都是解析后的文本。`EdgeLabel` 不设置时默认画 `Edge.Label`；返回空串不画。只有默认标签受 LOD 限制：缩放低于 `nodeEdgeLODZoom` 时不解析，与连线的退化阈值一致。
 
