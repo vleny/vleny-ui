@@ -11,6 +11,15 @@ import (
 func hasMod(mods, want ui.Modifiers) bool { return mods&want == want }
 
 func (s *NodeEditorState) keyDown(ev ui.InputEvent) bool {
+	// The palette owns the keyboard while it is open, even if a press or a
+	// focus change moved focus back to the canvas.
+	if s.addOpen {
+		if ev.Key == ui.KeyEscape {
+			s.closeAdd(true)
+			return true
+		}
+		return false
+	}
 	mods := ev.Mods
 	cmd := hasMod(mods, ui.Cmd)
 	shift := hasMod(mods, ui.Shift)
@@ -122,6 +131,9 @@ func (s *NodeEditorState) keyUp(ev ui.InputEvent) bool {
 }
 
 func (s *NodeEditorState) command(ev ui.InputEvent) bool {
+	if s.addOpen {
+		return false
+	}
 	switch ev.Text {
 	case "undo":
 		s.Undo()

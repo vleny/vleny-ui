@@ -110,6 +110,11 @@ func (s *NodeEditorState) local(ev ui.InputEvent) graph.Point {
 }
 
 func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
+	// A press on the canvas is outside the palette, which is a sibling and
+	// takes its own presses: dismiss it before the canvas gesture starts.
+	if s.addOpen {
+		s.closeAdd(false)
+	}
 	s.pointerSeen = true
 	s.lastLocal = s.local(ev)
 	s.lastWorld = s.View.ScreenToWorld(s.lastLocal)
@@ -146,7 +151,7 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 	s.guides = nil
 	s.marquee = graph.Rect{}
 
-	if ev.Clicks >= 2 && !hit.empty() {
+	if ev.Clicks >= 2 {
 		// Defer to the release: a second press that turns into a drag is a
 		// drag, not a double click.
 		s.double = true
@@ -502,7 +507,11 @@ func (s *NodeEditorState) pointerUp(ev ui.InputEvent) bool {
 	case modePressEdge:
 		// A click on an edge only selects it.
 	case modePressEmpty:
-		// A click on empty canvas cleared the selection on press.
+		// A click on empty canvas cleared the selection on press; a double
+		// click opens the add-node palette when the editor opted in.
+		if s.double {
+			s.openAdd(s.pressAt, s.pressScr)
+		}
 	}
 	switch was {
 	case modePressNode, modePressGroup, modePressAnnotation, modePressEdge, modeLink:

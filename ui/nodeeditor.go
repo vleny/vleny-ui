@@ -32,6 +32,15 @@ type NodeEditorLabels struct {
 	// Subgraph names a subgraph created by CollapseSelection. Empty leaves
 	// the title to the host.
 	Subgraph string
+	// AddTitle heads the add-node palette and names it for assistive
+	// technology. Empty draws no heading.
+	AddTitle string
+	// AddPlaceholder shows in the add-node search field while it is empty.
+	// Empty draws none.
+	AddPlaceholder string
+	// AddEmpty shows when the add-node search matches no node type. Empty
+	// draws no line.
+	AddEmpty string
 }
 
 // NodeView is what a custom node body renderer receives. Rect and Body are in
@@ -261,6 +270,11 @@ type NodeEditorProps struct {
 	// DoubleClickEntersSubgraph makes a double click on a subgraph node open
 	// its definition. Without it the click only reaches OnNodeDoubleClick.
 	DoubleClickEntersSubgraph bool
+	// AddSearch makes a double click on empty canvas open a search palette of
+	// the registered node types at the pointer. Choosing one adds a node there
+	// through the history; Escape or a press outside closes it. Off by
+	// default, which leaves the double click as a selection clear.
+	AddSearch bool
 
 	// GridSize overrides the world spacing of grid lines and grid snapping.
 	GridSize float64
@@ -365,6 +379,14 @@ type NodeEditorState struct {
 	doubleHit   nodeEditorHit
 	cursor      ui.Cursor
 
+	addOpen   bool
+	addQuery  string
+	addLast   string
+	addCursor int
+	addWorld  graph.Point
+	addAnchor graph.Point
+	addReturn bool
+
 	textWidths map[nodeEditorTextKey]float32
 }
 
@@ -408,6 +430,7 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element {
 	area.Draw(func(pl *ui.Painter, r ui.Rect) { st.draw(pl, r) })
 	root.Children(func() { st.buildWidgets() })
 	root.Children(func() { st.buildMinimap() })
+	root.Children(func() { st.buildAddPalette() })
 	st.flush()
 	return root
 }
@@ -444,6 +467,12 @@ func (s *NodeEditorState) bind(c *ui.Context, p *NodeEditorProps, area ui.Elemen
 	s.props = *p
 	s.tk = theme.Of(c)
 	s.area = area
+	if s.addReturn {
+		// The palette closed outside a frame; give the canvas the focus it
+		// holds once it is rebuilt in this pass.
+		s.addReturn = false
+		area.Focus()
+	}
 	s.focused = area.FocusVisible()
 	if s.size.W <= 0 || s.size.H <= 0 {
 		// draw records the viewport size after the first paint; the layout

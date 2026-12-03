@@ -10,6 +10,7 @@ noteHtml: "控件不提供导航、页面清单或节点类型；类型、连接
 | 场景 | 入口 |
 | --- | --- |
 | 在窗口里编辑节点图 | `NodeEditor` |
+| 双击空白画布搜索并添加节点 | `NodeEditorProps.AddSearch` |
 | 在节点主体里放可编辑控件 | `NodeWidget`、`NodeWidgets` |
 | 给连线加标签或自绘连线 | `EdgeLabel`、`EdgeRenderer` |
 | 在右下角小地图上总览并定位视图 | `NodeEditor`（`Minimap`） |

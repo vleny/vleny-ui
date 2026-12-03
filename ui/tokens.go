@@ -838,4 +838,11 @@ const (
 	nodeMinimapMargin     float32 = 12
 	nodeMinimapPadding    float32 = 4
 	nodeMinimapNodeRadius float32 = 1
+
+	// The add-node palette hangs at the pointer over the canvas, so it is
+	// narrower than the command palette and keeps only a few rows visible.
+	// nodeAddOffset keeps the pointer clear of the panel's corner.
+	nodeAddWidth     float32 = 260
+	nodeAddMaxHeight float32 = 280
+	nodeAddOffset    float32 = 12
 )

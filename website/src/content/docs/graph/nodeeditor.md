@@ -98,6 +98,20 @@ vui.NodeEditor(c, vui.NodeEditorProps{
 
 打开 `Minimap` 后，画布右下角出现一张小地图：点击或拖动它，就把对应的世界点移到画布中心。它只改视图，不改图，所以 `ReadOnly` 下仍然可用。
 
+开启 `AddSearch` 后，双击空白画布会打开按注册表列出的搜索面板。面板文案由 `Labels` 提供：
+
+```go title="view.go"
+vui.NodeEditor(c, vui.NodeEditorProps{
+	Graph: g, Registry: reg, State: st,
+	AddSearch: true,
+	Labels: vui.NodeEditorLabels{
+		AddTitle:       "添加节点",
+		AddPlaceholder: "搜索节点",
+		AddEmpty:       "没有匹配的节点",
+	},
+})
+```
+
 ## 签名
 
 ```go title="func" sig
@@ -122,6 +136,7 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element
 | Minimap | bool | 右下角显示小地图；点击或拖动平移视图，不编辑图。零值不显示。 |
 | EdgeStyle | NodeEditorEdgeStyle | 连线走向：`NodeEditorEdgeBezier`（默认）或 `NodeEditorEdgeStraight`。 |
 | DoubleClickEntersSubgraph | bool | 双击子图宿主进入其定义；关闭时只触发 `OnNodeDoubleClick`。 |
+| AddSearch | bool | 双击空白画布打开搜索添加面板；默认关闭，双击只清空选中。 |
 | GridSize | float64 | 网格间距与世界坐标吸附步长；零值取令牌。 |
 | MinZoom, MaxZoom | float64 | 缩放上下限；零值取令牌。 |
 | Renderers | map[graph.NodeTypeID]NodeRenderer | 按类型替换节点主体。 |
@@ -132,8 +147,22 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element
 | EdgeRenderer | EdgeRenderer | 替换每条边的连线、箭头与标签；命中、选中与悬停仍在逻辑曲线上。 |
 | EdgeLabel | EdgeLabel | 解析默认中点标签的文本；为空时用 `Edge.Label`，返回空串不画。 |
 | TypeColors | map[graph.DataTypeID]ui.Color | 按数据类型覆盖端口与连线颜色。 |
-| Labels | NodeEditorLabels | 控件自绘的占位与子图文案。 |
+| Labels | NodeEditorLabels | 控件自绘的占位、子图与添加面板文案。 |
 | Events | NodeEditorEvents | 选中、变更、诊断、右键、保存等回调，见[事件与覆盖层](events)。 |
+
+### NodeEditorLabels
+
+```go title="type" sig
+type NodeEditorLabels struct {
+	Placeholder    string
+	Subgraph       string
+	AddTitle       string
+	AddPlaceholder string
+	AddEmpty       string
+}
+```
+
+每个字段都可由调用方留空；空字符串表示不画那一行，控件不补英文或中文。`Placeholder` 标未知类型的节点，`Subgraph` 是折叠生成的子图标题。`AddTitle` 同时作添加面板的无障碍名，`AddPlaceholder` 是搜索框的占位，`AddEmpty` 在搜索没有命中时显示。
 
 ### NodeRenderer
 
@@ -242,4 +271,9 @@ type NodeWidgetView struct {
 - 小地图是画布的同层真实元素，指针落在上面时不会开始拖动、框选或连线；它只取指针，不抢键盘焦点。
 - 点击或拖动小地图把对应世界点移到画布中心；平移不算编辑，`ReadOnly` 下仍工作。小地图上的滚轮被忽略，不会变成画布手势。
 - 图没有节点、画布还没有尺寸或 `Minimap` 为零值时不构建小地图；组与注释只参与包围盒，不单独绘制。
+- `AddSearch` 只把双击空白画布接到搜索面板；双击节点、端口、组与注释仍走原有行为。`ReadOnly` 与空注册表都不打开面板。
+- 面板按指针的世界位置锚定，靠近画布边缘时翻到另一侧并夹回画布内；它挂在画布的同层兄弟元素上，不进入 `Draw` 回调。
+- 条目来自 `Registry.NodeTypes()`，标题是 `NodeType.Name`（空时用 ID），次要文字是 `Category`，没有分类时用 ID。筛选规则与命令面板相同：忽略大小写、按词匹配；不额外过滤或排序。
+- 选中一条会在面板打开的世界坐标插入一个节点，走 `AddNodeCommand` 与共用的 `History`，发出 `NodeEditorChangeAdd`、选中新节点并让键盘焦点回到画布；一次撤销即可移除。
+- 搜索框持有焦点时画布快捷键不触发；`Escape` 或面板外的按下关闭面板，都不改图。
 - 零值可用：零宽、零高不画；`ReadOnly` 下只读操作仍有效；缺失类型不 panic；`EdgeRenderer` 与 `EdgeLabel` 为 `nil` 时画默认连线与 `Edge.Label`。
