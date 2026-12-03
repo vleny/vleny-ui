@@ -78,6 +78,13 @@ type CommandPaletteProps struct {
 	// CommandPaletteMaxHeight. The room the window leaves below the panel
 	// caps it either way.
 	MaxHeight float32
+	// Footer draws caller content in a bar under the list, inside the panel and
+	// above its bottom edge: hints, counts or anything else the program wants
+	// there. The kit draws the rule above it and keeps the panel's inset and
+	// background; nil draws no bar. The bar takes no cursor stop and stays out
+	// of the list's keyboard navigation. Its height comes out of the list's
+	// cap, measured from the previous frame.
+	Footer func()
 }
 
 // CommandPalette shows a query field over the commands that match it while
@@ -94,7 +101,8 @@ type CommandPaletteProps struct {
 // is: narrowing the query changes the list's height on almost every
 // keystroke, and a centered panel would jump by half of every change. The
 // list is capped to the room left below the panel, so it scrolls instead of
-// running off the window.
+// running off the window. Footer, when set, draws a bar under the list inside
+// the panel; its height comes out of that cap.
 //
 // The palette keeps no state: the caller owns the open flag, the query and the
 // cursor, and clears the query and the cursor when it opens. A nil run keeps
@@ -111,8 +119,12 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 	if p.Cursor == nil {
 		panic("vlenyui: CommandPalette needs a non-nil cursor pointer")
 	}
-	m := paletteMetricsOf(c, p)
 	return modalOverlay(c, open, func(backdrop, panel ui.Element, tk *theme.Tokens) {
+		// The footer is built below the list, so its height is known only after
+		// the frame that first draws it. Until then the cap assumes none; a
+		// short window can show a one-frame overshoot before it converges.
+		footerHeight := ui.Local(panel, "footer-height", func() float32 { return 0 })
+		m := paletteMetricsOf(c, p, *footerHeight)
 		// MyGo centers a dialog's panel; the palette takes the top edge and
 		// keeps the backdrop's horizontal centering, so a shrinking list
 		// grows and shrinks downward from a fixed edge.
@@ -168,6 +180,13 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 			if chosen := commandList(c, tk, p, matches, run, open, m); chosen != nil {
 				in.ActiveDescendant(*chosen)
 			}
+			if p.Footer != nil {
+				Divider(c)
+				bar := ui.Box(c).FillWidth().Children(p.Footer)
+				// LayoutBounds is the box before the panel's entrance scale,
+				// so the cap does not wobble with the animation.
+				*footerHeight = bar.LayoutBounds().H
+			}
 		})
 	})
 }
@@ -178,7 +197,7 @@ type paletteMetrics struct {
 	width, top, maxHeight float32
 }
 
-func paletteMetricsOf(c *ui.Context, p CommandPaletteProps) paletteMetrics {
+func paletteMetricsOf(c *ui.Context, p CommandPaletteProps, footerHeight float32) paletteMetrics {
 	width, height := p.Width, p.MaxHeight
 	if width <= 0 {
 		width = DialogWidthWide
@@ -193,8 +212,12 @@ func paletteMetricsOf(c *ui.Context, p CommandPaletteProps) paletteMetrics {
 	top := safeTop + max(TitleBarRoom(c), CommandPaletteTopInset)
 	// The panel is a query field, a rule and the list, framed by its inset and
 	// its hairline border, with one gap above and one below the rule; the room
-	// left below them caps the list before the panel leaves the window.
+	// left below them caps the list before the panel leaves the window. A
+	// footer adds another rule with a gap on each side, and its own height.
 	chrome := 2*(commandPalettePadding+ruleHeight) + InlineHeight + 2*commandPaletteGap + ruleHeight
+	if p.Footer != nil {
+		chrome += 2*commandPaletteGap + ruleHeight + footerHeight
+	}
 	_, windowH := c.Size()
 	// A window too short for the inset, the frame and one row keeps the row and
 	// gives up the inset instead: a cut-off panel serves nobody.
