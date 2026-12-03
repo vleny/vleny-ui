@@ -46,8 +46,10 @@ func Input(c *ui.Context, value *string, p InputProps) ui.Element {
 }
 
 // controlTransition fades a control's border and fill as it goes hovered,
-// focused, invalid or open, on the button's tempo and curve. Colors only: a
-// field must not animate its own bounds as the focus arrives.
+// focused, invalid or open. Colors only: a field must not animate its own
+// bounds as the focus arrives. WinUI 3 swaps a field's brushes without a
+// transition, so this fade is the kit's own softening, and it keeps the fast
+// step rather than the button's faster one.
 var controlTransition = ui.ElementTransition{
 	Duration: MotionFast,
 	Ease:     EaseStandard,

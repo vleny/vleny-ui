@@ -43,8 +43,11 @@ type buttonMetrics struct {
 	height, paddingX, fontSize float32
 }
 
+// buttonTransition fades a button's fill and border between pointer states.
+// WinUI 3 gives a button's background a brush transition of 83 ms, so the
+// surface answers the pointer faster than a row or a field does.
 var buttonTransition = ui.ElementTransition{
-	Duration: MotionFast,
+	Duration: MotionFaster,
 	Ease:     EaseStandard,
 	Colors:   true,
 }

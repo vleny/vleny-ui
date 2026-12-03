@@ -6,31 +6,25 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-var (
-	// The tip shows above its anchor: it enters from three DIPs below, a
-	// little scaled down, on a bouncy spring settled at the normal tempo, and
-	// leaves on the exit curve.
-	tipTransition = func() ui.ElementTransition {
-		enter := bouncy(MotionNormal)
-		return ui.ElementTransition{
-			Animation:    &enter,
-			ExitDuration: MotionFaster,
-			ExitEase:     EaseExit,
-			Enter:        &ui.Motion{Scale: MotionTipScale, Y: MotionTipY, Flip: true},
-			Exit:         &ui.Motion{Scale: MotionTipScale, Y: MotionTipY, Flip: true},
-			Colors:       true,
-		}
-	}()
-	// The tip's box jumps between anchors, so its content fades on its own,
-	// faster than the box would move.
-	tipContentTransition = ui.ElementTransition{Duration: MotionFaster, Ease: EaseOut, Enter: &ui.Motion{}}
-)
+// tipTransition fades the tip in and out in place, as WinUI 3's ToolTip does:
+// its template plays only FadeInThemeAnimation and FadeOutThemeAnimation, so
+// the tip neither slides, scales nor springs. It enters on the normal tempo
+// and leaves on the fast one, on the enter and exit curves.
+var tipTransition = ui.ElementTransition{
+	Duration:     MotionNormal,
+	Ease:         EaseEnter,
+	ExitDuration: MotionFast,
+	ExitEase:     EaseExit,
+	Enter:        &ui.Motion{},
+	Exit:         &ui.Motion{},
+	Colors:       true,
+}
 
 // Tooltip shows text above anchor once the pointer rests on it or the keyboard
 // focus comes to it, and describes anchor to assistive technology. One tip
 // shows at a time; moving to another anchor rebuilds the tip there, so the box
-// jumps and its content fades in. It returns the tip, empty while it does not
-// show.
+// jumps and the new tip fades in where it lands. It returns the tip, empty
+// while it does not show.
 func Tooltip(c *ui.Context, anchor ui.Element, text string) ui.Element {
 	if text == "" {
 		return ui.Element{}
@@ -45,10 +39,6 @@ func Tooltip(c *ui.Context, anchor ui.Element, text string) ui.Element {
 			Background(tk.SurfaceRaised).TextColor(tk.TextLabel).FontSize(tk.FontSizeSM).
 			Transition(tipTransition)
 		tk.Elevate(tip, theme.ElevationTooltip)
-		tip.Children(func() {
-			ui.Row(c.Key(text)).Transition(tipContentTransition).Children(func() {
-				ui.Text(c, text)
-			})
-		})
+		tip.Children(func() { ui.Text(c, text) })
 	})
 }

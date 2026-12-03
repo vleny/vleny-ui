@@ -39,12 +39,14 @@ func Slider(c *ui.Context, value *float64, lo, hi float64, p SliderProps) ui.Ele
 	// The thumb brightens while the row is hot, easing in and out instead of
 	// snapping as the pointer crosses the track. Only the colors move: the
 	// element is one thumb high, so a bigger thumb would overflow and be cut.
+	// WinUI 3 grows its thumb on the normal step under the pointer and settles
+	// it back on the fast one, so the way in and the way out differ.
 	target := float32(0)
+	anim := ui.Animation{Duration: MotionFast, Ease: EaseEnter}
 	if s.Hovered() || s.Pressed() {
-		target = 1
+		target, anim.Duration = 1, MotionNormal
 	}
-	hot := s.AnimateTo("thumb", target,
-		ui.Animation{Duration: MotionFast, Ease: EaseEnter})
+	hot := s.AnimateTo("thumb", target, anim)
 	s.Draw(func(pl *ui.Painter, r ui.Rect) {
 		sliderPaint(pl, r, tk, *value, lo, hi, rtl, hot)
 	})
