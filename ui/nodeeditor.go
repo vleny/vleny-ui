@@ -382,6 +382,9 @@ type NodeEditorState struct {
 	curves    map[graph.EdgeID]graph.Curve
 	connected map[graph.PortID]bool
 	hidden    map[graph.GroupID]bool
+	// texts collects one entity's screen-space text runs while its shapes
+	// paint, so a frame reuses the slice instead of allocating per node.
+	texts []nodeTextOp
 
 	diag      []graph.Diagnostic
 	nodeSev   map[graph.NodeID]graph.Severity
