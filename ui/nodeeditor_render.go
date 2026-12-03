@@ -824,11 +824,14 @@ func (s *NodeEditorState) drawBundle(p *ui.Painter, b *graph.Bundle, k, zoom flo
 		cx, cy := float32(b.At.X), float32(b.At.Y)
 		band := ui.Rect{X: cx - half, Y: cy - thick/2, W: 2 * half, H: thick}
 		p.Fill(band, bandColor, thick/2)
-		headRect := ui.Rect{X: cx + half - thick*0.7, Y: cy - thick*0.65, W: thick * 1.4, H: thick * 1.3}
+		// The head is the block the strap locks into, a little wider than the
+		// band; the trimmed tail leaves it straight along the band. A diagonal
+		// tail reads as an arrowhead, not a tie.
+		headRect := ui.Rect{X: cx + half - thick*0.8, Y: cy - thick*0.75, W: thick * 1.6, H: thick * 1.5}
 		p.Fill(headRect, headColor, thick*0.35)
 		var path ui.Path
-		path.MoveTo(cx+half-thick*0.5, cy)
-		path.LineTo(cx+half+tail, cy-tail*0.65)
+		path.MoveTo(cx+half+thick*0.5, cy)
+		path.LineTo(cx+half+thick*0.5+tail, cy)
 		p.StrokePath(&path, 1.6/k, headColor)
 	})
 }
