@@ -627,12 +627,12 @@ func (s *NodeEditorState) bundleVisible(b *graph.Bundle) bool {
 func bundleHalfWorld(n int, zoom float64) float64 {
 	half := float64(nodeBundleHalf)
 	if n > 1 {
-		if spread := float64(n-1)*float64(nodeBundleLane)/2 + 5; spread > half {
+		if spread := float64(n-1)*float64(nodeBundleLane)/2 + 1.5; spread > half {
 			half = spread
 		}
 	}
-	if half*zoom < 7 {
-		half = 7 / zoom
+	if half*zoom < 8 {
+		half = 8 / zoom
 	}
 	return half
 }
@@ -641,8 +641,8 @@ func bundleHalfWorld(n int, zoom float64) float64 {
 // screen minimum.
 func bundleThickWorld(zoom float64) float64 {
 	thick := float64(nodeBundleThick)
-	if thick*zoom < 3 {
-		thick = 3 / zoom
+	if thick*zoom < 4 {
+		thick = 4 / zoom
 	}
 	return thick
 }
@@ -811,13 +811,14 @@ func (s *NodeEditorState) drawBundle(p *ui.Painter, b *graph.Bundle, k, zoom flo
 	if tk.Dark {
 		bandColor, headColor = tk.TextTertiary, tk.TextSecondary
 	}
-	ringColor := tk.AccentBorder
-	ringWidth := float32(1.5)
-	if selected {
-		bandColor, headColor, ringColor = tk.Accent, tk.Accent, tk.Accent
-	} else if removable {
+	switch {
+	case selected:
+		bandColor, headColor = tk.Accent, tk.Accent
+	case removable:
 		// The tie goes if untie runs, so say so louder than a hover does.
-		ringColor, ringWidth = tk.Accent.Alpha(0.8), 2
+		bandColor, headColor = tk.Accent.Alpha(0.85), tk.Accent.Alpha(0.85)
+	case hovered:
+		bandColor, headColor = tk.AccentHover, tk.AccentHover
 	}
 	p.Transform(tr, 0, 0, func() {
 		cx, cy := float32(b.At.X), float32(b.At.Y)
@@ -830,11 +831,6 @@ func (s *NodeEditorState) drawBundle(p *ui.Painter, b *graph.Bundle, k, zoom flo
 		path.LineTo(cx+half+tail, cy-tail*0.65)
 		p.StrokePath(&path, 1.6/k, headColor)
 	})
-	if selected || hovered || removable {
-		radius := half + 4/zoom
-		ring := ui.Rect{X: float32(b.At.X) - radius, Y: float32(b.At.Y) - radius, W: radius * 2, H: radius * 2}
-		p.Stroke(ring, ringColor, radius, ringWidth/k)
-	}
 }
 
 func (s *NodeEditorState) drawNode(p *ui.Painter, area ui.Rect, n *graph.Node, k, zoom float32, low bool) {
