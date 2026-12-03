@@ -269,3 +269,72 @@ func (g *gallery) pickMenuItem(i int) {
 		g.lastAction = items[i].Label
 	}
 }
+
+// commandBarSample labels one command bar variant and gives it the sample's
+// accessible name.
+func commandBarSample(c *ui.Context, label string, p vui.CommandBarProps) {
+	ui.Column(c).Gap(6).Children(func() {
+		demoui.InlineLabel(c, label)
+		p.Label = "命令栏：" + label
+		vui.CommandBar(c, p)
+	})
+}
+
+// drawCommandBar shows the three label positions and the secondary menu.
+func drawCommandBar(g *gallery, c *ui.Context) {
+	ui.Column(c).Gap(24).Children(func() {
+		commandBarSample(c, "右标签", vui.CommandBarProps{
+			Primary: []vui.CommandBarItem{
+				{Label: "保存", Icon: vui.Icon("save"), Action: func() { g.lastAction = "保存" }},
+				{Label: "撤销", Icon: vui.Icon("rotate-ccw"), Disabled: true,
+					DisabledTip: "没有可撤销的动作"},
+				{Separator: true},
+				{Label: "固定", Icon: vui.Icon("bookmark"), On: &g.commandPin, Action: func() {
+					if g.commandPin {
+						g.lastAction = "已固定"
+					} else {
+						g.lastAction = "已取消固定"
+					}
+				}},
+				{Label: "布局", Icon: vui.Icon("layout-grid"), Menu: []vui.MenuItemProps{
+					{Label: "网格", Checkbox: true, Checked: g.commandGrid, Action: func() {
+						g.commandGrid = true
+						g.lastAction = "网格布局"
+					}},
+					{Label: "列表", Checkbox: true, Checked: !g.commandGrid, Action: func() {
+						g.commandGrid = false
+						g.lastAction = "列表布局"
+					}},
+				}},
+			},
+			Secondary: []vui.MenuItemProps{
+				{Label: "设置", Icon: vui.Icon("settings"), Action: func() { g.lastAction = "打开设置" }},
+				{Label: "关于", Icon: vui.Icon("info"), Action: func() { g.lastAction = "关于" }},
+			},
+			MoreLabel: "更多命令",
+		})
+
+		commandBarSample(c, "仅图标", vui.CommandBarProps{
+			LabelPosition: vui.CommandLabelCollapsed,
+			Primary: []vui.CommandBarItem{
+				{Label: "保存", Icon: vui.Icon("save"), Action: func() { g.lastAction = "保存" }},
+				{Label: "搜索", Icon: vui.Icon("search"), Action: func() { g.lastAction = "搜索" }},
+				{Label: "分享", Icon: vui.Icon("share-2"), Action: func() { g.lastAction = "分享" }},
+				{Label: "删除", Icon: vui.Icon("trash-2"), Danger: true, Action: func() { g.lastAction = "删除" }},
+			},
+		})
+
+		commandBarSample(c, "下标签", vui.CommandBarProps{
+			LabelPosition: vui.CommandLabelBottom,
+			Primary: []vui.CommandBarItem{
+				{Label: "保存", Icon: vui.Icon("save"), Action: func() { g.lastAction = "保存" }},
+				{Label: "撤销", Icon: vui.Icon("rotate-ccw"), Action: func() { g.lastAction = "撤销" }},
+				{Label: "刷新", Icon: vui.Icon("refresh-cw"), Action: func() { g.lastAction = "刷新" }},
+			},
+		})
+
+		if g.lastAction != "" {
+			vui.Hint(c, "最近动作："+g.lastAction)
+		}
+	})
+}

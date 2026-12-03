@@ -39,6 +39,16 @@ const (
 	toolbarPaddingX float32 = 8
 	toolbarGap      float32 = 8
 
+	// The command bar shares the toolbar band. A command is the inline 32
+	// control; a bottom label takes the caption step under a 16 glyph, so the
+	// command grows to 36 and the band takes 4 above and below instead of the
+	// toolbar's 6.
+	commandGlyphSize    float32 = 16
+	commandPadX         float32 = 8
+	commandBottomHeight float32 = 36
+	commandBottomPadY   float32 = 4
+	commandBottomGap    float32 = 2
+
 	SidebarWidth = 248
 	// SidebarRailWidth is the folded sidebar: room for one centred icon row.
 	SidebarRailWidth = 56
