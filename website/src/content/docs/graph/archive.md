@@ -60,7 +60,7 @@ type Migration struct {
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `schemaVersion` | number | 文档版本；缺失按 0 处理，再经迁移升到当前版本。 |
-| `rules` | object | 连接策略，见下表；全部为零值时省略。 |
+| `rules` | object | 连接策略，见下表；零值时为 `{}`，字段本身仍写出。 |
 | `nextId` | number | 下一次分配的实体 ID；重读后保持 ID 不重复。 |
 | `nodes` | array | 节点，见「节点」。 |
 | `ports` | array | 端口，见「端口」。 |
@@ -131,11 +131,11 @@ type Migration struct {
 
 ## 行为与约束
 
-- 输出是确定的：实体按 ID 排序，转换按 `From`、`To` 排序，`encoding/json` 保证对象键有序。
+- 输出是确定的：节点、端口、边等实体按 ID 排序，`encoding/json` 保证对象键有序。
 - 直接 `json.Marshal(g)` 得到的是不完整文档；存档必须走 `Encode` / `EncodeIndent`。
 - 文件版本高于 `CurrentSchemaVersion` 时拒绝读取，不猜测字段。
 - 迁移函数在字段解码前修改原始 JSON 对象，可以读取后续版本删掉的字段；`DecodeOptions.Migrations` 为空时用 `DefaultMigrations`。
-- 未知节点类型、找不到迁移链或迁移失败时，节点标为 `placeholder`，端口与 `data` 原样保留，不静默删除。
+- 用 `DecodeWith` 传入注册表时，未知节点类型、找不到迁移链或迁移失败会把节点标为 `placeholder`，端口与 `data` 原样保留，不静默删除；无注册表的 `Decode` 不判断类型，保留原字段。
 - 读入后校验结构引用：端口必须属于其节点，节点列出的端口必须存在且归属一致，边的两端端口必须存在。违反时整份文档报错。
 - 引用修复只用于非用户数据：节点指向的组不存在时清空 `group`；子图定义缺失时写入 `missingSubgraph` 并标为占位。
 - `Decode` 不替调用方执行图策略校验；环、类型不兼容、必需输入未连接等由 `Validate` 报告。

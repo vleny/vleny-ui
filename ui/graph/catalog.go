@@ -39,7 +39,14 @@ func EncodeCatalog(reg *Registry) ([]byte, error) {
 	nodes := reg.NodeTypes()
 	doc.Nodes = make([]NodeType, 0, len(nodes))
 	for _, n := range nodes {
-		doc.Nodes = append(doc.Nodes, *n)
+		cp := *n
+		// Outputs never carry Required at run time; normalizing here keeps
+		// encode and decode canonical and makes repeated saves stable.
+		cp.Outputs = append([]PortSpec(nil), n.Outputs...)
+		for i := range cp.Outputs {
+			cp.Outputs[i].Required = false
+		}
+		doc.Nodes = append(doc.Nodes, cp)
 	}
 	return json.Marshal(doc)
 }
