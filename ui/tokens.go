@@ -802,6 +802,13 @@ const (
 	// curve is only a few pixels tall.
 	nodeLODHeight   float32 = 14
 	nodeEdgeLODZoom float32 = 0.3
+	// An edge label sits on a pill just above the wire. The pill is padded so
+	// the text keeps a little air; its width is capped so a long label cannot
+	// stretch across the canvas.
+	nodeEdgeLabelPadX float32 = 5
+	nodeEdgeLabelPadY float32 = 2
+	nodeEdgeLabelGap  float32 = 3
+	nodeEdgeLabelMax  float32 = 160
 	// nodeWidgetMinZoom hides inline node controls below this scale: their
 	// text is under half size and no longer a useful target. The renderer
 	// still draws values, so a zoomed-out graph keeps its shape.
