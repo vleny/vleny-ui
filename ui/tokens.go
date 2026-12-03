@@ -826,4 +826,16 @@ const (
 	nodeChevronSize    float32 = 10
 	nodeTitleSize      float32 = ControlTextSize
 	nodeMetaSize       float32 = MetaSize
+
+	// The minimap. It sits nodeMinimapMargin from the canvas's bottom and
+	// right edges and is 200 by 140: wide enough to keep a graph's shape
+	// readable beside the canvas, small enough not to hide a working
+	// corner. The content keeps 4 of air inside the frame so a node's
+	// edge does not merge with the border; a mini node takes a 1 corner,
+	// the smallest step that still reads as a rounded box at that size.
+	nodeMinimapWidth      float32 = 200
+	nodeMinimapHeight     float32 = 140
+	nodeMinimapMargin     float32 = 12
+	nodeMinimapPadding    float32 = 4
+	nodeMinimapNodeRadius float32 = 1
 )
