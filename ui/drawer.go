@@ -66,9 +66,8 @@ func drawerMetricsOf(size float32) drawerMetrics {
 //
 // It returns the panel, or an empty element once the drawer has left, so
 // Dismissed reports a backdrop or Escape dismissal, as with Dialog. The panel
-// slides both ways: MyGo drops the overlay the frame the flag turns false
-// (L-014), so the drawer keeps its own presence and stays built until the
-// slide out ends.
+// slides both ways: MyGo drops the overlay the frame the flag turns false, so
+// the drawer keeps its own presence and stays built until the slide out ends.
 func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 	if open == nil {
 		panic("vlenyui: Drawer needs a non-nil open pointer")

@@ -80,7 +80,7 @@ const (
 
 	// PageColumnWidth is the width of the single column a project page shares.
 	// The page's own layout, including the gaps between its blocks, belongs to
-	// the application (L-004).
+	// the application.
 	PageColumnWidth float32 = 720
 
 	// ruleHeight is every hairline the kit draws: a divider, a table rule, a

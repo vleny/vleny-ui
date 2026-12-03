@@ -58,7 +58,7 @@ func toastMetricsOf(tk *theme.Tokens) toastMetrics {
 type ToastViewportProps struct {
 	// CloseLabel names the close button for assistive technology and shows as
 	// its tooltip. Empty draws no close button: the kit supplies no word of
-	// its own (L-008).
+	// its own.
 	CloseLabel string
 }
 
@@ -70,7 +70,7 @@ type ToastViewportProps struct {
 // MyGo owns when a toast shows and how it closes; the kit owns only its look.
 // A toast's Action is drawn as a text button, and its close button is drawn
 // only when the caller names it, so the kit never adds an unnamed button or a
-// word of its own (L-008). A toast that never times out and carries no Action
+// word of its own. A toast that never times out and carries no Action
 // therefore stays until Escape when CloseLabel is empty; name the button when
 // the toast must close with the pointer.
 func ToastViewport(c *ui.Context, p ToastViewportProps) ui.Element {

@@ -8,8 +8,8 @@ import (
 	vui "github.com/vleny/vleny-ui/ui"
 )
 
-// playState is every parameter bench's draft. It is the gallery's own state
-// (L-004): the kit holds none of it, and a reset writes the defaults back.
+// playState is every parameter bench's draft. The gallery owns it; the kit
+// holds none of it, and a reset writes the defaults back.
 type playState struct {
 	// Buttons.
 	btnVariant, btnSize int

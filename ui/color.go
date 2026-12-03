@@ -124,7 +124,7 @@ const (
 )
 
 // ColorFormatOption enables one notation and names its switch. The label is
-// the caller's (L-008), drawn on the switch and read by assistive technology.
+// the caller's, drawn on the switch and read by assistive technology.
 type ColorFormatOption struct {
 	Format ColorFormat
 	Label  string

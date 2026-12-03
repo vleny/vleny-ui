@@ -163,7 +163,7 @@ func findTreeLabel(items []vui.TreeItem, id string) (string, bool) {
 }
 
 // demoPane is the navigation pane shown on the navigation page. Its sections,
-// items and selected pointer are the program's, as L-012 requires.
+// items and selected pointer are the program's.
 func demoPane(c *ui.Context, selected *string, folded bool, width float32) {
 	groups := []struct {
 		title string

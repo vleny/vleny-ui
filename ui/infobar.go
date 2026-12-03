@@ -66,7 +66,7 @@ type infoBarDismissed struct{}
 // going false and true again.
 //
 // The close button is drawn only when CloseLabel names it, as ToastViewport's
-// is, so the kit never invents a label (L-008).
+// is, so the kit never invents a label.
 func InfoBar(c *ui.Context, p InfoBarProps, body func(fg ui.Color)) ui.Element {
 	root := ui.Column(c).FillWidth().Shrink(0).ClipY()
 	dismissed := ui.Local(root, infoBarDismissed{}, func() bool { return false })

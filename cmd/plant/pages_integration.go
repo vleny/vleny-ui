@@ -73,7 +73,7 @@ func drawIntegrationPage(g *app, c *ui.Context) {
 		})
 	})
 
-	demoui.Section(c, "接入要点", "这些约束来自 L-027，和本演示的具体页面无关。", func() {
+	demoui.Section(c, "接入要点", "这些约束来自读数契约，和本演示的具体页面无关。", func() {
 		ui.Column(c).MaxWidth(720).Gap(6).Children(func() {
 			demoui.NoteList(c,
 				"Source.Snapshot 返回缓存，绝不阻塞；轮询与协议回调都在适配器 goroutine 里。",

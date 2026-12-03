@@ -10,8 +10,8 @@ import (
 
 // pageDef is one family of the gallery. A page with parts is a family whose
 // sidebar section holds one row per component; a page without parts is a
-// single destination of its own. The kit keeps no navigation model (L-004),
-// so this file owns the families, their order, their icons and their names.
+// single destination of its own. The kit keeps no navigation model, so this
+// file owns the families, their order, their icons and their names.
 type pageDef struct {
 	id, label, title, subtitle, icon string
 	// draw builds a page without parts. A page with parts leaves it nil and

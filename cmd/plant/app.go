@@ -27,7 +27,7 @@ type navGroup struct {
 	pages []pageDef
 }
 
-// navGroups is the demo's information architecture. The kit has none (L-004):
+// navGroups is the demo's information architecture. The kit has none:
 // the screens, their order and their icons belong to this program. It is
 // assigned in init because a page action may call back into the navigation,
 // which would otherwise form an initialization cycle.

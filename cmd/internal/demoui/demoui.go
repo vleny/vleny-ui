@@ -1,6 +1,6 @@
 // Package demoui holds the page furniture the two demos share: the column and
 // header of a demo page, and the small helpers its pages are written with. The
-// library ships controls and shells, not a page layout (L-004), so the page
+// library ships controls and shells, not a page layout, so the page
 // choices live with the applications that made them.
 package demoui
 

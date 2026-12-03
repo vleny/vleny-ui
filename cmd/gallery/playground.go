@@ -35,7 +35,7 @@ func stageWidth(c *ui.Context, want float32) float32 {
 // playDef is one component's parameter bench: the inspector controls, the live
 // sample they drive, the Go source those parameters write, and the reset that
 // restores the defaults. The state lives on gallery.play: the kit keeps no
-// demo state (L-004).
+// demo state.
 type playDef struct {
 	params func(g *gallery, c *ui.Context)
 	sample func(g *gallery, c *ui.Context)

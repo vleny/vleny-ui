@@ -27,7 +27,7 @@ type TagProps struct {
 	Icon *ui.SVG
 	// OnRemove runs when the remove button is clicked. The button is drawn
 	// only when both OnRemove and RemoveLabel are set: the kit supplies no
-	// word of its own (L-008).
+	// word of its own.
 	OnRemove func()
 	// RemoveLabel names the remove button for assistive technology and shows
 	// as its tooltip, as "Remove Red". An empty label leaves the button out.

@@ -37,7 +37,7 @@ type CommandBarItem struct {
 	// Disabled keeps the command out of the keys' way and the pointer's.
 	Disabled bool
 	// DisabledTip explains a disabled command. The kit puts it on a wrapper,
-	// because a disabled base draws no tip of its own (L-008).
+	// because a disabled base draws no tip of its own.
 	DisabledTip string
 	// Danger draws the glyph and the label in the error color.
 	Danger bool
@@ -68,7 +68,7 @@ type CommandBarProps struct {
 	// an icon, a shortcut, a check mark, a submenu or a danger color.
 	Secondary []MenuItemProps
 	// MoreLabel names the "…" trigger for assistive technology and shows as
-	// its tooltip. Give it when Secondary is not empty (L-008).
+	// its tooltip. Give it when Secondary is not empty.
 	MoreLabel string
 }
 

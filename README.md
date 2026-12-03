@@ -67,7 +67,7 @@ func main() {
 }
 ```
 
-`c.SetTheme(vui.Theme())` 把库的暗色主题交给 MyGo，`vui.LightTheme()` 是同一套几何与字号的亮色版本；不调用它，MyGo 自带控件仍用系统主题。`TitleBarStyle: mygo.TitleBarHidden` 保留系统窗口按钮并让页面铺满窗口；使用默认标题栏时 `c.TitleBar().Height == 0`，依附标题栏的状态要在此时复位。库只提供外壳槽位；页面标题、正文列与滚动由应用自己排版（L-004），需要对齐时取 `vui.PageColumnWidth` 等度量令牌。
+`c.SetTheme(vui.Theme())` 把库的暗色主题交给 MyGo，`vui.LightTheme()` 是同一套几何与字号的亮色版本；不调用它，MyGo 自带控件仍用系统主题。`TitleBarStyle: mygo.TitleBarHidden` 保留系统窗口按钮并让页面铺满窗口；使用默认标题栏时 `c.TitleBar().Height == 0`，依附标题栏的状态要在此时复位。库只提供外壳槽位；页面标题、正文列与滚动由应用自己排版，需要对齐时取 `vui.PageColumnWidth` 等度量令牌。
 
 ## 文档与演示
 
