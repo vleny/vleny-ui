@@ -87,7 +87,7 @@ func (s *NodeEditorState) dragThreshold() float64 {
 // phone spends its frame budget on the movement the finger sees, not on text
 // that is about to be redrawn.
 func (s *NodeEditorState) lowDetail() bool {
-	return s.touch && (s.pinch.active || s.mode == modePan)
+	return s.touch && (s.pinch.active || s.mode == modePan || s.mode == modeResize)
 }
 
 // armLongPress starts watching a finger's press. The first frame that sees it

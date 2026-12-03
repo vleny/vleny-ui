@@ -82,7 +82,7 @@ type NodeEditorChange struct {
 }
 ```
 
-`Kind` 取值：`NodeEditorChangeAdd`、`Remove`、`Move`、`Connect`、`Disconnect`、`Group`、`Collapse`、`Paste`、`Undo`、`Redo`、`Property`、`Clipboard`。`Label` 适合放进状态栏或通知。
+`Kind` 取值：`NodeEditorChangeAdd`、`Remove`、`Move`、`Resize`、`Connect`、`Disconnect`、`Group`、`Collapse`、`Paste`、`Undo`、`Redo`、`Property`、`Clipboard`。`Label` 适合放进状态栏或通知。
 
 ### 指针与菜单
 

@@ -93,14 +93,14 @@ func drawNodeEditor(g *gallery, c *ui.Context) {
 			if vui.SecondaryButton(c, "禁用所选").Clicked() {
 				d.st.SetSelectionDisabled(true)
 			}
-			vui.Hint(c, "拖动节点、从端口拉线、框选与滚轮缩放都由控件处理；触屏上单指拖动画布、双指缩放、双击空白添加节点。")
+			vui.Hint(c, "拖动节点、拖角缩放、从端口拉线、框选与滚轮缩放都由控件处理；触屏上单指拖动画布、双指缩放、双击空白添加节点。")
 		})
 		ui.Box(c).FillWidth().Height(540).Clip().
 			Radius(tk.RadiusMD).Border(1, tk.Border).Children(func() {
 			vui.NodeEditor(c, vui.NodeEditorProps{
 				Graph: d.g, Registry: d.reg, State: d.st,
 				Label: "节点画布", HideTypeNames: true,
-				AddSearch: true,
+				AddSearch: true, Resizable: true,
 				Labels: vui.NodeEditorLabels{
 					Placeholder:    "未知节点",
 					Subgraph:       "子图",

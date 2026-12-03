@@ -1,0 +1,430 @@
+package vlenyui
+
+import (
+	"math"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/ui/graph"
+)
+
+// nodeEditorResizeHandle names one grab target around a node. Corners carry
+// both axes; the top and bottom midpoints carry one. The left and right edges
+// are left to the ports, whose rows they hold.
+type nodeEditorResizeHandle uint8
+
+const (
+	nodeResizeNone nodeEditorResizeHandle = 0
+	nodeResizeN    nodeEditorResizeHandle = 1 << 0
+	nodeResizeS    nodeEditorResizeHandle = 1 << 1
+	nodeResizeE    nodeEditorResizeHandle = 1 << 2
+	nodeResizeW    nodeEditorResizeHandle = 1 << 3
+
+	nodeResizeNE = nodeResizeN | nodeResizeE
+	nodeResizeNW = nodeResizeN | nodeResizeW
+	nodeResizeSE = nodeResizeS | nodeResizeE
+	nodeResizeSW = nodeResizeS | nodeResizeW
+)
+
+func (h nodeEditorResizeHandle) north() bool    { return h&nodeResizeN != 0 }
+func (h nodeEditorResizeHandle) west() bool     { return h&nodeResizeW != 0 }
+func (h nodeEditorResizeHandle) changesX() bool { return h&(nodeResizeE|nodeResizeW) != 0 }
+func (h nodeEditorResizeHandle) changesY() bool { return h&(nodeResizeN|nodeResizeS) != 0 }
+
+// nodeEditorResize is one drag on a resize handle. before and sizes hold the
+// state at the press, so every move derives from the gesture's start; a move
+// that returns to it leaves the graph where it began.
+type nodeEditorResize struct {
+	active     bool
+	handle     nodeEditorResizeHandle
+	node       graph.NodeID
+	nodes      []graph.NodeID
+	start      graph.Point
+	localStart graph.Point
+	additive   bool
+	before     map[graph.NodeID]graph.NodeState
+	sizes      map[graph.NodeID]graph.Size
+	gesture    string
+	applied    bool
+}
+
+type nodeResizePoint struct {
+	handle nodeEditorResizeHandle
+	at     graph.Point
+}
+
+// nodeResizeHandlePoints places the six handles in world space: four corners
+// and the midpoints of the top and bottom edges.
+func nodeResizeHandlePoints(r graph.Rect) [6]nodeResizePoint {
+	c := r.Center()
+	return [6]nodeResizePoint{
+		{nodeResizeNW, graph.Point{X: r.X, Y: r.Y}},
+		{nodeResizeN, graph.Point{X: c.X, Y: r.Y}},
+		{nodeResizeNE, graph.Point{X: r.Right(), Y: r.Y}},
+		{nodeResizeSW, graph.Point{X: r.X, Y: r.Bottom()}},
+		{nodeResizeS, graph.Point{X: c.X, Y: r.Bottom()}},
+		{nodeResizeSE, graph.Point{X: r.Right(), Y: r.Bottom()}},
+	}
+}
+
+func (s *NodeEditorState) resizeHandleSize() float32 {
+	if s.touchSized() {
+		return nodeTouchResizeHandleSize
+	}
+	return nodeResizeHandleSize
+}
+
+func (s *NodeEditorState) resizeHandleRadius() float32 {
+	if s.touchSized() {
+		return nodeTouchResizeHandleRadius
+	}
+	return nodeResizeHandleRadius
+}
+
+// canResizeNode reports whether the node may show and use resize handles. A
+// collapsed node draws no body, so it has no handle either.
+func (s *NodeEditorState) canResizeNode(node graph.NodeID) bool {
+	if !s.props.Resizable || s.props.ReadOnly {
+		return false
+	}
+	if s.active == nil {
+		return false
+	}
+	n := s.active.Nodes[node]
+	gm := s.geom[node]
+	return n != nil && gm != nil && !gm.hidden && !n.Collapsed
+}
+
+// nodeResizeHandleNear returns the handle of one node under a world point and
+// its distance, or none. The radius is screen-constant, and a node too small
+// on screen for separate handles offers none.
+func (s *NodeEditorState) nodeResizeHandleNear(node graph.NodeID, world graph.Point) (nodeEditorResizeHandle, float64) {
+	if !s.canResizeNode(node) {
+		return nodeResizeNone, 0
+	}
+	gm := s.geom[node]
+	if gm == nil {
+		return nodeResizeNone, 0
+	}
+	zoom := s.View.Normalized().Zoom
+	side := float64(s.resizeHandleSize())
+	if gm.rect.W*zoom < side*2 || gm.rect.H*zoom < side*2 {
+		return nodeResizeNone, 0
+	}
+	best := float64(s.resizeHandleRadius()) / zoom
+	hit := nodeResizeNone
+	for _, p := range nodeResizeHandlePoints(gm.rect) {
+		if d := p.at.Distance(world); d <= best {
+			best = d
+			hit = p.handle
+		}
+	}
+	return hit, best
+}
+
+func (s *NodeEditorState) nodeResizeHandleAt(node graph.NodeID, world graph.Point) nodeEditorResizeHandle {
+	h, _ := s.nodeResizeHandleNear(node, world)
+	return h
+}
+
+// nodeResizeHandleUnder finds which node's handle a press grabs. It runs
+// before the body and port hit tests: a corner handle spills a few world units
+// outside the rect, and at low zoom a bottom corner can sit inside the bottom
+// port's hit radius, where the handle is the more deliberate target.
+func (s *NodeEditorState) nodeResizeHandleUnder(world graph.Point) (graph.NodeID, nodeEditorResizeHandle) {
+	if !s.props.Resizable || s.props.ReadOnly || s.active == nil {
+		return 0, nodeResizeNone
+	}
+	radius := float64(s.resizeHandleRadius()) / s.View.Normalized().Zoom
+	best := radius
+	var node graph.NodeID
+	hit := nodeResizeNone
+	q := graph.RectXY(world.X-radius, world.Y-radius, 2*radius, 2*radius)
+	for _, id := range s.nodeGrid.Query(q) {
+		h, d := s.nodeResizeHandleNear(id, world)
+		if h == nodeResizeNone {
+			continue
+		}
+		if d < best || d == best && id > node {
+			best = d
+			node = id
+			hit = h
+		}
+	}
+	return node, hit
+}
+
+// prepareNodeResize captures the gesture's start. A selection of several nodes
+// resizes together by the same delta, so their relative sizes stay put; the
+// pressed node anchors the math.
+func (s *NodeEditorState) prepareNodeResize(node graph.NodeID, handle nodeEditorResizeHandle, additive bool) bool {
+	g := s.active
+	if g == nil || handle == nodeResizeNone || !s.canResizeNode(node) {
+		return false
+	}
+	ids := s.Selection.NodeIDs()
+	if !s.Selection.HasNode(node) || len(ids) == 0 {
+		ids = []graph.NodeID{node}
+	}
+	rz := nodeEditorResize{
+		active:     true,
+		handle:     handle,
+		node:       node,
+		start:      s.lastWorld,
+		localStart: s.lastLocal,
+		additive:   additive,
+		before:     make(map[graph.NodeID]graph.NodeState, len(ids)),
+		sizes:      make(map[graph.NodeID]graph.Size, len(ids)),
+		gesture:    s.nextGesture("resize", uint64(node)),
+	}
+	for _, id := range ids {
+		n := g.Nodes[id]
+		gm := s.geom[id]
+		if n == nil || gm == nil || gm.hidden || n.Collapsed {
+			continue
+		}
+		rz.nodes = append(rz.nodes, id)
+		rz.before[id] = graph.StateOf(n)
+		rz.sizes[id] = graph.Size{W: gm.rect.W, H: gm.rect.H}
+	}
+	if len(rz.nodes) == 0 {
+		return false
+	}
+	s.resize = rz
+	return true
+}
+
+// minNodeSize floors a resize. An explicit MinNodeSize wins; otherwise the
+// default keeps the header and every port row visible.
+func (s *NodeEditorState) minNodeSize(n *graph.Node) graph.Size {
+	w := float64(nodeResizeMinWidth)
+	h := float64(nodeResizeMinHeight)
+	if s.props.MinNodeSize.W > 0 {
+		w = s.props.MinNodeSize.W
+	}
+	if s.props.MinNodeSize.H > 0 {
+		h = s.props.MinNodeSize.H
+	} else if n != nil && s.active != nil {
+		ins, outs := 0, 0
+		for _, pid := range n.Ports {
+			p := s.active.Ports[pid]
+			if p == nil {
+				continue
+			}
+			if p.Direction == graph.In {
+				ins++
+			} else {
+				outs++
+			}
+		}
+		want := float64(nodeHeaderHeight) + float64(max(ins, outs))*float64(nodePortRowHeight) + float64(nodeBodyPadding)
+		if want > h {
+			h = want
+		}
+	}
+	if h < float64(nodeHeaderHeight) {
+		h = float64(nodeHeaderHeight)
+	}
+	if w < 1 {
+		w = 1
+	}
+	return graph.Size{W: w, H: h}
+}
+
+// applyNodeResize turns the pointer's world position into a new size for every
+// node of the gesture and writes it through the shared history. The command
+// keeps one gesture, so the whole drag undoes in a single step.
+func (s *NodeEditorState) applyNodeResize(world graph.Point, aspect bool) {
+	g := s.active
+	rz := &s.resize
+	if g == nil || !rz.active || len(rz.nodes) == 0 {
+		return
+	}
+	if s.lastLocal.Distance(rz.localStart) < s.dragThreshold() {
+		return
+	}
+	dx := world.X - rz.start.X
+	dy := world.Y - rz.start.Y
+	if s.props.SnapToGrid {
+		dx, dy = s.snapResizeDelta(rz, dx, dy)
+	}
+	primary := rz.sizes[rz.node]
+	var dw, dh float64
+	if rz.handle.changesX() {
+		minW := s.minNodeSize(g.Nodes[rz.node]).W
+		want := primary.W + dx
+		if rz.handle.west() {
+			want = primary.W - dx
+		}
+		dw = max(want, minW) - primary.W
+	}
+	if rz.handle.changesY() {
+		minH := s.minNodeSize(g.Nodes[rz.node]).H
+		want := primary.H + dy
+		if rz.handle.north() {
+			want = primary.H - dy
+		}
+		dh = max(want, minH) - primary.H
+	}
+	// Shift on a corner keeps the starting ratio. The axis the pointer moved
+	// more, relative to its side, leads; the other follows it.
+	if aspect && len(rz.nodes) == 1 && rz.handle.changesX() && rz.handle.changesY() {
+		ratio := primary.W / primary.H
+		if absf(dw) >= absf(dh)*ratio {
+			dh = dw / ratio
+		} else {
+			dw = dh * ratio
+		}
+		minSize := s.minNodeSize(g.Nodes[rz.node])
+		if primary.W+dw < minSize.W || primary.H+dh < minSize.H {
+			scale := max(minSize.W/primary.W, minSize.H/primary.H)
+			dw = primary.W*scale - primary.W
+			dh = primary.H*scale - primary.H
+		}
+	}
+	before := make(map[graph.NodeID]graph.NodeState, len(rz.nodes))
+	after := make(map[graph.NodeID]graph.NodeState, len(rz.nodes))
+	for _, id := range rz.nodes {
+		b := rz.before[id]
+		a := b
+		size := rz.sizes[id]
+		minSize := s.minNodeSize(g.Nodes[id])
+		if rz.handle.changesX() {
+			a.Size.W = max(size.W+dw, minSize.W)
+			// A west handle moves the left edge with the width, so the right
+			// edge stays put even for a node that stopped at its minimum.
+			if rz.handle.west() {
+				a.Position.X = b.Position.X + (size.W - a.Size.W)
+			}
+		}
+		if rz.handle.changesY() {
+			a.Size.H = max(size.H+dh, minSize.H)
+			if rz.handle.north() {
+				a.Position.Y = b.Position.Y + (size.H - a.Size.H)
+			}
+		}
+		// Every node stays in both maps even when a frame matches the press:
+		// the gesture merges only commands with the same keys, and dragging
+		// back to the start still has to restore the starting size.
+		before[id] = b
+		after[id] = a
+	}
+	cmd := graph.NewSetNodeStates(before, after, rz.gesture, "Resize")
+	if err := s.History.Do(g, cmd); err != nil {
+		return
+	}
+	rz.applied = true
+	s.updateGeometryFor(rz.nodes)
+	s.invalidate()
+}
+
+// snapResizeDelta rounds the edge the pointer moves to the grid, on each axis
+// the handle controls.
+func (s *NodeEditorState) snapResizeDelta(rz *nodeEditorResize, dx, dy float64) (float64, float64) {
+	step := s.gridSize()
+	if step <= 0 {
+		return dx, dy
+	}
+	b := rz.before[rz.node]
+	size := rz.sizes[rz.node]
+	if rz.handle.changesX() {
+		if rz.handle.west() {
+			left := b.Position.X + dx
+			dx = math.Round(left/step)*step - b.Position.X
+		} else {
+			right := b.Position.X + size.W + dx
+			dx = math.Round(right/step)*step - (b.Position.X + size.W)
+		}
+	}
+	if rz.handle.changesY() {
+		if rz.handle.north() {
+			top := b.Position.Y + dy
+			dy = math.Round(top/step)*step - b.Position.Y
+		} else {
+			bottom := b.Position.Y + size.H + dy
+			dy = math.Round(bottom/step)*step - (b.Position.Y + size.H)
+		}
+	}
+	return dx, dy
+}
+
+func (s *NodeEditorState) commitNodeResize() {
+	rz := &s.resize
+	if !rz.active || !rz.applied {
+		return
+	}
+	s.pendingChange(NodeEditorChangeResize, "Resize", rz.nodes, nil)
+	s.invalidate()
+}
+
+func nodeResizeCursor(h nodeEditorResizeHandle) ui.Cursor {
+	switch h {
+	case nodeResizeN, nodeResizeS:
+		return ui.CursorResizeNS
+	case nodeResizeNE, nodeResizeSW:
+		return ui.CursorResizeNESW
+	case nodeResizeNW, nodeResizeSE:
+		return ui.CursorResizeNWSE
+	}
+	return ui.CursorDefault
+}
+
+// resizeHandleNodes picks whose handles a frame draws: the node being resized,
+// the hovered node, or a lone selected node. A large selection does not paint
+// hundreds of handles.
+func (s *NodeEditorState) resizeHandleNodes() []graph.NodeID {
+	if !s.props.Resizable || s.props.ReadOnly || s.active == nil {
+		return nil
+	}
+	if s.mode == modeResize && s.resize.active {
+		return []graph.NodeID{s.resize.node}
+	}
+	if s.hover.kind == hitNode {
+		return []graph.NodeID{s.hover.node}
+	}
+	ids := s.Selection.NodeIDs()
+	if len(ids) == 1 {
+		return ids
+	}
+	return nil
+}
+
+// drawResizeHandles paints the handles in screen space so their size does not
+// change with zoom. The one under the pointer fills with the accent.
+func (s *NodeEditorState) drawResizeHandles(p *ui.Painter, ox, oy float32) {
+	ids := s.resizeHandleNodes()
+	if len(ids) == 0 || s.tk == nil {
+		return
+	}
+	side := s.resizeHandleSize()
+	half := side / 2
+	radius := float32(2)
+	zoom := s.View.Normalized().Zoom
+	for _, id := range ids {
+		if !s.canResizeNode(id) {
+			continue
+		}
+		gm := s.geom[id]
+		if gm == nil || gm.rect.W*zoom < float64(side)*2 || gm.rect.H*zoom < float64(side)*2 {
+			continue
+		}
+		active := nodeResizeNone
+		if s.mode == modeResize && s.resize.active {
+			active = s.resize.handle
+		} else if s.hover.kind == hitNode && s.hover.node == id {
+			active = s.nodeResizeHandleAt(id, s.lastWorld)
+		}
+		for _, hp := range nodeResizeHandlePoints(gm.rect) {
+			sp := s.worldToScreen(hp.at, ox, oy)
+			box := ui.Rect{X: float32(sp.X) - half, Y: float32(sp.Y) - half, W: side, H: side}
+			fill := s.tk.SurfaceRaised
+			border := s.tk.AccentBorder
+			if hp.handle == active {
+				fill = s.tk.Accent
+				border = s.tk.Accent
+			}
+			p.Fill(box, fill, radius)
+			p.Stroke(box, border, radius, 1)
+		}
+	}
+}

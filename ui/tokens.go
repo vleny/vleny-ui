@@ -809,6 +809,16 @@ const (
 	nodeEdgeLabelPadY float32 = 2
 	nodeEdgeLabelGap  float32 = 3
 	nodeEdgeLabelMax  float32 = 160
+	// A resizable node shows square handles at its four corners and the
+	// midpoints of its top and bottom edges; the left and right edges stay
+	// ports. Sizes are screen DIPs, so a handle stays grabbable at any zoom,
+	// and a coarse pointer gets a larger square and hit radius.
+	nodeResizeHandleSize   float32 = 8
+	nodeResizeHandleRadius float32 = 7
+	// nodeResizeMinWidth and nodeResizeMinHeight floor a resized node. The
+	// default height also keeps the header and every port row visible.
+	nodeResizeMinWidth  float32 = 96
+	nodeResizeMinHeight float32 = 48
 	// nodeWidgetMinZoom hides inline node controls below this scale: their
 	// text is under half size and no longer a useful target. The renderer
 	// still draws values, so a zoomed-out graph keeps its shape.
@@ -839,6 +849,10 @@ const (
 	nodeChevronSize         float32 = 10
 	nodeTitleSize           float32 = ControlTextSize
 	nodeMetaSize            float32 = MetaSize
+
+	// A finger needs a larger resize square than a mouse's 8 DIP.
+	nodeTouchResizeHandleSize   float32 = 14
+	nodeTouchResizeHandleRadius float32 = 16
 
 	// The minimap. It sits nodeMinimapMargin from the canvas's bottom and
 	// right edges and is 200 by 140: wide enough to keep a graph's shape

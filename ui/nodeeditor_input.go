@@ -21,6 +21,7 @@ const (
 	modePressEdge
 	modePressEmpty
 	modeNodeDrag
+	modeResize
 	modeGroupDrag
 	modeAnnotationDrag
 	modeMarquee
@@ -188,6 +189,22 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 	}
 
 	additive := ev.Mods&(ui.Shift|ui.Cmd|ui.Ctrl) != 0
+	// A resize handle sits on the node's rim and takes the press before the
+	// body, a port or an edge. OnNodePointer above still had the first refusal.
+	if node, handle := s.nodeResizeHandleUnder(s.lastWorld); handle != nodeResizeNone {
+		// Pressing a handle of an already selected node keeps the selection:
+		// a multi-selection resizes together. Any other press selects first.
+		if !s.Selection.HasNode(node) {
+			s.selectNode(node, additive)
+		}
+		if s.prepareNodeResize(node, handle, additive) {
+			s.disarmLongPress()
+			s.mode = modeResize
+			s.pointer = true
+			s.updateCursor()
+			return true
+		}
+	}
 	switch hit.kind {
 	case hitPort:
 		if !s.Selection.HasNode(hit.node) {
@@ -398,6 +415,9 @@ func (s *NodeEditorState) pointerMove(ev ui.InputEvent) bool {
 	case modeNodeDrag:
 		s.applyNodeDrag(world)
 		return true
+	case modeResize:
+		s.applyNodeResize(world, ev.Mods&ui.Shift != 0)
+		return true
 	case modePressGroup:
 		if s.props.ReadOnly || s.dragDistance() < s.dragThreshold() {
 			return true
@@ -527,6 +547,14 @@ func (s *NodeEditorState) pointerUp(ev ui.InputEvent) bool {
 		}
 	case modeNodeDrag:
 		s.commitNodeDrag()
+	case modeResize:
+		// A click that never resized toggles, as a click on the body does; a
+		// drag keeps the selection it resized.
+		if !s.resize.applied && s.resize.additive && s.selBefore.HasNode(s.resize.node) {
+			s.Selection.ToggleNode(s.resize.node)
+			s.selectionChanged()
+		}
+		s.commitNodeResize()
 	case modeGroupDrag:
 		s.commitGroupDrag()
 	case modeAnnotationDrag:
@@ -559,6 +587,7 @@ func (s *NodeEditorState) resetInteraction() {
 	s.double = false
 	s.doubleHit = nodeEditorHit{}
 	s.drag = nodeEditorDrag{}
+	s.resize = nodeEditorResize{}
 	s.link = nodeEditorLink{}
 	s.guides = nil
 	s.marquee = graph.Rect{}
@@ -569,14 +598,14 @@ func (s *NodeEditorState) resetInteraction() {
 }
 
 func (s *NodeEditorState) cancelGesture() {
-	if s.drag.applied {
+	if s.drag.applied || s.resize.applied {
 		s.History.Undo(s.active)
 		s.fullGeometry()
 		s.diagRev = 0
 	}
 	if s.mode == modeMarquee || s.mode == modeLink || s.mode == modePressNode ||
 		s.mode == modePressGroup || s.mode == modePressAnnotation ||
-		s.mode == modePressEdge || s.mode == modePressEmpty {
+		s.mode == modePressEdge || s.mode == modePressEmpty || s.mode == modeResize {
 		s.Selection = *s.selBefore.Clone()
 		s.selectionChanged()
 	}
@@ -857,6 +886,8 @@ func (s *NodeEditorState) updateCursor() {
 		}
 	case modeNodeDrag, modeGroupDrag:
 		cur = ui.CursorGrabbing
+	case modeResize:
+		cur = nodeResizeCursor(s.resize.handle)
 	case modePressNode, modePressGroup, modePressAnnotation:
 		cur = ui.CursorDefault
 	case modeMarquee:
@@ -865,6 +896,8 @@ func (s *NodeEditorState) updateCursor() {
 	if cur == ui.CursorDefault {
 		if s.space {
 			cur = ui.CursorGrab
+		} else if _, handle := s.nodeResizeHandleUnder(s.lastWorld); handle != nodeResizeNone {
+			cur = nodeResizeCursor(handle)
 		} else {
 			switch s.hover.kind {
 			case hitPort:

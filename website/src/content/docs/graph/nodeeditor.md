@@ -141,8 +141,10 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element
 | Label | string | 画布的无障碍名称；空字符串不命名。 |
 | ReadOnly | bool | 保留选中、平移与缩放，拒绝一切修改。 |
 | HideGrid | bool | 不画网格。 |
-| SnapToGrid | bool | 拖动吸附网格；`GridSize` 为零时取 `nodeGridSize`。 |
+| SnapToGrid | bool | 拖动与缩放吸附网格；`GridSize` 为零时取 `nodeGridSize`。 |
 | DisableSnapAlign | bool | 关闭拖动时对其他节点边缘与中心的对齐参考线。 |
+| Resizable | bool | 开启节点缩放：悬停或单选时在四角与上下边中点显示手柄。零值关闭，不改变原有行为。 |
+| MinNodeSize | graph.Size | 缩放的最小尺寸，世界单位；零值取默认值，保留标题与所有端口行。 |
 | HideTypeNames | bool | 默认节点主体不显示类型名。 |
 | Minimap | bool | 右下角显示小地图；点击或拖动平移视图，不编辑图。零值不显示。 |
 | EdgeStyle | NodeEditorEdgeStyle | 连线走向：`NodeEditorEdgeBezier`（默认）或 `NodeEditorEdgeStraight`。 |
@@ -268,6 +270,14 @@ type NodeWidgetView struct {
 - 只渲染视口内的节点与边，长图滚动与框选不遍历整张图。
 - 节点主体、端口、连线与选中轮廓每帧重画；几何只在图修订号或注册表变化时重建。
 - 缩得很小时节点退化为单块填充、连线退化为直线，不为看不见的文字和端口付代价。
+- `Resizable` 只在节点未被折叠时给出手柄：四角同时改宽高，上下边中点只改高；左右边留给端口，宽度从四角改变。
+- 手柄按屏幕 DIP 保持大小，缩放画布不改变抓取面积；节点在屏幕上小到放不下独立手柄时不显示。
+- 按住 `Shift` 拖角保持起始宽高比，只作用于单个节点；多选时各节点按同一增量缩放。
+- 西侧与北侧手柄移动被拖的边，另一侧保持不动；某个节点缩到最小值后停住，不会越过。
+- `MinNodeSize` 为零时，默认最小高度保留标题与端口行；显式设置的两个分量各自覆盖默认。
+- `SnapToGrid` 开启时被拖动的边吸附网格。拖动过程中的每一帧写入同一个 gesture，整段缩放一次撤销。
+- 松开时发出一次 `NodeEditorChangeResize`，`Nodes` 是被缩放的节点；`Escape` 取消并回到按下时的尺寸，不发变更。
+- `ReadOnly` 下不显示也不接受手柄；`Resizable` 为零值时手柄与缩放都不存在。
 - 边的标签默认画在曲线中点上方的小胶囊上，用主题令牌填充与描边；文本为空或缩放低于连线 LOD 时不画。
 - 设置 `EdgeRenderer` 后默认连线、箭头与标签都不再绘制；自定义渲染器在所有缩放运行，命中与选中仍按逻辑曲线。
 - 节点渲染器在场景绘制中调用，不能回查捕获的 `ui.Element`，否则浮层重放时会 panic（L-030）。
