@@ -106,6 +106,82 @@ func drawToken(g *gallery, c *ui.Context) {
 	})
 }
 
+func drawShortcut(g *gallery, c *ui.Context) {
+	conflictsWithSave := func(s vui.Shortcut) bool {
+		return len(s) == 1 && s[0].Mods == ui.Ctrl && s[0].Code == ui.CodeKeyS
+	}
+	single := func() {
+		vui.Field(c, vui.FieldProps{
+			Label:       "命令面板",
+			Description: "点击后按下组合键，Esc 取消",
+		}, func() {
+			vui.ShortcutRecorder(c, &g.shortcut, vui.ShortcutRecorderProps{
+				Label:         "命令面板快捷键",
+				Placeholder:   "未绑定",
+				RecordingText: "请按下组合键…",
+				Default:       vui.Shortcut{{Mods: ui.Ctrl | ui.Shift, Code: ui.CodeKeyP}},
+				Clearable:     true,
+				Resettable:    true,
+				RecordLabel:   "重新录制快捷键",
+				ClearLabel:    "清除快捷键",
+				ResetLabel:    "恢复默认快捷键",
+				Width:         sampleWidth(c, 280),
+				Validate: func(s vui.Shortcut) vui.ShortcutCheck {
+					if !g.shortcutOverride && conflictsWithSave(s) {
+						return vui.ShortcutCheck{
+							Status:  vui.ShortcutWarning,
+							Message: "与「保存文件」冲突：该组合键已被占用。",
+						}
+					}
+					return vui.ShortcutCheck{}
+				},
+				ConflictActions: func() {
+					if vui.Button(c, "仍然使用", vui.ButtonProps{Size: vui.Small}).Clicked() {
+						g.shortcutOverride = true
+					}
+				},
+				OnChange: func(vui.Shortcut) { g.shortcutOverride = false },
+				OnRecordingChange: func(on bool) {
+					g.shortcutRecording = on
+				},
+			})
+		})
+	}
+	chord := func() {
+		vui.Field(c, vui.FieldProps{
+			Label:       "两段序列",
+			Description: "第一段之后按第二段，等待超时则按单段结束",
+		}, func() {
+			vui.ShortcutRecorder(c, &g.shortcutChord, vui.ShortcutRecorderProps{
+				Label:         "两段序列快捷键",
+				MaxChords:     2,
+				Placeholder:   "未绑定",
+				RecordingText: "请按下组合键…",
+				Clearable:     true,
+				RecordLabel:   "重新录制序列快捷键",
+				ClearLabel:    "清除序列快捷键",
+				Width:         sampleWidth(c, 280),
+			})
+		})
+	}
+	ui.Column(c).Gap(12).Children(func() {
+		if compact(c) {
+			single()
+			chord()
+		} else {
+			ui.Row(c).FillWidth().Gap(16).AlignItems(ui.Start).Children(func() {
+				fieldHalf(c, single)
+				fieldHalf(c, chord)
+			})
+		}
+		vui.Hint(c, "当前值："+g.shortcut.Text(vui.ShortcutPlatformAuto))
+		vui.Hint(c, "两段序列："+g.shortcutChord.Text(vui.ShortcutPlatformAuto))
+		if g.shortcutRecording {
+			vui.Hint(c, "录制中：Esc 取消，焦点离开也会取消。")
+		}
+	})
+}
+
 func drawColor(g *gallery, c *ui.Context) {
 	tk := theme.Of(c)
 	picker := vui.ColorPickerProps{

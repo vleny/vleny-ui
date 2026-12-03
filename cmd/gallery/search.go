@@ -58,6 +58,7 @@ var searchAliases = map[string]string{
 	"inputs/stepper":  "stepper 加减 微调",
 	"inputs/scrub":    "scrub drag 拖动 拖拽 标签",
 	"inputs/token":    "token 标签输入 邮箱 邮件 tag-input",
+	"inputs/shortcut": "shortcut keybinding hotkey keymap 快捷键 键位 按键 录制 组合键 chord",
 	"inputs/color":    "color 取色 选色 色板 pipette",
 	"inputs/texthelp": "省略 快捷键 keycap 帮助",
 
