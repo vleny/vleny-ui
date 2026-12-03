@@ -6,6 +6,16 @@ entries:
   - "NewNodeEditorState"
   - "NodeEditorAxis"
   - "NodeEditorAlignment"
+  - "GroupSelection"
+  - "UngroupSelection"
+  - "CreateGroup"
+  - "FitGroup"
+  - "SetGroupTitle"
+  - "SetGroupColor"
+  - "SetGroupCollapsed"
+  - "BeginGroupRegion"
+  - "GroupRegionArmed"
+  - "CancelGroupRegion"
 order: 1
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/nodeeditor.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NodeEditorState"
@@ -99,10 +109,30 @@ type NodeEditorState struct {
 
 每个动作都经过 `History`，可撤销；失败时返回 `false`，不改图。`NodeEditorAxis` 取 `NodeEditorX` 或 `NodeEditorY`，`NodeEditorAlignment` 取 `NodeEditorAlignStart`、`NodeEditorAlignCenter` 或 `NodeEditorAlignEnd`。
 
+### 分组
+
+| 方法 | 说明 |
+| --- | --- |
+| `GroupSelection()` | 把选中节点放进新组并选中组框。 |
+| `UngroupSelection()` | 删除选中组，保留全部节点与连线。 |
+| `CreateGroup(rect, title)` | 在给定世界矩形新建空组；之后可把节点拖进去。 |
+| `FitGroup(id)` | 把组框收紧到成员外接范围，留出标题栏与内边距。 |
+| `SetGroupTitle(id, title)` / `SetGroupColor(id, color)` | 改名或设置调色板键；键由 `NodeEditorProps.GroupColors` 解释。 |
+| `SetGroupCollapsed(id, collapsed)` | 折叠或展开组框。 |
+| `BeginGroupRegion()` / `CancelGroupRegion()` | 待命「圈出区域」：下一次在空白处拖动直接画出空组。`GroupRegionArmed()` 查询是否待命。 |
+
+组只是画布上的分区与归属：成员关系记在节点的 `Group` 字段，端口、连线与图数据都不变。建组、改框、改名、改色、折叠与成员进出共用同一历史，一次撤销完整回退。
+
 ## 行为与约束
 
 - 状态不是并发安全的；一个编辑器实例只在一个 UI 线程上使用。
 - 历史有界，默认保留 100 步；同一手势内的连续移动会合并成一步。
 - 对齐与分布只移动选中节点，不移动组与注释。
+- 拖动组标题栏或组框边缘会同时移动组框与成员；组框内部仍是画布，拖动那里照常框选或平移。成员节点相对组框的位置保持不变。
+- `BeginGroupRegion()` 待命后，在空白处拖出矩形即建空组并选中；按到节点、端口或连线会取消待命并照常处理，`Escape` 取消，过短的拖动视为点击。
+- 组框缩放手柄只在单选一个展开的组时出现，最小尺寸不小于成员的外接范围；折叠组没有手柄。
+- 节点拖入组框后释放即加入，指针不在任何组框内时，中心已离开原组框的节点会被移出；拖动中目标组框描边提示。
+- 折叠组只占标题栏：成员与组内连线隐藏，跨组连线锚定到标题栏两侧，展开后回到原端口位置。
+- 空组的包围盒只有组框本身；所有分组操作在 `ReadOnly` 下返回 `false`。
 - 展开多个宿主时使用一次快照命令，要么全成，要么全不动。
 - `ReadOnly` 下的编辑动作返回 `false`；选中、视口与复制仍工作。

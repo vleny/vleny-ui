@@ -184,13 +184,36 @@ func (s *NodeEditorState) edgeCurve(e *graph.Edge) (graph.Curve, bool) {
 		return graph.Curve{}, false
 	}
 	ga, gb := s.geom[a.Node], s.geom[b.Node]
-	if ga == nil || gb == nil || ga.hidden || gb.hidden {
+	if ga == nil || gb == nil {
 		return graph.Curve{}, false
 	}
 	from, okFrom := ga.ports[a.ID]
 	to, okTo := gb.ports[b.ID]
 	if !okFrom || !okTo {
 		return graph.Curve{}, false
+	}
+	if ga.hidden && gb.hidden && nodeGroupOf(g, a.Node) == nodeGroupOf(g, b.Node) {
+		// Both ends sit in one folded frame: the wire is internal and hides
+		// with it.
+		return graph.Curve{}, false
+	}
+	// A visible end keeps its port. A folded end moves to the frame side
+	// facing the other end, so a cross-boundary wire stays readable while the
+	// graph data still points at the original ports.
+	fromDir, toDir := 0, 0
+	if ga.hidden {
+		p, dir, ok := s.collapsedAnchor(a.Node, to)
+		if !ok {
+			return graph.Curve{}, false
+		}
+		from, fromDir = p, dir
+	}
+	if gb.hidden {
+		p, dir, ok := s.collapsedAnchor(b.Node, from)
+		if !ok {
+			return graph.Curve{}, false
+		}
+		to, toDir = p, dir
 	}
 	if s.props.EdgeStyle == NodeEditorEdgeStraight {
 		return graph.Curve{
@@ -200,7 +223,59 @@ func (s *NodeEditorState) edgeCurve(e *graph.Edge) (graph.Curve, bool) {
 			P3: to,
 		}, true
 	}
-	return graph.CubicBetween(from, to), true
+	if fromDir == 0 && toDir == 0 {
+		return graph.CubicBetween(from, to), true
+	}
+	// Start from the default S shape and turn only the anchored handles
+	// outward, so a folded end leaves its frame on the side it sits on.
+	c := graph.CubicBetween(from, to)
+	if fromDir != 0 {
+		reach := c.P1.X - from.X
+		c.P1 = graph.Point{X: from.X + reach*float64(fromDir), Y: from.Y}
+	}
+	if toDir != 0 {
+		reach := to.X - c.P2.X
+		c.P2 = graph.Point{X: to.X + reach*float64(toDir), Y: to.Y}
+	}
+	return c, true
+}
+
+// collapsedAnchor is where a port of a folded group meets its title bar. The
+// side faces the other end; the height follows that end, clamped inside the
+// bar. The sign is the outward direction a bezier handle should take.
+func (s *NodeEditorState) collapsedAnchor(node graph.NodeID, toward graph.Point) (graph.Point, int, bool) {
+	g := s.active
+	if g == nil {
+		return graph.Point{}, 0, false
+	}
+	n := g.Nodes[node]
+	if n == nil || n.Group == 0 {
+		return graph.Point{}, 0, false
+	}
+	gr := g.Groups[n.Group]
+	if gr == nil || !gr.Collapsed {
+		return graph.Point{}, 0, false
+	}
+	r := groupFrame(gr)
+	if r.Empty() {
+		return graph.Point{}, 0, false
+	}
+	pad := minF(float64(nodeGroupHeader)*0.25, 6)
+	y := clampf(toward.Y, r.Y+pad, r.Bottom()-pad)
+	if toward.X < r.Center().X {
+		return graph.Point{X: r.X, Y: y}, -1, true
+	}
+	return graph.Point{X: r.Right(), Y: y}, 1, true
+}
+
+func nodeGroupOf(g *graph.Graph, id graph.NodeID) graph.GroupID {
+	if g == nil {
+		return 0
+	}
+	if n := g.Nodes[id]; n != nil {
+		return n.Group
+	}
+	return 0
 }
 
 // updateGeometryFor refreshes only the given nodes and their edges after a drag

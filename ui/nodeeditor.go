@@ -314,6 +314,10 @@ type NodeEditorProps struct {
 
 	// TypeColors override the port colors keyed by data type.
 	TypeColors map[graph.DataTypeID]ui.Color
+	// GroupColors maps a group's Color key to the tint of its frame and title
+	// bar. A group whose key is missing keeps the editor's default chrome.
+	// The editor never interprets the key itself.
+	GroupColors map[string]ui.Color
 
 	Labels NodeEditorLabels
 	Events NodeEditorEvents
@@ -377,6 +381,8 @@ type NodeEditorState struct {
 	pointerSeen bool
 	drag        nodeEditorDrag
 	resize      nodeEditorResize
+	gresize     nodeEditorGroupResize
+	gregion     nodeEditorGroupRegion
 	link        nodeEditorLink
 	marquee     graph.Rect
 	guides      []nodeEditorGuide
@@ -663,7 +669,7 @@ func (s *NodeEditorState) SelectionBounds(g *graph.Graph, reg *graph.Registry) g
 	}
 	for _, id := range s.Selection.GroupIDs() {
 		if gr := g.Groups[id]; gr != nil {
-			r = r.Union(gr.Rect)
+			r = r.Union(groupFrame(gr))
 		}
 	}
 	for _, id := range s.Selection.AnnotationIDs() {
@@ -740,7 +746,7 @@ func (s *NodeEditorState) Reveal(g *graph.Graph, reg *graph.Registry, target gra
 		}
 	case graph.EntityGroup:
 		if gr := g.Groups[target.Group]; gr != nil {
-			r = gr.Rect
+			r = groupFrame(gr)
 		}
 	case graph.EntityAnnotation:
 		if a := g.Annotations[target.Annotation]; a != nil {

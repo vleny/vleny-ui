@@ -882,11 +882,20 @@ const (
 	nodeZoomMax             float32 = 4
 	nodeZoomStep            float32 = 1.2
 	nodeFitPadding          float32 = 48
-	nodeGroupHeader         float32 = 24
-	nodeAnnotationPad       float32 = 8
-	nodeChevronSize         float32 = 10
-	nodeTitleSize           float32 = ControlTextSize
-	nodeMetaSize            float32 = MetaSize
+	// A group frame keeps its members this far inside on every side, and one
+	// more header's worth above them so the title bar never covers a node.
+	nodeGroupHeader float32 = 24
+	nodeGroupPad    float32 = 24
+	// An empty group still has a body a title and a resize grip can use.
+	nodeGroupMinWidth  float32 = 96
+	nodeGroupMinHeight float32 = 72
+	// The frame's rim drags the whole group; the interior stays canvas, so a
+	// drag there still marquees instead of moving the group by accident.
+	nodeGroupBorderSlop float32 = 4
+	nodeAnnotationPad   float32 = 8
+	nodeChevronSize     float32 = 10
+	nodeTitleSize       float32 = ControlTextSize
+	nodeMetaSize        float32 = MetaSize
 
 	// A finger needs a larger resize square than a mouse's 8 DIP.
 	nodeTouchResizeHandleSize   float32 = 14

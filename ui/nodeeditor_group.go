@@ -1,0 +1,603 @@
+package vlenyui
+
+import (
+	"math"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/ui/graph"
+)
+
+// Group editing lives here: the compact frame of a collapsed group, the
+// screen-space handles on an expanded one, and the membership a node drag
+// commits on release. Groups never change edges or ports; they only group
+// nodes by membership and give them a frame to move together.
+
+// groupFrame is the rect a group occupies on screen. A collapsed group draws
+// and hits only its title bar; Rect keeps the expanded footprint, so expanding
+// restores the members' frame and the frame's position after a move.
+func groupFrame(gr *graph.Group) graph.Rect {
+	if gr == nil || gr.Rect.Empty() {
+		return graph.Rect{}
+	}
+	if !gr.Collapsed {
+		return gr.Rect
+	}
+	return graph.Rect{
+		X: gr.Rect.X,
+		Y: gr.Rect.Y,
+		W: gr.Rect.W,
+		H: minF(float64(nodeGroupHeader), gr.Rect.H),
+	}
+}
+
+// groupContentBounds is the world rect around a group's members.
+func (s *NodeEditorState) groupContentBounds(id graph.GroupID) graph.Rect {
+	var r graph.Rect
+	if s == nil || s.active == nil {
+		return r
+	}
+	for _, child := range s.active.Members(id) {
+		if n := s.active.Nodes[child]; n != nil {
+			r = r.Union(s.active.NodeBounds(n, s.props.Registry))
+		}
+	}
+	return r
+}
+
+// groupRectFor frames member nodes with the title bar and the group padding.
+// It returns an empty rect when no listed node exists.
+func (s *NodeEditorState) groupRectFor(g *graph.Graph, ids []graph.NodeID) graph.Rect {
+	var bounds graph.Rect
+	if g == nil {
+		return bounds
+	}
+	for _, id := range ids {
+		if n := g.Nodes[id]; n != nil {
+			bounds = bounds.Union(g.NodeBounds(n, s.props.Registry))
+		}
+	}
+	if bounds.Empty() {
+		return bounds
+	}
+	bounds = bounds.Inflate(float64(nodeGroupPad))
+	bounds.Y -= float64(nodeGroupHeader)
+	bounds.H += float64(nodeGroupHeader)
+	return bounds
+}
+
+// groupAt returns the smallest expanded group under a world point, so
+// overlapping frames resolve to the tightest one. Collapsed groups are not
+// drop targets.
+func (s *NodeEditorState) groupAt(p graph.Point) graph.GroupID {
+	if s == nil || s.active == nil {
+		return 0
+	}
+	var best graph.GroupID
+	var bestArea float64
+	for id, gr := range s.active.Groups {
+		if gr == nil || gr.Collapsed || gr.Rect.Empty() || !gr.Rect.Contains(p) {
+			continue
+		}
+		area := gr.Rect.W * gr.Rect.H
+		if best == 0 || area < bestArea || area == bestArea && id > best {
+			best, bestArea = id, area
+		}
+	}
+	return best
+}
+
+// groupHoldsNode reports whether a node's centre sits inside the group, used
+// to decide that a drag really left the frame.
+func (s *NodeEditorState) groupHoldsNode(gr *graph.Group, id graph.NodeID) bool {
+	if gr == nil {
+		return false
+	}
+	if gm := s.geom[id]; gm != nil {
+		return gr.Rect.Contains(gm.rect.Center())
+	}
+	return false
+}
+
+// updateDropGroup records the group a node drag currently targets. The target
+// comes from the pointer, so the highlight appears as soon as the drag enters
+// the frame, not only when the node's body does.
+func (s *NodeEditorState) updateDropGroup() {
+	s.drag.drop = s.groupAt(s.lastWorld)
+}
+
+// dropChangesMembership reports whether releasing now would move at least one
+// dragged node into the highlighted group.
+func (s *NodeEditorState) dropChangesMembership() bool {
+	if s.drag.drop == 0 || s.active == nil {
+		return false
+	}
+	for _, id := range s.drag.nodes {
+		if n := s.active.Nodes[id]; n != nil && n.Group != s.drag.drop {
+			return true
+		}
+	}
+	return false
+}
+
+// commitDropMembership writes the drag's membership change through the
+// history. A pointer inside a group puts every dragged node in it; a pointer
+// outside only takes a node out when its centre actually left its own frame.
+func (s *NodeEditorState) commitDropMembership() {
+	g := s.active
+	if g == nil || len(s.drag.nodes) == 0 {
+		return
+	}
+	before := make(map[graph.NodeID]graph.GroupID)
+	after := make(map[graph.NodeID]graph.GroupID)
+	for _, id := range s.drag.nodes {
+		n := g.Nodes[id]
+		if n == nil {
+			continue
+		}
+		want := n.Group
+		if s.drag.drop != 0 {
+			want = s.drag.drop
+		} else if n.Group != 0 {
+			gr := g.Groups[n.Group]
+			if gr == nil || !s.groupHoldsNode(gr, id) {
+				want = 0
+			}
+		}
+		if want != n.Group {
+			before[id], after[id] = n.Group, want
+		}
+	}
+	if len(after) == 0 {
+		return
+	}
+	if err := s.History.Do(g, graph.NewSetNodeGroups(before, after, "", "Move to group")); err != nil {
+		return
+	}
+	// Membership never changes what the current projection draws: the drag
+	// already moved the nodes and every target frame is expanded.
+	s.geomRev = g.Revision()
+	s.pendingChange(NodeEditorChangeGroup, "Move to group", s.drag.nodes, nil)
+}
+
+// nodeEditorGroupRegion is the one-shot tool that draws a new group's frame on
+// empty canvas. A host arms it before the drag; a press on an entity disarms
+// it so the entity keeps the gesture.
+type nodeEditorGroupRegion struct {
+	armed bool
+	start graph.Point
+	local graph.Point
+	rect  graph.Rect
+}
+
+// BeginGroupRegion arms the next empty-canvas drag to draw a new group frame.
+// The tool is one-shot: releasing creates the group and disarms it; Escape or a
+// press on an entity cancels it. It returns false in ReadOnly or with no graph.
+func (s *NodeEditorState) BeginGroupRegion() bool {
+	if s == nil || s.props.ReadOnly {
+		return false
+	}
+	g := s.active
+	if g == nil {
+		g = s.ActiveGraph(s.root)
+	}
+	if g == nil {
+		return false
+	}
+	s.gregion = nodeEditorGroupRegion{armed: true}
+	s.invalidate()
+	return true
+}
+
+// GroupRegionArmed reports whether the next empty drag would create a group.
+func (s *NodeEditorState) GroupRegionArmed() bool {
+	return s != nil && s.gregion.armed
+}
+
+// CancelGroupRegion disarms the region tool without creating anything.
+func (s *NodeEditorState) CancelGroupRegion() {
+	if s == nil || !s.gregion.armed {
+		return
+	}
+	s.cancelGroupRegion()
+}
+
+func (s *NodeEditorState) cancelGroupRegion() {
+	s.gregion = nodeEditorGroupRegion{}
+	s.updateCursor()
+	s.invalidate()
+}
+
+// finishGroupRegion creates the group for the dragged rect. A drag shorter
+// than the press threshold is a click and creates nothing.
+func (s *NodeEditorState) finishGroupRegion() {
+	r := s.gregion.rect
+	zoom := s.View.Normalized().Zoom
+	least := float64(s.dragThreshold())
+	if r.W*zoom < least || r.H*zoom < least {
+		return
+	}
+	s.CreateGroup(r, "")
+}
+
+// nodeEditorGroupResize is one drag on an expanded group's frame handle.
+type nodeEditorGroupResize struct {
+	active     bool
+	handle     nodeEditorResizeHandle
+	group      graph.GroupID
+	start      graph.Point
+	localStart graph.Point
+	before     graph.GroupState
+	gesture    string
+	applied    bool
+}
+
+// canResizeGroup reports whether a group may show and use frame handles.
+func (s *NodeEditorState) canResizeGroup(id graph.GroupID) bool {
+	if !s.props.Resizable || s.props.ReadOnly || s.active == nil {
+		return false
+	}
+	gr := s.active.Groups[id]
+	return gr != nil && !gr.Collapsed && !gr.Rect.Empty()
+}
+
+// groupResizeHandleNear returns the frame handle of one group under a world
+// point and its distance, or none. The radius is screen-constant; a frame too
+// small on screen offers no separate handles.
+func (s *NodeEditorState) groupResizeHandleNear(id graph.GroupID, world graph.Point) (nodeEditorResizeHandle, float64) {
+	if !s.canResizeGroup(id) {
+		return nodeResizeNone, 0
+	}
+	r := groupFrame(s.active.Groups[id])
+	zoom := s.View.Normalized().Zoom
+	side := float64(s.resizeHandleSize())
+	if r.W*zoom < side*2 || r.H*zoom < side*2 {
+		return nodeResizeNone, 0
+	}
+	best := float64(s.resizeHandleRadius()) / zoom
+	hit := nodeResizeNone
+	for _, p := range nodeResizeHandlePoints(r) {
+		if d := p.at.Distance(world); d <= best {
+			best = d
+			hit = p.handle
+		}
+	}
+	return hit, best
+}
+
+// groupResizeHandleUnder finds which group's frame handle a press grabs. It
+// runs after node handles, so a node's rim keeps priority over a group frame
+// the node sits on.
+func (s *NodeEditorState) groupResizeHandleUnder(world graph.Point) (graph.GroupID, nodeEditorResizeHandle) {
+	id := s.resizeHandleGroup()
+	if id == 0 {
+		return 0, nodeResizeNone
+	}
+	hit, _ := s.groupResizeHandleNear(id, world)
+	return id, hit
+}
+
+// prepareGroupResize captures the gesture's start so every move derives from
+// it and dragging back to the start restores the frame.
+func (s *NodeEditorState) prepareGroupResize(id graph.GroupID, handle nodeEditorResizeHandle) bool {
+	g := s.active
+	if g == nil || handle == nodeResizeNone || !s.canResizeGroup(id) {
+		return false
+	}
+	gr := g.Groups[id]
+	if gr == nil {
+		return false
+	}
+	s.gresize = nodeEditorGroupResize{
+		active:     true,
+		handle:     handle,
+		group:      id,
+		start:      s.lastWorld,
+		localStart: s.lastLocal,
+		before:     graph.StateOfGroup(gr),
+		gesture:    s.nextGesture("group-resize", uint64(id)),
+	}
+	return true
+}
+
+// minGroupSize floors a group frame at its members' outer bounds, so a resize
+// never hides a member. An empty group keeps the editor's default minimum.
+func (s *NodeEditorState) minGroupSize(id graph.GroupID) graph.Size {
+	w := float64(nodeGroupMinWidth)
+	h := float64(nodeGroupMinHeight)
+	if c := s.groupContentBounds(id); !c.Empty() {
+		w = math.Max(w, c.W)
+		h = math.Max(h, c.H)
+	}
+	return graph.Size{W: w, H: h}
+}
+
+// applyGroupResize turns the pointer's world position into a new frame. The
+// command keeps one gesture, so the whole drag undoes in a single step.
+func (s *NodeEditorState) applyGroupResize(world graph.Point) {
+	g := s.active
+	rz := &s.gresize
+	if g == nil || !rz.active {
+		return
+	}
+	if s.lastLocal.Distance(rz.localStart) < s.dragThreshold() {
+		return
+	}
+	b := rz.before.Rect
+	dx := world.X - rz.start.X
+	dy := world.Y - rz.start.Y
+	left, right, top, bottom := b.X, b.Right(), b.Y, b.Bottom()
+	step := 0.0
+	if s.props.SnapToGrid {
+		step = s.gridSize()
+	}
+	if rz.handle.changesX() {
+		if rz.handle.west() {
+			left = b.X + dx
+			if step > 0 {
+				left = math.Round(left/step) * step
+			}
+		} else {
+			right = b.Right() + dx
+			if step > 0 {
+				right = math.Round(right/step) * step
+			}
+		}
+	}
+	if rz.handle.changesY() {
+		if rz.handle.north() {
+			top = b.Y + dy
+			if step > 0 {
+				top = math.Round(top/step) * step
+			}
+		} else {
+			bottom = b.Bottom() + dy
+			if step > 0 {
+				bottom = math.Round(bottom/step) * step
+			}
+		}
+	}
+	minSize := s.minGroupSize(rz.group)
+	if right-left < minSize.W {
+		if rz.handle.west() {
+			left = right - minSize.W
+		} else {
+			right = left + minSize.W
+		}
+	}
+	if bottom-top < minSize.H {
+		if rz.handle.north() {
+			top = bottom - minSize.H
+		} else {
+			bottom = top + minSize.H
+		}
+	}
+	after := rz.before
+	after.Rect = graph.Rect{X: left, Y: top, W: right - left, H: bottom - top}
+	cmd := graph.NewSetGroupStates(
+		map[graph.GroupID]graph.GroupState{rz.group: rz.before},
+		map[graph.GroupID]graph.GroupState{rz.group: after},
+		rz.gesture, "Resize group",
+	)
+	if err := s.History.Do(g, cmd); err != nil {
+		return
+	}
+	rz.applied = true
+	// Only the frame moved: ports and wires still project the same. Keeping
+	// the revision current stops a big graph rebuilding on every drag frame.
+	s.geomRev = g.Revision()
+	s.invalidate()
+}
+
+func (s *NodeEditorState) commitGroupResize() {
+	if !s.gresize.active || !s.gresize.applied {
+		return
+	}
+	s.pendingChange(NodeEditorChangeGroup, "Resize group", nil, nil)
+	s.invalidate()
+}
+
+// resizeHandleGroup picks whose frame handles to draw: the group being
+// resized, the hovered group, or a lone selected one.
+func (s *NodeEditorState) resizeHandleGroup() graph.GroupID {
+	if !s.props.Resizable || s.props.ReadOnly || s.active == nil {
+		return 0
+	}
+	if s.mode == modeGroupResize && s.gresize.active {
+		return s.gresize.group
+	}
+	// A group's header is its drag target; hovering it must not also sprout
+	// frame handles that vanish as the pointer moves to a corner. One
+	// selected frame at a time is the resize affordance.
+	if ids := s.Selection.GroupIDs(); len(ids) == 1 {
+		return ids[0]
+	}
+	return 0
+}
+
+// drawGroupResizeHandles paints frame handles in screen space, matching node
+// handles. The one under the pointer fills with the accent.
+func (s *NodeEditorState) drawGroupResizeHandles(p *ui.Painter, ox, oy float32) {
+	id := s.resizeHandleGroup()
+	if id == 0 || s.tk == nil || !s.canResizeGroup(id) {
+		return
+	}
+	r := groupFrame(s.active.Groups[id])
+	side := s.resizeHandleSize()
+	zoom := s.View.Normalized().Zoom
+	if r.W*zoom < float64(side)*2 || r.H*zoom < float64(side)*2 {
+		return
+	}
+	half := side / 2
+	radius := float32(2)
+	active := nodeResizeNone
+	if s.mode == modeGroupResize && s.gresize.active {
+		active = s.gresize.handle
+	} else if s.Selection.HasGroup(id) {
+		active, _ = s.groupResizeHandleNear(id, s.lastWorld)
+	}
+	for _, hp := range nodeResizeHandlePoints(r) {
+		sp := s.worldToScreen(hp.at, ox, oy)
+		box := ui.Rect{X: float32(sp.X) - half, Y: float32(sp.Y) - half, W: side, H: side}
+		fill := s.tk.SurfaceRaised
+		border := s.tk.AccentBorder
+		if hp.handle == active {
+			fill = s.tk.Accent
+			border = s.tk.Accent
+		}
+		p.Fill(box, fill, radius)
+		p.Stroke(box, border, radius, 1)
+	}
+}
+
+// GroupSelection puts the selected nodes in a new group and selects it. The
+// group only frames them; ports and edges stay where they are.
+func (s *NodeEditorState) GroupSelection() bool {
+	return s.groupSelection()
+}
+
+// UngroupSelection removes the selected groups and keeps every node and edge.
+func (s *NodeEditorState) UngroupSelection() bool {
+	return s.ungroupSelection()
+}
+
+// CreateGroup adds an empty group at a world rect through the history. A host
+// that draws its own region calls this; nodes join it by dragging.
+func (s *NodeEditorState) CreateGroup(rect graph.Rect, title string) bool {
+	if s == nil || s.props.ReadOnly || rect.Empty() {
+		return false
+	}
+	g := s.active
+	if g == nil {
+		g = s.ActiveGraph(s.root)
+	}
+	if g == nil {
+		return false
+	}
+	cmd := graph.NewGroup(g, rect, title)
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.Selection.Clear()
+	if cmd.Group != nil {
+		s.Selection.AddGroup(cmd.Group.ID)
+	}
+	s.selectionChanged()
+	s.fullGeometry()
+	s.diagRev = 0
+	s.pendingChange(NodeEditorChangeGroup, cmd.Label(), nil, nil)
+	s.invalidate()
+	return true
+}
+
+// FitGroup resizes a group to its members plus the title bar and padding. A
+// group with no members is left alone.
+func (s *NodeEditorState) FitGroup(id graph.GroupID) bool {
+	if s == nil || s.props.ReadOnly {
+		return false
+	}
+	g := s.active
+	if g == nil {
+		g = s.ActiveGraph(s.root)
+	}
+	if g == nil {
+		return false
+	}
+	gr := g.Groups[id]
+	if gr == nil {
+		return false
+	}
+	rect := s.groupRectFor(g, g.Members(id))
+	if rect.Empty() || rect == gr.Rect {
+		return false
+	}
+	after := graph.StateOfGroup(gr)
+	after.Rect = rect
+	cmd := graph.NewSetGroupStates(
+		map[graph.GroupID]graph.GroupState{id: graph.StateOfGroup(gr)},
+		map[graph.GroupID]graph.GroupState{id: after},
+		"", "Fit group",
+	)
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.pendingChange(NodeEditorChangeGroup, cmd.Label(), nil, nil)
+	s.invalidate()
+	return true
+}
+
+// SetGroupTitle renames a group through the history.
+func (s *NodeEditorState) SetGroupTitle(id graph.GroupID, title string) bool {
+	return s.setGroupState(id, "Rename group", func(st *graph.GroupState) { st.Title = title })
+}
+
+// SetGroupColor sets a group's palette key through the history. GroupColors on
+// the props maps the key to a color; an unmapped key draws default chrome.
+func (s *NodeEditorState) SetGroupColor(id graph.GroupID, color string) bool {
+	return s.setGroupState(id, "Group color", func(st *graph.GroupState) { st.Color = color })
+}
+
+// SetGroupCollapsed folds or unfolds a group through the history. Folding
+// hides its members and the wires that touch them; the graph keeps both.
+func (s *NodeEditorState) SetGroupCollapsed(id graph.GroupID, collapsed bool) bool {
+	if s == nil || s.props.ReadOnly {
+		return false
+	}
+	g := s.active
+	if g == nil {
+		g = s.ActiveGraph(s.root)
+	}
+	if g == nil {
+		return false
+	}
+	gr := g.Groups[id]
+	if gr == nil || gr.Collapsed == collapsed {
+		return false
+	}
+	cmd := graph.NewSetGroupCollapsed(g, id, collapsed)
+	if cmd == nil {
+		return false
+	}
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.fullGeometry()
+	s.diagRev = 0
+	s.pendingChange(NodeEditorChangeGroup, cmd.Label(), nil, nil)
+	s.invalidate()
+	return true
+}
+
+func (s *NodeEditorState) setGroupState(id graph.GroupID, label string, edit func(*graph.GroupState)) bool {
+	if s == nil || s.props.ReadOnly {
+		return false
+	}
+	g := s.active
+	if g == nil {
+		g = s.ActiveGraph(s.root)
+	}
+	if g == nil {
+		return false
+	}
+	gr := g.Groups[id]
+	if gr == nil {
+		return false
+	}
+	before := graph.StateOfGroup(gr)
+	after := before
+	edit(&after)
+	if after == before {
+		return false
+	}
+	cmd := graph.NewSetGroupStates(
+		map[graph.GroupID]graph.GroupState{id: before},
+		map[graph.GroupID]graph.GroupState{id: after},
+		"", label,
+	)
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.pendingChange(NodeEditorChangeGroup, cmd.Label(), nil, nil)
+	s.invalidate()
+	return true
+}

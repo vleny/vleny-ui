@@ -58,7 +58,7 @@ func (s *NodeEditorState) buildMinimap() {
 func (s *NodeEditorState) minimapContent() graph.Rect {
 	var r graph.Rect
 	for _, gm := range s.geom {
-		if gm != nil && !gm.rect.Empty() {
+		if gm != nil && !gm.hidden && !gm.rect.Empty() {
 			r = r.Union(gm.rect)
 		}
 	}
@@ -68,7 +68,7 @@ func (s *NodeEditorState) minimapContent() graph.Rect {
 	}
 	for _, gr := range g.Groups {
 		if gr != nil {
-			r = r.Union(gr.Rect)
+			r = r.Union(groupFrame(gr))
 		}
 	}
 	for _, an := range g.Annotations {
