@@ -101,6 +101,9 @@ type gallery struct {
 	paletteCursor             int
 	confirmResult, lastAction string
 
+	// Page frame.
+	commandPin, commandGrid bool
+
 	// Data.
 	tags     []string
 	table    ui.ListState

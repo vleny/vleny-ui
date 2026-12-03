@@ -9,9 +9,12 @@ import (
 // MenuItemProps is one row of a Menu. Label is what the row shows and the name
 // assistive technology reads; Shortcut is the key text shown at its end, for a
 // shortcut the caller handles itself. The zero value is an enabled plain row
-// without a shortcut.
+// without a shortcut or an icon.
 type MenuItemProps struct {
-	Label    string
+	Label string
+	// Icon draws a glyph before the label; nil draws none. When any row has an
+	// icon, every row reserves its room so the labels stay on one edge.
+	Icon     *ui.SVG
 	Shortcut string
 	// Danger draws the row in the error color, for an action that deletes or
 	// discards. State what it does in Label too: the color alone tells no one
@@ -81,28 +84,27 @@ func Menu(c *ui.Context, open *bool, items []MenuItemProps, onPick func(i int)) 
 }
 
 // menuRows builds the rows of a menu. When a row is a check box, the others
-// reserve the mark's room so that every label starts at the same edge.
+// reserve the mark's room so that every label starts at the same edge; an icon
+// reserves its room the same way.
 func menuRows(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, items []MenuItemProps, onPick func(int)) {
-	marked := false
+	marked, iconed := false, false
 	for _, it := range items {
-		if it.Checkbox {
-			marked = true
-			break
-		}
+		marked = marked || it.Checkbox
+		iconed = iconed || it.Icon != nil
 	}
 	for i, it := range items {
 		if it.Separator {
 			menuSeparator(c, tk)
 			continue
 		}
-		menuRow(c, tk, m, it, i, marked, onPick)
+		menuRow(c, tk, m, it, i, marked, iconed, onPick)
 	}
 }
 
 // menuRow builds one row. The row the pointer or the keys are on takes the
-// tertiary fill; a check box keeps a mark at its start, and a shortcut sits at
-// its end.
-func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i int, marked bool, onPick func(int)) {
+// tertiary fill; a check box keeps a mark at its start, an icon follows it, and
+// a shortcut sits at its end.
+func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i int, marked, iconed bool, onPick func(int)) {
 	// Item, CheckItem and SubmenuItem all register a row with the base, so only
 	// the one the caller asked for is built: building two would leave an
 	// unnamed row the keys land on. A check box wins over a submenu.
@@ -130,6 +132,14 @@ func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i
 				TextColor(fg).Shrink(0).AccessHidden(true)
 		case marked:
 			// Keep the labels in line with the check box marks.
+			ui.Box(c).Size(selectGlyphSize, selectGlyphSize).Shrink(0).AccessHidden(true)
+		}
+		switch {
+		case p.Icon != nil:
+			ui.Icon(c, p.Icon).Size(selectGlyphSize, selectGlyphSize).
+				TextColor(fg).Shrink(0).AccessHidden(true)
+		case iconed:
+			// Keep the labels in line with the rows that carry an icon.
 			ui.Box(c).Size(selectGlyphSize, selectGlyphSize).Shrink(0).AccessHidden(true)
 		}
 		ui.Text(c, p.Label).SingleLine().Grow(1)

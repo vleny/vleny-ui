@@ -25,6 +25,7 @@ import (
 var searchAliases = map[string]string{
 	// Families.
 	"overview":   "home start 首页 开始",
+	"page":       "页面骨架 命令栏 command bar appbar 指令带",
 	"buttons":    "button 按钮",
 	"icons":      "icon lucide 图标库",
 	"inputs":     "input field 输入",
@@ -40,6 +41,9 @@ var searchAliases = map[string]string{
 	"theme":      "typography 主题 字体 令牌 调色板 palette tokens",
 	"settings":   "设置 高级 expander 展开器",
 	"dock":       "dock 停靠 浮窗",
+
+	// Page frame.
+	"page/commandbar": "command bar 命令栏 操作栏 appbar 溢出 overflow",
 
 	// Buttons.
 	"buttons/button": "普通按钮 主按钮 次按钮 primary secondary danger",

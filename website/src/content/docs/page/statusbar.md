@@ -6,7 +6,7 @@ entries:
   - "StatusItem"
   - "StatusItemColor"
   - "StatusSpacer"
-order: 2
+order: 3
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/shell.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusBar"
 ---

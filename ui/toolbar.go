@@ -23,13 +23,20 @@ type ToolbarProps struct {
 // or BlockSize: 32 inside the bar. The overflow (more) button MyGo appends
 // keeps MyGo's own look, since the base styles it while building.
 func Toolbar(c *ui.Context, p ToolbarProps, body func()) ui.Element {
+	return toolbarBand(c, p.Label, toolbarPaddingY, body)
+}
+
+// toolbarBand styles the base toolbar around body. padY is the vertical inset:
+// Toolbar keeps 6 for its 32-high controls, and CommandBar uses 4 for its
+// 36-high bottom-label commands so the band stays 44 high.
+func toolbarBand(c *ui.Context, label string, padY float32, body func()) ui.Element {
 	tk := theme.Of(c)
 	if body == nil {
 		body = func() {}
 	}
 	bar := ui.Toolbar(c, body)
-	bar.Height(toolbarHeight).PaddingY(toolbarPaddingY).PaddingX(toolbarPaddingX).
+	bar.Height(toolbarHeight).PaddingY(padY).PaddingX(toolbarPaddingX).
 		Gap(toolbarGap).Background(tk.Canvas).
 		BorderWidth(0, 0, 1, 0).BorderColor(tk.BorderHairline)
-	return withLabel(bar, p.Label)
+	return withLabel(bar, label)
 }

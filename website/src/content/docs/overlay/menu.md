@@ -88,6 +88,7 @@ func ContextMenu(c *ui.Context, target ui.Element, items []MenuItemProps, onPick
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | Label | string | 行文字，也是辅助技术读取的名称。 |
+| Icon | *ui.SVG | 标签前的图标；`nil` 不画。任意一行有图标时，其余行留出同样宽度，标签保持对齐。 |
 | Shortcut | string | 行尾的快捷键文字；快捷键本身由调用方处理。 |
 | Danger | bool | 行用错误色；文字本身仍要说明动作。 |
 | Disabled | bool | 跳过按键与指针，基座会把行调暗。 |
