@@ -16,8 +16,9 @@ const choiceGlyphFloor = 0.02
 // reads as one state.
 var choiceToggleAnimation = ui.Animation{Duration: MotionFast, Ease: EaseEnter}
 
-// choicePointerMotion is the tempo of the pointer states, WinUI's
-// control-faster step, as the switch's.
+// choicePointerMotion is the tempo of a choice's face as the pointer steps it,
+// WinUI's control-faster step, as the switch's. A radio's inner dot takes the
+// slower normal step instead, which radioDotMotion holds.
 var choicePointerMotion = ui.Animation{Duration: MotionFaster, Ease: EaseEnter}
 
 // pointerStep walks a three-step state ramp far enough for hot and press, each

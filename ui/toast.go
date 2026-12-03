@@ -8,12 +8,15 @@ import (
 
 // toastTransition brings a toast in and takes it out: it rises four DIPs and
 // fades while its parent viewport stays, so a closed toast leaves as a copy.
-// Short enough not to delay reading the message.
+// It enters on the enter curve and leaves on the exit one, as every surface of
+// the kit does, and stays short enough not to delay reading the message.
 var toastTransition = ui.ElementTransition{
-	Duration: MotionFast,
-	Ease:     EaseOut,
-	Enter:    &ui.Motion{Y: MotionToastY},
-	Exit:     &ui.Motion{Y: MotionToastY},
+	Duration:     MotionFast,
+	Ease:         EaseEnter,
+	ExitDuration: MotionFast,
+	ExitEase:     EaseExit,
+	Enter:        &ui.Motion{Y: MotionToastY},
+	Exit:         &ui.Motion{Y: MotionToastY},
 }
 
 // toastKind maps a toast's Type onto the tone whose surface and icon it takes.

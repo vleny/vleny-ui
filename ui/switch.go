@@ -6,16 +6,18 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// switchKnobMotion is how the knob crosses the track: a spring that settles in
-// about a fast step and overshoots a little, so the travel ends with a small
-// nudge rather than a dead stop. switchKnobRect clamps the amount, so the
-// overshoot never carries the knob out of the track.
-var switchKnobMotion = ui.Animation{
-	Spring: ui.SpringOptions{Duration: MotionFast, Bounce: 0.12},
-}
+// switchKnobMotion is how the knob crosses the track: a timed move over the
+// fast step, as WinUI 3 repositions its knob. It does not overshoot: the knob
+// lands on the new end instead of springing past it.
+var switchKnobMotion = ui.Animation{Duration: MotionFast, Ease: EaseEnter}
+
+// switchFillMotion is how the track crosses from the off fill to the on one:
+// WinUI 3 crossfades its track over the faster step, linearly, so the track
+// answers before the knob arrives.
+var switchFillMotion = ui.Animation{Duration: MotionFaster, Ease: ui.Linear}
 
 // switchStateMotion is the tempo of the pointer states: WinUI's toggle switch
-// steps its track fill and resizes its handle over the control-faster step.
+// resizes its handle over the control-faster step.
 var switchStateMotion = ui.Animation{Duration: MotionFaster, Ease: EaseEnter}
 
 // Switch is a switch toggling *on. It carries no visible label; name it with
@@ -31,8 +33,9 @@ func Switch(c *ui.Context, on *bool) ui.Element {
 	sw := ui.SwitchBase(c, on).Size(switchWidth, switchHeight).
 		Radius(switchHeight / 2)
 	pos := sw.AnimateTo("knob", onAmount(*on), switchKnobMotion)
+	fill := sw.AnimateTo("fill", onAmount(*on), switchFillMotion)
 	state := sw.AnimateTo("state", pointerStateOf(sw), switchStateMotion)
-	track, knob := switchFaceAt(tk, *on, pos, state)
+	track, knob := switchFaceAt(tk, *on, fill, state)
 	sw.Background(track)
 
 	rtl := c.Direction() == ui.RightToLeft
@@ -43,18 +46,19 @@ func Switch(c *ui.Context, on *bool) ui.Element {
 	return sw
 }
 
-// switchFaceAt returns the track color at pos and the knob color at pointer
+// switchFaceAt returns the track color at fill and the knob color at pointer
 // state state, which runs from 0 at rest through 1 under the pointer to 2
-// pressed. Each end of the track steps one fill as the pointer comes in, as
-// WinUI's toggle switch does; the knob keeps the on or off ink, so the two
-// ends still read apart at every state.
-func switchFaceAt(tk *theme.Tokens, on bool, pos, state float32) (track, knob ui.Color) {
+// pressed. fill runs from 0 at the off end to 1 at the on one on its own
+// amount, so the track crosses before the knob arrives. Each end steps one
+// fill as the pointer comes in, as WinUI's toggle switch does; the knob keeps
+// the on or off ink, so the two ends still read apart at every state.
+func switchFaceAt(tk *theme.Tokens, on bool, fill, state float32) (track, knob ui.Color) {
 	hot, press := pointerAmounts(state)
 	off := pointerStep(tk.SurfaceOverlay,
 		layer(tk.SurfaceOverlay, tk.FillSubtle),
 		layer(tk.SurfaceOverlay, tk.Fill), hot, press)
 	lit := pointerStep(tk.Accent, tk.AccentHover, tk.AccentActive, hot, press)
-	track = theme.Mix(off, lit, pos)
+	track = theme.Mix(off, lit, fill)
 	if on {
 		return track, tk.AccentForeground
 	}

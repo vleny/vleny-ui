@@ -67,9 +67,7 @@ var (
 // ContentDialog opens at 1.05 and contracts to its size, so it reads as
 // landing rather than springing open, and it travels no distance.
 const (
-	MotionTipY     float32 = 3
-	MotionTipScale float32 = 0.97
-	MotionToastY   float32 = 4
+	MotionToastY float32 = 4
 	// MotionOverlayY is how far a floating surface starts towards its trigger
 	// along the axis it opens on, and MotionOverlayScale the size it grows
 	// from at the edge nearest the trigger.

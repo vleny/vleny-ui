@@ -6,6 +6,11 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
+// radioDotMotion is the pointer tempo of a radio's inner dot: WinUI 3 grows it
+// from 12 to 14 DIPs under the pointer and shrinks it to 10 on a press, both
+// over the normal step.
+var radioDotMotion = ui.Animation{Duration: MotionNormal, Ease: EaseEnter}
+
 // RadioOption is one choice of a RadioGroup.
 type RadioOption[T comparable] struct {
 	Value T
@@ -98,14 +103,16 @@ func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T], p Ra
 			Radius(choiceBoxSize / 2).Shrink(0)
 		// The face and the inner dot share one amount, so the ring fills while
 		// the dot grows in the middle instead of appearing after the fill. The
-		// pointer steps the face on its own, over WinUI's faster beat.
+		// face steps with the pointer on WinUI's faster beat; the dot takes the
+		// normal one, as WinUI's radio sizes its glyph over 250 ms.
 		pos := dot.AnimateTo("state", onAmount(on), choiceToggleAnimation)
 		state := dot.AnimateTo("pointer", pointerStateOf(row), choicePointerMotion)
+		point := dot.AnimateTo("dot", pointerStateOf(row), radioDotMotion)
 		bg, border := choiceFaceState(tk, pos, state)
 		dot.Background(bg).Border(1, border)
 		dot.DrawOver(func(p *ui.Painter, r ui.Rect) {
 			if pos > choiceGlyphFloor {
-				d := radioDotRectState(choiceBoxSize, pos, state)
+				d := radioDotRectState(choiceBoxSize, pos, point)
 				p.Fill(ui.Rect{
 					X: r.X + d.X, Y: r.Y + d.Y,
 					W: d.W, H: d.H,
