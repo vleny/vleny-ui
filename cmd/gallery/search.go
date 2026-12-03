@@ -114,6 +114,7 @@ var searchAliases = map[string]string{
 	// Layout.
 	"theme/type":     "typography 字体 字号 行高 阶梯",
 	"theme/palette":  "color 调色板 色板 令牌",
+	"layout/card":    "card 卡片 媒体卡 图文 容器 预览",
 	"layout/split":   "split-pane 分栏 分屏 拖动分隔 drag",
 	"layout/divider": "分隔线 shortcut 快捷键",
 	"settings/card":  "settings 设置卡片 card expander 展开器 高级 控件行",

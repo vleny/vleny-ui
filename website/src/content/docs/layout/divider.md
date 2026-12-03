@@ -4,7 +4,7 @@ summary: "横向分隔线，以及动作行里分开两组操作的短竖线。"
 entries:
   - "Divider"
   - "ColumnRule"
-order: 0
+order: 1
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Divider"
 ---

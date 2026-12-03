@@ -65,7 +65,7 @@ func SettingsCard(c *ui.Context, p SettingsCardProps, body func()) ui.Element {
 			PaddingY(settingsCardPadY).PaddingStart(settingsCardPadX).
 			PaddingEnd(settingsCardPadX).Cursor(ui.CursorPointer).
 			Transition(RowTransition).Disabled(p.Disabled)
-		card.Label(settingsName(p.Header, p.Description))
+		card.Label(linkName(p.Header, p.Description))
 		if card.Pressed() {
 			card.Background(layer(tk.SurfaceRaised, tk.FillStrong))
 		} else if card.Hovered() {
@@ -95,7 +95,7 @@ func SettingsItem(c *ui.Context, p SettingsCardProps, body func()) ui.Element {
 		end = settingsItemPadEnd
 		row = settingsItemSurface(ui.ButtonBase(c), tk, end).
 			Cursor(ui.CursorPointer).Transition(RowTransition).Disabled(p.Disabled)
-		row.Label(settingsName(p.Header, p.Description))
+		row.Label(linkName(p.Header, p.Description))
 		if row.Pressed() {
 			row.Background(layer(tk.SurfaceRaised, tk.FillStrong))
 		} else if row.Hovered() {
@@ -280,13 +280,4 @@ func settingsItems(c *ui.Context, parts ui.CollapsibleParts, items func()) {
 		ui.Column(c).FillWidth().Shrink(0).
 			Padding(0, 0, settingsExpanderBottomPad, 0).Children(items)
 	})
-}
-
-// settingsName is a clickable row's accessible name: the header and the
-// description, which its children cannot reach through the button's leaf role.
-func settingsName(header, description string) string {
-	if description == "" {
-		return header
-	}
-	return header + " " + description
 }

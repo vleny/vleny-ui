@@ -5,7 +5,7 @@ entries:
   - "Hint"
   - "EllipsisText"
   - "Keycap"
-order: 1
+order: 2
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/widgets.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Hint"
 ---

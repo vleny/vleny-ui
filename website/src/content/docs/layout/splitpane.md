@@ -3,7 +3,7 @@ title: "SplitPane"
 summary: "可拖动的双栏或上下分栏。"
 entries:
   - "SplitPane"
-order: 2
+order: 3
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/splitpane.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SplitPane"
 ---
