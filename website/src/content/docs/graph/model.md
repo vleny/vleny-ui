@@ -9,6 +9,10 @@ entries:
   - "Selection"
   - "Clipboard"
   - "Command"
+  - "GroupState"
+  - "SetGroupStatesCommand"
+  - "SetNodeGroupsCommand"
+  - "NewGroup"
 order: 3
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/graph/model.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/graph"
@@ -67,6 +71,7 @@ func Decode(data []byte) (*Graph, error)
 
 - 图改动必须走 `Graph` 方法、`Command` 或 `History`，否则空间索引与修订号会落后。
 - 节点参数用 `NewSetNodeData` 生成命令；同一 `gesture` 的连续修改会合并成一步。
+- 组框与成员关系分开存：`Group.Rect`、`Title`、`Color`、`Collapsed` 用 `NewSetGroupStates` 修改，成员的 `Node.Group` 用 `NewSetNodeGroups` 修改；`NewGroup` 添加空组。
 - 删除节点会原子清理依附的边与悬空引用；单独删除边不会删除端口。
 - 边可以带 `Label`，随图存档；`NodeEditor` 默认画在中点，文本与自绘形态由画布决定。
 - 连接前可用 `CheckConnect` 得到允许 / 拒绝原因；`Graph.AddEdge` 会再校验一次。

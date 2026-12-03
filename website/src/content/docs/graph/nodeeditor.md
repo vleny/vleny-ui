@@ -143,7 +143,7 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element
 | HideGrid | bool | 不画网格。 |
 | SnapToGrid | bool | 拖动与缩放吸附网格；`GridSize` 为零时取 `nodeGridSize`。 |
 | DisableSnapAlign | bool | 关闭拖动时对其他节点边缘与中心的对齐参考线。 |
-| Resizable | bool | 开启节点缩放：悬停或单选时在四角与上下边中点显示手柄。零值关闭，不改变原有行为。 |
+| Resizable | bool | 开启节点与组框的缩放：节点在悬停或单选、组在单选时显示四角与上下边中点手柄。零值关闭，不改变原有行为。 |
 | MinNodeSize | graph.Size | 缩放的最小尺寸，世界单位；零值取默认值，保留标题与所有端口行。 |
 | HideTypeNames | bool | 默认节点主体不显示类型名。 |
 | Minimap | bool | 右下角显示小地图；点击或拖动平移视图，不编辑图。零值不显示。 |
@@ -160,6 +160,7 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element
 | EdgeRenderer | EdgeRenderer | 替换每条边的连线、箭头与标签；命中、选中与悬停仍在逻辑曲线上。 |
 | EdgeLabel | EdgeLabel | 解析默认中点标签的文本；为空时用 `Edge.Label`，返回空串不画。 |
 | TypeColors | map[graph.DataTypeID]ui.Color | 按数据类型覆盖端口与连线颜色。 |
+| GroupColors | map[string]ui.Color | 把组的 `Color` 键映射到组框与标题栏的色调；缺失的键保持默认外观，控件不解释键本身。 |
 | Labels | NodeEditorLabels | 控件自绘的占位、子图与添加面板文案。 |
 | Events | NodeEditorEvents | 选中、变更、诊断、右键、保存等回调，见[事件与覆盖层](events)。 |
 
@@ -278,6 +279,11 @@ type NodeWidgetView struct {
 - `SnapToGrid` 开启时被拖动的边吸附网格。拖动过程中的每一帧写入同一个 gesture，整段缩放一次撤销。
 - 松开时发出一次 `NodeEditorChangeResize`，`Nodes` 是被缩放的节点；`Escape` 取消并回到按下时的尺寸，不发变更。
 - `ReadOnly` 下不显示也不接受手柄；`Resizable` 为零值时手柄与缩放都不存在。
+- 组框画在节点与连线之下；标题栏或组框边缘可拖动整组，双击标题栏折叠或展开。组框内部仍是画布，拖动那里照常框选或平移。
+- 节点、端口与连线总是先拿命中，组框不会挡住它们；`NodeEditorState.BeginGroupRegion` 待命后可在空白处拖出矩形直接建空组。折叠后只画标题栏，跨组连线锚定到标题栏朝向另一端的一侧，展开时按原端口恢复。
+- 组框缩放手柄与节点手柄同样按屏幕 DIP 保持大小，只在单选一个展开的组时出现；最小尺寸是成员的外接范围，不会缩到盖住成员。
+- 节点拖动时，指针所在的组框会描边提示；释放后拖动的节点加入该组。指针不在任何组框内时，中心离开原组框的节点被移出。成员归属只改节点 `Group` 字段，不断开也不重连边。
+- 组框颜色只来自 `GroupColors` 映射：调用方给 `Group.Color` 一个键，控件用映射出的颜色染组框与标题栏，缺失时保持主题默认。
 - 边的标签默认画在曲线中点上方的小胶囊上，用主题令牌填充与描边；文本为空或缩放低于连线 LOD 时不画。
 - 设置 `EdgeRenderer` 后默认连线、箭头与标签都不再绘制；自定义渲染器在所有缩放运行，命中与选中仍按逻辑曲线。
 - 节点渲染器在场景绘制中调用，不能回查捕获的 `ui.Element`，否则浮层重放时会 panic（L-030）。

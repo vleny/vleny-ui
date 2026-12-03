@@ -125,30 +125,46 @@ func (s *NodeEditorState) drawGrid(p *ui.Painter, vis graph.Rect, k, zoom float3
 }
 
 func (s *NodeEditorState) drawGroup(p *ui.Painter, gr *graph.Group, k, zoom float32) {
-	if gr == nil || gr.Rect.Empty() {
+	frame := groupFrame(gr)
+	if gr == nil || frame.Empty() {
 		return
 	}
 	tk := s.tk
-	r := uiRect(gr.Rect)
+	r := uiRect(frame)
 	radius := tk.RadiusLG
 	selected := s.Selection.HasGroup(gr.ID)
+	fill, border, headerFill := tk.FillSubtle.Alpha(0.45), tk.Border, tk.FillSubtle
 	if gr.Collapsed {
-		p.Fill(r, tk.SurfaceRaised, radius)
-	} else {
-		p.Fill(r, tk.FillSubtle.Alpha(0.45), radius)
+		fill = tk.SurfaceRaised
 	}
-	p.Stroke(r, tk.Border, radius, 1/k)
+	if tint, ok := s.groupTint(gr); ok {
+		// A host's palette key tints the frame and title bar but leaves the
+		// text on the theme's own ink, so a pale or dark key stays readable.
+		if gr.Collapsed {
+			fill, border, headerFill = tint.Alpha(0.22), tint.Alpha(0.72), tint.Alpha(0.34)
+		} else {
+			fill, border, headerFill = tint.Alpha(0.10), tint.Alpha(0.55), tint.Alpha(0.20)
+		}
+	}
+	p.Fill(r, fill, radius)
+	p.Stroke(r, border, radius, 1/k)
 	if selected {
 		p.Stroke(r, tk.Accent, radius, 2/k)
 	}
-	headerH := minF(float64(nodeGroupHeader), gr.Rect.H)
-	header := uiRect(graph.Rect{X: gr.Rect.X, Y: gr.Rect.Y, W: gr.Rect.W, H: headerH})
-	p.FillRadii(header, [4]float32{radius, radius, 0, 0}, tk.FillSubtle)
-	p.Line(header.X, header.Y+header.H, header.X+header.W, header.Y+header.H, 1/k, tk.BorderHairline)
+	headerH := minF(float64(nodeGroupHeader), frame.H)
+	header := uiRect(graph.Rect{X: frame.X, Y: frame.Y, W: frame.W, H: headerH})
+	headerRadius := [4]float32{radius, radius, 0, 0}
+	if gr.Collapsed {
+		headerRadius = [4]float32{radius, radius, radius, radius}
+	}
+	p.FillRadii(header, headerRadius, headerFill)
+	if !gr.Collapsed {
+		p.Line(header.X, header.Y+header.H, header.X+header.W, header.Y+header.H, 1/k, tk.BorderHairline)
+	}
 
 	chev := float32(nodeChevronSize)
-	cx := float32(gr.Rect.X) + chev/2 + 8
-	cy := float32(gr.Rect.Y + headerH/2)
+	cx := float32(frame.X) + chev/2 + 8
+	cy := float32(frame.Y + headerH/2)
 	var path ui.Path
 	if gr.Collapsed {
 		path.MoveTo(cx-chev/2, cy-chev/2)
@@ -162,15 +178,25 @@ func (s *NodeEditorState) drawGroup(p *ui.Painter, gr *graph.Group, k, zoom floa
 	p.StrokePath(&path, 1.4/k, tk.TextSecondary)
 
 	titleSize := float32(nodeMetaSize)
-	titleX := float32(gr.Rect.X + float64(nodeChevronSize) + 14)
-	maxW := float32(gr.Rect.W) - (titleX - float32(gr.Rect.X)) - 12
+	titleX := float32(frame.X + float64(nodeChevronSize) + 14)
+	maxW := float32(frame.W) - (titleX - float32(frame.X)) - 12
 	title := s.fitText(p, gr.Title, titleSize, maxW, 500)
 	p.Text(titleX, float32(cy)-titleSize*0.62, title, titleSize, tk.TextSecondary)
 	if gr.Collapsed {
 		count := strconv.Itoa(len(s.active.Members(gr.ID)))
 		w := s.measureText(p, count, titleSize, 0)
-		p.Text(float32(gr.Rect.Right())-w-8, float32(cy)-titleSize*0.62, count, titleSize, tk.TextTertiary)
+		p.Text(float32(frame.Right())-w-8, float32(cy)-titleSize*0.62, count, titleSize, tk.TextTertiary)
 	}
+}
+
+// groupTint resolves a group's palette key through the host's GroupColors. The
+// editor never interprets the key itself; an unmapped key keeps default chrome.
+func (s *NodeEditorState) groupTint(gr *graph.Group) (ui.Color, bool) {
+	if gr == nil || gr.Color == "" || s.props.GroupColors == nil {
+		return ui.Color{}, false
+	}
+	c, ok := s.props.GroupColors[gr.Color]
+	return c, ok
 }
 
 func (s *NodeEditorState) drawAnnotation(p *ui.Painter, an *graph.Annotation, k float32, low bool) {
@@ -792,7 +818,7 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 		}
 		for _, id := range s.Selection.GroupIDs() {
 			if gr := g.Groups[id]; gr != nil {
-				s.outlineRect(p, gr.Rect, ox, oy, tk.Accent, 2, tk.RadiusLG)
+				s.outlineRect(p, groupFrame(gr), ox, oy, tk.Accent, 2, tk.RadiusLG)
 			}
 		}
 		for _, id := range s.Selection.AnnotationIDs() {
@@ -824,6 +850,14 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 		}
 	}
 	s.drawResizeHandles(p, ox, oy)
+	s.drawGroupResizeHandles(p, ox, oy)
+	if s.mode == modeNodeDrag && s.dropChangesMembership() {
+		// The frame a release would join is outlined before the drop, so a
+		// drag across several frames shows the one it will land in.
+		if gr := g.Groups[s.drag.drop]; gr != nil {
+			s.outlineRect(p, groupFrame(gr), ox, oy, tk.AccentBorder, 2, tk.RadiusLG)
+		}
+	}
 	if s.mode == modeLink {
 		if c, ok := s.curves[s.link.edge]; ok && s.link.edge != 0 {
 			s.strokeCurveScreen(p, c, ox, oy, tk.TextTertiary.Alpha(0.35), 2, true)
@@ -880,6 +914,15 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 		mr := ui.Rect{X: nodeMin32(r.X+ax, r.X+bx), Y: nodeMin32(r.Y+ay, r.Y+by), W: nodeAbs32(ax - bx), H: nodeAbs32(ay - by)}
 		p.Fill(mr, tk.AccentSubtle, 2)
 		p.Stroke(mr, tk.AccentBorder, 2, 1)
+	}
+	if s.mode == modeGroupRegion {
+		a := s.lastLocal
+		b := s.gregion.local
+		ax, ay := float32(a.X), float32(a.Y)
+		bx, by := float32(b.X), float32(b.Y)
+		rr := ui.Rect{X: nodeMin32(r.X+ax, r.X+bx), Y: nodeMin32(r.Y+ay, r.Y+by), W: nodeAbs32(ax - bx), H: nodeAbs32(ay - by)}
+		p.Fill(rr, tk.AccentSubtle, 2)
+		p.Stroke(rr, tk.AccentBorder, 2, 1)
 	}
 }
 

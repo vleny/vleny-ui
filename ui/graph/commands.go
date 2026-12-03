@@ -256,6 +256,78 @@ func (c *SetNodeStatesCommand) Merge(next Command) bool {
 	return true
 }
 
+// GroupState is the mutable part of a group apart from its members. A command
+// carries both sides, so undo restores the frame, title and palette key
+// together.
+type GroupState struct {
+	Title     string
+	Rect      Rect
+	Color     string
+	Collapsed bool
+}
+
+// StateOfGroup reads a group's state.
+func StateOfGroup(gr *Group) GroupState {
+	if gr == nil {
+		return GroupState{}
+	}
+	return GroupState{Title: gr.Title, Rect: gr.Rect, Color: gr.Color, Collapsed: gr.Collapsed}
+}
+
+// ApplyGroupState writes a state to a group.
+func ApplyGroupState(gr *Group, s GroupState) {
+	if gr == nil {
+		return
+	}
+	gr.Title, gr.Rect, gr.Color, gr.Collapsed = s.Title, s.Rect, s.Color, s.Collapsed
+}
+
+// SetGroupStatesCommand changes group frames, labels or palette keys. A
+// gesture key merges repeated edits of the same groups, so a resize drag is
+// one history step.
+type SetGroupStatesCommand struct {
+	Name    string
+	Gesture string
+	Before  map[GroupID]GroupState
+	After   map[GroupID]GroupState
+}
+
+func NewSetGroupStates(before, after map[GroupID]GroupState, gesture, name string) *SetGroupStatesCommand {
+	return &SetGroupStatesCommand{Name: name, Gesture: gesture, Before: cloneGroupStates(before), After: cloneGroupStates(after)}
+}
+
+func (c *SetGroupStatesCommand) Label() string { return labelOr(c.Name, "Change group") }
+
+func (c *SetGroupStatesCommand) Apply(g *Graph) error {
+	for id, s := range c.After {
+		if gr := g.Groups[id]; gr != nil {
+			ApplyGroupState(gr, s)
+		}
+	}
+	g.touch()
+	return nil
+}
+
+func (c *SetGroupStatesCommand) Revert(g *Graph) {
+	for id, s := range c.Before {
+		if gr := g.Groups[id]; gr != nil {
+			ApplyGroupState(gr, s)
+		}
+	}
+	g.touch()
+}
+
+func (c *SetGroupStatesCommand) Merge(next Command) bool {
+	n, ok := next.(*SetGroupStatesCommand)
+	if !ok || n.Gesture == "" || n.Gesture != c.Gesture || !sameGroupStateKeys(c.After, n.After) {
+		return false
+	}
+	for id, s := range n.After {
+		c.After[id] = s
+	}
+	return true
+}
+
 // SetNodeDataCommand replaces one node's Data. A gesture key merges repeated
 // edits of the same node, such as a parameter drag, into one history step.
 type SetNodeDataCommand struct {
@@ -403,6 +475,12 @@ func NewGroupNodes(g *Graph, ids []NodeID, title string, reg *Registry) (*GroupN
 	return &GroupNodesCommand{Name: "Group", Group: gr, Members: members, Previous: prev}, true
 }
 
+// NewGroup adds an empty group at rect, for a host that draws the region
+// itself. Members join later by changing their Group field.
+func NewGroup(g *Graph, rect Rect, title string) *GroupNodesCommand {
+	return &GroupNodesCommand{Name: "New group", Group: &Group{ID: GroupID(g.allocate()), Title: title, Rect: rect}}
+}
+
 func (c *GroupNodesCommand) Label() string { return labelOr(c.Name, "Group") }
 func (c *GroupNodesCommand) Apply(g *Graph) error {
 	if c.Group == nil {
@@ -486,6 +564,56 @@ func (c *UngroupCommand) Revert(g *Graph) {
 	g.touch()
 }
 func (c *UngroupCommand) Merge(Command) bool { return false }
+
+// SetNodeGroupsCommand changes only membership, leaving node geometry, ports
+// and edges alone. A group of 0 takes the node out of any group.
+type SetNodeGroupsCommand struct {
+	Name    string
+	Gesture string
+	Before  map[NodeID]GroupID
+	After   map[NodeID]GroupID
+}
+
+func NewSetNodeGroups(before, after map[NodeID]GroupID, gesture, name string) *SetNodeGroupsCommand {
+	return &SetNodeGroupsCommand{Name: name, Gesture: gesture, Before: cloneNodeGroups(before), After: cloneNodeGroups(after)}
+}
+
+func (c *SetNodeGroupsCommand) Label() string { return labelOr(c.Name, "Group members") }
+
+func (c *SetNodeGroupsCommand) Apply(g *Graph) error {
+	for _, gr := range c.After {
+		if gr != 0 && g.Groups[gr] == nil {
+			return ErrNoGroup
+		}
+	}
+	for id, gr := range c.After {
+		if n := g.Nodes[id]; n != nil {
+			n.Group = gr
+		}
+	}
+	g.touch()
+	return nil
+}
+
+func (c *SetNodeGroupsCommand) Revert(g *Graph) {
+	for id, gr := range c.Before {
+		if n := g.Nodes[id]; n != nil {
+			n.Group = gr
+		}
+	}
+	g.touch()
+}
+
+func (c *SetNodeGroupsCommand) Merge(next Command) bool {
+	n, ok := next.(*SetNodeGroupsCommand)
+	if !ok || n.Gesture == "" || n.Gesture != c.Gesture || !sameGroupKeys(c.After, n.After) {
+		return false
+	}
+	for id, gr := range n.After {
+		c.After[id] = gr
+	}
+	return true
+}
 
 // AddAnnotationCommand adds an annotation.
 type AddAnnotationCommand struct {
@@ -647,6 +775,46 @@ func samePointKeys(a, b map[NodeID]Point) bool {
 }
 
 func sameStateKeys(a, b map[NodeID]NodeState) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k := range a {
+		if _, ok := b[k]; !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func cloneGroupStates(in map[GroupID]GroupState) map[GroupID]GroupState {
+	out := make(map[GroupID]GroupState, len(in))
+	for k, v := range in {
+		out[k] = v
+	}
+	return out
+}
+
+func sameGroupStateKeys(a, b map[GroupID]GroupState) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k := range a {
+		if _, ok := b[k]; !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func cloneNodeGroups(in map[NodeID]GroupID) map[NodeID]GroupID {
+	out := make(map[NodeID]GroupID, len(in))
+	for k, v := range in {
+		out[k] = v
+	}
+	return out
+}
+
+func sameGroupKeys(a, b map[NodeID]GroupID) bool {
 	if len(a) != len(b) {
 		return false
 	}

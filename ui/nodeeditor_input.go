@@ -22,7 +22,9 @@ const (
 	modePressEmpty
 	modeNodeDrag
 	modeResize
+	modeGroupResize
 	modeGroupDrag
+	modeGroupRegion
 	modeAnnotationDrag
 	modeMarquee
 	modeLink
@@ -67,6 +69,9 @@ type nodeEditorDrag struct {
 	gesture    string
 	applied    bool
 	moved      bool
+	// drop is the group under the pointer during a node drag. Release moves
+	// the dragged nodes into it, or takes them out when it is 0.
+	drop graph.GroupID
 	// panOnEmpty marks a finger's press on empty canvas, which pans the view
 	// once it moves instead of starting a marquee: a phone has no marquee
 	// modifier and no wheel, so dragging the background is the only pan.
@@ -188,6 +193,20 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 		}
 	}
 
+	// The armed region tool only takes an empty press. Pressing an entity
+	// disarms it and lets the press behave as usual.
+	if s.gregion.armed {
+		if hit.kind != hitNone {
+			s.cancelGroupRegion()
+		} else {
+			s.gregion = nodeEditorGroupRegion{armed: true, start: s.lastWorld, local: s.lastLocal}
+			s.mode = modeGroupRegion
+			s.pointer = true
+			s.updateCursor()
+			return true
+		}
+	}
+
 	additive := ev.Mods&(ui.Shift|ui.Cmd|ui.Ctrl) != 0
 	// A resize handle sits on the node's rim and takes the press before the
 	// body, a port or an edge. OnNodePointer above still had the first refusal.
@@ -203,6 +222,20 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 			s.pointer = true
 			s.updateCursor()
 			return true
+		}
+	}
+	// A group's frame handle sits on the frame rim. A node, port or edge under
+	// the pointer keeps the press: groups never block the core gestures.
+	if hit.kind != hitNode && hit.kind != hitPort && hit.kind != hitEdge {
+		if group, handle := s.groupResizeHandleUnder(s.lastWorld); handle != nodeResizeNone {
+			s.selectGroup(group, additive)
+			if s.prepareGroupResize(group, handle) {
+				s.disarmLongPress()
+				s.mode = modeGroupResize
+				s.pointer = true
+				s.updateCursor()
+				return true
+			}
 		}
 	}
 	switch hit.kind {
@@ -418,6 +451,13 @@ func (s *NodeEditorState) pointerMove(ev ui.InputEvent) bool {
 	case modeResize:
 		s.applyNodeResize(world, ev.Mods&ui.Shift != 0)
 		return true
+	case modeGroupResize:
+		s.applyGroupResize(world)
+		return true
+	case modeGroupRegion:
+		s.gregion.rect = graph.RectBetween(s.gregion.start, world)
+		s.invalidate()
+		return true
 	case modePressGroup:
 		if s.props.ReadOnly || s.dragDistance() < s.dragThreshold() {
 			return true
@@ -555,6 +595,10 @@ func (s *NodeEditorState) pointerUp(ev ui.InputEvent) bool {
 			s.selectionChanged()
 		}
 		s.commitNodeResize()
+	case modeGroupResize:
+		s.commitGroupResize()
+	case modeGroupRegion:
+		s.finishGroupRegion()
 	case modeGroupDrag:
 		s.commitGroupDrag()
 	case modeAnnotationDrag:
@@ -588,6 +632,8 @@ func (s *NodeEditorState) resetInteraction() {
 	s.doubleHit = nodeEditorHit{}
 	s.drag = nodeEditorDrag{}
 	s.resize = nodeEditorResize{}
+	s.gresize = nodeEditorGroupResize{}
+	s.gregion = nodeEditorGroupRegion{}
 	s.link = nodeEditorLink{}
 	s.guides = nil
 	s.marquee = graph.Rect{}
@@ -598,14 +644,15 @@ func (s *NodeEditorState) resetInteraction() {
 }
 
 func (s *NodeEditorState) cancelGesture() {
-	if s.drag.applied || s.resize.applied {
+	if s.drag.applied || s.resize.applied || s.gresize.applied {
 		s.History.Undo(s.active)
 		s.fullGeometry()
 		s.diagRev = 0
 	}
 	if s.mode == modeMarquee || s.mode == modeLink || s.mode == modePressNode ||
 		s.mode == modePressGroup || s.mode == modePressAnnotation ||
-		s.mode == modePressEdge || s.mode == modePressEmpty || s.mode == modeResize {
+		s.mode == modePressEdge || s.mode == modePressEmpty || s.mode == modeResize ||
+		s.mode == modeGroupResize {
 		s.Selection = *s.selBefore.Clone()
 		s.selectionChanged()
 	}
@@ -630,6 +677,7 @@ func (s *NodeEditorState) applyNodeDrag(world graph.Point) {
 	}
 	s.drag.applied = true
 	s.updateGeometryFor(s.drag.nodes)
+	s.updateDropGroup()
 	s.invalidate()
 }
 
@@ -678,6 +726,7 @@ func (s *NodeEditorState) commitNodeDrag() {
 	if !s.drag.moved || !s.drag.applied {
 		return
 	}
+	s.commitDropMembership()
 	s.Selection.Clear()
 	for _, id := range s.drag.nodes {
 		if s.active.Nodes[id] != nil {
@@ -852,7 +901,7 @@ func (s *NodeEditorState) updateMarquee(world graph.Point) {
 		}
 	}
 	for _, gr := range g.Groups {
-		if gr != nil && r.ContainsRect(gr.Rect) {
+		if gr != nil && r.ContainsRect(groupFrame(gr)) {
 			sel.AddGroup(gr.ID)
 		}
 	}
@@ -888,6 +937,8 @@ func (s *NodeEditorState) updateCursor() {
 		cur = ui.CursorGrabbing
 	case modeResize:
 		cur = nodeResizeCursor(s.resize.handle)
+	case modeGroupRegion:
+		cur = ui.CursorCrosshair
 	case modePressNode, modePressGroup, modePressAnnotation:
 		cur = ui.CursorDefault
 	case modeMarquee:
@@ -896,6 +947,8 @@ func (s *NodeEditorState) updateCursor() {
 	if cur == ui.CursorDefault {
 		if s.space {
 			cur = ui.CursorGrab
+		} else if s.gregion.armed && s.hover.kind == hitNone {
+			cur = ui.CursorCrosshair
 		} else if _, handle := s.nodeResizeHandleUnder(s.lastWorld); handle != nodeResizeNone {
 			cur = nodeResizeCursor(handle)
 		} else {
@@ -915,8 +968,8 @@ func (s *NodeEditorState) updateCursor() {
 }
 
 // hitTest picks the topmost thing under a world point. Ports win over node
-// bodies, annotations over edges, and an edge is tested only after nothing
-// newer covers it.
+// bodies, annotations over edges, and edge, node and port hits all win over a
+// group's frame, so groups never block the core gestures.
 func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
 	g := s.active
 	if g == nil {
@@ -975,21 +1028,6 @@ func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
 			return nodeEditorHit{kind: hitAnnotation, annotation: an.ID}
 		}
 	}
-	var bestGroup *graph.Group
-	for _, gr := range g.Groups {
-		if gr == nil {
-			continue
-		}
-		headerH := minF(float64(nodeGroupHeader), gr.Rect.H)
-		if world.X >= gr.Rect.X && world.X < gr.Rect.Right() && world.Y >= gr.Rect.Y-slop && world.Y < gr.Rect.Y+headerH+slop {
-			if bestGroup == nil || gr.ID > bestGroup.ID {
-				bestGroup = gr
-			}
-		}
-	}
-	if bestGroup != nil {
-		return nodeEditorHit{kind: hitGroup, group: bestGroup.ID}
-	}
 	edgeR := s.edgeHitWidth() / zoom
 	best = edgeR
 	for _, id := range s.edgeGrid.Query(graph.RectXY(world.X-edgeR, world.Y-edgeR, 2*edgeR, 2*edgeR)) {
@@ -1001,6 +1039,37 @@ func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
 			best = d
 			hit = nodeEditorHit{kind: hitEdge, edge: id}
 		}
+	}
+	if hit.kind == hitEdge {
+		return hit
+	}
+	rim := float64(nodeGroupBorderSlop) / zoom
+	var bestGroup *graph.Group
+	for _, gr := range g.Groups {
+		frame := groupFrame(gr)
+		if frame.Empty() {
+			continue
+		}
+		bottom := frame.Y + minF(float64(nodeGroupHeader), frame.H)
+		if gr.Collapsed {
+			bottom = frame.Bottom()
+		}
+		onHeader := world.X >= frame.X && world.X < frame.Right() &&
+			world.Y >= frame.Y-slop && world.Y < bottom+slop
+		// An expanded frame also catches its rim, so dragging the outline
+		// moves the group; the interior stays canvas for marquee and pan.
+		onRim := !gr.Collapsed &&
+			world.X >= frame.X-rim && world.X < frame.Right()+rim &&
+			world.Y >= frame.Y-rim && world.Y < frame.Bottom()+rim &&
+			(world.X < frame.X+rim || world.X >= frame.Right()-rim || world.Y >= frame.Bottom()-rim)
+		if onHeader || onRim {
+			if bestGroup == nil || gr.ID > bestGroup.ID {
+				bestGroup = gr
+			}
+		}
+	}
+	if bestGroup != nil {
+		return nodeEditorHit{kind: hitGroup, group: bestGroup.ID}
 	}
 	return hit
 }
@@ -1099,16 +1168,10 @@ func (s *NodeEditorState) doubleClick(hit nodeEditorHit) {
 			s.EnterSubgraph(s.root, node)
 		}
 	case hitGroup:
+		// SetGroupCollapsed keeps the gesture on the history and respects
+		// ReadOnly, which a bare double click must not bypass.
 		if gr := s.active.Groups[hit.group]; gr != nil {
-			cmd := graph.NewSetGroupCollapsed(s.active, gr.ID, !gr.Collapsed)
-			if cmd != nil {
-				if err := s.History.Do(s.active, cmd); err == nil {
-					s.fullGeometry()
-					s.diagRev = 0
-					s.pendingChange(NodeEditorChangeGroup, cmd.Label(), nil, nil)
-					s.invalidate()
-				}
-			}
+			s.SetGroupCollapsed(gr.ID, !gr.Collapsed)
 		}
 	case hitAnnotation:
 		// Double-click on a note is left to the host's menu or editor.

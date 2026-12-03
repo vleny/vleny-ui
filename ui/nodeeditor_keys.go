@@ -32,6 +32,8 @@ func (s *NodeEditorState) keyDown(ev ui.InputEvent) bool {
 	if ev.Key == ui.KeyEscape {
 		if s.mode != modeIdle {
 			s.cancelGesture()
+		} else if s.gregion.armed {
+			s.cancelGroupRegion()
 		} else if !s.Selection.Empty() {
 			s.Selection.Clear()
 			s.selectionChanged()
@@ -446,6 +448,10 @@ func (s *NodeEditorState) groupSelection() bool {
 	if !ok {
 		return false
 	}
+	// The command pads the members evenly; the editor also reserves the title
+	// bar above them so the header never covers a node.
+	cmd.Group.Rect.Y -= float64(nodeGroupHeader)
+	cmd.Group.Rect.H += float64(nodeGroupHeader)
 	if err := s.History.Do(g, cmd); err != nil {
 		return false
 	}
