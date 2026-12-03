@@ -16,7 +16,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/graph"
 
 ## 用法
 
-`ui/graph` 是不依赖界面的纯模型包：只导入标准库。程序可以单独创建、校验、保存、迁移和执行图，再交给 `NodeEditor` 显示。
+`ui/graph` 是不依赖界面的纯模型包：只导入标准库。程序可以单独创建、校验、保存、迁移和执行图，再交给 `NodeEditor` 显示。存档字段见[存档格式](archive)，类型定义见[类型目录](catalog)。
 
 ```go title="model.go"
 g := graph.New()
@@ -70,6 +70,6 @@ func Decode(data []byte) (*Graph, error)
 - 删除节点会原子清理依附的边与悬空引用；单独删除边不会删除端口。
 - 边可以带 `Label`，随图存档；`NodeEditor` 默认画在中点，文本与自绘形态由画布决定。
 - 连接前可用 `CheckConnect` 得到允许 / 拒绝原因；`Graph.AddEdge` 会再校验一次。
-- 序列化带 `schemaVersion` 与节点类型版本；未知类型与已弃用类型成为占位节点，不丢数据。
+- 序列化带 `schemaVersion` 与节点类型版本；配合注册表读取时，未知类型与已弃用类型成为占位节点，不丢数据。
 - `Runtime` 不写入 `Encode` 的结果。
 - 模型不是并发安全的；一个图只在一个线程上编辑。
