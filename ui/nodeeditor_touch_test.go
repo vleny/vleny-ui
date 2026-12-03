@@ -1,0 +1,198 @@
+package vlenyui
+
+import (
+	"math"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/ui/graph"
+)
+
+// A finger on empty canvas pans the view instead of starting a marquee: a
+// phone has no wheel and no modifier for the background drag.
+func TestNodeEditorTouchDragPans(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := nodeEditorTester(t, g, r, st)
+	tr.Frame()
+
+	tr.FingerDown(20, 20)
+	tr.FingerMove(30, 30) // past the finger's slop; the pan starts here
+	tr.Frame()
+	tr.FingerMove(60, 60)
+	tr.Frame()
+	tr.FingerUp(60, 60)
+	tr.Frame()
+
+	if st.mode != modeIdle {
+		t.Fatalf("the finger left the editor in mode %v", st.mode)
+	}
+	if st.View.Pan != graph.Pt(-30, -30) {
+		t.Fatalf("pan is %v, want (-30,-30)", st.View.Pan)
+	}
+	if st.View.Normalized().Zoom != 1 {
+		t.Fatalf("a one-finger drag zoomed to %v", st.View.Normalized().Zoom)
+	}
+	if !st.Selection.Empty() {
+		t.Fatalf("panning selected %d entities", st.Selection.Count())
+	}
+	if got := g.Nodes[1].Position; got != graph.Pt(80, 80) {
+		t.Fatalf("panning moved the node to %v", got)
+	}
+}
+
+// A finger that starts on a node still drags it, after the longer finger slop.
+func TestNodeEditorTouchDragsNode(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := nodeEditorTester(t, g, r, st)
+	tr.Frame()
+
+	tr.FingerDown(150, 95)
+	tr.Frame()
+	tr.FingerMove(230, 175)
+	tr.Frame()
+	tr.FingerUp(230, 175)
+	tr.Frame()
+
+	if got := g.Nodes[1].Position; got != graph.Pt(160, 160) {
+		t.Fatalf("the finger moved the node to %v, want (160,160)", got)
+	}
+}
+
+// A port takes a finger a few DIPs beside it, where a mouse would miss.
+func TestNodeEditorTouchPortTargetsAreLarger(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := nodeEditorTester(t, g, r, st)
+	tr.Frame()
+
+	tr.FingerDown(274, 120) // 14 DIP beside the source's out port
+	tr.Frame()
+	if st.mode != modeLink {
+		t.Fatalf("a finger beside the port started mode %v, want link", st.mode)
+	}
+	tr.FingerUp(274, 120)
+	tr.Frame()
+
+	mouse := NewNodeEditorState()
+	mtr := nodeEditorTester(t, g, r, mouse)
+	mtr.Frame()
+	mtr.Press(274, 120)
+	mtr.Frame()
+	if mouse.mode != modePressEmpty {
+		t.Fatalf("a mouse beside the port started mode %v, want empty press", mouse.mode)
+	}
+	mtr.Release(274, 120)
+	mtr.Frame()
+}
+
+// Two fingers scale around their midpoint and pan with it; the graph and the
+// selection stay where they were.
+func TestNodeEditorTouchPinchZooms(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := nodeEditorTester(t, g, r, st)
+	tr.Frame()
+
+	tr.FingerDown(300, 200)
+	tr.TouchDown(1, 260, 200)
+	tr.TouchDown(2, 340, 200)
+	tr.Frame()
+	if !st.pinch.active {
+		t.Fatal("two fingers did not start a pinch")
+	}
+	if !st.Selection.Empty() {
+		t.Fatalf("starting a pinch left %d entities selected", st.Selection.Count())
+	}
+	anchor := graph.Pt(300, 200)
+	worldBefore := st.View.ScreenToWorld(anchor)
+
+	tr.TouchMove(1, 220, 200)
+	tr.TouchMove(2, 380, 200)
+	tr.Frame()
+
+	if got := st.View.Normalized().Zoom; math.Abs(got-2) > 1e-6 {
+		t.Fatalf("spreading the fingers to twice their span zoomed to %v, want 2", got)
+	}
+	worldAfter := st.View.ScreenToWorld(anchor)
+	if d := worldBefore.Distance(worldAfter); d > 1e-6 {
+		t.Fatalf("the pinch moved the world under its midpoint by %v", d)
+	}
+	if got := g.Nodes[1].Position; got != graph.Pt(80, 80) {
+		t.Fatalf("the pinch moved a node to %v", got)
+	}
+
+	tr.TouchUp(1, 220, 200)
+	tr.TouchUp(2, 380, 200)
+	tr.FingerUp(300, 200)
+	tr.Frame()
+	if st.pinch.active {
+		t.Fatal("the pinch did not end when the fingers lifted")
+	}
+}
+
+// A finger held still opens the context menu, where a mouse would right-click.
+func TestNodeEditorTouchLongPressOpensMenu(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	var got NodeEditorMenu
+	tr := ui.NewTester(func(c *ui.Context) {
+		NodeEditor(c, NodeEditorProps{
+			Graph: g, Registry: r, State: st, Label: "Graph",
+			Events: NodeEditorEvents{OnContextMenu: func(m NodeEditorMenu) { got = m }},
+		})
+	}, 600, 400)
+	tr.Frame()
+
+	tr.FingerDown(150, 95)
+	tr.Advance(nodeLongPressDelay + 20*time.Millisecond)
+	tr.Frame()
+
+	if got.Target.Kind != graph.EntityNode || got.Target.Node != 1 {
+		t.Fatalf("the long press opened a menu on %+v, want node 1", got.Target)
+	}
+	if st.mode != modeIdle {
+		t.Fatalf("the long press left mode %v", st.mode)
+	}
+
+	tr.FingerUp(150, 95)
+	tr.Frame()
+}
+
+// With no host menu, a finger resting on empty canvas opens the add palette:
+// a phone has no right button to find it with, and a double tap is easy to
+// miss.
+func TestNodeEditorTouchLongPressOpensAdd(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := ui.NewTester(func(c *ui.Context) {
+		NodeEditor(c, NodeEditorProps{
+			Graph: g, Registry: r, State: st, Label: "Graph",
+			AddSearch: true,
+			Labels: NodeEditorLabels{
+				AddTitle: "Add", AddPlaceholder: "Search", AddEmpty: "None",
+			},
+		})
+	}, 600, 400)
+	tr.Frame()
+
+	tr.FingerDown(300, 200)
+	tr.Advance(nodeLongPressDelay + 20*time.Millisecond)
+	tr.Frame()
+
+	if !st.addOpen {
+		t.Fatal("the resting finger did not open the add palette")
+	}
+	if got := st.addWorld; got != graph.Pt(300, 200) {
+		t.Fatalf("the palette opened at %v, want (300,200)", got)
+	}
+	if st.mode != modeIdle {
+		t.Fatalf("the long press left mode %v", st.mode)
+	}
+
+	tr.FingerUp(300, 200)
+	tr.Frame()
+}

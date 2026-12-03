@@ -138,18 +138,24 @@ func (s *NodeEditorState) buildAddPalette() {
 	matches := commandMatches(commands, s.addQuery, false)
 	s.addCursor = clampMatch(s.addCursor, len(matches))
 
+	// A finger needs a full touch target per row; a mouse keeps the denser
+	// list it is used to.
+	rowH := float32(InlineHeight)
+	if s.coarse {
+		rowH = nodeTouchRowHeight
+	}
 	listH := float32(0)
 	switch {
 	case len(matches) == 0 && labels.AddEmpty != "":
 		listH = commandPaletteEmptyHeight
 	case len(matches) > 0:
-		listH = min(float32(len(matches))*InlineHeight, nodeAddMaxHeight)
+		listH = min(float32(len(matches))*rowH, nodeAddMaxHeight)
 	}
 	children := 3 // the field, the rule and the list area
 	if labels.AddTitle != "" {
 		children++
 	}
-	chrome := 2*selectPopupPadding + InlineHeight + ruleHeight +
+	chrome := 2*selectPopupPadding + rowH + ruleHeight +
 		float32(children-1)*popoverGap
 	if labels.AddTitle != "" {
 		chrome += MetaLine
@@ -180,6 +186,9 @@ func (s *NodeEditorState) buildAddPalette() {
 				FontWeight(fontWeightMedium).TextColor(tk.TextTertiary).SingleLine()
 		}
 		in := Input(c, &s.addQuery, InputProps{Placeholder: labels.AddPlaceholder})
+		if s.coarse {
+			in.Height(rowH)
+		}
 		in.AutoFocus()
 		in.OnTextKey(func(k ui.TextKey) bool {
 			// The field may hold text ahead of the bound query, so match the
@@ -206,7 +215,7 @@ func (s *NodeEditorState) buildAddPalette() {
 			return true
 		})
 		Divider(c)
-		s.addList(c, tk, types, commands, matches, labels.AddEmpty, listH)
+		s.addList(c, tk, types, commands, matches, labels.AddEmpty, listH, rowH)
 	})
 }
 
@@ -214,7 +223,7 @@ func (s *NodeEditorState) buildAddPalette() {
 // Enter takes.
 func (s *NodeEditorState) addList(
 	c *ui.Context, tk *theme.Tokens, types []*graph.NodeType, commands []Command,
-	matches []int, emptyText string, height float32,
+	matches []int, emptyText string, height, rowH float32,
 ) {
 	if len(matches) == 0 {
 		if emptyText == "" {
@@ -234,7 +243,7 @@ func (s *NodeEditorState) addList(
 	scroll.Children(func() {
 		ui.Column(c).FillWidth().Role(ui.RoleListBox).Label(s.props.Labels.AddTitle).Children(func() {
 			for k, i := range matches {
-				s.addRow(c, tk, types[i], commands[i], k == s.addCursor, jumped)
+				s.addRow(c, tk, types[i], commands[i], k == s.addCursor, jumped, rowH)
 			}
 		})
 	})
@@ -244,10 +253,10 @@ func (s *NodeEditorState) addList(
 // category, or the ID when it has none, reads as the secondary text.
 func (s *NodeEditorState) addRow(
 	c *ui.Context, tk *theme.Tokens, t *graph.NodeType, cmd Command,
-	chosen, jumped bool,
+	chosen, jumped bool, rowH float32,
 ) {
 	row := ui.ButtonBase(c).Key(nodeAddRowKey(t.ID)).Label(cmd.Label).
-		Height(InlineHeight).FillWidth().Padding(0, SelectItemPadX).
+		Height(rowH).FillWidth().Padding(0, SelectItemPadX).
 		Radius(tk.RadiusSM).AlignItems(ui.Center).Gap(selectGap).
 		Role(ui.RoleOption).Checked(chosen).Transition(RowTransition)
 	switch {

@@ -817,15 +817,28 @@ const (
 	nodeGridMinSpacing float32 = 12
 	nodeSnapThreshold  float32 = 6
 	nodeDragThreshold  float32 = 3
-	nodeZoomMin        float32 = 0.1
-	nodeZoomMax        float32 = 4
-	nodeZoomStep       float32 = 1.2
-	nodeFitPadding     float32 = 48
-	nodeGroupHeader    float32 = 24
-	nodeAnnotationPad  float32 = 8
-	nodeChevronSize    float32 = 10
-	nodeTitleSize      float32 = ControlTextSize
-	nodeMetaSize       float32 = MetaSize
+	// A finger is about 9 mm wide and lands with a few DIPs of jitter, so a
+	// coarse pointer gets its own steps: a hit area of roughly a fingertip,
+	// a drag that waits out the jitter, and a body edge that still catches a
+	// tap beside it. A pinch under this span is two fingers sharing a spot
+	// rather than a scale, so it is ignored. The palette's rows grow to the
+	// 44 DIP of any touch target.
+	nodeTouchPortHitRadius  float32 = 16
+	nodeTouchPortSnapRadius float32 = 28
+	nodeTouchEdgeHitWidth   float32 = 14
+	nodeTouchBodySlop       float32 = 6
+	nodeTouchDragThreshold  float32 = 8
+	nodeTouchPinchMin       float32 = 8
+	nodeTouchRowHeight      float32 = 44
+	nodeZoomMin             float32 = 0.1
+	nodeZoomMax             float32 = 4
+	nodeZoomStep            float32 = 1.2
+	nodeFitPadding          float32 = 48
+	nodeGroupHeader         float32 = 24
+	nodeAnnotationPad       float32 = 8
+	nodeChevronSize         float32 = 10
+	nodeTitleSize           float32 = ControlTextSize
+	nodeMetaSize            float32 = MetaSize
 
 	// The minimap. It sits nodeMinimapMargin from the canvas's bottom and
 	// right edges and is 200 by 140: wide enough to keep a graph's shape
