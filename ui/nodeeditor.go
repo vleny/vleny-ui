@@ -153,6 +153,7 @@ const (
 	NodeEditorChangeAdd NodeEditorChangeKind = iota + 1
 	NodeEditorChangeRemove
 	NodeEditorChangeMove
+	NodeEditorChangeResize
 	NodeEditorChangeConnect
 	NodeEditorChangeDisconnect
 	NodeEditorChangeGroup
@@ -255,10 +256,17 @@ type NodeEditorProps struct {
 	ReadOnly bool
 	// HideGrid turns off the background grid.
 	HideGrid bool
-	// SnapToGrid rounds a dragged node to the grid.
+	// SnapToGrid rounds a dragged or resized node to the grid.
 	SnapToGrid bool
 	// DisableSnapAlign turns off the alignment guides a drag snaps to.
 	DisableSnapAlign bool
+	// Resizable lets a drag on a node's corner or top/bottom edge handle
+	// change its size through the history. Off by default; the left and right
+	// edges stay ports, so width changes come from the corners.
+	Resizable bool
+	// MinNodeSize floors a resized node in world units. Zero uses the
+	// editor's default, which also keeps the header and port rows visible.
+	MinNodeSize graph.Size
 	// HideTypeNames keeps the node type name out of a default node body.
 	HideTypeNames bool
 	// Minimap shows a small overview in the canvas's bottom-right corner.
@@ -368,6 +376,7 @@ type NodeEditorState struct {
 	lastLocal   graph.Point
 	pointerSeen bool
 	drag        nodeEditorDrag
+	resize      nodeEditorResize
 	link        nodeEditorLink
 	marquee     graph.Rect
 	guides      []nodeEditorGuide

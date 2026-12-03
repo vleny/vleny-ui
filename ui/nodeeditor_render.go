@@ -820,6 +820,7 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 			s.strokeCurveScreen(p, c, ox, oy, tk.AccentHover, 3, false)
 		}
 	}
+	s.drawResizeHandles(p, ox, oy)
 	if s.mode == modeLink {
 		if c, ok := s.curves[s.link.edge]; ok && s.link.edge != 0 {
 			s.strokeCurveScreen(p, c, ox, oy, tk.TextTertiary.Alpha(0.35), 2, true)
