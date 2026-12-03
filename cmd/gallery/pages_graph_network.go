@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/egoist/mygo/ui"
 
@@ -10,10 +11,11 @@ import (
 	"github.com/vleny/vleny-ui/ui/graph"
 )
 
-// The gallery's second node editor sample draws a home network. The model is
-// still an ordinary graph: a device is a node, a link is an edge, and the
-// device's status, address and uplink live in its Data, which the library
-// never interprets. Only the appearance is adapted.
+// The gallery's second node editor sample draws a home network as a live map:
+// each device is a node, each link an edge, and the device's status, address
+// and uplink live in its Data, which the library never interprets. The sample
+// adapts the look and, in the edge renderer, runs each link's dashes towards
+// the device downstream.
 
 type netStatus uint8
 
@@ -28,20 +30,33 @@ const (
 	netAddrKey     = "addr"
 	netLinkKey     = "link"
 	netWirelessKey = "wireless"
+	netKindKey     = "kind"
 )
 
 const networkDataType graph.DataTypeID = "network"
 
 // The device types differ only in their port shape: the internet has no
-// uplink, an access point fans out to three wireless clients, and a leaf only
-// receives. The dots stay invisible on this canvas, but their rows still place
-// where each wire meets a node.
+// uplink, the router and the switch fan out, an access point feeds its
+// wireless clients, and a leaf only receives. A port row is also where the
+// wire meets the node.
 const (
 	netWANType    graph.NodeTypeID = "net/wan"
 	netRouterType graph.NodeTypeID = "net/router"
 	netSwitchType graph.NodeTypeID = "net/switch"
 	netAPType     graph.NodeTypeID = "net/ap"
 	netLeafType   graph.NodeTypeID = "net/leaf"
+)
+
+// netDevices are the kinds a device tile can draw, one glyph each.
+const (
+	netCloud   = "cloud"
+	netRouter  = "router"
+	netSwitch  = "switch"
+	netAP      = "ap"
+	netNAS     = "nas"
+	netDesktop = "desktop"
+	netLaptop  = "laptop"
+	netPhone   = "phone"
 )
 
 func newNetworkDemo() *nodeDemo {
@@ -65,44 +80,78 @@ func newNetworkDemo() *nodeDemo {
 			ID: id, Name: name, Version: 1, Size: size, Inputs: ins, Outputs: outs,
 		})
 	}
-	// Four columns of 132 read at 1:1 inside the page column the gallery opens
-	// at; a narrower window pans, or the page's fit button reframes the graph.
-	device := graph.Sz(132, 72)
-	access := graph.Sz(132, 96)
+	// Four tiers of 136-wide cards read at 1:1 inside the page column the
+	// gallery opens at, the network flowing from the uplink at the top down to
+	// the devices at the bottom; a narrower window pans, or the page's fit
+	// button reframes the graph.
+	device := graph.Sz(136, 78)
 	register(netWANType, "Internet", device, nil, out("out"))
-	register(netRouterType, "Router", device, in, out("out1", "out2"))
+	register(netRouterType, "Router", device, in, out("out1", "out2", "out3"))
 	register(netSwitchType, "Switch", device, in, out("out1", "out2"))
-	register(netAPType, "Access point", access, in, out("out1", "out2", "out3"))
+	register(netAPType, "Access point", device, in, out("out"))
 	register(netLeafType, "Device", device, in, nil)
 
 	g := graph.New()
-	add := func(typeID graph.NodeTypeID, title, status, addr, link string, wireless bool, x, y float64) *graph.Node {
-		n := addNode(g, r, typeID, graph.Pt(x, y))
-		n.Title = title
-		n.Data[netStatusKey] = status
-		n.Data[netAddrKey] = addr
-		n.Data[netLinkKey] = link
-		n.Data[netWirelessKey] = wireless
+	type deviceSpec struct {
+		kind, title, status, addr, link string
+		wireless                        bool
+		x, y                            float64
+	}
+	add := func(typeID graph.NodeTypeID, d deviceSpec) *graph.Node {
+		n := addNode(g, r, typeID, graph.Pt(d.x, d.y))
+		n.Title = d.title
+		n.Data[netKindKey] = d.kind
+		n.Data[netStatusKey] = d.status
+		n.Data[netAddrKey] = d.addr
+		n.Data[netLinkKey] = d.link
+		n.Data[netWirelessKey] = d.wireless
 		return n
 	}
-	wan := add(netWANType, "互联网", "online", "203.0.113.7", "光纤", false, 12, 228)
-	router := add(netRouterType, "主路由", "online", "192.168.1.1", "网关", false, 176, 228)
-	sw := add(netSwitchType, "交换机", "online", "192.168.1.2", "千兆", false, 340, 120)
-	ap := add(netAPType, "无线接入点", "online", "192.168.1.3", "双频", false, 340, 348)
-	nas := add(netLeafType, "NAS", "online", "192.168.1.10", "千兆", false, 504, 24)
-	desktop := add(netLeafType, "台式机", "online", "192.168.1.21", "千兆", false, 504, 132)
-	laptop := add(netLeafType, "笔记本", "weak", "192.168.1.31", "Wi-Fi 6", true, 504, 252)
-	phone := add(netLeafType, "手机", "online", "192.168.1.32", "Wi-Fi 6", true, 504, 348)
-	camera := add(netLeafType, "摄像头", "offline", "192.168.1.40", "Wi-Fi", true, 504, 444)
+	wan := add(netWANType, deviceSpec{
+		kind: netCloud, title: "互联网", status: "online", addr: "203.0.113.7", link: "光纤",
+		x: 260, y: 32,
+	})
+	router := add(netRouterType, deviceSpec{
+		kind: netRouter, title: "主路由", status: "online", addr: "192.168.1.1", link: "网关",
+		x: 260, y: 158,
+	})
+	sw := add(netSwitchType, deviceSpec{
+		kind: netSwitch, title: "交换机", status: "online", addr: "192.168.1.2", link: "千兆",
+		x: 94, y: 284,
+	})
+	apStudy := add(netAPType, deviceSpec{
+		kind: netAP, title: "书房 AP", status: "online", addr: "192.168.1.3", link: "Wi-Fi 6",
+		x: 342, y: 284,
+	})
+	apLiving := add(netAPType, deviceSpec{
+		kind: netAP, title: "客厅 AP", status: "online", addr: "192.168.1.4", link: "Wi-Fi 6",
+		x: 507, y: 284,
+	})
+	nas := add(netLeafType, deviceSpec{
+		kind: netNAS, title: "NAS", status: "online", addr: "192.168.1.10", link: "千兆",
+		x: 12, y: 410,
+	})
+	desktop := add(netLeafType, deviceSpec{
+		kind: netDesktop, title: "台式机", status: "online", addr: "192.168.1.21", link: "千兆",
+		x: 177, y: 410,
+	})
+	laptop := add(netLeafType, deviceSpec{
+		kind: netLaptop, title: "笔记本", status: "weak", addr: "192.168.1.31", link: "Wi-Fi 6",
+		wireless: true, x: 342, y: 410,
+	})
+	phone := add(netLeafType, deviceSpec{
+		kind: netPhone, title: "手机", status: "offline", addr: "192.168.1.32", link: "Wi-Fi",
+		wireless: true, x: 507, y: 410,
+	})
 
 	connect(g, r, wan, "out", router, "in")
 	connect(g, r, router, "out1", sw, "in")
-	connect(g, r, router, "out2", ap, "in")
+	connect(g, r, router, "out2", apStudy, "in")
+	connect(g, r, router, "out3", apLiving, "in")
 	connect(g, r, sw, "out1", nas, "in")
 	connect(g, r, sw, "out2", desktop, "in")
-	connect(g, r, ap, "out1", laptop, "in")
-	connect(g, r, ap, "out2", phone, "in")
-	connect(g, r, ap, "out3", camera, "in")
+	connect(g, r, apStudy, "out", laptop, "in")
+	connect(g, r, apLiving, "out", phone, "in")
 
 	// The layout above is already at 1:1 world units, so the sample opens
 	// without moving the viewport; the page's fit button frames the measured
@@ -139,10 +188,13 @@ func drawNetworkTopology(g *gallery, c *ui.Context) {
 			netWANType: device, netRouterType: device, netSwitchType: device,
 			netAPType: device, netLeafType: device,
 		},
-		edge: link,
+		grid:   true,
+		height: 520,
+		edge:   link,
 		typeColors: map[graph.DataTypeID]ui.Color{
-			// The wire is the link, and the port dot only anchors it, so the
-			// dot stays invisible while its hit target and hover ring work.
+			// The renderer paints the wire, and the port dot the editor would
+			// draw under it would only crowd a device's edge, so it stays
+			// invisible while its hit target and hover ring still work.
 			networkDataType: ui.RGBA(0, 0, 0, 0),
 		},
 		hint: func() string { return netDetail(d.g, d.sel) },
@@ -166,11 +218,11 @@ func netSummary(g *graph.Graph) (devices, offline int) {
 }
 
 // netDetail names the selected device the way a network panel summarises one,
-// and falls back to the gestures the canvas accepts.
+// and otherwise spells out the map's wire styles.
 func netDetail(g *graph.Graph, id graph.NodeID) string {
 	n := g.Nodes[id]
 	if n == nil {
-		return "点击设备查看详情；拖动空白处平移画布，滚轮或按钮缩放。"
+		return "长虚线为有线、短虚线为 Wi-Fi；虚线流向即数据方向，停住的虚线表示离线；点击设备查看详情，拖动空白处平移画布。"
 	}
 	line := n.Title + " · " + netStatusText(netStatusOf(n))
 	if addr := nodeData(n, netAddrKey); addr != "" {
@@ -198,6 +250,14 @@ func netWireless(n *graph.Node) bool {
 	return wireless
 }
 
+func netKind(n *graph.Node) string {
+	if n == nil {
+		return ""
+	}
+	kind, _ := n.Data[netKindKey].(string)
+	return kind
+}
+
 func netStatusText(s netStatus) string {
 	switch s {
 	case netWeak:
@@ -209,9 +269,21 @@ func netStatusText(s netStatus) string {
 	}
 }
 
-// drawNetworkDevice paints a device's body under the editor's title bar: its
-// uplink mark, then the status with the link over the address. The body is in
-// world units, so every size scales with the viewport.
+func netStatusColor(tk *theme.Tokens, s netStatus) ui.Color {
+	switch s {
+	case netWeak:
+		return tk.Warning
+	case netOffline:
+		return tk.TextTertiary
+	default:
+		return tk.Success
+	}
+}
+
+// drawNetworkDevice paints a device tile under the editor's title bar: the
+// device's glyph on a tile tinted by its status, then the status with the link
+// over the address. The body is in world units, so every size scales with the
+// viewport.
 func drawNetworkDevice(p *ui.Painter, view vui.NodeView, tk *theme.Tokens) {
 	body := view.Body
 	if body.W <= 0 || body.H <= 0 {
@@ -220,10 +292,10 @@ func drawNetworkDevice(p *ui.Painter, view vui.NodeView, tk *theme.Tokens) {
 	n := view.Node
 	status := netStatusOf(n)
 
-	mark := float32(14)
+	mark := float32(28)
 	cx := float32(body.X) + 11 + mark/2
 	cy := float32(body.Center().Y)
-	drawLinkMark(p, tk, status, netWireless(n), cx, cy, mark)
+	drawDeviceGlyph(p, tk, netKind(n), cx, cy, mark, status)
 
 	size := float32(vui.MetaSize)
 	first := netStatusText(status)
@@ -234,64 +306,101 @@ func drawNetworkDevice(p *ui.Painter, view vui.NodeView, tk *theme.Tokens) {
 	if status == netOffline {
 		col = tk.TextTertiary
 	}
-	textX := float32(body.X) + 29
-	top := float32(body.Center().Y) - 13
+	textX := float32(body.X) + 48
+	top := float32(body.Center().Y) - 16
 	p.Text(textX, top-size*0.62, first, size, col)
-	p.Text(textX, top+13-size*0.62, nodeData(n, netAddrKey), size, tk.TextTertiary)
+	p.Text(textX, top+16-size*0.62, nodeData(n, netAddrKey), size, tk.TextTertiary)
 }
 
-// drawLinkMark paints a device's uplink at cx, cy in a size-sized box: signal
-// bars for a wireless device, a plug for a wired one. The status picks the
-// color and how many bars light; an offline device is muted and slashed.
-func drawLinkMark(p *ui.Painter, tk *theme.Tokens, status netStatus, wireless bool, cx, cy, size float32) {
-	col := tk.Success
-	switch status {
-	case netWeak:
-		col = tk.Warning
-	case netOffline:
+// drawDeviceGlyph paints one device kind in a 20-unit box at cx, cy, on a tile
+// tinted by the status. Only the geometry is drawn here; the data that decides
+// the kind stays in the node.
+func drawDeviceGlyph(p *ui.Painter, tk *theme.Tokens, kind string, cx, cy, size float32, status netStatus) {
+	col := tk.TextSecondary
+	if status == netOffline {
 		col = tk.TextTertiary
 	}
-	if wireless {
-		lit := 3
-		switch status {
-		case netWeak:
-			lit = 2
-		case netOffline:
-			lit = 0
+	// A quiet tile behind the mark, tinted by the status, so a device reads as
+	// an object on the map and its health as the tile's color.
+	box := ui.Rect{X: cx - size/2 - 3, Y: cy - size/2 - 3, W: size + 6, H: size + 6}
+	p.Fill(box, netStatusColor(tk, status).Alpha(0.12), 6)
+	u := size / 20
+	switch kind {
+	case netCloud:
+		p.Fill(ui.Rect{X: cx - 9*u, Y: cy + u, W: 18 * u, H: 6 * u}, col, 3*u)
+		p.Fill(ui.Rect{X: cx - 10*u, Y: cy - u, W: 8 * u, H: 8 * u}, col, 4*u)
+		p.Fill(ui.Rect{X: cx - 3*u, Y: cy - 6*u, W: 11 * u, H: 11 * u}, col, 5.5*u)
+		p.Fill(ui.Rect{X: cx + 3*u, Y: cy - u, W: 8 * u, H: 8 * u}, col, 4*u)
+	case netRouter:
+		p.Stroke(ui.Rect{X: cx - 8*u, Y: cy - u, W: 16 * u, H: 7 * u}, col, 2*u, 1.5*u)
+		p.Line(cx-5*u, cy-u, cx-8.5*u, cy-8*u, 1.5*u, col)
+		p.Line(cx+5*u, cy-u, cx+8.5*u, cy-8*u, 1.5*u, col)
+	case netSwitch:
+		p.Stroke(ui.Rect{X: cx - 8*u, Y: cy - 4*u, W: 16 * u, H: 8 * u}, col, 2*u, 1.5*u)
+		for i := range 4 {
+			x := cx - 5*u + float32(i)*3*u
+			p.Fill(ui.Rect{X: x, Y: cy - u, W: 2 * u, H: 2 * u}, col, 0)
 		}
-		bottom := cy + size/2
-		bar := size * 0.16
-		for i, f := range []float32{0.32, 0.55, 0.8} {
-			height := size * f
-			rect := ui.Rect{X: cx - size/2 + float32(i)*size*0.3, Y: bottom - height, W: bar, H: height}
-			barCol := tk.Border
-			if i < lit {
-				barCol = col
+	case netAP:
+		p.Fill(ui.Rect{X: cx - 5*u, Y: cy + 2*u, W: 10 * u, H: 5 * u}, col, 1.5*u)
+		for _, radius := range []float32{5, 8.5} {
+			var arc ui.Path
+			const steps = 12
+			for i := 0; i <= steps; i++ {
+				a := math.Pi + 0.35 + (math.Pi-0.7)*float64(i)/steps
+				x := cx + radius*u*float32(math.Cos(a))
+				y := cy + 2.5*u + radius*u*float32(math.Sin(a))
+				if i == 0 {
+					arc.MoveTo(x, y)
+				} else {
+					arc.LineTo(x, y)
+				}
 			}
-			p.Fill(rect, barCol, bar/2)
+			p.StrokePath(&arc, 1.5*u, col)
 		}
-	} else {
-		plug := ui.Rect{X: cx - size*0.42, Y: cy - size*0.28, W: size * 0.72, H: size * 0.56}
-		p.Fill(plug, col, 3)
-		p.Line(cx+size*0.3, cy, cx+size*0.5, cy, 1.4, col)
+	case netNAS:
+		p.Stroke(ui.Rect{X: cx - 6*u, Y: cy - 8*u, W: 12 * u, H: 16 * u}, col, 2*u, 1.5*u)
+		for i := range 3 {
+			y := cy - 5*u + float32(i)*4*u
+			p.Line(cx-3.5*u, y, cx+u, y, 1.2*u, col)
+			p.Fill(ui.Rect{X: cx + 2.5*u, Y: y - 0.6*u, W: 1.6 * u, H: 1.6 * u}, col, 0.8*u)
+		}
+	case netDesktop:
+		p.Stroke(ui.Rect{X: cx - 8*u, Y: cy - 8*u, W: 16 * u, H: 11 * u}, col, 1.5*u, 1.5*u)
+		p.Line(cx, cy+3*u, cx, cy+6.5*u, 1.5*u, col)
+		p.Line(cx-4*u, cy+6.5*u, cx+4*u, cy+6.5*u, 1.5*u, col)
+	case netLaptop:
+		p.Stroke(ui.Rect{X: cx - 7*u, Y: cy - 8*u, W: 14 * u, H: 9 * u}, col, 1.5*u, 1.5*u)
+		p.Line(cx-9*u, cy+5*u, cx+9*u, cy+5*u, 1.8*u, col)
+	case netPhone:
+		p.Stroke(ui.Rect{X: cx - 4.5*u, Y: cy - 9*u, W: 9 * u, H: 18 * u}, col, 3*u, 1.5*u)
+		p.Fill(ui.Rect{X: cx - u, Y: cy + 4.5*u, W: 2 * u, H: 2 * u}, col, u)
 	}
+	// An offline device wears a slash across its mark, the way a disconnected
+	// port is drawn on a schematic.
 	if status == netOffline {
-		var slash ui.Path
-		slash.MoveTo(cx-size*0.5, cy+size*0.45)
-		slash.LineTo(cx+size*0.5, cy-size*0.45)
-		p.StrokePath(&slash, size*0.1, tk.TextTertiary)
+		p.Line(cx-9*u, cy+9*u, cx+9*u, cy-9*u, 1.4*u, tk.TextTertiary)
 	}
 }
 
-// drawNetworkEdge paints a link: copper as a solid wire, Wi-Fi as a dashed
-// one, and a wire into an offline device muted. Hover and selection still read
-// on top of it, as they do on the workflow sample.
+// drawNetworkEdge paints a link as a dashed wire running from the source's
+// bottom edge to the target's top edge, so the network reads top to bottom.
+// The dashes travel towards the downstream device; a Wi-Fi hop uses a short
+// dash and a cable a long one, and an offline link keeps its dashes still and
+// muted.
 func drawNetworkEdge(p *ui.Painter, view vui.EdgeView, tk *theme.Tokens) {
-	c := view.Curve
-	col := tk.BorderStrong
+	from, to := view.FromNode, view.ToNode
+	wireless := netWireless(to)
+	offline := to != nil && netStatusOf(to) == netOffline
+	col := tk.TextTertiary.Alpha(0.75)
 	width := float32(1.6)
-	if view.ToNode != nil && netStatusOf(view.ToNode) == netOffline {
-		col = tk.TextTertiary.Alpha(0.6)
+	if offline {
+		col = tk.TextTertiary.Alpha(0.4)
+	}
+	if from != nil && from.Type == netWANType {
+		// The uplink carries the whole house, so it reads heavier than a LAN
+		// cable.
+		width = 2.4
 	}
 	switch {
 	case view.Selected || view.Hovered:
@@ -300,6 +409,29 @@ func drawNetworkEdge(p *ui.Painter, view vui.EdgeView, tk *theme.Tokens) {
 		col, width = tk.Success, 2.2
 	}
 	zoom := float32(view.Zoom)
+	c := view.Curve
+	if start, end, ok := netAnchor(from, to); ok {
+		// A cubic that leaves straight down and enters straight down keeps the
+		// tiers apart without a shared bus between a parent and its children.
+		mid := (end.Y - start.Y) / 2
+		c = graph.Curve{
+			P0: start,
+			P1: graph.Pt(start.X, start.Y+mid),
+			P2: graph.Pt(end.X, end.Y-mid),
+			P3: end,
+		}
+	}
+	// A faint solid line stays under the dashes, so a moving gap never leaves
+	// a wire looking detached from its two devices.
+	var base ui.Path
+	base.MoveTo(float32(c.P0.X), float32(c.P0.Y))
+	base.CubeTo(
+		float32(c.P1.X), float32(c.P1.Y),
+		float32(c.P2.X), float32(c.P2.Y),
+		float32(c.P3.X), float32(c.P3.Y),
+	)
+	p.StrokePath(&base, width/zoom, col.Alpha(0.3))
+
 	var path ui.Path
 	path.MoveTo(float32(c.P0.X), float32(c.P0.Y))
 	path.CubeTo(
@@ -307,8 +439,33 @@ func drawNetworkEdge(p *ui.Painter, view vui.EdgeView, tk *theme.Tokens) {
 		float32(c.P2.X), float32(c.P2.Y),
 		float32(c.P3.X), float32(c.P3.Y),
 	)
-	if netWireless(view.ToNode) {
-		path.Dash(0, 6/zoom, 4/zoom)
+	// The phase runs backwards on purpose: a growing offset walks the dashes
+	// towards the start of the curve, and the curve starts at the source. The
+	// lengths and the pace are screen DIPs, so the dashes hold their look at
+	// any zoom.
+	phase := float32(0)
+	if !offline && !p.Preferences().ReduceMotion {
+		phase = -float32(p.Now().UnixNano()%1e9) / 1e9 * 16
+		p.AnimationFrameRate(30)
+	}
+	if wireless {
+		path.Dash(phase/zoom, 5/zoom, 5/zoom)
+	} else {
+		path.Dash(phase/zoom, 12/zoom, 8/zoom)
 	}
 	p.StrokePath(&path, width/zoom, col)
+}
+
+// netAnchor returns where a link leaves its source and enters its target: the
+// bottom centre of the upper device and the top centre of the lower one. The
+// editor's own ports sit on the left and right edges, which would draw a
+// top-down link as a sideways curve.
+func netAnchor(from, to *graph.Node) (start, end graph.Point, ok bool) {
+	if from == nil || to == nil ||
+		from.Size.W <= 0 || from.Size.H <= 0 || to.Size.W <= 0 {
+		return graph.Point{}, graph.Point{}, false
+	}
+	start = graph.Pt(from.Position.X+from.Size.W/2, from.Position.Y+from.Size.H)
+	end = graph.Pt(to.Position.X+to.Size.W/2, to.Position.Y)
+	return start, end, true
 }

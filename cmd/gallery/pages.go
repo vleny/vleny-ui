@@ -194,7 +194,7 @@ var pages = []pageDef{
 		icon:     "git-branch",
 		parts: []partDef{
 			{id: "graph/workflow", label: "工作流图", note: "GitHub Actions 的作业依赖与运行状态。", icon: "git-branch", plain: true, body: drawWorkflowGraph},
-			{id: "graph/network", label: "网络拓扑", note: "家庭网络的设备、链路与在线状态。", icon: "wifi", plain: true, body: drawNetworkTopology},
+			{id: "graph/network", label: "网络拓扑", note: "家庭网络的设备、链路与流动的数据。", icon: "wifi", plain: true, body: drawNetworkTopology},
 		},
 	},
 	{

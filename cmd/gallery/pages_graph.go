@@ -92,9 +92,13 @@ func connect(g *graph.Graph, r *graph.Registry, from *graph.Node, fromKey string
 // graph with the zoom controls, the canvas itself, and a hint line. The band's
 // left side, the renderers and the hint stay with the sample.
 type nodeCanvas struct {
-	demo       *nodeDemo
-	label      string
-	band       func()
+	demo  *nodeDemo
+	label string
+	band  func()
+	grid  bool
+	// height is the canvas's DIP height; zero takes the default the workflow
+	// sample opens at.
+	height     float32
 	renderers  map[graph.NodeTypeID]vui.NodeRenderer
 	edge       vui.EdgeRenderer
 	typeColors map[graph.DataTypeID]ui.Color
@@ -104,6 +108,10 @@ type nodeCanvas struct {
 func drawNodeCanvas(c *ui.Context, n nodeCanvas) {
 	d := n.demo
 	tk := theme.Of(c)
+	height := n.height
+	if height == 0 {
+		height = 540
+	}
 	ui.Column(c).Gap(12).Children(func() {
 		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
 			n.band()
@@ -118,11 +126,11 @@ func drawNodeCanvas(c *ui.Context, n nodeCanvas) {
 				d.st.ZoomTo(d.st.View.Normalized().Zoom * 1.25)
 			}
 		})
-		ui.Box(c).FillWidth().Height(540).Clip().
+		ui.Box(c).FillWidth().Height(height).Clip().
 			Radius(tk.RadiusMD).Border(1, tk.Border).Children(func() {
 			vui.NodeEditor(c, vui.NodeEditorProps{
 				Graph: d.g, Registry: d.reg, State: d.st,
-				Label: n.label, ReadOnly: true, HideGrid: true,
+				Label: n.label, ReadOnly: true, HideGrid: !n.grid,
 				Renderers:    n.renderers,
 				EdgeRenderer: n.edge,
 				TypeColors:   n.typeColors,
