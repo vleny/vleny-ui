@@ -28,7 +28,7 @@ func compact(c *ui.Context) bool {
 	return w < compactWidth
 }
 
-// gallery is the program's state. The kit holds none of it (L-004): every
+// gallery is the program's state. The kit holds none of it: every
 // flag below belongs to this demonstration program.
 type gallery struct {
 	// page is the sidebar row chosen: a component ID, or a page ID for a
@@ -132,7 +132,7 @@ type gallery struct {
 	dockLayout     *vui.DockLayout
 
 	// Play is every parameter bench's draft. The benches live on this
-	// demonstration program, not in the kit (L-004).
+	// demonstration program, not in the kit.
 	play playState
 
 	// Settings.
@@ -223,7 +223,7 @@ func newGallery() *gallery {
 // sectionToggles gives every family with components a section toggle, closed
 // at first. The pointers are stable across frames because MyGo writes the
 // user's open and close into them; the gallery keeps the state, as the kit
-// keeps no fold state (L-012).
+// keeps no fold state.
 func sectionToggles() map[string]*bool {
 	open := make(map[string]*bool, len(pages))
 	for _, p := range pages {
@@ -563,9 +563,9 @@ func (g *gallery) drawPartBar(c *ui.Context, p pageDef) {
 // drawNav builds the sidebar: a search field, one section per family and one
 // row per component. A page without components is a row of its own. A query
 // narrows the pane to the rows matching it. A folded pane is a rail, so it
-// leaves out the search field and the section headings the rows no longer show
-// (L-012). folded is the effective flag: the user's choice or the narrow
-// window's fold.
+// leaves out the search field and the section headings the rows no longer
+// show. folded is the effective flag: the user's choice or the narrow window's
+// fold.
 func (g *gallery) drawNav(c *ui.Context, folded bool) {
 	vui.NavPane(c, &g.page, vui.NavPaneProps{Label: "组件导航", Folded: folded}, func() {
 		if folded {

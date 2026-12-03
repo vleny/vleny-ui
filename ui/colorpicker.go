@@ -13,14 +13,14 @@ import (
 )
 
 // ColorSwatch is one preset color and the name assistive technology reads for
-// it. An empty name leaves the swatch unnamed (L-008); the color still draws.
+// it. An empty name leaves the swatch unnamed; the color still draws.
 type ColorSwatch struct {
 	Color ui.Color
 	Label string
 }
 
 // ColorPickerLabels names the picker's parts for assistive technology. Every
-// one is the caller's (L-008): an empty name leaves that part unnamed, and the
+// one is the caller's: an empty name leaves that part unnamed, and the
 // picker draws no visible text for any of them. The channel boxes are the
 // exception: their letters belong to the notation, as ° and % do, so a box
 // draws its letter whatever name it is given.

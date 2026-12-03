@@ -66,7 +66,7 @@ func main() {
 }
 
 // renderPNG renders the gallery headlessly and writes one frame. The result is
-// for a person to look at; it is not a pixel snapshot (L-009). scale sets the
+// for a person to look at; it is not a pixel snapshot. scale sets the
 // device pixels per DIP, so 2 writes a preview for a HiDPI page.
 func renderPNG(g *gallery, width, height, scale int, path string) error {
 	tt := ui.NewTester(g.view, width, height)

@@ -38,7 +38,7 @@ type NavPaneProps struct {
 // heavier label and no fill of its own, as Fluent 2's nav marks the active
 // page, with WinUI 3's travel between rows when the choice moves. The caller
 // decides the sections, the items, their icons and their order: the kit keeps
-// no page list, navigation model or ordering (L-004, L-012).
+// no page list, navigation model or ordering.
 //
 // A folded pane is a rail: SidebarRailWidth wide, one centered icon per row,
 // with the label as the row's tip and accessible name. A folded pane shows no
@@ -438,7 +438,7 @@ func navPill(c *ui.Context, tk *theme.Tokens, pane ui.Element, rows *navRows, se
 // NavFoldButton is the icon button that folds and unfolds a pane, for a
 // toolbar or a status bar: it shows the fold icon while *folded is false and
 // the unfold icon while it is true, and a click flips the flag. The kit chooses
-// the icons; the caller supplies both accessible names (L-008).
+// the icons; the caller supplies both accessible names.
 //
 // A nil folded pointer is a programming error and panics.
 func NavFoldButton(c *ui.Context, folded *bool, foldLabel, unfoldLabel string) ui.Element {

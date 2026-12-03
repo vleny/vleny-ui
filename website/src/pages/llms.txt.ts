@@ -47,7 +47,7 @@ ${components}
 ## 页面
 
 - [首页](https://ui.vleny.com/)：定位、设计立场、能力家族、设计令牌、库与程序的边界、快速开始。
-- [组件目录](https://ui.vleny.com/components/)：十三张家族卡（场景与入口）加全部概念页清单。
+- [组件目录](https://ui.vleny.com/components/)：${families.length} 张家族卡（场景与入口）加全部概念页清单。
 
 ## 事实
 

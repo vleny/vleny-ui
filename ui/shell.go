@@ -9,7 +9,7 @@ import (
 // TitleBarProps is what a program puts into the shared title bar. Everything
 // product-specific arrives as data or as a slot: the kit draws the band, keeps
 // clear of the window controls and drags the window; it knows no program name,
-// no project and no menu (L-004).
+// no project and no menu.
 type TitleBarProps struct {
 	// Mark is the product mark at the leading edge; nil leaves it out.
 	Mark *ui.SVG
@@ -76,7 +76,7 @@ func TitleBarRoom(c *ui.Context) float32 {
 
 // StatusBar draws the quiet band at the bottom edge; body fills it with the
 // program's entries. The band is a frame, not a tally: what it says is the
-// program's business (L-004).
+// program's business.
 func StatusBar(c *ui.Context, body func()) {
 	tk := theme.Of(c)
 	ui.Row(c).Height(StatusBarHeight).Shrink(0).FillWidth().PaddingX(statusBarPaddingX).
@@ -120,7 +120,7 @@ func StatusSpacer(c *ui.Context) {
 
 // ShellProps is the frame a program puts around its pages. Every slot is
 // optional: the shell draws only what the caller gives, and knows no page,
-// no navigation model and no menu (L-004).
+// no navigation model and no menu.
 type ShellProps struct {
 	// TitleBar is the window band. A nil pointer draws no band.
 	TitleBar *TitleBarProps

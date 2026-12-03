@@ -1,6 +1,7 @@
 ---
 import pkg from "../../package.json";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { families } from "../data/families";
 
 const version = `v${pkg.version}`;
 const title = "Vleny UI — 纯 Go 的桌面界面库";
@@ -200,7 +201,7 @@ const jsonLd = {
       <div class="section-head">
         <div>
           <p class="eyebrow">01 · 组件</p>
-          <h2 id="capabilities-title">十四组控件</h2>
+          <h2 id="capabilities-title">{families.length} 组控件</h2>
           <p class="section-lead">从窗口骨架到输入、浮层、导航、数据、节点图、设置与工业读数。每组都有站内文档。</p>
         </div>
         <a class="more" href="/components/">
@@ -451,7 +452,7 @@ const jsonLd = {
 
           <div class="step">
             <div class="step-head"><span>03</span><h3>叠外壳</h3></div>
-            <p><code>Shell</code> 组合标题栏、内容区与状态栏；页面标题与正文列由应用自己排版（L-004）。</p>
+            <p><code>Shell</code> 组合标题栏、内容区与状态栏；页面标题与正文列由应用自己排版。</p>
           </div>
         </div>
 

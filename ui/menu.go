@@ -50,7 +50,7 @@ type MenuItemProps struct {
 // the menu; a nil onPick reports nothing. An empty items list draws an empty
 // panel.
 //
-// A row with a Submenu opens it beside the row (L-016). MyGo keeps that
+// A row with a Submenu opens it beside the row. MyGo keeps that
 // submenu open while the pointer heads for it across the rows in between,
 // within the triangle from where the pointer was to the submenu's near edge,
 // for 300 ms after its last move that way; crossing a row outside that

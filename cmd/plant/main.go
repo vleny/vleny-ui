@@ -68,7 +68,7 @@ func main() {
 }
 
 // renderPNG renders one screen headlessly. The result is for a person to look
-// at; it is not a pixel snapshot (L-009).
+// at; it is not a pixel snapshot.
 func renderPNG(a *app, width, height int, path string) error {
 	tt := ui.NewTester(a.view, width, height)
 	tt.SetLocale("zh-CN")

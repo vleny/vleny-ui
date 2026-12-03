@@ -56,12 +56,12 @@ type DockTab struct {
 	// position, so it loses it when the tab moves.
 	ID string `json:"id,omitempty"`
 	// Title is the tab's label, shown in the strip and read by assistive
-	// technology. The kit supplies no title of its own (L-008).
+	// technology. The kit supplies no title of its own.
 	Title string `json:"title"`
 	// Icon is an embedded Lucide icon name, empty for none. The layout
 	// persists, so a name the set does not have, such as one an older or newer
-	// build saved, draws no icon instead of panicking: layout is data (L-007
-	// covers the literal names in code).
+	// build saved, draws no icon instead of panicking: layout is data, while a
+	// literal name in code is a programming error.
 	Icon string `json:"icon,omitempty"`
 	// Pinned keeps the tab at the leading edge of its strip, drawn as an
 	// icon, and hides its close button.
@@ -202,7 +202,7 @@ type DockLayout struct {
 }
 
 // DockLabels are the words the kit draws itself in a dock. Every one is the
-// caller's (L-008): an empty label hides the control that would otherwise be
+// caller's: an empty label hides the control that would otherwise be
 // unnamed.
 type DockLabels struct {
 	// CloseTab names a tab's close button. A chosen tab also closes on
@@ -332,7 +332,7 @@ type DockProps struct {
 // the value drag that moves tabs. The kit owns the tab strips, the drop
 // targets, the borders and the floating panels. The caller owns the layout
 // tree and supplies every tab's title and body: the kit keeps no page list
-// and no business state (L-004, L-008).
+// and no business state.
 //
 // A drop moves tabs by rewriting the caller's tree: a tab dropped on a
 // body's center joins its tabset, one dropped on an edge splits the tabset
