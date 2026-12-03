@@ -45,6 +45,10 @@ var searchAliases = map[string]string{
 	// Page frame.
 	"page/commandbar": "command bar 命令栏 操作栏 appbar 溢出 overflow",
 
+	// Node editor.
+	"graph/workflow": "workflow ci github actions 工作流 流水线 作业 job pipeline",
+	"graph/network":  "network topology 拓扑 家庭 网络 路由器 交换机 无线 wifi 设备",
+
 	// Buttons.
 	"buttons/button": "普通按钮 主按钮 次按钮 primary secondary danger",
 	"buttons/icon":   "无文字 icon-only",

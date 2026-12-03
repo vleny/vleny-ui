@@ -10,10 +10,12 @@ import (
 	"github.com/vleny/vleny-ui/ui/graph"
 )
 
-// The gallery's node editor sample draws a GitHub Actions workflow graph. The
-// model is still an ordinary graph: a job is a node, a `needs` relation is an
-// edge, and the run status lives in the node's Data, which the library never
-// interprets. Only the appearance is adapted.
+// The gallery's node editor family carries the same canvas into two domains.
+// The first sample draws a GitHub Actions workflow graph: a job is a node, a
+// `needs` relation is an edge, and the run status lives in the node's Data,
+// which the library never interprets. The second, in pages_graph_network.go,
+// draws a home network. Both keep the model as an ordinary graph and adapt only
+// the appearance.
 
 type jobStatus uint8
 
@@ -32,19 +34,114 @@ const (
 
 const workflowDataType graph.DataTypeID = "workflow"
 
-// nodeDemo is the gallery's node editor sample. The graph, its registry and
-// the editor's undo history live here, outside the library, which only
-// projects the model it is handed.
+// nodeDemo is one sample's graph, its registry and the editor's state. A
+// sample keeps one for the page's lifetime; the library only projects the
+// model it is handed.
 type nodeDemo struct {
 	g   *graph.Graph
 	reg *graph.Registry
 	st  *vui.NodeEditorState
-	// sel is the job the detail line names, kept from the editor's selection
-	// event so the line does not have to reach into the editor's state.
+	// sel is the node the sample's detail line names, kept from the editor's
+	// selection event so the line does not have to reach into the editor's
+	// state.
 	sel graph.NodeID
 }
 
-func newNodeDemo() *nodeDemo {
+// nodeDemoFor returns the sample key, building it on the first frame that
+// draws it. The gallery keys samples by their part ID, so a page that lists
+// two samples keeps two independent graphs and viewports.
+func (g *gallery) nodeDemoFor(key string, build func() *nodeDemo) *nodeDemo {
+	if g.nodeDemos == nil {
+		g.nodeDemos = map[string]*nodeDemo{}
+	}
+	d := g.nodeDemos[key]
+	if d == nil {
+		d = build()
+		g.nodeDemos[key] = d
+	}
+	return d
+}
+
+// addNode creates a node of type id at p, reporting a sample whose registry
+// and wiring disagree.
+func addNode(g *graph.Graph, r *graph.Registry, id graph.NodeTypeID, p graph.Point) *graph.Node {
+	n, err := g.NewNode(r, id, p)
+	if err != nil {
+		panic(err)
+	}
+	return n
+}
+
+// connect joins from's port to to's port, reporting a sample whose registry
+// and wiring disagree.
+func connect(g *graph.Graph, r *graph.Registry, from *graph.Node, fromKey string, to *graph.Node, toKey string) {
+	fromPort, ok := g.PortByKey(from.ID, fromKey)
+	if !ok {
+		panic("missing source port")
+	}
+	toPort, ok := g.PortByKey(to.ID, toKey)
+	if !ok {
+		panic("missing target port")
+	}
+	if _, check := g.AddEdge(r, fromPort.ID, toPort.ID); !check.Allowed {
+		panic(check.Message)
+	}
+}
+
+// nodeCanvas is the frame every node editor sample shares: a band naming the
+// graph with the zoom controls, the canvas itself, and a hint line. The band's
+// left side, the renderers and the hint stay with the sample.
+type nodeCanvas struct {
+	demo       *nodeDemo
+	label      string
+	band       func()
+	renderers  map[graph.NodeTypeID]vui.NodeRenderer
+	edge       vui.EdgeRenderer
+	typeColors map[graph.DataTypeID]ui.Color
+	hint       func() string
+}
+
+func drawNodeCanvas(c *ui.Context, n nodeCanvas) {
+	d := n.demo
+	tk := theme.Of(c)
+	ui.Column(c).Gap(12).Children(func() {
+		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+			n.band()
+			ui.Box(c).Grow(1)
+			if vui.SecondaryButton(c, "适应视图").Clicked() {
+				d.st.Fit(d.g, d.reg)
+			}
+			if vui.SecondaryButton(c, "缩小").Clicked() {
+				d.st.ZoomTo(d.st.View.Normalized().Zoom / 1.25)
+			}
+			if vui.SecondaryButton(c, "放大").Clicked() {
+				d.st.ZoomTo(d.st.View.Normalized().Zoom * 1.25)
+			}
+		})
+		ui.Box(c).FillWidth().Height(540).Clip().
+			Radius(tk.RadiusMD).Border(1, tk.Border).Children(func() {
+			vui.NodeEditor(c, vui.NodeEditorProps{
+				Graph: d.g, Registry: d.reg, State: d.st,
+				Label: n.label, ReadOnly: true, HideGrid: true,
+				Renderers:    n.renderers,
+				EdgeRenderer: n.edge,
+				TypeColors:   n.typeColors,
+				Events: vui.NodeEditorEvents{
+					OnSelectionChange: func(sel graph.Selection) {
+						d.sel = 0
+						for id := range sel.Nodes {
+							d.sel = id
+							break
+						}
+					},
+				},
+			})
+		})
+		vui.Hint(c, n.hint())
+	})
+}
+
+func newWorkflowDemo() *nodeDemo {
 	r := graph.NewRegistry()
 	r.RegisterType(graph.DataType{ID: workflowDataType, Name: "Workflow"})
 
@@ -75,14 +172,8 @@ func newNodeDemo() *nodeDemo {
 	register("wf/alone", nil, nil) // lint
 
 	g := graph.New()
-	must := func(n *graph.Node, err error) *graph.Node {
-		if err != nil {
-			panic(err)
-		}
-		return n
-	}
 	add := func(typeID graph.NodeTypeID, title, status, duration string, x, y float64) *graph.Node {
-		n := must(g.NewNode(r, typeID, graph.Pt(x, y)))
+		n := addNode(g, r, typeID, graph.Pt(x, y))
 		n.Title = title
 		n.Data[jobStatusKey] = status
 		n.Data[jobRunnerKey] = "ubuntu-latest"
@@ -98,25 +189,12 @@ func newNodeDemo() *nodeDemo {
 	security := add("wf/job", "security", "running", "1m 27s", 234, 320)
 	deploy := add("wf/leaf", "deploy", "skipped", "", 452, 230)
 
-	connect := func(from *graph.Node, fromKey string, to *graph.Node, toKey string) {
-		fromPort, ok := g.PortByKey(from.ID, fromKey)
-		if !ok {
-			panic("missing source port")
-		}
-		toPort, ok := g.PortByKey(to.ID, toKey)
-		if !ok {
-			panic("missing target port")
-		}
-		if _, check := g.AddEdge(r, fromPort.ID, toPort.ID); !check.Allowed {
-			panic(check.Message)
-		}
-	}
-	connect(build, "out", test312, "in")
-	connect(build, "out", test313, "in")
-	connect(build, "out", security, "in")
-	connect(test312, "out", deploy, "in")
-	connect(test313, "out", deploy, "in")
-	connect(security, "out", deploy, "in")
+	connect(g, r, build, "out", test312, "in")
+	connect(g, r, build, "out", test313, "in")
+	connect(g, r, build, "out", security, "in")
+	connect(g, r, test312, "out", deploy, "in")
+	connect(g, r, test313, "out", deploy, "in")
+	connect(g, r, security, "out", deploy, "in")
 
 	// The layout above is already at 1:1 world units, so the sample opens
 	// without moving the viewport; the page's fit button frames the measured
@@ -126,11 +204,8 @@ func newNodeDemo() *nodeDemo {
 	return &nodeDemo{g: g, reg: r, st: st, sel: build.ID}
 }
 
-func drawNodeEditor(g *gallery, c *ui.Context) {
-	if g.nodeDemo == nil {
-		g.nodeDemo = newNodeDemo()
-	}
-	d := g.nodeDemo
+func drawWorkflowGraph(g *gallery, c *ui.Context) {
+	d := g.nodeDemoFor("workflow", newWorkflowDemo)
 	tk := theme.Of(c)
 	jobRenderer := func(p *ui.Painter, view vui.NodeView) {
 		drawWorkflowJob(p, view, tk)
@@ -138,55 +213,29 @@ func drawNodeEditor(g *gallery, c *ui.Context) {
 	edgeRenderer := func(p *ui.Painter, view vui.EdgeView) {
 		drawWorkflowEdge(p, view, tk)
 	}
-	renderers := map[graph.NodeTypeID]vui.NodeRenderer{
-		"wf/root": jobRenderer, "wf/job": jobRenderer,
-		"wf/leaf": jobRenderer, "wf/alone": jobRenderer,
-	}
-
-	ui.Column(c).Gap(12).Children(func() {
-		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+	drawNodeCanvas(c, nodeCanvas{
+		demo:  d,
+		label: "GitHub Actions 工作流图",
+		band: func() {
 			vui.Lucide(c, "git-branch", 16, tk.TextSecondary).AlignSelf(ui.Center)
 			ui.Text(c, "CI").FontSize(vui.BodySize).FontWeight(vui.FontWeightSemibold).
 				TextColor(tk.TextPrimary)
 			vui.Badge(c, "main", vui.BadgeProps{})
 			ui.Text(c, "#128").FontSize(vui.MetaSize).TextColor(tk.TextTertiary)
 			vui.Badge(c, "进行中", vui.BadgeProps{Tone: vui.ToneWarning}).AlignSelf(ui.Center)
-			ui.Box(c).Grow(1)
-			if vui.SecondaryButton(c, "适应视图").Clicked() {
-				d.st.Fit(d.g, d.reg)
-			}
-			if vui.SecondaryButton(c, "缩小").Clicked() {
-				d.st.ZoomTo(d.st.View.Normalized().Zoom / 1.25)
-			}
-			if vui.SecondaryButton(c, "放大").Clicked() {
-				d.st.ZoomTo(d.st.View.Normalized().Zoom * 1.25)
-			}
-		})
-		ui.Box(c).FillWidth().Height(540).Clip().
-			Radius(tk.RadiusMD).Border(1, tk.Border).Children(func() {
-			vui.NodeEditor(c, vui.NodeEditorProps{
-				Graph: d.g, Registry: d.reg, State: d.st,
-				Label: "GitHub Actions 工作流图", ReadOnly: true, HideGrid: true,
-				Renderers:    renderers,
-				EdgeRenderer: edgeRenderer,
-				TypeColors: map[graph.DataTypeID]ui.Color{
-					// The graph anchors an edge on a port dot. A run graph
-					// shows only the wire, so the dot itself stays invisible
-					// while its hit target and hover ring still work.
-					workflowDataType: ui.RGBA(0, 0, 0, 0),
-				},
-				Events: vui.NodeEditorEvents{
-					OnSelectionChange: func(sel graph.Selection) {
-						d.sel = 0
-						for id := range sel.Nodes {
-							d.sel = id
-							break
-						}
-					},
-				},
-			})
-		})
-		vui.Hint(c, jobDetail(d.g, d.sel))
+		},
+		renderers: map[graph.NodeTypeID]vui.NodeRenderer{
+			"wf/root": jobRenderer, "wf/job": jobRenderer,
+			"wf/leaf": jobRenderer, "wf/alone": jobRenderer,
+		},
+		edge: edgeRenderer,
+		typeColors: map[graph.DataTypeID]ui.Color{
+			// The graph anchors an edge on a port dot. A run graph shows only
+			// the wire, so the dot itself stays invisible while its hit target
+			// and hover ring still work.
+			workflowDataType: ui.RGBA(0, 0, 0, 0),
+		},
+		hint: func() string { return jobDetail(d.g, d.sel) },
 	})
 }
 
@@ -199,13 +248,15 @@ func jobDetail(g *graph.Graph, id graph.NodeID) string {
 	}
 	status := jobStatusText(jobStatusOf(n))
 	line := n.Title + " · " + status
-	if d := jobData(n, jobDurationKey); d != "" {
+	if d := nodeData(n, jobDurationKey); d != "" {
 		line += " · " + d
 	}
-	return line + " · " + jobData(n, jobRunnerKey)
+	return line + " · " + nodeData(n, jobRunnerKey)
 }
 
-func jobData(n *graph.Node, key string) string {
+// nodeData reads a string a sample kept in a node's opaque Data, and reads
+// nothing from a missing node.
+func nodeData(n *graph.Node, key string) string {
 	if n == nil {
 		return ""
 	}
@@ -214,7 +265,7 @@ func jobData(n *graph.Node, key string) string {
 }
 
 func jobStatusOf(n *graph.Node) jobStatus {
-	switch jobData(n, jobStatusKey) {
+	switch nodeData(n, jobStatusKey) {
 	case "failed":
 		return jobFailed
 	case "running":
@@ -257,12 +308,12 @@ func drawWorkflowJob(p *ui.Painter, view vui.NodeView, tk *theme.Tokens) {
 	textX := cx + icon/2 + 9
 	size := float32(vui.MetaSize)
 	first := jobStatusText(status)
-	if d := jobData(n, jobDurationKey); d != "" {
+	if d := nodeData(n, jobDurationKey); d != "" {
 		first += " · " + d
 	}
 	top := float32(body.Center().Y) - 13
 	p.Text(textX, top-size*0.62, first, size, tk.TextSecondary)
-	p.Text(textX, top+13-size*0.62, jobData(n, jobRunnerKey), size, tk.TextTertiary)
+	p.Text(textX, top+13-size*0.62, nodeData(n, jobRunnerKey), size, tk.TextTertiary)
 }
 
 // drawJobStatus draws the mark GitHub puts before a job name. A running job

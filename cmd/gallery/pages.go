@@ -190,8 +190,12 @@ var pages = []pageDef{
 	},
 	{
 		id: "graph", label: "节点编辑器", title: "节点编辑器",
-		subtitle: "以 GitHub Actions 工作流为例：节点、依赖边与作业状态都由宿主数据驱动，画布负责命中、选择与缩放。",
-		icon:     "git-branch", draw: drawNodeEditor,
+		subtitle: "同一块画布承载不同领域的图：作业流水线与家庭网络拓扑都由宿主数据驱动，画布负责命中、选择与缩放。",
+		icon:     "git-branch",
+		parts: []partDef{
+			{id: "graph/workflow", label: "工作流图", note: "GitHub Actions 的作业依赖与运行状态。", icon: "git-branch", plain: true, body: drawWorkflowGraph},
+			{id: "graph/network", label: "网络拓扑", note: "家庭网络的设备、链路与在线状态。", icon: "wifi", plain: true, body: drawNetworkTopology},
+		},
 	},
 	{
 		id: "theme", label: "主题", title: "主题",
