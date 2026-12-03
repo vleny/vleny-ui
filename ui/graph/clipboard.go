@@ -13,6 +13,7 @@ type Clipboard struct {
 	Nodes       []*Node
 	Ports       []*Port
 	Edges       []*Edge
+	Bundles     []*Bundle
 	Groups      []*Group
 	Annotations []*Annotation
 	Subgraphs   map[SubgraphID]*Subgraph
@@ -68,6 +69,26 @@ func CopySelection(g *Graph, sel *Selection) *Clipboard {
 			cb.Edges = append(cb.Edges, &cp)
 		case inFrom || inTo:
 			cb.Dangling = append(cb.Dangling, danglingOf(g, e))
+		}
+	}
+	// A tie comes along only when every wire it cinches did; a half-copied tie
+	// would silently lose members.
+	edgeSet := map[EdgeID]bool{}
+	for _, e := range cb.Edges {
+		edgeSet[e.ID] = true
+	}
+	for _, b := range g.SortedBundles() {
+		whole := len(b.Edges) > 0
+		for _, id := range b.Edges {
+			if !edgeSet[id] {
+				whole = false
+				break
+			}
+		}
+		if whole {
+			cp := *b
+			cp.Edges = append([]EdgeID(nil), b.Edges...)
+			cb.Bundles = append(cb.Bundles, &cp)
 		}
 	}
 	groupSet := map[GroupID]bool{}
@@ -162,6 +183,7 @@ type PasteResult struct {
 	Nodes       map[NodeID]NodeID
 	Ports       map[PortID]PortID
 	Edges       map[EdgeID]EdgeID
+	Bundles     map[BundleID]BundleID
 	Groups      map[GroupID]GroupID
 	Annotations map[AnnotationID]AnnotationID
 	Subgraphs   map[SubgraphID]SubgraphID
@@ -183,6 +205,7 @@ func (g *Graph) Paste(cb *Clipboard, offset Point, reg *Registry) (*PasteResult,
 		Nodes:       map[NodeID]NodeID{},
 		Ports:       map[PortID]PortID{},
 		Edges:       map[EdgeID]EdgeID{},
+		Bundles:     map[BundleID]BundleID{},
 		Groups:      map[GroupID]GroupID{},
 		Annotations: map[AnnotationID]AnnotationID{},
 		Subgraphs:   map[SubgraphID]SubgraphID{},
@@ -290,6 +313,20 @@ func (g *Graph) Paste(cb *Clipboard, offset Point, reg *Registry) (*PasteResult,
 		g.Edges[cp.ID] = cp
 		res.Edges[e.ID] = cp.ID
 	}
+	for _, b := range cb.Bundles {
+		members := make([]EdgeID, 0, len(b.Edges))
+		for _, id := range b.Edges {
+			if mapped, ok := res.Edges[id]; ok {
+				members = append(members, mapped)
+			}
+		}
+		if len(members) != len(b.Edges) {
+			continue
+		}
+		cp := &Bundle{ID: BundleID(g.allocate()), At: b.At.Add(offset), Title: b.Title, Color: b.Color, Edges: members}
+		g.Bundles[cp.ID] = cp
+		res.Bundles[b.ID] = cp.ID
+	}
 	g.touch()
 	return res, nil
 }
@@ -327,6 +364,11 @@ func EncodeClipboard(cb *Clipboard) ([]byte, error) {
 	for _, e := range cb.Edges {
 		cp := *e
 		tmp.Edges[cp.ID] = &cp
+	}
+	for _, b := range cb.Bundles {
+		cp := *b
+		cp.Edges = append([]EdgeID(nil), b.Edges...)
+		tmp.Bundles[cp.ID] = &cp
 	}
 	for _, gr := range cb.Groups {
 		cp := *gr
@@ -376,6 +418,9 @@ func DecodeClipboard(data []byte) (*Clipboard, error) {
 	}
 	for _, e := range parsed.SortedEdges() {
 		cb.Edges = append(cb.Edges, e)
+	}
+	for _, b := range parsed.SortedBundles() {
+		cb.Bundles = append(cb.Bundles, b)
 	}
 	for _, gr := range parsed.SortedGroups() {
 		cb.Groups = append(cb.Groups, gr)

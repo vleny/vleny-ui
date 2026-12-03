@@ -18,6 +18,7 @@ const (
 	modePressNode
 	modePressGroup
 	modePressAnnotation
+	modePressBundle
 	modePressEdge
 	modePressEmpty
 	modeNodeDrag
@@ -26,6 +27,7 @@ const (
 	modeGroupDrag
 	modeGroupRegion
 	modeAnnotationDrag
+	modeBundleDrag
 	modeMarquee
 	modeLink
 	modePan
@@ -41,6 +43,7 @@ const (
 	hitEdge
 	hitGroup
 	hitAnnotation
+	hitBundle
 )
 
 // nodeEditorHit is a world-space target. A port hit also carries its node, so
@@ -52,6 +55,7 @@ type nodeEditorHit struct {
 	edge       graph.EdgeID
 	group      graph.GroupID
 	annotation graph.AnnotationID
+	bundle     graph.BundleID
 }
 
 func (h nodeEditorHit) empty() bool { return h.kind == hitNone }
@@ -65,6 +69,8 @@ type nodeEditorDrag struct {
 	baseBounds graph.Rect
 	group      graph.GroupID
 	groupBase  graph.Rect
+	bundle     graph.BundleID
+	bundleAt   graph.Point
 	anns       []graph.AnnotationID
 	gesture    string
 	applied    bool
@@ -288,6 +294,19 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 		s.pointer = true
 		s.updateCursor()
 		return true
+	case hitBundle:
+		s.selectBundle(hit.bundle, additive)
+		s.drag.localStart = s.lastLocal
+		s.drag.start = s.lastWorld
+		s.drag.bundle = hit.bundle
+		if b := s.active.Bundles[hit.bundle]; b != nil {
+			s.drag.bundleAt = b.At
+			s.drag.gesture = s.nextGesture("bundle", uint64(hit.bundle))
+		}
+		s.mode = modePressBundle
+		s.pointer = true
+		s.updateCursor()
+		return true
 	case hitEdge:
 		s.selectEdge(hit.edge, additive)
 		s.drag.localStart = s.lastLocal
@@ -366,6 +385,21 @@ func (s *NodeEditorState) selectAnnotation(id graph.AnnotationID, additive bool)
 	}
 }
 
+func (s *NodeEditorState) selectBundle(id graph.BundleID, additive bool) {
+	if additive {
+		if !s.Selection.HasBundle(id) {
+			s.Selection.AddBundle(id)
+			s.selectionChanged()
+		}
+		return
+	}
+	if !s.Selection.HasBundle(id) || s.Selection.Count() != 1 {
+		s.Selection.Clear()
+		s.Selection.AddBundle(id)
+		s.selectionChanged()
+	}
+}
+
 func (s *NodeEditorState) prepareNodeDrag(id graph.NodeID, additive bool) {
 	ids := s.Selection.NodeIDs()
 	if !s.Selection.HasNode(id) || len(ids) == 0 {
@@ -424,7 +458,7 @@ func (s *NodeEditorState) pointerMove(ev ui.InputEvent) bool {
 		s.disarmLongPress()
 	}
 	switch s.mode {
-	case modeIdle, modePressNode, modePressGroup, modePressAnnotation, modePressEdge, modePressEmpty:
+	case modeIdle, modePressNode, modePressGroup, modePressAnnotation, modePressBundle, modePressEdge, modePressEmpty:
 		if s.mode == modeIdle {
 			s.updateHover(world)
 		}
@@ -481,6 +515,18 @@ func (s *NodeEditorState) pointerMove(ev ui.InputEvent) bool {
 		return true
 	case modeAnnotationDrag:
 		s.applyAnnotationDrag(world)
+		return true
+	case modePressBundle:
+		if s.props.ReadOnly || s.dragDistance() < s.dragThreshold() {
+			return true
+		}
+		s.mode = modeBundleDrag
+		s.drag.moved = true
+		s.updateCursor()
+		s.applyBundleDrag(world)
+		return true
+	case modeBundleDrag:
+		s.applyBundleDrag(world)
 		return true
 	case modePressEdge:
 		if s.props.ReadOnly || s.dragDistance() < s.dragThreshold() {
@@ -585,6 +631,11 @@ func (s *NodeEditorState) pointerUp(ev ui.InputEvent) bool {
 			s.Selection.ToggleAnnotation(s.press.annotation)
 			s.selectionChanged()
 		}
+	case modePressBundle:
+		if s.drag.additive && s.selBefore.HasBundle(s.press.bundle) {
+			s.Selection.ToggleBundle(s.press.bundle)
+			s.selectionChanged()
+		}
 	case modeNodeDrag:
 		s.commitNodeDrag()
 	case modeResize:
@@ -603,6 +654,8 @@ func (s *NodeEditorState) pointerUp(ev ui.InputEvent) bool {
 		s.commitGroupDrag()
 	case modeAnnotationDrag:
 		s.commitAnnotationDrag()
+	case modeBundleDrag:
+		s.commitBundleDrag()
 	case modeMarquee:
 		s.updateMarquee(s.lastWorld)
 	case modeLink:
@@ -651,7 +704,8 @@ func (s *NodeEditorState) cancelGesture() {
 	}
 	if s.mode == modeMarquee || s.mode == modeLink || s.mode == modePressNode ||
 		s.mode == modePressGroup || s.mode == modePressAnnotation ||
-		s.mode == modePressEdge || s.mode == modePressEmpty || s.mode == modeResize ||
+		s.mode == modePressBundle || s.mode == modePressEdge ||
+		s.mode == modePressEmpty || s.mode == modeResize ||
 		s.mode == modeGroupResize {
 		s.Selection = *s.selBefore.Clone()
 		s.selectionChanged()
@@ -722,6 +776,24 @@ func (s *NodeEditorState) applyAnnotationDrag(world graph.Point) {
 	s.invalidate()
 }
 
+func (s *NodeEditorState) applyBundleDrag(world graph.Point) {
+	g := s.active
+	if g == nil || s.drag.bundle == 0 {
+		return
+	}
+	at := s.drag.bundleAt.Add(world.Sub(s.drag.start))
+	cmd := graph.NewMoveBundle(g, s.drag.bundle, at, s.drag.gesture)
+	if cmd == nil {
+		return
+	}
+	if err := s.History.Do(g, cmd); err != nil {
+		return
+	}
+	s.drag.applied = true
+	s.updateBundleGeometry(g.Bundles[s.drag.bundle])
+	s.invalidate()
+}
+
 func (s *NodeEditorState) commitNodeDrag() {
 	if !s.drag.moved || !s.drag.applied {
 		return
@@ -735,6 +807,13 @@ func (s *NodeEditorState) commitNodeDrag() {
 	}
 	s.selectionChanged()
 	s.pendingChange(NodeEditorChangeMove, "Move", s.drag.nodes, nil)
+}
+
+func (s *NodeEditorState) commitBundleDrag() {
+	if !s.drag.moved || !s.drag.applied {
+		return
+	}
+	s.pendingChange(NodeEditorChangeBundle, "Move tie", nil, nil)
 }
 
 func (s *NodeEditorState) commitGroupDrag() {
@@ -896,7 +975,7 @@ func (s *NodeEditorState) updateMarquee(world graph.Point) {
 		}
 	}
 	for _, id := range s.edgeGrid.Query(r) {
-		if c, ok := s.curves[id]; ok && c.IntersectsRect(r) {
+		if p, ok := s.paths[id]; ok && p.IntersectsRect(r) {
 			sel.AddEdge(id)
 		}
 	}
@@ -908,6 +987,11 @@ func (s *NodeEditorState) updateMarquee(world graph.Point) {
 	for _, an := range g.Annotations {
 		if an != nil && r.Intersects(an.Rect) {
 			sel.AddAnnotation(an.ID)
+		}
+	}
+	for _, b := range g.Bundles {
+		if b != nil && r.Contains(b.At) {
+			sel.AddBundle(b.ID)
 		}
 	}
 	s.Selection = sel
@@ -933,13 +1017,13 @@ func (s *NodeEditorState) updateCursor() {
 		if s.link.target != 0 && !s.link.valid {
 			cur = ui.CursorNotAllowed
 		}
-	case modeNodeDrag, modeGroupDrag:
+	case modeNodeDrag, modeGroupDrag, modeBundleDrag:
 		cur = ui.CursorGrabbing
 	case modeResize:
 		cur = nodeResizeCursor(s.resize.handle)
 	case modeGroupRegion:
 		cur = ui.CursorCrosshair
-	case modePressNode, modePressGroup, modePressAnnotation:
+	case modePressNode, modePressGroup, modePressAnnotation, modePressBundle:
 		cur = ui.CursorDefault
 	case modeMarquee:
 		cur = ui.CursorCrosshair
@@ -957,7 +1041,7 @@ func (s *NodeEditorState) updateCursor() {
 				cur = ui.CursorCrosshair
 			case hitNode:
 				cur = ui.CursorMove
-			case hitGroup:
+			case hitGroup, hitBundle:
 				cur = ui.CursorMove
 			case hitEdge, hitAnnotation:
 				cur = ui.CursorDefault
@@ -996,6 +1080,11 @@ func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
 	if hit.kind == hitPort {
 		return hit
 	}
+	// Ties draw above nodes and wires, so they are hit before both: grabbing
+	// one must not start a node drag or a reconnect.
+	if b, ok := s.bundleAt(world, zoom); ok {
+		return nodeEditorHit{kind: hitBundle, bundle: b}
+	}
 	slop := s.bodySlop() / zoom
 	var top *graph.Node
 	var topID graph.NodeID
@@ -1031,11 +1120,11 @@ func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
 	edgeR := s.edgeHitWidth() / zoom
 	best = edgeR
 	for _, id := range s.edgeGrid.Query(graph.RectXY(world.X-edgeR, world.Y-edgeR, 2*edgeR, 2*edgeR)) {
-		c, ok := s.curves[id]
+		p, ok := s.paths[id]
 		if !ok {
 			continue
 		}
-		if d := c.Distance(world); d <= best {
+		if d := p.Distance(world); d <= best {
 			best = d
 			hit = nodeEditorHit{kind: hitEdge, edge: id}
 		}
@@ -1072,6 +1161,47 @@ func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
 		return nodeEditorHit{kind: hitGroup, group: bestGroup.ID}
 	}
 	return hit
+}
+
+// bundleAt finds the tie under a world point. It tests the band, head and tail
+// as one capsule in the tie's own frame, so the whole drawn mark stays
+// grabbable at any zoom instead of only a fixed circle at its anchor.
+func (s *NodeEditorState) bundleAt(world graph.Point, zoom float64) (graph.BundleID, bool) {
+	g := s.active
+	if g == nil {
+		return 0, false
+	}
+	hitR := s.bundleHitRadius() / zoom
+	var best graph.BundleID
+	bestD := math.Inf(1)
+	for _, b := range g.Bundles {
+		if b == nil || !s.bundleVisible(b) {
+			continue
+		}
+		dir := s.bundleDir[b.ID]
+		if dir.Length() < 0.001 {
+			dir = graph.Point{X: 1}
+		}
+		angle := math.Atan2(dir.Y, dir.X) + math.Pi/2
+		dx, dy := world.X-b.At.X, world.Y-b.At.Y
+		c, sn := math.Cos(-angle), math.Sin(-angle)
+		lx := dx*c - dy*sn
+		ly := dx*sn + dy*c
+		half := bundleHalfWorld(len(b.Edges), zoom)
+		thick := bundleThickWorld(zoom) / 2
+		tail := bundleTailWorld(zoom)
+		if lx < -half-hitR || lx > half+tail+hitR {
+			continue
+		}
+		reach := max(thick, tail*0.65)
+		if math.Abs(ly) > reach+hitR {
+			continue
+		}
+		if d := math.Abs(ly) + max(0, lx-half); d < bestD {
+			bestD, best = d, b.ID
+		}
+	}
+	return best, best != 0
 }
 
 // nearestPort returns the closest port to a world point within radius. The
@@ -1135,6 +1265,13 @@ func (s *NodeEditorState) contextMenuAt(world, screen graph.Point) {
 		ref = graph.GroupRef(hit.group)
 	case hitAnnotation:
 		ref = graph.AnnotationRef(hit.annotation)
+	case hitBundle:
+		ref = graph.BundleRef(hit.bundle)
+		if !s.Selection.HasBundle(hit.bundle) {
+			s.Selection.Clear()
+			s.Selection.AddBundle(hit.bundle)
+			s.selectionChanged()
+		}
 	}
 	if ref.Kind == 0 && s.props.Events.OnCreateNodeMenu != nil {
 		s.props.Events.OnCreateNodeMenu(NodeEditorCreate{World: world, Screen: screen})

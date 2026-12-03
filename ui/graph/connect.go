@@ -173,6 +173,7 @@ func (g *Graph) RemoveEdge(id EdgeID) {
 	}
 	if g.Edges[id] != nil {
 		delete(g.Edges, id)
+		g.pruneBundles()
 		g.touch()
 	}
 }

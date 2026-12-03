@@ -87,14 +87,16 @@ type NodeRenderer func(p *ui.Painter, view NodeView)
 // EdgeLabel's result when that hook is set.
 type EdgeView struct {
 	Edge             *graph.Edge
-	Curve            graph.Curve
+	Path             graph.Path
 	From, To         *graph.Port
 	FromNode, ToNode *graph.Node
-	Selected         bool
-	Hovered          bool
-	Active           bool
-	Disabled         bool
-	Color            ui.Color
+	// Bundle is the tie the edge routes through, or nil.
+	Bundle   *graph.Bundle
+	Selected bool
+	Hovered  bool
+	Active   bool
+	Disabled bool
+	Color    ui.Color
 	// Width is the stroke width in DIPs. The painter is in world units, so
 	// divide by Zoom for a screen-constant stroke.
 	Width float32
@@ -181,6 +183,7 @@ const (
 	NodeEditorChangeRedo
 	NodeEditorChangeProperty
 	NodeEditorChangeClipboard
+	NodeEditorChangeBundle
 )
 
 // NodeEditorChange is one committed change. The slices are the entities the
@@ -379,12 +382,17 @@ type NodeEditorState struct {
 	geom      map[graph.NodeID]*nodeGeom
 	nodeGrid  graph.Grid[graph.NodeID]
 	edgeGrid  graph.Grid[graph.EdgeID]
-	curves    map[graph.EdgeID]graph.Curve
+	paths     map[graph.EdgeID]graph.Path
 	connected map[graph.PortID]bool
 	hidden    map[graph.GroupID]bool
 	// texts collects one entity's screen-space text runs while its shapes
 	// paint, so a frame reuses the slice instead of allocating per node.
 	texts []nodeTextOp
+	// bundleDir holds each tie's flow direction and bundleLanes where every
+	// member crosses each tie, ordered along the edge. A wire may pass through
+	// several ties, so its route is a chain of lanes rather than one anchor.
+	bundleDir   map[graph.BundleID]graph.Point
+	bundleLanes map[graph.EdgeID][]nodeLane
 
 	diag      []graph.Diagnostic
 	nodeSev   map[graph.NodeID]graph.Severity
@@ -508,14 +516,20 @@ func (s *NodeEditorState) ensure() {
 	if s.geom == nil {
 		s.geom = map[graph.NodeID]*nodeGeom{}
 	}
-	if s.curves == nil {
-		s.curves = map[graph.EdgeID]graph.Curve{}
+	if s.paths == nil {
+		s.paths = map[graph.EdgeID]graph.Path{}
 	}
 	if s.connected == nil {
 		s.connected = map[graph.PortID]bool{}
 	}
 	if s.hidden == nil {
 		s.hidden = map[graph.GroupID]bool{}
+	}
+	if s.bundleDir == nil {
+		s.bundleDir = map[graph.BundleID]graph.Point{}
+	}
+	if s.bundleLanes == nil {
+		s.bundleLanes = map[graph.EdgeID][]nodeLane{}
 	}
 	if s.textWidths == nil {
 		s.textWidths = map[nodeEditorTextKey]float32{}
@@ -708,8 +722,13 @@ func (s *NodeEditorState) SelectionBounds(g *graph.Graph, reg *graph.Registry) g
 		}
 	}
 	for _, id := range s.Selection.EdgeIDs() {
-		if c, ok := s.curves[id]; ok {
-			r = r.Union(c.Bounds())
+		if p, ok := s.paths[id]; ok {
+			r = r.Union(p.Bounds())
+		}
+	}
+	for _, id := range s.Selection.BundleIDs() {
+		if b := g.Bundles[id]; b != nil {
+			r = r.Union(graph.Rect{X: b.At.X - 12, Y: b.At.Y - 12, W: 24, H: 24})
 		}
 	}
 	return r
@@ -770,8 +789,8 @@ func (s *NodeEditorState) Reveal(g *graph.Graph, reg *graph.Registry, target gra
 		}
 	case graph.EntityEdge:
 		if e := g.Edges[target.Edge]; e != nil {
-			if c, ok := s.curves[e.ID]; ok {
-				r = c.Bounds()
+			if p, ok := s.paths[e.ID]; ok {
+				r = p.Bounds()
 			}
 		}
 	case graph.EntityGroup:
@@ -785,6 +804,10 @@ func (s *NodeEditorState) Reveal(g *graph.Graph, reg *graph.Registry, target gra
 	case graph.EntitySubgraph:
 		if n := g.Nodes[target.Node]; n != nil {
 			r = g.NodeBounds(n, reg)
+		}
+	case graph.EntityBundle:
+		if b := g.Bundles[target.Bundle]; b != nil {
+			r = graph.Rect{X: b.At.X - 12, Y: b.At.Y - 12, W: 24, H: 24}
 		}
 	}
 	if r.Empty() {
@@ -811,6 +834,9 @@ func (s *NodeEditorState) SelectAll(g *graph.Graph) {
 	}
 	for id := range g.Annotations {
 		s.Selection.AddAnnotation(id)
+	}
+	for id := range g.Bundles {
+		s.Selection.AddBundle(id)
 	}
 	s.selectionChanged()
 }
@@ -944,7 +970,9 @@ func (s *NodeEditorState) sync() {
 		s.geom = map[graph.NodeID]*nodeGeom{}
 		s.nodeGrid.Clear()
 		s.edgeGrid.Clear()
-		s.curves = map[graph.EdgeID]graph.Curve{}
+		s.paths = map[graph.EdgeID]graph.Path{}
+		s.bundleDir = map[graph.BundleID]graph.Point{}
+		s.bundleLanes = map[graph.EdgeID][]nodeLane{}
 		s.diag = nil
 		s.nodeSev = nil
 		s.portSev = nil
@@ -1010,6 +1038,7 @@ func (s *NodeEditorState) selectionHash() uint64 {
 	edges := s.Selection.EdgeIDs()
 	groups := s.Selection.GroupIDs()
 	anns := s.Selection.AnnotationIDs()
+	bundles := s.Selection.BundleIDs()
 	ns := make([]uint64, len(nodes))
 	for i, v := range nodes {
 		ns[i] = uint64(v)
@@ -1026,14 +1055,20 @@ func (s *NodeEditorState) selectionHash() uint64 {
 	for i, v := range anns {
 		as[i] = uint64(v)
 	}
+	bs := make([]uint64, len(bundles))
+	for i, v := range bundles {
+		bs[i] = uint64(v)
+	}
 	sort.Slice(ns, func(i, j int) bool { return ns[i] < ns[j] })
 	sort.Slice(es, func(i, j int) bool { return es[i] < es[j] })
 	sort.Slice(gs, func(i, j int) bool { return gs[i] < gs[j] })
 	sort.Slice(as, func(i, j int) bool { return as[i] < as[j] })
+	sort.Slice(bs, func(i, j int) bool { return bs[i] < bs[j] })
 	writeIDs(ns)
 	writeIDs(es)
 	writeIDs(gs)
 	writeIDs(as)
+	writeIDs(bs)
 	return h.Sum64()
 }
 

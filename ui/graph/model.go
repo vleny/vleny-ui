@@ -126,6 +126,21 @@ type Annotation struct {
 	Anchor NodeID       `json:"anchor,omitempty"`
 }
 
+// Bundle cinches a run of edges at one point, like a cable tie: every member
+// edge routes through At, so the wires converge there and read as one bundle.
+// Membership is a view choice, not a connection rule; removing the bundle
+// leaves its edges connected.
+type Bundle struct {
+	ID    BundleID `json:"id"`
+	At    Point    `json:"at"`
+	Title string   `json:"title,omitempty"`
+	Color string   `json:"color,omitempty"`
+	// Edges is unordered; the editor routes each of them through At. An edge
+	// may pass through several bundles, which makes a harness between two
+	// ties.
+	Edges []EdgeID `json:"edges,omitempty"`
+}
+
 // Bookmark is a named viewport.
 type Bookmark struct {
 	ID       BookmarkID `json:"id"`
@@ -161,6 +176,7 @@ type Graph struct {
 	Edges         map[EdgeID]*Edge             `json:"-"`
 	Groups        map[GroupID]*Group           `json:"-"`
 	Annotations   map[AnnotationID]*Annotation `json:"-"`
+	Bundles       map[BundleID]*Bundle         `json:"-"`
 	Bookmarks     map[BookmarkID]*Bookmark     `json:"-"`
 	Variables     []Variable                   `json:"-"`
 	Subgraphs     map[SubgraphID]*Subgraph     `json:"-"`
@@ -179,6 +195,7 @@ func New() *Graph {
 		Edges:         map[EdgeID]*Edge{},
 		Groups:        map[GroupID]*Group{},
 		Annotations:   map[AnnotationID]*Annotation{},
+		Bundles:       map[BundleID]*Bundle{},
 		Bookmarks:     map[BookmarkID]*Bookmark{},
 		Subgraphs:     map[SubgraphID]*Subgraph{},
 	}
@@ -202,6 +219,9 @@ func (g *Graph) ensure() {
 	}
 	if g.Bookmarks == nil {
 		g.Bookmarks = map[BookmarkID]*Bookmark{}
+	}
+	if g.Bundles == nil {
+		g.Bundles = map[BundleID]*Bundle{}
 	}
 	if g.Subgraphs == nil {
 		g.Subgraphs = map[SubgraphID]*Subgraph{}
@@ -250,6 +270,9 @@ func (g *Graph) maxID() uint64 {
 		bump(uint64(id))
 	}
 	for id := range g.Bookmarks {
+		bump(uint64(id))
+	}
+	for id := range g.Bundles {
 		bump(uint64(id))
 	}
 	for id := range g.Subgraphs {
@@ -517,10 +540,15 @@ func (g *Graph) RemoveNodes(ids []NodeID) {
 }
 
 func (g *Graph) removeEdgesOfPorts(ports map[PortID]bool) {
+	removed := false
 	for id, e := range g.Edges {
 		if ports[e.From] || ports[e.To] {
 			delete(g.Edges, id)
+			removed = true
 		}
+	}
+	if removed {
+		g.pruneBundles()
 	}
 }
 
@@ -717,6 +745,121 @@ func (g *Graph) RemoveAnnotation(id AnnotationID) {
 	if g.Annotations[id] != nil {
 		delete(g.Annotations, id)
 		g.touch()
+	}
+}
+
+// AddBundle inserts a bundle and assigns an ID when it has none. Edges that do
+// not exist are dropped and repeats are collapsed, so the same edge is listed
+// once per tie; an edge may still pass through several ties. A bundle that
+// ends with no edges is still inserted; callers that want at least one edge
+// check the result.
+func (g *Graph) AddBundle(b *Bundle) *Bundle {
+	if g == nil || b == nil {
+		return nil
+	}
+	g.ensure()
+	cp := *b
+	if cp.ID == 0 {
+		cp.ID = BundleID(g.allocate())
+	} else {
+		g.bumpNext(uint64(cp.ID))
+	}
+	seen := make(map[EdgeID]bool, len(b.Edges))
+	out := make([]EdgeID, 0, len(b.Edges))
+	for _, id := range b.Edges {
+		if g.Edges[id] == nil || seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, id)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	cp.Edges = out
+	g.Bundles[cp.ID] = &cp
+	g.touch()
+	return g.Bundles[cp.ID]
+}
+
+// BundleEdges ties edges at a point in a new bundle, taking them from any
+// bundle that held them. It returns nil when no edge exists.
+func (g *Graph) BundleEdges(at Point, ids []EdgeID, title string) *Bundle {
+	if g == nil {
+		return nil
+	}
+	b := g.AddBundle(&Bundle{At: at, Title: title, Edges: ids})
+	if b == nil || len(b.Edges) == 0 {
+		if b != nil {
+			g.RemoveBundle(b.ID)
+		}
+		return nil
+	}
+	return b
+}
+
+// RemoveBundle deletes the tie. Its edges stay connected and untied.
+func (g *Graph) RemoveBundle(id BundleID) {
+	if g == nil || g.Bundles[id] == nil {
+		return
+	}
+	delete(g.Bundles, id)
+	g.touch()
+}
+
+// BundleOfEdge returns the bundle with the lowest ID that holds an edge, or
+// nil. An edge can pass through several ties.
+func (g *Graph) BundleOfEdge(id EdgeID) *Bundle {
+	if g == nil {
+		return nil
+	}
+	var found *Bundle
+	for _, b := range g.Bundles {
+		if b == nil {
+			continue
+		}
+		for _, e := range b.Edges {
+			if e == id && (found == nil || b.ID < found.ID) {
+				found = b
+			}
+		}
+	}
+	return found
+}
+
+// SortedBundles returns bundles ordered by ID, for deterministic drawing.
+func (g *Graph) SortedBundles() []*Bundle {
+	out := make([]*Bundle, 0, len(g.Bundles))
+	for _, b := range g.Bundles {
+		if b != nil {
+			out = append(out, b)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+// pruneBundles drops edges that no longer exist and removes bundles left with
+// none. Edge removals call it so a tie never points at a missing wire.
+func (g *Graph) pruneBundles() {
+	for id, b := range g.Bundles {
+		if b == nil {
+			delete(g.Bundles, id)
+			continue
+		}
+		kept := b.Edges[:0]
+		changed := false
+		for _, e := range b.Edges {
+			if g.Edges[e] != nil {
+				kept = append(kept, e)
+			} else {
+				changed = true
+			}
+		}
+		if changed {
+			b.Edges = kept
+		}
+		if len(b.Edges) == 0 {
+			delete(g.Bundles, id)
+		}
 	}
 }
 
@@ -920,6 +1063,13 @@ func (g *Graph) Bounds(reg *Registry) Rect {
 	for _, a := range g.Annotations {
 		r = r.Union(a.Rect)
 	}
+	// A bundle is a point. Give it the size the editor draws with so Fit does
+	// not clip the tie at the edge of the view.
+	for _, b := range g.Bundles {
+		if b != nil {
+			r = r.Union(Rect{X: b.At.X - 12, Y: b.At.Y - 12, W: 24, H: 24})
+		}
+	}
 	return r
 }
 
@@ -952,6 +1102,11 @@ func (g *Graph) Clone() *Graph {
 	for _, a := range g.Annotations {
 		cp := *a
 		out.Annotations[cp.ID] = &cp
+	}
+	for _, b := range g.Bundles {
+		cp := *b
+		cp.Edges = append([]EdgeID(nil), b.Edges...)
+		out.Bundles[cp.ID] = &cp
 	}
 	for _, b := range g.Bookmarks {
 		cp := *b
@@ -1035,6 +1190,7 @@ func (g *Graph) assign(src *Graph) {
 	g.Edges = cp.Edges
 	g.Groups = cp.Groups
 	g.Annotations = cp.Annotations
+	g.Bundles = cp.Bundles
 	g.Bookmarks = cp.Bookmarks
 	g.Variables = cp.Variables
 	g.Subgraphs = cp.Subgraphs

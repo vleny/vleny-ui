@@ -210,6 +210,94 @@ func CubicBetween(from, to Point) Curve {
 	}
 }
 
+// CubicJoin builds the cubic from a to b whose tangent at a points along ta
+// and whose tangent at b points along tb (unit vectors). Both handles sit a
+// third of the chord away, so a short hop bends gently and a long one keeps a
+// readable sweep. The caller reverses tb when the wire arrives against it.
+func CubicJoin(a, b, ta, tb Point) Curve {
+	h := a.Distance(b) / 3
+	if h < 1 {
+		h = 1
+	}
+	return Curve{
+		P0: a,
+		P1: a.Add(ta.Mul(h)),
+		P2: b.Sub(tb.Mul(h)),
+		P3: b,
+	}
+}
+
+// Path is a wire's route: one or more cubics joined end to end. An untied
+// edge is one cubic; a tied edge is a curve into the tie and another out of
+// it, so the bundle can bend at the tie without the overshoot a single cubic
+// needs to pass through an off-axis point.
+type Path []Curve
+
+// At returns the point at t along the path, split evenly across its segments.
+func (p Path) At(t float64) Point {
+	if len(p) == 0 {
+		return Point{}
+	}
+	if t <= 0 {
+		return p[0].P0
+	}
+	if t >= 1 {
+		return p[len(p)-1].P3
+	}
+	x := t * float64(len(p))
+	i := int(x)
+	if i >= len(p) {
+		i = len(p) - 1
+	}
+	return p[i].At(x - float64(i))
+}
+
+// Bounds returns a rectangle that contains every segment.
+func (p Path) Bounds() Rect {
+	if len(p) == 0 {
+		return Rect{}
+	}
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxX, maxY := math.Inf(-1), math.Inf(-1)
+	// Union drops a rect with zero width or height, which a straight
+	// horizontal segment has; take the extents directly instead.
+	for _, c := range p {
+		r := c.Bounds()
+		minX, minY = math.Min(minX, r.X), math.Min(minY, r.Y)
+		maxX, maxY = math.Max(maxX, r.Right()), math.Max(maxY, r.Bottom())
+	}
+	return Rect{X: minX, Y: minY, W: maxX - minX, H: maxY - minY}
+}
+
+// Distance returns the distance from q to the nearest segment.
+func (p Path) Distance(q Point) float64 {
+	best := math.Inf(1)
+	for _, c := range p {
+		if d := c.Distance(q); d < best {
+			best = d
+		}
+	}
+	return best
+}
+
+// IntersectsRect reports whether any segment passes through r.
+func (p Path) IntersectsRect(r Rect) bool {
+	for _, c := range p {
+		if c.IntersectsRect(r) {
+			return true
+		}
+	}
+	return false
+}
+
+// Last returns the final segment, or the zero curve for an empty path.
+func (p Path) Last() Curve {
+	if len(p) == 0 {
+		return Curve{}
+	}
+	return p[len(p)-1]
+}
+
 func (c Curve) At(t float64) Point {
 	u := 1 - t
 	a, b, d, e := u*u*u, 3*u*u*t, 3*u*t*t, t*t*t

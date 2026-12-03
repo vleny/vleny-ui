@@ -66,7 +66,7 @@ func TestNodeEditorCollapsedGroupAnchorsEdges(t *testing.T) {
 	e := onlyEdge(t, g)
 	tr.Frame()
 
-	before := st.curves[e.ID]
+	before := st.paths[e.ID][0]
 	if before.P0 != (graph.Point{X: 260, Y: 120}) {
 		t.Fatalf("expanded edge starts at %v, want the source port", before.P0)
 	}
@@ -78,10 +78,11 @@ func TestNodeEditorCollapsedGroupAnchorsEdges(t *testing.T) {
 	if !st.hidden[gr.ID] {
 		t.Fatal("folded group did not hide its members")
 	}
-	c, ok := st.curves[e.ID]
+	route, ok := st.paths[e.ID]
 	if !ok {
 		t.Fatal("crossing edge disappeared with the folded group")
 	}
+	c := route[0]
 	frame := groupFrame(gr)
 	if c.P0.X != frame.Right() {
 		t.Fatalf("edge leaves the frame at x=%v, want its right edge %v", c.P0.X, frame.Right())
@@ -97,7 +98,7 @@ func TestNodeEditorCollapsedGroupAnchorsEdges(t *testing.T) {
 		t.Fatal("expand failed")
 	}
 	tr.Frame()
-	after := st.curves[e.ID]
+	after := st.paths[e.ID][0]
 	if after.P0 != (graph.Point{X: 260, Y: 120}) {
 		t.Fatalf("expanded edge starts at %v, want the source port again", after.P0)
 	}
@@ -124,15 +125,15 @@ func TestNodeEditorInternalEdgeHidesWithGroup(t *testing.T) {
 	gr := onlyGroup(t, g)
 	tr.Frame()
 
-	if len(st.curves) != 1 {
-		t.Fatalf("curves = %d before collapse, want 1", len(st.curves))
+	if len(st.paths) != 1 {
+		t.Fatalf("curves = %d before collapse, want 1", len(st.paths))
 	}
 	if !st.SetGroupCollapsed(gr.ID, true) {
 		t.Fatal("collapse failed")
 	}
 	tr.Frame()
-	if len(st.curves) != 0 {
-		t.Fatalf("curves = %d with the frame folded, want none", len(st.curves))
+	if len(st.paths) != 0 {
+		t.Fatalf("curves = %d with the frame folded, want none", len(st.paths))
 	}
 }
 

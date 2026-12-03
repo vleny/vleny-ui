@@ -1,5 +1,5 @@
 // Package graph is the node editor's data model: nodes, ports, edges, groups,
-// annotations, bookmarks, variables and subgraphs, with type registries,
+// annotations, bundles, bookmarks, variables and subgraphs, with type registries,
 // connection rules, spatial indexes, commands, versioned serialization and a
 // declarative type catalog other tools can read.
 //

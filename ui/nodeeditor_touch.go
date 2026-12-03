@@ -66,6 +66,13 @@ func (s *NodeEditorState) edgeHitWidth() float64 {
 	return float64(nodeEdgeHitWidth)
 }
 
+func (s *NodeEditorState) bundleHitRadius() float64 {
+	if s.touchSized() {
+		return float64(nodeTouchBundleRadius)
+	}
+	return float64(nodeBundleHitRadius)
+}
+
 func (s *NodeEditorState) bodySlop() float64 {
 	if s.touchSized() {
 		return float64(nodeTouchBodySlop)

@@ -72,7 +72,7 @@ type NodeEditorState struct {
 
 | 方法 | 说明 |
 | --- | --- |
-| `SelectAll(g)` / `ClearSelection()` | 全选当前图的节点、边、组与注释 / 清空。 |
+| `SelectAll(g)` / `ClearSelection()` | 全选当前图的节点、边、组、注释与扎带 / 清空。 |
 | `CanUndo()` / `CanRedo()` | 历史是否还有一步。 |
 | `UndoLabel()` / `RedoLabel()` | 下一步的名称，可直接放进按钮文案。 |
 | `Undo()` / `Redo()` | 在当前活动图上回退或重做；成功返回 `true`。 |
@@ -106,6 +106,8 @@ type NodeEditorState struct {
 | `ToggleSelectionBreakpoints(bool)` | 通过运行态覆盖层设置断点；没有 `Runtime` 时无效。 |
 | `CollapseSelection(name)` | 把选中节点收进一个子图，`name` 成为宿主标题。 |
 | `ExpandSelection()` | 展开选中的子图宿主，放不下的连接经 `OnDanglingLinks` 报告。 |
+| `BundleSelection(title)` | 在选中边端口中点的平均处打一条扎带，`title` 可空；至少需要一条边。同一组线同一位置已有扎带时改为选中它，不再新建。 |
+| `UnbundleSelection()` | 撤掉选中的扎带；没有选中扎带时，撤掉选中线穿过的每一个扎带。连线保持连接。 |
 
 每个动作都经过 `History`，可撤销；失败时返回 `false`，不改图。`NodeEditorAxis` 取 `NodeEditorX` 或 `NodeEditorY`，`NodeEditorAlignment` 取 `NodeEditorAlignStart`、`NodeEditorAlignCenter` 或 `NodeEditorAlignEnd`。
 
@@ -134,5 +136,6 @@ type NodeEditorState struct {
 - 节点拖入组框后释放即加入，指针不在任何组框内时，中心已离开原组框的节点会被移出；拖动中目标组框描边提示。
 - 折叠组只占标题栏：成员与组内连线隐藏，跨组连线锚定到标题栏两侧，展开后回到原端口位置。
 - 空组的包围盒只有组框本身；所有分组操作在 `ReadOnly` 下返回 `false`。
+- 扎带的锚点取所选边端口中点的平均，之后可以拖动；拖动与撤销都走历史，成员边跟着重新穿过新位置。同一条边可以穿过多个扎带，两个扎带之间保持平行线束。扎带只影响画布走向，不影响连接、校验或执行。
 - 展开多个宿主时使用一次快照命令，要么全成，要么全不动。
 - `ReadOnly` 下的编辑动作返回 `false`；选中、视口与复制仍工作。

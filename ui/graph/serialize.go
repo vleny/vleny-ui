@@ -155,6 +155,7 @@ type wireGraph struct {
 	Edges         []wireEdge     `json:"edges,omitempty"`
 	Groups        []*Group       `json:"groups,omitempty"`
 	Annotations   []*Annotation  `json:"annotations,omitempty"`
+	Bundles       []*Bundle      `json:"bundles,omitempty"`
 	Bookmarks     []*Bookmark    `json:"bookmarks,omitempty"`
 	Variables     []Variable     `json:"variables,omitempty"`
 	Subgraphs     []wireSubgraph `json:"subgraphs,omitempty"`
@@ -274,6 +275,12 @@ func graphToWire(g *Graph) (*wireGraph, error) {
 	}
 	for _, a := range g.SortedAnnotations() {
 		w.Annotations = append(w.Annotations, a)
+	}
+	for _, b := range g.SortedBundles() {
+		cp := *b
+		cp.Edges = append([]EdgeID(nil), b.Edges...)
+		sort.Slice(cp.Edges, func(i, j int) bool { return cp.Edges[i] < cp.Edges[j] })
+		w.Bundles = append(w.Bundles, &cp)
 	}
 	bookmarkIDs := make([]BookmarkID, 0, len(g.Bookmarks))
 	for id := range g.Bookmarks {
@@ -402,6 +409,33 @@ func wireToGraph(w *wireGraph) (*Graph, error) {
 		g.Annotations[cp.ID] = &cp
 		g.bumpNext(uint64(cp.ID))
 	}
+	for _, wb := range w.Bundles {
+		if wb == nil || wb.ID == 0 {
+			return nil, fmt.Errorf("graph: decode: bundle has zero ID")
+		}
+		if _, exists := g.Bundles[wb.ID]; exists {
+			return nil, fmt.Errorf("graph: decode: duplicate bundle ID %d", wb.ID)
+		}
+		cp := *wb
+		// A tie is decoration. Drop references to edges the document no longer
+		// has, and list an edge once per tie; it may pass through other ties.
+		seen := make(map[EdgeID]bool, len(wb.Edges))
+		kept := make([]EdgeID, 0, len(wb.Edges))
+		for _, e := range wb.Edges {
+			if g.Edges[e] == nil || seen[e] {
+				continue
+			}
+			seen[e] = true
+			kept = append(kept, e)
+		}
+		if len(kept) == 0 {
+			continue
+		}
+		sort.Slice(kept, func(i, j int) bool { return kept[i] < kept[j] })
+		cp.Edges = kept
+		g.Bundles[cp.ID] = &cp
+		g.bumpNext(uint64(cp.ID))
+	}
 	for _, b := range w.Bookmarks {
 		if b == nil || b.ID == 0 {
 			return nil, fmt.Errorf("graph: decode: bookmark has zero ID")
@@ -500,6 +534,16 @@ func checkStructure(g *Graph) error {
 	for _, n := range g.Nodes {
 		if n.Subgraph != 0 && g.Subgraphs[n.Subgraph] == nil {
 			return fmt.Errorf("graph: node %d refers to missing subgraph %d", n.ID, n.Subgraph)
+		}
+	}
+	for _, b := range g.Bundles {
+		if b == nil || b.ID == 0 {
+			return fmt.Errorf("graph: bundle has zero ID")
+		}
+		for _, e := range b.Edges {
+			if g.Edges[e] == nil {
+				return fmt.Errorf("graph: bundle %d refers to missing edge %d", b.ID, e)
+			}
 		}
 	}
 	for _, s := range g.Subgraphs {

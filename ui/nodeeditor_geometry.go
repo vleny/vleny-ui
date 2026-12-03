@@ -75,34 +75,164 @@ func (s *NodeEditorState) rebuildGeometry() {
 
 	seenEdges := make(map[graph.EdgeID]bool, len(g.Edges))
 	s.connected = make(map[graph.PortID]bool, len(g.Ports))
+	s.bundleDir = make(map[graph.BundleID]graph.Point)
+	s.bundleLanes = make(map[graph.EdgeID][]nodeLane)
+	for _, b := range g.SortedBundles() {
+		s.layoutBundle(g, b)
+	}
 	for _, e := range g.Edges {
 		if e == nil {
 			continue
 		}
-		c, ok := s.edgeCurve(e)
+		p, ok := s.edgePath(e)
 		if !ok {
 			continue
 		}
 		seenEdges[e.ID] = true
 		s.connected[e.From] = true
 		s.connected[e.To] = true
-		s.curves[e.ID] = c
-		s.edgeGrid.Insert(e.ID, edgeIndexRect(c))
+		s.paths[e.ID] = p
+		s.edgeGrid.Insert(e.ID, edgeIndexRect(p.Bounds()))
 	}
-	for id := range s.curves {
+	for id := range s.paths {
 		if !seenEdges[id] {
-			delete(s.curves, id)
+			delete(s.paths, id)
 			s.edgeGrid.Remove(id)
 		}
 	}
 }
 
-// edgeIndexRect pads a curve's bounds so the grid keeps it even when the
-// curve is a straight horizontal or vertical line with zero thickness.
-func edgeIndexRect(c graph.Curve) graph.Rect {
-	r := c.Bounds()
+// edgeIndexRect pads a route's bounds so the grid keeps it even when the
+// route is a straight horizontal or vertical line with zero thickness.
+func edgeIndexRect(r graph.Rect) graph.Rect {
 	pad := float64(nodeEdgeHitWidth)
 	return graph.Rect{X: r.X - pad, Y: r.Y - pad, W: r.W + 2*pad, H: r.H + 2*pad}
+}
+
+// edgeFlow is the average direction the given edges travel, from port to
+// port. A preview tie and a real one both turn their band across it.
+func (s *NodeEditorState) edgeFlow(ids []graph.EdgeID) graph.Point {
+	var sum graph.Point
+	for _, id := range ids {
+		e := s.active.Edges[id]
+		if e == nil {
+			continue
+		}
+		from, to, ok := s.edgePortPoints(e)
+		if !ok {
+			continue
+		}
+		if d := to.Sub(from); d.Length() > 0.001 {
+			sum = sum.Add(d.Mul(1 / d.Length()))
+		}
+	}
+	if l := sum.Length(); l > 0.001 {
+		return sum.Mul(1 / l)
+	}
+	return graph.Point{X: 1}
+}
+
+// nodeLane is where one edge crosses one tie: the point on the band and the
+// tie's flow direction there.
+type nodeLane struct {
+	bundle graph.BundleID
+	at     graph.Point
+	dir    graph.Point
+}
+
+// layoutBundle records how a tie routes its members: the flow direction its
+// band crosses, and one lane per member across the band. Members are ordered
+// by where they enter and leave the tie, so the wires keep their order through
+// it and only cross away from the cinch. A member keeps lanes from its other
+// ties.
+func (s *NodeEditorState) layoutBundle(g *graph.Graph, b *graph.Bundle) {
+	if g == nil || b == nil || len(b.Edges) == 0 {
+		return
+	}
+	type member struct {
+		id   graph.EdgeID
+		key  float64
+		from graph.Point
+		to   graph.Point
+	}
+	members := make([]member, 0, len(b.Edges))
+	var sum graph.Point
+	for _, id := range b.Edges {
+		e := g.Edges[id]
+		if e == nil {
+			continue
+		}
+		from, to, ok := s.edgePortPoints(e)
+		if !ok {
+			continue
+		}
+		if d := to.Sub(from); d.Length() > 0.001 {
+			sum = sum.Add(d.Mul(1 / d.Length()))
+		}
+		members = append(members, member{id: id, from: from, to: to})
+	}
+	if len(members) == 0 {
+		return
+	}
+	dir := graph.Point{X: 1}
+	if l := sum.Length(); l > 0.001 {
+		dir = sum.Mul(1 / l)
+	}
+	// The band runs across the flow, so the lanes spread along its normal.
+	across := graph.Point{X: -dir.Y, Y: dir.X}
+	for i := range members {
+		a := members[i].from.Sub(b.At).Dot(across)
+		z := members[i].to.Sub(b.At).Dot(across)
+		members[i].key = (a + z) / 2
+	}
+	sort.SliceStable(members, func(i, j int) bool {
+		if members[i].key != members[j].key {
+			return members[i].key < members[j].key
+		}
+		return members[i].id < members[j].id
+	})
+	for _, m := range members {
+		kept := s.bundleLanes[m.id][:0]
+		for _, lane := range s.bundleLanes[m.id] {
+			if lane.bundle != b.ID {
+				kept = append(kept, lane)
+			}
+		}
+		s.bundleLanes[m.id] = kept
+	}
+	for i, m := range members {
+		offset := (float64(i) - float64(len(members)-1)/2) * float64(nodeBundleLane)
+		at := b.At.Add(across.Mul(offset))
+		s.bundleLanes[m.id] = append(s.bundleLanes[m.id], nodeLane{bundle: b.ID, at: at, dir: dir})
+	}
+	for _, m := range members {
+		s.orderLanes(m.id, m.from, m.to)
+	}
+	s.bundleDir[b.ID] = dir
+}
+
+// orderLanes sorts an edge's ties along its travel, so the route visits them
+// from its port to the other in the order the wire meets them.
+func (s *NodeEditorState) orderLanes(id graph.EdgeID, from, to graph.Point) {
+	lanes := s.bundleLanes[id]
+	if len(lanes) < 2 {
+		return
+	}
+	d := to.Sub(from)
+	sq := d.Dot(d)
+	progress := func(l nodeLane) float64 {
+		if sq < 1 {
+			return 0
+		}
+		return l.at.Sub(from).Dot(d) / sq
+	}
+	sort.SliceStable(lanes, func(i, j int) bool {
+		pi, pj := progress(lanes[i]), progress(lanes[j])
+		if pi != pj {
+			return pi < pj
+		}
+		return lanes[i].bundle < lanes[j].bundle
+	})
 }
 
 // layoutNodePorts places every port of a node, reusing the geometry's map.
@@ -174,54 +304,66 @@ func geomStatePortCenter(geom *nodeGeom, n *graph.Node, p *graph.Port, i int) gr
 	return graph.Point{X: x, Y: y}
 }
 
-func (s *NodeEditorState) edgeCurve(e *graph.Edge) (graph.Curve, bool) {
+// edgePortPoints returns the world points an edge runs between.
+func (s *NodeEditorState) edgePortPoints(e *graph.Edge) (from, to graph.Point, ok bool) {
+	from, to, _, _, ok = s.edgeEnds(e)
+	return
+}
+
+// edgeEnds returns the two world points an edge runs between. A visible end
+// keeps its port; a folded end moves to the frame side facing the other end,
+// so a cross-boundary wire stays readable while the graph data still points at
+// the original ports. The directions are the outward handle signs of a folded
+// end, zero otherwise. An edge internal to one folded frame has no route.
+func (s *NodeEditorState) edgeEnds(e *graph.Edge) (from, to graph.Point, fromDir, toDir int, ok bool) {
 	g := s.active
-	if g == nil {
-		return graph.Curve{}, false
+	if g == nil || e == nil {
+		return graph.Point{}, graph.Point{}, 0, 0, false
 	}
 	a, b := g.Ports[e.From], g.Ports[e.To]
 	if a == nil || b == nil {
-		return graph.Curve{}, false
+		return graph.Point{}, graph.Point{}, 0, 0, false
 	}
 	ga, gb := s.geom[a.Node], s.geom[b.Node]
 	if ga == nil || gb == nil {
-		return graph.Curve{}, false
+		return graph.Point{}, graph.Point{}, 0, 0, false
 	}
 	from, okFrom := ga.ports[a.ID]
 	to, okTo := gb.ports[b.ID]
 	if !okFrom || !okTo {
-		return graph.Curve{}, false
+		return graph.Point{}, graph.Point{}, 0, 0, false
 	}
 	if ga.hidden && gb.hidden && nodeGroupOf(g, a.Node) == nodeGroupOf(g, b.Node) {
 		// Both ends sit in one folded frame: the wire is internal and hides
 		// with it.
-		return graph.Curve{}, false
+		return graph.Point{}, graph.Point{}, 0, 0, false
 	}
-	// A visible end keeps its port. A folded end moves to the frame side
-	// facing the other end, so a cross-boundary wire stays readable while the
-	// graph data still points at the original ports.
-	fromDir, toDir := 0, 0
 	if ga.hidden {
 		p, dir, ok := s.collapsedAnchor(a.Node, to)
 		if !ok {
-			return graph.Curve{}, false
+			return graph.Point{}, graph.Point{}, 0, 0, false
 		}
 		from, fromDir = p, dir
 	}
 	if gb.hidden {
 		p, dir, ok := s.collapsedAnchor(b.Node, from)
 		if !ok {
-			return graph.Curve{}, false
+			return graph.Point{}, graph.Point{}, 0, 0, false
 		}
 		to, toDir = p, dir
 	}
+	return from, to, fromDir, toDir, true
+}
+
+// edgeBaseCurve routes an untied edge. A folded end leaves its frame on the
+// side it sits on, so its handle turns outward.
+func (s *NodeEditorState) edgeBaseCurve(e *graph.Edge) (graph.Curve, bool) {
+	from, to, fromDir, toDir, ok := s.edgeEnds(e)
+	if !ok {
+		return graph.Curve{}, false
+	}
 	if s.props.EdgeStyle == NodeEditorEdgeStraight {
-		return graph.Curve{
-			P0: from,
-			P1: from.Add(to.Sub(from).Mul(1.0 / 3)),
-			P2: from.Add(to.Sub(from).Mul(2.0 / 3)),
-			P3: to,
-		}, true
+		return linearCurve(from, to), true
 	}
 	if fromDir == 0 && toDir == 0 {
 		return graph.CubicBetween(from, to), true
@@ -278,6 +420,78 @@ func nodeGroupOf(g *graph.Graph, id graph.NodeID) graph.GroupID {
 	return 0
 }
 
+// edgePath routes one edge. An untied edge is the usual single cubic. A tied
+// edge is a chain through its lanes, ordered along its travel, and meets each
+// band along that tie's flow: the strands run parallel through every tie
+// instead of all bending through one point, and the run between two ties
+// stays a neat bundle.
+func (s *NodeEditorState) edgePath(e *graph.Edge) (graph.Path, bool) {
+	from, to, fromDir, toDir, ok := s.edgeEnds(e)
+	if !ok {
+		return nil, false
+	}
+	lanes := s.bundleLanes[e.ID]
+	if len(lanes) == 0 {
+		c, ok := s.edgeBaseCurve(e)
+		if !ok {
+			return nil, false
+		}
+		return graph.Path{c}, true
+	}
+	straight := s.props.EdgeStyle == NodeEditorEdgeStraight
+	side := 1.0
+	if to.X < from.X {
+		side = -1
+	}
+	if fromDir != 0 {
+		side = float64(fromDir)
+	}
+	along := graph.Point{X: side}
+	endAlong := along
+	if toDir != 0 {
+		endAlong = graph.Point{X: float64(toDir)}
+	}
+	travel := to.Sub(from)
+	points := make([]graph.Point, 0, len(lanes)+2)
+	tangents := make([]graph.Point, 0, len(lanes)+2)
+	points = append(points, from)
+	tangents = append(tangents, along)
+	for _, lane := range lanes {
+		dir := lane.dir
+		if dir.Length() < 0.001 {
+			dir = along
+		}
+		// Follow the edge's own travel so a wire running against the
+		// bundle average still leaves its port forward.
+		if travel.Dot(dir) < 0 {
+			dir = dir.Mul(-1)
+		}
+		points = append(points, lane.at)
+		tangents = append(tangents, dir)
+	}
+	points = append(points, to)
+	tangents = append(tangents, endAlong)
+	path := make(graph.Path, 0, len(points)-1)
+	for i := 0; i+1 < len(points); i++ {
+		if straight {
+			path = append(path, linearCurve(points[i], points[i+1]))
+			continue
+		}
+		path = append(path, graph.CubicJoin(points[i], points[i+1], tangents[i], tangents[i+1]))
+	}
+	return path, true
+}
+
+// linearCurve is the cubic that draws the straight segment from a to b.
+func linearCurve(a, b graph.Point) graph.Curve {
+	return graph.Curve{
+		P0: a,
+		P1: a.Add(b.Sub(a).Mul(1.0 / 3)),
+		P2: a.Add(b.Sub(a).Mul(2.0 / 3)),
+		P3: b,
+	}
+}
+
 // updateGeometryFor refreshes only the given nodes and their edges after a drag
 // applied a command. It keeps a 5,000-node drag from rebuilding the graph each
 // frame, and it leaves the geometry revision matching the graph so sync does
@@ -314,12 +528,60 @@ func (s *NodeEditorState) updateGeometryFor(nodes []graph.NodeID) {
 		if a == nil || b == nil || (!touched[a.Node] && !touched[b.Node]) {
 			continue
 		}
-		if c, ok := s.edgeCurve(e); ok {
-			s.curves[e.ID] = c
-			s.edgeGrid.Update(e.ID, edgeIndexRect(c))
+		s.updateEdgePath(e)
+	}
+	// A moved node also changes the flow direction and lane order of every
+	// tie it feeds, so re-layout those ties and their remaining members.
+	if len(g.Bundles) > 0 {
+		for _, b := range g.SortedBundles() {
+			affects := false
+			for _, id := range b.Edges {
+				if e := g.Edges[id]; e != nil {
+					if a, z := g.Ports[e.From], g.Ports[e.To]; a != nil && z != nil && (touched[a.Node] || touched[z.Node]) {
+						affects = true
+						break
+					}
+				}
+			}
+			if !affects {
+				continue
+			}
+			s.layoutBundle(g, b)
+			for _, id := range b.Edges {
+				if e := g.Edges[id]; e != nil {
+					s.updateEdgePath(e)
+				}
+			}
+		}
+	}
+	s.geomRev = g.Revision()
+}
+
+// updateEdgePath re-routes one edge and moves it in the spatial index.
+func (s *NodeEditorState) updateEdgePath(e *graph.Edge) {
+	if p, ok := s.edgePath(e); ok {
+		s.paths[e.ID] = p
+		s.edgeGrid.Update(e.ID, edgeIndexRect(p.Bounds()))
+	} else {
+		delete(s.paths, e.ID)
+		s.edgeGrid.Remove(e.ID)
+	}
+}
+
+// updateBundleGeometry re-routes the edges of one bundle after its cinch point
+// moved. Membership is unchanged, so the edge index keeps every other edge.
+func (s *NodeEditorState) updateBundleGeometry(b *graph.Bundle) {
+	g := s.active
+	if g == nil || b == nil {
+		return
+	}
+	s.layoutBundle(g, b)
+	for _, id := range b.Edges {
+		if e := g.Edges[id]; e != nil {
+			s.updateEdgePath(e)
 		} else {
-			delete(s.curves, e.ID)
-			s.edgeGrid.Remove(e.ID)
+			delete(s.paths, id)
+			s.edgeGrid.Remove(id)
 		}
 	}
 	s.geomRev = g.Revision()
