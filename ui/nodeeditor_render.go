@@ -5,6 +5,7 @@ import (
 	"math"
 	"sort"
 	"strconv"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -232,6 +233,9 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 	ids := s.edgeGrid.Query(vis)
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	var labels []nodeEdgeLabel
+	now := p.Now()
+	reduce := p.Preferences().ReduceMotion
+	moving := false
 	for _, id := range ids {
 		e := g.Edges[id]
 		if e == nil {
@@ -256,14 +260,18 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 			s.props.EdgeRenderer(p, view)
 			continue
 		}
+		dash := s.edgeDash(view)
+		if reduce {
+			dash.Speed = 0
+		}
+		if edgeDashMoving(dash) {
+			moving = true
+		}
 		if zoom < float32(nodeEdgeLODZoom) {
-			var path ui.Path
-			path.MoveTo(float32(c.P0.X), float32(c.P0.Y))
-			path.LineTo(float32(c.P3.X), float32(c.P3.Y))
-			p.StrokePath(&path, view.Width/k, view.Color)
+			s.edgeLine(p, c, k, view.Width, view.Color, dash, now)
 			continue
 		}
-		s.edgePath(p, c, k, view.Width, view.Color)
+		s.edgePath(p, c, k, view.Width, view.Color, dash, now)
 		s.drawArrow(p, c, k, zoom, view.Color)
 		if low {
 			continue
@@ -275,7 +283,20 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 			labels = append(labels, nodeEdgeLabel{curve: c, text: view.Label})
 		}
 	}
+	if moving {
+		// The dashes move with the clock; repaint them without rebuilding the
+		// view. A reduced-motion window stopped them above, so it asks for none.
+		p.AnimationFrameRate(nodeEdgeFlowRate)
+	}
 	return labels
+}
+
+// edgeDash resolves the default wire's dash for one edge.
+func (s *NodeEditorState) edgeDash(view EdgeView) EdgeDash {
+	if s.props.Dash == nil {
+		return EdgeDash{}
+	}
+	return s.props.Dash(view)
 }
 
 // edgeView resolves the state the default wire would draw with, so a custom
@@ -351,11 +372,70 @@ func (s *NodeEditorState) drawEdgeLabel(p *ui.Painter, c graph.Curve, text strin
 	p.Text(cx-tw/2, cy-size*0.62, text, size, tk.TextSecondary)
 }
 
-func (s *NodeEditorState) edgePath(p *ui.Painter, c graph.Curve, k, width float32, col ui.Color) {
+func (s *NodeEditorState) edgePath(p *ui.Painter, c graph.Curve, k, width float32, col ui.Color, dash EdgeDash, now time.Time) {
 	var path ui.Path
 	path.MoveTo(float32(c.P0.X), float32(c.P0.Y))
 	path.CubeTo(float32(c.P1.X), float32(c.P1.Y), float32(c.P2.X), float32(c.P2.Y), float32(c.P3.X), float32(c.P3.Y))
-	p.StrokePath(&path, width/k, col)
+	s.strokeEdgePath(p, &path, k, width, col, dash, now)
+}
+
+// edgeLine draws the straight segment an edge collapses to at low zoom.
+func (s *NodeEditorState) edgeLine(p *ui.Painter, c graph.Curve, k, width float32, col ui.Color, dash EdgeDash, now time.Time) {
+	var path ui.Path
+	path.MoveTo(float32(c.P0.X), float32(c.P0.Y))
+	path.LineTo(float32(c.P3.X), float32(c.P3.Y))
+	s.strokeEdgePath(p, &path, k, width, col, dash, now)
+}
+
+// strokeEdgePath strokes an edge path in world units. Dash lengths and phase
+// are screen DIPs, so both divide by k to stay constant on screen.
+func (s *NodeEditorState) strokeEdgePath(p *ui.Painter, path *ui.Path, k, width float32, col ui.Color, dash EdgeDash, now time.Time) {
+	if phase, lengths := edgeDashStroke(dash, k, now); lengths != nil {
+		path.Dash(phase, lengths...)
+	}
+	p.StrokePath(path, width/k, col)
+}
+
+// edgeDashMoving reports whether a dash asks the editor for animation frames:
+// it needs a phase speed and a pattern that can actually be dashed.
+func edgeDashMoving(dash EdgeDash) bool {
+	if dash.Speed == 0 || len(dash.Pattern) == 0 {
+		return false
+	}
+	for _, v := range dash.Pattern {
+		if v <= 0 {
+			return false
+		}
+	}
+	return true
+}
+
+// edgeDashStroke converts a screen-DIP dash to painter units and computes its
+// phase at now. It returns nil lengths for a solid wire.
+func edgeDashStroke(dash EdgeDash, k float32, now time.Time) (float32, []float32) {
+	if k <= 0 || len(dash.Pattern) == 0 {
+		return 0, nil
+	}
+	period := 0.0
+	for _, v := range dash.Pattern {
+		if v <= 0 {
+			return 0, nil
+		}
+		period += float64(v)
+	}
+	phase := float64(dash.Offset)
+	if dash.Speed != 0 {
+		phase += float64(dash.Speed) * float64(now.UnixNano()) / 1e9
+	}
+	phase = math.Mod(phase, period)
+	if phase < 0 {
+		phase += period
+	}
+	lengths := make([]float32, len(dash.Pattern))
+	for i, v := range dash.Pattern {
+		lengths[i] = v / k
+	}
+	return float32(phase) / k, lengths
 }
 
 func (s *NodeEditorState) drawArrow(p *ui.Painter, c graph.Curve, k, zoom float32, col ui.Color) {
