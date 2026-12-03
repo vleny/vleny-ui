@@ -130,6 +130,10 @@ type EdgeDash struct {
 	Offset float32
 }
 
+// EdgeDashResolver resolves the dash of an edge's default wire; see
+// NodeEditorProps.Dash.
+type EdgeDashResolver func(view EdgeView) EdgeDash
+
 // NodeWidget is one interactive control a node type places in its body. Rect
 // is in the body's local world units: the body's top-left is (0,0), and the
 // editor scales the widget with the viewport. Key is stable within the node
@@ -332,7 +336,7 @@ type NodeEditorProps struct {
 	// when the window asks for reduced motion the pattern stays still. The hook
 	// runs for every visible edge in every painted frame, so keep it cheap.
 	// EdgeRenderer replaces the whole wire and takes precedence over Dash.
-	Dash func(view EdgeView) EdgeDash
+	Dash EdgeDashResolver
 
 	// TypeColors override the port colors keyed by data type.
 	TypeColors map[graph.DataTypeID]ui.Color
@@ -434,6 +438,7 @@ type NodeEditorState struct {
 	addReturn bool
 
 	textWidths map[nodeEditorTextKey]float32
+	dashBuf    []float32
 }
 
 type nodeEditorFrame struct {

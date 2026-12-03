@@ -390,7 +390,7 @@ func (s *NodeEditorState) edgeLine(p *ui.Painter, c graph.Curve, k, width float3
 // strokeEdgePath strokes an edge path in world units. Dash lengths and phase
 // are screen DIPs, so both divide by k to stay constant on screen.
 func (s *NodeEditorState) strokeEdgePath(p *ui.Painter, path *ui.Path, k, width float32, col ui.Color, dash EdgeDash, now time.Time) {
-	if phase, lengths := edgeDashStroke(dash, k, now); lengths != nil {
+	if phase, lengths := s.edgeDashStroke(dash, k, now); lengths != nil {
 		path.Dash(phase, lengths...)
 	}
 	p.StrokePath(path, width/k, col)
@@ -411,8 +411,10 @@ func edgeDashMoving(dash EdgeDash) bool {
 }
 
 // edgeDashStroke converts a screen-DIP dash to painter units and computes its
-// phase at now. It returns nil lengths for a solid wire.
-func edgeDashStroke(dash EdgeDash, k float32, now time.Time) (float32, []float32) {
+// phase at now. It returns nil lengths for a solid wire. The lengths reuse a
+// buffer on the state: Path.Dash copies them, and a moving dash runs this for
+// every visible edge on every repaint.
+func (s *NodeEditorState) edgeDashStroke(dash EdgeDash, k float32, now time.Time) (float32, []float32) {
 	if k <= 0 || len(dash.Pattern) == 0 {
 		return 0, nil
 	}
@@ -431,10 +433,14 @@ func edgeDashStroke(dash EdgeDash, k float32, now time.Time) (float32, []float32
 	if phase < 0 {
 		phase += period
 	}
-	lengths := make([]float32, len(dash.Pattern))
-	for i, v := range dash.Pattern {
-		lengths[i] = v / k
+	lengths := s.dashBuf[:0]
+	if cap(lengths) < len(dash.Pattern) {
+		lengths = make([]float32, 0, len(dash.Pattern))
 	}
+	for _, v := range dash.Pattern {
+		lengths = append(lengths, v/k)
+	}
+	s.dashBuf = lengths
 	return float32(phase) / k, lengths
 }
 

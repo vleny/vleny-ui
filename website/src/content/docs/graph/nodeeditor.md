@@ -15,6 +15,7 @@ entries:
   - "EdgeRenderer"
   - "EdgeLabel"
   - "EdgeDash"
+  - "EdgeDashResolver"
   - "NodeEditorEdgeStyle"
 order: 0
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/nodeeditor.go"
@@ -160,7 +161,7 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element
 | WidgetMinZoom | float64 | 低于此缩放不构建控件；零值取令牌。 |
 | EdgeRenderer | EdgeRenderer | 替换每条边的连线、箭头与标签；命中、选中与悬停仍在逻辑曲线上。 |
 | EdgeLabel | EdgeLabel | 解析默认中点标签的文本；为空时用 `Edge.Label`，返回空串不画。 |
-| Dash | func(EdgeView) EdgeDash | 默认连线的虚线与流动；零值或空 `Pattern` 画实线，`Speed` 非零时请求动画帧。 |
+| Dash | EdgeDashResolver | 默认连线的虚线与流动；零值或空 `Pattern` 画实线，`Pattern` 全为正且 `Speed` 非零时推进相位并请求动画帧（减弱动效时冻结）。 |
 | TypeColors | map[graph.DataTypeID]ui.Color | 按数据类型覆盖端口与连线颜色。 |
 | GroupColors | map[string]ui.Color | 把组的 `Color` 键映射到组框与标题栏的色调；缺失的键保持默认外观，控件不解释键本身。 |
 | Labels | NodeEditorLabels | 控件自绘的占位、子图与添加面板文案。 |
@@ -225,21 +226,26 @@ type EdgeDash struct {
 	Offset  float32
 }
 
+type EdgeDashResolver func(view EdgeView) EdgeDash
+
 // NodeEditorProps.Dash
-Dash func(view EdgeView) EdgeDash
+Dash EdgeDashResolver
 ```
 
 `Dash` 只描述默认连线的外观，不解释原因：哪条边虚线、哪条边流动，由调用方按自己的语义决定，可以是执行引擎的运行态、选中、校验结果，或 `Extra` 里的任意状态。返回零值或空 `Pattern` 画实线。`Pattern` 是交替的实线与空隙长度，`Offset` 是相位，`Speed` 是每秒推进的 DIP 数，符号决定方向；三者都按屏幕 DIP 计，缩放时观感不变。
 
-只要有一条可见边的 `Speed` 非零，编辑器就按固定帧率请求重绘，不做逐边状态；窗口要求减弱动效时相位停住，也不再请求帧。相位由绘制时钟计算，虚线本身不写入图、不进入存档。设置 `EdgeRenderer` 后整条边由渲染器接管，`Dash` 不生效。
+当至少一条可见边的 `Pattern` 全为正、`Speed` 非零时，编辑器按固定帧率请求重绘，不做逐边状态；窗口要求减弱动效时相位停住，也不再请求帧。`Pattern` 为空或含非正长度时按实线画，只有 `Speed` 不产生动画。相位由绘制时钟计算，虚线本身不写入图、不进入存档。设置 `EdgeRenderer` 后整条边由渲染器接管，`Dash` 不生效。
 
 ```go title="view.go"
+// 模式只声明一次：钩子在每条可见边、每一帧都会运行。
+var flowDash = []float32{6, 4}
+
 vui.NodeEditor(c, vui.NodeEditorProps{
 	Graph: g, Registry: reg, State: st, Label: "节点图",
 	// 运行态只是这里的一种用法，换成任何宿主状态都可以。
 	Dash: func(v vui.EdgeView) vui.EdgeDash {
 		if v.Active {
-			return vui.EdgeDash{Pattern: []float32{6, 4}, Speed: -12}
+			return vui.EdgeDash{Pattern: flowDash, Speed: -12}
 		}
 		return vui.EdgeDash{}
 	},
