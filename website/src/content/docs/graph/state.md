@@ -66,8 +66,11 @@ type NodeEditorState struct {
 | `CanUndo()` / `CanRedo()` | 历史是否还有一步。 |
 | `UndoLabel()` / `RedoLabel()` | 下一步的名称，可直接放进按钮文案。 |
 | `Undo()` / `Redo()` | 在当前活动图上回退或重做；成功返回 `true`。 |
+| `Commit(cmd, kind, nodes...)` | 把调用方的编辑写进同一历史并报告；不清理选中。 |
 
 撤销与重做清空选中，因为实体可能已经不存在；外部若要保留选中，按自己的规则重新设置。
+
+`Commit` 用于画布之外的编辑，例如节点内控件改参数：`cmd` 可以是 `graph.NewSetNodeData`，`nodes` 传尺寸、标题或端口可能变化的节点（数据编辑传被改的节点即可），历史、`OnChange` 与撤销都会覆盖它。`ReadOnly` 下返回 `false`。
 
 ### 子图导航
 

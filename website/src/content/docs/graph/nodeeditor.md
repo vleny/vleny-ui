@@ -6,6 +6,9 @@ entries:
   - "NodeEditorProps"
   - "NodeEditorLabels"
   - "NodeRenderer"
+  - "NodeWidget"
+  - "NodeWidgets"
+  - "NodeWidgetView"
   - "NodeView"
   - "NodePortView"
   - "NodeEditorEdgeStyle"
@@ -37,6 +40,32 @@ vui.NodeEditor(c, vui.NodeEditorProps{
 
 `State` 为零值时控件会建 `ui.Local` 状态；需要工具栏、快捷键或外部按钮驱动视图时，自己 `NewNodeEditorState()` 并把同一指针传进来。
 
+节点主体里的可编辑控件由 `Widgets` 声明，控件本身是真实的 MyGo 元素，与画布同层并按视口缩放：
+
+```go title="view.go"
+Widgets: map[graph.NodeTypeID]vui.NodeWidgets{
+	"blur": func(view vui.NodeView) []vui.NodeWidget {
+		on, _ := view.Node.Data["enabled"].(bool)
+		return []vui.NodeWidget{{
+			Key:  "enabled",
+			Rect: graph.Rect{X: 12, Y: 12, W: 120, H: 24},
+			Build: func(c *ui.Context, w vui.NodeWidgetView) ui.Element {
+				box := vui.Checkbox(c, &on, "Enabled")
+				if box.Changed() {
+					w.State.Commit(
+						graph.NewSetNodeData(g, view.Node.ID,
+							map[string]any{"enabled": on}, "enabled", "Toggle enabled"),
+						vui.NodeEditorChangeProperty, view.Node.ID)
+				}
+				return box
+			},
+		}}
+	},
+}
+```
+
+`Rect` 用节点 body 的局部世界坐标：body 左上角是 `(0,0)`，随缩放一起放大。编辑器只构建视口内、未折叠且不是占位节点的控件；低于 `WidgetMinZoom` 时整层隐藏，由 `NodeRenderer` 继续画摘要。
+
 ## 签名
 
 ```go title="func" sig
@@ -64,6 +93,9 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element
 | MinZoom, MaxZoom | float64 | 缩放上下限；零值取令牌。 |
 | Renderers | map[graph.NodeTypeID]NodeRenderer | 按类型替换节点主体。 |
 | DefaultRenderer | NodeRenderer | 没有类型条目时的主体渲染器；也为 `nil` 时画默认主体。 |
+| Widgets | map[graph.NodeTypeID]NodeWidgets | 按类型在节点 body 里放真实控件。 |
+| DefaultWidgets | NodeWidgets | 没有类型条目时的控件；`nil` 不放。 |
+| WidgetMinZoom | float64 | 低于此缩放不构建控件；零值取令牌。 |
 | TypeColors | map[graph.DataTypeID]ui.Color | 按数据类型覆盖端口与连线颜色。 |
 | Labels | NodeEditorLabels | 控件自绘的占位与子图文案。 |
 | Events | NodeEditorEvents | 选中、变更、诊断、右键、保存等回调，见[事件与覆盖层](events)。 |
@@ -107,6 +139,27 @@ type NodePortView struct {
 
 `Type` 是注册表解析出的定义，未知类型为 `nil` 且节点按占位绘制。`PortValues` 来自运行态，不在图里。
 
+### NodeWidget 与 NodeWidgetView
+
+```go title="type" sig
+type NodeWidget struct {
+	Key   string
+	Rect  graph.Rect
+	Build func(c *ui.Context, w NodeWidgetView) ui.Element
+}
+
+type NodeWidgetView struct {
+	View     NodeView
+	Rect     graph.Rect
+	Local    graph.Rect
+	Zoom     float64
+	ReadOnly bool
+	State    *NodeEditorState
+}
+```
+
+`Key` 在节点内唯一且必须非空；它决定控件的焦点与本地状态。`Rect` 是节点 body 的局部世界坐标。`Build` 在每帧构建时运行，返回的控件会成为画布的真实子元素，因此自带焦点、IME、键盘与可访问角色。`NodeWidgetView.Rect` 是换算后的绝对世界矩形，`Local` 是声明的局部矩形，`ReadOnly` 与 `Zoom` 供控件调整外观；`State` 用来把修改写回历史。
+
 ## 行为与约束
 
 - 控件不构建页面、不提供导航；只绘制交给它的图与槽位。
@@ -115,4 +168,11 @@ type NodePortView struct {
 - 节点主体、端口、连线与选中轮廓每帧重画；几何只在图修订号或注册表变化时重建。
 - 缩得很小时节点退化为单块填充、连线退化为直线，不为看不见的文字和端口付代价。
 - 节点渲染器在场景绘制中调用，不能回查捕获的 `ui.Element`，否则浮层重放时会 panic（L-030）。
+- 节点控件是与画布同层的真实元素，随视口平移、缩放与节点拖动；指针落在控件上时由控件接管，画布不再开始拖动或连线。
+- 只构建视口内、未折叠、非占位节点的控件；低于 `WidgetMinZoom` 时整层不构建，避免为看不见的小控件付代价。
+- `ReadOnly` 下控件仍然显示，但输入被整体忽略；`NodeWidgetView.ReadOnly` 也可用于改外观。
+- 控件里的编辑走 `NodeEditorState.Commit`，与画布编辑共用一个撤销栈；`Commit` 不清理选中。
+- 控件 builder 每帧运行，必须便宜且不能阻塞；不要把状态存在 builder 的闭包里，用 `ui.Local` 或 `Node.Data`。
+- 控件布局是调用方的事：编辑器只接受矩形，不自动排列；端口行仍由节点主体绘制，`Rect` 应避开它们。
+- 焦点在控件里时，画布快捷键让给控件（输入框里的 `Cmd+Z` 撤销文字，而不是图）。
 - 零值可用：零宽、零高不画；`ReadOnly` 下只读操作仍有效；缺失类型不 panic。

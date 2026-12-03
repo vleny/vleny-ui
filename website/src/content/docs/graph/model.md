@@ -66,6 +66,7 @@ func Decode(data []byte) (*Graph, error)
 ## 行为与约束
 
 - 图改动必须走 `Graph` 方法、`Command` 或 `History`，否则空间索引与修订号会落后。
+- 节点参数用 `NewSetNodeData` 生成命令；同一 `gesture` 的连续修改会合并成一步。
 - 删除节点会原子清理依附的边与悬空引用；单独删除边不会删除端口。
 - 连接前可用 `CheckConnect` 得到允许 / 拒绝原因；`Graph.AddEdge` 会再校验一次。
 - 序列化带 `schemaVersion` 与节点类型版本；未知类型与已弃用类型成为占位节点，不丢数据。

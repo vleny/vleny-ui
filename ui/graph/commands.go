@@ -256,6 +256,61 @@ func (c *SetNodeStatesCommand) Merge(next Command) bool {
 	return true
 }
 
+// SetNodeDataCommand replaces one node's Data. A gesture key merges repeated
+// edits of the same node, such as a parameter drag, into one history step.
+type SetNodeDataCommand struct {
+	Name    string
+	Gesture string
+	ID      NodeID
+	Before  map[string]any
+	After   map[string]any
+}
+
+// NewSetNodeData captures the node's current Data and returns a command that
+// replaces it with after. It returns nil when the node is missing.
+func NewSetNodeData(g *Graph, id NodeID, after map[string]any, gesture, name string) *SetNodeDataCommand {
+	if g == nil {
+		return nil
+	}
+	n := g.Nodes[id]
+	if n == nil {
+		return nil
+	}
+	return &SetNodeDataCommand{
+		Name: name, Gesture: gesture, ID: id,
+		Before: cloneMap(n.Data), After: cloneMap(after),
+	}
+}
+
+func (c *SetNodeDataCommand) Label() string { return labelOr(c.Name, "Change") }
+
+func (c *SetNodeDataCommand) Apply(g *Graph) error {
+	if n := g.Nodes[c.ID]; n != nil {
+		n.Data = cloneMap(c.After)
+	}
+	g.touch()
+	return nil
+}
+
+func (c *SetNodeDataCommand) Revert(g *Graph) {
+	if n := g.Nodes[c.ID]; n != nil {
+		n.Data = cloneMap(c.Before)
+	}
+	g.touch()
+}
+
+func (c *SetNodeDataCommand) Merge(next Command) bool {
+	n, ok := next.(*SetNodeDataCommand)
+	if !ok || n.ID != c.ID || n.Gesture == "" || n.Gesture != c.Gesture {
+		return false
+	}
+	if c.Name == "" {
+		c.Name = n.Name
+	}
+	c.After = cloneMap(n.After)
+	return true
+}
+
 // AddEdgeCommand adds one connection.
 type AddEdgeCommand struct {
 	Name string
