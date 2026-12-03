@@ -55,8 +55,9 @@ type gallery struct {
 	open     map[string]*bool
 	seen     map[string]bool
 	lastFold bool
-	// nodeDemo is the node editor sample's graph, registry and view state.
-	nodeDemo *nodeDemo
+	// nodeDemos holds each node editor sample's graph, registry and view
+	// state, keyed by the sample's part ID and built on its first frame.
+	nodeDemos map[string]*nodeDemo
 	// light draws the light palette instead of the dark one.
 	light bool
 
