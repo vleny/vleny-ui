@@ -92,8 +92,8 @@ type CommandPaletteProps struct {
 // runs the highlighted command and closes the palette; Escape or a click on
 // the backdrop closes it without running one. A query matches a command's
 // label or keywords without case: its words each match, literally or loosely.
-// A loose term may skip a letter or two in a word, and the same rule serves
-// Chinese and English, so "btn" finds "Button" and "础钮" finds "基础按钮".
+// A loose term may skip a letter or two in a word, in any script, so "btn"
+// finds "Button" and a skipped-character query still finds a CJK label.
 // Literal turns the loose path off and matches the whole query as a substring.
 //
 // The panel hangs from the top edge, CommandPaletteTopInset below it, and

@@ -30,12 +30,13 @@ test:
 fmt:
     gofmt -w .
 
-# Fail when gofmt would change a file.
+# Fail when gofmt would change a tracked file.
 [group('check')]
 fmt-check:
     #!/usr/bin/env sh
     set -eu
-    changed=$(gofmt -l .)
+    # Only tracked files: worktrees and build output live under ignored paths.
+    changed=$(git ls-files -z -- '*.go' | xargs -0 gofmt -l)
     if [ -n "$changed" ]; then
         printf 'gofmt would change:\n%s\n' "$changed" >&2
         exit 1
@@ -67,7 +68,7 @@ previews:
     set -eu
     for page in overview buttons icons inputs choices pickers \
         navigation overlays industrial data status layout theme settings dock; do
-        just png "$page" "website/assets/previews/$page.png" 1280 860 2
+        just png "$page" "website/src/assets/previews/$page.png" 1280 860 2
     done
 
 # Render the five design-review scenes at 2x in both themes.
