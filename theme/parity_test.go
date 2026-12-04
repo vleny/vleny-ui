@@ -265,10 +265,10 @@ func TestCompiledThemeMatchesTheSkin(t *testing.T) {
 			want ui.Color
 		}{
 			{"Background", th.Background, tk.Canvas},
-			{"Surface", th.Surface, tk.FillSubtle},
+			{"Surface", th.Surface, tk.ControlFill},
 			{"SurfaceHover", th.SurfaceHover, tk.Fill},
 			{"SurfacePressed", th.SurfacePressed, tk.FillStrong},
-			{"Border", th.Border, tk.Border},
+			{"Border", th.Border, tk.ControlStroke},
 			{"Text", th.Text, tk.TextPrimary},
 			{"TextMuted", th.TextMuted, tk.TextSecondary},
 			{"Accent", th.Accent, tk.Accent},
@@ -280,9 +280,9 @@ func TestCompiledThemeMatchesTheSkin(t *testing.T) {
 			{"Warning", th.Warning, tk.Warning},
 			{"Success", th.Success, tk.Success},
 			{"Selection", th.Selection, tk.Accent.Alpha(0.25)},
-			{"Focus", th.Focus, tk.Accent.Alpha(0.9)},
+			{"Focus", th.Focus, tk.TextPrimary},
 			{"Scrollbar", th.Scrollbar, tk.TextTertiary},
-			{"Inverse", th.Inverse, tk.SurfaceOverlay},
+			{"Inverse", th.Inverse, tk.SurfaceRaised},
 			{"InverseText", th.InverseText, tk.TextPrimary},
 		}
 		for _, tc := range cases {
@@ -300,7 +300,7 @@ func TestCompiledThemeMatchesTheSkin(t *testing.T) {
 		if got, want := th.FocusRingWidth, float32(2); got != want {
 			t.Errorf("FocusRingWidth = %v, want %v", got, want)
 		}
-		if got, want := th.FocusRingOffset, float32(2); got != want {
+		if got, want := th.FocusRingOffset, float32(1); got != want {
 			t.Errorf("FocusRingOffset = %v, want %v", got, want)
 		}
 		if got, want := th.ScrollbarWidth, float32(6); got != want {

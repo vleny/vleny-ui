@@ -26,7 +26,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Tokens"
 | 主操作 | `Primary`、`PrimaryHover`、`PrimaryActive`、`PrimaryForeground` | 与 accent 同值；单独成组，便于只调主操作而不动状态。 |
 | 状态 | `Success*`、`Warning*`、`Error*`、`Info*`，另有 `ErrorFill`、`ErrorFillHover`、`ErrorFillActive`、`ErrorOnFill` | 每个状态一组纯色、填充、tint 底与边框；危险确认按钮用 `ErrorFill`。 |
 | 几何 | `RadiusXS`、`RadiusSM`、`RadiusMD`、`RadiusLG`、`RadiusXL`、`FontSize`、`FontSizeSM` | 键帽、控件、图标按钮、面板与浮层、停靠窗口的圆角阶梯，以及两档字号。 |
-| 编译设置 | `Dark`、`Font`、`FocusRingWidth`、`FocusRingOffset`、`ScrollbarWidth`、`Spacing`、`TooltipDelay` | 零值由 `Compile` 补默认；默认字体是 Segoe UI Variable。 |
+| 编译设置 | `Dark`、`Font`、`FocusRingWidth`、`FocusRingOffset`、`ScrollbarWidth`、`Spacing`、`TooltipDelay` | 零值由 `Compile` 补默认；默认字体是 Segoe UI Variable，焦点环默认 2 DIP 宽、偏移 1。 |
 
 ## 行为与约束
 

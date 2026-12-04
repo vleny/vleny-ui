@@ -64,12 +64,16 @@ type gallery struct {
 	// Inputs.
 	name, email, readonly, bio, search, locked string
 	quantity, step                             float64
-	opacity, blur                              float64
-	tokens                                     []string
-	color                                      ui.Color
-	date, clock, calendar                      time.Time
-	shortcut, shortcutChord                    vui.Shortcut
-	shortcutRecording, shortcutOverride        bool
+	// The theme roles page's native MyGo samples, kept apart from the kit's
+	// own so two controls never edit one value.
+	nativeText, nativeQuery             string
+	nativeNumber, nativeStep            float64
+	opacity, blur                       float64
+	tokens                              []string
+	color                               ui.Color
+	date, clock, calendar               time.Time
+	shortcut, shortcutChord             vui.Shortcut
+	shortcutRecording, shortcutOverride bool
 
 	// Choices.
 	check, disabledCheck bool
@@ -162,6 +166,9 @@ func newGallery() *gallery {
 		locked:        "由管理员设置",
 		quantity:      12,
 		step:          3,
+		nativeText:    "Vleny",
+		nativeNumber:  12,
+		nativeStep:    3,
 		opacity:       68,
 		blur:          4,
 		tokens:        []string{"design", "go"},

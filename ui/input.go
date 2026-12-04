@@ -25,8 +25,9 @@ type inputMetric struct {
 
 // Input wraps value in the kit's single-line text input. MyGo owns editing,
 // input methods, undo, selection and the hover, focus and invalid border
-// states; the kit sets the box, its surface and the placeholder tone. The
-// focus ring is MyGo's theme ring: two DIPs of Info.
+// states; the kit sets the box, its surface and the placeholder tone. MyGo
+// draws no focus ring on a text input: the accent bottom edge is what shows
+// the focus.
 func Input(c *ui.Context, value *string, p InputProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: Input: nil value")

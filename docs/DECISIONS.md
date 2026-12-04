@@ -44,6 +44,7 @@
 | L-038 | 添加节点面板是画布的同层元素 | 有效 |
 | L-039 | 类型目录是声明式导出，迁移仍归代码 | 有效 |
 | L-040 | CommandBar 是 Toolbar 上的命令模型 | 有效 |
+| L-041 | 编译主题按 WinUI 角色映射 | 有效 |
 
 ## L-001 独立库在上游，软件跟随库
 
@@ -264,3 +265,13 @@ OPC UA、Modbus、PLC、DAQ 客户端、点位表、权限、联锁与报警历�
 标签位置只提供右侧、藏起与底部三档。底部标签取 36 高，字号走 12/18 的 caption 阶梯，横条保持 44 并把上下内边距改成 4；不复刻开合态、`Minimal`/`Hidden` 与 `Content` 槽，因为本库的横条没有「打开」这一步，静态显示更符合页面骨架的用法。
 
 secondary 的「…」是 body 的最后一个子项，因此窄窗口会先被基座收进 `»` 菜单，secondary 变成其中一行再展开。这个降级是已知代价：要合并成一个菜单需要 MyGo 的 Toolbar 溢出钩子，已在上游提交 issue。钩子落地前不自行测量布局或自绘溢出，避免复制基座的键盘与响应式逻辑。
+
+## L-041 编译主题按 WinUI 角色映射
+
+`theme.Compile` 给基座主题的每个字段取 WinUI 里同名角色的令牌，数值仍是本库的调色板（L-013）：`Surface` 取 `ControlFill`（`ControlFillColorDefault`）、`Border` 取 `ControlStroke`（`ControlStrokeColorDefault`）、`Focus` 取 `TextPrimary`（`FocusStrokeColorOuter`）、`Inverse` 取 `SurfaceRaised`（tooltip / toast 的表面）。这样透传的原生控件（数值框、步进器、范围滑块、拆分按钮、工具栏溢出）与本库的封装读同一条阶梯，不必逐个重画。
+
+`SurfaceHover` 与 `SurfacePressed` 有意留在 subtle fill 阶梯上。基座同时用它们画列表、表格、侧栏与日历行的 hover、无焦点时的选中行、令牌字段的 chip、步进器箭头与表头拖拽，这些都在基座内部建好、不给句柄。换成 control fill 阶梯后：亮色下行 hover 变成变亮一档，叠在 canvas 上几乎不可见；无焦点选中行与 chip 从 11% 降到 3.1%，同样看不见。WinUI 的 control fill 阶梯里没有能同时充当这些角色的档位，所以这两档不动，代价是亮色下原生控件的 hover 变深而不是 WinUI 的变浅。
+
+焦点环取文字色、宽 2、偏移 1：WinUI 的外环紧贴控件外缘，不跟 accent，所以焦点环不再占 accent 预算。基座只画单笔，WinUI 的 1 DIP 内衬带画不出，环与控件之间的 1 DIP 透出的是控件背后的底色。基座也不给文本输入画焦点环（`kindInput` 被排除），文本控件的焦点提示仍是本库的 accent 底边；「焦点环不跟 accent」因此只覆盖按钮、选择控件、标签页、行、步进器与滑块。
+
+调用方若用 MyGo 的 `Theme.WithAccent` 改主题，`Selection` 与 `Focus` 会被它一并改回 accent 派生色；需要保持本库映射时用 `theme.Compile` 编译新调色板，不要改编译好的主题。
