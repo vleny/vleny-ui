@@ -18,7 +18,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Input"
 
 ### Input
 
-单行文本输入，编辑 `*value`。编辑、输入法、撤销、选择和悬停 / 焦点 / 无效描边由 MyGo 提供；库设置盒子、表面和占位文字色。MyGo 不给文本输入画焦点环，焦点提示是聚焦时换成的 accent 底边。
+单行文本输入，编辑 `*value`。编辑、输入法、撤销、选择和悬停 / 焦点 / 无效描边由 MyGo 提供；库设置盒子、表面和占位文字色。`Password: true` 遮蔽输入内容。MyGo 不给文本输入画焦点环，焦点提示是聚焦时换成的 accent 底边。
 
 ```go title="view.go"
 vui.Field(c, vui.FieldProps{Label: "名称"}, func() {
@@ -26,6 +26,7 @@ vui.Field(c, vui.FieldProps{Label: "名称"}, func() {
 })
 vui.Input(c, &id, vui.InputProps{ReadOnly: true})
 vui.Input(c, &email, vui.InputProps{Invalid: true})
+vui.Input(c, &secret, vui.InputProps{Password: true})
 ```
 
 ### TextArea
@@ -63,6 +64,7 @@ type TextAreaProps = InputProps
 | Placeholder | string | 值为空时的占位文字；空字符串不画。 |
 | ReadOnly | bool | 可选择、可复制，但不能编辑。 |
 | Invalid | bool | 描边用错误色，并向辅助技术报告值无效。 |
+| Password | bool | 输入内容被遮蔽；MyGo 只在单行输入里遮蔽文字，所以对 `TextArea` 无效。 |
 
 ## 行为与约束
 
@@ -71,6 +73,7 @@ type TextAreaProps = InputProps
 - 零值是“可编辑、有效、无占位”的输入。
 - 和 `Field` 一起用时，`Label` 会命名控件。
 - `value` 为空指针是编程错误，会 panic。
+- `Password` 让输入内容显示为遮蔽字符；MyGo 只在单行输入里遮蔽文字，所以 `TextArea` 接受同一字段但忽略它。
 
 ### TextArea
 

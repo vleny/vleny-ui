@@ -144,7 +144,7 @@ MyGo 的 `NumberInput` 已是完整一行：带主题输入框和减、加按钮
 
 ## L-023 组合按钮用窗口内菜单，并翻译本库的菜单项
 
-`SplitButton` 不重画基座的共享表面、分隔线、悬停与焦点环，只把 `MenuItemProps` 翻译到基座菜单项，规则与 `Menu` 一致：分隔行先于子菜单，复选项先于子菜单，子菜单行是父节点、不回报选择，`Action` 优先于 `OnPick`（L-016）。箭头用 `PopoverMenuButton` 而不是 `Menu`：系统菜单无法验内容，外观也与窗口内其他菜单分叉；窗口内菜单读本库主题，但面板内边距与行配方仍属 MyGo，基座没有句柄换 `applyPanel`。`MoreLabel` 为空时保留基座的本地化词。
+`SplitButton` 不重画基座的共享表面、分隔线、悬停与焦点环，只把 `MenuItemProps` 翻译到基座菜单项，规则与 `Menu` 一致：分隔行先于子菜单，复选项与单选项先于子菜单，子菜单行是父节点、不回报选择，`Action` 优先于 `OnPick`（L-016）。箭头用 `PopoverMenuButton` 而不是 `Menu`：系统菜单无法验内容，外观也与窗口内其他菜单分叉。窗口内菜单读本库主题；面板有 `PopoverMenuButtonOptions.Panel` 钩子，在基座外观之后执行，所以 `SplitButton` 去掉基座的阴影并换成本库的 `applyPanel`（无键，基座自己按箭头给面板定键）；行没有钩子，仍是基座的行。`MoreLabel` 为空时保留基座的本地化词。
 
 ## L-024 分栏只选方向与单位
 

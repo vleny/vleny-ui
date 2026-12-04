@@ -231,10 +231,11 @@ func drawMenu(g *gallery, c *ui.Context) {
 	tk := theme.Of(c)
 	ui.Column(c).Gap(10).Children(func() {
 		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
-			vui.MenuButton(c, "菜单", demoMenuItems(g.menuChecked), g.pickMenuItem)
-			trigger := vui.Menu(c, &g.menuOpen, demoMenuItems(g.menuChecked), g.pickMenuItem)
+			vui.MenuButton(c, "菜单", g.demoMenuItems(), g.pickMenuItem)
+			trigger := vui.Menu(c, &g.menuOpen, g.demoMenuItems(), g.pickMenuItem)
 			vui.StyleButton(c, trigger, "托管打开状态", vui.ButtonProps{})
 		})
+		vui.Hint(c, "子菜单里是一组单选行：选中的那一行画圆点，状态由调用方持有。")
 		target := ui.Row(c).Height(40).FillWidth().PaddingX(12).AlignItems(ui.Center).
 			Radius(tk.RadiusSM).Background(tk.SurfaceRaised).Focusable().Children(func() {
 			ui.Text(c, "右键点击这一行，或用 Shift+F10 打开上下文菜单").

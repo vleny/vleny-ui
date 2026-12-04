@@ -83,6 +83,17 @@ type gallery struct {
 	volume, low, high    float64
 	chips                map[string]bool
 
+	// WinUI gap controls. Each keeps its own value so two samples never edit
+	// one.
+	toggleBold, toggleItalic, toggleWrap bool
+	selectAll                            ui.CheckState
+	menuSort                             string
+	ticks                                float64
+	secret, amount, city                 string
+	rating                               int
+	grid                                 ui.GridState
+	gridSel                              int
+
 	// Pickers.
 	fruit, combo string
 
@@ -191,6 +202,14 @@ func newGallery() *gallery {
 
 		combo: "上海",
 
+		toggleBold: true,
+		selectAll:  ui.CheckMixed,
+		menuSort:   "name",
+		ticks:      40,
+		amount:     "1234.50",
+		rating:     3,
+		gridSel:    -1,
+
 		tab:      0,
 		segment:  1,
 		crumb:    -1,
@@ -224,6 +243,7 @@ func newGallery() *gallery {
 	}}
 	g.table.Selected = &g.tableRow
 	g.list.Selected = &g.listRow
+	g.grid.Selected = &g.gridSel
 	return g
 }
 

@@ -65,6 +65,7 @@ var pages = []pageDef{
 			{id: "buttons/button", label: "基础按钮", note: "层级、尺寸、状态与危险动作。", icon: "square", body: drawButtons},
 			{id: "buttons/icon", label: "图标按钮", note: "三种表面、三种尺寸，以及页面头的 32 盒子。", icon: "images", body: drawIconButtons},
 			{id: "buttons/combo", label: "组合按钮", note: "拆分按钮、菜单按钮与筛选按钮。", icon: "menu", body: drawComboButtons},
+			{id: "buttons/toggle", label: "切换按钮", note: "按下后保持按下状态，再点一次松开。", icon: "toggle-left", body: drawToggleButton},
 		},
 	},
 	{
@@ -78,9 +79,11 @@ var pages = []pageDef{
 		icon:     "list-checks",
 		parts: []partDef{
 			{id: "inputs/input", label: "输入框", note: "字段提供标签、说明、错误行与只读态。", icon: "file-text", body: drawInput},
+			{id: "inputs/password", label: "密码框", note: "输入内容被遮蔽。", icon: "lock", body: drawPassword},
 			{id: "inputs/textarea", label: "文本域", note: "多行文本按内容增长。", icon: "file", body: drawTextArea},
 			{id: "inputs/search", label: "搜索框", note: "Escape 清除，Enter 提交。", icon: "search", body: drawSearch},
 			{id: "inputs/number", label: "数字输入", note: "输入、按钮与键盘共用同一份值。", icon: "arrow-up-down", body: drawNumber},
+			{id: "inputs/decimal", label: "小数输入", note: "精确小数，按步长的位数书写。", icon: "dollar-sign", body: drawDecimal},
 			{id: "inputs/stepper", label: "步进器", note: "按住箭头连续步进。", icon: "chevrons-up-down", body: drawStepper},
 			{id: "inputs/scrub", label: "拖动标签", note: "按住标签左右拖动改值，像设计软件。", icon: "move", body: drawScrub},
 			{id: "inputs/token", label: "令牌输入", note: "按 Enter 或逗号添加，按 Backspace 删除。", icon: "tags", body: drawToken},
@@ -95,12 +98,15 @@ var pages = []pageDef{
 		icon:     "circle-check",
 		parts: []partDef{
 			{id: "choices/checkbox", label: "复选框", note: "单个复选框各自一个 Tab 停靠点。", icon: "circle-check", body: drawCheckbox},
+			{id: "choices/checkboxstate", label: "三态复选框", note: "全选框的三种状态：未选、已选与部分选中。", icon: "circle-minus", body: drawCheckboxState},
 			{id: "choices/radio", label: "单选", note: "单选组是一个 Tab 停靠点，箭头切换。", icon: "target", body: drawRadio},
 			{id: "choices/switch", label: "开关", note: "即时切换的设置项，标签由调用方给出。", icon: "toggle-left", body: drawSwitch},
 			{id: "choices/slider", label: "滑块", note: "连续值拖动，键盘也能微调。", icon: "sliders-horizontal", body: drawSlider},
+			{id: "choices/sliderticks", label: "带刻度滑块", note: "按步长在轨道下方画刻度。", icon: "ruler", body: drawSliderTicks},
 			{id: "choices/range", label: "区间滑块", note: "两个手柄共享一条轨道与刻度。", icon: "sliders-vertical", body: drawRangeSlider},
 			{id: "choices/chip", label: "胶囊", note: "可切换筛选；选中状态由调用方持有。", icon: "tag", body: drawChip},
 			{id: "choices/segmented", label: "分段", note: "在同一行里切换视图，箭头也能移动。", icon: "layout-grid", body: drawSegmented},
+			{id: "choices/rating", label: "评分", note: "点击星星设置，再点一次清除。", icon: "star", body: drawRating},
 		},
 	},
 	{
@@ -110,6 +116,7 @@ var pages = []pageDef{
 		parts: []partDef{
 			{id: "pickers/select", label: "下拉选择", note: "点击触发弹层，选项可以禁用。", icon: "chevron-down", body: drawSelect},
 			{id: "pickers/combobox", label: "组合框", note: "输入即筛选选项。", icon: "list", body: drawCombobox},
+			{id: "pickers/autocomplete", label: "自动完成", note: "输入时在下方给出建议。", icon: "search", body: drawAutocomplete},
 			{id: "pickers/date", label: "日期字段", note: "区域格式显示，日历由基座弹层负责。", icon: "calendar-days", body: drawDateField},
 			{id: "pickers/time", label: "时间字段", note: "写回保留时间与位置。", icon: "clock", body: drawTimeField},
 			{id: "pickers/calendar", label: "月历", note: "独立月历带面板，方向键在日期间移动。", icon: "calendar", body: drawCalendar},
@@ -165,6 +172,7 @@ var pages = []pageDef{
 			{id: "data/table", label: "只读表格", note: "对话框与报告里的静态表格。", icon: "layout-list", body: drawReadonlyTable},
 			{id: "data/datatable", label: "数据表格", note: "列可以拖动调整宽度，点击行由 ListState 记录选择。", icon: "layout-grid", body: drawDataTable},
 			{id: "data/list", label: "列表", note: "只构建视口内的行，行内容与选择状态都由调用方给出。", icon: "list", body: drawListView},
+			{id: "data/grid", label: "网格视图", note: "按最小列宽自动分列，只构建可见的项。", icon: "layout-grid", body: drawGridView},
 		},
 	},
 	{

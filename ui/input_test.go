@@ -80,6 +80,66 @@ func TestControlTransition(t *testing.T) {
 	}
 }
 
+// Password marks the field as a password to assistive technology and keeps the
+// text out of its accessible value; typing still writes *value. Without the
+// flag the input reports itself as plain and shows its text.
+func TestInputPasswordHidesText(t *testing.T) {
+	value := ""
+	tt := ui.NewTester(func(c *ui.Context) {
+		Input(c, &value, InputProps{Password: true}).Label("Password")
+	}, 320, 240)
+	tt.Frame()
+
+	info, ok := tt.AccessByRole(ui.RoleTextField, "Password")
+	if !ok {
+		t.Fatal("the input is not named Password")
+	}
+	if !info.Password {
+		t.Error("the accessible info does not report a password field")
+	}
+
+	tt.Key(0, ui.KeyTab)
+	tt.Type("s3cret")
+	tt.Frame()
+	if value != "s3cret" {
+		t.Errorf("typed value = %q, want s3cret", value)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleTextField, "Password"); !ok || info.Value != "" {
+		t.Errorf("password field accessible value = %q, want it empty", info.Value)
+	}
+
+	plain := ""
+	pt := ui.NewTester(func(c *ui.Context) {
+		Input(c, &plain, InputProps{}).Label("Name")
+	}, 320, 240)
+	pt.Frame()
+	if info, ok := pt.AccessByRole(ui.RoleTextField, "Name"); !ok || info.Password {
+		t.Error("a plain input reports itself as a password field")
+	}
+}
+
+// TextAreaProps is InputProps, so Password reaches a text area too, but MyGo
+// hides text only in a single-line input: the area stays a plain multi-line
+// field.
+func TestTextAreaPasswordDoesNothing(t *testing.T) {
+	value := ""
+	tt := ui.NewTester(func(c *ui.Context) {
+		TextArea(c, &value, TextAreaProps{Password: true}).Label("Notes")
+	}, 320, 240)
+	tt.Frame()
+
+	info, ok := tt.Access("Notes")
+	if !ok {
+		t.Fatal("the text area is not named Notes")
+	}
+	if info.Password {
+		t.Error("a text area with Password reports itself as a password field")
+	}
+	if !info.Multiline {
+		t.Error("the text area does not report that it takes several lines")
+	}
+}
+
 // recoverMessage runs fn and returns the recovered panic message, reporting
 // whether it panicked.
 func recoverMessage(fn func()) (msg string, panicked bool) {

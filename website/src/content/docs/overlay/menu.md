@@ -27,6 +27,10 @@ items := []vui.MenuItemProps{
 	{Label: "新建", Shortcut: "Ctrl N"},
 	{Label: "显示侧栏", Checkbox: true, Checked: sidebarOn},
 	{Separator: true},
+	{Label: "排序", Submenu: []vui.MenuItemProps{
+		{Label: "名称", Radio: true, Checked: sortBy == "name", Action: func() { sortBy = "name" }},
+		{Label: "日期", Radio: true, Checked: sortBy == "date", Action: func() { sortBy = "date" }},
+	}},
 	{Label: "更多", Submenu: []vui.MenuItemProps{
 		{Label: "导出…", Action: exportFile},
 	}},
@@ -93,7 +97,8 @@ func ContextMenu(c *ui.Context, target ui.Element, items []MenuItemProps, onPick
 | Danger | bool | 行用错误色；文字本身仍要说明动作。 |
 | Disabled | bool | 跳过按键与指针，基座会把行调暗。 |
 | Checkbox | bool | 把行变成复选菜单项；基座不会替你翻转状态。 |
-| Checked | bool | 仅当 `Checkbox` 为真时显示勾选。 |
+| Radio | bool | 把行变成单选菜单项，属于一组只选一个的设置；优先于 `Submenu`。基座不会替你选中。 |
+| Checked | bool | 仅当 `Checkbox` 或 `Radio` 为真时生效：复选行画勾，单选行画圆点。 |
 | Separator | bool | 用一条分隔线代替行；后续行仍保留在原下标。 |
 | Submenu | []MenuItemProps | 右侧子菜单；有子菜单的行是父节点，不会执行 `Action`。 |
 | Action | func() | 选择该行时运行；设了它就不走菜单的 `onPick`。 |
@@ -103,6 +108,9 @@ func ContextMenu(c *ui.Context, target ui.Element, items []MenuItemProps, onPick
 ### Menu
 
 - `onPick` 收到行在 `items` 里的下标；分隔线也占下标。
+- `Checkbox` 与 `Radio` 都优先于 `Submenu`：这样的行是选择，不是父节点。
+- 复选行与单选行的状态都由调用方持有，基座不翻转也不选中；在 `onPick` 或 `Action` 里改状态。
+- 只要有一行带标记（复选或单选），其余行都留出标记的宽度，标签保持同一条边。
 - 子菜单里的行只通过自己的 `Action` 报告，单个下标无法表达路径。
 - 子菜单有预测锥：指针朝子菜单移动时，经过的其它行不会立刻切换；离开锥形 300ms 后才切换。
 - 空 `items` 画空面板；`onPick` 为 `nil` 时选择行不报告。

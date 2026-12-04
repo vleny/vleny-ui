@@ -114,6 +114,75 @@ func TestSplitButtonMatchesButtonHeight(t *testing.T) {
 	}
 }
 
+// The arrow's menu takes the kit's floating surface: a row sits as far from
+// the panel's edge as it does in the kit's own Menu, where the panel is
+// MyGo's panel with the kit's surface on it.
+func TestSplitButtonMenuTakesTheKitPanel(t *testing.T) {
+	items := []MenuItemProps{{Label: "Save as"}, {Label: "Export"}}
+	open := false
+	inset := func(tt *ui.Tester) float32 {
+		t.Helper()
+		menu, ok := tt.AccessByRole(ui.RoleMenu, "")
+		if !ok {
+			t.Fatal("the menu is not open")
+		}
+		row, ok := tt.AccessByRole(ui.RoleMenuItem, "Save as")
+		if !ok {
+			t.Fatalf("the menu has no Save as row; it has %q", tt.Texts())
+		}
+		return row.Bounds.X - menu.Bounds.X
+	}
+
+	own := ui.NewTester(menuButtonView(&open, items, nil), 480, 300)
+	if err := own.Click("Actions"); err != nil {
+		t.Fatalf("click the kit menu's trigger: %v", err)
+	}
+	// The panel enters by growing from its trigger; measure where it lands.
+	own.Advance(2 * MotionNormal)
+	want := inset(own)
+
+	tr := ui.NewTester(func(c *ui.Context) {
+		SplitButton(c, "Save", SplitButtonProps{Items: items})
+	}, 480, 300)
+	if err := tr.Click("More options"); err != nil {
+		t.Fatalf("click arrow: %v", err)
+	}
+	tr.Advance(2 * MotionNormal)
+	if got := inset(tr); got != want {
+		t.Errorf("row inset from the panel's edge = %v, want %v as in the kit's own menu", got, want)
+	}
+}
+
+// A radio row reaches the arrow's menu as a radio item, and the choice
+// reports its index.
+func TestSplitButtonRadioRows(t *testing.T) {
+	picked := -1
+	tr := ui.NewTester(func(c *ui.Context) {
+		SplitButton(c, "Sort", SplitButtonProps{
+			Items: []MenuItemProps{
+				{Label: "Name", Radio: true, Checked: true},
+				{Label: "Date", Radio: true},
+			},
+			OnPick: func(i int) { picked = i },
+		})
+	}, 480, 300)
+	if err := tr.Click("More options"); err != nil {
+		t.Fatalf("click arrow: %v", err)
+	}
+	tr.Frame()
+
+	name, ok := tr.AccessByRole(ui.RoleMenuItemRadio, "Name")
+	if !ok || !name.Checked {
+		t.Errorf("the chosen row = (%+v, %v), want a chosen radio item", name, ok)
+	}
+	if err := tr.Click("Date"); err != nil {
+		t.Fatalf("click Date: %v", err)
+	}
+	if picked != 1 {
+		t.Errorf("picked %d, want 1 (Date)", picked)
+	}
+}
+
 // The arrow takes the caller's name when one is given.
 func TestSplitButtonNamesArrow(t *testing.T) {
 	tr := ui.NewTester(func(c *ui.Context) {
