@@ -536,13 +536,17 @@ func buttonVariantOf(i int) vui.ButtonVariant {
 	return vui.ButtonVariant(i)
 }
 
-// sizeOf folds an index onto a vui.Size.
+// sizeOf folds an index in buttonSizes onto a vui.Size. The labels run small
+// to large, but Size's zero value is Middle, so the index cannot be cast.
 func sizeOf(i int) vui.Size {
-	switch vui.Size(i) {
-	case vui.Small, vui.Large:
-		return vui.Size(i)
+	switch i {
+	case 0:
+		return vui.Small
+	case 2:
+		return vui.Large
+	default:
+		return vui.Middle
 	}
-	return vui.Middle
 }
 
 // iconVariantOf folds an index onto a vui.ActionIconVariant.
