@@ -63,7 +63,7 @@ func drawOverview(g *gallery, c *ui.Context) {
 			demoui.MetricCard(c, fmt.Sprint(len(vui.IconNames())), "图标", "内嵌 Lucide 图标", "图标数量", nil)
 		},
 		func() {
-			demoui.MetricCard(c, "13", "控件家族", "从表单到工业", "", nil)
+			demoui.MetricCard(c, "12", "控件家族", "从表单到停靠", "", nil)
 		},
 		func() {
 			demoui.MetricCard(c, "15", "画廊页面", "按家族分页", "", nil)

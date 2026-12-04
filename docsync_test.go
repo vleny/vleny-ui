@@ -122,12 +122,12 @@ type goSymbols struct {
 }
 
 // loadGoSymbols reads the exported API per package directory, because a page's
-// entry names a symbol in the package its source link points at: ui.Tag and
-// bind.Tag are two different entries that happen to share a short name.
+// entry names a symbol in the package its source link points at: two packages
+// can export the same short name.
 func loadGoSymbols(t *testing.T) map[string]goSymbols {
 	t.Helper()
 	out := map[string]goSymbols{}
-	dirs := []string{"ui", "theme", filepath.Join("ui", "bind"), filepath.Join("ui", "industrial"), filepath.Join("ui", "graph")}
+	dirs := []string{"ui", "theme", filepath.Join("ui", "graph")}
 	fset := token.NewFileSet()
 	for _, dir := range dirs {
 		s := goSymbols{top: map[string]bool{}, methods: map[string]bool{}}
@@ -184,7 +184,7 @@ func resolve(symbols map[string]goSymbols, pageDir, name string) (string, bool) 
 	if s, ok := symbols[pageDir]; ok && s.has(name) {
 		return pageDir, true
 	}
-	for _, dir := range []string{"ui", "theme", filepath.Join("ui", "bind"), filepath.Join("ui", "industrial"), filepath.Join("ui", "graph")} {
+	for _, dir := range []string{"ui", "theme", filepath.Join("ui", "graph")} {
 		if symbols[dir].has(name) {
 			return dir, true
 		}
@@ -196,13 +196,13 @@ func (s goSymbols) has(name string) bool {
 	return s.top[name] || s.methods[name]
 }
 
-// resolveForEntry prefers the package an entry itself names ("bind.Tag"), then
+// resolveForEntry prefers the package an entry itself names ("theme.Of"), then
 // the page's source package, then any package that exports the name. Two
 // packages can export the same short name; the entry prefix keeps them apart.
 func resolveForEntry(symbols map[string]goSymbols, page docPage, entry, name string) (string, bool) {
 	if i := strings.Index(entry, "."); i >= 0 {
 		prefix := strings.TrimSpace(entry[:i])
-		if prefix == "theme" || prefix == "bind" || prefix == "graph" || prefix == "industrial" {
+		if prefix == "theme" || prefix == "graph" {
 			dir := prefix
 			if prefix == "theme" {
 				dir = "theme"
@@ -281,7 +281,7 @@ func TestEveryConstructorIsDocumented(t *testing.T) {
 		}
 	}
 	fset := token.NewFileSet()
-	for _, dir := range []string{"ui", filepath.Join("ui", "industrial")} {
+	for _, dir := range []string{"ui"} {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			t.Fatal(err)

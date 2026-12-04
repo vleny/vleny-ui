@@ -163,17 +163,6 @@ type playState struct {
 	tipWidthF                      float64
 	tipAction, tipClose            bool
 
-	// Industrial.
-	gaugeMin, gaugeMax, gaugeSizeF float64
-	gaugeUnit                      string
-	gaugeLimits                    bool
-
-	knobMin, knobMax, knobStep, knobSizeF float64
-	knobDisabled                          bool
-
-	alarmDraft float64
-	alarmAck   bool
-
 	// Layout. splitSize is the pane's own pointer; the inspector's slider
 	// works on splitDraft, and splitSynced is the draft as it stood last
 	// frame, so a drag on the divider and a drag on the slider stay one value.
@@ -282,12 +271,6 @@ func newPlayState() playState {
 		tipTitle: "教学提示", tipSubtitle: "标题、副标题与正文都由调用方给出。",
 		tipBody:      "这里是正文，可以放任意内容。",
 		tipPlacement: 2, tipWidthF: 320, tipAction: true, tipClose: true,
-
-		gaugeMin: 0, gaugeMax: 10, gaugeSizeF: 160, gaugeUnit: "MPa", gaugeLimits: true,
-
-		knobMin: 0, knobMax: 200, knobStep: 5, knobSizeF: 72,
-
-		alarmAck: true,
 
 		splitSize: 240, splitDraft: 240, splitSynced: 240,
 	}
@@ -436,18 +419,6 @@ func (p *playState) resetTeachingTip() {
 	p.tipPlacement, p.tipWidthF = 2, 320
 	p.tipAction, p.tipClose = true, true
 }
-
-func (p *playState) resetGauge() {
-	p.gaugeMin, p.gaugeMax, p.gaugeSizeF = 0, 10, 160
-	p.gaugeUnit, p.gaugeLimits = "MPa", true
-}
-
-func (p *playState) resetKnob() {
-	p.knobMin, p.knobMax, p.knobStep, p.knobSizeF = 0, 200, 5, 72
-	p.knobDisabled = false
-}
-
-func (p *playState) resetAlarm() { p.alarmDraft, p.alarmAck = 0, true }
 
 func (p *playState) resetEmpty() {
 	p.emptyTitle, p.emptyDesc = "这里还没有内容", "创建第一个项目后，它会出现在这里。"
