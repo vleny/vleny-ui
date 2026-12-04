@@ -214,6 +214,117 @@ func TestMenuCheckboxRowsKeepKeysAligned(t *testing.T) {
 	}
 }
 
+// A row with Radio is a radio item, the chosen one while Checked is set; a
+// row without Checkbox or Radio stays a plain item even when Checked is set.
+func TestMenuRadioRows(t *testing.T) {
+	items := []MenuItemProps{
+		{Label: "Name", Radio: true, Checked: true},
+		{Label: "Date", Radio: true},
+		{Label: "Size", Checked: true},
+	}
+	open := true
+	tt := ui.NewTester(menuButtonView(&open, items, nil), 320, 240)
+	tt.Frame()
+
+	name, ok := tt.AccessByRole(ui.RoleMenuItemRadio, "Name")
+	if !ok || !name.Checked {
+		t.Errorf("the chosen row = (%+v, %v), want a chosen radio item", name, ok)
+	}
+	date, ok := tt.AccessByRole(ui.RoleMenuItemRadio, "Date")
+	if !ok || date.Checked {
+		t.Errorf("the other row = (%+v, %v), want an unchosen radio item", date, ok)
+	}
+	size, ok := tt.AccessByRole(ui.RoleMenuItem, "Size")
+	if !ok || size.Checked {
+		t.Errorf("the row without Radio = (%+v, %v), want a plain item", size, ok)
+	}
+
+	rows := 0
+	for _, info := range tt.AccessAll() {
+		if info.Role == ui.RoleMenuItem || info.Role == ui.RoleMenuItemRadio {
+			rows++
+		}
+	}
+	if rows != len(items) {
+		t.Errorf("the menu has %d rows, want %d: a radio row must not register a second", rows, len(items))
+	}
+}
+
+// A radio row takes one keyboard stop, and the choice reports its index, so
+// the caller can move the mark to it.
+func TestMenuRadioRowsKeepKeysAligned(t *testing.T) {
+	items := []MenuItemProps{
+		{Label: "Name", Radio: true, Checked: true},
+		{Label: "Date", Radio: true},
+	}
+	open := false
+	picked := -1
+	tt := ui.NewTester(menuButtonView(&open, items, func(i int) { picked = i }), 320, 240)
+
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyEnter) // opens on Name
+	tt.Key(0, ui.KeyDown)  // Date
+	tt.Key(0, ui.KeyEnter)
+	if picked != 1 {
+		t.Errorf("Enter chose index %d, want 1 (Date)", picked)
+	}
+}
+
+// A radio row wins over a submenu: it is a choice, so it reports through
+// onPick and opens no panel.
+func TestMenuRadioRowWinsOverSubmenu(t *testing.T) {
+	items := []MenuItemProps{
+		{Label: "Name", Radio: true, Checked: true, Submenu: []MenuItemProps{
+			{Label: "Hidden"},
+		}},
+	}
+	open := false
+	picked := -1
+	tt := ui.NewTester(menuButtonView(&open, items, func(i int) { picked = i }), 320, 240)
+
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyEnter) // opens on the radio row
+	tt.Key(0, ui.KeyRight)
+	if tt.HasText("Hidden") {
+		t.Error("Right on a radio row opened its submenu")
+	}
+	tt.Key(0, ui.KeyEnter)
+	if picked != 0 {
+		t.Errorf("Enter chose index %d, want 0 (Name)", picked)
+	}
+}
+
+// A radio row reserves the mark's room like a check box row, so a menu of
+// both keeps every label on one edge: a radio row's label starts where a
+// check box row's does, and a chosen radio row draws no check mark text.
+func TestMenuRadioRowsShareTheMarkColumn(t *testing.T) {
+	items := []MenuItemProps{
+		{Label: "Bold", Checkbox: true, Checked: true},
+		{Label: "Name", Radio: true, Checked: true},
+		{Label: "Date", Radio: true},
+	}
+	open := true
+	tt := ui.NewTester(menuButtonView(&open, items, nil), 320, 240)
+	tt.Frame()
+
+	bold, ok := tt.AccessByRole(ui.RoleMenuItemCheckBox, "Bold")
+	if !ok {
+		t.Fatalf("the menu has no Bold row; it has %q", tt.Texts())
+	}
+	name, ok := tt.AccessByRole(ui.RoleMenuItemRadio, "Name")
+	if !ok {
+		t.Fatalf("the menu has no Name row; it has %q", tt.Texts())
+	}
+	date, ok := tt.AccessByRole(ui.RoleMenuItemRadio, "Date")
+	if !ok {
+		t.Fatalf("the menu has no Date row; it has %q", tt.Texts())
+	}
+	if name.Bounds.X != bold.Bounds.X || date.Bounds.X != bold.Bounds.X {
+		t.Errorf("row x = check box %v, radio %v, unchosen radio %v, want one edge for all three",
+			bold.Bounds.X, name.Bounds.X, date.Bounds.X)
+	}
+}
+
 // MenuButton holds its own open state: a click opens it, a choice closes it,
 // and a second click on the trigger opens it again.
 func TestMenuButtonHoldsOpenState(t *testing.T) {

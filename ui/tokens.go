@@ -701,6 +701,25 @@ const (
 	// unconstrained slider in a row a usable track instead of collapsing to
 	// the thumb's width.
 	sliderMinWidth float32 = 80
+	// sliderTickWidth and sliderTickHeight are one tick mark: WinUI's tick
+	// bar draws its ticks one DIP wide and four high. sliderTickGap is the
+	// air between the track's lower edge and the tick's top, which leaves
+	// four DIPs under the ticks in the slider's 16-high box.
+	sliderTickWidth  float32 = 1
+	sliderTickHeight float32 = 4
+	sliderTickGap    float32 = 2
+	// sliderTickMax caps how many ticks a slider draws. Past it they would
+	// stand closer than a DIP apart and read as a bar, so the slider leaves
+	// them out instead of painting a smear.
+	sliderTickMax = 101
+)
+
+// The grid view. An item takes gridItemMinWidth as its narrowest column and
+// gridItemHeight as its height when the caller gives neither: a cell that
+// holds a thumbnail and a caption. MyGo spaces the cells by its own step.
+const (
+	gridItemMinWidth float32 = 120
+	gridItemHeight   float32 = 96
 )
 
 // The scrub label's geometry. ScrubTravel is how far the pointer travels to

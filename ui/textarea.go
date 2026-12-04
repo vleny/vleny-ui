@@ -18,9 +18,10 @@ type textAreaMetric struct {
 
 // TextArea wraps value in the kit's multi-line text input. MyGo owns editing,
 // scrolling, input methods, undo and the hover, focus and invalid border
-// states; the kit sets the box, its surface and the placeholder tone. MyGo
-// draws no focus ring on a text input: the accent bottom edge is what shows
-// the focus.
+// states; the kit sets the box, its surface and the placeholder tone. Password
+// has no effect on a text area: MyGo hides the text of a single-line input
+// only. MyGo draws no focus ring on a text input: the accent bottom edge is
+// what shows the focus.
 func TextArea(c *ui.Context, value *string, p TextAreaProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: TextArea: nil value")

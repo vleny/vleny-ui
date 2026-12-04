@@ -16,6 +16,10 @@ type InputProps struct {
 	// Invalid draws the border in the error color and marks the value
 	// invalid for assistive technology.
 	Invalid bool
+	// Password hides what the input holds, as a password field does. MyGo
+	// hides the text only in a single-line input, so it does nothing to a
+	// text area.
+	Password bool
 }
 
 // inputMetric is the single-line input's box.
@@ -25,9 +29,9 @@ type inputMetric struct {
 
 // Input wraps value in the kit's single-line text input. MyGo owns editing,
 // input methods, undo, selection and the hover, focus and invalid border
-// states; the kit sets the box, its surface and the placeholder tone. MyGo
-// draws no focus ring on a text input: the accent bottom edge is what shows
-// the focus.
+// states; the kit sets the box, its surface and the placeholder tone. With
+// Password set, the input hides what it holds. MyGo draws no focus ring on a
+// text input: the accent bottom edge is what shows the focus.
 func Input(c *ui.Context, value *string, p InputProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: Input: nil value")
@@ -39,6 +43,9 @@ func Input(c *ui.Context, value *string, p InputProps) ui.Element {
 	in := controlBox(ui.TextInput(c, value), tk, m, bg, tk.Border, fg).
 		Height(m.height).PlaceholderColor(placeholder).
 		ReadOnly(p.ReadOnly).Invalid(p.Invalid)
+	if p.Password {
+		in = in.Password()
+	}
 	in = fieldEdge(in, tk, in.Focused(), p.Invalid)
 	if p.Placeholder != "" {
 		in.Placeholder(p.Placeholder)

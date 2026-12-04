@@ -1,18 +1,26 @@
 package vlenyui
 
 import (
+	"math"
+
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// SliderProps is a slider's step. The zero value moves in hundredths of the
-// range, as the base's default does.
+// SliderProps is a slider's step and ticks. The zero value moves in hundredths
+// of the range, as the base's default does, and draws no ticks.
 type SliderProps struct {
 	// Step makes the values lo and multiples of Step from it, which the
 	// arrows move between. Zero leaves the value continuous and steps it by a
 	// hundredth of the range.
 	Step float64
+	// Ticks draws a tick mark under the track at lo and at each multiple of
+	// Step from lo up to hi. It needs Step; with a zero Step there is nothing
+	// to mark and nothing is drawn. Ticks are only drawn while there are at
+	// most sliderTickMax of them; past that they would stand closer than a
+	// DIP apart and read as a bar, so they are left out.
+	Ticks bool
 }
 
 // Slider sets *value between lo and hi. MyGo owns the drag, the arrows, Home
@@ -48,16 +56,17 @@ func Slider(c *ui.Context, value *float64, lo, hi float64, p SliderProps) ui.Ele
 	}
 	hot := s.AnimateTo("thumb", target, anim)
 	s.Draw(func(pl *ui.Painter, r ui.Rect) {
-		sliderPaint(pl, r, tk, *value, lo, hi, rtl, hot)
+		sliderPaint(pl, r, tk, *value, lo, hi, p.Step, rtl, hot, p.Ticks)
 	})
 	return s
 }
 
 // sliderPaint draws the track across the padded content box, the filled part
-// from the low end to the thumb, and the thumb on top. rightToLeft places lo at
-// the right, so the fill runs from the right edge to the thumb. hot is how far
-// the thumb is toward its hover look.
-func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi float64, rightToLeft bool, hot float32) {
+// from the low end to the thumb, the ticks under the track when ticks is set,
+// and the thumb on top. rightToLeft places lo at the right, so the fill runs
+// from the right edge to the thumb. hot is how far the thumb is toward its
+// hover look, and step is the spacing the ticks follow.
+func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi, step float64, rightToLeft bool, hot float32, ticks bool) {
 	trackW := r.W - sliderThumbSize
 	if trackW <= 0 || r.H <= 0 {
 		return
@@ -77,6 +86,10 @@ func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi floa
 		}
 	} else if w := center - trackX; w > 0 {
 		pl.Fill(ui.Rect{X: trackX, Y: trackY, W: w, H: sliderTrackHeight}, tk.Accent, radius)
+	}
+
+	if ticks {
+		sliderTicks(pl, trackX, trackY, trackW, value, lo, hi, step, rightToLeft, tk)
 	}
 
 	thumb := ui.Rect{
@@ -105,6 +118,61 @@ func sliderThumbX(trackX, trackW float32, value, lo, hi float64, rightToLeft boo
 		pos = 1 - pos
 	}
 	return trackX + trackW*pos
+}
+
+// sliderTicks draws a tick under the track at lo and at each multiple of step
+// from it in range. A tick the fill reaches takes the accent; one past the
+// thumb takes the neutral border tone.
+func sliderTicks(pl *ui.Painter, trackX, trackY, trackW float32, value, lo, hi, step float64, rightToLeft bool, tk *theme.Tokens) {
+	n := sliderTickCount(lo, hi, step)
+	if n == 0 {
+		return
+	}
+	center := sliderThumbX(trackX, trackW, value, lo, hi, rightToLeft)
+	y := trackY + sliderTrackHeight + sliderTickGap
+	for k := range n {
+		x := sliderTickX(trackX, trackW, k, step, lo, hi, rightToLeft)
+		filled := x <= center
+		if rightToLeft {
+			filled = x >= center
+		}
+		col := tk.Border
+		if filled {
+			col = tk.Accent
+		}
+		pl.Fill(ui.Rect{
+			X: x - sliderTickWidth/2,
+			Y: y,
+			W: sliderTickWidth,
+			H: sliderTickHeight,
+		}, col, 0)
+	}
+}
+
+// sliderTickX returns the physical center x of tick k on a track starting at
+// trackX and trackW wide: tick 0 at lo's end, and each later tick a step
+// closer to hi, which sits at the right, or at the left when rightToLeft.
+func sliderTickX(trackX, trackW float32, k int, step, lo, hi float64, rightToLeft bool) float32 {
+	f := float64(k) * step / (hi - lo)
+	if rightToLeft {
+		f = 1 - f
+	}
+	return trackX + trackW*float32(f)
+}
+
+// sliderTickCount returns how many ticks a slider from lo to hi in steps of
+// step draws: at lo and at each multiple of step from it up to hi. It is 0
+// without a step or a real range, and past sliderTickMax, where the ticks
+// would stand closer than a DIP apart and read as a bar.
+func sliderTickCount(lo, hi, step float64) int {
+	if !(step > 0) || !(hi > lo) {
+		return 0
+	}
+	n := math.Floor((hi-lo)/step+1e-9) + 1
+	if !(n >= 1 && n <= sliderTickMax) {
+		return 0
+	}
+	return int(n)
 }
 
 // sliderFraction returns where value sits from lo to hi, from 0 to 1. An empty

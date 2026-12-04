@@ -2,6 +2,8 @@ package vlenyui
 
 import (
 	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
 )
 
 // SplitButtonProps is a split button's variant, menu and callbacks. The zero
@@ -27,14 +29,14 @@ type SplitButtonProps struct {
 // SplitButton is a button joined to an arrow that opens a menu of related
 // actions, as Save beside Save As…: the leading segment does label's action,
 // and the arrow opens Items. MyGo owns the shared face, the divider, the
-// focus, the keys and the menu; the kit only maps its MenuItemProps onto the
-// menu and reports the choice.
+// focus, the keys and the menu; the kit maps its MenuItemProps onto the menu,
+// gives the menu's panel the same raised surface as every other floating
+// panel, and reports the choice.
 //
-// Known limitation: the arrow's menu is MyGo's in-window menu, because the
-// base builds the arrow as the trigger and exposes no handle to attach the
-// kit's Menu panel. It reads the kit's compiled theme, so its colors and type
-// match; its panel padding and rows are MyGo's. This is the same kind of limit
-// as DateField's calendar.
+// Known limitation: the rows are MyGo's own, because the base builds them
+// inside its drawn menu and exposes no handle to replace them. They read the
+// kit's compiled theme, so their colors and type match. This is the same kind
+// of limit as DateField's calendar.
 func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element {
 	var parts ui.SplitButtonParts
 	if p.Primary {
@@ -52,9 +54,17 @@ func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element {
 	}
 	if len(p.Items) > 0 {
 		items, onPick := p.Items, p.OnPick
+		tk := theme.Of(c)
 		parts.Arrow.PopoverMenuButton(func(m *ui.Menu) {
 			fillMenu(m, items, onPick)
-		})
+		}, ui.PopoverMenuButtonOptions{Panel: func(panel ui.Element) {
+			// The base has styled the panel by then, shadow included: take its
+			// shadow off so the kit's own elevation is the only one, and give
+			// the panel the surface every other floating panel has. The base
+			// keys the panel on the arrow and keeps its place and gap.
+			panel.NoShadow()
+			applyPanel(c, panel, nil, tk, popupMetrics(tk))
+		}})
 	}
 	parts.Group.Disabled(p.Disabled)
 	if p.OnClick != nil && parts.Button.Clicked() {
@@ -66,7 +76,8 @@ func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element {
 // fillMenu maps the kit's rows onto one of MyGo's menus. It runs when the menu
 // opens and again after a row is chosen, so the chosen row's Action or the
 // caller's onPick runs in the second run; a submenu's rows report only through
-// their own Action, since one index cannot name a path (L-016).
+// their own Action, since one index cannot name a path (L-016). A check box or
+// radio row wins over a submenu, as in Menu.
 func fillMenu(m *ui.Menu, items []MenuItemProps, onPick func(i int)) {
 	built := make([]*ui.MenuItem, len(items))
 	for i, it := range items {
@@ -75,6 +86,15 @@ func fillMenu(m *ui.Menu, items []MenuItemProps, onPick func(i int)) {
 			m.Separator()
 		case it.Checkbox:
 			item := m.Item(it.Label).Checked(it.Checked).Disabled(it.Disabled)
+			if it.Danger {
+				item.Danger()
+			}
+			if it.Shortcut != "" {
+				item.Trailing(it.Shortcut)
+			}
+			built[i] = item
+		case it.Radio:
+			item := m.Item(it.Label).Radio(it.Checked).Disabled(it.Disabled)
 			if it.Danger {
 				item.Danger()
 			}

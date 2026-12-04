@@ -53,12 +53,15 @@ var searchAliases = map[string]string{
 	"buttons/button": "普通按钮 主按钮 次按钮 primary secondary danger",
 	"buttons/icon":   "无文字 icon-only",
 	"buttons/combo":  "split menu-button 拆分 下拉按钮",
+	"buttons/toggle": "toggle button 切换按钮 按下 保持 pressed",
 
 	// Inputs.
 	"inputs/input":    "text field 文本框 单行",
+	"inputs/password": "password 密码 遮蔽 隐藏",
 	"inputs/textarea": "textarea 多行 大段",
 	"inputs/search":   "search 查找 检索",
 	"inputs/number":   "number 数值 数字",
+	"inputs/decimal":  "decimal 金额 小数 定点 精确",
 	"inputs/stepper":  "stepper 加减 微调",
 	"inputs/scrub":    "scrub drag 拖动 拖拽 标签",
 	"inputs/token":    "token 标签输入 邮箱 邮件 tag-input",
@@ -67,20 +70,24 @@ var searchAliases = map[string]string{
 	"inputs/texthelp": "省略 快捷键 keycap 帮助",
 
 	// Choices.
-	"choices/checkbox":  "check 勾选 打勾 多选",
-	"choices/radio":     "单选组 互斥",
-	"choices/switch":    "toggle 拨动",
-	"choices/slider":    "拖动 滑动 拖动条 调节 drag",
-	"choices/range":     "范围 双滑块 手柄",
-	"choices/chip":      "chip 筛选 filter",
-	"choices/segmented": "segmented 切换视图",
+	"choices/checkbox":      "check 勾选 打勾 多选",
+	"choices/checkboxstate": "tri-state indeterminate 三态 全选 部分选中 半选",
+	"choices/radio":         "单选组 互斥",
+	"choices/switch":        "toggle 拨动",
+	"choices/slider":        "拖动 滑动 拖动条 调节 drag",
+	"choices/sliderticks":   "tick marks 刻度 步进",
+	"choices/range":         "范围 双滑块 手柄",
+	"choices/chip":          "chip 筛选 filter",
+	"choices/segmented":     "segmented 切换视图",
+	"choices/rating":        "star 星级 评分 打分",
 
 	// Pickers.
-	"pickers/select":   "dropdown 下拉框 option",
-	"pickers/combobox": "autocomplete 自动完成 联想 下拉搜索",
-	"pickers/date":     "日历 date-picker 年月日",
-	"pickers/time":     "时钟 时分秒",
-	"pickers/calendar": "月视图 月历",
+	"pickers/select":       "dropdown 下拉框 option",
+	"pickers/combobox":     "autocomplete 自动完成 联想 下拉搜索",
+	"pickers/autocomplete": "suggest 建议 联想 autosuggest 自动补全",
+	"pickers/date":         "日历 date-picker 年月日",
+	"pickers/time":         "时钟 时分秒",
+	"pickers/calendar":     "月视图 月历",
 
 	// Navigation.
 	"navigation/breadcrumb":  "面包屑 路径 层级 crumb path",
@@ -113,6 +120,7 @@ var searchAliases = map[string]string{
 	"data/table":     "只读表格 静态表格",
 	"data/datatable": "grid 数据表格 列宽",
 	"data/list":      "list 虚拟列表 长列表 滚动",
+	"data/grid":      "gridview 网格 缩略图 宫格 gallery",
 
 	// Status.
 	"status/message":  "infobar banner 消息条 横幅 可关闭",

@@ -295,11 +295,8 @@ func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element {
 	chosen := navItemChosen(p.Selected, id)
 	if chosen {
 		// The chosen row takes no fill of its own: the bar and the heavier label
-		// say it is chosen. Hovering it fills it as MyGo fills any other row. The
-		// row theme carries no accent, so the focus ring MyGo draws around the
-		// chosen row takes the pane's accent here.
-		item.TextColor(tk.TextPrimary).FontWeight(FontWeightSemibold).
-			FocusRingColor(tk.Accent.Alpha(0.9))
+		// say it is chosen. Hovering it fills it as MyGo fills any other row.
+		item.TextColor(tk.TextPrimary).FontWeight(FontWeightSemibold)
 		if item.Hovered() {
 			item.Background(tk.Fill)
 		} else {

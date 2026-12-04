@@ -229,8 +229,8 @@ func drawComboButtons(g *gallery, c *ui.Context) {
 			})
 		})
 		sampleRow(c, "菜单", func() {
-			vui.MenuButton(c, "菜单", demoMenuItems(g.menuChecked), g.pickMenuItem)
-			trigger := vui.Menu(c, &g.menuOpen, demoMenuItems(g.menuChecked), g.pickMenuItem)
+			vui.MenuButton(c, "菜单", g.demoMenuItems(), g.pickMenuItem)
+			trigger := vui.Menu(c, &g.menuOpen, g.demoMenuItems(), g.pickMenuItem)
 			vui.StyleButton(c, trigger, "更多操作", vui.ButtonProps{})
 		})
 		sampleRow(c, "筛选", func() {
@@ -242,11 +242,24 @@ func drawComboButtons(g *gallery, c *ui.Context) {
 }
 
 // demoMenuItems is the menu the buttons page and the overlays page both show.
-func demoMenuItems(checked bool) []vui.MenuItemProps {
+// The sort submenu is a radio group: the chosen row is the one g.menuSort
+// names, and choosing a row moves the mark to it.
+func (g *gallery) demoMenuItems() []vui.MenuItemProps {
+	sortBy := func(by string) func() {
+		return func() {
+			g.menuSort = by
+			g.lastAction = "排序：" + by
+		}
+	}
 	return []vui.MenuItemProps{
 		{Label: "新建", Shortcut: "Ctrl N"},
-		{Label: "显示侧栏", Checkbox: true, Checked: checked},
+		{Label: "显示侧栏", Checkbox: true, Checked: g.menuChecked},
 		{Separator: true},
+		{Label: "排序", Submenu: []vui.MenuItemProps{
+			{Label: "按名称", Radio: true, Checked: g.menuSort == "name", Action: sortBy("name")},
+			{Label: "按日期", Radio: true, Checked: g.menuSort == "date", Action: sortBy("date")},
+			{Label: "按大小", Radio: true, Checked: g.menuSort == "size", Action: sortBy("size")},
+		}},
 		{Label: "更多", Submenu: []vui.MenuItemProps{
 			{Label: "导入", Action: nil},
 			{Label: "导出", Action: nil},
@@ -258,7 +271,7 @@ func demoMenuItems(checked bool) []vui.MenuItemProps {
 
 // pickMenuItem records the choice of the shared demo menu.
 func (g *gallery) pickMenuItem(i int) {
-	items := demoMenuItems(g.menuChecked)
+	items := g.demoMenuItems()
 	switch i {
 	case 1:
 		g.menuChecked = !g.menuChecked

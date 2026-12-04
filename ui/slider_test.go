@@ -248,3 +248,88 @@ func TestSliderNilValuePanics(t *testing.T) {
 		t.Fatalf("panic message = %q, want it to name Slider and the value pointer", msg)
 	}
 }
+
+// sliderTickX spaces the ticks evenly from lo's end toward hi: the first tick
+// sits at lo, the last at hi when the range divides evenly, and the rest
+// between, mirrored right to left.
+func TestSliderTickPositions(t *testing.T) {
+	const trackX, trackW float32 = 10, 100
+	cases := []struct {
+		name string
+		k    int
+		rtl  bool
+		want float32
+	}{
+		{"ltr first at lo", 0, false, trackX},
+		{"ltr middle", 5, false, trackX + trackW/2},
+		{"ltr last at hi", 10, false, trackX + trackW},
+		{"rtl first at lo", 0, true, trackX + trackW},
+		{"rtl middle", 5, true, trackX + trackW/2},
+		{"rtl last at hi", 10, true, trackX},
+	}
+	for _, tc := range cases {
+		if got := sliderTickX(trackX, trackW, tc.k, 10, 0, 100, tc.rtl); got != tc.want {
+			t.Errorf("%s: sliderTickX = %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// sliderTickCount counts lo and every multiple of step from it up to hi, and
+// leaves the ticks out without a step, without a real range, or past the cap.
+func TestSliderTickCount(t *testing.T) {
+	cases := []struct {
+		name         string
+		lo, hi, step float64
+		want         int
+	}{
+		{"tens", 0, 100, 10, 11},
+		{"at the cap", 0, 100, 1, sliderTickMax},
+		{"past the cap", 0, 100, 0.5, 0},
+		{"just past the cap", 0, 100, 0.99, 0},
+		{"uneven range", 0, 10, 3, 4},
+		{"no step", 0, 100, 0, 0},
+		{"negative step", 0, 100, -10, 0},
+		{"empty range", 10, 10, 1, 0},
+		{"inverted range", 10, 0, 1, 0},
+	}
+	for _, tc := range cases {
+		if got := sliderTickCount(tc.lo, tc.hi, tc.step); got != tc.want {
+			t.Errorf("%s: sliderTickCount(%v, %v, %v) = %d, want %d",
+				tc.name, tc.lo, tc.hi, tc.step, got, tc.want)
+		}
+	}
+}
+
+// Ticks change only what is drawn: the arrows still move by Step, and the
+// accessible range still follows lo and hi.
+func TestSliderTicksFollowStep(t *testing.T) {
+	value := 50.0
+	tt := sliderTester(&value, 0, 100, SliderProps{Step: 10, Ticks: true})
+	tt.Frame()
+
+	info, ok := tt.AccessByRole(ui.RoleSlider, "Volume")
+	if !ok {
+		t.Fatal("the slider is not named Volume")
+	}
+	if info.Min != 0 || info.Max != 100 || info.Now != 50 {
+		t.Errorf("range = %v..%v now %v, want 0..100 now 50", info.Min, info.Max, info.Now)
+	}
+
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyRight)
+	if value != 60 {
+		t.Errorf("Right with ticks and Step 10 = %v, want 60", value)
+	}
+}
+
+// Ticks off draws nothing and leaves the slider as it was.
+func TestSliderTicksOffByDefault(t *testing.T) {
+	value := 50.0
+	tt := sliderTester(&value, 0, 100, SliderProps{Step: 10})
+	tt.Frame()
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyRight)
+	if value != 60 {
+		t.Errorf("Right with Step 10 and no ticks = %v, want 60", value)
+	}
+}
