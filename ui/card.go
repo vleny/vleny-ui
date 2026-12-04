@@ -32,6 +32,10 @@ type CardProps struct {
 	Description string
 	// Icon is the leading glyph in the header. A nil icon draws none.
 	Icon *ui.SVG
+	// Leading builds custom leading content in the header, such as an avatar or
+	// a thumbnail. It takes the icon's place and replaces it when set; a nil
+	// Leading keeps Icon.
+	Leading func()
 	// Appearance picks the card's surface. The zero value is CardFilled.
 	Appearance CardAppearance
 	// Preview builds content above the header, such as an image or a chart. It
@@ -39,16 +43,29 @@ type CardProps struct {
 	// meets the card's edges instead of the text's padding. A nil Preview draws
 	// nothing.
 	Preview func()
-	// Footer builds a row of actions below the body, spaced by 8. A nil Footer
-	// draws nothing.
+	// HeaderActions builds content at the header's trailing edge, such as an
+	// icon button, a menu trigger or a status badge, spaced by 4. The title
+	// column gives up width first, so a long title ends in the room left rather
+	// than pushing the actions out. A nil HeaderActions draws nothing.
+	HeaderActions func()
+	// Meta builds a row under the header, for tags or a status that belongs to
+	// the header rather than the body: the row wraps at the card's width, sits
+	// 8 under the header and spaces its items by 8. A nil Meta draws nothing.
+	Meta func()
+	// Footer builds the footer's leading content, such as a timestamp or an
+	// avatar row, spaced by 8. A nil Footer draws nothing.
 	Footer func()
+	// FooterActions builds controls at the footer's trailing edge, spaced by 8.
+	// With a Footer, a spacer pushes them to the end; with no Footer they take
+	// the end by themselves. A nil FooterActions draws nothing.
+	FooterActions func()
 	// OnClick turns the card into a button: it takes the focus, lights up on
 	// hover and reports Clicked. A nil callback keeps the plain card.
 	//
 	// A clickable card is a button, so assistive technology sees its name and
 	// not its children: give it a Header or set Label on the returned element,
-	// and keep the body and the footer free of controls. Put controls in a
-	// plain card instead.
+	// and keep the body, the header actions and the footer free of controls.
+	// Put controls in a plain card instead.
 	OnClick func()
 	// Disabled disables the card and everything inside it. Explain it with
 	// DisabledTip.
@@ -56,9 +73,10 @@ type CardProps struct {
 }
 
 // Card groups related content on one surface: an optional preview, a header
-// with an icon, a title and a description, a body the caller builds, and a row
-// of actions. It is the generic card of the kit; SettingsCard is the settings
-// page's one-line form with a trailing control.
+// with a leading mark, a title, a description and trailing actions, an optional
+// meta row, a body the caller builds, and a footer whose content and actions
+// take the two ends. It is the generic card of the kit; SettingsCard is the
+// settings page's one-line form with a trailing control.
 //
 // The card fills the width its parent gives it and grows with its content. Its
 // corners take the kit's large radius and the preview is clipped to them. A nil
@@ -105,10 +123,7 @@ func Card(c *ui.Context, p CardProps, body func()) ui.Element {
 			if body != nil {
 				ui.Column(c).FillWidth().MinWidth(0).Children(body)
 			}
-			if p.Footer != nil {
-				ui.Row(c).FillWidth().Gap(cardFooterGap).
-					AlignItems(ui.Center).Children(p.Footer)
-			}
+			cardFooter(c, p)
 		})
 	})
 	if p.OnClick != nil {
@@ -122,29 +137,76 @@ func Card(c *ui.Context, p CardProps, body func()) ui.Element {
 	return root
 }
 
-// cardHeader builds a card's header: the leading icon, then the title over the
-// description. A header with nothing to show draws nothing, so an empty card
-// has no stray row above its body.
+// cardHeader builds a card's header block: the leading mark and the title over
+// the description in one row, the header actions at its trailing edge, and the
+// meta row under it. A header with nothing to show draws nothing, so an empty
+// card has no stray row above its body.
 func cardHeader(c *ui.Context, tk *theme.Tokens, p CardProps) {
-	if p.Icon == nil && p.Header == "" && p.Description == "" {
+	hasRow := p.Leading != nil || p.Icon != nil || p.Header != "" ||
+		p.Description != "" || p.HeaderActions != nil
+	if !hasRow && p.Meta == nil {
 		return
 	}
+	ui.Column(c).FillWidth().Shrink(0).Gap(cardMetaGap).Children(func() {
+		if hasRow {
+			cardHeaderRow(c, tk, p)
+		}
+		if p.Meta != nil {
+			ui.Row(c).FillWidth().Wrap().Gap(cardMetaGap).
+				AlignItems(ui.Center).Children(p.Meta)
+		}
+	})
+}
+
+// cardHeaderRow builds the header's one row: the leading mark, the title
+// column, and the trailing actions. The title column grows, so the actions stay
+// at the edge; without a title the spacer keeps them there.
+func cardHeaderRow(c *ui.Context, tk *theme.Tokens, p CardProps) {
 	ui.Row(c).FillWidth().Gap(cardIconGap).AlignItems(ui.Center).Children(func() {
-		if p.Icon != nil {
+		switch {
+		case p.Leading != nil:
+			ui.Row(c).Shrink(0).AlignItems(ui.Center).Children(p.Leading)
+		case p.Icon != nil:
 			ui.Icon(c, p.Icon).Size(cardIconSize, cardIconSize).
 				TextColor(tk.Icon).Shrink(0)
 		}
-		ui.Column(c).Grow(1).MinWidth(0).Gap(cardTitleGap).Children(func() {
-			if p.Header != "" {
-				ui.Text(c, p.Header).FontSize(tk.FontSize).
-					FixedLineHeight(ControlTextLine).FontWeight(fontWeightMedium).
-					TextColor(tk.TextPrimary).SingleLine()
-			}
-			if p.Description != "" {
-				ui.Text(c, p.Description).FontSize(MetaSize).
-					FixedLineHeight(MetaLine).TextColor(tk.TextDescription).Wrap()
-			}
-		})
+		if p.Header != "" || p.Description != "" {
+			ui.Column(c).Grow(1).MinWidth(0).Gap(cardTitleGap).Children(func() {
+				if p.Header != "" {
+					ui.Text(c, p.Header).FontSize(tk.FontSize).
+						FixedLineHeight(ControlTextLine).FontWeight(fontWeightMedium).
+						TextColor(tk.TextPrimary).SingleLine()
+				}
+				if p.Description != "" {
+					ui.Text(c, p.Description).FontSize(MetaSize).
+						FixedLineHeight(MetaLine).TextColor(tk.TextDescription).Wrap()
+				}
+			})
+		} else {
+			ui.Box(c).Grow(1)
+		}
+		if p.HeaderActions != nil {
+			ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(cardActionGap).
+				Children(p.HeaderActions)
+		}
+	})
+}
+
+// cardFooter builds the footer row: the leading content, a spacer when there
+// are actions, and the actions at the trailing edge. Without actions the
+// leading content keeps the start, as a footer with only a note does.
+func cardFooter(c *ui.Context, p CardProps) {
+	if p.Footer == nil && p.FooterActions == nil {
+		return
+	}
+	ui.Row(c).FillWidth().Gap(cardFooterGap).AlignItems(ui.Center).Children(func() {
+		if p.Footer != nil {
+			p.Footer()
+		}
+		if p.FooterActions != nil {
+			ui.Box(c).Grow(1)
+			p.FooterActions()
+		}
 	})
 }
 

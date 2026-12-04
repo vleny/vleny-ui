@@ -72,6 +72,13 @@ func TestCardSlotsAndGeometry(t *testing.T) {
 	if card.H <= 2*cardPadY {
 		t.Errorf("card is %v high, want more than its padding", card.H)
 	}
+	foot, ok := tt.AccessByRole(ui.RoleButton, "Open")
+	if !ok {
+		t.Fatal("the footer action is not reachable")
+	}
+	if !near(foot.Bounds.X, card.X+cardEdge+cardPadX) {
+		t.Errorf("footer action at X %v, want %v", foot.Bounds.X, card.X+cardEdge+cardPadX)
+	}
 }
 
 // A card without a header, a body or a footer is still a padded surface, and a
@@ -87,6 +94,141 @@ func TestCardEmptyAndBareHeader(t *testing.T) {
 	}
 	if !tt.HasText("Only a title") {
 		t.Fatal("the bare header is not drawn")
+	}
+}
+
+// A leading mark replaces the icon, the meta row sits under the header, and the
+// header actions take the trailing edge of the header row.
+func TestCardHeaderSlots(t *testing.T) {
+	var card ui.Rect
+	tt := cardView(func(c *ui.Context) {
+		card = Card(c, CardProps{
+			// The icon is set on purpose: Leading must take its place, and the
+			// title's offset proves which of the two drew.
+			Icon: Icon("rocket"),
+			Leading: func() {
+				ui.Box(c).Size(32, 32).Children(func() { ui.Text(c, "mark") })
+			},
+			Header:      "Migrate",
+			Description: "Copy the old table",
+			HeaderActions: func() {
+				ui.Text(c, "More")
+			},
+			Meta: func() {
+				ui.Text(c, "Beta")
+			},
+		}, nil).Bounds()
+	})
+
+	mark, ok := tt.Find("mark")
+	if !ok {
+		t.Fatal("the leading mark is not placed")
+	}
+	if !near(mark.X, card.X+cardEdge+cardPadX) {
+		t.Errorf("leading mark at X %v, want %v", mark.X, card.X+cardEdge+cardPadX)
+	}
+	head, ok := tt.Find("Migrate")
+	if !ok {
+		t.Fatal("the header is not placed")
+	}
+	if want := mark.X + 32 + cardIconGap; !near(head.X, want) {
+		t.Errorf("header text at X %v, want %v past the leading mark", head.X, want)
+	}
+	more, ok := tt.Find("More")
+	if !ok {
+		t.Fatal("the header actions are not placed")
+	}
+	if want := card.X + card.W - cardEdge - cardPadX; !near(more.X+more.W, want) {
+		t.Errorf("header actions end at X %v, want the card's content edge %v", more.X+more.W, want)
+	}
+	meta, ok := tt.Find("Beta")
+	if !ok {
+		t.Fatal("the meta row is not placed")
+	}
+	if !near(meta.X, card.X+cardEdge+cardPadX) {
+		t.Errorf("meta at X %v, want %v", meta.X, card.X+cardEdge+cardPadX)
+	}
+	if meta.Y <= head.Y {
+		t.Errorf("meta at Y %v, want it under the header at Y %v", meta.Y, head.Y)
+	}
+}
+
+// Header actions alone still draw a header row and take its trailing edge,
+// without a title column or a stray leading gap.
+func TestCardHeaderActionsAlone(t *testing.T) {
+	var card ui.Rect
+	tt := cardView(func(c *ui.Context) {
+		card = Card(c, CardProps{
+			HeaderActions: func() { ui.Text(c, "More") },
+		}, nil).Bounds()
+	})
+	more, ok := tt.Find("More")
+	if !ok {
+		t.Fatal("the header actions are not placed")
+	}
+	if want := card.X + card.W - cardEdge - cardPadX; !near(more.X+more.W, want) {
+		t.Errorf("header actions end at X %v, want %v", more.X+more.W, want)
+	}
+	if card.H <= 2*cardPadY {
+		t.Errorf("card is %v high, want more than its padding", card.H)
+	}
+}
+
+// A footer's leading content stays at the start while its actions take the
+// trailing edge, past the content.
+func TestCardFooterSlots(t *testing.T) {
+	var card ui.Rect
+	tt := cardView(func(c *ui.Context) {
+		card = Card(c, CardProps{
+			Header: "Deploy",
+			Footer: func() { ui.Text(c, "note") },
+			FooterActions: func() {
+				SecondaryButton(c, "Run")
+				PrimaryButton(c, "Open")
+			},
+		}, nil).Bounds()
+	})
+
+	note, ok := tt.Find("note")
+	if !ok {
+		t.Fatal("the footer's leading content is not placed")
+	}
+	if !near(note.X, card.X+cardEdge+cardPadX) {
+		t.Errorf("footer content at X %v, want %v", note.X, card.X+cardEdge+cardPadX)
+	}
+	run, ok := tt.AccessByRole(ui.RoleButton, "Run")
+	if !ok {
+		t.Fatal("the first footer action is not reachable")
+	}
+	open, ok := tt.AccessByRole(ui.RoleButton, "Open")
+	if !ok {
+		t.Fatal("the last footer action is not reachable")
+	}
+	if want := card.X + card.W - cardEdge - cardPadX; !near(open.Bounds.X+open.Bounds.W, want) {
+		t.Errorf("footer actions end at X %v, want %v", open.Bounds.X+open.Bounds.W, want)
+	}
+	if run.Bounds.X <= note.X+note.W {
+		t.Errorf("the actions at X %v are not past the footer content ending at %v", run.Bounds.X, note.X+note.W)
+	}
+}
+
+// Footer actions without leading content still take the trailing edge.
+func TestCardFooterActionsAlone(t *testing.T) {
+	var card ui.Rect
+	tt := cardView(func(c *ui.Context) {
+		card = Card(c, CardProps{
+			Header: "Deploy",
+			FooterActions: func() {
+				SecondaryButton(c, "Open")
+			},
+		}, nil).Bounds()
+	})
+	open, ok := tt.AccessByRole(ui.RoleButton, "Open")
+	if !ok {
+		t.Fatal("the footer action is not reachable")
+	}
+	if want := card.X + card.W - cardEdge - cardPadX; !near(open.Bounds.X+open.Bounds.W, want) {
+		t.Errorf("footer action ends at X %v, want %v", open.Bounds.X+open.Bounds.W, want)
 	}
 }
 
