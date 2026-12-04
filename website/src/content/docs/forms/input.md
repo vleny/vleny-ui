@@ -18,7 +18,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Input"
 
 ### Input
 
-单行文本输入，编辑 `*value`。编辑、输入法、撤销、选择和悬停 / 焦点 / 无效描边由 MyGo 提供；库设置盒子、表面和占位文字色。焦点环是 MyGo 主题的两 DIP 信息色。
+单行文本输入，编辑 `*value`。编辑、输入法、撤销、选择和悬停 / 焦点 / 无效描边由 MyGo 提供；库设置盒子、表面和占位文字色。MyGo 不给文本输入画焦点环，焦点提示是聚焦时换成的 accent 底边。
 
 ```go title="view.go"
 vui.Field(c, vui.FieldProps{Label: "名称"}, func() {

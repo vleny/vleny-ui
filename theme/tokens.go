@@ -140,9 +140,12 @@ type Tokens struct {
 
 // The compiled theme's defaults, used when a palette leaves a field zero.
 const (
-	defaultFont                    = "Segoe UI Variable, Segoe UI, Microsoft YaHei UI"
-	defaultFocusRingWidth  float32 = 2
-	defaultFocusRingOffset float32 = 2
+	defaultFont                   = "Segoe UI Variable, Segoe UI, Microsoft YaHei UI"
+	defaultFocusRingWidth float32 = 2
+	// The ring starts one DIP outside the control's edge, where WinUI's
+	// outer stroke starts; its two DIPs end three out, which is what the
+	// layout leaves room for.
+	defaultFocusRingOffset float32 = 1
 	defaultScrollbarWidth  float32 = 6
 	defaultSpacing         float32 = 4
 	defaultTooltipDelay            = 400 * time.Millisecond

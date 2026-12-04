@@ -45,7 +45,7 @@
 2. **Semantic**：`Surface*`、`Control*`、`Border*`、`Text*`、`Accent*`、`Focus*`。组件只读这一层。
 3. **Component**：按钮、输入、导航等 recipe 内的组合。不塞回 token。
 
-不做兼容层：字段直接按语义命名（`Canvas`、`SurfaceRaised`、`BorderHairline`、`TextPrimary`、`Accent`），改名时一次改完所有调用点，由编译器兜底。`theme.Compile` 把基座的 `Accent`、`Selection`、`Focus` 指向 accent，MyGo 原生的勾选、开关、滑块与焦点环随之上色，不需要逐个改封装。
+不做兼容层：字段直接按语义命名（`Canvas`、`SurfaceRaised`、`BorderHairline`、`TextPrimary`、`Accent`），改名时一次改完所有调用点，由编译器兜底。`theme.Compile` 按 WinUI 的角色给基座主题的每个字段取令牌：`Surface` 取 control fill、`Border` 取 control stroke、`Focus` 取文字色、`Inverse` 取浮层表面，所以 MyGo 原生控件与本库的封装读同一条阶梯，不需要逐个改封装。`Accent` 与 `Selection` 仍指向 accent，原生的勾选、开关、滑块与文本选区随之上色。`SurfaceHover` 与 `SurfacePressed` 保持 subtle fill 阶梯：基座同时用它们画列表、表格、侧栏与日历行的 hover、无焦点时的选中行和令牌字段的 chip，这些本库改不了，而 WinUI 的 control fill 阶梯里没有能同时充当这些角色的档位。
 
 ## 颜色
 
@@ -141,10 +141,10 @@
 
 只在这些地方出现：
 
-- focus ring（2px，offset 2）
 - 选中行：`accent subtle` 底 + 左 3×16 圆角条
 - 标签页选中：2px 底边
 - checkbox / radio / switch / slider 的选中态
+- 文本控件聚焦时的底边（输入框、搜索框、下拉、选择器）
 - 链接文字
 - progress 的已完成段
 - info 消息条
@@ -213,9 +213,10 @@
 | Button / outline | 1px `border control` + 透明底；只给需要“可见框”的场景 |
 | Button / primary | accent 填充 + accent 前景（Dark 黑字，Light 白字）；hover / active 走 accent 阶梯 |
 | Button / danger | 实心 `error fill` + 白字；不用浅红底 |
-| Input | `control fill` 填充 + 2px 底边（`control stroke` → `control stroke strong`）；聚焦时底边换 accent，invalid 换 error；只读回到 surface；焦点环仍由基座提供 |
+| Input | `control fill` 填充 + 2px 底边（`control stroke` → `control stroke strong`）；聚焦时底边换 accent，invalid 换 error；只读回到 surface；基座不给文本输入画焦点环，焦点提示就是这条 accent 底边 |
 | Field | 标签 12/500，控件 6 下方；说明 12/tertiary，6 下方 |
-| Nav | 选中 = accent subtle 底 + 左 3×16 accent 圆角条 + 文字 primary；hover 4% 中性填充；图标与文字同档 |
+| Nav | 选中 = accent subtle 底 + 左 3×16 accent 圆角条 + 文字 primary；hover `fill` 中性填充（7%）；图标与文字同档 |
+| Focus ring | 文字色 2px、偏移 1，画在控件外侧；按钮、选择控件、标签页、行、步进器、滑块都有，文本输入没有（见 Input）。基座只画单笔，WinUI 的 1px 内衬带不画 |
 | Tabs | 选中 = 文字 primary + 2px accent 底边；未选中 = secondary |
 | Table | 单元格 14；表头 12/500 secondary；行高 32；hairline 分隔；hover 4%；选中 accent subtle |
 | Card | filled：raised 表面 + hairline，8 圆角，16 内边距；outline：透明底 + 1px `border`；subtle：静止无表面，hover `fill`、pressed `fill strong`。预览贴边并由圆角裁剪；头部前置图标 20 或自定义标记，距标题 12，尾端操作 4；标题 14/20 primary，说明 12/18 description 可换行；元信息行距头部 8、项间 8；正文与页脚各距上一段 12；页脚前端内容与尾端动作 8，动作被间隔推到右端。可点击时整卡是 button，hover/pressed 只换填充 |
@@ -260,7 +261,7 @@ just scenes
 
 ### 定量
 
-- 正文与元信息 ≥ 4.5:1；禁用态与占位符 ≥ 3:1；大字 ≥ 3:1；focus ring ≥ 3:1。
+- 正文与元信息 ≥ 4.5:1；禁用态与占位符 ≥ 3:1；大字 ≥ 3:1；focus ring ≥ 3:1（文字色的环在两套主题的各表面上都远超此值）。
 - 相邻表面靠填充、hairline 与阴影分层，不要求最小亮度差：Win11 亮色的 canvas `#F3F3F3` 与 raised `#F9F9F9` 只差约 2 L*，两条 1px 线（hairline 与控件边）才是分开它们的依据。
 - 边框与表面的反差控制在 1.1–1.8:1：hairline 只需看得出边界，控件边要比 hairline 重一档。
 - 每屏 accent ≤ 2 处；字号 ≤ 5 档。

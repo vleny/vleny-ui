@@ -204,6 +204,7 @@ var pages = []pageDef{
 		parts: []partDef{
 			{id: "theme/type", label: "字体阶梯", note: "每一档都是 ui/tokens.go 里的一对字号与行高。", icon: "book-open", body: drawTypeScale},
 			{id: "theme/palette", label: "调色板", note: "颜色只来自 theme/tokens.go，表面四级、边框三档。", icon: "palette", body: drawPaletteSheet},
+			{id: "theme/roles", label: "主题角色", note: "编译主题的每个字段取哪个令牌，以及它在原生控件与本库封装上的样子。", icon: "layers", body: drawThemeRoles},
 		},
 	},
 	{

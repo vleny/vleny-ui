@@ -143,6 +143,16 @@ var lastTheme atomic.Pointer[themeEntry]
 // Compile turns tokens into the MyGo theme that native widgets draw with, and
 // remembers the tokens so Of can find them. Compile once per palette and keep
 // the result: the returned theme is shared by every caller.
+//
+// Every field takes the token of the WinUI role it plays, so a native MyGo
+// widget that a wrapper passes through reads the same ramp as the wrappers
+// draw with: Surface is the control fill, Border the control stroke, Focus
+// the focus stroke and Inverse the tooltip surface. The values stay the kit's
+// own palette. SurfaceHover and SurfacePressed keep the subtle fill ramp
+// instead: MyGo also reads them as the hover of every list, table, sidebar
+// and calendar row and as the fill of a row chosen without the focus and of a
+// token field's chips, none of which the kit can restyle, and WinUI has no
+// control-fill step that fits them.
 func Compile(t Tokens) *ui.Theme {
 	font := t.Font
 	if font == "" {
@@ -171,10 +181,10 @@ func Compile(t Tokens) *ui.Theme {
 	th := &ui.Theme{
 		Dark:            t.Dark,
 		Background:      t.Canvas,
-		Surface:         t.FillSubtle,
+		Surface:         t.ControlFill,
 		SurfaceHover:    t.Fill,
 		SurfacePressed:  t.FillStrong,
-		Border:          t.Border,
+		Border:          t.ControlStroke,
 		Text:            t.TextPrimary,
 		TextMuted:       t.TextSecondary,
 		Accent:          t.Accent,
@@ -186,7 +196,7 @@ func Compile(t Tokens) *ui.Theme {
 		Warning:         t.Warning,
 		Success:         t.Success,
 		Selection:       t.Accent.Alpha(0.25),
-		Focus:           t.Accent.Alpha(0.9),
+		Focus:           t.TextPrimary,
 		FocusRingWidth:  focusRingWidth,
 		FocusRingOffset: focusRingOffset,
 		Scrollbar:       t.TextTertiary,
@@ -194,7 +204,7 @@ func Compile(t Tokens) *ui.Theme {
 		Radius:          t.RadiusSM,
 		Spacing:         spacing,
 		FontSize:        t.FontSize,
-		Inverse:         t.SurfaceOverlay,
+		Inverse:         t.SurfaceRaised,
 		InverseText:     t.TextPrimary,
 		Font:            font,
 		TooltipDelay:    tooltipDelay,
