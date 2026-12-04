@@ -524,8 +524,10 @@ const (
 // footer, so a short card still reads as one surface rather than a stack that
 // touches. Its icon takes 20 with 12 before the header, a step lighter than the
 // settings row because a card is read as content, not as a control; the title
-// and the description sit 2 apart, the tight stack text pairs use. A footer's
-// actions sit 8 apart, the step between sibling buttons.
+// and the description sit 2 apart, the tight stack text pairs use. Trailing
+// header actions sit 4 apart, the step between adjacent small controls; the
+// meta row under the header sits 8 under it and spaces its items by the same
+// step. A footer's actions sit 8 apart, the step between sibling buttons.
 const (
 	cardPadX      float32 = 16
 	cardPadY      float32 = 16
@@ -533,6 +535,8 @@ const (
 	cardIconSize  float32 = 20
 	cardIconGap   float32 = 12
 	cardTitleGap  float32 = 2
+	cardMetaGap   float32 = 8
+	cardActionGap float32 = 4
 	cardFooterGap float32 = 8
 )
 

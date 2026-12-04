@@ -513,6 +513,48 @@ func drawCards(g *gallery, c *ui.Context) {
 			},
 		}, nil).Width(sampleWidth(c, 300))
 	})
+	ui.Column(c).Gap(8).Children(func() {
+		demoui.InlineLabel(c, "头部操作 · 元信息 · 分栏页脚")
+		ui.Row(c).Wrap().Gap(12).AlignItems(ui.Stretch).Children(func() {
+			vui.Card(c, vui.CardProps{
+				Header:      "迁移数据表",
+				Description: "把旧集群的表复制到新集群。",
+				Icon:        vui.Icon("database"),
+				HeaderActions: func() {
+					if vui.ActionIcon(c, vui.Icon("ellipsis"), vui.ActionIconProps{
+						Title: "更多操作",
+					}).Clicked() {
+						g.lastAction = "卡片：更多操作"
+					}
+				},
+				Meta: func() {
+					vui.Badge(c, "进行中", vui.BadgeProps{Tone: vui.ToneInfo})
+					vui.Badge(c, "P1", vui.BadgeProps{Tone: vui.ToneWarning})
+				},
+				Footer: func() {
+					vui.Hint(c, "截止 18:00")
+				},
+				FooterActions: func() {
+					vui.SecondaryButton(c, "暂停")
+					vui.PrimaryButton(c, "查看")
+				},
+			}, func() {
+				vui.Hint(c, "已复制 12 / 30 张表")
+			}).Width(sampleWidth(c, 360))
+			vui.Card(c, vui.CardProps{
+				Leading: func() {
+					vui.Avatar(c, "Ada Lovelace", nil, vui.AvatarProps{Size: 32})
+				},
+				Header:      "Ada Lovelace",
+				Description: "负责这次迁移。",
+				FooterActions: func() {
+					vui.SecondaryButton(c, "分配")
+				},
+			}, func() {
+				vui.Hint(c, "手上有 3 个任务")
+			}).Width(cardWidth)
+		})
+	})
 	if g.lastAction != "" {
 		demoui.NoteLine(c, "最近动作："+g.lastAction)
 	}

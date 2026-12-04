@@ -183,7 +183,7 @@ var pages = []pageDef{
 		subtitle: "页面区块、卡片、分隔与分栏；文字辅助件在文本输入页。",
 		icon:     "panel-top",
 		parts: []partDef{
-			{id: "layout/card", label: "卡片", note: "标题、说明、正文与动作；预览贴边，可整卡点击。", icon: "square", body: drawCards},
+			{id: "layout/card", label: "卡片", note: "预览、头部操作、元信息、正文与分栏页脚；可整卡点击。", icon: "square", body: drawCards},
 			{id: "layout/split", label: "分栏", note: "分隔线可以拖动，方向与单位由调用方选择。", icon: "panel-top", plain: true, body: drawSplit},
 			{id: "layout/divider", label: "分隔", note: "Divider 横贯，ColumnRule 只在动作之间。", icon: "minus", body: drawDividers},
 		},
