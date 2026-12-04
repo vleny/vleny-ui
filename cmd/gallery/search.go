@@ -33,7 +33,6 @@ var searchAliases = map[string]string{
 	"pickers":    "picker 选择器",
 	"navigation": "nav 导航 展开",
 	"overlays":   "overlay 浮层 弹层",
-	"industrial": "hmi plc 工业",
 	"data":       "数据 展示",
 	"status":     "feedback 状态 反馈",
 	"layout":     "布局 文本 分栏 分隔",
@@ -105,12 +104,6 @@ var searchAliases = map[string]string{
 	"overlays/tooltip":     "悬停 属性提示",
 	"overlays/palette":     "command 命令 快捷搜索",
 	"overlays/toast":       "notification 通知 消息 提示条",
-
-	// Industrial.
-	"industrial/readings": "仪表 液位 温度 数码管 指示灯 gauge",
-	"industrial/setpoint": "knob 旋钮",
-	"industrial/alarm":    "报警 告警 警报",
-	"industrial/binding":  "source sink 数据源 协议 缓存",
 
 	// Data.
 	"data/badge":     "徽标 状态标记",

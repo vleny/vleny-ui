@@ -10,8 +10,6 @@ import (
 	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
-	"github.com/vleny/vleny-ui/ui/bind"
-	"github.com/vleny/vleny-ui/ui/industrial"
 )
 
 // compactWidth is the window width under which the gallery drops the pieces it
@@ -129,14 +127,6 @@ type gallery struct {
 	list     ui.ListState
 	listRow  int
 
-	// Industrial.
-	pressure, temperature, level, flow *bind.Tag[float64]
-	setpoint                           *bind.Tag[float64]
-	pump                               *bind.Tag[bool]
-	industrialQuality                  bind.Quality
-	industrialTick                     int
-	alarms                             []industrial.Alarm
-
 	// Layout.
 	splitSize float32
 	iconQuery string
@@ -223,24 +213,12 @@ func newGallery() *gallery {
 
 		tags: []string{"设计", "Go", "Fluent"},
 
-		pressure:    bind.Local(4.2),
-		temperature: bind.Local(86.0),
-		level:       bind.Local(62.0),
-		flow:        bind.Local(12.4),
-		setpoint:    bind.Local(90.0),
-		pump:        bind.Local(true),
-
 		tableRow:   -1,
 		listRow:    -1,
 		splitSize:  240,
 		dockLayout: galleryDock(),
 		play:       newPlayState(),
 	}
-	g.alarms = []industrial.Alarm{{
-		ID: "startup", Level: industrial.AlarmWarning,
-		Title: "过滤器压差偏高", Detail: "建议在下一批次前检查滤芯。",
-		At: time.Date(2026, time.November, 29, 10, 12, 0, 0, time.Local),
-	}}
 	g.table.Selected = &g.tableRow
 	g.list.Selected = &g.listRow
 	g.grid.Selected = &g.gridSel

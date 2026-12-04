@@ -34,15 +34,12 @@ just web      # 浏览器里跑画廊（mygo dev）
 | 位置 | 职责 |
 |---|---|
 | `ui/`（包 `vlenyui`） | 页面骨架、通用控件、布局辅助 |
-| `ui/bind/` | 读数契约：`Quality`、`Reading`、`Source`/`Sink`/`Binding`、`Tag`；不含任何控件 |
-| `ui/industrial/` | 工业读数控件：Gauge、Knob、LED、Tank、Thermometer、SevenSegment、AlarmBanner |
 | `theme/` | 调色板、主题编译、`theme.Of(c)`、阴影层级 |
 | `ui/icons/` | 内嵌的常用 Lucide SVG 图标 |
 | `ui/tokens.go` | DIP 度量、字号/行高阶梯、共享主题 `Theme()` 与 `LightTheme()` |
 | `theme/tokens.go` | 颜色、字号基数、圆角、主题编译设置 |
 | `ui/motion.go` | 时长、曲线、入场位移 |
 | `cmd/gallery/` | 演示程序：组件画廊，不属于库 API |
-| `cmd/plant/` | 演示程序：工业 HMI 与过程仿真，不属于库 API |
 | `website/` | 文档站：Astro + Bun，内容在 `src/content/`，不属于库 API |
 | 根 `dependency_test.go` | 遍历模块内所有包，守住依赖边界 |
 
@@ -50,18 +47,16 @@ just web      # 浏览器里跑画廊（mygo dev）
 
 ## 演示程序
 
-仓库里有两个演示，都不属于库 API：
+仓库里有一个演示，不属于库 API：
 
 ```sh
 go run ./cmd/gallery   # 组件画廊，按控件家族分页；多数控件带参数调试台
-go run ./cmd/plant     # 工业 HMI，R-101 反应釜仿真
 ```
 
 无头渲染单页 PNG，用于评审或站点预览图：
 
 ```sh
 go run ./cmd/gallery -page data -png gallery-data.png
-go run ./cmd/plant -page trends -png plant-trends.png
 ```
 
 画廊侧栏与命令面板共用同一套模糊匹配（`internal/match`）：既接受中英文子串，也接受单个词内按顺序跳过一两个字符的匹配；查询按空格分词，每个词都要命中。两者还共用 `cmd/gallery/search.go` 的 `searchAliases` 关联词，所以中英文同义词补一次就够。新增控件时把读者可能输入的同义词补进 `searchAliases`；家族级的词会保留整个家族，指向单个控件的词只放在那个控件上，命令面板也靠它找到该控件。
@@ -90,12 +85,6 @@ go run github.com/egoist/mygo/cmd/mygo@v0.11.1 build -platform web ./cmd/gallery
 - 没有桌面通知、原生文件对话框和全局快捷键。
 - 读屏软件读不到画布里的原生 UI。
 - 宽度小于 720 时导航折叠成图标轨道，状态栏和工具栏的次要动作也会收起；内容页一次只画族里的一个组件（页头下方用下拉切换），调试台默认折起，图标页按批加载，让滚动时每帧的重建只承担一屏的量。
-
-### 工业 HMI 演示
-
-`cmd/plant` 内置 R-101 反应釜单元的仿真，六个页面：总览（工艺流程图、现场仪表、报警横幅）、趋势（1/5/15 分钟窗口，坏值断线）、控制（旋钮与设备开关，700 ms 设备确认，高温联锁）、报警（活动列表、确认与事件日志）、诊断（测点质量、通信断开、故障注入）、接入（适配器骨架与换真实协议的步骤）。
-
-演示自带 250 ms 扫描循环，把读数 `Publish` 进 `bind.Tag`；画面只读缓存快照，过程时间加速 4 倍。断开通信会冻结读数并发布 `Bad`；注入故障可观察控件的置灰与状态点。真实协议只需替换适配器，页面不用改。
 
 ## 新增控件
 

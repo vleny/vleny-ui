@@ -20,7 +20,7 @@ import (
 func libraryFiles(t *testing.T) []string {
 	t.Helper()
 	var files []string
-	for _, dir := range []string{"ui", "theme", "internal", filepath.Join("ui", "bind"), filepath.Join("ui", "industrial"), filepath.Join("ui", "graph")} {
+	for _, dir := range []string{"ui", "theme", "internal", filepath.Join("ui", "graph")} {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
 			t.Fatal(err)

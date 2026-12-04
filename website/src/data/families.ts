@@ -188,20 +188,6 @@ export const families: Family[] = [
     ],
   },
   {
-    slug: "industrial",
-    name: "工业与绑定",
-    latin: "Industrial",
-    blurb: "过程读数、可写设定值与报警",
-    description: "Vleny UI 工业与绑定：bind 的 Quality、Reading、Source、Sink、Binding、Tag 与 Local，以及 Gauge、Knob、LED、Tank、Thermometer、SevenSegment、AlarmBanner 的用法、参数与行为。",
-    picks: [
-      { task: "给控件接读写数据源", entry: "Source" },
-      { task: "把设备读数推给控件", entry: "bind.Tag" },
-      { task: "用指针表显示读数", entry: "Gauge" },
-      { task: "画出液位或温度", entry: "Tank" },
-      { task: "按严重程度列报警", entry: "AlarmBanner" },
-    ],
-  },
-  {
     slug: "dock",
     name: "停靠布局",
     latin: "Dock",

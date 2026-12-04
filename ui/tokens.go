@@ -429,36 +429,6 @@ const (
 	ColorWellSize float32 = 32
 )
 
-// The industrial indicator family. A gauge is a square dial; a tank and a
-// thermometer are narrow vertical scales; an LED is a small round lamp; a knob
-// is a square dial around a circular track; a seven-segment display is a wide
-// panel. The caption gap keeps a title and value clear of the drawn body.
-const (
-	GaugeSize        float32 = 160
-	GaugeArcWidth    float32 = 6
-	GaugeNeedleWidth float32 = 2
-
-	TankWidth  float32 = 72
-	TankHeight float32 = 160
-
-	ThermometerWidth  float32 = 64
-	ThermometerHeight float32 = 160
-
-	LEDSize float32 = 16
-
-	KnobSize     float32 = 72
-	KnobArcWidth float32 = 6
-
-	SevenSegmentWidth  float32 = 96
-	SevenSegmentHeight float32 = 44
-
-	// IndustrialCaptionGap separates a title or value line from the drawn
-	// body it names.
-	IndustrialCaptionGap float32 = 4
-	// AlarmBannerGap stacks alarm rows in one banner.
-	AlarmBannerGap float32 = 6
-)
-
 // CalendarPadding is the air around a standalone month grid: 12, three grid
 // steps, so the day cells and the month's buttons do not touch the panel's
 // border.

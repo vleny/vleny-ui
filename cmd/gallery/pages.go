@@ -150,17 +150,6 @@ var pages = []pageDef{
 		},
 	},
 	{
-		id: "industrial", label: "工业控制", title: "工业控制",
-		subtitle: "过程读数、设定值与报警，共用一个可缓存、可写回的绑定。",
-		icon:     "gauge",
-		parts: []partDef{
-			{id: "industrial/readings", label: "过程读数", note: "同一份绑定喂给指针、液位、温度、数码管与指示灯。", icon: "activity", body: drawReadings},
-			{id: "industrial/setpoint", label: "设定值", note: "拖动或方向键修改，释放时写回一次。", icon: "gauge", body: drawSetpoint},
-			{id: "industrial/alarm", label: "报警", note: "确认动作交给调用方，横幅不持有报警状态。", icon: "triangle-alert", body: drawAlarm},
-			{id: "industrial/binding", label: "接入方式", note: "缓存读数与界面绘制解耦，协议客户端留在库外。", icon: "link", body: drawBinding},
-		},
-	},
-	{
 		id: "data", label: "数据展示", title: "数据展示",
 		subtitle: "徽标、标签、头像、指标与表格。",
 		icon:     "chart-no-axes-column",

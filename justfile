@@ -51,11 +51,6 @@ check: fmt-check build vet test
 gallery:
     go run ./cmd/gallery
 
-# Open the industrial HMI demo.
-[group('run')]
-plant:
-    go run ./cmd/plant
-
 # Render one gallery page to a PNG: just png <page> <file> [width] [height] [scale] [theme]
 [group('render')]
 png page out width="1280" height="860" scale="1" theme="dark":
@@ -67,7 +62,7 @@ previews:
     #!/usr/bin/env sh
     set -eu
     for page in overview buttons icons inputs choices pickers \
-        navigation overlays industrial data status layout theme settings dock; do
+        navigation overlays data status layout theme settings dock; do
         just png "$page" "website/src/assets/previews/$page.png" 1280 860 2
     done
 
