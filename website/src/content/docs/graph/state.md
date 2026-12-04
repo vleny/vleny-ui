@@ -6,6 +6,7 @@ entries:
   - "NewNodeEditorState"
   - "NodeEditorAxis"
   - "NodeEditorAlignment"
+  - "AlignSelection"
   - "GroupSelection"
   - "UngroupSelection"
   - "CreateGroup"

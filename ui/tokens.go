@@ -68,7 +68,7 @@ const (
 	controlPadY float32 = 5
 	controlPadX float32 = 10
 
-	// Spacing follows Fluent 2's 4px grid (D-032): 4, 8, 12, 16, 20, 24, 32,
+	// Spacing follows Fluent 2's 4px grid: 4, 8, 12, 16, 20, 24, 32,
 	// 40, 48. Only tight stacks of text, such as a label over its description,
 	// step down to 2.
 	PageSidePadding = 32
@@ -300,7 +300,7 @@ const (
 )
 
 // The type scale. Every size in the app is one of these pairs. It follows
-// Fluent 2 (D-032): title 28, subtitle 20, body 14, control 14, caption 12,
+// Fluent 2: title 28, subtitle 20, body 14, control 14, caption 12,
 // with a 32 display for a figure.
 const (
 	PageTitleSize float32 = 28
