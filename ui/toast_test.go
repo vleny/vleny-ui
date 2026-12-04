@@ -44,6 +44,116 @@ func TestToastCloseIcon(t *testing.T) {
 	}
 }
 
+// A toast sits in the corner Position names, one viewport padding in from
+// each edge. An unknown position falls back to the bottom right.
+func TestToastPosition(t *testing.T) {
+	const w, h = 800, 600
+	cases := []struct {
+		name string
+		pos  ToastPosition
+	}{
+		{"default", ToastBottomRight},
+		{"bottom left", ToastBottomLeft},
+		{"top right", ToastTopRight},
+		{"top left", ToastTopLeft},
+		{"unknown", ToastPosition(99)},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			added := false
+			tr := ui.NewTester(func(c *ui.Context) {
+				if !added {
+					added = true
+					c.AddToast(ui.Toast{ID: "toast-position", Title: "Saved", Timeout: -1})
+				}
+				ToastViewport(c, ToastViewportProps{Position: tc.pos})
+			}, w, h)
+			tr.Frame()
+			info, found := tr.AccessByRole(ui.RoleStatus, "")
+			if !found {
+				t.Fatal("the toast is not a status")
+			}
+			pos := toastPositionOf(tc.pos)
+			b := info.Bounds
+			if pos.right() {
+				if right := b.X + b.W; !near(right, w-toastViewportPadding) {
+					t.Errorf("right edge at %v, want %v", right, w-toastViewportPadding)
+				}
+			} else if !near(b.X, toastViewportPadding) {
+				t.Errorf("left edge at %v, want %v", b.X, toastViewportPadding)
+			}
+			if pos.top() {
+				if !near(b.Y, toastViewportPadding) {
+					t.Errorf("top edge at %v, want %v", b.Y, toastViewportPadding)
+				}
+			} else if bottom := b.Y + b.H; !near(bottom, h-toastViewportPadding) {
+				t.Errorf("bottom edge at %v, want %v", bottom, h-toastViewportPadding)
+			}
+		})
+	}
+}
+
+// The corners stay physical in a right-to-left window: the default stays at
+// the right edge rather than following the end of the line.
+func TestToastPositionRightToLeft(t *testing.T) {
+	const w = 800
+	added := false
+	tr := ui.NewTester(func(c *ui.Context) {
+		if !added {
+			added = true
+			c.AddToast(ui.Toast{ID: "toast-rtl", Title: "Saved", Timeout: -1})
+		}
+		ToastViewport(c, ToastViewportProps{})
+	}, w, 600)
+	tr.SetDirection(ui.RightToLeft)
+	info, found := tr.AccessByRole(ui.RoleStatus, "")
+	if !found {
+		t.Fatal("the toast is not a status")
+	}
+	if right := info.Bounds.X + info.Bounds.W; !near(right, w-toastViewportPadding) {
+		t.Errorf("right edge at %v, want %v", right, w-toastViewportPadding)
+	}
+}
+
+// The stack grows away from its corner, so the newest toast is nearest the
+// bottom on a bottom stack and nearest the top on a top one.
+func TestToastStackOrder(t *testing.T) {
+	cases := []struct {
+		name        string
+		pos         ToastPosition
+		newestFirst bool
+	}{
+		{"bottom", ToastBottomRight, false},
+		{"top", ToastTopRight, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			added := false
+			tr := ui.NewTester(func(c *ui.Context) {
+				if !added {
+					added = true
+					c.AddToast(ui.Toast{ID: "first", Title: "First", Timeout: -1})
+					c.AddToast(ui.Toast{ID: "second", Title: "Second", Timeout: -1})
+				}
+				ToastViewport(c, ToastViewportProps{Position: tc.pos})
+			}, 800, 600)
+			tr.Frame()
+			first, ok := tr.Find("First")
+			if !ok {
+				t.Fatal("the first toast is missing")
+			}
+			second, ok := tr.Find("Second")
+			if !ok {
+				t.Fatal("the second toast is missing")
+			}
+			if got := second.Y < first.Y; got != tc.newestFirst {
+				t.Errorf("newest above oldest = %v, want %v (first %v, second %v)",
+					got, tc.newestFirst, first.Y, second.Y)
+			}
+		})
+	}
+}
+
 // The close button appears only when the caller names it, and takes that name.
 // An empty label leaves no unnamed button in the toast.
 func TestToastCloseButton(t *testing.T) {
