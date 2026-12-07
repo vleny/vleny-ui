@@ -41,7 +41,7 @@ func ratingTheme(tk *theme.Tokens) *ui.Theme {
 	return v
 }
 
-// Rating shows max stars with *value of them filled. MyGo owns the stars, the
+// Rating shows max stars with value of them filled. MyGo owns the stars, the
 // click that sets one, the arrows, Home and End, the focus and the accessible
 // slider range; the kit re-tints the stars to WinUI's roles through a theme
 // variant, because the base paints them with the compiled theme and offers no
@@ -49,11 +49,11 @@ func ratingTheme(tk *theme.Tokens) *ui.Theme {
 //
 // A click on the star already set clears the rating and a click on another
 // fills up to it. max at or below zero draws an empty row. Name the rating
-// with Label; the kit supplies no word of its own. A nil value pointer is a
+// with Label; the kit supplies no word of its own. A nil value signal is a
 // programming error.
-func Rating(value *int, max int, p RatingProps) ui.Element {
+func Rating(value *ui.Signal[int], max int, p RatingProps) ui.Element {
 	if value == nil {
-		panic("vlenyui: Rating needs a non-nil value pointer")
+		panic("vlenyui: Rating needs a non-nil value signal")
 	}
 	if max <= 0 {
 		return ui.Row().Style(s.NoShrink(true))

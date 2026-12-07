@@ -8,14 +8,14 @@ import (
 )
 
 // CheckboxState is a check box that can also read as mixed, as the select-all
-// box over a list: a click, or Space while it has the focus, sets *state to
-// CheckOn, or to CheckOff when it was CheckOn, and Changed reports the change.
-// A mixed box goes to CheckOn, so one click selects all. Assistive technology
-// reads the three states. The caller owns *state and derives it from its rows;
-// the label is optional, and an empty one draws the box alone.
-func CheckboxState(state *ui.CheckState, label string) ui.Element {
+// box over a list: a click, or Space while it has the focus, sets state to
+// CheckOn, or to CheckOff when it was CheckOn, and OnChange reports the
+// change. A mixed box goes to CheckOn, so one click selects all. Assistive
+// technology reads the three states. The caller owns state and derives it from
+// its rows; the label is optional, and an empty one draws the box alone.
+func CheckboxState(state *ui.Signal[ui.CheckState], label string) ui.Element {
 	if state == nil {
-		panic("vlenyui: CheckboxState needs a non-nil state pointer")
+		panic("vlenyui: CheckboxState needs a non-nil state signal")
 	}
 	return styleCheckboxStateRow(ui.CheckboxStateBase(state), state, label)
 }
@@ -24,39 +24,51 @@ func CheckboxState(state *ui.CheckState, label string) ui.Element {
 // mark. It mirrors styleCheckboxRow because the base writes a CheckState
 // rather than a bool: the amount runs toward either chosen state, and a mixed
 // box shows a dash where a chosen one shows the check.
-func styleCheckboxStateRow(row ui.Element, state *ui.CheckState, label string) ui.Element {
-	tk := theme.Of()
-	row.Gap(choiceGap).AlignItems(s.Center).FocusRing(false)
+func styleCheckboxStateRow(row ui.Element, state *ui.Signal[ui.CheckState], label string) ui.Element {
+	row.Style(s.Gap(choiceGap), s.Align(s.Center)).FocusRing(false)
+	hover, press := choicePointerSignals(row)
 	row.Children(func() {
-		// TODO(mygo 1.0): .Radius(tk.RadiusSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		box := ui.Box().Size(choiceBoxSize, choiceBoxSize).
-			Style(s.Radius(tk.RadiusSM), s.NoShrink(true))
-		// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
-		pos := box.AnimateTo("state", onAmount(*state != ui.CheckOff), choiceToggleAnimation)
-		pointer := box.AnimateTo("pointer", pointerStateOf(row), choicePointerMotion)
-		bg, border := choiceFaceState(tk, pos, pointer)
-		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		box.Background(bg).Border(1, border)
+		pos := ui.AnimateTo(func() float32 {
+			return onAmount(state.Get() != ui.CheckOff)
+		}, choiceToggleAnimation)
+		pointer := choicePointerState(hover, press, choicePointerMotion)
+		box := ui.Box().Style(
+			s.Width(choiceBoxSize), s.Height(choiceBoxSize),
+			s.Radius(theme.Of().RadiusSM), s.NoShrink(true),
+			s.Dynamic(func() s.Attr {
+				tk := theme.Of()
+				bg, border := choiceFaceState(tk, pos.Get(), pointer.Get())
+				return s.Of(s.Background(bg), s.BorderColor(border), s.BorderWidth(1))
+			}),
+		)
 		// The mark follows the state this pass read with pos, so a box on its
 		// way to mixed or chosen keeps one mark instead of switching mid-way.
-		target := *state
 		box.DrawOver(func(p *ui.Painter, r ui.Rect) {
-			if pos > choiceGlyphFloor {
-				col := tk.PrimaryForeground.Alpha(pos)
-				if target == ui.CheckMixed {
+			amount := pos.Peek()
+			tk := theme.Of()
+			if amount > choiceGlyphFloor {
+				col := tk.PrimaryForeground.Alpha(amount)
+				if state.Peek() == ui.CheckMixed {
 					drawMixedMark(p, r, tk.FontSizeSM, col)
 				} else {
-					drawCheck(p, r, tk.FontSizeSM, col, pos)
+					drawCheck(p, r, tk.FontSizeSM, col, amount)
 				}
 			}
 			if live(row) && row.FocusVisible() {
-				radius := [4]float32{
-					tk.RadiusSM, tk.RadiusSM,
-					tk.RadiusSM, tk.RadiusSM,
-				}
-				p.FocusRing(r, radius)
+				p.FocusRing(r, tk.RadiusSM)
 			}
+		})
+		// The amount does not move between chosen and mixed, so the mark
+		// needs its own repaint as the state changes.
+		ui.Effect(func() {
+			state.Get()
+			box.Repaint()
+		})
+		// The ring is drawn here rather than by the base, so a focus change
+		// asks for the box to paint again.
+		ui.Effect(func() {
+			row.FocusVisible()
+			box.Repaint()
 		})
 		if label != "" {
 			ui.Text(label)

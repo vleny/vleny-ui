@@ -11,7 +11,7 @@ import (
 )
 
 // sliderTester shows one labeled slider, wide enough to drag.
-func sliderTester(value *float64, lo, hi float64, p SliderProps) *ui.Tester {
+func sliderTester(value *ui.Signal[float64], lo, hi float64, p SliderProps) *ui.Tester {
 	return ui.NewTester(func() {
 		Slider(value, lo, hi, p).Style(s.Width(200)).Label("Volume")
 	}, 320, 240)
@@ -20,8 +20,8 @@ func sliderTester(value *float64, lo, hi float64, p SliderProps) *ui.Tester {
 // The arrows move by Step, and Home and End reach the ends of the range. The
 // accessible range follows lo and hi.
 func TestSliderArrowsAndStep(t *testing.T) {
-	value := 50.0
-	tt := sliderTester(&value, 0, 100, SliderProps{Step: 10})
+	value := ui.NewSignal(50.0)
+	tt := sliderTester(value, 0, 100, SliderProps{Step: 10})
 	tt.Frame()
 
 	info, ok := tt.AccessByRole(ui.RoleSlider, "Volume")
@@ -34,56 +34,56 @@ func TestSliderArrowsAndStep(t *testing.T) {
 
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyRight)
-	if value != 60 {
-		t.Errorf("Right with Step 10 = %v, want 60", value)
+	if value.Get() != 60 {
+		t.Errorf("Right with Step 10 = %v, want 60", value.Get())
 	}
 	tt.Key(0, ui.KeyLeft)
-	if value != 50 {
-		t.Errorf("Left with Step 10 = %v, want 50", value)
+	if value.Get() != 50 {
+		t.Errorf("Left with Step 10 = %v, want 50", value.Get())
 	}
 	tt.Key(0, ui.KeyHome)
-	if value != 0 {
-		t.Errorf("Home = %v, want the low end 0", value)
+	if value.Get() != 0 {
+		t.Errorf("Home = %v, want the low end 0", value.Get())
 	}
 	tt.Key(0, ui.KeyEnd)
-	if value != 100 {
-		t.Errorf("End = %v, want the high end 100", value)
+	if value.Get() != 100 {
+		t.Errorf("End = %v, want the high end 100", value.Get())
 	}
 }
 
 // A zero Step leaves the base's default: a hundredth of the range per arrow.
 func TestSliderDefaultStep(t *testing.T) {
-	value := 50.0
-	tt := sliderTester(&value, 0, 100, SliderProps{})
+	value := ui.NewSignal(50.0)
+	tt := sliderTester(value, 0, 100, SliderProps{})
 	tt.Frame()
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyRight)
-	if value != 51 {
-		t.Errorf("Right with the default step = %v, want 51", value)
+	if value.Get() != 51 {
+		t.Errorf("Right with the default step = %v, want 51", value.Get())
 	}
 }
 
 // Right to left, lo is at the right, so the arrows swap: Left raises the value
 // and Right lowers it.
 func TestSliderRTLSwapsArrows(t *testing.T) {
-	value := 50.0
-	tt := sliderTester(&value, 0, 100, SliderProps{Step: 10})
+	value := ui.NewSignal(50.0)
+	tt := sliderTester(value, 0, 100, SliderProps{Step: 10})
 	tt.SetDirection(ui.RightToLeft)
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyLeft)
-	if value != 60 {
-		t.Errorf("Left right to left = %v, want 60", value)
+	if value.Get() != 60 {
+		t.Errorf("Left right to left = %v, want 60", value.Get())
 	}
 	tt.Key(0, ui.KeyRight)
-	if value != 50 {
-		t.Errorf("Right right to left = %v, want 50", value)
+	if value.Get() != 50 {
+		t.Errorf("Right right to left = %v, want 50", value.Get())
 	}
 }
 
 // A drag across the track sets the value at the pointer, and the ends clamp.
 func TestSliderDragSetsValue(t *testing.T) {
-	value := 50.0
-	tt := sliderTester(&value, 0, 100, SliderProps{Step: 10})
+	value := ui.NewSignal(50.0)
+	tt := sliderTester(value, 0, 100, SliderProps{Step: 10})
 	tt.Frame()
 	info, ok := tt.AccessByRole(ui.RoleSlider, "Volume")
 	if !ok {
@@ -95,23 +95,23 @@ func TestSliderDragSetsValue(t *testing.T) {
 	tt.Press(ui.Point{X: r.X + 0.5, Y: y}, 0)
 	tt.MoveTo(ui.Point{X: r.X + r.W - 0.5, Y: y})
 	tt.Release(ui.Point{X: r.X + r.W - 0.5, Y: y})
-	if value != 100 {
-		t.Errorf("dragging to the right end = %v, want 100", value)
+	if value.Get() != 100 {
+		t.Errorf("dragging to the right end = %v, want 100", value.Get())
 	}
 
 	tt.Press(ui.Point{X: r.X + r.W - 0.5, Y: y}, 0)
 	tt.MoveTo(ui.Point{X: r.X + 0.5, Y: y})
 	tt.Release(ui.Point{X: r.X + 0.5, Y: y})
-	if value != 0 {
-		t.Errorf("dragging to the left end = %v, want 0", value)
+	if value.Get() != 0 {
+		t.Errorf("dragging to the left end = %v, want 0", value.Get())
 	}
 }
 
 // Right to left, dragging to the left raises the value and dragging to the
 // right lowers it.
 func TestSliderRTLDrag(t *testing.T) {
-	value := 50.0
-	tt := sliderTester(&value, 0, 100, SliderProps{Step: 10})
+	value := ui.NewSignal(50.0)
+	tt := sliderTester(value, 0, 100, SliderProps{Step: 10})
 	tt.SetDirection(ui.RightToLeft)
 	info, ok := tt.AccessByRole(ui.RoleSlider, "Volume")
 	if !ok {
@@ -122,24 +122,24 @@ func TestSliderRTLDrag(t *testing.T) {
 
 	tt.Press(ui.Point{X: r.X + 0.5, Y: y}, 0)
 	tt.Release(ui.Point{X: r.X + 0.5, Y: y})
-	if value != 100 {
-		t.Errorf("pressing the left end right to left = %v, want 100", value)
+	if value.Get() != 100 {
+		t.Errorf("pressing the left end right to left = %v, want 100", value.Get())
 	}
 
 	tt.Press(ui.Point{X: r.X + r.W - 0.5, Y: y}, 0)
 	tt.Release(ui.Point{X: r.X + r.W - 0.5, Y: y})
-	if value != 0 {
-		t.Errorf("pressing the right end right to left = %v, want 0", value)
+	if value.Get() != 0 {
+		t.Errorf("pressing the right end right to left = %v, want 0", value.Get())
 	}
 }
 
 // A slider with no width of its own keeps sliderMinWidth in a row, so the
 // track does not collapse to the thumb.
 func TestSliderRowKeepsATrack(t *testing.T) {
-	value := 50.0
+	value := ui.NewSignal(50.0)
 	tt := ui.NewTester(func() {
 		ui.Row().Children(func() {
-			Slider(&value, 0, 100, SliderProps{}).Label("Volume")
+			Slider(value, 0, 100, SliderProps{}).Label("Volume")
 		})
 	}, 320, 240)
 	tt.Frame()
@@ -240,13 +240,13 @@ func TestSliderThumbLook(t *testing.T) {
 // before the context is read.
 func TestSliderNilValuePanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		Slider(nil, nil, 0, 100, SliderProps{})
+		Slider(nil, 0, 100, SliderProps{})
 	})
 	if !panicked {
-		t.Fatal("Slider with a nil value pointer did not panic")
+		t.Fatal("Slider with a nil value signal did not panic")
 	}
 	if !strings.Contains(msg, "Slider") || !strings.Contains(msg, "value") {
-		t.Fatalf("panic message = %q, want it to name Slider and the value pointer", msg)
+		t.Fatalf("panic message = %q, want it to name Slider and the value signal", msg)
 	}
 }
 
@@ -304,8 +304,8 @@ func TestSliderTickCount(t *testing.T) {
 // Ticks change only what is drawn: the arrows still move by Step, and the
 // accessible range still follows lo and hi.
 func TestSliderTicksFollowStep(t *testing.T) {
-	value := 50.0
-	tt := sliderTester(&value, 0, 100, SliderProps{Step: 10, Ticks: true})
+	value := ui.NewSignal(50.0)
+	tt := sliderTester(value, 0, 100, SliderProps{Step: 10, Ticks: true})
 	tt.Frame()
 
 	info, ok := tt.AccessByRole(ui.RoleSlider, "Volume")
@@ -318,19 +318,19 @@ func TestSliderTicksFollowStep(t *testing.T) {
 
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyRight)
-	if value != 60 {
-		t.Errorf("Right with ticks and Step 10 = %v, want 60", value)
+	if value.Get() != 60 {
+		t.Errorf("Right with ticks and Step 10 = %v, want 60", value.Get())
 	}
 }
 
 // Ticks off draws nothing and leaves the slider as it was.
 func TestSliderTicksOffByDefault(t *testing.T) {
-	value := 50.0
-	tt := sliderTester(&value, 0, 100, SliderProps{Step: 10})
+	value := ui.NewSignal(50.0)
+	tt := sliderTester(value, 0, 100, SliderProps{Step: 10})
 	tt.Frame()
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyRight)
-	if value != 60 {
-		t.Errorf("Right with Step 10 and no ticks = %v, want 60", value)
+	if value.Get() != 60 {
+		t.Errorf("Right with Step 10 and no ticks = %v, want 60", value.Get())
 	}
 }

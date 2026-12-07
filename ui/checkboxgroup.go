@@ -22,15 +22,7 @@ type CheckboxGroupProps struct {
 	Horizontal bool
 }
 
-// checkboxGroupState is one option's bool as its base edits it, and the value
-// the caller's slice showed when the row last drew. Keeping both apart lets a
-// click this frame reach the slice, while a slice changed from outside the
-// group still moves the box.
-type checkboxGroupState struct {
-	on, shown bool
-}
-
-// CheckboxGroup is a set of independent choices over *selected. Each box is
+// CheckboxGroup is a set of independent choices over selected. Each box is
 // its own stop of Tab, as a check box is, unlike RadioGroup's one stop; MyGo
 // owns the box, Space, the focus and the accessible group. The caller owns the
 // selected values; a value that is not among options is simply not drawn.
@@ -39,9 +31,9 @@ type checkboxGroupState struct {
 // The group composes a plain role group rather than MyGo's CheckboxGroup,
 // whose heading is a select-all box; a caller that wants select-all can draw
 // that box with CheckboxStateBase over the same slice.
-func CheckboxGroup[T comparable](selected *[]T, options []CheckboxOption[T], p CheckboxGroupProps) ui.Element {
+func CheckboxGroup[T comparable](selected *ui.Signal[[]T], options []CheckboxOption[T], p CheckboxGroupProps) ui.Element {
 	if len(options) > 0 && selected == nil {
-		panic("vlenyui: CheckboxGroup needs a non-nil selected pointer")
+		panic("vlenyui: CheckboxGroup needs a non-nil selected signal")
 	}
 	g := applyGroupLook(ui.Column().Style(s.NoShrink(true)).Role(ui.RoleGroup), p.Label, p.Horizontal)
 	g.Children(func() {
@@ -56,38 +48,32 @@ func CheckboxGroup[T comparable](selected *[]T, options []CheckboxOption[T], p C
 	return g
 }
 
-// checkboxGroupRow builds one choice. The bool the base writes lives on a
-// zero-size box ahead of the row, since MyGo needs the pointer before the row
-// exists. Keying both by place keeps the state on its option as the list
-// grows and shrinks, as RadioGroup does.
-func checkboxGroupRow[T comparable](selected *[]T, opt CheckboxOption[T], key int) ui.Element {
-	on := slices.Contains(*selected, opt.Value)
-	st := detachedState(checkboxGroupStateKey(key), func() checkboxGroupState {
-		return checkboxGroupState{on: on, shown: on}
-	})
-	// A slice changed outside the group moves the box; the base's input has
-	// already run, so its own click is not undone here.
-	if st.shown != on {
-		st.on, st.shown = on, on
-	}
-	// TODO(mygo 1.0): ui.CheckboxBase takes a signal in 1.0, not a pointer: keep st.on in a *ui.Signal and pass it
-	row := styleCheckboxRow(ui.CheckboxBase(&st.on).Key(key), &st.on, opt.Label)
-	// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-	if row.Changed() {
-		st.shown = st.on
-		if st.on {
-			if !slices.Contains(*selected, opt.Value) {
-				*selected = append(*selected, opt.Value)
+// checkboxGroupRow builds one choice. Each box gets its own bool, which the
+// base writes as the user toggles it; the slice follows through OnChange, and
+// a slice changed outside the group moves the box back. Keying the box by
+// place keeps the focus and animation state on its option as the list grows
+// and shrinks, as RadioGroup does.
+func checkboxGroupRow[T comparable](selected *ui.Signal[[]T], opt CheckboxOption[T], key int) ui.Element {
+	on := ui.NewSignal(slices.Contains(selected.Peek(), opt.Value))
+	// A slice changed outside the group moves the box; the base's own write
+	// to on has already run by the time OnChange updates the slice, so its
+	// click is not undone here.
+	ui.WatchFunc(func() []T { return selected.Get() }, func(values, _ []T) {
+		on.Set(slices.Contains(values, opt.Value))
+	}, slices.Equal)
+	row := styleCheckboxRow(ui.CheckboxBase(on).Key(key), on, opt.Label)
+	row.OnChange(func() {
+		selected.Update(func(values []T) []T {
+			if on.Peek() {
+				if slices.Contains(values, opt.Value) {
+					return values
+				}
+				return append(slices.Clone(values), opt.Value)
 			}
-		} else {
-			*selected = slices.DeleteFunc(*selected, func(v T) bool {
+			return slices.DeleteFunc(slices.Clone(values), func(v T) bool {
 				return v == opt.Value
 			})
-		}
-	}
+		})
+	})
 	return row
 }
-
-// checkboxGroupStateKey names an option's state box, apart from the row's own
-// key, so the two siblings never share a key.
-type checkboxGroupStateKey int

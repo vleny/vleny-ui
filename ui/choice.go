@@ -22,6 +22,41 @@ var choiceToggleAnimation = ui.Animation{Duration: MotionFast, Ease: EaseEnter}
 // slower normal step instead, which radioDotMotion holds.
 var choicePointerMotion = ui.Animation{Duration: MotionFaster, Ease: EaseEnter}
 
+// choicePointerSignals reports a control's pointer state as two signals. MyGo
+// 1.0 does not let a view read hover and press: OnHover and OnPress write the
+// signals as the pointer comes and goes, and an animated value follows them.
+func choicePointerSignals(el ui.Element) (hover, press *ui.Signal[bool]) {
+	hover = ui.NewSignal(false)
+	press = ui.NewSignal(false)
+	el.OnHover(func(in bool) { hover.Set(in) })
+	el.OnPress(func(down bool) { press.Set(down) })
+	return hover, press
+}
+
+// choicePointerTarget is the pointer state the two signals describe: 0 at
+// rest, 1 under the pointer, 2 while pressed. The base reports no hover and no
+// press while disabled, so a disabled control keeps the rest look.
+func choicePointerTarget(hover, press *ui.Signal[bool]) float32 {
+	if press.Get() {
+		return 2
+	}
+	if hover.Get() {
+		return 1
+	}
+	return 0
+}
+
+// choicePointerState follows the pointer's state at the tempo a says.
+func choicePointerState(hover, press *ui.Signal[bool], a ui.Animation) *ui.Animated {
+	return ui.AnimateTo(func() float32 { return choicePointerTarget(hover, press) }, a)
+}
+
+// choicePointerAmounts splits a pointer state into a hover amount and a press
+// amount, each from 0 to 1, for a fill or a size that steps through the two.
+func choicePointerAmounts(state float32) (hot, press float32) {
+	return max(float32(0), min(state, 1)), max(float32(0), min(state-1, 1))
+}
+
 // pointerStep walks a three-step state ramp far enough for hot and press, each
 // from 0 to 1: the rest color, the one under the pointer, and the pressed one.
 func pointerStep(rest, hover, press s.Color, hot, pressed float32) s.Color {
@@ -31,9 +66,9 @@ func pointerStep(rest, hover, press s.Color, hot, pressed float32) s.Color {
 // applyGroupLook gives a check box group or a radio group the look they share:
 // the step between choices, a row when horizontal, and the accessible name.
 func applyGroupLook(g ui.Element, label string, horizontal bool) ui.Element {
-	g.Gap(radioGap(horizontal))
+	g.Style(s.Gap(radioGap(horizontal)))
 	if horizontal {
-		g.Row()
+		g.Style(s.Direction(s.Horizontal))
 	}
 	if label != "" {
 		g.Label(label)
@@ -47,13 +82,17 @@ func applyGroupLook(g ui.Element, label string, horizontal bool) ui.Element {
 // The hover fill fades on the kit's row transition, so it does not flash
 // while the pill is still travelling.
 func styleStripChoice(e ui.Element, tk *theme.Tokens, on, hovered, disabled bool) ui.Element {
-	e.AlignItems(s.Center).FontSize(tk.FontSize).Cursor(s.CursorPointer).
-		TextColor(choiceTextColor(tk, on, hovered, disabled)).Disabled(disabled).
-		Transition(RowTransition)
+	e.Disabled(disabled).Style(
+		s.Align(s.Center),
+		s.FontSize(tk.FontSize),
+		s.Cursor(s.CursorPointer),
+		s.TextColor(choiceTextColor(tk, on, hovered, disabled)),
+		RowTransition,
+	)
 	if on {
-		e.FontWeight(fontWeightMedium)
+		e.Style(s.FontWeight(fontWeightMedium))
 	} else if hovered && !disabled {
-		e.Background(tk.FillSubtle)
+		e.Style(s.Background(tk.FillSubtle))
 	}
 	return e
 }
@@ -75,7 +114,7 @@ func styleStripChoice(e ui.Element, tk *theme.Tokens, on, hovered, disabled bool
 // through it. The translucent fill belongs to whatever surface holds the row,
 // as WinUI's check box does.
 func choiceFaceState(tk *theme.Tokens, pos, state float32) (bg, border s.Color) {
-	hot, press := pointerAmounts(state)
+	hot, press := choicePointerAmounts(state)
 	offBg := pointerStep(tk.ControlFill, tk.ControlFillHover, tk.FillStrong, hot, press)
 	offBorder := pointerStep(tk.BorderHover(choiceBorderHoverLift), tk.Primary, tk.ControlStrokeStrong, hot, press)
 	onBg := pointerStep(tk.Primary, tk.PrimaryHover, tk.PrimaryActive, hot, press)

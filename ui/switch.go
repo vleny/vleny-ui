@@ -21,31 +21,38 @@ var switchFillMotion = ui.Animation{Duration: MotionFaster, Ease: ui.Linear}
 // resizes its handle over the control-faster step.
 var switchStateMotion = ui.Animation{Duration: MotionFaster, Ease: EaseEnter}
 
-// Switch is a switch toggling *on. It carries no visible label; name it with
+// Switch is a switch toggling on. It carries no visible label; name it with
 // Label or from the field that surrounds it. The base owns the pointer, Space,
 // the focus and the accessible switch state. The track steps its fill and the
 // handle grows and stretches as the pointer arrives and the press lands, so
 // the control answers before the toggle starts moving.
-func Switch(on *bool) ui.Element {
-	c := ui.Current()
+func Switch(on *ui.Signal[bool]) ui.Element {
 	if on == nil {
-		panic("vlenyui: Switch needs a non-nil on pointer")
+		panic("vlenyui: Switch needs a non-nil on signal")
 	}
 	tk := theme.Of()
-	sw := ui.SwitchBase(on).Size(switchWidth, switchHeight).
-		Style(s.Radius(switchHeight / 2))
-	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
-	pos := sw.AnimateTo("knob", onAmount(*on), switchKnobMotion)
-	fill := sw.AnimateTo("fill", onAmount(*on), switchFillMotion)
-	state := sw.AnimateTo("state", pointerStateOf(sw), switchStateMotion)
-	track, knob := switchFaceAt(tk, *on, fill, state)
-	// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-	sw.Background(track)
-
-	rtl := c.Direction() == ui.RightToLeft
+	sw := ui.SwitchBase(on).Style(
+		s.Width(switchWidth), s.Height(switchHeight), s.Radius(switchHeight/2),
+	)
+	hover, press := choicePointerSignals(sw)
+	pos := ui.AnimateTo(func() float32 { return onAmount(on.Get()) }, switchKnobMotion)
+	fill := ui.AnimateTo(func() float32 { return onAmount(on.Get()) }, switchFillMotion)
+	state := choicePointerState(hover, press, switchStateMotion)
 	sw.Draw(func(p *ui.Painter, r ui.Rect) {
-		handle := switchKnobRect(r, pos, state, rtl)
+		rtl := ui.Current().Direction() == ui.RightToLeft
+		tr, knob := switchFaceAt(tk, on.Peek(), fill.Peek(), state.Peek())
+		p.Fill(r, tr, r.H/2)
+		handle := switchKnobRect(r, pos.Peek(), state.Peek(), rtl)
 		p.Fill(handle, knob, handle.H/2)
+	})
+	// Draw reads the values without following them, so the toggle and the
+	// pointer each ask for a repaint as they move.
+	ui.Effect(func() {
+		on.Get()
+		pos.Get()
+		fill.Get()
+		state.Get()
+		sw.Repaint()
 	})
 	return sw
 }
@@ -57,7 +64,7 @@ func Switch(on *bool) ui.Element {
 // fill as the pointer comes in, as WinUI's toggle switch does; the knob keeps
 // the on or off ink, so the two ends still read apart at every state.
 func switchFaceAt(tk *theme.Tokens, on bool, fill, state float32) (track, knob s.Color) {
-	hot, press := pointerAmounts(state)
+	hot, press := choicePointerAmounts(state)
 	off := pointerStep(tk.SurfaceOverlay,
 		layer(tk.SurfaceOverlay, tk.FillSubtle),
 		layer(tk.SurfaceOverlay, tk.Fill), hot, press)
@@ -76,7 +83,7 @@ func switchFaceAt(tk *theme.Tokens, on bool, fill, state float32) (track, knob s
 // the handle leans the way a toggle would carry it and the off and on ends
 // both stay inside the track.
 func switchKnobRect(r ui.Rect, pos, state float32, rtl bool) ui.Rect {
-	hot, press := pointerAmounts(state)
+	hot, press := choicePointerAmounts(state)
 	size := float32(switchKnobSize) +
 		(switchKnobHoverSize-switchKnobSize)*hot
 	width := size + (switchKnobPressWidth-size)*press

@@ -24,43 +24,53 @@ type SliderProps struct {
 	Ticks bool
 }
 
-// Slider sets *value between lo and hi. MyGo owns the drag, the arrows, Home
+// Slider sets value between lo and hi. MyGo owns the drag, the arrows, Home
 // and End, the focus, the accessible slider range and its direction; the kit
 // draws the track, the filled part and the thumb, and pads half a thumb at
-// each end so the thumb stays inside. A nil pointer is a programming error; a
+// each end so the thumb stays inside. A nil signal is a programming error; a
 // value outside [lo, hi] draws at that end. Name it with Label.
-func Slider(value *float64, lo, hi float64, p SliderProps) ui.Element {
-	c := ui.Current()
+func Slider(value *ui.Signal[float64], lo, hi float64, p SliderProps) ui.Element {
 	if value == nil {
-		panic("vlenyui: Slider needs a non-nil value pointer")
+		panic("vlenyui: Slider needs a non-nil value signal")
 	}
 	tk := theme.Of()
 	// The base mirrors the input for right to left but, as the toolkit's
 	// coordinate system stays physical, not what Draw paints: read the
-	// direction here and place the thumb and the fill from the mirrored
-	// fraction.
-	rtl := c.Direction() == ui.RightToLeft
-	s := ui.SliderBase(value, lo, hi).
-		Style(style.Height(sliderThumbSize), style.MinWidth(sliderMinWidth), style.Padding(0, sliderThumbSize/2, 0, sliderThumbSize/2))
+	// direction in the draw callback and place the thumb and the fill from the
+	// mirrored fraction, so a window that switches direction repaints right.
+	var opts []ui.SliderOptions
 	if p.Step > 0 {
-		s.Step(p.Step)
+		opts = append(opts, ui.SliderOptions{Step: p.Step})
 	}
+	s := ui.SliderBase(value, lo, hi, opts...).
+		Style(style.Height(sliderThumbSize), style.MinWidth(sliderMinWidth), style.Padding(0, sliderThumbSize/2, 0, sliderThumbSize/2))
 	// The thumb brightens while the row is hot, easing in and out instead of
 	// snapping as the pointer crosses the track. Only the colors move: the
 	// element is one thumb high, so a bigger thumb would overflow and be cut.
 	// WinUI 3 grows its thumb on the normal step under the pointer and settles
 	// it back on the fast one, so the way in and the way out differ.
-	target := float32(0)
-	anim := ui.Animation{Duration: MotionFast, Ease: EaseEnter}
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-	if s.Hovered() || s.Pressed() {
-		target, anim.Duration = 1, MotionNormal
-	}
-	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
-	hot := s.AnimateTo("thumb", target, anim)
+	hover, press := choicePointerSignals(s)
+	hot := ui.NewAnimated(0, ui.Animation{Duration: MotionFast, Ease: EaseEnter})
+	ui.Watch(func() bool { return hover.Get() || press.Get() }, func(on, _ bool) {
+		a := ui.Animation{Duration: MotionFast, Ease: EaseEnter}
+		if on {
+			a.Duration = MotionNormal
+		}
+		hot.Animate(onAmount(on), a)
+	})
 	s.Draw(func(pl *ui.Painter, r ui.Rect) {
-		sliderPaint(pl, r, tk, *value, lo, hi, p.Step, rtl, hot, p.Ticks)
+		rtl := ui.Current().Direction() == ui.RightToLeft
+		sliderPaint(pl, r, tk, value.Peek(), lo, hi, p.Step, rtl, hot.Peek(), p.Ticks)
+	})
+	// Draw does not follow the signals it reads, so the value and the hot
+	// amount each ask for a repaint as they move.
+	ui.Effect(func() {
+		value.Get()
+		s.Repaint()
+	})
+	ui.Effect(func() {
+		hot.Get()
+		s.Repaint()
 	})
 	return s
 }
