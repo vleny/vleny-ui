@@ -81,7 +81,7 @@ var pages = []pageDef{
 			{id: "inputs/number", label: "数字输入", note: "输入、按钮与键盘共用同一份值。", icon: "arrow-up-down", body: drawNumber},
 			{id: "inputs/decimal", label: "小数输入", note: "精确小数，按步长的位数书写。", icon: "dollar-sign", body: drawDecimal},
 			{id: "inputs/stepper", label: "步进器", note: "按住箭头连续步进。", icon: "chevrons-up-down", body: drawStepper},
-			{id: "inputs/scrub", label: "拖动标签", note: "按住标签左右拖动改值，像设计软件。", icon: "move", body: drawScrub},
+			{id: "inputs/scrub", label: "拖动调值", note: "按住数值左右拖动改值，像设计软件。", icon: "move", body: drawScrub},
 			{id: "inputs/token", label: "令牌输入", note: "按 Enter 或逗号添加，按 Backspace 删除。", icon: "tags", body: drawToken},
 			{id: "inputs/shortcut", label: "快捷键录制", note: "点击后录制组合键，支持两段序列、清除与冲突提示。", icon: "key", body: drawShortcut},
 			{id: "inputs/color", label: "颜色字段", note: "自绘取色器，多格式、色板与对比度提示。", icon: "pipette", body: drawColor},

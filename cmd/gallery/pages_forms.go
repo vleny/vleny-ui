@@ -342,7 +342,7 @@ func drawScrub(g *gallery) {
 				Format:  func(v float64) string { return fmt.Sprintf("%.1f px", v) },
 			}).Label("模糊")
 		})
-		vui.Hint("按住标签左右拖动改值，Shift 精调；聚焦后方向键按步长走，Page Up / Down 走十步。")
+		vui.Hint("按住数值左右拖动改值，Shift 精调；聚焦后方向键按步长走，Page Up / Down 走十步。")
 	})
 }
 
