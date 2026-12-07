@@ -110,7 +110,9 @@ func TestTreeArrowClickToggles(t *testing.T) {
 	if !ok {
 		t.Fatal("no text src")
 	}
-	x := row.X - 4 - 8 // the 16-wide arrow before the label, after the row's 4 gap
+	// RowLabel names the row, so Find returns the row rather than its text;
+	// the 16-wide arrow follows the row's 8-DIP start padding.
+	x := row.X + 8 + 8
 	y := row.Y + row.H/2
 	tt.ClickAt(ui.Point{X: x, Y: y})
 	if !expanded.PeekHas("src") || !tt.HasText("main.go") {
@@ -211,10 +213,18 @@ func TestTreeTypeAhead(t *testing.T) {
 // A child indents its start by one step per level: on the left reading left to
 // right, and on the right reading right to left, with the tree's own level
 // still starting at 1. The base flips the start edge, so the kit must not flip
-// it again.
+// it again. The label fills the rest of the row, so in right to left its right
+// edge, not its left, is the start the indent moves.
 func TestTreeIndentFollowsDirection(t *testing.T) {
 	expanded := ui.NewSet[string]("src", "cmd")
-	tt := treeView(fileTree(), nil, expanded)
+	// Find matches a row's accessible name before its content, and RowLabel
+	// names every row; name the rows apart from their labels so Find returns
+	// the label text, the box whose start the indent moves.
+	tt := ui.NewTester(func() {
+		tree := Tree(fileTree(), nil, nil, nil)
+		tree.Expanded(expanded)
+		tree.RowLabel(func(it TreeItem) string { return "row " + it.ID })
+	}, 400, 400)
 
 	src, ok := tt.Find("src")
 	if !ok {
@@ -236,7 +246,7 @@ func TestTreeIndentFollowsDirection(t *testing.T) {
 		t.Errorf("left to right: main at %v, src at %v, tool at %v, cmd at %v; want each child further right",
 			main.X, src.X, tool.X, cmd.X)
 	}
-	if got := treeItemInfo(t, tt, "tool.go").Level; got != 3 {
+	if got := treeItemInfo(t, tt, "row tool").Level; got != 3 {
 		t.Errorf("tool.go level = %d, want 3", got)
 	}
 
@@ -245,11 +255,11 @@ func TestTreeIndentFollowsDirection(t *testing.T) {
 	main, _ = tt.Find("main.go")
 	cmd, _ = tt.Find("cmd")
 	tool, _ = tt.Find("tool.go")
-	if main.X >= src.X || tool.X >= cmd.X {
-		t.Errorf("right to left: main at %v, src at %v, tool at %v, cmd at %v; want each child further left",
-			main.X, src.X, tool.X, cmd.X)
+	if main.X+main.W >= src.X+src.W || tool.X+tool.W >= cmd.X+cmd.W {
+		t.Errorf("right to left: main ends at %v, src at %v, tool at %v, cmd at %v; want each child further left",
+			main.X+main.W, src.X+src.W, tool.X+tool.W, cmd.X+cmd.W)
 	}
-	if got := treeItemInfo(t, tt, "tool.go").Level; got != 3 {
+	if got := treeItemInfo(t, tt, "row tool").Level; got != 3 {
 		t.Errorf("right to left: tool.go level = %d, want 3", got)
 	}
 }
