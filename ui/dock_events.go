@@ -59,6 +59,7 @@ type dockPlaced struct {
 // dockHostKey names a host across frames: a tabset by ID or address, a
 // border by edge, a floating panel by ID.
 func dockHostKey(h dockHost) string {
+	h = h.live()
 	switch h.kind {
 	case dockHostBorder:
 		return "b:" + string(h.border.Edge)
@@ -255,7 +256,7 @@ func dockPlacements(l *DockLayout) map[string]dockPlaced {
 		add(dockHostOfBorder(&l.Borders[i]), DockInBorder)
 	}
 	for i := range l.Floating {
-		add(dockHostOfFloat(&l.Floating[i]), DockFloating)
+		add(dockHostOfFloat(&l.Floating[i], l), DockFloating)
 	}
 	return out
 }

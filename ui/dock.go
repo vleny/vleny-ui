@@ -820,7 +820,7 @@ func DockRemoveTab(l *DockLayout, id string) bool {
 	floats := l.Floating[:0]
 	for i := range l.Floating {
 		f := &l.Floating[i]
-		if !removed && dockRemoveTabFrom(dockHostOfFloat(f), id) {
+		if !removed && dockRemoveTabFrom(dockHostOfFloat(f, l), id) {
 			removed = true
 		}
 		if len(f.Tabs) > 0 {
@@ -928,12 +928,15 @@ func dockNextID(l *DockLayout, prefix string) string {
 }
 
 // dockHost names the tabset a tab lives in: a tree node, an edge border or
-// a floating panel. The pointers are the caller's model.
+// a floating panel. The pointers are the caller's model. A floating panel's
+// pointer is only a name: raising a panel reorders Floating, so a host the
+// build captured before then resolves through layout and the panel's ID.
 type dockHost struct {
 	kind   dockHostKind
 	node   *DockNode
 	border *DockBorder
 	float  *DockFloat
+	layout *DockLayout
 }
 
 type dockHostKind uint8
@@ -946,9 +949,34 @@ const (
 
 func dockHostOfNode(n *DockNode) dockHost     { return dockHost{kind: dockHostNode, node: n} }
 func dockHostOfBorder(b *DockBorder) dockHost { return dockHost{kind: dockHostBorder, border: b} }
-func dockHostOfFloat(f *DockFloat) dockHost   { return dockHost{kind: dockHostFloat, float: f} }
+func dockHostOfFloat(f *DockFloat, l *DockLayout) dockHost {
+	return dockHost{kind: dockHostFloat, float: f, layout: l}
+}
+
+// live re-finds a floating host's panel in the model. A press raises a panel
+// by reordering Floating, which moves every panel's address; a host captured
+// by the build before then still names the same panel by ID, so its reads
+// and writes must follow the panel to its new address. Tree and border hosts
+// are never reordered and need no lookup.
+func (h dockHost) live() dockHost {
+	if h.kind != dockHostFloat || h.layout == nil || h.float == nil {
+		return h
+	}
+	id := h.float.ID
+	if id == "" {
+		return h
+	}
+	for i := range h.layout.Floating {
+		if h.layout.Floating[i].ID == id {
+			h.float = &h.layout.Floating[i]
+			break
+		}
+	}
+	return h
+}
 
 func (h dockHost) tabs() []DockTab {
+	h = h.live()
 	switch h.kind {
 	case dockHostBorder:
 		return h.border.Tabs
@@ -960,6 +988,7 @@ func (h dockHost) tabs() []DockTab {
 }
 
 func (h dockHost) setTabs(tabs []DockTab) {
+	h = h.live()
 	switch h.kind {
 	case dockHostBorder:
 		h.border.Tabs = tabs
@@ -974,6 +1003,7 @@ func (h dockHost) setTabs(tabs []DockTab) {
 }
 
 func (h dockHost) selectedPtr() *int {
+	h = h.live()
 	switch h.kind {
 	case dockHostBorder:
 		return &h.border.Selected

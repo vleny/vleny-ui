@@ -774,8 +774,11 @@ func dockRaiseFloat(l *DockLayout, id string) bool {
 			break
 		}
 	}
+	if !changed {
+		return false
+	}
 	l.Floating = next
-	return changed
+	return true
 }
 
 // raiseFloat puts a floating panel above the others of its tier when it is
@@ -828,7 +831,7 @@ type dockFloatGrip struct {
 // floatPanel draws one floating panel.
 func (s *dockRenderState) floatPanel(f *DockFloat, i int, fs *dockFloatSignals) {
 	tk := s.tk
-	host := dockHostOfFloat(f)
+	host := dockHostOfFloat(f, s.layout)
 	key := any(f.ID)
 	if f.ID == "" {
 		key = i
@@ -863,7 +866,7 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int, fs *dockFloatSignals) 
 			return
 		}
 		f = &s.layout.Floating[at]
-		host = dockHostOfFloat(f)
+		host = dockHostOfFloat(f, s.layout)
 		if len(f.Tabs) == 0 {
 			return
 		}
