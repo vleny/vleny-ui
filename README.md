@@ -9,7 +9,7 @@
 
 ## 安装
 
-需要 Go 1.27.3+ 与 MyGo v1.0.0-beta.2+。
+需要 Go 1.27.3+ 与 MyGo v1.0.0-beta.4+。
 
 ```sh
 go get github.com/vleny/vleny-ui@latest
