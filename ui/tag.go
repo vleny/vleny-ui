@@ -42,7 +42,6 @@ type TagProps struct {
 // a real button, which keeps Space, Enter and the focus; the tag itself adds no
 // behavior to the text.
 func Tag(text string, p TagProps) ui.Element {
-	_, _, fg := tagColors(theme.Of(), p.Variant, p.Tone)
 	tag := ui.Row().Style(
 		s.Height(tagHeight),
 		s.Padding(0, tagPadX, 0, tagPadX),
@@ -57,10 +56,13 @@ func Tag(text string, p TagProps) ui.Element {
 	)
 	tag.Children(func() {
 		if p.DotColor.A > 0 {
-			colorDot(theme.Of(), p.DotColor)
+			colorDot(p.DotColor)
 		}
 		if p.Icon != nil {
-			leadingGlyph(p.Icon, tagGlyphSize, fg)
+			leadingGlyph(p.Icon, tagGlyphSize, func() s.Color {
+				_, _, c := tagColors(theme.Of(), p.Variant, p.Tone)
+				return c
+			})
 		}
 		ui.Text(text).Style(
 			s.FontSize(badgeSize),

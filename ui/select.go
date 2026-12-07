@@ -71,9 +71,9 @@ func selectText[T comparable](options []SelectOption[T], value T, placeholder st
 }
 
 // selectChevron is the trailing mark that says a control opens a list.
-func selectChevron(tk *theme.Tokens, size float32) ui.Element {
+func selectChevron(size float32) ui.Element {
 	return ui.Icon(Icon("chevron-down")).
-		Style(s.Width(size), s.Height(size), s.TextColor(tk.Icon), s.NoShrink(true)).
+		Style(s.Width(size), s.Height(size), s.TextColor(func() s.Color { return theme.Of().Icon }), s.NoShrink(true)).
 		AccessHidden(true)
 }
 
@@ -122,7 +122,7 @@ func Select[T comparable](selected *ui.Signal[T], options []SelectOption[T], p S
 		// placeholder.
 		Value(text)
 	box := inputMetric{padY: m.triggerPadY, padX: m.triggerPadX, radius: m.radius}
-	controlBox(trig, tk, box, tk.ControlFill, tk.Border, tk.TextPrimary)
+	controlBox(trig, tk, box, controlSurfaceRaised)
 	trig.Style(
 		s.TextColor(func() s.Color {
 			if chosen() {
@@ -130,7 +130,7 @@ func Select[T comparable](selected *ui.Signal[T], options []SelectOption[T], p S
 			}
 			return theme.Of().TextPlaceholder
 		}),
-		triggerFillStates(tk),
+		triggerFillStates(),
 	)
 	fieldEdgeOpen(trig, tk, open, false)
 	trig = withWidth(trig, p.Width)
@@ -138,7 +138,7 @@ func Select[T comparable](selected *ui.Signal[T], options []SelectOption[T], p S
 		// An empty text still takes the free space, so the chevron stays at
 		// the trigger's end.
 		ui.Text(text).Style(s.SingleLine(true), s.Grow(1))
-		selectChevron(tk, m.glyph)
+		selectChevron(m.glyph)
 	})
 
 	sel.Popup(func(panel ui.Element) {
@@ -165,12 +165,12 @@ func Select[T comparable](selected *ui.Signal[T], options []SelectOption[T], p S
 // selectPill is the bar that marks the chosen option at its leading edge.
 // Every row draws it, clear unless chosen, so the labels stay in one column
 // whether or not a row is chosen.
-func selectPill(tk *theme.Tokens, chosen func() bool) ui.Element {
+func selectPill(chosen func() bool) ui.Element {
 	return ui.Box().Style(
 		s.Width(selectPillWidth), s.Height(selectPillHeight),
 		s.Radius(selectPillRadius), s.NoShrink(true),
 		s.Background(s.Transparent),
-		s.When(chosen, s.Background(tk.Accent)),
+		s.When(chosen, s.Background(s.Palette.Accent)),
 	).AccessHidden(true)
 }
 
@@ -181,11 +181,12 @@ func selectItem[T comparable](tk *theme.Tokens, sel *ui.SelectParts[T], opt Sele
 	item := sel.Item(opt.Value)
 	item = stylePopupRow(item, tk, popupRowProps{
 		gap: m.gap,
-		fg:  tk.TextPrimary,
-	}).Style(s.Focused(s.Background(tk.FillSubtle))).
-		Label(opt.Label).Disabled(opt.Disabled).AccessSelected(chosen)
+		fg:  s.Palette.Text,
+	}).Style(
+		themed(func(tk *theme.Tokens) s.Attr { return s.Focused(s.Background(tk.FillSubtle)) }),
+	).Label(opt.Label).Disabled(opt.Disabled).AccessSelected(chosen)
 	item.Children(func() {
-		selectPill(tk, chosen)
+		selectPill(chosen)
 		ui.Text(opt.Label).Style(s.SingleLine(true), s.Grow(1))
 	})
 }

@@ -31,15 +31,15 @@ func Toolbar(p ToolbarProps, body func()) ui.Element {
 // Toolbar keeps 6 for its 32-high controls, and CommandBar uses 4 for its
 // 36-high bottom-label commands so the band stays 44 high.
 func toolbarBand(label string, padY float32, body func()) ui.Element {
-	tk := theme.Of()
 	if body == nil {
 		body = func() {}
 	}
 	bar := ui.Toolbar(body)
 	bar.Style(
 		s.Height(toolbarHeight), s.PaddingY(padY), s.PaddingX(toolbarPaddingX),
-		s.Gap(toolbarGap), s.Background(tk.Canvas),
-		s.BorderWidth(0, 0, 1, 0), s.BorderColor(tk.BorderHairline),
+		s.Gap(toolbarGap), s.Background(s.Palette.Background),
+		s.BorderWidth(0, 0, 1, 0),
+		s.BorderColor(func() s.Color { return theme.Of().BorderHairline }),
 	)
 	return withLabel(bar, label)
 }

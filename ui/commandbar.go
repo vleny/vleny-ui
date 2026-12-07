@@ -250,7 +250,7 @@ func commandBarMore(label string, items []MenuItemProps) {
 	b.Style(commandBarMoreActive(open.Get))
 	b.PopoverMenuButton(func(m *ui.Menu) {
 		fillMenu(m, items, nil)
-	}, ui.PopoverMenuButtonOptions{Open: open, Panel: menuPanelSurface(theme.Of())})
+	}, ui.PopoverMenuButtonOptions{Open: open, Panel: menuPanelSurface()})
 }
 
 // commandBarMoreActive holds the icon button's active fill while active is

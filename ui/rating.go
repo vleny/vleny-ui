@@ -58,8 +58,7 @@ func Rating(value *ui.Signal[int], max int, p RatingProps) ui.Element {
 	if max <= 0 {
 		return ui.Row().Style(s.NoShrink(true))
 	}
-	tk := theme.Of()
-	wrap := ui.Themed(ratingTheme(tk)).Style(s.NoShrink(true), s.Background(s.Transparent))
+	wrap := ui.Themed(func() *ui.Theme { return ratingTheme(theme.Of()) }).Style(s.NoShrink(true), s.Background(s.Transparent))
 	wrap.Children(func() {
 		r := ui.Rating(value, max)
 		if p.Label != "" {

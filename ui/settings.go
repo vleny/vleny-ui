@@ -59,8 +59,7 @@ func SettingsCard(p SettingsCardProps, body func()) ui.Element {
 		card = settingsCardSurface(ui.Row(), tk).Style(s.Align(s.Center), s.MinHeight(settingsCardMinHeight), s.Padding(settingsCardPadY, 0, settingsCardPadY, 0), s.PaddingStart(settingsCardPadX), s.PaddingEnd(settingsCardPadX)).Disabled(p.Disabled)
 	} else {
 		card = settingsCardSurface(ui.ButtonBase(), tk).Style(s.Align(s.Center), s.MinHeight(settingsCardMinHeight), s.Padding(settingsCardPadY, 0, settingsCardPadY, 0), s.PaddingStart(settingsCardPadX), s.PaddingEnd(settingsCardPadX), s.Cursor(s.CursorPointer), RowTransition,
-			s.Hover(s.Background(layer(tk.SurfaceRaised, tk.Fill))),
-			s.Pressed(s.Background(layer(tk.SurfaceRaised, tk.FillStrong)))).Disabled(p.Disabled)
+			settingsRowStates()).Disabled(p.Disabled)
 		card.Label(linkName(p.Header, p.Description))
 		card.OnClick(p.OnClick)
 	}
@@ -79,13 +78,12 @@ func SettingsItem(p SettingsCardProps, body func()) ui.Element {
 	end := settingsItemPadEndNoAction
 	var row ui.Element
 	if p.OnClick == nil {
-		row = settingsItemSurface(ui.Row(), tk, end).Disabled(p.Disabled)
+		row = settingsItemSurface(ui.Row(), end).Disabled(p.Disabled)
 	} else {
 		end = settingsItemPadEnd
-		row = settingsItemSurface(ui.ButtonBase(), tk, end).
+		row = settingsItemSurface(ui.ButtonBase(), end).
 			Style(s.Cursor(s.CursorPointer), RowTransition,
-				s.Hover(s.Background(layer(tk.SurfaceRaised, tk.Fill))),
-				s.Pressed(s.Background(layer(tk.SurfaceRaised, tk.FillStrong)))).Disabled(p.Disabled)
+				settingsRowStates()).Disabled(p.Disabled)
 		row.Label(linkName(p.Header, p.Description))
 		row.OnClick(p.OnClick)
 	}
@@ -159,24 +157,39 @@ func SettingsExpander(open *ui.Signal[bool], p SettingsExpanderProps, content fu
 	return root
 }
 
+// settingsRowStates is the fill a clickable settings row takes under the
+// pointer and the press, layered over the raised surface. The states carry
+// constants, so they are rebuilt in one Dynamic bundle as the theme changes.
+func settingsRowStates() s.Attr {
+	return themed(func(tk *theme.Tokens) s.Attr {
+		return s.Of(
+			s.Hover(s.Background(layer(tk.SurfaceRaised, tk.Fill))),
+			s.Pressed(s.Background(layer(tk.SurfaceRaised, tk.FillStrong))),
+		)
+	})
+}
+
 // settingsCardSurface gives e the raised, hairline-edged surface a card and an
 // expander share. The padding and the height belong to the content inside, so
 // the expander can pad its header alone and let the panel run to the edge.
 func settingsCardSurface(e ui.Element, tk *theme.Tokens) ui.Element {
 	return e.Style(s.Width(s.Fill), s.NoShrink(true), s.MinWidth(settingsCardMinWidth),
-		s.Radius(tk.RadiusLG), s.Background(tk.SurfaceRaised),
-		s.BorderWidth(1), s.BorderColor(tk.BorderHairline))
+		s.Radius(tk.RadiusLG), s.BorderWidth(1),
+		themed(func(tk *theme.Tokens) s.Attr {
+			return s.Of(s.Background(tk.SurfaceRaised), s.BorderColor(tk.BorderHairline))
+		}))
 }
 
 // settingsItemSurface builds the item's row: the same content as a card, with
 // the header's indent, no corner and a top hairline, which closes it off from
 // the row above.
-func settingsItemSurface(e ui.Element, tk *theme.Tokens, end float32) ui.Element {
+func settingsItemSurface(e ui.Element, end float32) ui.Element {
 	return e.Style(s.Width(s.Fill), s.NoShrink(true), s.Align(s.Center),
 		s.MinHeight(settingsItemMinHeight),
 		s.PaddingY(settingsItemPadY), s.PaddingStart(settingsItemIndent),
 		s.PaddingEnd(end),
-		s.BorderWidth(1, 0, 0, 0), s.BorderColor(tk.BorderHairline))
+		s.BorderWidth(1, 0, 0, 0),
+		themed(func(tk *theme.Tokens) s.Attr { return s.BorderColor(tk.BorderHairline) }))
 }
 
 // settingsFace builds a settings row's content into the current parent: the
@@ -186,17 +199,17 @@ func settingsFace(tk *theme.Tokens, p SettingsCardProps, body func()) {
 	c := ui.Current()
 	if p.Icon != nil {
 		ui.Icon(p.Icon).Style(s.Width(settingsCardIconSize), s.Height(settingsCardIconSize),
-			s.TextColor(tk.Icon), s.NoShrink(true), s.MarginEnd(settingsCardIconGap))
+			s.TextColor(func() s.Color { return theme.Of().Icon }), s.NoShrink(true), s.MarginEnd(settingsCardIconGap))
 	}
 	ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(settingsCardGap), s.Align(s.Center)).Children(func() {
 		ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 			if p.Header != "" {
-				ui.Text(p.Header).Style(s.FontSize(tk.FontSize), s.FixedLineHeight(ControlTextLine), s.TextColor(tk.TextPrimary), s.SingleLine(true))
+				ui.Text(p.Header).Style(s.FontSize(tk.FontSize), s.FixedLineHeight(ControlTextLine), s.TextColor(s.Palette.Text), s.SingleLine(true))
 			}
 			if p.Description != "" {
 				// The description gives up its end rather than pushing the
 				// control out; the full line stays in its tooltip.
-				EllipsisText(p.Description, 0).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(tk.TextDescription))
+				EllipsisText(p.Description, 0).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(func() s.Color { return theme.Of().TextDescription }))
 			}
 		})
 		if body != nil {
@@ -215,7 +228,7 @@ func settingsFace(tk *theme.Tokens, p SettingsCardProps, body func()) {
 			}
 		}
 		ui.Icon(glyph).Style(s.Width(settingsCardActionGlyph), s.Height(settingsCardActionGlyph),
-			s.Rotate(turn), s.TextColor(tk.TextSecondary), s.NoShrink(true), s.MarginStart(settingsCardActionGap)).AccessHidden(true)
+			s.Rotate(turn), s.TextColor(s.Palette.TextMuted), s.NoShrink(true), s.MarginStart(settingsCardActionGap)).AccessHidden(true)
 	}
 }
 
@@ -234,8 +247,7 @@ func settingsChevron(tk *theme.Tokens, parts *ui.CollapsibleParts, open *ui.Sign
 		s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 		s.MarginStart(settingsExpanderChevronGap),
 		s.Radius(tk.RadiusSM), s.Cursor(s.CursorPointer), RowTransition,
-		s.Hover(s.Background(layer(tk.SurfaceRaised, tk.Fill))),
-		s.Pressed(s.Background(layer(tk.SurfaceRaised, tk.FillStrong))),
+		settingsRowStates(),
 	)
 	if name != "" {
 		tr.Label(name)
@@ -246,7 +258,7 @@ func settingsChevron(tk *theme.Tokens, parts *ui.CollapsibleParts, open *ui.Sign
 	tr.Children(func() {
 		ui.Icon(Icon("chevron-down")).Style(
 			s.Width(settingsExpanderChevronGlyph), s.Height(settingsExpanderChevronGlyph),
-			s.TextColor(tk.Icon),
+			s.TextColor(func() s.Color { return theme.Of().Icon }),
 			s.Rotate(func() float32 { return settingsChevronTurn(open.Get(), rtl) }),
 			ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: MotionFast, Ease: EaseOut}, Pose: true}),
 		).AccessHidden(true)

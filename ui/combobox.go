@@ -59,9 +59,9 @@ func Combobox(text *ui.Signal[string], options []string, p ComboboxProps) ui.Ele
 		in.Placeholder(p.Placeholder)
 	}
 	el := in.Element.Disabled(p.Disabled)
-	el = controlBox(el, tk, m, tk.ControlFill, tk.Border, tk.TextPrimary).
-		Style(s.Height(m.height), s.Padding(controlPadY, right, controlPadY, left), s.PlaceholderColor(tk.TextPlaceholder))
-	el = el.Style(triggerFillStates(tk))
+	el = controlBox(el, tk, m, controlSurfaceRaised).
+		Style(s.Height(m.height), s.Padding(controlPadY, right, controlPadY, left), s.PlaceholderColor(placeholderColor))
+	el = el.Style(triggerFillStates())
 	el = fieldEdge(el, tk, false)
 	el = withWidth(el, p.Width)
 	chevron := Icon("chevron-down")
@@ -162,8 +162,10 @@ func comboboxItem(tk *theme.Tokens, cb *ui.ComboboxParts, option string, onChoos
 	item := cb.Item(option)
 	row := stylePopupRow(item, tk, popupRowProps{
 		gap: selectGap,
-		fg:  tk.TextPrimary,
-	}).Style(s.Checked(s.Background(tk.FillSubtle))).Label(option)
+		fg:  s.Palette.Text,
+	}).Style(
+		themed(func(tk *theme.Tokens) s.Attr { return s.Checked(s.Background(tk.FillSubtle)) }),
+	).Label(option)
 	if onChoose != nil {
 		row.OnClick(onChoose)
 	}

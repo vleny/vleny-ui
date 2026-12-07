@@ -152,7 +152,7 @@ func targetedTeachingTip(target ui.Element, open *ui.Signal[bool], p TeachingTip
 	ui.PopoverBase(target, open, func(panel ui.Element) {
 		styleTeachingTip(panel, open, p, m, tk)
 		if !p.HideTail {
-			drawTail(panel, target, tk, m)
+			drawTail(panel, target, m)
 		}
 		teachingTipContent(panel, open, p, m, tk, body)
 	}, tipPlacement(placement, m))
@@ -216,8 +216,11 @@ func styleTeachingTip(panel ui.Element, open *ui.Signal[bool], p TeachingTipProp
 	// close on a press outside it.
 	panel.Key(open).Style(
 		s.Width(m.width), s.MaxWidth(m.maxWidth), s.MaxHeight(m.maxHeight), s.MinHeight(m.minHeight),
-		s.Radius(m.radius), s.Background(tk.SurfaceRaised), s.BorderWidth(1), s.BorderColor(tk.BorderHairline),
-		s.TextColor(tk.TextPrimary), s.Direction(s.Vertical))
+		s.Radius(m.radius), s.BorderWidth(1),
+		s.TextColor(s.Palette.Text), s.Direction(s.Vertical),
+		themed(func(tk *theme.Tokens) s.Attr {
+			return s.Of(s.Background(tk.SurfaceRaised), s.BorderColor(tk.BorderHairline))
+		}))
 	tk.Elevate(panel, theme.ElevationOverlay)
 	panel.Style(overlayEnter(0, -MotionOverlayY))
 	tipName(panel, p)
@@ -300,7 +303,7 @@ func teachingTipHeader(p TeachingTipProps, m teachingTipMetrics, tk *theme.Token
 	row := ui.Row().Style(s.Width(s.Fill), s.Gap(m.iconGap), s.Align(s.Start))
 	if p.Icon != nil {
 		row.Children(func() {
-			ui.Icon(p.Icon).Style(s.FontSize(m.iconSize), s.TextColor(tk.TextPrimary), s.NoShrink(true))
+			ui.Icon(p.Icon).Style(s.FontSize(m.iconSize), s.TextColor(s.Palette.Text), s.NoShrink(true))
 		})
 	}
 	row.Children(func() {
@@ -311,10 +314,10 @@ func teachingTipHeader(p TeachingTipProps, m teachingTipMetrics, tk *theme.Token
 		titles.Children(func() {
 			if p.Title != "" {
 				ui.Text(p.Title).Style(s.FontSize(tk.FontSize), s.FontWeight(s.Weight(
-					FontWeightSemibold)), s.TextColor(tk.TextPrimary))
+					FontWeightSemibold)), s.TextColor(s.Palette.Text))
 			}
 			if p.Subtitle != "" {
-				ui.Text(p.Subtitle).Style(s.FontSize(tk.FontSize), s.TextColor(tk.TextPrimary))
+				ui.Text(p.Subtitle).Style(s.FontSize(tk.FontSize), s.TextColor(s.Palette.Text))
 			}
 		})
 	})
@@ -343,11 +346,12 @@ func closeTeachingTip(open *ui.Signal[bool]) {
 // where the panel reports the frame's own placement. A closing tip replays its
 // last frame as a ghost, whose placement reads as none, so the last side that
 // was known stays and the tail does not vanish before the panel does.
-func drawTail(panel ui.Element, target ui.Element, tk *theme.Tokens, m teachingTipMetrics) {
+func drawTail(panel ui.Element, target ui.Element, m teachingTipMetrics) {
 	tb := target.LayoutBounds()
 	pointX, pointY := tb.X+tb.W/2, tb.Y+tb.H/2
 	var side tailSide
 	panel.Draw(func(p *ui.Painter, r ui.Rect) {
+		tk := theme.Of()
 		side = tailSideFrom(panel.AttachedPlacement().Side, side)
 		if side == tailNone {
 			return

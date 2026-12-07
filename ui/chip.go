@@ -56,7 +56,7 @@ func Chip(text string, p ChipProps) ui.Element {
 	}
 	b.Children(func() {
 		if p.DotColor.A > 0 {
-			colorDot(theme.Of(), p.DotColor)
+			colorDot(p.DotColor)
 		}
 		if p.Icon != nil {
 			// The glyph takes its color from the pill, so it steps with the

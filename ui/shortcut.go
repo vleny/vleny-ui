@@ -402,23 +402,30 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 		// MyGo mounts a base on the parent that is current when it is built,
 		// so the body lives in the row's Children closure: building it beside
 		// the row would make it a sibling below the box.
+		look := ui.NewSignal(shortcutFieldOf(tk))
+		// The field's colors are captured as a plain value: the style below
+		// runs outside a window when a signal changes, where theme.Of cannot
+		// run. A theme change is read here, in a watch that does run in the
+		// window, and the new colors restyle the field.
+		ui.Watch(func() *theme.Tokens { return theme.Of() }, func(next, _ *theme.Tokens) {
+			look.Set(shortcutFieldOf(next))
+		})
 		root.Style(
 			s.Height(InlineHeight), s.Padding(0, shortcutPadX), s.PaddingEnd(4),
 			s.Radius(tk.RadiusSM), s.BorderWidth(1),
 			s.FontSize(func() float32 { return theme.Of().FontSize }),
 			s.TextColor(s.Palette.Text),
 			s.Dynamic(func() s.Attr {
-				// The style runs outside a window as a signal changes, so it
-				// reads the tokens captured as the recorder was built.
+				cur := look.Get()
 				if st.Get().recording {
-					return s.Of(s.Background(tk.SurfaceInput), s.BorderColor(tk.Accent))
+					return s.Of(s.Background(cur.recordingBG), s.BorderColor(cur.recordingBorder))
 				}
-				attrs := []s.Attr{s.Background(tk.ControlFill), s.BorderColor(tk.ControlStroke)}
+				attrs := []s.Attr{s.Background(cur.restBG), s.BorderColor(cur.restBorder)}
 				if hovered.Get() {
-					attrs = append(attrs, s.Background(tk.ControlFillHover), s.BorderColor(tk.ControlStrokeStrong))
+					attrs = append(attrs, s.Background(cur.hoverBG), s.BorderColor(cur.hoverBorder))
 				}
 				if focused.Get() {
-					attrs = append(attrs, s.BorderColor(tk.Accent))
+					attrs = append(attrs, s.BorderColor(cur.focusBorder))
 				}
 				return s.Of(attrs...)
 			}),
@@ -680,6 +687,24 @@ func shortcutPending(tk *theme.Tokens) {
 // shortcutSeparator draws the comma between two chords in a shortcut.
 func shortcutSeparator(tk *theme.Tokens, text string) {
 	ui.Text(text).Style(s.FontSize(keycapSize), s.FixedLineHeight(keycapHeight), s.TextColor(s.Palette.TextMuted), s.MarginStart(2))
+}
+
+// shortcutField is the recorder's surface and edge colors in every state, kept
+// as a plain value so a style binding can use it outside a window.
+type shortcutField struct {
+	restBG, restBorder       s.Color
+	hoverBG, hoverBorder     s.Color
+	focusBorder, recordingBG s.Color
+	recordingBorder          s.Color
+}
+
+// shortcutFieldOf reads the recorder's colors from the tokens.
+func shortcutFieldOf(tk *theme.Tokens) shortcutField {
+	return shortcutField{
+		restBG: tk.ControlFill, restBorder: tk.ControlStroke,
+		hoverBG: tk.ControlFillHover, hoverBorder: tk.ControlStrokeStrong,
+		focusBorder: tk.Accent, recordingBG: tk.SurfaceInput, recordingBorder: tk.Accent,
+	}
 }
 
 // shortcutEdge gathers the recorder's bottom edge to the stronger stroke while

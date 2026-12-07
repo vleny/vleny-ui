@@ -83,9 +83,9 @@ func timeFieldSegmented(tm *ui.Signal[time.Time], p TimeFieldProps, tk *theme.To
 	box := ui.Row().Style(s.NoShrink(true), s.Height(m.height)).Role(ui.RoleNone)
 	box.Children(func() {
 		in = ui.TimeInput(tm)
-		in = controlBox(in, tk, m, tk.ControlFill, tk.Border, tk.TextPrimary).
+		in = controlBox(in, tk, m, controlSurfaceRaised).
 			Style(s.Height(m.height), s.Grow(1))
-		in = in.Style(triggerFillStates(tk)).Disabled(p.Disabled)
+		in = in.Style(triggerFillStates()).Disabled(p.Disabled)
 		in = fieldEdge(in, tk, false)
 		in = withLabel(in, p.Label)
 	})
@@ -112,13 +112,13 @@ func timeFieldTouch(c *ui.Context, tm *ui.Signal[time.Time], p TimeFieldProps, t
 		return shown()
 	}
 	trig.Label(name).Value(shown)
-	controlBox(trig, tk, m, tk.ControlFill, tk.Border, tk.TextPrimary)
-	trig.Style(triggerFillStates(tk))
+	controlBox(trig, tk, m, controlSurfaceRaised)
+	trig.Style(triggerFillStates())
 	fieldEdgeOpen(trig, tk, open, false)
 	withWidth(trig, p.Width)
 	trig.Children(func() {
 		ui.Text(shown).Style(s.SingleLine(true), s.Grow(1))
-		selectChevron(tk, selectGlyphSize)
+		selectChevron(selectGlyphSize)
 	})
 	trig.OnClick(func() {
 		open.Set(!open.Peek())
