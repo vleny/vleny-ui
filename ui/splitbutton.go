@@ -1,6 +1,9 @@
 package vlenyui
 
 import (
+	"sync"
+
+	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -84,10 +87,10 @@ func menuPanelSurface() s.Attr {
 }
 
 // fillMenu maps the kit's rows onto one of MyGo's menus. Its rows run their
-// Action or the caller's onPick as they are chosen, after the menu closed. A
-// submenu's rows report only through their own Action, since one index cannot
-// name a path (L-016). A check box or radio row wins over a submenu, as in
-// Menu.
+// Action or the caller's onPick as they are chosen, after the menu closed, and
+// carry the same icon the kit's own Menu draws. A submenu's rows report only
+// through their own Action, since one index cannot name a path (L-016). A
+// check box or radio row wins over a submenu, as in Menu.
 func fillMenu(m *ui.Menu, items []MenuItemProps, onPick func(i int)) {
 	for i, it := range items {
 		choose := func() {
@@ -97,11 +100,15 @@ func fillMenu(m *ui.Menu, items []MenuItemProps, onPick func(i int)) {
 				onPick(i)
 			}
 		}
+		icon := menuIcon(it.Icon)
 		switch {
 		case it.Separator:
 			m.Separator()
 		case it.Checkbox:
 			item := m.Item(it.Label).Checked(it.Checked).Disabled(it.Disabled).OnClick(choose)
+			if icon != nil {
+				item.Icon(icon)
+			}
 			if it.Danger {
 				item.Danger()
 			}
@@ -110,6 +117,9 @@ func fillMenu(m *ui.Menu, items []MenuItemProps, onPick func(i int)) {
 			}
 		case it.Radio:
 			item := m.Item(it.Label).Radio(it.Checked).Disabled(it.Disabled).OnClick(choose)
+			if icon != nil {
+				item.Icon(icon)
+			}
 			if it.Danger {
 				item.Danger()
 			}
@@ -122,11 +132,17 @@ func fillMenu(m *ui.Menu, items []MenuItemProps, onPick func(i int)) {
 				fillMenu(sm, sub, nil)
 			})
 			item.Disabled(it.Disabled)
+			if icon != nil {
+				item.Icon(icon)
+			}
 			if it.Danger {
 				item.Danger()
 			}
 		default:
 			item := m.Item(it.Label).Disabled(it.Disabled).OnClick(choose)
+			if icon != nil {
+				item.Icon(icon)
+			}
 			if it.Danger {
 				item.Danger()
 			}
@@ -136,3 +152,38 @@ func fillMenu(m *ui.Menu, items []MenuItemProps, onPick func(i int)) {
 		}
 	}
 }
+
+// menuIcon maps the kit's SVG glyph onto the image a menu drawn by MyGo shows.
+// The base rasterizes the glyph once per SVG, so reopening a menu reuses it
+// rather than redrawing every row. A nil glyph, or one the base cannot draw,
+// shows no icon.
+func menuIcon(svg *ui.SVG) ui.MenuIcon {
+	if svg == nil {
+		return nil
+	}
+	menuIconMu.Lock()
+	defer menuIconMu.Unlock()
+	if ic, ok := menuIconCache[svg]; ok {
+		if ic == nil {
+			return nil
+		}
+		return ic
+	}
+	ic, err := mygo.NewMenuIconSVG(svg, true)
+	if err != nil {
+		ic = nil
+	}
+	if menuIconCache == nil {
+		menuIconCache = make(map[*ui.SVG]*mygo.MenuIcon)
+	}
+	menuIconCache[svg] = ic
+	if ic == nil {
+		return nil
+	}
+	return ic
+}
+
+var (
+	menuIconMu    sync.Mutex
+	menuIconCache map[*ui.SVG]*mygo.MenuIcon
+)
