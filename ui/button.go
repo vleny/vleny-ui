@@ -230,11 +230,7 @@ func actionIconLook(p ActionIconProps) s.Attr {
 	return themed(func(tk *theme.Tokens) s.Attr {
 		surface := actionIconSurface(p.Variant)
 		fill := func(state buttonState) s.Color {
-			bg, _, _ := buttonColors(tk, surface, state)
-			if p.Active {
-				bg = actionIconActiveFill(tk, state)
-			}
-			return bg
+			return actionIconFill(tk, p.Variant, p.Active, state)
 		}
 		border := func(state buttonState) s.Color {
 			_, edge, _ := buttonColors(tk, surface, state)
@@ -277,6 +273,16 @@ func actionIconSurface(v ActionIconVariant) ButtonVariant {
 		return Default
 	}
 	return Text
+}
+
+// actionIconFill is an icon button's fill in one pointer state, held on when
+// active. A dynamic active state outside ActionIconProps uses it too.
+func actionIconFill(tk *theme.Tokens, v ActionIconVariant, active bool, state buttonState) s.Color {
+	bg, _, _ := buttonColors(tk, actionIconSurface(v), state)
+	if active {
+		bg = actionIconActiveFill(tk, state)
+	}
+	return bg
 }
 
 // actionIconActiveFill is the fill of a toggled or open action: it holds the
