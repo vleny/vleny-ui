@@ -67,9 +67,6 @@ var dockRevision = ui.NewSignal(0)
 // drawDock shows the docking layout: splits, tabsets, edge borders and
 // floating panels, all of them driven by the tree the gallery holds.
 func drawDock(g *gallery) {
-	// Follow the reset button: it replaces the plain tree the page hands the
-	// dock.
-	dockRevision.Get()
 	tk := theme.Of()
 	if compact() {
 		// A dock is a three-pane desktop workspace: at phone width it would
@@ -88,31 +85,37 @@ func drawDock(g *gallery) {
 			})
 			vui.Hint("关闭、浮动与停靠到边缘也可以从标签的右键菜单完成。")
 		})
-		ui.Column().Style(s.Width(s.Fill), s.Height(500), s.Overflow(s.Clip), s.Radius(tk.RadiusMD), s.BorderWidth(1), s.BorderColor(tk.Border)).Children(func() {
-			vui.Dock(g.dockLayout, vui.DockProps{
-				Content: func(tab vui.DockTab) {
-					drawDockTab(tab)
-				},
-				OnClose: func(tab vui.DockTab) {
-					vui.DockRemoveTab(g.dockLayout, tab.ID)
-				},
-				Labels: vui.DockLabels{
-					CloseTab:   func(tab vui.DockTab) string { return "关闭 " + tab.Title },
-					FloatTab:   func(tab vui.DockTab) string { return "浮动 " + tab.Title },
-					PinTab:     "固定标签",
-					UnpinTab:   "取消固定",
-					Maximize:   "最大化",
-					Restore:    "还原",
-					Overflow:   "更多标签",
-					MoveTo:     "移到边缘",
-					MoveLeft:   "左侧",
-					MoveRight:  "右侧",
-					MoveTop:    "上方",
-					MoveBottom: "下方",
-				},
-				Groups: map[string]vui.DockGroup{
-					"workspace": {Color: tk.Primary},
-				},
+		ui.Dynamic(func() {
+			// Follow the reset button: it replaces the plain tree the page
+			// hands the dock, so this subtree is built again around it.
+			dockRevision.Get()
+			layout := g.dockLayout
+			ui.Column().Style(s.Width(s.Fill), s.Height(500), s.Overflow(s.Clip), s.Radius(tk.RadiusMD), s.BorderWidth(1), s.BorderColor(tk.Border)).Children(func() {
+				vui.Dock(layout, vui.DockProps{
+					Content: func(tab vui.DockTab) {
+						drawDockTab(tab)
+					},
+					OnClose: func(tab vui.DockTab) {
+						vui.DockRemoveTab(layout, tab.ID)
+					},
+					Labels: vui.DockLabels{
+						CloseTab:   func(tab vui.DockTab) string { return "关闭 " + tab.Title },
+						FloatTab:   func(tab vui.DockTab) string { return "浮动 " + tab.Title },
+						PinTab:     "固定标签",
+						UnpinTab:   "取消固定",
+						Maximize:   "最大化",
+						Restore:    "还原",
+						Overflow:   "更多标签",
+						MoveTo:     "移到边缘",
+						MoveLeft:   "左侧",
+						MoveRight:  "右侧",
+						MoveTop:    "上方",
+						MoveBottom: "下方",
+					},
+					Groups: map[string]vui.DockGroup{
+						"workspace": {Color: tk.Primary},
+					},
+				})
 			})
 		})
 	})

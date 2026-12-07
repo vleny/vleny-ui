@@ -146,11 +146,14 @@ var inputPlay = playDef{
 	},
 	sample: func(g *gallery) {
 		p := &g.play
+		placeholder := p.inputPlaceholder.Get()
+		readOnly := p.inputReadOnly.Get()
+		invalid := p.inputInvalid.Get()
 		ui.Column().Style(s.Width(stageWidth(260))).Children(func() {
 			vui.Input(p.inputValue, vui.InputProps{
-				Placeholder: p.inputPlaceholder.Get(),
-				ReadOnly:    p.inputReadOnly.Get(),
-				Invalid:     p.inputInvalid.Get(),
+				Placeholder: placeholder,
+				ReadOnly:    readOnly,
+				Invalid:     invalid,
 			}).Disabled(p.inputDisabled)
 		})
 	},
@@ -195,11 +198,14 @@ var textAreaPlay = playDef{
 	},
 	sample: func(g *gallery) {
 		p := &g.play
+		placeholder := p.areaPlaceholder.Get()
+		readOnly := p.areaReadOnly.Get()
+		invalid := p.areaInvalid.Get()
 		ui.Column().Style(s.Width(stageWidth(320))).Children(func() {
 			vui.TextArea(p.areaValue, vui.TextAreaProps{
-				Placeholder: p.areaPlaceholder.Get(),
-				ReadOnly:    p.areaReadOnly.Get(),
-				Invalid:     p.areaInvalid.Get(),
+				Placeholder: placeholder,
+				ReadOnly:    readOnly,
+				Invalid:     invalid,
 			}).Disabled(p.areaDisabled)
 		})
 	},
@@ -498,9 +504,11 @@ var sliderPlay = playDef{
 	},
 	sample: func(g *gallery) {
 		p := &g.play
+		lo, hi := p.sliderMin.Get(), p.sliderMax.Get()
+		step := p.sliderStep.Get()
 		ui.Column().Style(s.Width(stageWidth(320))).Children(func() {
-			vui.Slider(p.sliderValue, p.sliderMin.Get(), p.sliderMax.Get(),
-				vui.SliderProps{Step: p.sliderStep.Get()}).Label("音量")
+			vui.Slider(p.sliderValue, lo, hi,
+				vui.SliderProps{Step: step}).Label("音量")
 		})
 	},
 	code: func(g *gallery) string {
@@ -790,9 +798,11 @@ var progressPlay = playDef{
 	},
 	sample: func(g *gallery) {
 		p := &g.play
+		value := float32(p.progressValue.Get())
+		tone := toneOf(p.progressTone.Get())
 		ui.Column().Style(s.Width(stageWidth(320))).Children(func() {
-			vui.Progress(float32(p.progressValue.Get()),
-				vui.ProgressProps{Tone: toneOf(p.progressTone.Get())}).Label("上传进度")
+			vui.Progress(value,
+				vui.ProgressProps{Tone: tone}).Label("上传进度")
 		})
 	},
 	code: func(g *gallery) string {
@@ -813,13 +823,17 @@ var spinnerPlay = playDef{
 	},
 	sample: func(g *gallery) {
 		p := &g.play
+		size := float32(p.spinnerSize.Get())
+		width := stageWidth(float32(p.skeletonWidth.Get()))
+		height := float32(p.skeletonHeight.Get())
+		lines := clampInt(int(p.skeletonLines.Get()), 1, 5)
 		ui.Column().Style(s.Width(stageWidth(320)), s.Gap(12)).Children(func() {
 			ui.Row().Style(s.Gap(12), s.Align(s.Center)).Children(func() {
-				vui.Spinner(float32(p.spinnerSize.Get())).Label("加载中")
-				demoui.InlineLabel(fmt.Sprintf("%.0f DIP", p.spinnerSize.Get()))
+				vui.Spinner(size).Label("加载中")
+				demoui.InlineLabel(fmt.Sprintf("%.0f DIP", size))
 			})
-			vui.Skeleton(stageWidth(float32(p.skeletonWidth.Get())), float32(p.skeletonHeight.Get()))
-			vui.SkeletonText(clampInt(int(p.skeletonLines.Get()), 1, 5))
+			vui.Skeleton(width, height)
+			vui.SkeletonText(lines)
 		})
 	},
 	code: func(g *gallery) string {
@@ -947,8 +961,10 @@ var sideNavPlay = playDef{
 	},
 	sample: func(g *gallery) {
 		p := &g.play
+		folded := p.navFolded.Get() || compact()
+		width := stageWidth(float32(p.navWidthF.Get()))
 		ui.Row().Style(s.Height(260), s.Width(s.Fill), s.Gap(16), s.Align(s.Stretch)).Children(func() {
-			playNavPane(g.demoNav, p.navFolded.Get() || compact(), stageWidth(float32(p.navWidthF.Get())))
+			playNavPane(g.demoNav, folded, width)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Padding(12), s.Gap(6), s.Dynamic(func() s.Attr {
 				tk := theme.Of()
 				return s.Of(s.Radius(tk.RadiusLG), s.Background(tk.Surface))
@@ -1172,14 +1188,16 @@ var popoverPlay = playDef{
 	},
 	sample: func(g *gallery) {
 		p := &g.play
+		title := p.popoverText.Get()
+		body := p.popoverBody.Get()
 		anchor := vui.SecondaryButton("打开弹出层").Style(s.AlignSelf(s.Start))
 		anchor.OnClick(func() {
 			p.popoverOpen.Set(!p.popoverOpen.Peek())
 		})
-		vui.Popover(anchor, p.popoverOpen, vui.PopoverProps{Label: p.popoverText.Get()}, func() {
+		vui.Popover(anchor, p.popoverOpen, vui.PopoverProps{Label: title}, func() {
 			ui.Column().Style(s.Width(220), s.Gap(8)).Children(func() {
-				ui.Text(p.popoverText.Get()).Style(s.FontSize(vui.TitleSize), s.FixedLineHeight(vui.TitleLine), s.TextColor(s.Palette.Text))
-				demoui.NoteLine(p.popoverBody.Get())
+				ui.Text(title).Style(s.FontSize(vui.TitleSize), s.FixedLineHeight(vui.TitleLine), s.TextColor(s.Palette.Text))
+				demoui.NoteLine(body)
 				ui.Row().Children(func() {
 					vui.GhostButton("关闭").OnClick(func() {
 						p.popoverOpen.Set(false)
@@ -1253,6 +1271,7 @@ var dataTablePlay = playDef{
 	sample: func(g *gallery) {
 		p := &g.play
 		rows := clampInt(int(p.tableRows.Get()), 0, len(demoFiles))
+		rowHeight := float32(p.tableRowHeight.Get())
 		columns := []ui.TableColumn{
 			{Title: "名称", ID: "name", Width: 0},
 			{Title: "类型", ID: "kind", Width: 90},
@@ -1261,7 +1280,7 @@ var dataTablePlay = playDef{
 		ui.Column().Style(s.Width(s.Fill), s.Height(260)).Children(func() {
 			vui.DataTable(demoFiles[:rows], func(f demoFile) string { return f.name }, vui.DataTableProps{
 				Columns:   columns,
-				RowHeight: float32(p.tableRowHeight.Get()),
+				RowHeight: rowHeight,
 				Label:     "文件数据表格",
 			}, func(f demoFile, col int) {
 				switch col {
@@ -1294,9 +1313,10 @@ var listPlay = playDef{
 	sample: func(g *gallery) {
 		p := &g.play
 		rows := clampInt(int(p.listRows.Get()), 0, len(demoFiles))
+		rowHeight := float32(p.listRowHeight.Get())
 		ui.Column().Style(s.Width(s.Fill), s.Height(260)).Children(func() {
 			vui.ListView(demoFiles[:rows], func(f demoFile) string { return f.name }, vui.ListViewProps{
-				RowHeight: float32(p.listRowHeight.Get()),
+				RowHeight: rowHeight,
 				Label:     "文件列表",
 			}, func(f demoFile, _ ui.ListRow) {
 				ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
@@ -1350,8 +1370,10 @@ var splitPlay = playDef{
 				p.splitSize.Set(240)
 			}
 		})
+		vertical := p.splitVertical.Get()
+		percent := p.splitPercent.Get()
 		height := float32(180)
-		if p.splitVertical.Get() {
+		if vertical {
 			height = 300
 		}
 		// The bench takes the stage's width so the divider has room to travel;
@@ -1359,8 +1381,8 @@ var splitPlay = playDef{
 		// window and hug its content on a narrow one.
 		ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Height(height)).Children(func() {
 			vui.SplitPane(p.splitSize, vui.SplitPaneProps{
-				Vertical: p.splitVertical.Get(),
-				Percent:  p.splitPercent.Get(),
+				Vertical: vertical,
+				Percent:  percent,
 				Reset:    50,
 			}, func() {
 				splitPanel("第一栏", "拖动分隔线调整大小。")
