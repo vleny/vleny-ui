@@ -59,45 +59,39 @@ func drawerMetricsOf(size float32) drawerMetrics {
 	return drawerMetrics{size: size, modalFrame: defaultModalFrame()}
 }
 
-// Drawer shows a panel docked to an edge over the window while *open is true:
+// Drawer shows a panel docked to an edge over the window while open is true:
 // the same dimmed, modal backdrop as Dialog, with the panel flush to the edge
 // instead of centered. body builds the panel's content between its optional
 // header and footer; a nil body draws none. Clicking the backdrop or pressing
-// Escape sets *open to false.
+// Escape sets open to false.
 //
-// It returns the panel, or an empty element once the drawer has left, so
-// Dismissed reports a backdrop or Escape dismissal, as with Dialog. The panel
-// slides both ways: MyGo drops the overlay the frame the flag turns false, so
-// the drawer keeps its own presence and stays built until the slide out ends.
-func Drawer(open *bool, p DrawerProps, body func()) ui.Element {
+// The panel slides both ways: MyGo drops the overlay the frame the flag turns
+// false, so the drawer keeps its own presence and stays built until the slide
+// out ends.
+func Drawer(open *ui.Signal[bool], p DrawerProps, body func()) {
 	if open == nil {
-		panic("vlenyui: Drawer needs a non-nil open pointer")
+		panic("vlenyui: Drawer needs a non-nil open signal")
 	}
 	m := drawerMetricsOf(p.Size)
 	side := drawerSideOf(p.Side)
-	watched := ui.NewSignal(*open)
-	ui.DialogBase(watched, func(backdrop, panel ui.Element) {
+	ui.DialogBase(open, func(backdrop, panel ui.Element) {
 		panel.Key(open)
 		tk := theme.Of()
-		panel.Absolute().Padding(m.padY, m.padX).Gap(m.sectionGap)
+		panel.Style(s.Position(s.Absolute), s.Padding(m.padY, m.padX), s.Gap(m.sectionGap))
 		modalSurface(panel, tk)
 		switch side {
 		case DrawerLeft:
-			panel.Left(0).Top(0).Bottom(0).Width(m.size).MaxWidthPercent(100)
+			panel.Style(s.Left(0), s.Top(0), s.Bottom(0), s.Width(m.size), s.MaxWidth(s.Percent(100)))
 		case DrawerBottom:
-			panel.Left(0).Right(0).Bottom(0).Height(m.size).MaxHeightPercent(100)
+			panel.Style(s.Left(0), s.Right(0), s.Bottom(0), s.Height(m.size), s.MaxHeight(s.Percent(100)))
 		default:
-			panel.Right(0).Top(0).Bottom(0).Width(m.size).MaxWidthPercent(100)
+			panel.Style(s.Right(0), s.Top(0), s.Bottom(0), s.Width(m.size), s.MaxWidth(s.Percent(100)))
 		}
 		drawerEnter(panel, side)
-		backdrop.Background(tk.Canvas.Alpha(DialogScrimAlpha))
+		backdrop.Style(s.Background(tk.Canvas.Alpha(DialogScrimAlpha)))
 		modalName(panel, p.Title, p.Description)
 		modalContent(panel, tk, m.modalFrame, p.Title, p.Description, body, p.Footer, false)
 	})
-	if !watched.Peek() {
-		*open = false
-	}
-	return ui.Element{}
 }
 
 // drawerEnterAnim is the tempo and curve a drawer slides on.

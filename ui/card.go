@@ -97,22 +97,15 @@ type CardProps struct {
 // does not name the card, as with a card whose only content is a preview.
 func Card(p CardProps, body func()) ui.Element {
 	tk := theme.Of()
+	clickable := p.OnClick != nil
 	var root ui.Element
-	if p.OnClick == nil {
+	if !clickable {
 		root = ui.Column()
 	} else {
-		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-		root = ui.ButtonBase().Style(s.Direction(s.Vertical), s.Align(s.Stretch), s.Justify(s.Start), s.Cursor(s.CursorPointer)).Transition(RowTransition)
+		root = ui.ButtonBase().Style(s.Direction(s.Vertical), s.Align(s.Stretch), s.Justify(s.Start), s.Cursor(s.CursorPointer), RowTransition)
+		root.OnClick(p.OnClick)
 	}
-	state := buttonRest
-	if p.OnClick != nil {
-		state = stateOf(root)
-	}
-	bg, border := cardColors(tk, p.Appearance, state)
-	root.Clip().Radius(tk.RadiusLG).Background(bg).Disabled(p.Disabled)
-	if p.Appearance != CardSubtle {
-		root.Border(1, border)
-	}
+	root.Style(s.Overflow(s.Clip), s.Radius(tk.RadiusLG), cardSurface(tk, p.Appearance, clickable)).Disabled(p.Disabled)
 	root.Children(func() {
 		if p.Preview != nil {
 			ui.Column().Style(s.Width(s.Fill), s.NoShrink(true)).Children(p.Preview)
@@ -120,19 +113,15 @@ func Card(p CardProps, body func()) ui.Element {
 		content := ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(cardPadY, cardPadX, cardPadY, cardPadX), s.Gap(cardGap))
 		content.Children(func() {
 			cardHeader(tk, p)
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if body != nil {
 				ui.Column().Style(s.Width(s.Fill), s.MinWidth(0)).Children(body)
 			}
 			cardFooter(p)
 		})
 	})
-	if p.OnClick != nil {
+	if clickable {
 		if name := linkName(p.Header, p.Description); name != "" {
 			root.Label(name)
-		}
-		if root.Clicked() {
-			p.OnClick()
 		}
 	}
 	return root
@@ -167,20 +156,15 @@ func cardHeaderRow(tk *theme.Tokens, p CardProps) {
 		case p.Leading != nil:
 			ui.Row().Style(s.NoShrink(true), s.Align(s.Center)).Children(p.Leading)
 		case p.Icon != nil:
-			// TODO(mygo 1.0): .TextColor(tk.Icon) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Icon(p.Icon).Size(cardIconSize, cardIconSize).
-				Style(s.TextColor(tk.Icon), s.NoShrink(true))
+			ui.Icon(p.Icon).Style(s.Width(cardIconSize), s.Height(cardIconSize), s.TextColor(tk.Icon), s.NoShrink(true))
 		}
 		if p.Header != "" || p.Description != "" {
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(cardTitleGap)).Children(func() {
 				if p.Header != "" {
-					// TODO(mygo 1.0): .FontSize(tk.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(p.Header).Style(s.FontSize(tk.FontSize), s.FixedLineHeight(ControlTextLine), s.FontWeight(s.Weight(
 						fontWeightMedium)), s.TextColor(tk.TextPrimary), s.SingleLine(true))
 				}
 				if p.Description != "" {
-					// TODO(mygo 1.0): .TextColor(tk.TextDescription) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(p.Description).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(tk.TextDescription))
 				}
 			})
@@ -222,32 +206,60 @@ func linkName(header, description string) string {
 	return header + " " + description
 }
 
+// cardSurface gives a card its fill and edge, with the pointer's hover and
+// pressed steps when the card is clickable. The whole bundle is built at the
+// card's own appearance, so a state never picks another appearance's colors.
+func cardSurface(tk *theme.Tokens, a CardAppearance, clickable bool) s.Attr {
+	restBG, restBorder := cardColors(tk, a, cardRest)
+	if !clickable {
+		return s.Of(s.Background(restBG), s.BorderWidth(1), s.BorderColor(restBorder))
+	}
+	hoverBG, hoverBorder := cardColors(tk, a, cardHovered)
+	pressBG, pressBorder := cardColors(tk, a, cardPressed)
+	return s.Of(
+		s.Background(restBG),
+		s.BorderWidth(1),
+		s.BorderColor(restBorder),
+		s.Hover(s.Background(hoverBG), s.BorderColor(hoverBorder)),
+		s.Pressed(s.Background(pressBG), s.BorderColor(pressBorder)),
+	)
+}
+
+// cardState is a card's pointer state, for its fill and edge.
+type cardState int
+
+const (
+	cardRest cardState = iota
+	cardHovered
+	cardPressed
+)
+
 // cardColors returns a card's fill and edge for its appearance and state. The
 // fill steps from the surface's own tone to the kit's hover and pressed layers,
 // so a card answers the pointer as a settings row does.
-func cardColors(tk *theme.Tokens, a CardAppearance, state buttonState) (bg, border s.Color) {
+func cardColors(tk *theme.Tokens, a CardAppearance, state cardState) (bg, border s.Color) {
 	switch a {
 	case CardOutline:
 		switch state {
-		case buttonActive:
+		case cardPressed:
 			return tk.FillStrong, tk.Border
-		case buttonHover:
+		case cardHovered:
 			return tk.Fill, tk.Border
 		}
 		return s.Transparent, tk.Border
 	case CardSubtle:
 		switch state {
-		case buttonActive:
+		case cardPressed:
 			return tk.FillStrong, s.Transparent
-		case buttonHover:
+		case cardHovered:
 			return tk.Fill, s.Transparent
 		}
 		return s.Transparent, s.Transparent
 	default:
 		switch state {
-		case buttonActive:
+		case cardPressed:
 			return layer(tk.SurfaceRaised, tk.FillStrong), tk.BorderHairline
-		case buttonHover:
+		case cardHovered:
 			return layer(tk.SurfaceRaised, tk.Fill), tk.BorderHairline
 		}
 		return tk.SurfaceRaised, tk.BorderHairline

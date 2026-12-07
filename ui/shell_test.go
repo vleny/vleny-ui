@@ -13,22 +13,34 @@ func contentRegion() {
 	ui.Column().Role(ui.RoleRegion).Label("content").Style(s.Width(s.Fill), s.Height(s.Fill))
 }
 
+// followTitleBar rebuilds its content when the window's title bar changes: the
+// view runs once, so a bar set after it opened needs a binding to read the
+// Reader and build the bands anew.
+func followTitleBar(build func()) {
+	ui.Dynamic(func() {
+		ui.Current().TitleBar().Get()
+		build()
+	})
+}
+
 // The bands keep their heights and the content takes the rest: the title bar
 // room, the command band and the status bar sit above and below it.
 func TestShellBandsAndContentRoom(t *testing.T) {
 	var drawn bool
 	tr := ui.NewTester(func() {
-		drawn = Shell(ShellProps{
-			TitleBar: &TitleBarProps{Title: "App"},
-			Toolbar: func() {
-				Toolbar(ToolbarProps{Label: "Commands"}, func() {
-					ui.Text("tool")
-				})
-			},
-			Status: func() {
-				StatusBar(func() { StatusItem("ready", "", nil) })
-			},
-		}, func() { contentRegion() })
+		followTitleBar(func() {
+			drawn = Shell(ShellProps{
+				TitleBar: &TitleBarProps{Title: "App"},
+				Toolbar: func() {
+					ui.Box().Style(s.Width(s.Fill), s.Height(toolbarHeight)).Children(func() {
+						ui.Text("tool")
+					})
+				},
+				Status: func() {
+					StatusBar(func() { StatusItem("ready", "", nil) })
+				},
+			}, func() { contentRegion() })
+		})
 	}, 800, 600)
 	tr.SetTitleBar(ui.TitleBar{Height: 28, Left: 72})
 	tr.Frame()
@@ -57,9 +69,11 @@ func TestShellBandsAndContentRoom(t *testing.T) {
 func TestShellFullScreen(t *testing.T) {
 	var drawn bool
 	tr := ui.NewTester(func() {
-		drawn = Shell(ShellProps{
-			TitleBar: &TitleBarProps{Title: "App"},
-		}, func() { contentRegion() })
+		followTitleBar(func() {
+			drawn = Shell(ShellProps{
+				TitleBar: &TitleBarProps{Title: "App"},
+			}, func() { contentRegion() })
+		})
 	}, 800, 600)
 	tr.Frame()
 
@@ -84,13 +98,10 @@ func TestShellFullScreen(t *testing.T) {
 // The navigation pane takes the leading edge of the content row and the content
 // column takes the rest.
 func TestShellNavigationRoom(t *testing.T) {
-	selected := "a"
 	tr := ui.NewTester(func() {
 		Shell(ShellProps{
 			Nav: func() {
-				NavPane(&selected, NavPaneProps{Label: "Nav"}, func() {
-					NavItem("a", "A", NavItemProps{Selected: &selected})
-				})
+				ui.Box().Style(s.Width(SidebarWidth), s.Height(s.Fill))
 			},
 		}, func() { contentRegion() })
 	}, 800, 600)

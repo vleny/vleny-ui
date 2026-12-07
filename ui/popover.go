@@ -15,24 +15,24 @@ type PopoverProps struct {
 	Label string
 }
 
-// Popover shows body in a panel below anchor while *open is true. MyGo owns
+// Popover shows body in a panel below anchor while open is true. MyGo owns
 // the placement, the flip above the anchor when the window's bottom is close,
 // Escape, the press outside and the accessible popup role; the kit owns the
 // panel's raised surface and its gap to the anchor. A nil body draws an empty
 // panel.
-func Popover(anchor ui.Element, open *bool, p PopoverProps, body func()) ui.Element {
+func Popover(anchor ui.Element, open *ui.Signal[bool], p PopoverProps, body func()) {
 	if open == nil {
-		panic("vlenyui: Popover needs a non-nil open pointer")
+		panic("vlenyui: Popover needs a non-nil open signal")
 	}
 	if body == nil {
 		body = func() {}
 	}
 	tk := theme.Of()
-	return ui.PopoverBase(anchor, open, func(panel ui.Element) {
+	ui.PopoverBase(anchor, open, func(panel ui.Element) {
 		applyPanel(panel, open, tk, popoverMetrics(tk))
 		// The panel hangs below the anchor by default; the layout reads the
 		// same margin as the gap above it when it flips.
-		panel.Margin(popoverGap, 0, 0, 0)
+		panel.Style(s.Margin(popoverGap, 0, 0, 0))
 		if p.Label != "" {
 			panel.Label(p.Label)
 		}
@@ -59,9 +59,9 @@ func stylePopupRow(row ui.Element, tk *theme.Tokens, p popupRowProps) ui.Element
 	if p.highlighted {
 		bg = tk.FillSubtle
 	}
-	return row.Padding(SelectItemPadY, SelectItemPadX).Radius(tk.RadiusSM).
-		Gap(p.gap).AlignItems(s.Center).FontSize(tk.FontSize).
-		Background(bg).TextColor(p.fg).Transition(RowTransition)
+	return row.Style(s.Padding(SelectItemPadY, SelectItemPadX), s.Radius(tk.RadiusSM),
+		s.Gap(p.gap), s.Align(s.Center), s.FontSize(tk.FontSize),
+		s.Background(bg), s.TextColor(p.fg), RowTransition)
 }
 
 // panelMetrics is a floating panel's box: its inset, the bounds a short panel
@@ -120,22 +120,20 @@ func applyPanel(panel ui.Element, key any, tk *theme.Tokens, m panelMetrics) {
 	if key != nil {
 		panel.Key(key)
 	}
-	panel.Padding(m.padding).Background(tk.SurfaceRaised).Radius(m.radius).
-		Border(1, tk.BorderHairline).TextColor(tk.TextPrimary)
+	panel.Style(s.Padding(m.padding), s.Background(tk.SurfaceRaised), s.Radius(m.radius),
+		s.BorderWidth(1), s.BorderColor(tk.BorderHairline), s.TextColor(tk.TextPrimary))
 	if m.minWidth > 0 {
-		panel.MinWidth(m.minWidth)
+		panel.Style(s.MinWidth(m.minWidth))
 	}
 	if m.maxWidth > 0 {
-		panel.MaxWidth(m.maxWidth)
+		panel.Style(s.MaxWidth(m.maxWidth))
 	}
 	if m.maxHeight > 0 {
-		panel.MaxHeight(m.maxHeight)
+		panel.Style(s.MaxHeight(m.maxHeight))
 	}
 	tk.Elevate(panel, m.elevation)
 	// Every floating panel built through applyPanel enters and leaves the
 	// same way: popover, menu, select and combobox share one surface and one
-	// motion. It grows from the edge it shares with its trigger and slides in
-	// from that side, so it reads as coming out of the control that opened it.
-	panel.AttachedOrigin()
+	// motion. MyGo scales it from the edge it shares with its trigger.
 	panel.Style(overlayEnter(0, -MotionOverlayY))
 }

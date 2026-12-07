@@ -26,9 +26,9 @@ func cardView(build func()) *ui.Tester {
 // Every filled slot is drawn in its place: the preview meets the card's edge,
 // while the header, the body and the footer start inside its padding.
 func TestCardSlotsAndGeometry(t *testing.T) {
-	var card ui.Rect
+	var cardEl ui.Element
 	tt := cardView(func() {
-		card = Card(CardProps{
+		cardEl = Card(CardProps{
 			Header:      "Deploy",
 			Description: "Ship the build to the cluster",
 			Icon:        Icon("rocket"),
@@ -36,8 +36,9 @@ func TestCardSlotsAndGeometry(t *testing.T) {
 			Footer:      func() { SecondaryButton("Open") },
 		}, func() {
 			ui.Text("Body copy")
-		}).Bounds()
+		})
 	})
+	card := cardEl.Bounds()
 
 	for _, want := range []string{"Deploy", "Ship the build to the cluster", "preview", "Body copy"} {
 		if !tt.HasText(want) {
@@ -85,11 +86,12 @@ func TestCardSlotsAndGeometry(t *testing.T) {
 // A card without a header, a body or a footer is still a padded surface, and a
 // header with only a title leaves no description line behind.
 func TestCardEmptyAndBareHeader(t *testing.T) {
-	var empty ui.Rect
+	var emptyEl ui.Element
 	tt := cardView(func() {
-		empty = Card(CardProps{}, nil).Bounds()
+		emptyEl = Card(CardProps{}, nil)
 		Card(CardProps{Header: "Only a title"}, nil)
 	})
+	empty := emptyEl.Bounds()
 	if empty.H <= 2*cardPadY {
 		t.Errorf("empty card is %v high, want its padding and edges", empty.H)
 	}
@@ -101,14 +103,14 @@ func TestCardEmptyAndBareHeader(t *testing.T) {
 // A leading mark replaces the icon, the meta row sits under the header, and the
 // header actions take the trailing edge of the header row.
 func TestCardHeaderSlots(t *testing.T) {
-	var card ui.Rect
+	var cardEl ui.Element
 	tt := cardView(func() {
-		card = Card(CardProps{
+		cardEl = Card(CardProps{
 			// The icon is set on purpose: Leading must take its place, and the
 			// title's offset proves which of the two drew.
 			Icon: Icon("rocket"),
 			Leading: func() {
-				ui.Box().Size(32, 32).Children(func() { ui.Text("mark") })
+				ui.Box().Style(s.Width(32), s.Height(32)).Children(func() { ui.Text("mark") })
 			},
 			Header:      "Migrate",
 			Description: "Copy the old table",
@@ -118,8 +120,9 @@ func TestCardHeaderSlots(t *testing.T) {
 			Meta: func() {
 				ui.Text("Beta")
 			},
-		}, nil).Bounds()
+		}, nil)
 	})
+	card := cardEl.Bounds()
 
 	mark, ok := tt.Find("mark")
 	if !ok {
@@ -157,12 +160,13 @@ func TestCardHeaderSlots(t *testing.T) {
 // Header actions alone still draw a header row and take its trailing edge,
 // without a title column or a stray leading gap.
 func TestCardHeaderActionsAlone(t *testing.T) {
-	var card ui.Rect
+	var cardEl ui.Element
 	tt := cardView(func() {
-		card = Card(CardProps{
+		cardEl = Card(CardProps{
 			HeaderActions: func() { ui.Text("More") },
-		}, nil).Bounds()
+		}, nil)
 	})
+	card := cardEl.Bounds()
 	more, ok := tt.Find("More")
 	if !ok {
 		t.Fatal("the header actions are not placed")
@@ -178,17 +182,18 @@ func TestCardHeaderActionsAlone(t *testing.T) {
 // A footer's leading content stays at the start while its actions take the
 // trailing edge, past the content.
 func TestCardFooterSlots(t *testing.T) {
-	var card ui.Rect
+	var cardEl ui.Element
 	tt := cardView(func() {
-		card = Card(CardProps{
+		cardEl = Card(CardProps{
 			Header: "Deploy",
 			Footer: func() { ui.Text("note") },
 			FooterActions: func() {
 				SecondaryButton("Run")
 				PrimaryButton("Open")
 			},
-		}, nil).Bounds()
+		}, nil)
 	})
+	card := cardEl.Bounds()
 
 	note, ok := tt.Find("note")
 	if !ok {
@@ -215,15 +220,16 @@ func TestCardFooterSlots(t *testing.T) {
 
 // Footer actions without leading content still take the trailing edge.
 func TestCardFooterActionsAlone(t *testing.T) {
-	var card ui.Rect
+	var cardEl ui.Element
 	tt := cardView(func() {
-		card = Card(CardProps{
+		cardEl = Card(CardProps{
 			Header: "Deploy",
 			FooterActions: func() {
 				SecondaryButton("Open")
 			},
-		}, nil).Bounds()
+		}, nil)
 	})
+	card := cardEl.Bounds()
 	open, ok := tt.AccessByRole(ui.RoleButton, "Open")
 	if !ok {
 		t.Fatal("the footer action is not reachable")
@@ -300,19 +306,19 @@ func TestCardColors(t *testing.T) {
 	cases := []struct {
 		name       string
 		appearance CardAppearance
-		state      buttonState
+		state      cardState
 		wantBG     s.Color
 		wantBorder s.Color
 	}{
-		{"filled", CardFilled, buttonRest, tk.SurfaceRaised, tk.BorderHairline},
-		{"filled hover", CardFilled, buttonHover, layer(tk.SurfaceRaised, tk.Fill), tk.BorderHairline},
-		{"filled pressed", CardFilled, buttonActive, layer(tk.SurfaceRaised, tk.FillStrong), tk.BorderHairline},
-		{"outline", CardOutline, buttonRest, s.Transparent, tk.Border},
-		{"outline hover", CardOutline, buttonHover, tk.Fill, tk.Border},
-		{"outline pressed", CardOutline, buttonActive, tk.FillStrong, tk.Border},
-		{"subtle", CardSubtle, buttonRest, s.Transparent, s.Transparent},
-		{"subtle hover", CardSubtle, buttonHover, tk.Fill, s.Transparent},
-		{"subtle pressed", CardSubtle, buttonActive, tk.FillStrong, s.Transparent},
+		{"filled", CardFilled, cardRest, tk.SurfaceRaised, tk.BorderHairline},
+		{"filled hover", CardFilled, cardHovered, layer(tk.SurfaceRaised, tk.Fill), tk.BorderHairline},
+		{"filled pressed", CardFilled, cardPressed, layer(tk.SurfaceRaised, tk.FillStrong), tk.BorderHairline},
+		{"outline", CardOutline, cardRest, s.Transparent, tk.Border},
+		{"outline hover", CardOutline, cardHovered, tk.Fill, tk.Border},
+		{"outline pressed", CardOutline, cardPressed, tk.FillStrong, tk.Border},
+		{"subtle", CardSubtle, cardRest, s.Transparent, s.Transparent},
+		{"subtle hover", CardSubtle, cardHovered, tk.Fill, s.Transparent},
+		{"subtle pressed", CardSubtle, cardPressed, tk.FillStrong, s.Transparent},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
