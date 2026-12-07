@@ -448,16 +448,19 @@ func drawNetworkEdge(p *ui.Painter, view vui.EdgeView, tk *theme.Tokens) {
 	// towards the start of the curve, and the curve starts at the source. The
 	// lengths and the pace are screen DIPs, so the dashes hold their look at
 	// any zoom.
+	dash, gap := float32(12), float32(8)
+	if wireless {
+		dash, gap = 5, 5
+	}
 	phase := float32(0)
 	if !offline && !p.Preferences().ReduceMotion {
-		phase = -float32(p.Now().UnixNano()%1e9) / 1e9 * 16
+		// Wrap on the pattern's own period, not on the second: cutting the
+		// clock at 1e9 ns leaves a remainder that is not a whole number of
+		// periods, so the dashes snap at every second boundary.
+		phase = -float32(math.Mod(float64(p.Now().UnixNano())*16/1e9, float64(dash+gap)))
 		p.AnimationFrameRate(30)
 	}
-	if wireless {
-		path.Dash(phase/zoom, 5/zoom, 5/zoom)
-	} else {
-		path.Dash(phase/zoom, 12/zoom, 8/zoom)
-	}
+	path.Dash(phase/zoom, dash/zoom, gap/zoom)
 	p.StrokePath(&path, width/zoom, col)
 }
 
