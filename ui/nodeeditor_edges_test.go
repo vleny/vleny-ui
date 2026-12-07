@@ -233,6 +233,9 @@ func TestNodeEditorEdgeViewSelectionSemantics(t *testing.T) {
 	// The first frame binds the graph and clears any selection made before it.
 	tr.Frame()
 	st.Selection.AddEdge(e.ID)
+	// The selection changed behind the editor's back, so ask it to repaint:
+	// MyGo 1.0 paints only what changed, not every frame.
+	st.Invalidate()
 	views = views[:0]
 	tr.Frame()
 
