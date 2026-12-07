@@ -100,7 +100,11 @@ func TestComboboxPlaceholder(t *testing.T) {
 }
 
 // An empty placeholder clears the base's localized one, so the kit never shows
-// product copy of its own.
+// product copy of its own. In 1.0 a view runs once and ComboboxProps is read as
+// the control is built, so a plain variable changed later cannot rebuild the
+// placeholder; the caller re-mounts the combobox, or reads its own signal while
+// building. The old "placeholder updates" probe has no in-place 1.0 equivalent,
+// so this test pins the empty value's behavior instead.
 func TestComboboxEmptyPlaceholder(t *testing.T) {
 	text := ui.NewSignal("")
 	tt := ui.NewTester(func() {

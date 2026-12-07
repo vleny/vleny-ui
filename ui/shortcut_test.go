@@ -230,9 +230,10 @@ func TestShortcutRecorderChords(t *testing.T) {
 }
 
 // Key repeat is ignored, so holding a key records one chord and ends the
-// recording at the first press. The 1.0 Tester has no repeat event, so a
-// second down/up pair stands for the repeats the recorder would otherwise see:
-// it must not add a chord or change the one recorded.
+// recording at the first press. The 1.0 Tester cannot inject KeyEvent.Repeat;
+// shortcutHeldKey covers that predicate in its own test, and here a second
+// down/up pair stands for the repeats the recorder would otherwise see: it
+// must not add a chord or change the one recorded.
 func TestShortcutRecorderIgnoresRepeat(t *testing.T) {
 	value := ui.NewSignalFunc[Shortcut](nil, shortcutEqual)
 	tt := shortcutView(func() {
@@ -250,6 +251,25 @@ func TestShortcutRecorderIgnoresRepeat(t *testing.T) {
 	tt.KeyRelease(ui.Ctrl, ui.KeyF)
 	if len(value.Get()) != 1 || value.Get()[0].Code != ui.CodeKeyF {
 		t.Fatalf("a repeat changed the chord: %+v", value.Get())
+	}
+}
+
+// A repeat is swallowed only while recording: outside a recording the event
+// passes through, and a fresh key while recording is recorded.
+func TestShortcutHeldKey(t *testing.T) {
+	cases := []struct {
+		recording, repeat bool
+		want              bool
+	}{
+		{false, false, false},
+		{false, true, false},
+		{true, false, false},
+		{true, true, true},
+	}
+	for _, c := range cases {
+		if got := shortcutHeldKey(c.recording, c.repeat); got != c.want {
+			t.Errorf("shortcutHeldKey(%v, %v) = %v, want %v", c.recording, c.repeat, got, c.want)
+		}
 	}
 }
 

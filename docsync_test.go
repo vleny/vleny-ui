@@ -652,8 +652,29 @@ func findOnly(t *testing.T, glob string) string {
 	return matches[0]
 }
 
-// The CLI, CI and the justfile all pin the same toolchain; a bump in one
-// without the others is a silent mismatch.
+// requireVersionRefs fails when path has no reference matching pattern, or
+// when any reference captures something other than want. It is how the
+// toolchain test catches one prose or workflow file drifting from go.mod.
+func requireVersionRefs(t *testing.T, path, pattern, want, what string) {
+	t.Helper()
+	body, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	matches := regexp.MustCompile(pattern).FindAllStringSubmatch(string(body), -1)
+	if len(matches) == 0 {
+		t.Errorf("%s: no %s reference matching %q", path, what, pattern)
+		return
+	}
+	for _, m := range matches {
+		if m[1] != want {
+			t.Errorf("%s: %s = %s, want %s", path, what, m[1], want)
+		}
+	}
+}
+
+// The CLI, CI, the justfile and the public descriptions all pin the same
+// toolchain; a bump in one without the others is a silent mismatch.
 func TestToolchainVersionsAgree(t *testing.T) {
 	gomod, err := os.ReadFile("go.mod")
 	if err != nil {
@@ -670,22 +691,36 @@ func TestToolchainVersionsAgree(t *testing.T) {
 	if mygo == nil {
 		t.Fatal("go.mod has no MyGo requirement")
 	}
+	goWant, mygoWant := goVersion[1], mygo[1]
+
 	justfile, err := os.ReadFile("justfile")
 	if err != nil {
 		t.Fatal(err)
 	}
 	just := regexp.MustCompile(`(?m)^mygo_version := "(\S+)"`).FindStringSubmatch(string(justfile))
-	if just == nil || just[1] != mygo[1] {
-		t.Errorf("justfile mygo_version = %v, go.mod requires %s", just, mygo[1])
+	if just == nil || just[1] != mygoWant {
+		t.Errorf("justfile mygo_version = %v, go.mod requires %s", just, mygoWant)
 	}
-	workflow := findOnly(t, filepath.Join(".github", "workflows", "ci.yml"))
-	ci, err := os.ReadFile(workflow)
+
+	ciPath := findOnly(t, filepath.Join(".github", "workflows", "ci.yml"))
+	ci, err := os.ReadFile(ciPath)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(ci), "go-version-file: go.mod") {
 		t.Error("ci.yml does not read the Go version from go.mod")
 	}
+	requireVersionRefs(t, ciPath, `mygo@(\S+)`, mygoWant, "MyGo tool")
+	pages := findOnly(t, filepath.Join(".github", "workflows", "pages.yml"))
+	requireVersionRefs(t, pages, `mygo@(\S+)`, mygoWant, "MyGo tool")
+
+	// The versions a reader is told to install, and the version the site's
+	// front page advertises, must match the module they are installing.
+	requireVersionRefs(t, "README.md", `Go ([0-9]+\.[0-9]+\.[0-9]+)\+`, goWant, "Go version")
+	requireVersionRefs(t, "README.md", `MyGo (v[0-9][0-9A-Za-z.\-]*)`, mygoWant, "MyGo version")
+	requireVersionRefs(t, filepath.Join("website", "src", "pages", "index.astro"), `MyGo (v[0-9][0-9A-Za-z.\-]*)`, mygoWant, "MyGo version")
+	requireVersionRefs(t, filepath.Join("website", "src", "pages", "llms.txt.ts"), `Go ([0-9]+\.[0-9]+\.[0-9]+)\+`, goWant, "Go version")
+	requireVersionRefs(t, filepath.Join("website", "src", "pages", "llms.txt.ts"), `MyGo (v[0-9][0-9A-Za-z.\-]*)`, mygoWant, "MyGo version")
 }
 
 // The site's package version is the tag the docs describe. A release bump that
@@ -709,6 +744,12 @@ func latestTag(t *testing.T) string {
 	t.Helper()
 	out, err := exec.Command("git", "describe", "--tags", "--abbrev=0").Output()
 	if err != nil {
+		// CI checks out the repo; a checkout without tags would turn the site
+		// version gate into a permanent no-op, so fail there instead of
+		// skipping. Locally a fresh clone may legitimately have no tags.
+		if os.Getenv("CI") != "" {
+			t.Fatalf("no tags in CI; the checkout must fetch tags: %v", err)
+		}
 		t.Skipf("no tags: %v", err)
 	}
 	return strings.TrimSpace(string(out))

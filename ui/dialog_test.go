@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"math"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -359,6 +360,19 @@ func TestDialogEntersFromLarger(t *testing.T) {
 		t.Errorf("opening frame is %v wide, want wider than the settled %v: the entry starts larger by scale %v",
 			opening.Bounds.W, atRest.Bounds.W, MotionDialogScale)
 	}
+	// The opening frame is one refresh into the enter curve, so it has already
+	// eased part of the way from MotionDialogScale to 1. A 3% window keeps the
+	// assertion meaningful without pinning the curve's sample.
+	if ratio := opening.Bounds.W / atRest.Bounds.W; math.Abs(float64(ratio-MotionDialogScale)) > 0.03 {
+		t.Errorf("opening/settled width = %.3f, want about the entry scale %.2f (±0.03)",
+			ratio, MotionDialogScale)
+	}
+	// The first frame must still read as "larger", not just as the constant
+	// the code happened to pass: a scale that drifted down to 1.001 would
+	// otherwise agree with itself.
+	if ratio := opening.Bounds.W / atRest.Bounds.W; ratio < 1.02 {
+		t.Errorf("opening/settled width = %.3f, want the dialog clearly larger than rest", ratio)
+	}
 	if opening.Bounds.Y >= atRest.Bounds.Y {
 		t.Errorf("opening top %v, want above the settled top %v: a scaling panel grows around its centre",
 			opening.Bounds.Y, atRest.Bounds.Y)
@@ -422,12 +436,15 @@ func TestDialogLeavesAfterClosing(t *testing.T) {
 // a fade, and the overlay is let go once that fade has run.
 func TestDialogExitUnderReducedMotion(t *testing.T) {
 	open := ui.NewSignal(true)
+	var content ui.Element
 	tr := ui.NewTester(func() {
-		Dialog(open, DialogProps{Title: "Frame"}, nil)
+		Dialog(open, DialogProps{Title: "Frame"}, func() { content = ui.Text("body") })
 	}, 800, 600)
 	tr.SetPreferences(ui.Preferences{ReduceMotion: true})
 	tr.Frame()
 	tr.Advance(2 * MotionNormal)
+	tr.Frame()
+	atRest := content.Bounds()
 
 	open.Set(false)
 	tr.Frame()
@@ -440,9 +457,20 @@ func TestDialogExitUnderReducedMotion(t *testing.T) {
 	if !tr.FrameRequested() {
 		t.Error("the dialog left before its fade ended")
 	}
+	if !content.Valid() {
+		t.Fatal("the dialog vanished instead of fading under reduced motion")
+	}
+	// With reduced motion the panel holds its settled pose while it fades; a
+	// Width that moved here would mean the scale was still animating.
+	if mid := content.Bounds(); math.Abs(float64(mid.W-atRest.W)) > 0.5 {
+		t.Errorf("midway content is %v wide, want the settled %v under reduced motion", mid.W, atRest.W)
+	}
 	tr.Advance(2 * MotionFast)
 	if _, ok := tr.AccessByRole(ui.RoleDialog, "Frame"); ok {
 		t.Error("the dialog never left")
+	}
+	if content.Valid() {
+		t.Error("the dialog's content is still valid after its fade")
 	}
 	if tr.FrameRequested() {
 		t.Error("a closed dialog still asks for frames")

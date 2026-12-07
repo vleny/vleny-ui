@@ -58,6 +58,10 @@ func TestTreeKeysMoveAndOpen(t *testing.T) {
 	if tt.HasText("main.go") {
 		t.Fatalf("a closed branch shows its children: %q", tt.Texts())
 	}
+	tt.Key(0, ui.KeyTab)
+	if !tt.Focused("src") {
+		t.Fatal("Tab did not focus the first item")
+	}
 	if err := tt.Click("src"); err != nil {
 		t.Fatal(err)
 	}
@@ -127,6 +131,56 @@ func TestTreeArrowClickToggles(t *testing.T) {
 	}
 	if selected.Get() != "mod" {
 		t.Errorf("closing the branch moved the choice to %q", selected.Get())
+	}
+}
+
+// Right to left, the arrow sits at the row's right edge; a click there opens
+// the branch without choosing or reporting it, as the arrow does left to
+// right. MyGo 1.0 places the arrow at the row's inline start, which is the
+// right edge when the direction is right to left.
+func TestTreeChevronClickRightToLeft(t *testing.T) {
+	selected := ui.NewSignal("other")
+	expanded := ui.NewSet[string]()
+	items := []TreeItem{
+		{ID: "root", Label: "root", Children: []TreeItem{
+			{ID: "kid", Label: "kid"},
+		}},
+		{ID: "other", Label: "other"},
+	}
+	tt := ui.NewTester(func() {
+		Tree(items, nil, nil, nil).Select(selected).Expanded(expanded)
+	}, 400, 400)
+	tt.Frame()
+	tt.SetDirection(ui.RightToLeft)
+
+	row := treeItemInfo(t, tt, "root")
+	x := row.Bounds.X + row.Bounds.W - treeRowPadX - selectGlyphSize/2
+	tt.ClickAt(ui.Point{X: x, Y: row.Bounds.Y + row.Bounds.H/2})
+	if !expanded.PeekHas("root") || !tt.HasText("kid") {
+		t.Fatal("clicking the right-to-left arrow did not open the branch")
+	}
+	if selected.Get() != "other" {
+		t.Errorf("clicking the right-to-left arrow chose %q, want the choice to stay", selected.Get())
+	}
+}
+
+// A leaf has nothing to unfold, so it draws no arrow: a click at the trailing
+// edge, where the arrow would sit, chooses the row instead of toggling it.
+// MyGo 1.0 split the old "branch with no children" case: nil Children is a
+// leaf and draws no arrow, while an empty non-nil slice is an empty branch and
+// keeps one so it can grow.
+func TestTreeLeafHasNoChevron(t *testing.T) {
+	selected := ui.NewSignal("")
+	items := []TreeItem{{ID: "empty", Label: "empty"}}
+	tt := ui.NewTester(func() {
+		Tree(items, nil, nil, nil).Select(selected)
+	}, 400, 400)
+
+	row := treeItemInfo(t, tt, "empty")
+	x := row.Bounds.X + row.Bounds.W - treeRowPadX - selectGlyphSize/2
+	tt.ClickAt(ui.Point{X: x, Y: row.Bounds.Y + row.Bounds.H/2})
+	if selected.Get() != "empty" {
+		t.Errorf("a click where the arrow would be chose %q, want the row", selected.Get())
 	}
 }
 
@@ -320,6 +374,86 @@ func TestTreeDefaultRowAndEmpty(t *testing.T) {
 	}
 }
 
+// Sibling rows keep the same pitch at every depth: the rows inside a branch
+// are laid out by the same tree row recipe as the root's. MyGo 1.0 carries the
+// 4-DIP vertical air inside each row, so sibling boxes abut; this guards a
+// future change that spaces only the root or only a nested group, which would
+// make one level read differently from the rest.
+func TestTreeNestedRowGap(t *testing.T) {
+	expanded := ui.NewSet[string]("root", "branch")
+	items := []TreeItem{
+		{ID: "root", Label: "root", Children: []TreeItem{
+			{ID: "first", Label: "first"},
+			{ID: "branch", Label: "branch", Children: []TreeItem{
+				{ID: "deep-a", Label: "deep-a"},
+				{ID: "deep-b", Label: "deep-b"},
+			}},
+		}},
+	}
+	tt := ui.NewTester(func() { Tree(items, nil, nil, nil).Expanded(expanded) }, 400, 400)
+	tt.Frame()
+
+	rect := func(name string) ui.Rect {
+		t.Helper()
+		return treeItemInfo(t, tt, name).Bounds
+	}
+	near := func(a, b ui.Rect) float32 { return b.Y - (a.Y + a.H) }
+
+	// One level down, first and branch are siblings in root's group.
+	rootGap := near(rect("first"), rect("branch"))
+	// Two levels down, deep-a and deep-b are siblings in branch's group.
+	deepGap := near(rect("deep-a"), rect("deep-b"))
+	if math.Abs(float64(rootGap-deepGap)) > 0.01 {
+		t.Errorf("root sibling gap %v, nested sibling gap %v; nested rows must use the same pitch", rootGap, deepGap)
+	}
+	if math.Abs(float64(rect("first").H-rect("deep-a").H)) > 0.01 {
+		t.Errorf("root row %v high, nested row %v; the row recipe must not change with depth",
+			rect("first").H, rect("deep-a").H)
+	}
+}
+
+// A badge is a visual hint, not part of the row's name, and it stays inside the
+// row height the tokens plan for it. The 1.0 MyGo tree row does not apply the
+// kit's treeRowMinHeight on its own, so an equal-pitch check for a plain and a
+// badged neighbour would need ui/tree.go; this pins the name and the badge's
+// own ceiling instead.
+func TestTreeBadgeKeepsNameAndRowHeight(t *testing.T) {
+	items := []TreeItem{
+		{ID: "plain", Label: "plain"},
+		{ID: "badged", Label: "badged", Icon: "check", Badge: "12"},
+		{ID: "badged-long", Label: "long", Badge: "123456"},
+	}
+	tt := ui.NewTester(func() { Tree(items, nil, nil, nil) }, 400, 400)
+	tt.Frame()
+
+	plain, ok := tt.AccessByRole(ui.RoleTreeItem, "plain")
+	if !ok {
+		t.Fatal("no plain row")
+	}
+	badged, ok := tt.AccessByRole(ui.RoleTreeItem, "badged")
+	if !ok {
+		t.Fatal("the row with a badge is not named by its label alone")
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTreeItem, "badged 12"); ok {
+		t.Error("the badge text joins the row's name")
+	}
+	long, ok := tt.AccessByRole(ui.RoleTreeItem, "long")
+	if !ok {
+		t.Fatal("the row with a longer badge is not named by its label alone")
+	}
+	if math.Abs(float64(long.Bounds.H-badged.Bounds.H)) > 0.01 {
+		t.Errorf("badges %v and %v high; a badge's text length must not change the row pitch",
+			badged.Bounds.H, long.Bounds.H)
+	}
+	if badged.Bounds.H > treeRowMinHeight+0.01 {
+		t.Errorf("badged row is %v high, want at most the planned %v", badged.Bounds.H, treeRowMinHeight)
+	}
+	if plain.Bounds.H > badged.Bounds.H+0.01 {
+		t.Errorf("plain row %v high, badged row %v; a badge must not make its row shorter",
+			plain.Bounds.H, badged.Bounds.H)
+	}
+}
+
 // The chevron turns from its closed direction down as the item opens: right to
 // left it starts at 180 because icons are not mirrored.
 func TestTreeChevronTurn(t *testing.T) {
@@ -339,5 +473,22 @@ func TestTreeChevronTurn(t *testing.T) {
 		if got := chevronTurn(c.progress, c.rtl); math.Abs(float64(got-c.want)) > 0.001 {
 			t.Errorf("chevronTurn(%v, %v) = %v, want %v", c.progress, c.rtl, got, c.want)
 		}
+	}
+}
+
+// Two items sharing an ID are a programming error, but MyGo 1.0 reports a
+// duplicate key by logging it and keeping one row, not by panicking. The tree
+// still builds and stays reachable by assistive technology; this does not pin
+// the log format or which of the two rows survives.
+func TestTreeDuplicateIDsDoNotPanic(t *testing.T) {
+	items := []TreeItem{{ID: "same", Label: "one"}, {ID: "same", Label: "two"}}
+	tt := ui.NewTester(func() { Tree(items, nil, nil, nil) }, 200, 200)
+	tt.Frame()
+
+	if _, ok := tt.AccessByRole(ui.RoleTree, ""); !ok {
+		t.Fatal("a tree with duplicate IDs has no tree role")
+	}
+	if _, ok := tt.AccessByRole(ui.RoleTreeItem, "one"); !ok {
+		t.Fatal("a tree with duplicate IDs lost its first row")
 	}
 }
