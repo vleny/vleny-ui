@@ -21,20 +21,21 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SettingsExpander"
 可折叠的设置卡：头部按 SettingsCard 排图标、标题、说明与尾部控件，右端的 32 方形箭头按钮开合下面一组 SettingsItem。高度动画与 disclosure 语义由 MyGo 的 `CollapsibleBase` 提供，箭头随展开进度从下翻到上；头部与行共用同一张 raised 卡片的背景。
 
 ```go title="view.go"
-vui.SettingsExpander(c, &advanced, vui.SettingsExpanderProps{
+advanced := ui.NewSignal(false)
+vui.SettingsExpander(advanced, vui.SettingsExpanderProps{
 	Header:       "高级",
 	Description:  "较少改动的选项。",
 	Icon:         vui.Icon("settings"),
 	ChevronLabel: "展开高级设置",
 }, func() {
-	if vui.SecondaryButton(c, "管理").Clicked() {
+	vui.SecondaryButton("管理").OnClick(func() {
 		openManagement()
-	}
+	})
 }, func() {
-	vui.SettingsItem(c, vui.SettingsCardProps{
+	vui.SettingsItem(vui.SettingsCardProps{
 		Header: "Wi-Fi",
 	}, func() {
-		vui.Switch(c, &wifi).Label("Wi-Fi")
+		vui.Switch(wifi).Label("Wi-Fi")
 	})
 })
 ```
@@ -44,18 +45,18 @@ vui.SettingsExpander(c, &advanced, vui.SettingsExpanderProps{
 SettingsExpander 正文里的一行。标题、说明与右端控件和 SettingsCard 相同，但起点缩进到展开器的图标列，行顶画 1 DIP hairline，最小高 52，上下内边距 8，不带圆角，所以一叠行读作同一张卡。
 
 ```go title="view.go"
-vui.SettingsExpander(c, &advanced, vui.SettingsExpanderProps{
+vui.SettingsExpander(advanced, vui.SettingsExpanderProps{
 	Header:       "高级",
 	Icon:         vui.Icon("settings"),
 	ChevronLabel: "展开高级设置",
 }, nil, func() {
-	vui.SettingsItem(c, vui.SettingsCardProps{
+	vui.SettingsItem(vui.SettingsCardProps{
 		Header:      "Wi-Fi",
 		Description: "连接到已知网络。",
 	}, func() {
-		vui.Switch(c, &wifi).Label("Wi-Fi")
+		vui.Switch(wifi).Label("Wi-Fi")
 	})
-	vui.SettingsItem(c, vui.SettingsCardProps{
+	vui.SettingsItem(vui.SettingsCardProps{
 		Header:  "清除缓存",
 		OnClick: func() { cache.Clear() },
 	}, nil)
@@ -67,13 +68,13 @@ vui.SettingsExpander(c, &advanced, vui.SettingsExpanderProps{
 ### SettingsExpander
 
 ```go title="func" sig
-func SettingsExpander(c *ui.Context, open *bool, p SettingsExpanderProps, content func(), items func()) ui.Element
+func SettingsExpander(open *ui.Signal[bool], p SettingsExpanderProps, content func(), items func()) ui.Element
 ```
 
 ### SettingsItem
 
 ```go title="func" sig
-func SettingsItem(c *ui.Context, p SettingsCardProps, body func()) ui.Element
+func SettingsItem(p SettingsCardProps, body func()) ui.Element
 ```
 
 ## 参数
@@ -82,7 +83,7 @@ func SettingsItem(c *ui.Context, p SettingsCardProps, body func()) ui.Element
 
 | 字段 / 参数 | 类型 | 说明 |
 | --- | --- | --- |
-| open | *bool | 展开状态；`nil` 时展开器自持，初始折叠。 |
+| open | *ui.Signal[bool] | 展开状态；`nil` 时展开器自持，初始折叠。 |
 | Header | string | 头部标题；没有 `ChevronLabel` 时也作为箭头的无障碍名称。 |
 | Description | string | 标题下的说明；为空不画。 |
 | Icon | *ui.SVG | 头部前置 20 图标；`nil` 不画。 |

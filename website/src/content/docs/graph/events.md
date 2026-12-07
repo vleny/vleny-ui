@@ -19,7 +19,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NodeEditorEvents"
 回调都是可选的，`nil` 表示不报告。控件从不替调用方保存业务状态：选中变化、图的修改、右键位置与诊断都只交出去。
 
 ```go title="view.go"
-vui.NodeEditor(c, vui.NodeEditorProps{
+vui.NodeEditor(vui.NodeEditorProps{
 	Graph: g, Registry: reg, State: st,
 	Events: vui.NodeEditorEvents{
 		OnChange: func(ch vui.NodeEditorChange) {

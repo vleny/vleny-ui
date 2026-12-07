@@ -22,9 +22,10 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#PickerButton"
 
 ```go title="view.go"
 // The caller opens its own menu or picker on click.
-if vui.PickerButton(c, "筛选").Clicked() {
-	filterOpen = true
-}
+filterOpen := ui.NewSignal(false)
+vui.PickerButton("筛选").OnClick(func() {
+	filterOpen.Set(true)
+})
 ```
 
 ### PickerButtonMarked
@@ -32,8 +33,8 @@ if vui.PickerButton(c, "筛选").Clicked() {
 `PickerButton` 加一个小圆点，表示背后的选择已改变页面内容。`markedName` 是同一事实的文字版本，只在 `marked` 为真时追加到无障碍名称。
 
 ```go title="view.go"
-vui.PickerButtonMarked(c, "已修改", true, "有未保存更改")
-vui.PickerButtonMarked(c, "未修改", false, "")
+vui.PickerButtonMarked("已修改", true, "有未保存更改")
+vui.PickerButtonMarked("未修改", false, "")
 ```
 
 ## 签名
@@ -41,13 +42,13 @@ vui.PickerButtonMarked(c, "未修改", false, "")
 ### PickerButton
 
 ```go title="func" sig
-func PickerButton(c *ui.Context, label string) ui.Element
+func PickerButton(label string) ui.Element
 ```
 
 ### PickerButtonMarked
 
 ```go title="func" sig
-func PickerButtonMarked(c *ui.Context, label string, marked bool, markedName string) ui.Element
+func PickerButtonMarked(label string, marked bool, markedName string) ui.Element
 ```
 
 ## 行为与约束

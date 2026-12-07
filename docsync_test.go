@@ -269,7 +269,9 @@ func TestDocsNameRealSymbols(t *testing.T) {
 }
 
 // Every exported constructor is a page entry. A new control without docs, or a
-// page whose entry was dropped during an edit, fails here.
+// page whose entry was dropped during an edit, fails here. A constructor is any
+// exported top-level function returning a MyGo element; MyGo 1.0 constructors
+// take no *ui.Context, so the return type is what identifies one now.
 func TestEveryConstructorIsDocumented(t *testing.T) {
 	pages := sitePages(t)
 	documented := map[string]bool{}
@@ -300,7 +302,7 @@ func TestEveryConstructorIsDocumented(t *testing.T) {
 				if !ok || fn.Recv != nil || !fn.Name.IsExported() {
 					continue
 				}
-				if !startsWithContext(fn.Type.Params) {
+				if !returnsElement(fn.Type.Results) {
 					continue
 				}
 				if !documented[fn.Name.Name] {
@@ -309,18 +311,6 @@ func TestEveryConstructorIsDocumented(t *testing.T) {
 			}
 		}
 	}
-}
-
-func startsWithContext(params *ast.FieldList) bool {
-	if params == nil || len(params.List) == 0 {
-		return false
-	}
-	star, ok := params.List[0].Type.(*ast.StarExpr)
-	if !ok {
-		return false
-	}
-	sel, ok := star.X.(*ast.SelectorExpr)
-	return ok && sel.Sel.Name == "Context"
 }
 
 func TestDocsFrontmatterAndFamilies(t *testing.T) {

@@ -13,58 +13,58 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Card"
 一张卡片容纳同一个概念的内容：可选预览、前置标记与标题、说明、头部尾端操作、标题下的元信息、调用方排的正文，以及左右分栏的页脚。它沿用 `SettingsCard` 的 raised 表面、1 DIP hairline 与 8 圆角，内边距 16；预览贴到卡片的边缘，由圆角裁剪。
 
 ```go title="view.go"
-vui.Card(c, vui.CardProps{
+vui.Card(vui.CardProps{
 	Header:      "发布",
 	Description: "把构建推到集群。",
 	Icon:        vui.Icon("rocket"),
 	Footer: func() {
-		vui.SecondaryButton(c, "查看")
+		vui.SecondaryButton("查看")
 	},
 }, func() {
-	vui.Hint(c, "最近一次：12 分钟前")
+	vui.Hint("最近一次：12 分钟前")
 })
 ```
 
 头部尾端放菜单、图标按钮或状态徽标，用 `HeaderActions`；标题下的标签或状态用 `Meta`；页脚前端放时间、头像组等说明，尾端放动作，用 `Footer` 与 `FooterActions`。`Leading` 用头像或缩略图替换 `Icon`。
 
 ```go title="view.go"
-vui.Card(c, vui.CardProps{
+vui.Card(vui.CardProps{
 	Header:      "迁移数据表",
 	Description: "把旧集群的表复制到新集群。",
 	HeaderActions: func() {
-		vui.ActionIcon(c, vui.Icon("ellipsis"), vui.ActionIconProps{Title: "更多操作"})
+		vui.ActionIcon(vui.Icon("ellipsis"), vui.ActionIconProps{Title: "更多操作"})
 	},
 	Meta: func() {
-		vui.Badge(c, "进行中", vui.BadgeProps{Tone: vui.ToneInfo})
-		vui.Badge(c, "P1", vui.BadgeProps{Tone: vui.ToneWarning})
+		vui.Badge("进行中", vui.BadgeProps{Tone: vui.ToneInfo})
+		vui.Badge("P1", vui.BadgeProps{Tone: vui.ToneWarning})
 	},
 	Footer: func() {
-		vui.Hint(c, "截止 18:00")
+		vui.Hint("截止 18:00")
 	},
 	FooterActions: func() {
-		vui.SecondaryButton(c, "暂停")
-		vui.PrimaryButton(c, "查看")
+		vui.SecondaryButton("暂停")
+		vui.PrimaryButton("查看")
 	},
 }, func() {
-	vui.Hint(c, "已复制 12 / 30 张表")
+	vui.Hint("已复制 12 / 30 张表")
 })
 ```
 
 `CardFilled`（零值）是页面上的默认卡片。`CardOutline` 不填自己的底、只画一档控件边，适合已经位于 raised 表面的卡片。`CardSubtle` 静止时不画表面，只在悬停与按下时填色，用于在另一张卡片里分组内容，不叠第二层框。
 
 ```go title="view.go"
-vui.Card(c, vui.CardProps{Appearance: vui.CardOutline, Header: "审计"}, nil)
-vui.Card(c, vui.CardProps{Appearance: vui.CardSubtle, Header: "缓存"}, nil)
+vui.Card(vui.CardProps{Appearance: vui.CardOutline, Header: "审计"}, nil)
+vui.Card(vui.CardProps{Appearance: vui.CardSubtle, Header: "缓存"}, nil)
 ```
 
 `OnClick` 把整张卡变成按钮；`Preview` 放图片或图形，横向贴边。
 
 ```go title="view.go"
-vui.Card(c, vui.CardProps{
+vui.Card(vui.CardProps{
 	Header:      "本月报告",
 	Description: "打开报表查看趋势。",
 	Preview: func() {
-		ui.Column(c).FillWidth().Height(88).Background(theme.Of(c).FillSubtle)
+		ui.Column().Style(style.Width(style.Fill), style.Height(88), style.Background(theme.Of().FillSubtle))
 	},
 	OnClick: func() { openReport() },
 }, nil)
@@ -73,7 +73,7 @@ vui.Card(c, vui.CardProps{
 ## 签名
 
 ```go title="func" sig
-func Card(c *ui.Context, p CardProps, body func()) ui.Element
+func Card(p CardProps, body func()) ui.Element
 ```
 
 ## 参数

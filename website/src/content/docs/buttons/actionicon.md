@@ -23,13 +23,13 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ActionIcon"
 只显示一枚图标的按钮。默认无边框，悬停才出现填充；三种表面、三档尺寸，也可按字形大小推导盒子。没有可见文字，`Title` 必须给。
 
 ```go title="view.go"
-vui.ActionIcon(c, vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
-vui.ActionIcon(c, vui.Icon("wrench"), vui.ActionIconProps{
+vui.ActionIcon(vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
+vui.ActionIcon(vui.Icon("wrench"), vui.ActionIconProps{
 	Variant: vui.ActionIconFilled,
 	Title:   "工具",
 })
-vui.ActionIcon(c, vui.Icon("x"), vui.ActionIconProps{Danger: true, Title: "移除"})
-vui.ActionIcon(c, vui.Icon("check"), vui.ActionIconProps{Size: vui.Small, Title: "确认"})
+vui.ActionIcon(vui.Icon("x"), vui.ActionIconProps{Danger: true, Title: "移除"})
+vui.ActionIcon(vui.Icon("check"), vui.ActionIconProps{Size: vui.Small, Title: "确认"})
 ```
 
 ### StyleActionIcon
@@ -37,8 +37,8 @@ vui.ActionIcon(c, vui.Icon("check"), vui.ActionIconProps{Size: vui.Small, Title:
 把任意按钮元素套上 `ActionIcon` 的外观，用于菜单触发器或基座给的按钮。它不创建元素，只改外观并放入图标。
 
 ```go title="view.go"
-trigger := vui.Menu(c, &menuOpen, items, pick)
-vui.StyleActionIcon(c, trigger, vui.Icon("ellipsis"), vui.ActionIconProps{Title: "更多"})
+trigger := vui.Menu(menuOpen, items, pick)
+vui.StyleActionIcon(trigger, vui.Icon("ellipsis"), vui.ActionIconProps{Title: "更多"})
 ```
 
 ### IconButton
@@ -46,8 +46,8 @@ vui.StyleActionIcon(c, trigger, vui.Icon("ellipsis"), vui.ActionIconProps{Title:
 页头里的图标操作：32 盒子、16 字形、控件圆角，与页头的 32 高按钮同高。
 
 ```go title="view.go"
-ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-	vui.IconButton(c, ui.ButtonBase(c), vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
+ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+	vui.IconButton(ui.ButtonBase(), vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
 })
 ```
 
@@ -56,19 +56,19 @@ ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 ### ActionIcon
 
 ```go title="func" sig
-func ActionIcon(c *ui.Context, svg *ui.SVG, p ActionIconProps) ui.Element
+func ActionIcon(svg *ui.SVG, p ActionIconProps) ui.Element
 ```
 
 ### StyleActionIcon
 
 ```go title="func" sig
-func StyleActionIcon(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element
+func StyleActionIcon(b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element
 ```
 
 ### IconButton
 
 ```go title="func" sig
-func IconButton(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element
+func IconButton(b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element
 ```
 
 ## 参数
@@ -108,5 +108,5 @@ func IconButton(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.
 
 ### IconButton
 
-- 传入的 `b` 通常是 `ui.ButtonBase(c)`；它提供键盘与焦点。
+- 传入的 `b` 通常是 `ui.ButtonBase()`；它提供键盘与焦点。
 - `p` 的盒子被固定为 32，其它字段照 `ActionIcon` 生效。

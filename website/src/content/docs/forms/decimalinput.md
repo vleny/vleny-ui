@@ -10,10 +10,10 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DecimalInput"
 
 ## 用法
 
-在 `[Lo, Hi]` 内编辑 `*value` 的精确十进制输入：一个文本输入，后面跟着减、加两个按钮；Up / Down 与按钮按 `Step` 步进。`*value` 始终按 `Step` 的小数位写出，例如 `"1234.50"`，不会四舍五入。
+在 `[Lo, Hi]` 内编辑 `value` 的精确十进制输入：一个文本输入，后面跟着减、加两个按钮；Up / Down 与按钮按 `Step` 步进。`value` 始终按 `Step` 的小数位写出，例如 `"1234.50"`，不会四舍五入。
 
 ```go title="view.go"
-vui.DecimalInput(c, &amount, vui.DecimalInputProps{
+vui.DecimalInput(amount, vui.DecimalInputProps{
 	Lo:    "0",
 	Step:  "0.01",
 	Width: 200,
@@ -23,7 +23,7 @@ vui.DecimalInput(c, &amount, vui.DecimalInputProps{
 ## 签名
 
 ```go title="func" sig
-func DecimalInput(c *ui.Context, value *string, p DecimalInputProps) ui.Element
+func DecimalInput(value *ui.Signal[string], p DecimalInputProps) ui.Element
 ```
 
 ## 参数
@@ -36,9 +36,9 @@ func DecimalInput(c *ui.Context, value *string, p DecimalInputProps) ui.Element
 
 ## 行为与约束
 
-- `*value` 按 `Step` 的小数位写出，如 `"1234.50"`；末尾的零不算多出的小数位。
-- 输入的小数位多于 `Step`（末尾零除外）、超出范围或不是数字时，`*value` 保持原值，输入被标记为错误，由外层 `Field` 显示消息。
+- `value` 按 `Step` 的小数位写出，如 `"1234.50"`；末尾的零不算多出的小数位。
+- 输入的小数位多于 `Step`（末尾零除外）、超出范围或不是数字时，`value` 保持原值，输入被标记为错误，由外层 `Field` 显示消息。
 - `Step` 不是正小数，或 `Lo` / `Hi` 的小数位多于 `Step`，是编程错误，会 panic。
 - `Step` 为空字符串时按 1 步进。
-- `value` 为空指针是编程错误，会 panic。
+- `value` 为 nil 信号是编程错误，会 panic。
 - 已知限制：整行、输入和两个按钮由 MyGo 用编译好的主题绘制，不向包装层暴露句柄；包装层只把行高对齐到 32，并按 `Width` 设置宽度。

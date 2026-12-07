@@ -25,10 +25,10 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusBar"
 窗口底部的状态带，条目由 `body` 填。写什么、分几组、能否点击都由调用方决定。
 
 ```go title="view.go"
-vui.StatusBar(c, func() {
-	vui.StatusItem(c, "就绪", "", nil)
-	vui.StatusSpacer(c)
-	vui.StatusItemColor(c, "已连接", "网络正常", theme.Of(c).Success, nil)
+vui.StatusBar(func() {
+	vui.StatusItem("就绪", "", nil)
+	vui.StatusSpacer()
+	vui.StatusItemColor("已连接", "网络正常", theme.Of().Success, nil)
 })
 ```
 
@@ -37,8 +37,8 @@ vui.StatusBar(c, func() {
 状态带里的一行文字，可带提示与点击。`onClick` 为 `nil` 时是纯文本。
 
 ```go title="view.go"
-vui.StatusItem(c, "12 项", "当前页面的条目数", nil)
-vui.StatusItem(c, "同步", "打开同步面板", func() { syncOpen = true })
+vui.StatusItem("12 项", "当前页面的条目数", nil)
+vui.StatusItem("同步", "打开同步面板", func() { syncOpen = true })
 ```
 
 ### StatusItemColor
@@ -46,8 +46,8 @@ vui.StatusItem(c, "同步", "打开同步面板", func() { syncOpen = true })
 `StatusItem` 的带色版本，用于成功或问题状态。
 
 ```go title="view.go"
-vui.StatusItemColor(c, "同步失败", "点击查看详情", theme.Of(c).Error, openSyncLog)
-vui.StatusItemColor(c, "已保存", "", theme.Of(c).Success, nil)
+vui.StatusItemColor("同步失败", "点击查看详情", theme.Of().Error, openSyncLog)
+vui.StatusItemColor("已保存", "", theme.Of().Success, nil)
 ```
 
 ### StatusSpacer
@@ -55,10 +55,10 @@ vui.StatusItemColor(c, "已保存", "", theme.Of(c).Success, nil)
 可伸展的空隙，把状态带分成左右两组。
 
 ```go title="view.go"
-vui.StatusBar(c, func() {
-	vui.StatusItem(c, "就绪", "", nil)
-	vui.StatusSpacer(c)
-	vui.StatusItem(c, "100%", "", nil)
+vui.StatusBar(func() {
+	vui.StatusItem("就绪", "", nil)
+	vui.StatusSpacer()
+	vui.StatusItem("100%", "", nil)
 })
 ```
 
@@ -67,25 +67,25 @@ vui.StatusBar(c, func() {
 ### StatusBar
 
 ```go title="func" sig
-func StatusBar(c *ui.Context, body func())
+func StatusBar(body func())
 ```
 
 ### StatusItem
 
 ```go title="func" sig
-func StatusItem(c *ui.Context, label, tooltip string, onClick func())
+func StatusItem(label, tooltip string, onClick func())
 ```
 
 ### StatusItemColor
 
 ```go title="func" sig
-func StatusItemColor(c *ui.Context, label, tooltip string, col ui.Color, onClick func())
+func StatusItemColor(label, tooltip string, col style.Color, onClick func())
 ```
 
 ### StatusSpacer
 
 ```go title="func" sig
-func StatusSpacer(c *ui.Context)
+func StatusSpacer()
 ```
 
 ## 行为与约束

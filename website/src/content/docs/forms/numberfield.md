@@ -18,10 +18,10 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NumberField"
 
 ### NumberField
 
-在 `[lo, hi]` 内编辑 `*value`，按 `step` 步进：一个文本输入后接减、加两个按钮。输入的数字一旦落在范围内就生效，Up / Down 与按钮同样步进。输入、按钮、按键与范围语义由 MyGo 提供；库把行对齐到控件高度并命名。
+在 `[lo, hi]` 内编辑 `value`，按 `step` 步进：一个文本输入后接减、加两个按钮。输入的数字一旦落在范围内就生效，Up / Down 与按钮同样步进。输入、按钮、按键与范围语义由 MyGo 提供；库把行对齐到控件高度并命名。
 
 ```go title="view.go"
-vui.NumberField(c, &count, 1, 99, 1, vui.NumberFieldProps{
+vui.NumberField(count, 1, 99, 1, vui.NumberFieldProps{
 	Label: "数量",
 	Width: 140,
 })
@@ -29,10 +29,10 @@ vui.NumberField(c, &count, 1, 99, 1, vui.NumberFieldProps{
 
 ### Stepper
 
-一对增减箭头，按 `step` 在 `[lo, hi]` 内改变 `*value`，用在数值字段旁边。点击走一步，按住持续步进，聚焦时 Up / Down 也步进。
+一对增减箭头，按 `step` 在 `[lo, hi]` 内改变 `value`，用在数值字段旁边。点击走一步，按住持续步进，聚焦时 Up / Down 也步进。
 
 ```go title="view.go"
-vui.Stepper(c, &zoom, 50, 400, 10, vui.StepperProps{
+vui.Stepper(zoom, 50, 400, 10, vui.StepperProps{
 	Label: "缩放",
 	Width: 96,
 })
@@ -43,13 +43,13 @@ vui.Stepper(c, &zoom, 50, 400, 10, vui.StepperProps{
 ### NumberField
 
 ```go title="func" sig
-func NumberField(c *ui.Context, value *float64, lo, hi, step float64, p NumberFieldProps) ui.Element
+func NumberField(value *ui.Signal[float64], lo, hi, step float64, p NumberFieldProps) ui.Element
 ```
 
 ### Stepper
 
 ```go title="func" sig
-func Stepper(c *ui.Context, value *float64, lo, hi, step float64, p StepperProps) ui.Element
+func Stepper(value *ui.Signal[float64], lo, hi, step float64, p StepperProps) ui.Element
 ```
 
 ## 参数
@@ -75,10 +75,10 @@ func Stepper(c *ui.Context, value *float64, lo, hi, step float64, p StepperProps
 ### NumberField
 
 - 基座的输入和按钮读取库编译好的主题，所以表面、描边和文字色已经一致；库不再包第二层盒子。
-- `value` 为空指针是编程错误，会 panic。
+- `value` 为 nil 信号是编程错误，会 panic。
 - 输入超出范围的数字不会被接受；按钮在边界处停住。
 
 ### Stepper
 
 - 基座已经用库主题绘制输入表面、描边和圆角。
-- `value` 为空指针是编程错误，会 panic。
+- `value` 为 nil 信号是编程错误，会 panic。

@@ -47,14 +47,14 @@ type DockTab struct {
 | Group | string | 标签组的名字，取 `DockProps.Groups` 里的颜色；空字符串不分组。 |
 | NoClose | bool | 即使 dock 给了 `OnClose` 与关闭文案，也不画这个标签的关闭按钮；固定标签同样不画。 |
 | NoPopout | bool | 即使 dock 给了 `OnPopout` 与弹出文案，也不画这个标签的弹出项。 |
-| KeepAlive | bool | 未被选中时正文仍保持构建并隐藏，滚动、焦点与 `ui.Local` 不会因切换标签而丢。关闭的边缘面板也会为它保留正文；跨标签组移动与最大化仍会重建。 |
+| KeepAlive | bool | 未被选中时正文仍保持构建并隐藏，滚动、焦点与组件内的信号状态不会因切换标签而丢。关闭的边缘面板也会为它保留正文；跨标签组移动与最大化仍会重建。 |
 | Disabled | bool | 变灰且不接指针与键盘：不能点选、拖动、关闭、弹出或打开菜单。调用方仍可把它设为选中项，正文照常显示。 |
 
 ### DockGroup
 
 ```go title="type"
 type DockGroup struct {
-    Color ui.Color
+    Color style.Color
 }
 ```
 
@@ -63,4 +63,4 @@ type DockGroup struct {
 ## 行为与约束
 
 - 标签是值类型；库只读它，不修改。拖放会搬动整份值，`KeepAlive` 与 `Disabled` 随标签一起走。
-- 正文状态（滚动、焦点、`ui.Local`）不放在标签里；默认只构建选中的正文，需要跨选中保留时打开 `KeepAlive`。
+- 正文状态（滚动、焦点、组件内的信号状态）不放在标签里；默认只构建选中的正文，需要跨选中保留时打开 `KeepAlive`。

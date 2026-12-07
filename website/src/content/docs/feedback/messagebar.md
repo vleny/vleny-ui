@@ -21,9 +21,9 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#MessageBar"
 共享的消息表面：严重程度的填充、边缘、图标和色调；`body` 添加消息与操作。同一严重程度在不同页面不会换色。
 
 ```go title="view.go"
-vui.MessageBar(c, vui.MessageBarProps{Tone: vui.ToneWarning}, func(fg ui.Color) {
-	ui.Text(c, "连接较慢，部分内容可能延迟。").TextColor(fg)
-	vui.SmallGhostButton(c, "重试")
+vui.MessageBar(vui.MessageBarProps{Tone: vui.ToneWarning}, func(fg style.Color) {
+	ui.Text("连接较慢，部分内容可能延迟。").Style(style.TextColor(fg))
+	vui.SmallGhostButton("重试")
 })
 ```
 
@@ -32,13 +32,13 @@ vui.MessageBar(c, vui.MessageBarProps{Tone: vui.ToneWarning}, func(fg ui.Color) 
 可关闭的消息条：沿用 `MessageBar` 的表面，开合时高度平滑伸缩，把下方内容推开或合拢。调用方决定它是否出现，关闭按钮自己收起。
 
 ```go title="view.go"
-vui.InfoBar(c, vui.InfoBarProps{
+vui.InfoBar(vui.InfoBarProps{
 	Tone:       vui.ToneWarning,
 	Open:       app.showOffline,
 	CloseLabel: "关闭提示",
 	OnClose:    func() { app.showOffline = false },
-}, func(fg ui.Color) {
-	ui.Text(c, "连接较慢，部分内容可能延迟。").TextColor(fg)
+}, func(fg style.Color) {
+	ui.Text("连接较慢，部分内容可能延迟。").Style(style.TextColor(fg))
 })
 ```
 
@@ -47,13 +47,13 @@ vui.InfoBar(c, vui.InfoBarProps{
 ### MessageBar
 
 ```go title="func" sig
-func MessageBar(c *ui.Context, p MessageBarProps, body func(fg ui.Color)) ui.Element
+func MessageBar(p MessageBarProps, body func(fg style.Color)) ui.Element
 ```
 
 ### InfoBar
 
 ```go title="func" sig
-func InfoBar(c *ui.Context, p InfoBarProps, body func(fg ui.Color)) ui.Element
+func InfoBar(p InfoBarProps, body func(fg style.Color)) ui.Element
 ```
 
 ## 参数

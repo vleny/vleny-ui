@@ -13,12 +13,12 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Empty"
 空状态：可选图标、标题、说明和操作，纵向居中堆叠。堆叠填满父布局给的宽度，内容最多 `EmptyMaxWidth`（320）。作为固定高度或填充区域的唯一内容时，在垂直方向居中。
 
 ```go title="view.go"
-vui.Empty(c, vui.EmptyProps{
+vui.Empty(vui.EmptyProps{
 	Icon:        "bell",
 	Title:       "还没有消息",
 	Description: "新消息会出现在这里。",
 	Action: func() {
-		vui.PrimaryButton(c, "新建")
+		vui.PrimaryButton("新建")
 	},
 })
 ```
@@ -26,7 +26,7 @@ vui.Empty(c, vui.EmptyProps{
 ## 签名
 
 ```go title="func" sig
-func Empty(c *ui.Context, p EmptyProps) ui.Element
+func Empty(p EmptyProps) ui.Element
 ```
 
 ## 参数

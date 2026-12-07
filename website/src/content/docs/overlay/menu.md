@@ -20,7 +20,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Menu"
 
 ### Menu
 
-`*open` 为真时显示 `items` 菜单。触发器的焦点、按键、Escape、点击外部和菜单角色由 MyGo 提供；库提供抬高面板与行外观。返回的触发器没有外观和内容，需要自己给它标签或图标。
+`open` 为真时显示 `items` 菜单。触发器的焦点、按键、Escape、点击外部和菜单角色由 MyGo 提供；库提供抬高面板与行外观。返回的触发器没有外观和内容，需要自己给它标签或图标。
 
 ```go title="view.go"
 items := []vui.MenuItemProps{
@@ -37,11 +37,11 @@ items := []vui.MenuItemProps{
 	{Label: "删除", Danger: true, Action: removeItem},
 }
 
-trigger := vui.Menu(c, &menuOpen, items, func(i int) {
+trigger := vui.Menu(menuOpen, items, func(i int) {
 	// Rows with Action report themselves; other rows report by Items index.
 	pick(i)
 })
-vui.StyleButton(c, trigger, "操作", vui.ButtonProps{})
+vui.StyleButton(trigger, "操作", vui.ButtonProps{})
 ```
 
 ### MenuButton
@@ -49,7 +49,7 @@ vui.StyleButton(c, trigger, "操作", vui.ButtonProps{})
 显示 `label` 的按钮，点击打开 `items` 菜单，并自己管理开合。相当于带样式的 `Menu` 触发器加一个箭头。
 
 ```go title="view.go"
-vui.MenuButton(c, "菜单", items, func(i int) { pick(i) })
+vui.MenuButton("菜单", items, func(i int) { pick(i) })
 ```
 
 ### ContextMenu
@@ -57,10 +57,10 @@ vui.MenuButton(c, "菜单", items, func(i int) { pick(i) })
 给 `target` 一个右键菜单，返回同一个 `target`。次键按下、macOS 的 Control 点击、菜单键或 Shift+F10 都能打开；Escape、点击外部和菜单角色由 MyGo 提供，库提供面板与行外观。
 
 ```go title="view.go"
-row := ui.Box(c).Focusable().Children(func() {
-	ui.Text(c, note.title)
+row := ui.Box().Focusable().Children(func() {
+	ui.Text(note.title)
 })
-vui.ContextMenu(c, row, items, func(i int) { pick(i) })
+vui.ContextMenu(row, items, func(i int) { pick(i) })
 ```
 
 ## 签名
@@ -68,19 +68,19 @@ vui.ContextMenu(c, row, items, func(i int) { pick(i) })
 ### Menu
 
 ```go title="func" sig
-func Menu(c *ui.Context, open *bool, items []MenuItemProps, onPick func(i int)) ui.Element
+func Menu(open *ui.Signal[bool], items []MenuItemProps, onPick func(i int)) ui.Element
 ```
 
 ### MenuButton
 
 ```go title="func" sig
-func MenuButton(c *ui.Context, label string, items []MenuItemProps, onPick func(i int)) ui.Element
+func MenuButton(label string, items []MenuItemProps, onPick func(i int)) ui.Element
 ```
 
 ### ContextMenu
 
 ```go title="func" sig
-func ContextMenu(c *ui.Context, target ui.Element, items []MenuItemProps, onPick func(i int)) ui.Element
+func ContextMenu(target ui.Element, items []MenuItemProps, onPick func(int)) ui.Element
 ```
 
 ## 参数

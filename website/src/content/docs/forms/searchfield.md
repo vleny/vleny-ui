@@ -10,10 +10,10 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SearchField"
 
 ## 用法
 
-包住 MyGo 的搜索框，编辑 `*query`：放大镜、清除按钮、Escape 清空、Enter 提交和搜索语义都在基座；库让盒子和表面与 `Input` 对齐。
+包住 MyGo 的搜索框，编辑 `query`：放大镜、清除按钮、Escape 清空、Enter 提交和搜索语义都在基座；库让盒子和表面与 `Input` 对齐。
 
 ```go title="view.go"
-vui.SearchField(c, &query, vui.SearchFieldProps{
+vui.SearchField(query, vui.SearchFieldProps{
 	Placeholder: "搜索组件",
 	Label:       "搜索组件",
 })
@@ -28,7 +28,7 @@ if query != lastQuery {
 ## 签名
 
 ```go title="func" sig
-func SearchField(c *ui.Context, query *string, p SearchFieldProps) ui.Element
+func SearchField(query *ui.Signal[string], p SearchFieldProps) *ui.TextInputElement
 ```
 
 ## 参数
