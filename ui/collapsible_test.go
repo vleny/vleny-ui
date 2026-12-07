@@ -123,18 +123,19 @@ func TestCollapsibleNilBody(t *testing.T) {
 // width. The base attaches both at the moment it is built, so this is the
 // check that it is built inside the root's children.
 func TestCollapsibleTriggerAboveBody(t *testing.T) {
-	var root ui.Rect
+	var disclosure ui.Element
 	open := ui.NewSignal(true)
 	tt := ui.NewTester(func() {
-		e := Collapsible(open, CollapsibleProps{Label: "Advanced"}, func() {
+		disclosure = Collapsible(open, CollapsibleProps{Label: "Advanced"}, func() {
 			ui.Text("Inside")
 		})
-		root = e.Bounds()
 	}, 360, 240)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
 	tt.Frame()
 	tt.Frame()
 
+	// A frame's bounds are the last frame's, so read them after the frames.
+	root := disclosure.Bounds()
 	trigger := disclosureBounds(t, tt, "Advanced")
 	body, ok := tt.Find("Inside")
 	if !ok {
@@ -153,22 +154,23 @@ func TestCollapsibleTriggerAboveBody(t *testing.T) {
 // trigger and leaves the chevron on the left, while the panel's guide gutter
 // moves to the right and the body sits on the left.
 func TestCollapsibleRightToLeftMirrors(t *testing.T) {
-	var root ui.Rect
+	var disclosure ui.Element
 	open := ui.NewSignal(true)
 	tt := ui.NewTester(func() {
-		e := Collapsible(open, CollapsibleProps{
+		disclosure = Collapsible(open, CollapsibleProps{
 			Label:       "Advanced",
 			Description: "More options",
 		}, func() {
 			ui.Text("Inside")
 		})
-		root = e.Bounds()
 	}, 360, 240)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
 	tt.SetDirection(ui.RightToLeft)
 	tt.Frame()
 	tt.Frame()
 
+	// A frame's bounds are the last frame's, so read them after the frames.
+	root := disclosure.Bounds()
 	trigger := disclosureBounds(t, tt, "Advanced")
 	hint, ok := tt.Find("More options")
 	if !ok {
@@ -240,12 +242,15 @@ func TestCollapsibleDescriptionIsAHint(t *testing.T) {
 }
 
 // The panel keeps its body while it shrinks on closing, and drops it once the
-// animation ends.
+// animation ends. A frame's bounds are the last frame's, and a leaving element
+// is no longer in Texts, so the body's own element tells when it is still laid
+// out.
 func TestCollapsibleClosingKeepsBodyUntilShrunk(t *testing.T) {
+	var body ui.Element
 	open := ui.NewSignal(true)
 	tt := ui.NewTester(func() {
 		Collapsible(open, CollapsibleProps{Label: "Advanced"}, func() {
-			ui.Text("Inside")
+			body = ui.Text("Inside")
 		})
 	}, 360, 240)
 	tt.Frame()
@@ -254,11 +259,11 @@ func TestCollapsibleClosingKeepsBodyUntilShrunk(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Advance(60 * time.Millisecond)
-	if open.Get() || !tt.HasText("Inside") {
-		t.Fatalf("closing: open %v, shows %v", open.Get(), tt.HasText("Inside"))
+	if open.Get() || !body.Valid() {
+		t.Fatalf("closing: open %v, body shown %v", open.Get(), body.Valid())
 	}
 	tt.Advance(250 * time.Millisecond)
-	if tt.HasText("Inside") {
-		t.Error("the closed disclosure still shows its body")
+	if body.Valid() {
+		t.Error("the closed disclosure still holds its body")
 	}
 }

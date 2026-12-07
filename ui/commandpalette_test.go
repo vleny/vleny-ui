@@ -303,7 +303,8 @@ func TestCommandPaletteFiltersAndRuns(t *testing.T) {
 	if tr.HasText("Settings") {
 		t.Error("the filtered list still shows Settings")
 	}
-	if _, ok := tr.AccessByRole(ui.RoleOption, "Open File"); !ok {
+	// AccessByRole takes the role the platforms read: an option is a list item.
+	if _, ok := tr.AccessByRole(ui.RoleListItem, "Open File"); !ok {
 		t.Error("the highlighted label lost its accessible name")
 	}
 	tr.Key(0, ui.KeyEnter)

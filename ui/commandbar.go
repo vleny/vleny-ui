@@ -65,8 +65,9 @@ type CommandBarProps struct {
 	// Primary are the commands in the bar, in importance order. The last ones
 	// move into MyGo's overflow when the window is too narrow.
 	Primary []CommandBarItem
-	// Secondary are the rows of the trailing "…" menu. They keep the Menu look:
-	// an icon, a shortcut, a check mark, a submenu or a danger color.
+	// Secondary are the rows of the trailing "…" menu: a shortcut, a check
+	// mark, a radio, a submenu or a danger color. The menu is one MyGo draws in
+	// the window, whose rows are its own and show no SVG icon.
 	Secondary []MenuItemProps
 	// MoreLabel names the "…" trigger for assistive technology and shows as
 	// its tooltip. Give it when Secondary is not empty.
@@ -232,16 +233,22 @@ func commandGlyph(svg *ui.SVG, fg s.Color) {
 
 // commandBarMore draws the trailing "…" that opens the secondary commands. It
 // is the last control in the body, so MyGo moves it into the overflow first on
-// a narrow bar; the secondary commands stay reachable behind its row.
+// a narrow bar; the secondary commands stay reachable behind its row. The
+// trigger is a menu button MyGo knows (PopoverMenuButton), so the toolbar can
+// turn it into a submenu of its overflow; a bare MenuBase trigger is anchored
+// to the hidden button and opens nowhere.
 func commandBarMore(label string, items []MenuItemProps) {
 	open := detachedState(commandBarMoreState{}, func() bool { return false })
-	trig := Menu(open, items, nil)
-	StyleActionIcon(trig, Icon("ellipsis"), ActionIconProps{
+	b := ui.ButtonBase()
+	StyleActionIcon(b, Icon("ellipsis"), ActionIconProps{
 		Title:     label,
 		GlyphSize: commandGlyphSize,
 		BlockSize: InlineHeight,
 		Active:    open.Get(),
 	})
+	b.PopoverMenuButton(func(m *ui.Menu) {
+		fillMenu(m, items, nil)
+	}, ui.PopoverMenuButtonOptions{Open: open, Panel: menuPanelSurface(theme.Of())})
 }
 
 // commandBarMoreState keys the "…" trigger's open state.

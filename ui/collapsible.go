@@ -113,6 +113,7 @@ func disclosurePanel(tk *theme.Tokens, parts *ui.CollapsibleParts, guide bool, b
 		body = func() {}
 	}
 	parts.Panel(func(panel ui.Element) {
+		panel.Style(s.Enter(s.Collapse(true)), s.Exit(s.Collapse(true)), disclosurePanelMotion)
 		if !guide {
 			// A plain panel pads one step in so its body lines up with the
 			// header text's leading edge.
@@ -129,6 +130,14 @@ func disclosurePanel(tk *theme.Tokens, parts *ui.CollapsibleParts, guide bool, b
 		})
 	})
 }
+
+// disclosurePanelMotion gives the panel its height while MyGo shows and
+// hides it, so closing keeps the body until the panel has shrunk. In 1.0
+// the base's Panel is a bare Show, which takes the body out at once; the
+// kit supplies the collapse the base used to.
+var disclosurePanelMotion = ui.Animate(&ui.Transition{
+	Animation: ui.Animation{Duration: MotionFast, Ease: EaseOut},
+})
 
 // disclosureTurn is the chevron's angle once fully open: it starts down and
 // ends up.

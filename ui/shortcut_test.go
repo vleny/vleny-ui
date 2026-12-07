@@ -230,7 +230,9 @@ func TestShortcutRecorderChords(t *testing.T) {
 }
 
 // Key repeat is ignored, so holding a key records one chord and ends the
-// recording at the first press.
+// recording at the first press. The 1.0 Tester has no repeat event, so a
+// second down/up pair stands for the repeats the recorder would otherwise see:
+// it must not add a chord or change the one recorded.
 func TestShortcutRecorderIgnoresRepeat(t *testing.T) {
 	value := ui.NewSignalFunc[Shortcut](nil, shortcutEqual)
 	tt := shortcutView(func() {
@@ -241,14 +243,13 @@ func TestShortcutRecorderIgnoresRepeat(t *testing.T) {
 	}
 	tt.KeyPress(ui.Ctrl, ui.KeyF)
 	tt.KeyRelease(ui.Ctrl, ui.KeyF)
+	if len(value.Get()) != 1 {
+		t.Fatalf("the first press did not record one chord: %+v", value.Get())
+	}
 	tt.KeyPress(ui.Ctrl, ui.KeyF)
 	tt.KeyRelease(ui.Ctrl, ui.KeyF)
-	if len(value.Get()) != 0 {
-		t.Fatalf("a repeat recorded a value: %+v", value.Get())
-	}
-	tt.Key(ui.Ctrl, ui.KeyF)
-	if len(value.Get()) != 1 {
-		t.Fatalf("value = %+v, want one chord", value.Get())
+	if len(value.Get()) != 1 || value.Get()[0].Code != ui.CodeKeyF {
+		t.Fatalf("a repeat changed the chord: %+v", value.Get())
 	}
 }
 

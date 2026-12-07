@@ -89,25 +89,26 @@ func TestSplitButtonActionWinsOverOnPick(t *testing.T) {
 // Both variants stand on the kit's height ladder, so a split button lines up
 // with the buttons beside it, primary included.
 func TestSplitButtonMatchesButtonHeight(t *testing.T) {
-	var plain, primary, split, splitPrimary ui.Rect
+	var plain, primary, split, splitPrimary ui.Element
 	tr := ui.NewTester(func() {
 		ui.Row().Style(s.Gap(8)).Children(func() {
-			plain = Button("Plain", ButtonProps{}).Bounds()
-			primary = Button("Primary", ButtonProps{Variant: Primary}).Bounds()
-			split = SplitButton("Split", SplitButtonProps{}).Bounds()
-			splitPrimary = SplitButton("Split primary", SplitButtonProps{Primary: true}).Bounds()
+			plain = Button("Plain", ButtonProps{})
+			primary = Button("Primary", ButtonProps{Variant: Primary})
+			split = SplitButton("Split", SplitButtonProps{})
+			splitPrimary = SplitButton("Split primary", SplitButtonProps{Primary: true})
 		})
 	}, 480, 300)
 	tr.Frame()
 	tr.Frame()
+	// A frame's bounds are the last frame's, so read them after the frames.
 	for _, tc := range []struct {
 		name string
 		box  ui.Rect
 	}{
-		{"plain button", plain},
-		{"primary button", primary},
-		{"split button", split},
-		{"primary split button", splitPrimary},
+		{"plain button", plain.Bounds()},
+		{"primary button", primary.Bounds()},
+		{"split button", split.Bounds()},
+		{"primary split button", splitPrimary.Bounds()},
 	} {
 		if !near(tc.box.H, buttonHeightMiddle) {
 			t.Errorf("%s is %v high, want the buttonHeightMiddle token %v", tc.name, tc.box.H, buttonHeightMiddle)
