@@ -39,9 +39,9 @@ func TestColorFieldName(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			col := s.RGB(0x12, 0x34, 0x56)
+			col := ui.NewSignal(s.RGB(0x12, 0x34, 0x56))
 			tr := ui.NewTester(func() {
-				ColorField(&col, ColorFieldProps{Label: tc.label})
+				ColorField(col, ColorFieldProps{Label: tc.label})
 			}, 320, 120)
 			if _, ok := tr.AccessNamed(tc.want); !ok {
 				t.Fatalf("no trigger named %q", tc.want)
@@ -52,9 +52,9 @@ func TestColorFieldName(t *testing.T) {
 
 // Clicking the trigger opens the kit's picker under it.
 func TestColorFieldOpensPicker(t *testing.T) {
-	col := s.RGB(0x12, 0x34, 0x56)
+	col := ui.NewSignal(s.RGB(0x12, 0x34, 0x56))
 	tr := ui.NewTester(func() {
-		ColorField(&col, ColorFieldProps{
+		ColorField(col, ColorFieldProps{
 			Picker: ColorPickerProps{Labels: ColorPickerLabels{Area: "Saturation"}},
 		})
 	}, 480, 560)
@@ -69,9 +69,9 @@ func TestColorFieldOpensPicker(t *testing.T) {
 
 // The picker in the popover edits the same color.
 func TestColorFieldPickerEdits(t *testing.T) {
-	col := s.RGB(0x12, 0x34, 0x56)
+	col := ui.NewSignal(s.RGB(0x12, 0x34, 0x56))
 	tr := ui.NewTester(func() {
-		ColorField(&col, ColorFieldProps{
+		ColorField(col, ColorFieldProps{
 			Picker: ColorPickerProps{
 				Labels:   ColorPickerLabels{Area: "Saturation"},
 				Swatches: []ColorSwatch{{Color: s.RGB(0, 255, 0), Label: "Green"}},
@@ -86,17 +86,17 @@ func TestColorFieldPickerEdits(t *testing.T) {
 		t.Fatalf("swatch click: %v", err)
 	}
 	tr.Frame()
-	if col != s.RGB(0, 255, 0) {
-		t.Fatalf("color = %v, want green", col)
+	if col.Get() != s.RGB(0, 255, 0) {
+		t.Fatalf("color = %v, want green", col.Get())
 	}
 }
 
 // A picker wider than the popover panel keeps its parts inside the panel's own
 // width range instead of overflowing it.
 func TestColorFieldPickerWidthFitsPopover(t *testing.T) {
-	col := s.RGB(0x12, 0x34, 0x56)
+	col := ui.NewSignal(s.RGB(0x12, 0x34, 0x56))
 	tr := ui.NewTester(func() {
-		ColorField(&col, ColorFieldProps{
+		ColorField(col, ColorFieldProps{
 			Picker: ColorPickerProps{
 				Width:  400,
 				Labels: ColorPickerLabels{Area: "Saturation"},
@@ -122,9 +122,9 @@ func TestColorFieldPickerWidthFitsPopover(t *testing.T) {
 // pass painting (L-030), so the leaving copy draws without them instead of
 // panicking on an expired element.
 func TestColorFieldPopoverLeaves(t *testing.T) {
-	col := s.RGB(0x12, 0x34, 0x56)
+	col := ui.NewSignal(s.RGB(0x12, 0x34, 0x56))
 	tr := ui.NewTester(func() {
-		ColorField(&col, ColorFieldProps{
+		ColorField(col, ColorFieldProps{
 			Label: "Accent",
 			Picker: ColorPickerProps{
 				Labels:   ColorPickerLabels{Area: "Saturation"},
@@ -150,9 +150,9 @@ func TestColorFieldPopoverLeaves(t *testing.T) {
 // A color well is the compact form: its swatch opens the picker, and a click
 // in the picker edits the color.
 func TestColorWellOpensPicker(t *testing.T) {
-	col := s.RGB(255, 0, 0)
+	col := ui.NewSignal(s.RGB(255, 0, 0))
 	tr := ui.NewTester(func() {
-		ColorWell(&col, ColorWellProps{
+		ColorWell(col, ColorWellProps{
 			Label: "Accent",
 			Picker: ColorPickerProps{
 				Labels:   ColorPickerLabels{Area: "Saturation"},
@@ -171,8 +171,8 @@ func TestColorWellOpensPicker(t *testing.T) {
 		t.Fatalf("swatch click: %v", err)
 	}
 	tr.Frame()
-	if col != s.RGB(0, 0, 255) {
-		t.Fatalf("color = %v, want blue", col)
+	if col.Get() != s.RGB(0, 0, 255) {
+		t.Fatalf("color = %v, want blue", col.Get())
 	}
 }
 
@@ -196,5 +196,74 @@ func TestColorFieldNilPanics(t *testing.T) {
 			tr := ui.NewTester(tc.view, 320, 120)
 			tr.Frame()
 		})
+	}
+}
+
+// One signal drives more than one control: a write made outside both wakes the
+// field and the well, their values and names included.
+func TestColorControlsShareSignal(t *testing.T) {
+	col := ui.NewSignal(s.RGB(0x12, 0x34, 0x56))
+	tr := ui.NewTester(func() {
+		ColorField(col, ColorFieldProps{Label: "Field"})
+		ColorWell(col, ColorWellProps{Label: "Well"})
+		// The button stands for a caller's handler writing the shared signal
+		// from outside either control.
+		ui.ButtonBase().Label("Set green").
+			Style(s.Width(120), s.Height(32)).
+			OnClick(func() { col.Set(s.RGB(0, 255, 0)) })
+	}, 480, 240)
+	values := func(want string) {
+		t.Helper()
+		for _, name := range []string{"Field", "Well"} {
+			info, ok := tr.AccessNamed(name)
+			if !ok {
+				t.Fatalf("no control named %q", name)
+			}
+			if info.Value != want {
+				t.Fatalf("%s value = %q, want %q", name, info.Value, want)
+			}
+		}
+	}
+	values("#123456")
+	if err := tr.Click("Set green"); err != nil {
+		t.Fatalf("click: %v", err)
+	}
+	tr.Frame()
+	values("#00FF00")
+	if !tr.HasExactText("#00FF00") {
+		t.Fatal("the visible hex did not follow the write")
+	}
+}
+
+// A change made inside one control reaches another sharing its signal.
+func TestColorEditFollowsSharedSignal(t *testing.T) {
+	col := ui.NewSignal(s.RGB(255, 0, 0))
+	tr := ui.NewTester(func() {
+		ColorField(col, ColorFieldProps{
+			Label: "Field",
+			Picker: ColorPickerProps{
+				Labels:   ColorPickerLabels{Area: "Saturation"},
+				Swatches: []ColorSwatch{{Color: s.RGB(0, 0, 255), Label: "Blue"}},
+			},
+		})
+		ColorWell(col, ColorWellProps{Label: "Well"})
+	}, 480, 560)
+	if err := tr.Click("Field"); err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	tr.Frame()
+	if err := tr.Click("Blue"); err != nil {
+		t.Fatalf("swatch click: %v", err)
+	}
+	tr.Frame()
+	if got := col.Get(); got != s.RGB(0, 0, 255) {
+		t.Fatalf("color = %v, want blue", got)
+	}
+	well, ok := tr.AccessNamed("Well")
+	if !ok {
+		t.Fatal("no well")
+	}
+	if well.Value != "#0000FF" {
+		t.Fatalf("well value = %q, want #0000FF", well.Value)
 	}
 }

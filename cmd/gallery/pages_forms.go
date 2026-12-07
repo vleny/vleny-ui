@@ -191,10 +191,6 @@ func drawShortcut(g *gallery) {
 
 func drawColor(g *gallery) {
 	tk := theme.Of()
-	// The controls edit the color through the gallery's plain value, so a
-	// page-local signal carries each change to the parts that show it.
-	color := ui.NewSignal(g.color)
-	syncColor := func(c style.Color) { color.Set(c) }
 	picker := vui.ColorPickerProps{
 		Formats: []vui.ColorFormatOption{
 			{Format: vui.ColorFormatHex, Label: "HEX"},
@@ -213,7 +209,6 @@ func drawColor(g *gallery) {
 		},
 		ShowRecent:   true,
 		ShowContrast: true,
-		OnChange:     syncColor,
 		Labels: vui.ColorPickerLabels{
 			Area: "饱和度和明度", Hue: "色相", Alpha: "不透明度",
 			Value: "颜色值", Format: "颜色格式", Swatches: "预设色板", Recent: "最近使用",
@@ -233,17 +228,17 @@ func drawColor(g *gallery) {
 	ui.Column().Style(style.Gap(16)).Children(func() {
 		ui.Row().Style(style.Wrap(true), style.Gap(16), style.Align(style.Start)).Children(func() {
 			vui.Field(vui.FieldProps{Label: "颜色", Description: "点击打开取色浮层"}, func() {
-				vui.ColorField(&g.color, vui.ColorFieldProps{
+				vui.ColorField(g.color, vui.ColorFieldProps{
 					Label: "颜色", Width: sampleWidth(200), Picker: picker,
 				})
 			})
 			vui.Field(vui.FieldProps{Label: "紧凑色块", Description: "只占一个方形色块"}, func() {
-				vui.ColorWell(&g.color, vui.ColorWellProps{
+				vui.ColorWell(g.color, vui.ColorWellProps{
 					Label: "紧凑颜色", Picker: picker,
 				})
 			})
 			ui.Dynamic(func() {
-				current := color.Get()
+				current := g.color.Get()
 				ui.Column().Style(style.Gap(4)).Children(func() {
 					demoui.InlineLabel("当前值")
 					ui.Box().Style(style.Width(120), style.Height(32), style.Radius(tk.RadiusSM), style.Background(current), style.BorderWidth(1), style.BorderColor(tk.Border))
@@ -255,7 +250,7 @@ func drawColor(g *gallery) {
 		demoui.InlineLabel("内嵌面板")
 		inline := picker
 		inline.Label = "内嵌取色器"
-		vui.ColorPicker(&g.color, inline)
+		vui.ColorPicker(g.color, inline)
 	})
 }
 
