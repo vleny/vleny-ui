@@ -86,7 +86,7 @@ func timeFieldSegmented(tm *ui.Signal[time.Time], p TimeFieldProps, tk *theme.To
 		in = controlBox(in, tk, m, tk.ControlFill, tk.Border, tk.TextPrimary).
 			Style(s.Height(m.height), s.Grow(1))
 		in = in.Style(triggerFillStates(tk)).Disabled(p.Disabled)
-		in = fieldEdge(in, tk, false, false)
+		in = fieldEdge(in, tk, false)
 		in = withLabel(in, p.Label)
 	})
 	in.LabelledBy(box)

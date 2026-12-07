@@ -37,14 +37,17 @@ func styleCheckboxRow(row ui.Element, checked *ui.Signal[bool], label string) ui
 		box := ui.Box().Style(
 			s.Width(choiceBoxSize), s.Height(choiceBoxSize),
 			s.Radius(theme.Of().RadiusSM), s.NoShrink(true),
-			// The face reads the two amounts in a binding, so it follows them
-			// as they move rather than freezing at the view's first pass.
-			s.Dynamic(func() s.Attr {
-				tk := theme.Of()
-				bg, border := choiceFaceState(tk, pos.Get(), state.Get())
-				return s.Of(s.Background(bg), s.BorderColor(border), s.BorderWidth(1))
-			}),
 		)
+		// The face reads the two amounts as it paints, so it follows them as
+		// they move rather than freezing at the view's first pass. The painter
+		// gates the pointer state, so a disabled box keeps its rest face even
+		// though the base still tells the row's OnHover of the pointer.
+		box.Draw(func(pl *ui.Painter, r ui.Rect) {
+			tk := theme.Of()
+			bg, border := choiceFaceState(tk, pos.Peek(), choicePointerPaint(pl, state.Peek()))
+			pl.Fill(r, bg, tk.RadiusSM)
+			pl.Border(r, border, 1, tk.RadiusSM)
+		})
 		box.DrawOver(func(p *ui.Painter, r ui.Rect) {
 			amount := pos.Peek()
 			tk := theme.Of()
@@ -54,6 +57,13 @@ func styleCheckboxRow(row ui.Element, checked *ui.Signal[bool], label string) ui
 			if live(row) && row.FocusVisible() {
 				p.FocusRing(r, tk.RadiusSM)
 			}
+		})
+		// Draw does not follow the amounts it reads, so the toggle and the
+		// pointer each ask for a repaint as they move.
+		ui.Effect(func() {
+			pos.Get()
+			state.Get()
+			box.Repaint()
 		})
 		// The ring is drawn here rather than by the base, so a focus change
 		// asks for the box to paint again.

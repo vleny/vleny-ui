@@ -40,7 +40,7 @@ func TextArea(value *ui.Signal[string], p TextAreaProps) ui.Element {
 	el := ta.Element.Invalid(p.Invalid)
 	el = controlBox(el, tk, box, bg, tk.Border, fg).
 		Style(s.MinHeight(m.minHeight), s.PlaceholderColor(placeholder))
-	return fieldEdge(el, tk, false, p.Invalid)
+	return fieldEdge(el, tk, p.Invalid)
 }
 
 // textAreaMetrics is the text area's box: 80 at the least, 6 by 10 of padding

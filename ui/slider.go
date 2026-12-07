@@ -60,7 +60,10 @@ func Slider(value *ui.Signal[float64], lo, hi float64, p SliderProps) ui.Element
 	})
 	s.Draw(func(pl *ui.Painter, r ui.Rect) {
 		rtl := ui.Current().Direction() == ui.RightToLeft
-		sliderPaint(pl, r, tk, value.Peek(), lo, hi, p.Step, rtl, hot.Peek(), p.Ticks)
+		// The painter gates the pointer state: MyGo still tells the slider's
+		// OnHover of the pointer while it is disabled, so the animated amount
+		// can be hot, but a disabled slider keeps its rest thumb.
+		sliderPaint(pl, r, tk, value.Peek(), lo, hi, p.Step, rtl, choicePointerPaint(pl, hot.Peek()), p.Ticks)
 	})
 	// Draw does not follow the signals it reads, so the value and the hot
 	// amount each ask for a repaint as they move.
