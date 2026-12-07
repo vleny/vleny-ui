@@ -65,9 +65,8 @@ func drawerMetricsOf(size float32) drawerMetrics {
 // header and footer; a nil body draws none. Clicking the backdrop or pressing
 // Escape sets open to false.
 //
-// The panel slides both ways: MyGo drops the overlay the frame the flag turns
-// false, so the drawer keeps its own presence and stays built until the slide
-// out ends.
+// The panel slides both ways. MyGo keeps the overlay built, inert and out of
+// assistive technology's tree, until the slide out ends.
 func Drawer(open *ui.Signal[bool], p DrawerProps, body func()) {
 	if open == nil {
 		panic("vlenyui: Drawer needs a non-nil open signal")
