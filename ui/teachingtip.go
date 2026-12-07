@@ -340,12 +340,15 @@ func closeTeachingTip(open *ui.Signal[bool]) {
 // The edge comes from the placement the layout gave the panel, which is how the
 // tail follows a flip, and the target's centre from its box. The target is read
 // while the tip is built, from that frame's layout; the side is read in Draw,
-// where the panel reports the frame's own placement.
+// where the panel reports the frame's own placement. A closing tip replays its
+// last frame as a ghost, whose placement reads as none, so the last side that
+// was known stays and the tail does not vanish before the panel does.
 func drawTail(panel ui.Element, target ui.Element, tk *theme.Tokens, m teachingTipMetrics) {
 	tb := target.LayoutBounds()
 	pointX, pointY := tb.X+tb.W/2, tb.Y+tb.H/2
+	var side tailSide
 	panel.Draw(func(p *ui.Painter, r ui.Rect) {
-		side := tailSideOfPlacement(panel.AttachedPlacement().Side)
+		side = tailSideFrom(panel.AttachedPlacement().Side, side)
 		if side == tailNone {
 			return
 		}
@@ -420,4 +423,13 @@ func tailSideOfPlacement(side ui.Side) tailSide {
 		return tailLeft
 	}
 	return tailNone
+}
+
+// tailSideFrom keeps the last known side when the panel reports none, as a
+// ghost replaying a closed overlay does, so the tail outlives the layout.
+func tailSideFrom(side ui.Side, last tailSide) tailSide {
+	if now := tailSideOfPlacement(side); now != tailNone {
+		return now
+	}
+	return last
 }

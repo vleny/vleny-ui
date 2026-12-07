@@ -16,6 +16,20 @@ type nodeWidgetKey struct {
 	widget string
 }
 
+// nodeWidgetLayoutKey is what decides the inline controls' identity: the
+// projected geometry, the viewport that maps it to the screen and the canvas
+// size. Hover and selection changes leave it alone, so a control being edited
+// stays mounted.
+type nodeWidgetLayoutKey struct {
+	geomRev uint64
+	view    graph.Viewport
+	size    graph.Size
+}
+
+func (s *NodeEditorState) widgetLayoutKey() nodeWidgetLayoutKey {
+	return nodeWidgetLayoutKey{geomRev: s.geomRev, view: s.View, size: s.size}
+}
+
 // widgetMinZoom returns the scale below which inline controls are not built.
 func (s *NodeEditorState) widgetMinZoom() float64 {
 	if s.props.WidgetMinZoom > 0 {

@@ -5,6 +5,8 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
 )
 
 // commandBarView shows one command bar for the tests below.
@@ -289,5 +291,20 @@ func TestCommandBarNarrowKeepsSecondaryReachable(t *testing.T) {
 	}
 	if picked != "Settings" {
 		t.Errorf("choosing Settings reported %q, want Settings", picked)
+	}
+}
+
+// The "…" trigger holds the icon button's active fill while its menu is open,
+// and keeps the ordinary pointer-state fills for the binding to switch with.
+func TestCommandBarMoreActiveFill(t *testing.T) {
+	tk := theme.Dark()
+	if got := actionIconFill(&tk, ActionIconBorderless, false, buttonRest); got != s.Transparent {
+		t.Errorf("a closed trigger fills %v, want transparent", got)
+	}
+	if got := actionIconFill(&tk, ActionIconBorderless, true, buttonRest); got != tk.Fill {
+		t.Errorf("an open trigger fills %v, want the hover step", got)
+	}
+	if got := actionIconFill(&tk, ActionIconBorderless, true, buttonActive); got != tk.FillStrong {
+		t.Errorf("a pressed open trigger fills %v, want the pressed step", got)
 	}
 }

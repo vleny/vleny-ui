@@ -130,6 +130,15 @@ func (s *NodeEditorState) localAt(x, y float32) graph.Point {
 	return graph.Point{X: float64(x), Y: float64(y)}
 }
 
+// startPan enters the pan gesture from the pointer's current place, so the
+// first move pans by the movement after the press instead of from a stale or
+// zero anchor.
+func (s *NodeEditorState) startPan() {
+	s.drag = nodeEditorDrag{localStart: s.lastLocal}
+	s.mode = modePan
+	s.updateCursor()
+}
+
 func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 	// A press on the canvas is outside the palette, which is a sibling and
 	// takes its own presses: dismiss it before the canvas gesture starts.
@@ -152,15 +161,13 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 		s.contextMenu(ev)
 		return true
 	case 2:
-		s.mode = modePan
-		s.updateCursor()
+		s.startPan()
 		return true
 	default:
 		return false
 	}
 	if s.space {
-		s.mode = modePan
-		s.updateCursor()
+		s.startPan()
 		return true
 	}
 

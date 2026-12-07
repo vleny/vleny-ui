@@ -259,6 +259,11 @@ func layoutNodePorts(g *graph.Graph, n *graph.Node, geom *nodeGeom) {
 		}
 	}
 	geom.ins, geom.outs = ins, outs
+	// Drop ports that left the node since the last layout; the map is reused,
+	// so a removed port would otherwise keep its old hit target.
+	for pid := range geom.ports {
+		delete(geom.ports, pid)
+	}
 	in, out := 0, 0
 	for _, p := range ports {
 		if p == nil {

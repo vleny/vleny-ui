@@ -470,6 +470,9 @@ type nodeEditorFrame struct {
 func NewNodeEditorState() *NodeEditorState {
 	s := &NodeEditorState{View: graph.Viewport{Zoom: 1}}
 	s.ensure()
+	// The first flush reports a change only; the initial view is the base a
+	// later direct write is measured against.
+	s.viewSent = s.View
 	return s
 }
 
@@ -497,6 +500,13 @@ func NodeEditor(p NodeEditorProps) ui.Element {
 		st.bind(&p, area)
 		area.OnFocus(func(on bool) {
 			st.focused = on && area.FocusVisible()
+			// A held Space pans; focus can leave while it is down, as when
+			// the pointer presses an inline control, and its key-up then
+			// goes elsewhere. Reset it so the next drag is not a pan.
+			if !on && st.space {
+				st.space = false
+				st.updateCursor()
+			}
 			// The focus ring is drawn by the canvas itself, so a repaint is
 			// enough. Invalidating here would rebuild the inline widgets in
 			// the middle of the press that moved the focus, which drops the
@@ -522,10 +532,14 @@ func NodeEditor(p NodeEditorProps) ui.Element {
 		})
 	})
 	// The inline controls follow the projected geometry, so they are rebuilt
-	// whenever the editor's state changes.
+	// only when that geometry, the viewport or the canvas size changes. Hover
+	// and selection repaint the canvas without remaking the controls, which
+	// would drop the focus and local state of one the caller is using.
 	root.Children(func() {
-		ui.Dynamic(func() {
+		ui.DynamicOn(func() nodeWidgetLayoutKey {
 			st.rev.Get()
+			return st.widgetLayoutKey()
+		}, func(nodeWidgetLayoutKey) {
 			st.buildWidgets()
 		})
 	})
@@ -538,8 +552,9 @@ func NodeEditor(p NodeEditorProps) ui.Element {
 }
 
 // Invalidate asks the editor to repaint and to rebuild its inline controls,
-// as after the host changed the graph or the view directly. Call it from a
-// handler, not from a goroutine.
+// as after the host changed the graph or the view directly. A View that
+// differs from the last reported one is sent through OnViewportChange. Call it
+// from a handler, not from a goroutine.
 func (s *NodeEditorState) Invalidate() {
 	if s != nil {
 		s.invalidate()
@@ -1172,10 +1187,14 @@ func (s *NodeEditorState) flush() {
 			cb(append([]graph.Diagnostic(nil), s.diag...))
 		}
 	}
-	if cb := s.props.Events.OnViewportChange; cb != nil && s.viewDirty {
-		s.viewDirty = false
-		s.viewSent = s.View
-		cb(s.View)
+	if cb := s.props.Events.OnViewportChange; cb != nil {
+		// A host that writes View directly reports it through Invalidate, so
+		// compare the view rather than trusting only notifyView's flag.
+		if s.viewDirty || s.View != s.viewSent {
+			s.viewDirty = false
+			s.viewSent = s.View
+			cb(s.View)
+		}
 	}
 }
 

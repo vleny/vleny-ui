@@ -436,3 +436,17 @@ func placementError(b ui.Rect) error {
 	return fmt.Errorf("tip bounds x %.1f..%.1f, y %.1f..%.1f do not match the placement",
 		b.X, b.X+b.W, b.Y, b.Y+b.H)
 }
+
+// A ghost replaying a closed panel reports no placement; the tail keeps the
+// last side it knew instead of vanishing before the panel finishes exiting.
+func TestTeachingTipTailKeepsSideAcrossGhost(t *testing.T) {
+	if got := tailSideFrom(0, tailBottom); got != tailBottom {
+		t.Errorf("a panel with no placement tailed from %v, want the last side", got)
+	}
+	if got := tailSideFrom(ui.SideTop, tailRight); got != tailBottom {
+		t.Errorf("a new placement tailed from %v, want the placement's side", got)
+	}
+	if got := tailSideFrom(0, tailNone); got != tailNone {
+		t.Errorf("no placement and no history tailed from %v, want none", got)
+	}
+}

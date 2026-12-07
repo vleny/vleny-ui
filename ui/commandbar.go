@@ -244,11 +244,21 @@ func commandBarMore(label string, items []MenuItemProps) {
 		Title:     label,
 		GlyphSize: commandGlyphSize,
 		BlockSize: InlineHeight,
-		Active:    open.Get(),
 	})
+	// The trigger's look is built once; whether it is open is a binding, so
+	// opening the menu keeps the active fill without remaking the button.
+	b.Style(commandBarMoreActive(open.Get))
 	b.PopoverMenuButton(func(m *ui.Menu) {
 		fillMenu(m, items, nil)
 	}, ui.PopoverMenuButtonOptions{Open: open, Panel: menuPanelSurface(theme.Of())})
+}
+
+// commandBarMoreActive holds the icon button's active fill while active is
+// true, keeping every pointer state StyleActionIcon set.
+func commandBarMoreActive(active func() bool) s.Attr {
+	return themed(func(tk *theme.Tokens) s.Attr {
+		return s.When(active, s.Background(actionIconFill(tk, ActionIconBorderless, true, buttonRest)))
+	})
 }
 
 // commandBarMoreState keys the "…" trigger's open state.
