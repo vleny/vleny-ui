@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -48,60 +49,72 @@ func SplitButton(label string, p SplitButtonProps) ui.Element {
 	// so in a window not drawn as active it is a couple of DIPs shorter than
 	// a button. The kit's buttons all take their height from the ladder, so
 	// pin the group to it and let the stretched segments follow.
-	parts.Group.Height(buttonHeightMiddle)
+	parts.Group.Style(s.Height(buttonHeightMiddle))
 	if p.MoreLabel != "" {
 		parts.Arrow.Label(p.MoreLabel)
 	}
 	if len(p.Items) > 0 {
 		items, onPick := p.Items, p.OnPick
-		tk := theme.Of()
 		parts.Arrow.PopoverMenuButton(func(m *ui.Menu) {
 			fillMenu(m, items, onPick)
-		}, ui.PopoverMenuButtonOptions{Panel: func(panel ui.Element) {
-			// The base has styled the panel by then, shadow included: take its
-			// shadow off so the kit's own elevation is the only one, and give
-			// the panel the surface every other floating panel has. The base
-			// keys the panel on the arrow and keeps its place and gap.
-			panel.NoShadow()
-			applyPanel(panel, nil, tk, popupMetrics(tk))
-		}})
+		}, ui.PopoverMenuButtonOptions{Panel: menuPanelSurface()})
 	}
 	parts.Group.Disabled(p.Disabled)
-	if p.OnClick != nil && parts.Button.Clicked() {
-		p.OnClick()
+	if p.OnClick != nil {
+		parts.Button.OnClick(p.OnClick)
 	}
 	return parts.Group
 }
 
-// fillMenu maps the kit's rows onto one of MyGo's menus. It runs when the menu
-// opens and again after a row is chosen, so the chosen row's Action or the
-// caller's onPick runs in the second run; a submenu's rows report only through
-// their own Action, since one index cannot name a path (L-016). A check box or
-// radio row wins over a submenu, as in Menu.
+// menuPanelSurface is the surface a drawn menu panel takes from the kit: the
+// raised fill, the hairline edge, the overlay corner and the standard inset,
+// over the base's own theme look.
+func menuPanelSurface() s.Attr {
+	return themed(func(tk *theme.Tokens) s.Attr {
+		return s.Of(
+			s.Padding(selectPopupPadding),
+			s.Radius(tk.RadiusLG),
+			s.Background(tk.SurfaceRaised),
+			s.BorderWidth(1), s.BorderColor(tk.BorderHairline),
+			s.TextColor(tk.TextPrimary),
+			s.Shadow(s.BoxShadow{}),
+		)
+	})
+}
+
+// fillMenu maps the kit's rows onto one of MyGo's menus. Its rows run their
+// Action or the caller's onPick as they are chosen, after the menu closed. A
+// submenu's rows report only through their own Action, since one index cannot
+// name a path (L-016). A check box or radio row wins over a submenu, as in
+// Menu.
 func fillMenu(m *ui.Menu, items []MenuItemProps, onPick func(i int)) {
-	built := make([]*ui.MenuItem, len(items))
 	for i, it := range items {
+		choose := func() {
+			if it.Action != nil {
+				it.Action()
+			} else if onPick != nil {
+				onPick(i)
+			}
+		}
 		switch {
 		case it.Separator:
 			m.Separator()
 		case it.Checkbox:
-			item := m.Item(it.Label).Checked(it.Checked).Disabled(it.Disabled)
+			item := m.Item(it.Label).Checked(it.Checked).Disabled(it.Disabled).OnClick(choose)
 			if it.Danger {
 				item.Danger()
 			}
 			if it.Shortcut != "" {
 				item.Trailing(it.Shortcut)
 			}
-			built[i] = item
 		case it.Radio:
-			item := m.Item(it.Label).Radio(it.Checked).Disabled(it.Disabled)
+			item := m.Item(it.Label).Radio(it.Checked).Disabled(it.Disabled).OnClick(choose)
 			if it.Danger {
 				item.Danger()
 			}
 			if it.Shortcut != "" {
 				item.Trailing(it.Shortcut)
 			}
-			built[i] = item
 		case len(it.Submenu) > 0:
 			sub := it.Submenu
 			item := m.Submenu(it.Label, func(sm *ui.Menu) {
@@ -112,24 +125,13 @@ func fillMenu(m *ui.Menu, items []MenuItemProps, onPick func(i int)) {
 				item.Danger()
 			}
 		default:
-			item := m.Item(it.Label).Disabled(it.Disabled)
+			item := m.Item(it.Label).Disabled(it.Disabled).OnClick(choose)
 			if it.Danger {
 				item.Danger()
 			}
 			if it.Shortcut != "" {
 				item.Trailing(it.Shortcut)
 			}
-			built[i] = item
-		}
-	}
-	for i, item := range built {
-		if item == nil || !item.Chosen() {
-			continue
-		}
-		if action := items[i].Action; action != nil {
-			action()
-		} else if onPick != nil {
-			onPick(i)
 		}
 	}
 }

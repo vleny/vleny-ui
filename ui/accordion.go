@@ -15,7 +15,7 @@ type AccordionItem struct {
 	Label string
 	// Open is the section's state. A nil pointer keeps the section's own state,
 	// collapsed at first.
-	Open *bool
+	Open *ui.Signal[bool]
 	// Key identifies the section among its siblings, as ui.Element.Key does. A
 	// section without a key keeps its state by position, so a caller whose list
 	// reorders should set one: the kit-held open state of a nil Open otherwise
@@ -38,7 +38,7 @@ type AccordionItem struct {
 func Accordion(items []AccordionItem) ui.Element {
 	tk := theme.Of()
 	acc := ui.AccordionBase()
-	acc.Root.FillWidth().Shrink(0).Gap(accordionGap)
+	acc.Root.Style(s.Width(s.Fill), s.NoShrink(true), s.Gap(accordionGap))
 	acc.Root.Children(func() {
 		for _, it := range items {
 			item := ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Gap(collapsiblePanelGap))
@@ -48,14 +48,13 @@ func Accordion(items []AccordionItem) ui.Element {
 			item.Children(func() {
 				open := it.Open
 				if open == nil {
-					// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-					open = ui.Local(item, collapsibleOpenState{}, func() bool { return false })
+					open = ui.NewSignal(false)
 				}
 				// The base attaches its header to the current parent as it is
 				// created, so it has to be built here: only then are the header
 				// and the panel it opens both children of item, in that order.
 				parts := acc.Item(open)
-				disclosureTrigger(tk, parts, it.Label, "")
+				disclosureTrigger(tk, parts, open, it.Label, "")
 				disclosurePanel(tk, parts, false, it.Body)
 			})
 		}

@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -31,7 +31,7 @@ type NavPaneProps struct {
 }
 
 // NavPane is a navigation sidebar of the sections and items body builds, of
-// which *selected is the ID of the chosen one. The kit fixes only the frame:
+// which selected is the ID of the chosen one. The kit fixes only the frame:
 // the width, an 8 inset, a 2 gap, the container surface and the full height
 // its parent leaves room for. MyGo owns the click and key choices, the
 // first-letter jump, the tree role, the hover fill and the focus ring; the kit
@@ -54,14 +54,13 @@ type NavPaneProps struct {
 //
 // A nil selected is a programming error and panics, because a pane always shows
 // a choice. A nil body draws an empty pane.
-func NavPane(selected *string, p NavPaneProps, body func()) ui.Element {
+func NavPane(selected *ui.Signal[string], p NavPaneProps, body func()) ui.Element {
 	if selected == nil {
-		panic("vlenyui: NavPane needs a non-nil selected pointer")
+		panic("vlenyui: NavPane needs a non-nil selected signal")
 	}
 	if body == nil {
 		body = func() {}
 	}
-	tk := theme.Of()
 	width := p.Width
 	if p.Folded {
 		width = SidebarRailWidth
@@ -69,95 +68,86 @@ func NavPane(selected *string, p NavPaneProps, body func()) ui.Element {
 		width = SidebarWidth
 	}
 	// The rows register themselves as they build, and the pane draws the one
-	// bar over them from where the layout put each, so the list starts empty
-	// each frame.
-	rows := navRowsOf(selected)
-	if rows != nil {
-		rows.list = rows.list[:0]
-		rows.open = true
-	}
+	// bar over them from where the layout put each.
+	rows := &navRows{}
+	navRowsRegistry.Store(selected, rows)
+	ui.OnCleanup(func() { navRowsRegistry.Delete(selected) })
 	// MyGo writes a click or key choice while it builds the rows, before the
 	// pane can refuse it, so a guarded pane hands the sidebar a pending choice
 	// of its own and commits that to selected once BeforeSelect allows it.
 	choice := selected
 	if p.BeforeSelect != nil {
-		choice = navChoiceOf(selected)
-		*choice = *selected
+		pending := ui.NewSignal(selected.Get())
+		choice = pending
+		ui.Watch(func() string { return pending.Get() }, func(v, _ string) {
+			if v == selected.Get() {
+				return
+			}
+			if p.BeforeSelect(v) {
+				selected.Set(v)
+				return
+			}
+			pending.Set(selected.Get())
+		})
 	}
 	// FillHeight only resolves against a known parent height, so the pane
 	// fills a sized region and stays content-high where its parent sizes to
 	// the content, which is the "fill when there is room" contract.
-	// TODO(mygo 1.0): .Width(width) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(tk.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	pane := ui.Sidebar(choice, body).Style(style.Width(width), style.Padding(NavPanePadding), style.Gap(navPaneGap), style.Background(tk.Surface), style.Height(style.Fill)).Label(p.Label)
-	if choice != selected && *choice != *selected {
-		if p.BeforeSelect(*choice) {
-			*selected = *choice
-		}
-		*choice = *selected
-	}
-	navPill(tk, pane, rows, selected)
+	pane := ui.Sidebar(choice, body).Style(
+		s.Width(width), s.Padding(NavPanePadding), s.Gap(navPaneGap),
+		s.Background(func() s.Color { return theme.Of().Surface }),
+		s.Height(s.Fill),
+	).Label(p.Label)
+	navPill(pane, rows, selected)
 	return pane
 }
 
-// navRow is one row a pane built this frame, by the ID its click writes.
+// navRow is one row a pane built, by the ID its click writes.
 type navRow struct {
 	id string
 	el ui.Element
 }
 
-// navRows are the rows a pane built this frame, so the pane can place the one
-// choice bar over them. A row cannot reach its pane, so the two meet at the
-// registry the selected pointer keys on the window's root, the one value they
-// share.
+// navRows are the rows a pane built, so the pane can place the one choice bar
+// over them. A row cannot reach its pane, so the two meet at the registry the
+// selected signal keys, the one value they share.
 type navRows struct {
-	// open is set while a pane is building, and only then does a row join: a
-	// row built outside a pane leaves the list alone.
-	open bool
 	list []navRow
 }
 
-// navRowsKey keys a pane's row registry on the root, one per selected pointer.
-type navRowsKey struct{ selected *string }
+// navRowsRegistry holds each pane's rows by the selected signal that keys them.
+// A signal lives as long as its pane, so the entry is removed with the pane.
+var navRowsRegistry sync.Map // *ui.Signal[string] -> *navRows
 
-// navRowsOf returns the registry of the pane choosing through selected.
-func navRowsOf(selected *string) *navRows {
-	c := ui.Current()
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	return ui.Local(c.Root(), navRowsKey{selected}, func() navRows { return navRows{} })
+// navRowsFor returns the registry of the pane choosing through selected.
+func navRowsFor(selected *ui.Signal[string]) *navRows {
+	if selected == nil {
+		return nil
+	}
+	if v, ok := navRowsRegistry.Load(selected); ok {
+		return v.(*navRows)
+	}
+	return nil
 }
 
-// navChoiceKey keys a guarded pane's pending choice on the root, one per
-// selected pointer.
-type navChoiceKey struct{ selected *string }
-
-// navChoiceOf returns where a guarded pane's sidebar writes the choice the
-// user made, before the pane commits it to the caller's pointer. The value
-// lives on the root because the sidebar writes it deep in the body it builds.
-func navChoiceOf(selected *string) *string {
-	c := ui.Current()
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	return ui.Local(c.Root(), navChoiceKey{selected}, func() string { return *selected })
-}
-
-// find returns the row choosing id, if this frame built it.
+// find returns the newest live row choosing id, if the pane built it.
 func (r *navRows) find(id string) (ui.Element, bool) {
-	for _, row := range r.list {
-		if row.id == id {
-			return row.el, true
+	for i := len(r.list) - 1; i >= 0; i-- {
+		if r.list[i].id == id && live(r.list[i].el) {
+			return r.list[i].el, true
 		}
 	}
 	return ui.Element{}, false
 }
 
-// NavSection is a group of items under title, shown while *open is true; a nil
+// NavSection is a group of items under title, shown while open is true; a nil
 // open keeps the section open. A non-nil open makes the group foldable and
 // gives its heading a chevron that stays visible, turning as the group opens,
 // as Fluent 2's navigation groups show one. A nil body draws an empty group, so
 // a section can appear before its items exist. MyGo owns the heading's toggle,
 // its level for assistive technology and the gap above a section after the
 // first.
-func NavSection(title string, open *bool, body func()) ui.Element {
+func NavSection(title string, open *ui.Signal[bool], body func()) ui.Element {
 	if body == nil {
 		body = func() {}
 	}
@@ -168,43 +158,46 @@ func NavSection(title string, open *bool, body func()) ui.Element {
 	return sec
 }
 
-// navSectionOpen keys a section chevron's turn among its cover's animations.
-type navSectionOpen struct{}
-
 // navSectionChevron keeps the disclosure chevron of a foldable section shown at
 // rest. MyGo's SidebarSection paints its own arrow only while the pointer rests
 // on the heading, so a group that folds reads as a plain label. The kit covers
 // the base's square with the pane surface and draws the chevron there, turning
 // it as the group opens; the cover takes no pointer input, so the heading still
 // gets the click. The heading's toggle and expanded state stay MyGo's.
-func navSectionChevron(sec ui.Element, open *bool) {
+func navSectionChevron(sec ui.Element, open *ui.Signal[bool]) {
 	c := ui.Current()
-	tk := theme.Of()
-	target := float32(0)
-	if *open {
-		target = 1
-	}
 	rtl := c.Direction() == ui.RightToLeft
-	sec.Children(func() {
-		// TODO(mygo 1.0): .Background(tk.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		cover := ui.Box().Style(style.Position(style.Absolute), style.Width(navSectionArrowSlot), style.Height(navSectionArrowTall), style.Top(navSectionArrowTop), style.Background(tk.Surface), style.Align(style.Center), style.Justify(style.Center)).
-			IgnoreInput(true).AccessHidden(true)
-		if rtl {
-			// TODO(mygo 1.0): .Left is an attribute now: put s.Left(…) in the element's Style, given a signal or a function of the state
-			cover.Left(navSectionArrowInset)
-		} else {
-			// TODO(mygo 1.0): .Right is an attribute now: put s.Right(…) in the element's Style, given a signal or a function of the state
-			cover.Right(navSectionArrowInset)
+	turn := ui.AnimateTo(func() float32 {
+		if open.Get() {
+			return 1
 		}
-		// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
-		progress := cover.Animate(navSectionOpen{}, target, MotionFast)
+		return 0
+	}, ui.Animation{Duration: MotionFast, Ease: EaseOut})
+	sec.Children(func() {
+		cover := ui.Box().Style(
+			s.Position(s.Absolute),
+			s.Width(navSectionArrowSlot), s.Height(navSectionArrowTall),
+			s.Top(navSectionArrowTop),
+			s.Background(func() s.Color { return theme.Of().Surface }),
+			s.Align(s.Center), s.Justify(s.Center),
+		).IgnoreInput(true).AccessHidden(true)
+		if rtl {
+			cover.Style(s.Left(navSectionArrowInset))
+		} else {
+			cover.Style(s.Right(navSectionArrowInset))
+		}
 		cover.Children(func() {
-			// TODO(mygo 1.0): .TextColor(tk.TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): transforms are attributes in 1.0 (s.X, s.Y, s.Scale, s.Rotate…, or s.Pose(s.Transform{…})), animated with ui.Animate(…); ui.Transforms([]s.Transform{…}) composes them in the order given, as the calls did
-			ui.Icon(Icon("chevron-right")).
-				Size(selectGlyphSize, selectGlyphSize).
-				Style(style.TextColor(tk.TextSecondary)).AccessHidden(true).
-				Rotate(chevronTurn(progress, rtl))
+			ui.Icon(Icon("chevron-right")).Style(
+				s.Width(selectGlyphSize), s.Height(selectGlyphSize),
+				s.TextColor(func() s.Color { return theme.Of().TextSecondary }),
+				s.Rotate(func() float32 {
+					angle := 90 * turn.Get()
+					if rtl {
+						angle = 180 - angle
+					}
+					return angle
+				}),
+			).AccessHidden(true)
 		})
 	})
 }
@@ -217,10 +210,10 @@ type NavItemProps struct {
 	// is a visual hint hidden from assistive technology, so a count that
 	// matters belongs in the label.
 	Badge string
-	// Selected is the pane's selected pointer, the same one handed to NavPane.
+	// Selected is the pane's selected signal, the same one handed to NavPane.
 	// When it points at id the row draws the moving choice indicator; nil
 	// draws none.
-	Selected *string
+	Selected *ui.Signal[string]
 	// Folded draws the pane's rail row: the icon alone, centered, with label
 	// as its tip and accessible name. A folded row shows no badge and takes
 	// no part in the first-letter jump, since its text is not drawn. Pass the
@@ -229,8 +222,8 @@ type NavItemProps struct {
 }
 
 // navItemChosen reports whether selected marks id as the chosen row.
-func navItemChosen(selected *string, id string) bool {
-	return selected != nil && *selected == id
+func navItemChosen(selected *ui.Signal[string], id string) bool {
+	return selected != nil && selected.Get() == id
 }
 
 // navRowThemes caches the theme variant the rows draw with, so a frame reuses
@@ -264,7 +257,7 @@ func navRowTheme(tk *theme.Tokens) *ui.Theme {
 // NavItem is one item of a NavPane choosing id, showing label after Icon. The
 // row takes the inline height, the small corner and the 8 gap a row of
 // controls shares. MyGo owns the hover fill and the click that writes id into
-// the pane's selected pointer. The kit marks the chosen row as Fluent 2's nav
+// the pane's selected signal. The kit marks the chosen row as Fluent 2's nav
 // marks the active page: the accent bar at the leading edge and a heavier
 // label, with no fill of its own, so the bar reads against the pane instead of
 // dissolving into an accent fill; the icon stays in the text color, as WinUI
@@ -272,8 +265,8 @@ func navRowTheme(tk *theme.Tokens) *ui.Theme {
 // one. Hovering the row still fills it like any other, and the choice looks the
 // same whether or not the pane has the focus.
 //
-// Pass NavPane's selected pointer as Selected to mark the chosen row: the pane
-// finds it through that pointer and draws the bar over it.
+// Pass NavPane's selected signal as Selected to mark the chosen row: the pane
+// finds it through that signal and draws the bar over it.
 func NavItem(id, label string, p NavItemProps) ui.Element {
 	tk := theme.Of()
 	shown := label
@@ -283,19 +276,20 @@ func NavItem(id, label string, p NavItemProps) ui.Element {
 	// The row is built under the row theme so MyGo draws its icon and label in
 	// the text color and never inverts them, and the chosen look is set after
 	// MyGo's own, which follows the focus.
-	wrap := ui.Themed(navRowTheme(tk)).Style(style.NoShrink(true), style.Background(style.Transparent))
+	wrap := ui.Themed(func() *ui.Theme { return navRowTheme(theme.Of()) }).
+		Style(s.NoShrink(true), s.Background(s.Transparent))
 	var item ui.Element
 	wrap.Children(func() {
-		// TODO(mygo 1.0): .Radius(tk.RadiusSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		item = ui.SidebarItem(id, p.Icon, shown).
-			Style(style.MinHeight(InlineHeight), style.Radius(tk.RadiusSM), style.Gap(navItemGap))
+			Style(s.MinHeight(InlineHeight), s.Radius(tk.RadiusSM), s.Gap(navItemGap),
+				s.Background(s.Transparent))
 	})
 	badged := p.Badge != "" && !p.Folded
 	if p.Folded {
 		// SidebarItem always adds its label text, which grows; a folded row
 		// takes no gap and pads the icon into the rail's middle instead, and
 		// the name and the tip carry the label the text no longer shows.
-		item.Gap(0).PaddingX(NavRailItemPadX).Label(label)
+		item.Style(s.Gap(0), s.PaddingX(NavRailItemPadX)).Label(label)
 		Tooltip(item, label)
 	} else if badged {
 		// A badge would otherwise join the row's accessible name, so a badged
@@ -303,32 +297,25 @@ func NavItem(id, label string, p NavItemProps) ui.Element {
 		// Tree's badged rows do.
 		item.Label(label)
 	}
-	chosen := navItemChosen(p.Selected, id)
-	if chosen {
+	if p.Selected != nil {
+		sel := p.Selected
 		// The chosen row takes no fill of its own: the bar and the heavier label
 		// say it is chosen. Hovering it fills it as MyGo fills any other row.
-		item.TextColor(tk.TextPrimary).FontWeight(FontWeightSemibold)
-		if item.Hovered() {
-			item.Background(tk.Fill)
-		} else {
-			item.Background(style.Transparent)
-		}
+		item.Style(s.When(func() bool { return sel.Get() == id }, s.Of(
+			s.TextColor(s.Palette.Text),
+			s.FontWeight(s.Weight(FontWeightSemibold)),
+		)))
 	}
 	if badged {
 		item.Children(func() { rowBadge(p.Badge) })
 	}
 	// Every row of a building pane registers, so the pane can find the row the
 	// choice points at and draw the bar over it.
-	if p.Selected != nil {
-		if rows := navRowsOf(p.Selected); rows != nil && rows.open {
-			rows.list = append(rows.list, navRow{id: id, el: item})
-		}
+	if rows := navRowsFor(p.Selected); rows != nil {
+		rows.list = append(rows.list, navRow{id: id, el: item})
 	}
 	return item
 }
-
-// navPillKey names the pane's bar state among the pane's locals.
-type navPillKey struct{}
 
 // navPillState is one trip of the choice bar: the row it marks, the bar top it
 // left and the top it heads for, and when the trip began.
@@ -342,12 +329,12 @@ type navPillState struct {
 }
 
 // navPillTop is where the bar's top edge is at now, mid-trip or once settled.
-func navPillTop(s navPillState, now time.Time) float32 {
-	if !s.moving {
-		return s.to
+func navPillTop(pill navPillState, now time.Time) float32 {
+	if !pill.moving {
+		return pill.to
 	}
-	f := float32(now.Sub(s.start)) / float32(NavigationDistance)
-	top, _ := navPillSpan(s.from, s.to, rowIndicatorHeight, f)
+	f := float32(now.Sub(pill.start)) / float32(NavigationDistance)
+	top, _ := navPillSpan(pill.from, pill.to, rowIndicatorHeight, f)
 	return top
 }
 
@@ -388,20 +375,18 @@ func navPillSpan(from, to, height, f float32) (top, tall float32) {
 // read from the rows each frame, so it keeps its row's place as the list
 // scrolls. Reduced motion and DisableAnimations put the bar on the new row at
 // once.
-func navPill(tk *theme.Tokens, pane ui.Element, rows *navRows, selected *string) {
+func navPill(pane ui.Element, rows *navRows, selected *ui.Signal[string]) {
 	c := ui.Current()
-	if rows == nil {
+	if rows == nil || selected == nil {
 		return
 	}
-	rows.open = false
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	state := ui.Local(pane, navPillKey{}, func() navPillState { return navPillState{} })
-	if state == nil {
-		return
-	}
+	// The state is only read and written by the Draw callback, below the view,
+	// so it needs no signal of its own.
+	var state navPillState
 	still := c.Preferences().ReduceMotion || c.Instant()
 	pane.DrawOver(func(pl *ui.Painter, r ui.Rect) {
-		row, ok := rows.find(*selected)
+		want := selected.Peek()
+		row, ok := rows.find(want)
 		if !ok || !live(row) {
 			return
 		}
@@ -413,15 +398,15 @@ func navPill(tk *theme.Tokens, pane ui.Element, rows *navRows, selected *string)
 		top := b.Y + (b.H-rowIndicatorHeight)/2
 		if !state.seeded {
 			// The first choice starts settled, not sliding in from nowhere.
-			*state = navPillState{seeded: true, id: *selected, from: top, to: top}
+			state = navPillState{seeded: true, id: want, from: top, to: top}
 		}
 		if state.moving && now.Sub(state.start) >= NavigationDistance {
 			state.moving = false
 		}
-		if state.id != *selected {
+		if state.id != want {
 			// A choice made mid-trip starts from where the bar is then.
-			state.from = navPillTop(*state, now)
-			state.id = *selected
+			state.from = navPillTop(state, now)
+			state.id = want
 			state.start = now
 			state.moving = !still && state.from != top
 		}
@@ -440,44 +425,50 @@ func navPill(tk *theme.Tokens, pane ui.Element, rows *navRows, selected *string)
 			}
 		}
 		pl.Clip(r, 0, func() {
-			pl.Fill(ui.Rect{X: b.X, Y: y, W: rowIndicatorWidth, H: h}, tk.Accent, tk.RadiusXS)
+			t := theme.Of()
+			pl.Fill(ui.Rect{X: b.X, Y: y, W: rowIndicatorWidth, H: h}, t.Accent, t.RadiusXS)
 		})
+	})
+	// The bar lays out from the rows, which paint once; a new choice repaints
+	// it.
+	ui.Effect(func() {
+		selected.Get()
+		pane.Repaint()
 	})
 }
 
 // NavFoldButton is the icon button that folds and unfolds a pane, for a
-// toolbar or a status bar: it shows the fold icon while *folded is false and
+// toolbar or a status bar: it shows the fold icon while folded is false and
 // the unfold icon while it is true, and a click flips the flag. The kit chooses
 // the icons; the caller supplies both accessible names.
 //
-// A nil folded pointer is a programming error and panics.
-func NavFoldButton(folded *bool, foldLabel, unfoldLabel string) ui.Element {
+// A nil folded signal is a programming error and panics.
+func NavFoldButton(folded *ui.Signal[bool], foldLabel, unfoldLabel string) ui.Element {
 	if folded == nil {
-		panic("vlenyui: NavFoldButton needs a non-nil folded pointer")
+		panic("vlenyui: NavFoldButton needs a non-nil folded signal")
 	}
-	name, label := "panel-left-close", foldLabel
-	if *folded {
-		name, label = "panel-left-open", unfoldLabel
-	}
-	b := ActionIcon(Icon(name), ActionIconProps{
-		GlyphSize: iconButtonGlyphSize,
-		BlockSize: iconButtonSize,
-		Title:     label,
+	wrap := ui.Box().Style(s.NoShrink(true))
+	wrap.Children(func() {
+		ui.Dynamic(func() {
+			name, label, next := "panel-left-close", foldLabel, true
+			if folded.Get() {
+				name, label, next = "panel-left-open", unfoldLabel, false
+			}
+			ActionIcon(Icon(name), ActionIconProps{
+				GlyphSize: iconButtonGlyphSize,
+				BlockSize: iconButtonSize,
+				Title:     label,
+			}).OnClick(func() { folded.Set(next) })
+		})
 	})
-	// TODO(mygo 1.0): this handler changes *folded, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-	b.OnClick(func() {
-		*folded = !*folded
-	})
-	return b
+	return wrap
 }
 
 // NavAutoFolded reports whether the window is narrow enough for a pane to fold
-// on its own: narrower than NavFoldWidth. The caller combines it with its own
-// flag, because a pane the user unfolded by hand should stay open; the kit
-// keeps neither the flag nor that choice.
+// on its own: narrower than NavFoldWidth. It reads the size when called, so
+// follow it in a binding (ui.Dynamic) to react to a resize. The caller
+// combines it with its own flag, because a pane the user unfolded by hand
+// should stay open; the kit keeps neither the flag nor that choice.
 func NavAutoFolded() bool {
-	c := ui.Current()
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	w, _ := c.Size()
-	return w < NavFoldWidth
+	return ui.Current().Size().Get().Width < NavFoldWidth
 }

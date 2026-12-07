@@ -48,14 +48,14 @@ type CommandPaletteProps struct {
 	Placeholder string
 	// EmptyText shows when no command matches. An empty text draws no line.
 	EmptyText string
-	// Query is the text typed so far. A nil pointer is a programming error
+	// Query is the text typed so far. A nil signal is a programming error
 	// and panics.
-	Query *string
+	Query *ui.Signal[string]
 	// Cursor is the index of the highlighted match among the matching
-	// commands. A nil pointer is a programming error and panics. The palette
+	// commands. A nil signal is a programming error and panics. The palette
 	// clamps it to the matches and moves it to the first match when the query
 	// changes.
-	Cursor *int
+	Cursor *ui.Signal[int]
 	// Commands are the entries, in display order.
 	Commands []Command
 	// Order reorders the matches before they are drawn, for rules that depend
@@ -110,87 +110,130 @@ type CommandPaletteProps struct {
 // the rows selectable and does nothing on Enter or a click. MyGo owns the
 // dialog's backdrop, focus trap, Escape and accessible dialog role; the kit
 // draws the rows.
-func CommandPalette(open *bool, p CommandPaletteProps, run func(id string)) ui.Element {
+func CommandPalette(open *ui.Signal[bool], p CommandPaletteProps, run func(id string)) ui.Element {
 	if open == nil {
-		panic("vlenyui: CommandPalette needs a non-nil open pointer")
+		panic("vlenyui: CommandPalette needs a non-nil open signal")
 	}
 	if p.Query == nil {
-		panic("vlenyui: CommandPalette needs a non-nil query pointer")
+		panic("vlenyui: CommandPalette needs a non-nil query signal")
 	}
 	if p.Cursor == nil {
-		panic("vlenyui: CommandPalette needs a non-nil cursor pointer")
+		panic("vlenyui: CommandPalette needs a non-nil cursor signal")
 	}
-	return modalOverlay(open, func(backdrop, panel ui.Element, tk *theme.Tokens) {
+	// The query moved: the cursor pointed into another list, so it goes back to
+	// the first match. The first pass only records the opening query.
+	mounted := false
+	ui.Watch(func() string { return p.Query.Get() }, func(_, _ string) {
+		if !mounted {
+			mounted = true
+			return
+		}
+		p.Cursor.Set(0)
+	})
+	modalOverlay(open, func(backdrop, panel ui.Element, tk *theme.Tokens) {
 		// The footer is built below the list, so its height is known only after
 		// the frame that first draws it. Until then the cap assumes none; a
 		// short window can show a one-frame overshoot before it converges.
-		// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-		footerHeight := ui.Local(panel, "footer-height", func() float32 { return 0 })
-		m := paletteMetricsOf(p, *footerHeight)
+		footerHeight := ui.NewSignal(float32(0))
 		// MyGo centers a dialog's panel; the palette takes the top edge and
 		// keeps the backdrop's horizontal centering, so a shrinking list
 		// grows and shrinks downward from a fixed edge.
-		backdrop.Justify(s.Start).Padding(m.top, 0, 0, 0)
-		panel.Width(m.width).MaxWidthPercent(100).
-			Padding(commandPalettePadding).Gap(commandPaletteGap).
-			Radius(tk.RadiusLG)
-		modalSurface(panel, tk)
+		backdrop.Style(
+			s.Justify(s.Start),
+			s.PaddingTop(func() float32 { return paletteMetricsOf(p, footerHeight.Get()).top }),
+		)
+		panel.Style(
+			s.Width(func() float32 { return paletteMetricsOf(p, footerHeight.Get()).width }),
+			s.MaxWidth(s.Percent(100)),
+			s.Padding(commandPalettePadding), s.Gap(commandPaletteGap),
+			s.Radius(tk.RadiusLG),
+		)
+		panel.Style(s.Background(func() s.Color { return theme.Of().SurfaceRaised }))
+		panel.Style(s.BorderWidth(1), s.BorderColor(func() s.Color { return theme.Of().BorderHairline }))
+		tk.Elevate(panel, theme.ElevationDialog)
 		withLabel(panel, p.Label)
 
-		// The query moved: the old cursor points into another list.
-		last := ui.Local(panel, "query", func() string { return *p.Query })
-		if *last != *p.Query {
-			*last = *p.Query
-			*p.Cursor = 0
-		}
-		matches := commandMatchesOrdered(p.Commands, *p.Query, p.Literal, p.Order)
-		*p.Cursor = clampMatch(*p.Cursor, len(matches))
-
+		palette := &commandPaletteBuild{props: p, run: run, open: open, footerHeight: footerHeight}
 		panel.Children(func() {
-			in := withLabel(Input(p.Query, InputProps{Placeholder: p.Placeholder}), p.InputLabel)
-			in.AutoFocus()
+			in := ui.TextInput(p.Query)
+			if p.InputLabel != "" {
+				in.Label(p.InputLabel)
+			}
+			if p.Placeholder != "" {
+				in.Placeholder(p.Placeholder)
+			}
 			in.OnTextKey(func(k ui.TextKey) bool {
 				// The editor may hold text ahead of the bound query, so the
 				// keys match against the text as it comes.
 				found := commandMatchesOrdered(p.Commands, k.Text(), p.Literal, p.Order)
 				switch k.Key {
 				case ui.KeyDown:
-					*p.Cursor = clampMatch(*p.Cursor+1, len(found))
+					p.Cursor.Set(clampMatch(p.Cursor.Peek()+1, len(found)))
 				case ui.KeyUp:
-					*p.Cursor = clampMatch(*p.Cursor-1, len(found))
+					p.Cursor.Set(clampMatch(p.Cursor.Peek()-1, len(found)))
 				case ui.KeyHome:
-					*p.Cursor = 0
+					p.Cursor.Set(0)
 				case ui.KeyEnd:
-					*p.Cursor = max(len(found)-1, 0)
+					p.Cursor.Set(max(len(found)-1, 0))
 				case ui.KeyEnter:
 					if len(found) == 0 {
 						return true
 					}
-					cmd := p.Commands[found[clampMatch(*p.Cursor, len(found))]]
+					cmd := p.Commands[found[clampMatch(p.Cursor.Peek(), len(found))]]
 					if !cmd.Disabled && run != nil {
 						run(cmd.ID)
-						*open = false
+						open.Set(false)
 					}
 				case ui.KeyEscape:
-					*open = false
+					open.Set(false)
 				default:
 					return false
 				}
 				return true
 			})
+			in.Style(
+				s.Height(InlineHeight), s.Padding(0, controlPadX),
+				s.Radius(func() float32 { return theme.Of().RadiusSM }),
+				s.Background(func() s.Color { return theme.Of().SurfaceInput }),
+				s.BorderWidth(1),
+				s.BorderColor(func() s.Color { return theme.Of().ControlStroke }),
+				s.FontSize(func() float32 { return theme.Of().FontSize }),
+				s.TextColor(func() s.Color { return theme.Of().TextPrimary }),
+				s.PlaceholderColor(func() s.Color { return theme.Of().TextPlaceholder }),
+			)
+			in.AutoFocus()
 			Divider()
-			if chosen := commandList(tk, p, matches, run, open, m); chosen != nil {
-				in.ActiveDescendant(*chosen)
-			}
+			ui.Dynamic(func() {
+				matches := commandMatchesOrdered(p.Commands, p.Query.Get(), p.Literal, p.Order)
+				cursor := clampMatch(p.Cursor.Get(), len(matches))
+				if chosen := palette.list(tk, matches, cursor, p.Query.Get()); chosen != nil {
+					in.ActiveDescendant(*chosen)
+				}
+			})
 			if p.Footer != nil {
 				Divider()
 				bar := ui.Box().Style(s.Width(s.Fill)).Children(p.Footer)
-				// LayoutBounds is the box before the panel's entrance scale,
-				// so the cap does not wobble with the animation.
-				*footerHeight = bar.LayoutBounds().H
+				// The footer's height comes out of the list's cap. Its size is a
+				// reader, so the cap follows a footer that grows or shrinks.
+				size := bar.Size()
+				ui.Watch(func() float32 { return size.Get().Height }, func(h, _ float32) {
+					footerHeight.Set(h)
+				})
 			}
 		})
 	})
+	return ui.Element{}
+}
+
+// commandPaletteBuild carries what the palette's list needs between the build
+// and the dynamic pass that draws the matches.
+type commandPaletteBuild struct {
+	props        CommandPaletteProps
+	run          func(string)
+	open         *ui.Signal[bool]
+	footerHeight *ui.Signal[float32]
+	lastCursor   int
+	seeded       bool
 }
 
 // paletteMetrics is the panel's width, its distance from the window's top edge
@@ -211,9 +254,9 @@ func paletteMetricsOf(p CommandPaletteProps, footerHeight float32) paletteMetric
 	// The backdrop covers the window edge to edge, so the panel starts below
 	// what the system draws there and below the window controls, which sit in
 	// a band of their own.
-	// TODO(mygo 1.0): c.SafeArea() returns a ui.Reader[ui.Insets] in 1.0: read it with Get in a binding to follow it
-	safeTop, _, safeBottom, _ := c.SafeArea()
-	top := safeTop + max(TitleBarRoom(), CommandPaletteTopInset)
+	safe := c.SafeArea().Get()
+	window := c.Size().Get()
+	top := safe.Top + max(TitleBarRoom(), CommandPaletteTopInset)
 	// The panel is a query field, a rule and the list, framed by its inset and
 	// its hairline border, with one gap above and one below the rule; the room
 	// left below them caps the list before the panel leaves the window. A
@@ -222,12 +265,10 @@ func paletteMetricsOf(p CommandPaletteProps, footerHeight float32) paletteMetric
 	if p.Footer != nil {
 		chrome += 2*commandPaletteGap + ruleHeight + footerHeight
 	}
-	// TODO(mygo 1.0): c.Size() returns a ui.Reader[ui.Size] (.Get().Width, .Get().Height) in 1.0: read it with Get in a binding to follow it
-	_, windowH := c.Size()
 	// A window too short for the inset, the frame and one row keeps the row and
 	// gives up the inset instead: a cut-off panel serves nobody.
-	top = min(top, max(windowH-safeBottom-chrome-InlineHeight-commandPaletteBottomInset, 0))
-	room := windowH - safeBottom - chrome - top - commandPaletteBottomInset
+	top = min(top, max(window.Height-safe.Bottom-chrome-InlineHeight-commandPaletteBottomInset, 0))
+	room := window.Height - safe.Bottom - chrome - top - commandPaletteBottomInset
 	height = max(min(height, room), InlineHeight)
 	return paletteMetrics{width: width, top: top, maxHeight: height}
 }
@@ -380,32 +421,35 @@ func clampMatch(cursor, n int) int {
 	return min(max(cursor, 0), n-1)
 }
 
-// commandList draws the matching commands, or the empty line, and returns the
+// list draws the matching commands, or the empty line, and returns the
 // highlighted row so the query field can name it as the active descendant.
-func commandList(
-	tk *theme.Tokens, p CommandPaletteProps,
-	matches []int, run func(string), open *bool, m paletteMetrics,
-) *ui.Element {
+func (b *commandPaletteBuild) list(tk *theme.Tokens, matches []int, cursor int, query string) *ui.Element {
+	p := b.props
 	if len(matches) == 0 {
 		if p.EmptyText == "" {
 			return nil
 		}
 		ui.Row().Style(s.Height(commandPaletteEmptyHeight), s.Width(s.Fill), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(p.EmptyText).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(tk.TextTertiary))
+			ui.Text(p.EmptyText).Style(
+				s.FontSize(MetaSize), s.FixedLineHeight(MetaLine),
+				s.TextColor(func() s.Color { return theme.Of().TextTertiary }),
+			)
 		})
 		return nil
 	}
-	height := commandListHeight(p.Commands, matches, m.maxHeight)
-	// TODO(mygo 1.0): .Height(height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	scroll := ui.ScrollView().Style(s.Height(height), s.Width(s.Fill))
 	// The highlight is scrolled into view only when it moves: doing it every
-	// frame would drag the list back from the user's wheel.
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	last := ui.Local(scroll, "cursor", func() int { return -1 })
-	jumped := *last != *p.Cursor
-	*last = *p.Cursor
-
+	// pass would drag the list back from the user's wheel.
+	jumped := b.seeded && b.lastCursor != cursor
+	b.lastCursor, b.seeded = cursor, true
+	scroll := ui.ScrollView().Style(
+		s.Width(s.Fill),
+		// The cap follows the footer and the window, which change after the
+		// rows are made.
+		s.Height(func() float32 {
+			m := paletteMetricsOf(p, b.footerHeight.Get())
+			return commandListHeight(p.Commands, matches, m.maxHeight)
+		}),
+	)
 	var chosen *ui.Element
 	scroll.Children(func() {
 		ui.Column().Style(s.Width(s.Fill)).Role(ui.RoleListBox).Label(p.Label).Children(func() {
@@ -416,8 +460,8 @@ func commandList(
 					commandGroupHeader(tk, cmd.Group)
 				}
 				group = cmd.Group
-				row := commandRow(tk, cmd, *p.Query, p.Literal, k == *p.Cursor, jumped, run, open)
-				if k == *p.Cursor {
+				row := b.row(tk, cmd, query, p.Literal, k == cursor, jumped)
+				if k == cursor {
 					chosen = &row
 				}
 			}
@@ -453,57 +497,59 @@ func commandListHeight(commands []Command, matches []int, maxHeight float32) flo
 func commandGroupHeader(tk *theme.Tokens, group string) {
 	ui.Row().Style(s.Height(commandPaletteGroupHeight), s.Width(s.Fill), s.Padding(0, SelectItemPadX), s.Align(s.Center)).
 		AccessHidden(true).Children(func() {
-		// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Text(group).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.FontWeight(s.Weight(
-			fontWeightMedium)), s.TextColor(tk.TextTertiary), s.SingleLine(true))
+		ui.Text(group).Style(
+			s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.FontWeight(s.Weight(fontWeightMedium)),
+			s.TextColor(func() s.Color { return theme.Of().TextTertiary }),
+			s.SingleLine(true),
+		)
 	})
 }
 
-// commandRow draws one command. chosen is the palette's highlight; jumped says
-// it moved this frame, so the row scrolls itself into view.
-func commandRow(
-	tk *theme.Tokens, cmd Command, query string, literal bool,
-	chosen, jumped bool, run func(string), open *bool,
-) ui.Element {
-	fg := tk.TextPrimary
-	if cmd.Disabled {
-		fg = tk.TextDisabled
-	}
-	// TODO(mygo 1.0): .Radius(tk.RadiusSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+// row draws one command. chosen is the palette's highlight; jumped says it
+// moved this pass, so the row scrolls itself into view.
+func (b *commandPaletteBuild) row(tk *theme.Tokens, cmd Command, query string, literal, chosen, jumped bool) ui.Element {
 	row := ui.ButtonBase().Key(cmd.ID).Label(cmd.Label).
-		Style(s.Height(InlineHeight), s.Width(s.Fill), s.Padding(0, SelectItemPadX), s.Radius(tk.RadiusSM), s.Align(s.Center), s.Gap(menuItemGap)).
-		Role(ui.RoleOption).Checked(chosen).Transition(RowTransition).
+		Style(
+			s.Height(InlineHeight), s.Width(s.Fill), s.Padding(0, SelectItemPadX),
+			s.Radius(func() float32 { return theme.Of().RadiusSM }),
+			s.Align(s.Center), s.Gap(menuItemGap), RowTransition,
+			s.TextColor(func() s.Color {
+				if cmd.Disabled {
+					return theme.Of().TextDisabled
+				}
+				return theme.Of().TextPrimary
+			}),
+		).
+		Role(ui.RoleOption).Checked(chosen).
 		Disabled(cmd.Disabled)
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	switch {
-	case cmd.Disabled:
-	case chosen:
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		row.Background(tk.FillStrong)
-	case row.Hovered():
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		row.Background(tk.FillSubtle)
-	}
+	row.Style(themed(func(tk *theme.Tokens) s.Attr {
+		switch {
+		case cmd.Disabled:
+			return s.Attr{}
+		case chosen:
+			return s.Of(s.Background(tk.FillStrong), s.Hover(s.Background(tk.FillStrong)))
+		}
+		return s.Of(s.Hover(s.Background(tk.FillSubtle)))
+	}))
 	if jumped && chosen {
-		// TODO(mygo 1.0): .ScrollIntoView takes ui.ScrollIntoViewOptions{Align: …} in 1.0 (zero: as little as shows it) and returns nothing
-		row.ScrollIntoView()
+		row.ScrollIntoView(ui.ScrollIntoViewOptions{})
 	}
 	row.Children(func() {
 		if cmd.Icon != nil {
-			// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Icon(cmd.Icon).Size(commandPaletteIconSize, commandPaletteIconSize).
-				Style(s.TextColor(fg))
+			ui.Icon(cmd.Icon).Style(
+				s.Width(commandPaletteIconSize), s.Height(commandPaletteIconSize),
+			)
 		}
-		commandLabel(tk, cmd, query, literal, fg)
+		commandLabel(tk, cmd, query, literal)
 		if cmd.Shortcut != "" {
 			Keycap(cmd.Shortcut)
 		}
 	})
-	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-	if !cmd.Disabled && run != nil && row.Clicked() {
-		run(cmd.ID)
-		*open = false
+	if !cmd.Disabled && b.run != nil {
+		row.OnClick(func() {
+			b.run(cmd.ID)
+			b.open.Set(false)
+		})
 	}
 	return row
 }
@@ -512,16 +558,17 @@ func commandRow(
 // so the row shows why it matched. A disabled row keeps its dimmed tone,
 // highlight included. The row's accessible name comes from the Command, so
 // splitting the text into spans changes nothing for assistive technology.
-func commandLabel(tk *theme.Tokens, cmd Command, query string, literal bool, fg s.Color) ui.Element {
+func commandLabel(tk *theme.Tokens, cmd Command, query string, literal bool) ui.Element {
 	ranges := commandLabelRanges(cmd.Label, query, literal)
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if len(ranges) == 0 {
-		// TODO(mygo 1.0): .FontSize(tk.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		return ui.Text(cmd.Label).Style(s.FontSize(tk.FontSize), s.TextColor(fg), s.Grow(1), s.SingleLine(true))
+		return ui.Text(cmd.Label).Style(
+			s.FontSize(func() float32 { return theme.Of().FontSize }),
+			s.Grow(1), s.SingleLine(true),
+		)
 	}
-	hit := tk.Accent
+	hit := s.Palette.Accent
 	if cmd.Disabled {
-		hit = fg
+		hit = s.Palette.TextMuted
 	}
 	runes := []rune(cmd.Label)
 	spans := make([]ui.Span, 0, 2*len(ranges)+1)
@@ -536,6 +583,8 @@ func commandLabel(tk *theme.Tokens, cmd Command, query string, literal bool, fg 
 	if at < len(runes) {
 		spans = append(spans, ui.Span{Text: string(runes[at:])})
 	}
-	// TODO(mygo 1.0): .FontSize(tk.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	return ui.Spans(spans).Style(s.FontSize(tk.FontSize), s.TextColor(fg), s.Grow(1), s.SingleLine(true))
+	return ui.Spans(spans).Style(
+		s.FontSize(func() float32 { return theme.Of().FontSize }),
+		s.Grow(1), s.SingleLine(true),
+	)
 }

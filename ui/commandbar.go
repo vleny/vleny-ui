@@ -44,7 +44,7 @@ type CommandBarItem struct {
 	Danger bool
 	// On binds a toggle command's pressed state; the base flips it on a click
 	// or Space and Action runs after each change.
-	On *bool
+	On *ui.Signal[bool]
 	// Action runs when the command is clicked or its toggle changes.
 	Action func()
 	// Menu, when not empty, makes the command a menu trigger instead of an
@@ -126,20 +126,22 @@ func commandBarControl(it CommandBarItem, pos CommandLabelPosition) ui.Element {
 	case len(it.Menu) > 0:
 		open := detachedState(commandMenuState{}, func() bool { return false })
 		b := Menu(open, it.Menu, nil)
-		return styleCommand(b, it, pos, *open)
+		return styleCommand(b, it, pos, func() bool { return open.Get() })
 	case it.On != nil:
-		b := styleCommand(ui.ToggleBase(it.On), it, pos, *it.On)
-		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-		if b.Changed() && it.Action != nil {
-			it.Action()
-		}
+		b := styleCommand(ui.ToggleBase(it.On), it, pos, func() bool { return it.On.Get() })
+		b.OnChange(func() {
+			if it.Action != nil {
+				it.Action()
+			}
+		})
 		return b
 	default:
-		b := styleCommand(ui.ButtonBase(), it, pos, false)
-		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-		if b.Clicked() && it.Action != nil {
-			it.Action()
-		}
+		b := styleCommand(ui.ButtonBase(), it, pos, nil)
+		b.OnClick(func() {
+			if it.Action != nil {
+				it.Action()
+			}
+		})
 		return b
 	}
 }
@@ -149,9 +151,9 @@ func commandBarControl(it CommandBarItem, pos CommandLabelPosition) ui.Element {
 type commandMenuState struct{}
 
 // styleCommand gives b the command look: no face at rest, a hover fill, and a
-// held fill while a toggle is on or a menu is open. active says which of the
-// last two holds.
-func styleCommand(b ui.Element, it CommandBarItem, pos CommandLabelPosition, active bool) ui.Element {
+// held fill while a toggle is on or a menu is open. active reads which of the
+// last two holds, nil when neither does.
+func styleCommand(b ui.Element, it CommandBarItem, pos CommandLabelPosition, active func() bool) ui.Element {
 	tk := theme.Of()
 	labelPos := pos
 	if it.Icon == nil {
@@ -159,29 +161,37 @@ func styleCommand(b ui.Element, it CommandBarItem, pos CommandLabelPosition, act
 		// so it keeps the inline label instead.
 		labelPos = CommandLabelRight
 	}
-	fg := tk.TextPrimary
+	fg := s.Palette.Text
 	if it.Danger {
-		fg = tk.Error
-		if b.Pressed() {
-			fg = tk.ErrorActive
-		}
+		fg = s.Palette.Danger
+		b.Style(themed(func(tk *theme.Tokens) s.Attr {
+			return s.Of(
+				s.TextColor(tk.Error),
+				s.Pressed(s.TextColor(tk.ErrorActive)),
+			)
+		}))
+	} else {
+		b.Style(s.TextColor(s.Palette.Text))
 	}
-	bg := s.Transparent
-	switch {
-	case b.Pressed():
-		bg = tk.FillStrong
-	case active || b.Hovered():
-		bg = tk.Fill
+	b.Style(
+		s.Cursor(s.CursorPointer), buttonTransition,
+		s.Hover(s.Background(s.Palette.SurfaceHover)),
+		s.Pressed(s.Background(s.Palette.SurfacePressed)),
+	)
+	if active != nil {
+		b.Style(s.When(active, s.Background(s.Palette.SurfaceHover)))
 	}
-	b.Label(it.Label).Disabled(it.Disabled).Background(bg).TextColor(fg).
-		Cursor(s.CursorPointer).Transition(buttonTransition)
+	b.Label(it.Label).Disabled(it.Disabled)
 
 	switch labelPos {
 	case CommandLabelCollapsed:
-		b.Size(InlineHeight, InlineHeight).Radius(tk.RadiusMD).Padding(0).Gap(0)
+		b.Style(
+			s.Width(InlineHeight), s.Height(InlineHeight),
+			s.Radius(tk.RadiusMD), s.Padding(0), s.Gap(0),
+		)
 		b.Children(func() { commandGlyph(it.Icon, fg) })
 	case CommandLabelBottom:
-		b.Height(commandBottomHeight).PaddingX(commandPadX).Radius(tk.RadiusSM)
+		b.Style(s.Height(commandBottomHeight), s.PaddingX(commandPadX), s.Radius(tk.RadiusSM))
 		b.Children(func() {
 			ui.Column().Style(s.Align(s.Center), s.Gap(commandBottomGap)).Children(func() {
 				commandGlyph(it.Icon, fg)
@@ -190,7 +200,7 @@ func styleCommand(b ui.Element, it CommandBarItem, pos CommandLabelPosition, act
 			})
 		})
 	default:
-		b.Height(InlineHeight).PaddingX(commandPadX).Gap(buttonGap).Radius(tk.RadiusSM)
+		b.Style(s.Height(InlineHeight), s.PaddingX(commandPadX), s.Gap(buttonGap), s.Radius(tk.RadiusSM))
 		b.Children(func() {
 			if it.Icon != nil {
 				commandGlyph(it.Icon, fg)
@@ -214,7 +224,10 @@ func styleCommand(b ui.Element, it CommandBarItem, pos CommandLabelPosition, act
 
 // commandGlyph draws a command's decorative icon; the command's label names it.
 func commandGlyph(svg *ui.SVG, fg s.Color) {
-	ui.Icon(svg).Size(commandGlyphSize, commandGlyphSize).Style(s.TextColor(fg), s.NoShrink(true)).AccessHidden(true)
+	ui.Icon(svg).Style(
+		s.Width(commandGlyphSize), s.Height(commandGlyphSize),
+		s.TextColor(fg), s.NoShrink(true),
+	).AccessHidden(true)
 }
 
 // commandBarMore draws the trailing "…" that opens the secondary commands. It
@@ -227,7 +240,7 @@ func commandBarMore(label string, items []MenuItemProps) {
 		Title:     label,
 		GlyphSize: commandGlyphSize,
 		BlockSize: InlineHeight,
-		Active:    *open,
+		Active:    open.Get(),
 	})
 }
 

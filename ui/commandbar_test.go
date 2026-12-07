@@ -54,12 +54,12 @@ func TestCommandBarRightLabels(t *testing.T) {
 // A toggle command flips its bound value, reports a change, and keeps the
 // toggle button role.
 func TestCommandBarToggle(t *testing.T) {
-	on := false
+	on := ui.NewSignal(false)
 	changes := 0
 	tt := commandBarView(CommandBarProps{
 		Label: "Actions",
 		Primary: []CommandBarItem{
-			{Label: "Pin", Icon: Icon("bookmark"), On: &on, Action: func() { changes++ }},
+			{Label: "Pin", Icon: Icon("bookmark"), On: on, Action: func() { changes++ }},
 		},
 	})
 
@@ -69,7 +69,7 @@ func TestCommandBarToggle(t *testing.T) {
 	if err := tt.Click("Pin"); err != nil {
 		t.Fatal(err)
 	}
-	if !on {
+	if !on.Get() {
 		t.Error("clicking Pin did not turn its bound value on")
 	}
 	if changes != 1 {
@@ -80,12 +80,12 @@ func TestCommandBarToggle(t *testing.T) {
 // The band is one stop of Tab, and the arrows move along its commands; Space
 // presses a toggle, as in a toolbar.
 func TestCommandBarKeysMoveAndToggle(t *testing.T) {
-	on := false
+	on := ui.NewSignal(false)
 	tt := commandBarView(CommandBarProps{
 		Label: "Actions",
 		Primary: []CommandBarItem{
 			{Label: "Save", Icon: Icon("save")},
-			{Label: "Pin", Icon: Icon("bookmark"), On: &on},
+			{Label: "Pin", Icon: Icon("bookmark"), On: on},
 		},
 	})
 
@@ -98,7 +98,7 @@ func TestCommandBarKeysMoveAndToggle(t *testing.T) {
 		t.Error("Right did not move to the next command")
 	}
 	tt.Key(0, ui.KeySpace)
-	if !on {
+	if !on.Get() {
 		t.Error("Space did not press the toggle command")
 	}
 }

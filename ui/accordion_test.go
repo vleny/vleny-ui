@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/egoist/mygo/style"
@@ -10,11 +11,11 @@ import (
 // A click toggles only the section it lands on; a section's body is there only
 // while that section is open.
 func TestAccordionClickTogglesOne(t *testing.T) {
-	general, privacy := true, false
+	general, privacy := ui.NewSignal(true), ui.NewSignal(false)
 	tt := ui.NewTester(func() {
 		Accordion([]AccordionItem{
-			{Label: "General", Open: &general, Body: func() { ui.Text("Save") }},
-			{Label: "Privacy", Open: &privacy, Body: func() { ui.Text("Tracking") }},
+			{Label: "General", Open: general, Body: func() { ui.Text("Save") }},
+			{Label: "Privacy", Open: privacy, Body: func() { ui.Text("Tracking") }},
 		})
 	}, 400, 300)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
@@ -23,29 +24,29 @@ func TestAccordionClickTogglesOne(t *testing.T) {
 	if err := tt.Click("General"); err != nil {
 		t.Fatal(err)
 	}
-	if general || tt.HasText("Save") {
-		t.Errorf("clicking General: open %v, shows its body %v", general, tt.HasText("Save"))
+	if general.Get() || tt.HasText("Save") {
+		t.Errorf("clicking General: open %v, shows its body %v", general.Get(), tt.HasText("Save"))
 	}
-	if privacy {
+	if privacy.Get() {
 		t.Error("clicking General closed Privacy too")
 	}
 	if err := tt.Click("Privacy"); err != nil {
 		t.Fatal(err)
 	}
-	if !privacy || !tt.HasText("Tracking") || general {
+	if !privacy.Get() || !tt.HasText("Tracking") || general.Get() {
 		t.Errorf("clicking Privacy: open %v, shows %v, General open %v",
-			privacy, tt.HasText("Tracking"), general)
+			privacy.Get(), tt.HasText("Tracking"), general.Get())
 	}
 }
 
 // The arrows, Home and End move the focus between the headers.
 func TestAccordionKeysMoveFocus(t *testing.T) {
-	general, privacy, advanced := true, false, false
+	general, privacy, advanced := ui.NewSignal(true), ui.NewSignal(false), ui.NewSignal(false)
 	tt := ui.NewTester(func() {
 		Accordion([]AccordionItem{
-			{Label: "General", Open: &general},
-			{Label: "Privacy", Open: &privacy},
-			{Label: "Advanced", Open: &advanced},
+			{Label: "General", Open: general},
+			{Label: "Privacy", Open: privacy},
+			{Label: "Advanced", Open: advanced},
 		})
 	}, 400, 300)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
@@ -81,11 +82,11 @@ func TestAccordionKeysMoveFocus(t *testing.T) {
 // Enter and Space toggle the section whose header has the focus, and the
 // section's expanded state follows.
 func TestAccordionKeysToggle(t *testing.T) {
-	general, privacy := true, false
+	general, privacy := ui.NewSignal(true), ui.NewSignal(false)
 	tt := ui.NewTester(func() {
 		Accordion([]AccordionItem{
-			{Label: "General", Open: &general, Body: func() { ui.Text("Save") }},
-			{Label: "Privacy", Open: &privacy, Body: func() { ui.Text("Tracking") }},
+			{Label: "General", Open: general, Body: func() { ui.Text("Save") }},
+			{Label: "Privacy", Open: privacy, Body: func() { ui.Text("Tracking") }},
 		})
 	}, 400, 300)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
@@ -96,14 +97,14 @@ func TestAccordionKeysToggle(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Key(0, ui.KeyEnter)
-	if !general || !tt.HasText("Save") {
+	if !general.Get() || !tt.HasText("Save") {
 		t.Fatal("Enter did not open General")
 	}
 	tt.Key(0, ui.KeySpace)
-	if general || tt.HasText("Save") {
+	if general.Get() || tt.HasText("Save") {
 		t.Fatal("Space did not close General")
 	}
-	if privacy {
+	if privacy.Get() {
 		t.Error("toggling General changed Privacy")
 	}
 }
@@ -115,10 +116,10 @@ func TestAccordionKeysToggle(t *testing.T) {
 // check that it is built inside the section's children.
 func TestAccordionHeaderAboveBody(t *testing.T) {
 	var root ui.Rect
-	open := true
+	open := ui.NewSignal(true)
 	tt := ui.NewTester(func() {
 		e := Accordion([]AccordionItem{
-			{Label: "General", Open: &open, Body: func() { ui.Text("Save") }},
+			{Label: "General", Open: open, Body: func() { ui.Text("Save") }},
 		})
 		root = e.Bounds()
 	}, 400, 300)
@@ -230,13 +231,20 @@ func TestAccordionsKeepIndependentState(t *testing.T) {
 // neighbour: the kit-held state follows the key, not the position.
 func TestAccordionKeyKeepsStateAcrossReorder(t *testing.T) {
 	type section struct{ key, label string }
-	items := []section{{"a", "Alpha"}, {"b", "Beta"}}
-	view := func() {
-		built := make([]AccordionItem, len(items))
-		for i, s := range items {
-			built[i] = AccordionItem{Key: s.key, Label: s.label}
+	items := ui.NewSignalFunc([]section{{"a", "Alpha"}, {"b", "Beta"}}, slices.Equal)
+	opens := map[string]*ui.Signal[bool]{}
+	open := func(key string) *ui.Signal[bool] {
+		if opens[key] == nil {
+			opens[key] = ui.NewSignal(false)
 		}
-		Accordion(built)
+		return opens[key]
+	}
+	view := func() {
+		ui.Dynamic(func() {
+			for _, sec := range items.Get() {
+				Accordion([]AccordionItem{{Key: sec.key, Label: sec.label, Open: open(sec.key)}})
+			}
+		})
 	}
 	tt := ui.NewTester(view, 400, 300)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
@@ -250,7 +258,7 @@ func TestAccordionKeyKeepsStateAcrossReorder(t *testing.T) {
 		t.Fatal("clicking Beta did not open only Beta")
 	}
 
-	items = []section{{"b", "Beta"}, {"a", "Alpha"}}
+	items.Set([]section{{"b", "Beta"}, {"a", "Alpha"}})
 	tt.Frame()
 	tt.Frame()
 	if !disclosureExpanded(t, tt, "Beta") || disclosureExpanded(t, tt, "Alpha") {
@@ -258,7 +266,7 @@ func TestAccordionKeyKeepsStateAcrossReorder(t *testing.T) {
 			disclosureExpanded(t, tt, "Beta"), disclosureExpanded(t, tt, "Alpha"))
 	}
 
-	items = []section{{"b", "Beta"}}
+	items.Set([]section{{"b", "Beta"}})
 	tt.Frame()
 	tt.Frame()
 	if !disclosureExpanded(t, tt, "Beta") {
