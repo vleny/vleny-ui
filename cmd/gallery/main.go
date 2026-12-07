@@ -33,7 +33,7 @@ func main() {
 	flag.Parse()
 
 	g := newGallery()
-	g.light = *palette == "light"
+	g.light.Set(*palette == "light")
 	g.selectPage(*page)
 
 	if *out != "" {
@@ -69,7 +69,7 @@ func main() {
 // for a person to look at; it is not a pixel snapshot. scale sets the
 // device pixels per DIP, so 2 writes a preview for a HiDPI page.
 func renderPNG(g *gallery, width, height, scale int, path string) error {
-	tt := ui.NewTester(g.view, width, height)
+	tt := ui.NewTester(g.view, float32(width), float32(height))
 	if scale > 1 {
 		tt.SetScale(float32(scale))
 	}

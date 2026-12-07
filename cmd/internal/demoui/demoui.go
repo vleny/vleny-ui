@@ -58,19 +58,16 @@ func PageColumn(body func()) {
 // guidance line, and the air below it. width is the body column the title lines
 // up with; PageFullWidth follows a full-bleed body.
 func PageHeader(width float32, title, subtitle string, actions func()) {
-	tk := theme.Of()
 	head := func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(pageHeaderGap), s.Align(s.Center)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(title).Style(s.FontSize(vui.PageTitleSize), s.FixedLineHeight(vui.PageTitleLine), s.FontWeight(600), s.TextColor(tk.TextPrimary), s.SingleLine(true))
+			ui.Text(title).Style(s.FontSize(vui.PageTitleSize), s.FixedLineHeight(vui.PageTitleLine), s.FontWeight(600), s.TextColor(s.Palette.Text), s.SingleLine(true))
 			ui.Box().Style(s.Grow(1))
 			if actions != nil {
 				actions()
 			}
 		})
 		if subtitle != "" {
-			// TODO(mygo 1.0): .TextColor(tk.TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(subtitle).Style(s.FontSize(vui.BodySize), s.FixedLineHeight(vui.BodyLine), s.TextColor(tk.TextSecondary), s.MaxLines(1))
+			ui.Text(subtitle).Style(s.FontSize(vui.BodySize), s.FixedLineHeight(vui.BodyLine), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 		}
 	}
 	if width == PageFullWidth {
@@ -85,14 +82,11 @@ func PageHeader(width float32, title, subtitle string, actions func()) {
 // Section is a borderless page section: its title with an optional note beside
 // it, then the body, separated by spacing alone.
 func Section(title, note string, body func()) {
-	tk := theme.Of()
 	ui.Column().Style(s.Width(s.Fill), s.Gap(sectionGap)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(sectionTitleGap), s.Align(s.Center)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(title).Style(s.FontSize(vui.TitleSize), s.FixedLineHeight(vui.TitleLine), s.FontWeight(600), s.TextColor(tk.TextPrimary), s.NoShrink(true))
+			ui.Text(title).Style(s.FontSize(vui.TitleSize), s.FixedLineHeight(vui.TitleLine), s.FontWeight(600), s.TextColor(s.Palette.Text), s.NoShrink(true))
 			if note != "" {
-				// TODO(mygo 1.0): .TextColor(tk.TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Text(note).Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(tk.TextSecondary), s.MaxLines(1))
+				ui.Text(note).Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 			}
 		})
 		body()
@@ -103,23 +97,23 @@ func Section(title, note string, body func()) {
 // line of context. A card with an onClick is a link into the view behind the
 // figure.
 func MetricCard(value, label, note, tooltip string, onClick func()) {
-	tk := theme.Of()
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+	cardStyle := func(hover bool) s.Attr {
+		return s.Dynamic(func() s.Attr {
+			tk := theme.Of()
+			attrs := []s.Attr{s.Background(tk.SurfaceRaised), s.BorderColor(tk.BorderHairline), s.Radius(tk.RadiusLG)}
+			if hover {
+				attrs = append(attrs, s.Hover(s.Background(layer(tk.SurfaceRaised, tk.Fill))))
+			}
+			return s.Of(attrs...)
+		})
+	}
 	if onClick == nil {
-		// TODO(mygo 1.0): .Radius(tk.RadiusLG) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Background(tk.SurfaceRaised) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Border(tk.BorderHairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(metricCardHeight), s.Padding(metricCardPadding), s.Gap(metricCardGap), s.Radius(tk.RadiusLG), s.Background(tk.SurfaceRaised), s.BorderWidth(1), s.BorderColor(tk.BorderHairline)).Children(func() {
+		ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Height(metricCardHeight), s.Padding(metricCardPadding), s.Gap(metricCardGap), cardStyle(false), s.BorderWidth(1)).Children(func() {
 			metricCardText(value, label, note)
 		})
 		return
 	}
-	// TODO(mygo 1.0): .Radius(tk.RadiusLG) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(tk.SurfaceRaised) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(tk.BorderHairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-	card := ui.ButtonBase().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Height(metricCardHeight), s.Direction(s.Vertical), s.Align(s.Stretch), s.Justify(s.Start), s.Padding(metricCardPadding), s.Gap(metricCardGap), s.Radius(tk.RadiusLG), s.Background(tk.SurfaceRaised), s.BorderWidth(1), s.BorderColor(tk.BorderHairline), s.Cursor(s.CursorPointer)).
-		Transition(vui.RowTransition)
+	card := ui.ButtonBase().Style(s.Grow(1), s.Shrink(1), s.MinWidth(0), s.Height(metricCardHeight), s.Direction(s.Vertical), s.Align(s.Stretch), s.Justify(s.Start), s.Padding(metricCardPadding), s.Gap(metricCardGap), s.BorderWidth(1), s.Cursor(s.CursorPointer), cardStyle(true), vui.RowTransition)
 	// A button is a leaf role, so its text children never reach assistive
 	// technology: the name carries the figure and its context instead.
 	name := value + " " + label
@@ -128,11 +122,6 @@ func MetricCard(value, label, note, tooltip string, onClick func()) {
 	}
 	card.Label(name)
 	vui.Tooltip(card, tooltip)
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if card.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		card.Background(layer(tk.SurfaceRaised, tk.Fill))
-	}
 	card.Children(func() {
 		metricCardText(value, label, note)
 	})
@@ -143,14 +132,10 @@ func MetricCard(value, label, note, tooltip string, onClick func()) {
 
 // metricCardText is the figure, name and context a MetricCard shows.
 func metricCardText(value, label, note string) {
-	tk := theme.Of()
-	// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Text(value).Style(s.FontSize(vui.MetricSize), s.FixedLineHeight(vui.MetricLine), s.FontWeight(600), s.FontFeatures("tnum"), s.TextColor(tk.TextPrimary), s.SingleLine(true))
-	// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Text(label).Style(s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine), s.TextColor(tk.TextPrimary))
+	ui.Text(value).Style(s.FontSize(vui.MetricSize), s.FixedLineHeight(vui.MetricLine), s.FontWeight(600), s.FontFeatures("tnum"), s.TextColor(s.Palette.Text), s.SingleLine(true))
+	ui.Text(label).Style(s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine), s.TextColor(s.Palette.Text))
 	if note != "" {
-		// TODO(mygo 1.0): .TextColor(tk.TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Text(note).Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(tk.TextSecondary), s.SingleLine(true))
+		ui.Text(note).Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 	}
 }
 
@@ -162,15 +147,12 @@ func NoteLine(text string) ui.Element {
 // NoteList is NoteLine split into one rule per item, so several rules read as a
 // list instead of a paragraph.
 func NoteList(lines ...string) ui.Element {
-	tk := theme.Of()
 	const size, line = vui.ControlTextSize, vui.ControlTextLine
 	return ui.Column().Style(s.Width(s.Fill), s.Gap(noteListGap)).Children(func() {
 		for _, text := range lines {
 			ui.Row().Style(s.Gap(noteRowGap), s.Align(s.Start)).Children(func() {
-				// TODO(mygo 1.0): .Background(tk.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Box().Size(noteDotSize, noteDotSize).Style(s.Radius(noteDotSize/2), s.Background(tk.Border), s.Margin((line-noteDotSize)/2, 0, 0, 0))
-				// TODO(mygo 1.0): .TextColor(tk.TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Text(text).Style(s.FontSize(size), s.FixedLineHeight(line), s.TextColor(tk.TextSecondary), s.Grow(1))
+				ui.Box().Style(s.Width(noteDotSize), s.Height(noteDotSize), s.Radius(noteDotSize/2), s.Background(s.Palette.Border), s.Margin((line-noteDotSize)/2, 0, 0, 0))
+				ui.Text(text).Style(s.FontSize(size), s.FixedLineHeight(line), s.TextColor(s.Palette.TextMuted), s.Grow(1))
 			})
 		}
 	})
@@ -188,13 +170,11 @@ func InlineLabel(text string) ui.Element {
 
 // mutedText is secondary copy at one type step, wrapping when wrap is set.
 func mutedText(text string, size, line float32, wrap bool) ui.Element {
-	// TODO(mygo 1.0): .TextColor(theme.Of().TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	e := ui.Text(text).Style(s.FontSize(size), s.FixedLineHeight(line), s.TextColor(theme.Of().TextSecondary))
+	attrs := []s.Attr{s.FontSize(size), s.FixedLineHeight(line), s.TextColor(s.Palette.TextMuted)}
 	if wrap {
-		// TODO(mygo 1.0): .Wrap is an attribute now: put s.Wrap(…) in the element's Style, given a signal or a function of the state
-		e.Wrap()
+		attrs = append(attrs, s.Wrap(true))
 	}
-	return e
+	return ui.Text(text).Style(attrs...)
 }
 
 // HexColor writes a color the way the palette sheets label it. A translucent

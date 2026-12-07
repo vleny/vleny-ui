@@ -1,6 +1,7 @@
 package main
 
 import (
+	"slices"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -9,170 +10,168 @@ import (
 	vui "github.com/vleny/vleny-ui/ui"
 )
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // playState is every parameter bench's draft. The gallery owns it; the kit
-// holds none of it, and a reset writes the defaults back.
+// holds none of it, and a reset writes the defaults back. Every field is a
+// signal: the inspector controls write them and the live stage binds or reads
+// them.
 type playState struct {
 	// Buttons.
-	btnVariant, btnSize int
-	btnLabel            string
-	btnDisabled         bool
+	btnVariant, btnSize *ui.Signal[int]
+	btnLabel            *ui.Signal[string]
+	btnDisabled         *ui.Signal[bool]
 
-	iconVariant, iconSize, iconPick int
-	iconDanger, iconDisabled        bool
+	iconVariant, iconSize, iconPick *ui.Signal[int]
+	iconDanger, iconDisabled        *ui.Signal[bool]
 
-	comboLabel              string
-	comboPrimary, comboMenu bool
-	comboDisabled           bool
+	comboLabel              *ui.Signal[string]
+	comboPrimary, comboMenu *ui.Signal[bool]
+	comboDisabled           *ui.Signal[bool]
 
 	// Text inputs.
-	inputValue, inputPlaceholder               string
-	inputReadOnly, inputInvalid, inputDisabled bool
+	inputValue, inputPlaceholder               *ui.Signal[string]
+	inputReadOnly, inputInvalid, inputDisabled *ui.Signal[bool]
 
-	areaValue, areaPlaceholder              string
-	areaReadOnly, areaInvalid, areaDisabled bool
+	areaValue, areaPlaceholder              *ui.Signal[string]
+	areaReadOnly, areaInvalid, areaDisabled *ui.Signal[bool]
 
-	numberValue, numberMin, numberMax, numberStep, numberWidth float64
-	numberDisabled                                             bool
+	numberValue, numberMin, numberMax, numberStep, numberWidth *ui.Signal[float64]
+	numberDisabled                                             *ui.Signal[bool]
 
-	searchValue, searchPlaceholder string
-	searchWidth                    float64
-	searchDisabled                 bool
+	searchValue, searchPlaceholder *ui.Signal[string]
+	searchWidth                    *ui.Signal[float64]
+	searchDisabled                 *ui.Signal[bool]
 
+	// colorValue stays a plain value: ColorField, ColorWell and ColorPicker
+	// edit through *s.Color rather than a signal.
 	colorValue                 s.Color
-	colorFormats               int
-	colorAlpha, colorSwatches  bool
-	colorRecent, colorContrast bool
+	colorFormats               *ui.Signal[int]
+	colorAlpha, colorSwatches  *ui.Signal[bool]
+	colorRecent, colorContrast *ui.Signal[bool]
 
 	// Choices.
-	checkOn, checkDisabled bool
-	checkLabel             string
+	checkOn, checkDisabled *ui.Signal[bool]
+	checkLabel             *ui.Signal[string]
 
-	radioValue      string
-	radioHorizontal bool
-	radioDisabled   bool
-	radioRow        bool
+	radioValue      *ui.Signal[string]
+	radioPick       *ui.Signal[int]
+	radioHorizontal *ui.Signal[bool]
+	radioDisabled   *ui.Signal[bool]
+	radioRow        *ui.Signal[bool]
 
-	switchOn, switchDisabled bool
+	switchOn, switchDisabled *ui.Signal[bool]
 
-	stepperValue, stepperStep, stepperWidth float64
+	stepperValue, stepperStep, stepperWidth *ui.Signal[float64]
 
-	// inbox is the token field's running value, so the bench adds and removes
-	// chips in place as it draws.
-	tokenPlaceholder string
-	tokens           []string
+	// tokens is the token field's running value, so the bench adds and
+	// removes chips in place as it draws.
+	tokenPlaceholder *ui.Signal[string]
+	tokens           *ui.Signal[[]string]
 
-	rangeLow, rangeHigh, rangeStep float64
+	rangeLow, rangeHigh, rangeStep *ui.Signal[float64]
 
-	toastTitle, toastType int
+	toastTitle, toastType *ui.Signal[int]
 
-	metricValue, metricLabel, metricNote string
-	metricClick                          bool
+	metricValue, metricLabel, metricNote *ui.Signal[string]
+	metricClick                          *ui.Signal[bool]
 
-	messageKind int
-	messageText string
+	messageKind *ui.Signal[int]
+	messageText *ui.Signal[string]
 
-	sliderValue, sliderMin, sliderMax, sliderStep float64
+	sliderValue, sliderMin, sliderMax, sliderStep *ui.Signal[float64]
 
-	chipSelected, chipIcon, chipDot, chipDisabled bool
-	chipText                                      string
+	chipSelected, chipIcon, chipDot, chipDisabled *ui.Signal[bool]
+	chipText                                      *ui.Signal[string]
 
-	segIndex  int
-	segCountF float64
+	segIndex  *ui.Signal[int]
+	segCountF *ui.Signal[float64]
 
 	// Pickers.
-	selectValue, selectPlaceholder string
-	selectWidth                    float64
-	selectDisabled                 bool
+	selectValue, selectPlaceholder *ui.Signal[string]
+	selectWidth                    *ui.Signal[float64]
+	selectDisabled                 *ui.Signal[bool]
 
-	comboValue, comboPlaceholder string
-	comboWidth                   float64
+	comboValue, comboPlaceholder *ui.Signal[string]
+	comboWidth                   *ui.Signal[float64]
 
-	dateValue, timeValue time.Time
-	dateWidth, timeWidth float64
-	dateDisabled         bool
-	timeDisabled         bool
+	dateValue, timeValue *ui.Signal[time.Time]
+	dateWidth, timeWidth *ui.Signal[float64]
+	dateDisabled         *ui.Signal[bool]
+	timeDisabled         *ui.Signal[bool]
 
 	// Data.
-	badgeTone int
+	badgeTone *ui.Signal[int]
 
-	tagText    string
-	tagVariant int
-	tagTone    int
-	tagDot     bool
-	tagIcon    bool
-	tagRemove  bool
+	tagText    *ui.Signal[string]
+	tagVariant *ui.Signal[int]
+	tagTone    *ui.Signal[int]
+	tagDot     *ui.Signal[bool]
+	tagIcon    *ui.Signal[bool]
+	tagRemove  *ui.Signal[bool]
 
-	avatarName string
-	avatarSize float64
+	avatarName *ui.Signal[string]
+	avatarSize *ui.Signal[float64]
 
 	// Status.
-	progressValue float64
-	progressTone  int
-	spinnerSize   float64
+	progressValue *ui.Signal[float64]
+	progressTone  *ui.Signal[int]
+	spinnerSize   *ui.Signal[float64]
 
-	skeletonWidth, skeletonHeight, skeletonLines float64
+	skeletonWidth, skeletonHeight, skeletonLines *ui.Signal[float64]
 
 	// Scrub.
-	scrubValue, scrubMin, scrubMax, scrubStep, scrubWidth float64
-	scrubCaption                                          string
+	scrubValue, scrubMin, scrubMax, scrubStep, scrubWidth *ui.Signal[float64]
+	scrubCaption                                          *ui.Signal[string]
 
-	// Data table. Its own ListState, as the page's table has one too and a
-	// state shown by two tables panics.
-	tableRows, tableRowHeight float64
-	playTable                 ui.ListState
+	// Data table and list. The rows slider trims the shared demo set, so the
+	// two benches have no list state of their own.
+	tableRows, tableRowHeight *ui.Signal[float64]
+	listRows, listRowHeight   *ui.Signal[float64]
 
-	// List. Its own state for the same reason as the table's.
-	listRows, listRowHeight float64
-	playList                ui.ListState
-
-	emptyIcon, emptyAction bool
-	emptyTitle, emptyDesc  string
+	emptyIcon, emptyAction *ui.Signal[bool]
+	emptyTitle, emptyDesc  *ui.Signal[string]
 
 	// Navigation.
-	tabIndex   int
-	tabCountF  float64
-	tabDisable bool
+	tabIndex   *ui.Signal[int]
+	tabCountF  *ui.Signal[float64]
+	tabDisable *ui.Signal[bool]
 
-	collapseOpen, collapseDesc bool
+	collapseOpen, collapseDesc *ui.Signal[bool]
 
-	navWidthF float64
-	navFolded bool
+	navWidthF *ui.Signal[float64]
+	navFolded *ui.Signal[bool]
 
-	calendarBrowse bool
+	calendarBrowse *ui.Signal[bool]
 
 	// Overlays.
-	dialogOpen, dialogDesc, dialogFooter bool
-	dialogWidth                          int
-	dialogTitle                          string
-	dialogDanger, dialogSecondary        bool
-	dialogMaxHeightF                     float64
+	dialogOpen, dialogDesc, dialogFooter *ui.Signal[bool]
+	dialogWidth                          *ui.Signal[int]
+	dialogTitle                          *ui.Signal[string]
+	dialogDanger, dialogSecondary        *ui.Signal[bool]
+	dialogMaxHeightF                     *ui.Signal[float64]
 
-	drawerOpen bool
-	drawerSide int
-	drawerSize float64
+	drawerOpen *ui.Signal[bool]
+	drawerSide *ui.Signal[int]
+	drawerSize *ui.Signal[float64]
 
-	menuCheck, menuSub, menuShortcut, menuDanger bool
+	menuCheck, menuSub, menuShortcut, menuDanger *ui.Signal[bool]
 
-	tooltipText string
+	tooltipText *ui.Signal[string]
 
-	popoverText, popoverBody string
-	popoverOpen              bool
+	popoverText, popoverBody *ui.Signal[string]
+	popoverOpen              *ui.Signal[bool]
 
-	tipOpen                        bool
-	tipTitle, tipSubtitle, tipBody string
-	tipPlacement                   int
-	tipWidthF                      float64
-	tipAction, tipClose            bool
+	tipOpen                        *ui.Signal[bool]
+	tipTitle, tipSubtitle, tipBody *ui.Signal[string]
+	tipPlacement                   *ui.Signal[int]
+	tipWidthF                      *ui.Signal[float64]
+	tipAction, tipClose            *ui.Signal[bool]
 
-	// Layout. splitSize is the pane's own pointer; the inspector's slider
-	// works on splitDraft, and splitSynced is the draft as it stood last
-	// frame, so a drag on the divider and a drag on the slider stay one value.
-	splitSize     float32
-	splitDraft    float64
-	splitSynced   float64
-	splitPercent  bool
-	splitVertical bool
+	// Layout. splitSize is the pane's own signal; the inspector's slider binds
+	// splitDraft, and the two are kept one value by the bench's watches.
+	splitSize     *ui.Signal[float32]
+	splitDraft    *ui.Signal[float64]
+	splitPercent  *ui.Signal[bool]
+	splitVertical *ui.Signal[bool]
 }
 
 // newPlayState returns the benches' starting values, chosen to show each
@@ -180,101 +179,123 @@ type playState struct {
 func newPlayState() playState {
 	now := time.Date(2026, time.November, 29, 10, 30, 0, 0, time.Local)
 	return playState{
-		btnVariant: 1, btnSize: 1, btnLabel: "主要动作",
+		btnVariant: ui.NewSignal(1), btnSize: ui.NewSignal(1), btnLabel: ui.NewSignal("主要动作"),
+		btnDisabled: ui.NewSignal(false),
 
-		iconVariant: 0, iconSize: 1, iconPick: 0,
+		iconVariant: ui.NewSignal(0), iconSize: ui.NewSignal(1), iconPick: ui.NewSignal(0),
+		iconDanger: ui.NewSignal(false), iconDisabled: ui.NewSignal(false),
 
-		comboLabel: "保存", comboPrimary: true, comboMenu: true,
+		comboLabel: ui.NewSignal("保存"), comboPrimary: ui.NewSignal(true), comboMenu: ui.NewSignal(true),
+		comboDisabled: ui.NewSignal(false),
 
-		inputValue: "Vleny", inputPlaceholder: "输入名称",
+		inputValue: ui.NewSignal("Vleny"), inputPlaceholder: ui.NewSignal("输入名称"),
+		inputReadOnly: ui.NewSignal(false), inputInvalid: ui.NewSignal(false), inputDisabled: ui.NewSignal(false),
 
-		areaValue: "一套基于 MyGo 的 Go 原生界面库。", areaPlaceholder: "写一段简介",
+		areaValue: ui.NewSignal("一套基于 MyGo 的 Go 原生界面库。"), areaPlaceholder: ui.NewSignal("写一段简介"),
+		areaReadOnly: ui.NewSignal(false), areaInvalid: ui.NewSignal(false), areaDisabled: ui.NewSignal(false),
 
-		numberValue: 12, numberWidth: 180, numberStep: 1, numberMin: 0, numberMax: 100,
+		numberValue: ui.NewSignal(12.0), numberWidth: ui.NewSignal(180.0), numberStep: ui.NewSignal(1.0),
+		numberMin: ui.NewSignal(0.0), numberMax: ui.NewSignal(100.0), numberDisabled: ui.NewSignal(false),
 
-		searchPlaceholder: "搜索组件", searchWidth: 240,
+		searchValue: ui.NewSignal(""), searchPlaceholder: ui.NewSignal("搜索组件"),
+		searchWidth: ui.NewSignal(240.0), searchDisabled: ui.NewSignal(false),
 
 		colorValue:    s.Hex("#4F8CFF"),
-		colorAlpha:    true,
-		colorSwatches: true,
+		colorFormats:  ui.NewSignal(0),
+		colorAlpha:    ui.NewSignal(true),
+		colorSwatches: ui.NewSignal(true),
+		colorRecent:   ui.NewSignal(false),
+		colorContrast: ui.NewSignal(false),
 
-		checkOn: true, checkLabel: "启用通知",
+		checkOn: ui.NewSignal(true), checkLabel: ui.NewSignal("启用通知"), checkDisabled: ui.NewSignal(false),
 
-		radioValue: "daily", radioHorizontal: true,
+		radioValue: ui.NewSignal("daily"), radioPick: ui.NewSignal(0), radioHorizontal: ui.NewSignal(true),
+		radioDisabled: ui.NewSignal(false), radioRow: ui.NewSignal(false),
 
-		switchOn: true,
+		switchOn: ui.NewSignal(true), switchDisabled: ui.NewSignal(false),
 
-		stepperValue: 3, stepperStep: 1, stepperWidth: 120,
+		stepperValue: ui.NewSignal(3.0), stepperStep: ui.NewSignal(1.0), stepperWidth: ui.NewSignal(120.0),
 
-		tokenPlaceholder: "输入邮箱后回车",
-		tokens:           []string{"hello@example.com"},
+		tokenPlaceholder: ui.NewSignal("输入邮箱后回车"),
+		tokens:           ui.NewSignalFunc([]string{"hello@example.com"}, slices.Equal),
 
-		rangeLow: 20, rangeHigh: 80, rangeStep: 10,
+		rangeLow: ui.NewSignal(20.0), rangeHigh: ui.NewSignal(80.0), rangeStep: ui.NewSignal(10.0),
 
-		toastTitle: 1, toastType: 1,
+		toastTitle: ui.NewSignal(1), toastType: ui.NewSignal(1),
 
-		metricValue: "128", metricLabel: "项目", metricNote: "按状态分组", metricClick: true,
+		metricValue: ui.NewSignal("128"), metricLabel: ui.NewSignal("项目"), metricNote: ui.NewSignal("按状态分组"), metricClick: ui.NewSignal(true),
 
-		messageText: "保存成功，所有更改已写入。",
+		messageKind: ui.NewSignal(0), messageText: ui.NewSignal("保存成功，所有更改已写入。"),
 
-		sliderValue: 60, sliderMin: 0, sliderMax: 100, sliderStep: 1,
+		sliderValue: ui.NewSignal(60.0), sliderMin: ui.NewSignal(0.0), sliderMax: ui.NewSignal(100.0), sliderStep: ui.NewSignal(1.0),
 
-		chipSelected: true, chipText: "设计",
+		chipSelected: ui.NewSignal(true), chipText: ui.NewSignal("设计"),
+		chipIcon: ui.NewSignal(false), chipDot: ui.NewSignal(false), chipDisabled: ui.NewSignal(false),
 
-		segIndex: 1, segCountF: 3,
+		segIndex: ui.NewSignal(1), segCountF: ui.NewSignal(3.0),
 
-		selectValue: "", selectWidth: 220,
-		selectPlaceholder: "选择水果",
+		selectValue: ui.NewSignal(""), selectWidth: ui.NewSignal(220.0),
+		selectPlaceholder: ui.NewSignal("选择水果"), selectDisabled: ui.NewSignal(false),
 
-		comboPlaceholder: "输入城市", comboWidth: 220,
+		comboValue: ui.NewSignal(""), comboPlaceholder: ui.NewSignal("输入城市"), comboWidth: ui.NewSignal(220.0),
 
-		dateValue: now, timeValue: now,
-		dateWidth: 180, timeWidth: 160,
+		dateValue: ui.NewSignal(now), timeValue: ui.NewSignal(now),
+		dateWidth: ui.NewSignal(180.0), timeWidth: ui.NewSignal(160.0),
+		dateDisabled: ui.NewSignal(false), timeDisabled: ui.NewSignal(false),
 
-		badgeTone: 1,
+		badgeTone: ui.NewSignal(1),
 
-		tagText: "已发布", tagVariant: 1, tagTone: 1,
+		tagText: ui.NewSignal("已发布"), tagVariant: ui.NewSignal(1), tagTone: ui.NewSignal(1),
+		tagDot: ui.NewSignal(false), tagIcon: ui.NewSignal(false), tagRemove: ui.NewSignal(false),
 
-		avatarName: "Ada Lovelace", avatarSize: 40,
+		avatarName: ui.NewSignal("Ada Lovelace"), avatarSize: ui.NewSignal(40.0),
 
-		progressValue: 0.64,
+		progressValue: ui.NewSignal(0.64), progressTone: ui.NewSignal(0),
 
-		spinnerSize: 20,
+		spinnerSize: ui.NewSignal(20.0),
 
-		skeletonWidth: 240, skeletonHeight: 16, skeletonLines: 3,
+		skeletonWidth: ui.NewSignal(240.0), skeletonHeight: ui.NewSignal(16.0), skeletonLines: ui.NewSignal(3.0),
 
-		scrubValue: 60, scrubMin: 0, scrubMax: 100, scrubStep: 1, scrubWidth: 0,
-		scrubCaption: "不透明度",
+		scrubValue: ui.NewSignal(60.0), scrubMin: ui.NewSignal(0.0), scrubMax: ui.NewSignal(100.0),
+		scrubStep: ui.NewSignal(1.0), scrubWidth: ui.NewSignal(0.0),
+		scrubCaption: ui.NewSignal("不透明度"),
 
-		tableRows: float64(len(demoFiles)), tableRowHeight: 32,
-		listRows: float64(len(demoFiles)), listRowHeight: 32,
+		tableRows: ui.NewSignal(float64(len(demoFiles))), tableRowHeight: ui.NewSignal(32.0),
+		listRows: ui.NewSignal(float64(len(demoFiles))), listRowHeight: ui.NewSignal(32.0),
 
-		emptyIcon: true, emptyAction: true,
-		emptyTitle: "这里还没有内容", emptyDesc: "创建第一个项目后，它会出现在这里。",
+		emptyIcon: ui.NewSignal(true), emptyAction: ui.NewSignal(true),
+		emptyTitle: ui.NewSignal("这里还没有内容"), emptyDesc: ui.NewSignal("创建第一个项目后，它会出现在这里。"),
 
-		tabCountF: 3,
+		tabIndex: ui.NewSignal(0), tabCountF: ui.NewSignal(3.0), tabDisable: ui.NewSignal(false),
 
-		collapseDesc: true,
+		collapseOpen: ui.NewSignal(false), collapseDesc: ui.NewSignal(true),
 
-		navWidthF: 240,
+		navWidthF: ui.NewSignal(240.0), navFolded: ui.NewSignal(false),
 
-		dialogWidth: 1, dialogDesc: true, dialogFooter: true, dialogTitle: "编辑名称",
-		dialogMaxHeightF: 0,
+		calendarBrowse: ui.NewSignal(false),
 
-		drawerSize: 320,
+		dialogOpen: ui.NewSignal(false), dialogDesc: ui.NewSignal(true), dialogFooter: ui.NewSignal(true),
+		dialogWidth: ui.NewSignal(1), dialogTitle: ui.NewSignal("编辑名称"),
+		dialogDanger: ui.NewSignal(false), dialogSecondary: ui.NewSignal(false),
+		dialogMaxHeightF: ui.NewSignal(0.0),
 
-		menuCheck: true, menuSub: true, menuShortcut: true,
+		drawerOpen: ui.NewSignal(false), drawerSide: ui.NewSignal(0), drawerSize: ui.NewSignal(320.0),
 
-		tooltipText: "这是一个工具提示",
+		menuCheck: ui.NewSignal(true), menuSub: ui.NewSignal(true),
+		menuShortcut: ui.NewSignal(true), menuDanger: ui.NewSignal(false),
 
-		popoverText: "弹出层",
-		popoverBody: "点击外部或按 Escape 关闭。",
+		tooltipText: ui.NewSignal("这是一个工具提示"),
 
-		tipTitle: "教学提示", tipSubtitle: "标题、副标题与正文都由调用方给出。",
-		tipBody:      "这里是正文，可以放任意内容。",
-		tipPlacement: 2, tipWidthF: 320, tipAction: true, tipClose: true,
+		popoverText: ui.NewSignal("弹出层"), popoverBody: ui.NewSignal("点击外部或按 Escape 关闭。"),
+		popoverOpen: ui.NewSignal(false),
 
-		splitSize: 240, splitDraft: 240, splitSynced: 240,
+		tipOpen: ui.NewSignal(false), tipTitle: ui.NewSignal("教学提示"), tipSubtitle: ui.NewSignal("标题、副标题与正文都由调用方给出。"),
+		tipBody:      ui.NewSignal("这里是正文，可以放任意内容。"),
+		tipPlacement: ui.NewSignal(2), tipWidthF: ui.NewSignal(320.0),
+		tipAction: ui.NewSignal(true), tipClose: ui.NewSignal(true),
+
+		splitSize: ui.NewSignal(float32(240)), splitDraft: ui.NewSignal(240.0),
+		splitPercent: ui.NewSignal(false), splitVertical: ui.NewSignal(false),
 	}
 }
 
@@ -282,182 +303,277 @@ func newPlayState() playState {
 // leaves every other page's draft alone.
 
 func (p *playState) resetButton() {
-	p.btnVariant, p.btnSize, p.btnLabel, p.btnDisabled = 1, 1, "主要动作", false
+	p.btnVariant.Set(1)
+	p.btnSize.Set(1)
+	p.btnLabel.Set("主要动作")
+	p.btnDisabled.Set(false)
 }
 
 func (p *playState) resetIcon() {
-	p.iconVariant, p.iconSize, p.iconPick = 0, 1, 0
-	p.iconDanger, p.iconDisabled = false, false
+	p.iconVariant.Set(0)
+	p.iconSize.Set(1)
+	p.iconPick.Set(0)
+	p.iconDanger.Set(false)
+	p.iconDisabled.Set(false)
 }
 
 func (p *playState) resetInput() {
-	p.inputValue, p.inputPlaceholder = "Vleny", "输入名称"
-	p.inputReadOnly, p.inputInvalid, p.inputDisabled = false, false, false
+	p.inputValue.Set("Vleny")
+	p.inputPlaceholder.Set("输入名称")
+	p.inputReadOnly.Set(false)
+	p.inputInvalid.Set(false)
+	p.inputDisabled.Set(false)
 }
 
 func (p *playState) resetTextArea() {
-	p.areaValue, p.areaPlaceholder = "一套基于 MyGo 的 Go 原生界面库。", "写一段简介"
-	p.areaReadOnly, p.areaInvalid, p.areaDisabled = false, false, false
+	p.areaValue.Set("一套基于 MyGo 的 Go 原生界面库。")
+	p.areaPlaceholder.Set("写一段简介")
+	p.areaReadOnly.Set(false)
+	p.areaInvalid.Set(false)
+	p.areaDisabled.Set(false)
 }
 
 func (p *playState) resetNumber() {
-	p.numberValue, p.numberWidth, p.numberStep = 12, 180, 1
-	p.numberMin, p.numberMax, p.numberDisabled = 0, 100, false
+	p.numberValue.Set(12)
+	p.numberWidth.Set(180)
+	p.numberStep.Set(1)
+	p.numberMin.Set(0)
+	p.numberMax.Set(100)
+	p.numberDisabled.Set(false)
 }
 
 func (p *playState) resetSearch() {
-	p.searchValue, p.searchPlaceholder, p.searchWidth, p.searchDisabled = "", "搜索组件", 240, false
+	p.searchValue.Set("")
+	p.searchPlaceholder.Set("搜索组件")
+	p.searchWidth.Set(240)
+	p.searchDisabled.Set(false)
 }
 
 func (p *playState) resetColor() {
 	p.colorValue = s.Hex("#4F8CFF")
-	p.colorFormats, p.colorAlpha = 0, true
-	p.colorSwatches, p.colorRecent, p.colorContrast = true, false, false
+	p.colorFormats.Set(0)
+	p.colorAlpha.Set(true)
+	p.colorSwatches.Set(true)
+	p.colorRecent.Set(false)
+	p.colorContrast.Set(false)
 }
 
 func (p *playState) resetCheckbox() {
-	p.checkOn, p.checkLabel, p.checkDisabled = true, "启用通知", false
+	p.checkOn.Set(true)
+	p.checkLabel.Set("启用通知")
+	p.checkDisabled.Set(false)
 }
 
 func (p *playState) resetRadio() {
-	p.radioValue, p.radioHorizontal, p.radioDisabled, p.radioRow = "daily", true, false, false
+	p.radioValue.Set("daily")
+	p.radioPick.Set(0)
+	p.radioHorizontal.Set(true)
+	p.radioDisabled.Set(false)
+	p.radioRow.Set(false)
 }
 
-func (p *playState) resetSwitch() { p.switchOn, p.switchDisabled = true, false }
+func (p *playState) resetSwitch() {
+	p.switchOn.Set(true)
+	p.switchDisabled.Set(false)
+}
 
 func (p *playState) resetStepper() {
-	p.stepperValue, p.stepperStep, p.stepperWidth = 3, 1, 120
+	p.stepperValue.Set(3)
+	p.stepperStep.Set(1)
+	p.stepperWidth.Set(120)
 }
 
 func (p *playState) resetToken() {
-	p.tokenPlaceholder = "输入邮箱后回车"
-	p.tokens = []string{"hello@example.com"}
+	p.tokenPlaceholder.Set("输入邮箱后回车")
+	p.tokens.Set([]string{"hello@example.com"})
 }
 
 func (p *playState) resetComboButton() {
-	p.comboLabel, p.comboPrimary, p.comboMenu, p.comboDisabled = "保存", true, true, false
+	p.comboLabel.Set("保存")
+	p.comboPrimary.Set(true)
+	p.comboMenu.Set(true)
+	p.comboDisabled.Set(false)
 }
 
-func (p *playState) resetRange() { p.rangeLow, p.rangeHigh, p.rangeStep = 20, 80, 10 }
+func (p *playState) resetRange() {
+	p.rangeLow.Set(20)
+	p.rangeHigh.Set(80)
+	p.rangeStep.Set(10)
+}
 
-func (p *playState) resetToast() { p.toastTitle, p.toastType = 1, 1 }
+func (p *playState) resetToast() {
+	p.toastTitle.Set(1)
+	p.toastType.Set(1)
+}
 
 func (p *playState) resetMetric() {
-	p.metricValue, p.metricLabel, p.metricNote, p.metricClick = "128", "项目", "按状态分组", true
+	p.metricValue.Set("128")
+	p.metricLabel.Set("项目")
+	p.metricNote.Set("按状态分组")
+	p.metricClick.Set(true)
 }
 
 func (p *playState) resetMessage() {
-	p.messageKind = 1
-	p.messageText = "保存成功，所有更改已写入。"
+	p.messageKind.Set(1)
+	p.messageText.Set("保存成功，所有更改已写入。")
 }
 
 func (p *playState) resetSlider() {
-	p.sliderValue, p.sliderMin, p.sliderMax, p.sliderStep = 60, 0, 100, 1
+	p.sliderValue.Set(60)
+	p.sliderMin.Set(0)
+	p.sliderMax.Set(100)
+	p.sliderStep.Set(1)
 }
 
 func (p *playState) resetChip() {
-	p.chipText, p.chipSelected = "设计", true
-	p.chipIcon, p.chipDot, p.chipDisabled = false, false, false
+	p.chipText.Set("设计")
+	p.chipSelected.Set(true)
+	p.chipIcon.Set(false)
+	p.chipDot.Set(false)
+	p.chipDisabled.Set(false)
 }
 
-func (p *playState) resetSegmented() { p.segIndex, p.segCountF = 1, 3 }
+func (p *playState) resetSegmented() {
+	p.segIndex.Set(1)
+	p.segCountF.Set(3)
+}
 
 func (p *playState) resetSelect() {
-	p.selectValue, p.selectPlaceholder, p.selectWidth = "", "选择水果", 220
-	p.selectDisabled = false
+	p.selectValue.Set("")
+	p.selectPlaceholder.Set("选择水果")
+	p.selectWidth.Set(220)
+	p.selectDisabled.Set(false)
 }
 
 func (p *playState) resetCombobox() {
-	p.comboValue, p.comboPlaceholder, p.comboWidth, p.comboDisabled = "", "输入城市", 220, false
+	p.comboValue.Set("")
+	p.comboPlaceholder.Set("输入城市")
+	p.comboWidth.Set(220)
 }
 
-func (p *playState) resetDate() { p.dateWidth, p.dateDisabled = 180, false }
-func (p *playState) resetTime() { p.timeWidth, p.timeDisabled = 160, false }
+func (p *playState) resetDate() {
+	p.dateWidth.Set(180)
+	p.dateDisabled.Set(false)
+}
 
-func (p *playState) resetBadge() { p.badgeTone = 1 }
+func (p *playState) resetTime() {
+	p.timeWidth.Set(160)
+	p.timeDisabled.Set(false)
+}
+
+func (p *playState) resetBadge() { p.badgeTone.Set(1) }
 
 func (p *playState) resetTag() {
-	p.tagText, p.tagVariant, p.tagTone, p.tagRemove = "已发布", 1, 1, false
-	p.tagDot, p.tagIcon = false, false
+	p.tagText.Set("已发布")
+	p.tagVariant.Set(1)
+	p.tagTone.Set(1)
+	p.tagRemove.Set(false)
+	p.tagDot.Set(false)
+	p.tagIcon.Set(false)
 }
 
-func (p *playState) resetAvatar() { p.avatarName, p.avatarSize = "Ada Lovelace", 40 }
+func (p *playState) resetAvatar() {
+	p.avatarName.Set("Ada Lovelace")
+	p.avatarSize.Set(40)
+}
 
-func (p *playState) resetProgress() { p.progressValue = 0.64 }
+func (p *playState) resetProgress() { p.progressValue.Set(0.64) }
 
 func (p *playState) resetLoading() {
-	p.spinnerSize = 20
-	p.skeletonWidth, p.skeletonHeight, p.skeletonLines = 240, 16, 3
+	p.spinnerSize.Set(20)
+	p.skeletonWidth.Set(240)
+	p.skeletonHeight.Set(16)
+	p.skeletonLines.Set(3)
 }
 
 func (p *playState) resetScrub() {
-	p.scrubValue, p.scrubMin, p.scrubMax, p.scrubStep, p.scrubWidth = 60, 0, 100, 1, 0
-	p.scrubCaption = "不透明度"
+	p.scrubValue.Set(60)
+	p.scrubMin.Set(0)
+	p.scrubMax.Set(100)
+	p.scrubStep.Set(1)
+	p.scrubWidth.Set(0)
+	p.scrubCaption.Set("不透明度")
 }
 
 func (p *playState) resetTable() {
-	p.tableRows, p.tableRowHeight = float64(len(demoFiles)), 32
+	p.tableRows.Set(float64(len(demoFiles)))
+	p.tableRowHeight.Set(32)
 }
 
 func (p *playState) resetList() {
-	p.listRows, p.listRowHeight = float64(len(demoFiles)), 32
+	p.listRows.Set(float64(len(demoFiles)))
+	p.listRowHeight.Set(32)
 }
 
 func (p *playState) resetSideNav() {
-	p.navWidthF, p.navFolded = 240, false
+	p.navWidthF.Set(240)
+	p.navFolded.Set(false)
 }
 
-func (p *playState) resetCalendar() { p.calendarBrowse = false }
+func (p *playState) resetCalendar() { p.calendarBrowse.Set(false) }
 
-func (p *playState) resetTooltip() { p.tooltipText = "这是一个工具提示" }
+func (p *playState) resetTooltip() { p.tooltipText.Set("这是一个工具提示") }
 
 func (p *playState) resetPopover() {
-	p.popoverText, p.popoverBody = "弹出层", "点击外部或按 Escape 关闭。"
+	p.popoverText.Set("弹出层")
+	p.popoverBody.Set("点击外部或按 Escape 关闭。")
 }
 
 func (p *playState) resetTeachingTip() {
-	p.tipTitle, p.tipSubtitle = "教学提示", "标题、副标题与正文都由调用方给出。"
-	p.tipBody = "这里是正文，可以放任意内容。"
-	p.tipPlacement, p.tipWidthF = 2, 320
-	p.tipAction, p.tipClose = true, true
+	p.tipTitle.Set("教学提示")
+	p.tipSubtitle.Set("标题、副标题与正文都由调用方给出。")
+	p.tipBody.Set("这里是正文，可以放任意内容。")
+	p.tipPlacement.Set(2)
+	p.tipWidthF.Set(320)
+	p.tipAction.Set(true)
+	p.tipClose.Set(true)
 }
 
 func (p *playState) resetEmpty() {
-	p.emptyTitle, p.emptyDesc = "这里还没有内容", "创建第一个项目后，它会出现在这里。"
-	p.emptyIcon, p.emptyAction = true, true
+	p.emptyTitle.Set("这里还没有内容")
+	p.emptyDesc.Set("创建第一个项目后，它会出现在这里。")
+	p.emptyIcon.Set(true)
+	p.emptyAction.Set(true)
 }
 
-func (p *playState) resetTabs() { p.tabIndex, p.tabCountF, p.tabDisable = 0, 3, false }
+func (p *playState) resetTabs() {
+	p.tabIndex.Set(0)
+	p.tabCountF.Set(3)
+	p.tabDisable.Set(false)
+}
 
-func (p *playState) resetCollapsible() { p.collapseOpen, p.collapseDesc = false, true }
+func (p *playState) resetCollapsible() {
+	p.collapseOpen.Set(false)
+	p.collapseDesc.Set(true)
+}
 
 func (p *playState) resetDialog() {
-	p.dialogWidth, p.dialogDesc, p.dialogFooter, p.dialogTitle = 1, true, true, "编辑名称"
-	p.dialogDanger, p.dialogSecondary, p.dialogMaxHeightF = false, false, 0
+	p.dialogWidth.Set(1)
+	p.dialogDesc.Set(true)
+	p.dialogFooter.Set(true)
+	p.dialogTitle.Set("编辑名称")
+	p.dialogDanger.Set(false)
+	p.dialogSecondary.Set(false)
+	p.dialogMaxHeightF.Set(0)
 }
 
-func (p *playState) resetDrawer() { p.drawerSide, p.drawerSize = 0, 320 }
+func (p *playState) resetDrawer() {
+	p.drawerSide.Set(0)
+	p.drawerSize.Set(320)
+}
 
 func (p *playState) resetMenu() {
-	p.menuCheck, p.menuDanger, p.menuSub, p.menuShortcut = true, false, true, true
+	p.menuCheck.Set(true)
+	p.menuDanger.Set(false)
+	p.menuSub.Set(true)
+	p.menuShortcut.Set(true)
 }
 
 func (p *playState) resetSplit() {
-	p.splitSize, p.splitDraft, p.splitSynced = 240, 240, 240
-	p.splitPercent, p.splitVertical = false, false
-}
-
-// splitValue keeps the pane's pointer and the inspector's draft one value:
-// when the draft moved, it came from the slider; when it did not, the pane
-// moved and the draft follows it.
-func (p *playState) splitValue() float32 {
-	if p.splitDraft != p.splitSynced {
-		p.splitSize = float32(p.splitDraft)
-	} else {
-		p.splitDraft = float64(p.splitSize)
-	}
-	p.splitSynced = p.splitDraft
-	return p.splitSize
+	p.splitSize.Set(240)
+	p.splitDraft.Set(240)
+	p.splitPercent.Set(false)
+	p.splitVertical.Set(false)
 }
 
 // The enums the inspectors and the copied code share, so a name and a value
