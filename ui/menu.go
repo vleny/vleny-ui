@@ -81,9 +81,7 @@ func Menu(open *ui.Signal[bool], items []MenuItemProps, onPick func(i int)) ui.E
 		// the popover and the select popup keeps it apart. The layout reads
 		// the margin as the gap on the side the panel flips to.
 		panel.Style(s.Margin(popoverGap, 0, 0, 0))
-		// MyGo keys the menu's panel on the trigger itself, and refuses
-		// another key on a panel it initialized as a menu.
-		applyPanel(panel, nil, popupMetrics(tk))
+		applyPanel(panel, popupMetrics(tk))
 		menuRows(tk, m, items, onPick)
 	})
 	return m.Trigger
@@ -134,7 +132,12 @@ func menuRow(tk *theme.Tokens, m *ui.MenuParts, p MenuItemProps, i int, marked, 
 	fg := menuItemColor(tk, p)
 	// The row shares the select option's inset and glyph size: the menu and the
 	// select popup are one surface family, and the two must not drift apart.
-	menuRowStyle(row, p, fg)
+	stylePopupRow(row, popupRowProps{
+		gap:     menuItemGap,
+		fg:      fg,
+		hover:   true,
+		focused: true,
+	})
 	row.Label(p.Label).Disabled(p.Disabled)
 	row.Children(func() {
 		if marked {
@@ -178,7 +181,7 @@ func menuRow(tk *theme.Tokens, m *ui.MenuParts, p MenuItemProps, i int, marked, 
 			// The base attaches the submenu flush to its row; the floating
 			// panels' gap keeps it apart on the side it opens to.
 			panel.Style(s.MarginStart(popoverGap))
-			applyPanel(panel, nil, popupMetrics(tk))
+			applyPanel(panel, popupMetrics(tk))
 			// A submenu's rows are named by path, which onPick's one index
 			// cannot give: they report through their own Action.
 			menuRows(tk, sub, p.Submenu, nil)
@@ -196,21 +199,6 @@ func menuRow(tk *theme.Tokens, m *ui.MenuParts, p MenuItemProps, i int, marked, 
 			onPick(i)
 		}
 	})
-}
-
-// menuRowStyle gives a row the popup row surface the select and combobox draw
-// too: the shared inset, gap, type and corner, the fill under the pointer or
-// the keys, and the row's ink.
-func menuRowStyle(row ui.Element, p MenuItemProps, fg s.Color) ui.Element {
-	return row.Style(
-		s.Padding(SelectItemPadY, SelectItemPadX),
-		s.Radius(theme.RadiusSM),
-		s.Gap(menuItemGap), s.Align(s.Center),
-		s.FontSize(theme.BodySize),
-		s.TextColor(fg), RowTransition,
-		s.Hover(s.Background(theme.FillSubtle)),
-		s.Focused(s.Background(theme.FillSubtle)),
-	)
 }
 
 // menuMark draws a row's leading mark in the glyph box every row reserves: a
@@ -268,9 +256,6 @@ func menuItemColor(tk *theme.Tokens, p MenuItemProps) s.Color {
 	return s.Palette.Text
 }
 
-// menuOpenState keys a menu button's own open state.
-type menuOpenState struct{}
-
 // MenuButton is a button labelled label opening a menu over items, which it
 // opens and closes itself. It is Menu with a styled trigger and a chevron, for
 // a caller that does not hold the open state; a caller that does, or wants
@@ -278,7 +263,7 @@ type menuOpenState struct{}
 func MenuButton(label string, items []MenuItemProps, onPick func(i int)) ui.Element {
 	// The open state lives on a zero-size box built before the trigger:
 	// MenuBase needs its signal before the trigger exists.
-	open := detachedState(menuOpenState{}, func() bool { return false })
+	open := detachedState(func() bool { return false })
 	trig := StyleButton(Menu(open, items, onPick), "", ButtonProps{})
 	trig.Style(s.Gap(selectGap)).Children(func() {
 		ui.Text(label).Style(s.SingleLine(true), s.Grow(1))

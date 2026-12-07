@@ -40,7 +40,10 @@ type ComboboxProps struct {
 // The option that matches the typed text first is shown first, and the match
 // ignores case and surrounding spaces. Equal options are drawn as separate
 // rows; the caller need not deduplicate them.
-func Combobox(text *ui.Signal[string], options []string, p ComboboxProps) ui.Element {
+//
+// options is a slice, or a function, signal, memo or async list giving one,
+// and the popup follows it as it changes.
+func Combobox[L ui.ListValue[string]](text *ui.Signal[string], options L, p ComboboxProps) ui.Element {
 	if text == nil {
 		panic("vlenyui: Combobox needs a non-nil text pointer")
 	}
@@ -110,7 +113,7 @@ func Combobox(text *ui.Signal[string], options []string, p ComboboxProps) ui.Ele
 	cb.Popup(func(panel ui.Element) {
 		// The base attaches the popup flush to the input, as the select's
 		// popup sits against its trigger.
-		applyPanel(panel, text, dropdownMetrics(tk))
+		applyPanel(panel, dropdownMetrics(tk))
 		// The base hides the panel while it has no options yet, before the
 		// rows are made. Follow the options instead: show the panel while
 		// there are some, so the first Down highlights the first option as it
@@ -119,8 +122,9 @@ func Combobox(text *ui.Signal[string], options []string, p ComboboxProps) ui.Ele
 		scroll := ui.ScrollView().Style(s.Shrink(1))
 		scroll.Children(func() {
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
-				ui.For(optionRows(shown), optionRowKey,
-					func(o optionRow) { comboboxItem(cb, o.text, choose) })
+				ui.For(listRows(shown, func(s string) string { return s }),
+					func(r listRow[string]) optionKey { return r.key },
+					func(r listRow[string]) { comboboxItem(cb, r.item, choose) })
 			})
 		})
 	}, ui.Placement{})
@@ -129,48 +133,16 @@ func Combobox(text *ui.Signal[string], options []string, p ComboboxProps) ui.Ele
 
 // comboboxOptions yields the options to show: all of them until the user types,
 // then those containing the text, ignoring case and surrounding spaces. The
-// function reads the base's filtering and the text, so the popup follows
-// typing.
-func comboboxOptions(cb *ui.ComboboxParts, text *ui.Signal[string], options []string) func() []string {
+// function reads the base's filtering and the text, and follows the list, so
+// the popup updates as either changes.
+func comboboxOptions[L ui.ListValue[string]](cb *ui.ComboboxParts, text *ui.Signal[string], options L) func() []string {
+	read := listReader[string](options)
 	return func() []string {
+		list := read()
 		if !cb.Filtering() {
-			return options
+			return list
 		}
-		return comboboxMatching(options, text.Get())
-	}
-}
-
-// optionRow is one option in the popup, carrying the number of equal options
-// before it so that rows with the same text keep distinct identities. MyGo's
-// For keeps one row per key, so keying by the text alone would draw two equal
-// options as one; the caller's options are read as given, not deduplicated.
-type optionRow struct {
-	text string
-	nth  int
-}
-
-// optionRowKey returns the key that tells option rows apart: the text and its
-// occurrence among the rows showing that text.
-func optionRowKey(o optionRow) optionKey { return optionKey{text: o.text, nth: o.nth} }
-
-// optionKey identifies an option row in a For.
-type optionKey struct {
-	text string
-	nth  int
-}
-
-// optionRows turns the popup's options into rows keyed by text and occurrence.
-func optionRows(shown func() []string) func() []optionRow {
-	return func() []optionRow {
-		options := shown()
-		seen := make(map[string]int, len(options))
-		rows := make([]optionRow, len(options))
-		for i, text := range options {
-			n := seen[text]
-			seen[text] = n + 1
-			rows[i] = optionRow{text: text, nth: n}
-		}
-		return rows
+		return comboboxMatching(list, text.Get())
 	}
 }
 
@@ -187,19 +159,17 @@ func comboboxPads(rightToLeft bool) (left, right float32) {
 	return controlPadX, comboboxChevronSlot
 }
 
-// comboboxItem builds one option with the select's row recipe: the highlighted
-// row takes the tertiary fill, and the row is named by its text. It is the same
-// row as select.go's selectItem; a change to the recipe needs to move both.
+// comboboxItem builds one option with the kit's popup row recipe; the
+// highlighted row takes the tertiary fill, and the row is named by its text.
 // onChoose, when not nil, runs after the choice writes the text, as selecting
 // it does.
 func comboboxItem(cb *ui.ComboboxParts, option string, onChoose func()) {
 	item := cb.Item(option)
 	row := stylePopupRow(item, popupRowProps{
-		gap: selectGap,
-		fg:  s.Palette.Text,
-	}).Style(
-		s.Checked(s.Background(theme.FillSubtle)),
-	).Label(option)
+		gap:     selectGap,
+		fg:      s.Palette.Text,
+		checked: true,
+	}).Label(option)
 	if onChoose != nil {
 		row.OnClick(onChoose)
 	}

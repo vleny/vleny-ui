@@ -94,14 +94,11 @@ func timeFieldSegmented(tm *ui.Signal[time.Time], p TimeFieldProps, tk *theme.To
 	return withWidth(box, p.Width)
 }
 
-// timeFieldOpenKey keys the touch field's open state.
-type timeFieldOpenKey struct{}
-
 // timeFieldTouch is the touch-first field: a trigger showing the time, opening
 // MyGo's wheel picker. The trigger takes the field's box, width and name, so it
 // lines up with the segmented field a mouse gets.
 func timeFieldTouch(c *ui.Context, tm *ui.Signal[time.Time], p TimeFieldProps, tk *theme.Tokens, m inputMetric) ui.Element {
-	open := detachedState(timeFieldOpenKey{}, func() bool { return false })
+	open := detachedState(func() bool { return false })
 	shown := timeFieldClock(c, tm)
 	trig := ui.ButtonBase().Style(s.Height(m.height), s.Gap(selectGap), s.Align(s.Center), s.Cursor(s.CursorPointer)).Disabled(p.Disabled).
 		HasPopup(ui.PopupDialog).Expanded(open)
@@ -125,7 +122,7 @@ func timeFieldTouch(c *ui.Context, tm *ui.Signal[time.Time], p TimeFieldProps, t
 	})
 	if !p.Disabled {
 		ui.PopoverBase(trig, open, func(panel ui.Element) {
-			applyPanel(panel, open, popoverMetrics(tk))
+			applyPanel(panel, popoverMetrics(tk))
 			panel.Style(s.Margin(popoverGap, 0, 0, 0))
 			if p.Label != "" {
 				panel.Label(p.Label)
