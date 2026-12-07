@@ -60,12 +60,23 @@ func Badge(text string, p BadgeProps) ui.Element {
 	if text == "" {
 		return ui.Element{}
 	}
-	tk := theme.Of()
-	bg, fg := toneColorsOf(tk, p.Tone)
-	// TODO(mygo 1.0): .Radius(tk.RadiusSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(bg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	return ui.Box().Style(s.NoShrink(true), s.AlignSelf(s.Start), s.Padding(badgePadY, badgePadX), s.Radius(tk.RadiusSM), s.Background(bg)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Text(text).Style(s.FontSize(badgeSize), s.FixedLineHeight(badgeLine), s.TextColor(fg), s.SingleLine(true))
+	return ui.Box().Style(
+		s.NoShrink(true),
+		s.AlignSelf(s.Start),
+		s.Padding(badgePadY, badgePadX),
+		themed(func(tk *theme.Tokens) s.Attr {
+			bg, _ := toneColorsOf(tk, p.Tone)
+			return s.Of(s.Radius(tk.RadiusSM), s.Background(bg))
+		}),
+	).Children(func() {
+		ui.Text(text).Style(
+			s.FontSize(badgeSize),
+			s.FixedLineHeight(badgeLine),
+			s.SingleLine(true),
+			s.TextColor(func() s.Color {
+				_, fg := toneColorsOf(theme.Of(), p.Tone)
+				return fg
+			}),
+		)
 	})
 }

@@ -33,21 +33,28 @@ func Avatar(name string, image *ui.Bitmap, p AvatarProps) ui.Element {
 	if name == "" && image == nil {
 		return ui.Element{}
 	}
-	tk := theme.Of()
 	size := avatarSize(p)
-	// TODO(mygo 1.0): .Radius(size / 2) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(tk.SurfaceOverlay) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	a := ui.Box().Size(size, size).Style(s.Radius(size/2), s.Overflow(s.Clip), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Background(tk.SurfaceOverlay)).Role(ui.RoleImage).Label(name)
+	a := ui.Box().Style(
+		s.Width(size),
+		s.Height(size),
+		s.Radius(size/2),
+		s.Overflow(s.Clip),
+		s.NoShrink(true),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Background(func() s.Color { return theme.Of().SurfaceOverlay }),
+	).Role(ui.RoleImage).Label(name)
 	a.Children(func() {
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if image != nil {
-			ui.Image(image).Fit(ui.Cover).Size(size, size)
+			ui.Image(image).Fit(ui.Cover).Style(s.Width(size), s.Height(size))
 			return
 		}
-		// TODO(mygo 1.0): .FontSize(size * avatarInitialScale) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .TextColor(tk.TextLabel) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Text(avatarInitials(name)).Style(s.FontSize(size*avatarInitialScale), s.FontWeight(s.Weight(
-			FontWeightSemibold)), s.TextColor(tk.TextLabel), s.SingleLine(true))
+		ui.Text(avatarInitials(name)).Style(
+			s.FontSize(size*avatarInitialScale),
+			s.FontWeight(s.Weight(FontWeightSemibold)),
+			s.TextColor(func() s.Color { return theme.Of().TextLabel }),
+			s.SingleLine(true),
+		)
 	})
 	return a
 }

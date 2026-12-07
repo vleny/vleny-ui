@@ -17,7 +17,7 @@ func Skeleton(w, h float32) ui.Element {
 	if w <= 0 || h <= 0 {
 		return ui.Box()
 	}
-	return skeletonBar().Size(w, h)
+	return skeletonBar().Style(s.Width(w), s.Height(h))
 }
 
 // SkeletonText is a placeholder paragraph of lines bars, each as wide as the
@@ -36,8 +36,7 @@ func SkeletonText(lines int) ui.Element {
 
 // skeletonBar is the placeholder surface Skeleton and SkeletonText share.
 func skeletonBar() ui.Element {
-	tk := theme.Of()
-	// TODO(mygo 1.0): .Radius(tk.RadiusSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(tk.FillSubtle) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	return ui.Box().Style(s.Radius(tk.RadiusSM), s.Background(tk.FillSubtle))
+	return ui.Box().Style(themed(func(tk *theme.Tokens) s.Attr {
+		return s.Of(s.Radius(tk.RadiusSM), s.Background(tk.FillSubtle))
+	}))
 }

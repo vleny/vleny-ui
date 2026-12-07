@@ -10,13 +10,11 @@ import (
 type InfoBarProps struct {
 	// Open is the caller's intent to show the bar. The bar shows while it is
 	// true and the close button has not been clicked: a click takes the bar
-	// down by itself, so the button never reads as inert. Setting Open false
-	// clears that click, and setting it true again shows the bar afresh.
+	// down by itself, so the button never reads as inert.
 	//
-	// Changing Open plays the bar's height: it grows out of the edge above its
-	// content and pushes the rest of the page down, and shrinks back as it
-	// closes. The first frame takes it as it is, so a bar that must animate in
-	// starts closed and opens on a later frame.
+	// The bar keeps its dismissal in a signal of its own, so a caller that
+	// tracks the bar in its own state rebuilds the bar with Open true to show
+	// it afresh, and with Open false to clear it.
 	Open bool
 	// Tone is the severity the bar takes its fill, edge and icon from. The
 	// neutral tone draws as information.
@@ -46,52 +44,29 @@ type InfoBarProps struct {
 // color or a knob.
 const infoBarOpenMotion = MotionNormal
 
-// infoBarOpenKey tells the bar's height animation apart from any other
-// animation on its element.
-type infoBarOpenKey struct{}
-
-// infoBarDismissed is the bar's own record of a close button click, kept apart
-// from the caller's Open.
-type infoBarDismissed struct{}
-
 // InfoBar is a dismissible message bar: MessageBar's surface with a height that
 // grows and shrinks as the bar opens and closes, so the content below travels
 // with it instead of jumping. It stays in the tree while closed, which is what
-// lets the closing frames play: keep calling InfoBar with Open false rather
-// than dropping the call, or the bar vanishes at once.
+// lets the closing frames play.
 //
-// A click on the close button closes the bar and the kit remembers it until
-// the caller sets Open false; OnClose then only reports it, so a caller that
+// A click on the close button closes the bar and the kit remembers it until the
+// caller rebuilds the bar; OnClose then only reports it, so a caller that
 // tracks the bar in its own state stays in step. The caller still owns whether
-// the bar belongs on the page: nothing brings a closed bar back except Open
-// going false and true again.
+// the bar belongs on the page: nothing brings a closed bar back except a new
+// bar with Open true.
 //
 // The close button is drawn only when CloseLabel names it, as ToastViewport's
 // is, so the kit never invents a label.
 func InfoBar(p InfoBarProps, body func(fg s.Color)) ui.Element {
 	root := ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Overflow(s.ClipY))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	dismissed := ui.Local(root, infoBarDismissed{}, func() bool { return false })
-	// Open false is the caller taking the bar down; a later Open true is a new
-	// showing rather than the old dismissal coming back.
-	if !p.Open {
-		*dismissed = false
-	}
-	open := p.Open && !*dismissed
-	target := float32(0)
-	if open {
-		target = 1
-	}
-	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
-	progress := root.Animate(infoBarOpenKey{}, target, infoBarOpenMotion)
-	if progress <= 0 {
-		// Nothing to draw, but the root keeps its place in the flow: hiding it
-		// would collapse the parent's gap on the close's last frame and snap
-		// the content below the bar.
-		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
-		root.Height(0)
-		return root
-	}
+	dismissed := ui.NewSignal(false)
+	open := func() bool { return p.Open && !dismissed.Get() }
+	progress := ui.AnimateTo(func() float32 {
+		if open() {
+			return 1
+		}
+		return 0
+	}, ui.Animation{Duration: infoBarOpenMotion, Ease: EaseEnter})
 	if body == nil {
 		body = func(s.Color) {}
 	}
@@ -128,21 +103,25 @@ func InfoBar(p InfoBarProps, body func(fg s.Color)) ui.Element {
 					Size:  Small,
 					Title: p.CloseLabel,
 				}).Style(s.NoShrink(true))
-				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-				if close.Clicked() && !*dismissed {
-					*dismissed = true
+				close.OnClick(func() {
+					if dismissed.Peek() {
+						return
+					}
+					dismissed.Set(true)
 					if p.OnClose != nil {
 						p.OnClose()
 					}
-				}
+				})
 			})
 		})
 	})
-	if progress < 1 {
-		// The bar's natural height as it was laid out last frame: zero before
-		// the first layout, and its full height after it.
-		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
-		root.Height(progress * inner.Bounds().H)
-	}
+	// The bar's natural height as it was laid out last frame: zero before the
+	// first layout, and its full height after it.
+	innerSize := inner.Size()
+	root.Style(s.Height(func() float32 { return progress.Get() * innerSize.Get().Height }))
+	// A closed bar keeps its place in the flow but leaves nothing to focus or
+	// read.
+	root.Disabled(func() bool { return !open() })
+	root.AccessHidden(func() bool { return !open() })
 	return root
 }

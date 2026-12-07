@@ -9,28 +9,26 @@ import (
 // listNames are the rows the tests below draw.
 var listNames = []string{"Alpha", "Beta", "Gamma"}
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-// listView draws those rows with the state and props the test gives.
-func listView(state *ui.ListState, count int, p ListViewProps, row func(ui.ListRow)) *ui.Tester {
+// listView draws those rows with the props the test gives. A non-nil selected
+// lets the user choose a row.
+func listView(selected *ui.Signal[string], p ListViewProps, row func(string, ui.ListRow)) *ui.Tester {
 	if row == nil {
-		row = func(r ui.ListRow) {
-			ui.Text(r.Context, listNames[r.Index])
+		row = func(name string, _ ui.ListRow) {
+			ui.Text(name)
 		}
 	}
-	p.Count = count
 	return ui.NewTester(func() {
-		ListView(state, p, row)
+		list := ListView(listNames, func(name string) string { return name }, p, row)
+		if selected != nil {
+			list.Select(selected)
+		}
 	}, 400, 400)
 }
 
 // The list carries its name for assistive technology, and its rows share the
 // kit's minimum pitch.
 func TestListViewLabelAndRowHeight(t *testing.T) {
-	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-	state := ui.ListState{
-		Label: func(i int) string { return listNames[i] },
-	}
-	tr := listView(&state, len(listNames), ListViewProps{Label: "Files"}, nil)
+	tr := listView(nil, ListViewProps{Label: "Files"}, nil)
 	tr.Frame()
 
 	if _, ok := tr.AccessByRole(ui.RoleList, "Files"); !ok {
@@ -57,7 +55,7 @@ func TestListViewLabelAndRowHeight(t *testing.T) {
 
 // A given minimum height raises every row.
 func TestListViewGivenRowHeight(t *testing.T) {
-	tr := listView(nil, len(listNames), ListViewProps{RowHeight: 40}, nil)
+	tr := listView(nil, ListViewProps{RowHeight: 40}, nil)
 	tr.Frame()
 
 	alpha, _ := tr.Find("Alpha")
@@ -67,26 +65,25 @@ func TestListViewGivenRowHeight(t *testing.T) {
 	}
 }
 
-// A click chooses the row it lands on through the caller's state, and the
-// row builder sees the choice on the next pass.
+// A click chooses the row it lands on through the caller's signal, and the
+// row builder sees the choice in a binding on the next pass.
 func TestListViewClickChoosesRow(t *testing.T) {
-	selected := 0
-	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-	state := ui.ListState{Selected: &selected}
-	tr := listView(&state, len(listNames), ListViewProps{}, func(r ui.ListRow) {
-		name := listNames[r.Index]
-		if r.Selected() {
-			name = "chosen " + name
-		}
-		ui.Text(r.Context, name)
+	selected := ui.NewSignal("")
+	tr := listView(selected, ListViewProps{}, func(name string, r ui.ListRow) {
+		ui.Text(func() string {
+			if r.Selected() {
+				return "chosen " + name
+			}
+			return name
+		})
 	})
 	tr.Frame()
 
 	if err := tr.Click("Beta"); err != nil {
 		t.Fatal(err)
 	}
-	if selected != 1 {
-		t.Fatalf("clicking Beta chose row %d, want 1", selected)
+	if got := selected.Get(); got != "Beta" {
+		t.Fatalf("clicking Beta chose %q, want Beta", got)
 	}
 	tr.Frame()
 	if !tr.HasText("chosen Beta") {
@@ -97,34 +94,32 @@ func TestListViewClickChoosesRow(t *testing.T) {
 // Once a click gives the list the focus, the arrow keys and Home and End move
 // the choice.
 func TestListViewKeysMoveTheChoice(t *testing.T) {
-	selected := -1
-	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
-	state := ui.ListState{Selected: &selected}
-	tr := listView(&state, len(listNames), ListViewProps{}, nil)
+	selected := ui.NewSignal("")
+	tr := listView(selected, ListViewProps{}, nil)
 	tr.Frame()
 
 	if err := tr.Click("Alpha"); err != nil {
 		t.Fatal(err)
 	}
 	tr.Key(0, ui.KeyDown)
-	if selected != 1 {
-		t.Errorf("Down chose row %d, want 1", selected)
+	if got := selected.Get(); got != "Beta" {
+		t.Errorf("Down chose %q, want Beta", got)
 	}
 	tr.Key(0, ui.KeyEnd)
-	if selected != len(listNames)-1 {
-		t.Errorf("End chose row %d, want %d", selected, len(listNames)-1)
+	if got := selected.Get(); got != "Gamma" {
+		t.Errorf("End chose %q, want Gamma", got)
 	}
 	tr.Key(0, ui.KeyHome)
-	if selected != 0 {
-		t.Errorf("Home chose row %d, want 0", selected)
+	if got := selected.Get(); got != "Alpha" {
+		t.Errorf("Home chose %q, want Alpha", got)
 	}
 }
 
 // A tall row grows past the minimum height instead of clipping its content.
 func TestListViewTallRowGrows(t *testing.T) {
-	tr := listView(nil, len(listNames), ListViewProps{}, func(r ui.ListRow) {
-		ui.Text(r.Context, listNames[r.Index])
-		ui.Text(r.Context, "second line")
+	tr := listView(nil, ListViewProps{}, func(name string, _ ui.ListRow) {
+		ui.Text(name)
+		ui.Text("second line")
 	})
 	tr.Frame()
 
@@ -135,10 +130,10 @@ func TestListViewTallRowGrows(t *testing.T) {
 	}
 }
 
-// A nil state, a nil row and a negative count draw without panicking.
+// A nil row and an empty list draw without panicking.
 func TestListViewEmpty(t *testing.T) {
 	tr := ui.NewTester(func() {
-		ListView(nil, ListViewProps{Count: -3}, nil)
+		ListView([]string(nil), func(name string) string { return name }, ListViewProps{}, nil)
 	}, 200, 100)
 	tr.Frame()
 }

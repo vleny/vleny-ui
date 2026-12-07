@@ -24,12 +24,14 @@ type ProgressProps struct {
 // indicator whose value runs from 0 to 1. The kit replaces only the track and
 // fill colors, which MyGo exposes through Background and TextColor.
 func Progress(value float32, p ProgressProps) ui.Element {
-	tk := theme.Of()
-	_, fg := toneColorsOf(tk, p.Tone)
-	// TODO(mygo 1.0): .Background(tk.FillSubtle) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	return ui.ProgressBar(clampProgress(value)).
-		Style(s.Height(progressHeight), s.Radius(progressHeight/2), s.Background(tk.FillSubtle), s.TextColor(fg))
+	return ui.ProgressBar(clampProgress(value)).Style(
+		s.Height(progressHeight),
+		s.Radius(progressHeight/2),
+		themed(func(tk *theme.Tokens) s.Attr {
+			_, fg := toneColorsOf(tk, p.Tone)
+			return s.Of(s.Background(tk.FillSubtle), s.TextColor(fg))
+		}),
+	)
 }
 
 // clampProgress keeps value in [0,1]. NaN and infinities fall to an end of the
