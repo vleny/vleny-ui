@@ -10,10 +10,10 @@ import (
 
 func hasMod(mods, want ui.Modifiers) bool { return mods&want == want }
 
-func (s *NodeEditorState) keyDown(ev ui.InputEvent) bool {
+func (s *NodeEditorState) keyDown(ev ui.KeyEvent) bool {
 	// The palette owns the keyboard while it is open, even if a press or a
 	// focus change moved focus back to the canvas.
-	if s.addOpen {
+	if s.addOpen.Peek() {
 		if ev.Key == ui.KeyEscape {
 			s.closeAdd(true)
 			return true
@@ -128,7 +128,7 @@ func (s *NodeEditorState) keyDown(ev ui.InputEvent) bool {
 	return false
 }
 
-func (s *NodeEditorState) keyUp(ev ui.InputEvent) bool {
+func (s *NodeEditorState) keyUp(ev ui.KeyEvent) bool {
 	if ev.Key == ui.KeySpace {
 		s.space = false
 		s.updateCursor()
@@ -137,11 +137,11 @@ func (s *NodeEditorState) keyUp(ev ui.InputEvent) bool {
 	return false
 }
 
-func (s *NodeEditorState) command(ev ui.InputEvent) bool {
-	if s.addOpen {
+func (s *NodeEditorState) command(name string) bool {
+	if s.addOpen.Peek() {
 		return false
 	}
-	switch ev.Text {
+	switch name {
 	case "undo":
 		s.Undo()
 		return true
@@ -166,35 +166,44 @@ func (s *NodeEditorState) command(ev ui.InputEvent) bool {
 	return false
 }
 
-func (s *NodeEditorState) scroll(ev ui.InputEvent) bool {
+func (s *NodeEditorState) scroll(ev ui.ScrollEvent) bool {
+	return s.scrollAt(s.localAt(ev.X, ev.Y), ev.Mods, ev.DX, ev.DY)
+}
+
+// scrollAt pans the view or, with a modifier, zooms around a local point, as
+// a wheel over the canvas or a widget forwarding it would.
+func (s *NodeEditorState) scrollAt(local graph.Point, mods ui.Modifiers, dx, dy float32) bool {
 	if s.active == nil {
 		return false
 	}
-	if hasMod(ev.Mods, ui.Ctrl) || hasMod(ev.Mods, ui.Cmd) || hasMod(ev.Mods, ui.Alt) {
-		if ev.DY == 0 {
+	if hasMod(mods, ui.Ctrl) || hasMod(mods, ui.Cmd) || hasMod(mods, ui.Alt) {
+		if dy == 0 {
 			return false
 		}
-		factor := math.Pow(float64(nodeZoomStep), -float64(ev.DY)/120)
-		s.View = s.View.ZoomAt(s.local(ev), factor, s.minZoom(), s.maxZoom())
+		factor := math.Pow(float64(nodeZoomStep), -float64(dy)/120)
+		s.View = s.View.ZoomAt(local, factor, s.minZoom(), s.maxZoom())
 		s.notifyView()
 		return true
 	}
-	s.View = s.View.PanBy(graph.Point{X: -float64(ev.DX), Y: -float64(ev.DY)})
+	s.View = s.View.PanBy(graph.Point{X: -float64(dx), Y: -float64(dy)})
 	s.notifyView()
 	return true
 }
 
-func (s *NodeEditorState) zoom(ev ui.InputEvent) bool {
+func (s *NodeEditorState) zoom(ev ui.Pinch) {
+	s.zoomAtPoint(s.localAt(ev.X, ev.Y), float64(ev.Scale))
+}
+
+// zoomAtPoint scales the view around a local point.
+func (s *NodeEditorState) zoomAtPoint(local graph.Point, factor float64) {
 	if s.active == nil {
-		return false
+		return
 	}
-	factor := float64(ev.Scale)
 	if factor <= 0 || math.IsNaN(factor) || math.IsInf(factor, 0) {
-		return false
+		return
 	}
-	s.View = s.View.ZoomAt(s.local(ev), factor, s.minZoom(), s.maxZoom())
+	s.View = s.View.ZoomAt(local, factor, s.minZoom(), s.maxZoom())
 	s.notifyView()
-	return true
 }
 
 func (s *NodeEditorState) zoomAtCenter(factor float64) {
@@ -323,7 +332,7 @@ func (s *NodeEditorState) paste() bool {
 	}
 	cb := s.Clipboard
 	if s.ctx != nil {
-		if text := s.ctx.ReadClipboard(); text != "" {
+		if text := s.ctx.Clipboard().Text(); text != "" {
 			if parsed, err := graph.DecodeClipboard([]byte(text)); err == nil {
 				cb = parsed
 			}

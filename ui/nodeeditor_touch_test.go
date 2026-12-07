@@ -183,7 +183,7 @@ func TestNodeEditorTouchLongPressOpensAdd(t *testing.T) {
 	tr.Advance(nodeLongPressDelay + 20*time.Millisecond)
 	tr.Frame()
 
-	if !st.addOpen {
+	if !st.addOpen.Peek() {
 		t.Fatal("the resting finger did not open the add palette")
 	}
 	if got := st.addWorld; got != graph.Pt(300, 200) {

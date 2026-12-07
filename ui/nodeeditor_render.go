@@ -51,7 +51,7 @@ func (s *NodeEditorState) paintTexts(p *ui.Painter, area ui.Rect, ops []nodeText
 			p.RichText(float32(at.X), float32(at.Y), op.w*zoom, ui.Span{Text: op.text, Style: style.Of(style.FontSize(size), style.TextColor(op.col))})
 			continue
 		}
-		p.Text(float32(at.X), float32(at.Y), op.text, size, op.col)
+		p.Text(p.ShapeText(op.text, style.Of(style.FontSize(size)), 0), float32(at.X), float32(at.Y), op.col)
 	}
 }
 
@@ -59,15 +59,21 @@ func (s *NodeEditorState) paintTexts(p *ui.Painter, area ui.Rect, ops []nodeText
 // is projected through a world transform, so pan and zoom reach every
 // coordinate without rebuilding the model; text is painted outside it.
 func (s *NodeEditorState) draw(pl *ui.Painter, r ui.Rect) {
-	s.size = graph.Size{W: float64(r.W), H: float64(r.H)}
-	if s.tk == nil {
-		s.tk = theme.Of()
+	if next := (graph.Size{W: float64(r.W), H: float64(r.H)}); next != s.size {
+		s.size = next
+		if s.ctx != nil {
+			// The first paint learns the viewport; let the next frame place
+			// the inline controls that needed it.
+			s.ctx.Post(s.invalidate)
+		}
 	}
+	s.sync()
+	// The theme may have changed since the view was made.
+	s.tk = theme.Of()
 	if s.active == nil {
 		pl.Fill(r, s.tk.Canvas, 0)
 		if s.focused {
-			// TODO(mygo 1.0): p.FocusRing takes one radius in 1.0, not four: p.FocusRing(r, radius) (was [4]float32{s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD})
-			pl.FocusRing(r, [4]float32{s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD})
+			pl.FocusRing(r, s.tk.RadiusMD)
 		}
 		return
 	}
@@ -75,12 +81,12 @@ func (s *NodeEditorState) draw(pl *ui.Painter, r ui.Rect) {
 	s.drawScene(pl, r, zoom)
 	s.drawOverlay(pl, r)
 	if s.focused {
-		rr := [4]float32{s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD}
-		pl.FocusRing(r, rr)
+		pl.FocusRing(r, s.tk.RadiusMD)
 	}
 }
 
-// TODO(mygo 1.0): ui.Transform is ui.Matrix in 1.0, whose zero value collapses the plane (ui.Transform{} was no transform): start from ui.Identity; p.Transform takes the origin as m.Around(x, y); 3D is an element's s.Pose(s.Transform{…}) or s.RotateX/s.RotateY/s.TranslateZ/s.Perspective
+// worldTransform maps world units to painter units: scale, then translate,
+// with the pan already scaled so a panned view stays put.
 func (s *NodeEditorState) worldTransform(offX, offY, k float32) ui.Matrix {
 	pan := s.View.Normalized().Pan
 	// Scale first, then move: Then applies the receiver first, so the
@@ -1186,7 +1192,7 @@ func (s *NodeEditorState) measureText(p *ui.Painter, text string, size float32, 
 	if w, ok := s.textWidths[key]; ok {
 		return w
 	}
-	w, _ := p.MeasureText(0, ui.Span{Text: text, Style: style.Of(style.FontSize(size), style.FontWeight(style.Weight(weight)))})
+	w := p.ShapeText(text, style.Of(style.FontSize(size), style.FontWeight(style.Weight(weight))), 0).Width
 	if len(s.textWidths) > 4096 {
 		s.textWidths = map[nodeEditorTextKey]float32{}
 	}

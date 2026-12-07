@@ -96,18 +96,18 @@ func (s *NodeEditorState) buildNodeWidgets(n *graph.Node, view graph.Viewport, z
 	}
 
 	at := view.WorldToScreen(graph.Point{X: body.X, Y: body.Y})
-	// TODO(mygo 1.0): .Left(float32(at.X)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Left(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Top(float32(at.Y)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Width(float32(body.W)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Height(float32(body.H)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): HandleInput is gone: use OnPointer, OnPointerMove, OnKey, OnScroll and OnTouch
-	// TODO(mygo 1.0): a transform's origin is an attribute in 1.0 (s.Origin(x, y), fractions of the box, its center when not set)
-	// TODO(mygo 1.0): transforms are attributes in 1.0 (s.X, s.Y, s.Scale, s.Rotate…, or s.Pose(s.Transform{…})), animated with ui.Animate(…); ui.Transforms([]s.Transform{…}) composes them in the order given, as the calls did
-	container := ui.Box(s.ctx).
+	container := ui.Box().
 		Key(nodeWidgetKey{node: n.ID}).
-		Style(style.Position(style.Absolute), style.Left(float32(at.X)), style.Top(float32(at.Y)), style.Width(float32(body.W)), style.Height(float32(body.H)), style.Overflow(style.Clip)).Scale(float32(zoom), float32(zoom)).
-		TransformOrigin(0, 0).
-
+		Style(
+			style.Position(style.Absolute),
+			style.Left(float32(at.X)),
+			style.Top(float32(at.Y)),
+			style.Width(float32(body.W)),
+			style.Height(float32(body.H)),
+			style.Overflow(style.Clip),
+			style.Scale(float32(zoom)),
+			style.Origin(0, 0),
+		).
 		// Only the declared rects take the pointer; the rest of the body
 		// stays the canvas's, so dragging a node by its body still works.
 		HitTest(func(x, y float32, _ ui.Rect) bool {
@@ -119,26 +119,22 @@ func (s *NodeEditorState) buildNodeWidgets(n *graph.Node, view graph.Viewport, z
 				}
 			}
 			return false
-		}).
-		// A control that leaves the wheel alone still pans and zooms the
-		// canvas, as it would over an empty body area.
-		HandleInput(func(ev ui.InputEvent) bool {
-			// TODO(mygo 1.0): this ui.InputKind is gone: use OnPointer (ui.PointerEvent), OnPointerMove, OnKey (ui.KeyEvent), OnScroll, OnPinch and OnTouch
-			switch ev.Kind {
-			case ui.InputScroll, ui.InputZoom:
-				at := view.WorldToScreen(graph.Point{
-					X: body.X + float64(ev.X),
-					Y: body.Y + float64(ev.Y),
-				})
-				ev.X, ev.Y = float32(at.X), float32(at.Y)
-				if ev.Kind == ui.InputScroll {
-					ev.DX *= float32(zoom)
-					ev.DY *= float32(zoom)
-				}
-				return s.handleInput(ev)
-			}
-			return false
 		})
+	// A control that leaves the wheel or a pinch alone still pans and zooms
+	// the canvas, as it would over an empty body area.
+	container.OnScroll(func(ev ui.ScrollEvent) bool {
+		at := view.WorldToScreen(graph.Point{
+			X: body.X + float64(ev.X),
+			Y: body.Y + float64(ev.Y),
+		})
+		return s.scrollAt(at, ev.Mods, ev.DX*float32(zoom), ev.DY*float32(zoom))
+	}).OnPinch(func(pn ui.Pinch) {
+		at := view.WorldToScreen(graph.Point{
+			X: body.X + float64(pn.X),
+			Y: body.Y + float64(pn.Y),
+		})
+		s.zoomAtPoint(at, float64(pn.Scale))
+	})
 	container.Children(func() {
 		for _, item := range widgets {
 			s.buildNodeWidget(n, body, nodeView, item, zoom)
@@ -162,11 +158,7 @@ func (s *NodeEditorState) buildNodeWidget(n *graph.Node, body graph.Rect, nodeVi
 		ReadOnly: s.props.ReadOnly,
 		State:    s,
 	}
-	// TODO(mygo 1.0): .Left(float32(r.X)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Left(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Top(float32(r.Y)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Width(float32(r.W)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Height(float32(r.H)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	box := ui.Box(s.ctx).
+	box := ui.Box().
 		Key(nodeWidgetKey{node: n.ID, widget: item.Key}).
 		Style(style.Position(style.Absolute), style.Left(float32(r.X)), style.Top(float32(r.Y)), style.Width(float32(r.W)), style.Height(float32(r.H)))
 	if s.props.ReadOnly {
@@ -174,5 +166,5 @@ func (s *NodeEditorState) buildNodeWidget(n *graph.Node, body graph.Rect, nodeVi
 		// controls themselves stop taking input.
 		box = box.IgnoreInput(true)
 	}
-	box.Children(func() { item.Build(s.ctx, w) })
+	box.Children(func() { item.Build(w) })
 }
