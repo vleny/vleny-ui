@@ -146,14 +146,30 @@ func ToastViewport(p ToastViewportProps) {
 	pos := toastPositionOf(p.Position)
 	enter := toastEnter(pos)
 	ui.ToastViewportBase(func(viewport ui.Element) {
-		viewport.Style(
-			s.Width(s.Fill), s.Height(s.Fill),
-			s.Padding(m.viewportPadding), s.Gap(m.viewportGap),
+		// Anchor the column to its corner and let it size to the stack it
+		// holds. A layer-wide column follows the pointer over all of the
+		// window, where no toast shows, and so takes the page's clicks.
+		// MyGo keeps the hover on the column itself, which still pauses a
+		// toast's time while the pointer rests on the stack.
+		edge := s.Of(
+			s.Position(s.Absolute),
+			s.Gap(m.viewportGap),
 			// Read the direction where it is laid out, so a window that
 			// switches to a right-to-left language moves the stack.
 			s.Align(func() s.Alignment { align, _ := toastPlacement(pos); return align }),
-			s.Justify(s.End), s.Reverse(pos.top()),
+			s.Reverse(pos.top()),
 		)
+		if pos.top() {
+			edge = s.Of(edge, s.Top(m.viewportPadding))
+		} else {
+			edge = s.Of(edge, s.Bottom(m.viewportPadding))
+		}
+		if pos.right() {
+			edge = s.Of(edge, s.Right(m.viewportPadding))
+		} else {
+			edge = s.Of(edge, s.Left(m.viewportPadding))
+		}
+		viewport.Style(edge)
 	}, func(t ui.ToastParts) {
 		tone := toastTone(tk, t.Type)
 		t.Root.Style(
