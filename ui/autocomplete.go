@@ -32,7 +32,8 @@ type AutocompleteProps struct {
 // The popup shows only while the user is typing and the text is not blank, and
 // leaves out the suggestion equal to the text, so a finished value offers
 // nothing more to take. When nothing matches, the popup disappears and shows
-// no empty-result row.
+// no empty-result row. Equal suggestions are drawn as separate rows; the
+// caller need not deduplicate them.
 func Autocomplete(value *ui.Signal[string], suggestions []string, p AutocompleteProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: Autocomplete needs a non-nil value pointer")
@@ -62,9 +63,8 @@ func Autocomplete(value *ui.Signal[string], suggestions []string, p Autocomplete
 		scroll := ui.ScrollView().Style(style.Shrink(1))
 		scroll.Children(func() {
 			ui.Column().Style(style.Width(style.Fill)).Children(func() {
-				ui.For(autocompleteSuggestions(cb, value, suggestions),
-					func(opt string) string { return opt },
-					func(opt string) { comboboxItem(tk, cb, opt, nil) })
+				ui.For(optionRows(autocompleteSuggestions(cb, value, suggestions)), optionRowKey,
+					func(o optionRow) { comboboxItem(tk, cb, o.text, nil) })
 			})
 		})
 	}, ui.Placement{})

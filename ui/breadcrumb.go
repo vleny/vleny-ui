@@ -46,8 +46,10 @@ type breadcrumbChevronKey int
 // as that is narrower than the steps it hides; the current page always stays,
 // and it shortens when the room is tight. The fit is decided from the
 // measured labels at build time, so it follows a change of items or Width at
-// once. MyGo owns the links, the menu, the focus and the keys; the kit owns
-// the boxes, the chevrons and the colors.
+// once; a change of the room the caller allots needs a rebuild, as inside
+// ui.Dynamic, because the bar keeps no size of its own to watch. MyGo owns the
+// links, the menu, the focus and the keys; the kit owns the boxes, the
+// chevrons and the colors.
 //
 // The bar is as wide as its steps: it aligns to the leading edge so a column
 // does not stretch it, as Tabs does.

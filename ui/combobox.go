@@ -38,7 +38,8 @@ type ComboboxProps struct {
 // supplies no copy.
 //
 // The option that matches the typed text first is shown first, and the match
-// ignores case and surrounding spaces.
+// ignores case and surrounding spaces. Equal options are drawn as separate
+// rows; the caller need not deduplicate them.
 func Combobox(text *ui.Signal[string], options []string, p ComboboxProps) ui.Element {
 	if text == nil {
 		panic("vlenyui: Combobox needs a non-nil text pointer")
@@ -118,9 +119,8 @@ func Combobox(text *ui.Signal[string], options []string, p ComboboxProps) ui.Ele
 		scroll := ui.ScrollView().Style(s.Shrink(1))
 		scroll.Children(func() {
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
-				ui.For(shown,
-					func(opt string) string { return opt },
-					func(opt string) { comboboxItem(tk, cb, opt, choose) })
+				ui.For(optionRows(shown), optionRowKey,
+					func(o optionRow) { comboboxItem(tk, cb, o.text, choose) })
 			})
 		})
 	}, ui.Placement{})
@@ -137,6 +137,40 @@ func comboboxOptions(cb *ui.ComboboxParts, text *ui.Signal[string], options []st
 			return options
 		}
 		return comboboxMatching(options, text.Get())
+	}
+}
+
+// optionRow is one option in the popup, carrying the number of equal options
+// before it so that rows with the same text keep distinct identities. MyGo's
+// For keeps one row per key, so keying by the text alone would draw two equal
+// options as one; the caller's options are read as given, not deduplicated.
+type optionRow struct {
+	text string
+	nth  int
+}
+
+// optionRowKey returns the key that tells option rows apart: the text and its
+// occurrence among the rows showing that text.
+func optionRowKey(o optionRow) optionKey { return optionKey{text: o.text, nth: o.nth} }
+
+// optionKey identifies an option row in a For.
+type optionKey struct {
+	text string
+	nth  int
+}
+
+// optionRows turns the popup's options into rows keyed by text and occurrence.
+func optionRows(shown func() []string) func() []optionRow {
+	return func() []optionRow {
+		options := shown()
+		seen := make(map[string]int, len(options))
+		rows := make([]optionRow, len(options))
+		for i, text := range options {
+			n := seen[text]
+			seen[text] = n + 1
+			rows[i] = optionRow{text: text, nth: n}
+		}
+		return rows
 	}
 }
 

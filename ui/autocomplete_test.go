@@ -71,6 +71,26 @@ func TestAutocompleteEnterChooses(t *testing.T) {
 	}
 }
 
+// Two equal suggestions keep their own rows: the popup shows both instead of
+// collapsing them into one shared key.
+func TestAutocompleteDuplicateSuggestionsStaySeparate(t *testing.T) {
+	value := ui.NewSignal("")
+	tt := autocompleteTester(value, []string{"Paris", "Parma", "Paris"}, AutocompleteProps{})
+	tt.Frame()
+
+	tt.Key(0, ui.KeyTab)
+	tt.Type("par")
+	count := 0
+	for _, node := range tt.AccessAll() {
+		if node.Role == ui.RoleListItem && node.Name == "Paris" {
+			count++
+		}
+	}
+	if count != 2 {
+		t.Errorf("the popup shows %d Paris rows, want 2", count)
+	}
+}
+
 // A blank text offers nothing: the popup opens with no rows, and the arrow
 // keys have nothing to move to.
 func TestAutocompleteBlankTextShowsNoRows(t *testing.T) {

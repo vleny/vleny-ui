@@ -35,7 +35,7 @@ vui.CommandPalette(paletteOpen, vui.CommandPaletteProps{
 ## 签名
 
 ```go title="func" sig
-func CommandPalette(open *ui.Signal[bool], p CommandPaletteProps, run func(id string)) ui.Element
+func CommandPalette(open *ui.Signal[bool], p CommandPaletteProps, run func(id string))
 ```
 
 ## 参数
