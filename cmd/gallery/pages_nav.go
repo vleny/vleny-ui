@@ -118,8 +118,9 @@ func drawSideNav(g *gallery) {
 		}
 		ui.Dynamic(func() {
 			folded := g.demoFolded.Get() || g.play.navFolded.Get() || compact()
+			width := float32(g.play.navWidthF.Get())
 			ui.Row().Style(s.Height(260), s.Width(s.Fill), s.Gap(16), s.Align(s.Stretch)).Children(func() {
-				demoPane(g.demoNav, folded, float32(g.play.navWidthF.Get()))
+				demoPane(g.demoNav, folded, width)
 				ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Padding(16), s.Gap(8), s.Radius(tk.RadiusLG), s.Background(tk.SurfaceRaised)).Children(func() {
 					ui.Text("内容区").Style(s.FontSize(vui.TitleSize), s.FixedLineHeight(vui.TitleLine), s.TextColor(tk.TextPrimary))
 					demoui.NoteLine("侧栏只占自身宽度，内容区与页面结构由程序持有。")

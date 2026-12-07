@@ -74,11 +74,13 @@ var stepperPlay = playDef{
 	},
 	sample: func(g *gallery) {
 		p := &g.play
+		step := p.stepperStep.Get()
+		width := float32(p.stepperWidth.Get())
 		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 			ui.Text(func() string { return fmt.Sprintf("%.0f", p.stepperValue.Get()) }).
 				Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(s.Palette.TextMuted), s.FontFeatures("tnum"))
-			vui.Stepper(p.stepperValue, 0, 20, p.stepperStep.Get(), vui.StepperProps{
-				Label: "步进", Width: float32(p.stepperWidth.Get()),
+			vui.Stepper(p.stepperValue, 0, 20, step, vui.StepperProps{
+				Label: "步进", Width: width,
 			})
 		})
 	},
@@ -97,10 +99,11 @@ var tokenPlay = playDef{
 	},
 	sample: func(g *gallery) {
 		p := &g.play
+		placeholder := p.tokenPlaceholder.Get()
 		ui.Column().Style(s.Width(320)).Children(func() {
 			vui.TokenField(p.tokens, vui.TokenFieldProps{
 				Suggestions: []string{"ada@example.com", "grace@example.com", "linus@example.com"},
-				Placeholder: p.tokenPlaceholder.Get(),
+				Placeholder: placeholder,
 				Label:       "收件人",
 			})
 		})
@@ -122,9 +125,10 @@ var rangePlay = playDef{
 	},
 	sample: func(g *gallery) {
 		p := &g.play
+		step := p.rangeStep.Get()
 		ui.Column().Style(s.Width(320)).Children(func() {
 			vui.RangeSlider(p.rangeLow, p.rangeHigh, 0, 100, vui.RangeSliderProps{
-				Step: p.rangeStep.Get(), Label: "价格区间",
+				Step: step, Label: "价格区间",
 			})
 		})
 	},
@@ -146,12 +150,14 @@ var metricPlay = playDef{
 	},
 	sample: func(g *gallery) {
 		p := &g.play
+		clickable := p.metricClick.Get()
+		value, label, note := p.metricValue.Get(), p.metricLabel.Get(), p.metricNote.Get()
 		var onClick func()
-		if p.metricClick.Get() {
+		if clickable {
 			onClick = func() { g.lastAction.Set("指标卡：" + p.metricLabel.Peek()) }
 		}
 		ui.Row().Children(func() {
-			demoui.MetricCard(p.metricValue.Get(), p.metricLabel.Get(), p.metricNote.Get(), "", onClick)
+			demoui.MetricCard(value, label, note, "", onClick)
 		})
 	},
 	code: func(g *gallery) string {
@@ -174,10 +180,12 @@ var messagePlay = playDef{
 	},
 	sample: func(g *gallery) {
 		p := &g.play
+		tone := messageToneOf(p.messageKind.Get())
+		text := p.messageText.Get()
 		// The bar takes the stage's width rather than a fixed 420, so it
 		// never spills past the panel on a narrow inspector.
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
-			overviewMessage(messageToneOf(p.messageKind.Get()), p.messageText.Get())
+			overviewMessage(tone, text)
 		})
 	},
 	code: func(g *gallery) string {
