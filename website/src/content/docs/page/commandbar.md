@@ -24,7 +24,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#CommandBar"
 primary 命令靠右排，放不下的从尾部进入基座溢出；secondary 命令只出现在尾部的 `…` 菜单里。键盘、焦点、toolbar 角色与响应式溢出仍归 `Toolbar` 的基座，`CommandBar` 只固定命令的外观与分组。
 
 ```go title="view.go"
-pin := true
+pin := ui.NewSignal(true)
 vui.CommandBar(vui.CommandBarProps{
 	Label: "文档操作",
 	Primary: []vui.CommandBarItem{
@@ -32,7 +32,7 @@ vui.CommandBar(vui.CommandBarProps{
 		{Label: "撤销", Icon: vui.Icon("rotate-ccw"), Disabled: true,
 			DisabledTip: "没有可撤销的动作"},
 		{Separator: true},
-		{Label: "固定", Icon: vui.Icon("bookmark"), On: &pin, Action: syncPin},
+		{Label: "固定", Icon: vui.Icon("bookmark"), On: pin, Action: syncPin},
 		{Label: "布局", Icon: vui.Icon("layout-grid"), Menu: []vui.MenuItemProps{
 			{Label: "网格", Action: useGrid},
 			{Label: "列表", Action: useList},

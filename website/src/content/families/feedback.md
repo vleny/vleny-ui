@@ -16,4 +16,4 @@ noteHtml: "状态不只靠颜色，文字本身要说出状态。通知的开合
 | 时长未知的工作 | `Spinner` |
 | 内容到达前的占位 | `Skeleton`、`SkeletonText` |
 | 区域没有内容 | `Empty` |
-| 短暂的成功、警告或错误 | `ToastViewport` + `c.AddToast` |
+| 短暂的成功、警告或错误 | `ToastViewport` + `ui.Current().AddToast` |

@@ -30,6 +30,8 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Button"
 
 ## 用法
 
+源码：`Button` 与 `StyleButton` 在 `ui/button.go`，各预设按钮在 `ui/widgets.go`。
+
 ### Button
 
 基础按钮，显示 `label`，外观由 `ButtonProps` 决定。点击用 `OnClick` 注册回调；需要自定义内容时给空字符串标签，再用 `Children` 放子元素。
@@ -234,7 +236,7 @@ func DangerConfirmButton(label string) ui.Element
 
 ### PrimaryButton
 
-- 等价于 `Button(c, label, ButtonProps{Variant: Primary})`。
+- 等价于 `Button(label, ButtonProps{Variant: Primary})`。
 - 多与 `SecondaryButton` 并排放在页头、区块底部或对话框页脚。
 
 ### GhostButtonColor

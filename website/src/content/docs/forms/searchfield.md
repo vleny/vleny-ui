@@ -19,9 +19,9 @@ vui.SearchField(query, vui.SearchFieldProps{
 })
 
 // The caller filters its own data on input or submit.
-if query != lastQuery {
-	results = filter(query)
-	lastQuery = query
+if q := query.Get(); q != lastQuery {
+	results = filter(q)
+	lastQuery = q
 }
 ```
 

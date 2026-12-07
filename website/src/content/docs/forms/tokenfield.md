@@ -39,6 +39,6 @@ func TokenField(tokens *ui.Signal[[]string], p TokenFieldProps) ui.Element
 
 ## 行为与约束
 
-- 令牌必须唯一：基座用令牌本身作为芯片的 key，重复值在 Tester 里会因重复 key 而 panic。
+- 令牌必须唯一：基座用令牌本身作为芯片的 key，重复值会记日志并在 Inspector 报出。
 - 芯片会换行，基座管理间距；给宽度，不要给高度。
 - `Placeholder` 通过基座字段传给内部输入。

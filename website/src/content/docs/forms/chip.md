@@ -13,19 +13,24 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Chip"
 胶囊形状的切换按钮：分类筛选、标签选择、快捷过滤。button 角色、Space / Enter、焦点和 checked 状态由 MyGo 提供；胶囊外观、圆点与颜色由库提供。`Selected` 由调用方持有，在 `OnClick` 里翻转。
 
 ```go title="view.go"
+active := ui.NewSignalFunc([]string{"go"}, slices.Equal)
+
 for _, f := range filters {
 	f := f
-	on := slices.Contains(active, f.ID)
-	vui.Chip(f.Label, vui.ChipProps{
-		Selected: on,
-		DotColor: f.Color,
-		OnClick: func() {
-			if on {
-				active = slices.DeleteFunc(active, func(id string) bool { return id == f.ID })
-			} else {
-				active = append(active, f.ID)
-			}
-		},
+	ui.Dynamic(func() {
+		on := slices.Contains(active.Get(), f.ID)
+		vui.Chip(f.Label, vui.ChipProps{
+			Selected: on,
+			DotColor: f.Color,
+			OnClick: func() {
+				active.Update(func(ids []string) []string {
+					if slices.Contains(ids, f.ID) {
+						return slices.DeleteFunc(slices.Clone(ids), func(id string) bool { return id == f.ID })
+					}
+					return append(slices.Clone(ids), f.ID)
+				})
+			},
+		})
 	})
 }
 ```

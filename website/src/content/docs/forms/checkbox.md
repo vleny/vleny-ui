@@ -16,6 +16,8 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Checkbox"
 
 ## 用法
 
+源码：`Checkbox` 在 `ui/checkbox.go`，`CheckboxState` 在 `ui/checkboxstate.go`。
+
 ### Checkbox
 
 切换 `checked` 信号的复选格，可带标签；标签为空时只画盒子。指针、Space、焦点和状态由 MyGo 提供。

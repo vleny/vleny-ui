@@ -21,7 +21,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tabs"
 一排标签页，`selected` 是选中项的下标。点击选择，聚焦时方向键、Home / End 也移动选择（跳过禁用项），焦点跟随选择。行为与 tab 角色由 MyGo 提供；库负责条带的盒子和颜色。
 
 ```go title="view.go"
-tab := 0
+tab := ui.NewSignal(0)
 vui.Tabs(tab, []string{"常规", "高级", "关于"}, vui.TabsProps{
 	Disabled: []bool{false, true},
 }).Label("设置分类")
@@ -32,7 +32,7 @@ vui.Tabs(tab, []string{"常规", "高级", "关于"}, vui.TabsProps{
 分段控件，`selected` 是选中段的下标，用作视图之间的开关。点击选择，聚焦时方向键也选择。行为与 radio group 角色由 MyGo 提供；库负责轨道和段表面。
 
 ```go title="view.go"
-viewMode := 0
+viewMode := ui.NewSignal(0)
 vui.Segmented(viewMode, []string{"列表", "网格"}).Label("视图")
 ```
 

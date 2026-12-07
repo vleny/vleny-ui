@@ -63,7 +63,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Button"
 
 ````markdown
 ```go title="func" sig
-func Button(c *ui.Context, props ButtonProps) ui.Element
+func Button(label string, p ButtonProps) ui.Element
 ```
 ````
 

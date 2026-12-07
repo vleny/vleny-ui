@@ -13,7 +13,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Select"
 在 `options` 里选择 `selected`；触发器显示匹配选项的标签，没有匹配时显示占位文字。触发器焦点、方向键、Home / End、Enter / Space、Escape、点击外部和 popup button 角色由 MyGo 提供；库提供触发器盒子与弹出层表面。
 
 ```go title="view.go"
-choice := "a"
+choice := ui.NewSignal("a")
 vui.Select(choice, []vui.SelectOption[string]{
 	{Value: "a", Label: "甲"},
 	{Value: "b", Label: "乙"},

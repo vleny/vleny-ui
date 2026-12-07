@@ -13,19 +13,22 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#CommandPalette"
 `open` 为真时，在查询框下列出匹配的命令。面板贴着窗口顶部、水平居中；Up / Down / Home / End 移动高亮，Enter 或点击运行并关闭，Escape 或点遮罩关闭且不运行。查询按空格分词，每个词都要匹配标签或关键词，忽略大小写：既接受中英文子串，也接受词内按顺序跳过一两个字符的宽松匹配（`btn` 找到 Button，`础钮` 找到基础按钮）；`Literal` 关闭宽松匹配，只按整段子串查。标签里命中的字符用强调色标出；相邻的同组命令共用一条组标题。命中顺序默认沿用 `Commands`；`Order` 在过滤后按调用方的规则重排，例如最近使用优先。`Footer` 可在列表下方加一条页脚。**面板不保存状态**：开合、查询和光标都由调用方持有。
 
 ```go title="view.go"
+paletteOpen := ui.NewSignal(false)
+paletteQuery := ui.NewSignal("")
+paletteCursor := ui.NewSignal(0)
 vui.CommandPalette(paletteOpen, vui.CommandPaletteProps{
 	Label:       "命令面板",
 	InputLabel:  "搜索命令",
 	Placeholder: "输入页面或命令名",
 	EmptyText:   "没有匹配的命令",
-	Query:       &paletteQuery,
-	Cursor:      &paletteCursor,
+	Query:       paletteQuery,
+	Cursor:      paletteCursor,
 	Commands: []vui.Command{
 		{ID: "settings", Label: "打开设置", Keywords: "偏好 选项", Icon: vui.Icon("settings")},
 		{ID: "save", Label: "保存", Shortcut: "Ctrl S"},
 	},
 }, func(id string) {
-	runCommand(c, id)
+	runCommand(id)
 })
 ```
 

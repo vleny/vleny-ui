@@ -13,8 +13,8 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SplitPane"
 把两个区域并排或上下叠放，中间是可拖动、也可用方向键移动的分隔条。`size` 指向第一栏的尺寸，单位由 `Percent` 决定。拖动、按键、焦点、分隔条角色与范围由 MyGo 提供；库选方向与单位，并应用双击复位。
 
 ```go title="view.go"
-selected := "overview"
-split := float32(280)
+selected := ui.NewSignal("overview")
+split := ui.NewSignal(float32(280))
 vui.SplitPane(split, vui.SplitPaneProps{Reset: 280},
 	func() {
 		vui.NavPane(selected, vui.NavPaneProps{}, func() {

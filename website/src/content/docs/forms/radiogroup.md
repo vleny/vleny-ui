@@ -13,7 +13,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RadioGroup"
 互斥的一组选项。整组是一个 Tab 停靠点：方向键、Home / End 在选项之间移动（跳过禁用项），Space 选择当前焦点项。选中值不在选项中时该组没有选择。
 
 ```go title="view.go"
-size := "m"
+size := ui.NewSignal("m")
 vui.RadioGroup(size, []vui.RadioOption[string]{
 	{Value: "s", Label: "小"},
 	{Value: "m", Label: "中"},
@@ -24,7 +24,7 @@ vui.RadioGroup(size, []vui.RadioOption[string]{
 表单与设置页常用行式选项：`Row` 让整行可点，选中行铺强调淡色、悬停行铺中性淡色，说明文字放在标签下方。
 
 ```go title="view.go"
-sync := "daily"
+sync := ui.NewSignal("daily")
 vui.RadioGroup(sync, []vui.RadioOption[string]{
 	{Value: "daily", Label: "每天", Description: "每天早上同步一次。"},
 	{Value: "weekly", Label: "每周", Description: "每周一同步，节省带宽。"},

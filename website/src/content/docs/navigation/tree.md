@@ -59,6 +59,6 @@ func Tree(roots []TreeItem, key func(TreeItem) string, children func(TreeItem) [
 
 - 展开状态是调用方的 `*ui.Set[string]`，用 `.Expanded(set)` 传入；不传时树自持展开集合，调用方读不到。
 - 选中状态是调用方的 `*ui.Signal[string]`，用 `.Select(selected)` 传入；多选用 `.SelectMany(*ui.Set[string])`。
-- 每个 item 要有自己的 ID；重复 ID 是重复 key，Tester 会 panic，应用会记日志。
+- 每个 item 要有自己的 ID；重复 ID 是同父重复 key，MyGo 会记日志并在 Inspector 报出，不会 panic。
 - `Children` 为 `nil` 的叶节点不画箭头；空切片仍是空分支，可以展开。
 - 返回根元素用调用方的 `Label` 命名整棵树。

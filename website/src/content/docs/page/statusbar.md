@@ -38,7 +38,7 @@ vui.StatusBar(func() {
 
 ```go title="view.go"
 vui.StatusItem("12 项", "当前页面的条目数", nil)
-vui.StatusItem("同步", "打开同步面板", func() { syncOpen = true })
+vui.StatusItem("同步", "打开同步面板", func() { syncOpen.Set(true) })
 ```
 
 ### StatusItemColor
