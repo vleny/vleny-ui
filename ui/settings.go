@@ -246,19 +246,18 @@ func settingsChevron(tk *theme.Tokens, parts *ui.CollapsibleParts, open *ui.Sign
 		ui.Icon(Icon("chevron-down")).Style(
 			s.Width(settingsExpanderChevronGlyph), s.Height(settingsExpanderChevronGlyph),
 			s.TextColor(tk.Icon),
-			s.Rotate(func() float32 { return chevronAngle(openAmount(open.Get()), rtl) }),
+			s.Rotate(func() float32 {
+				if !open.Get() {
+					return 0
+				}
+				if rtl {
+					return -disclosureTurn
+				}
+				return disclosureTurn
+			}),
 			ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: MotionFast, Ease: EaseOut}, Pose: true}),
 		).AccessHidden(true)
 	})
-}
-
-// openAmount is a disclosure's progress as the chevron reads it: fully open or
-// fully shut.
-func openAmount(open bool) float32 {
-	if open {
-		return 1
-	}
-	return 0
 }
 
 // settingsItems builds the rows of an expander's panel. The panel draws

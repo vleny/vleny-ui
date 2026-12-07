@@ -28,7 +28,7 @@ func navItems(selected *ui.Signal[string], fold *ui.Signal[bool], badge string) 
 func navPaneView(selected *ui.Signal[string], p NavPaneProps, body func(), changes *int) *ui.Tester {
 	return ui.NewTester(func() {
 		if changes != nil {
-			ui.Watch(selected, func(v, prev string) {
+			ui.Watch(selected.Get, func(v, prev string) {
 				if prev != "" && v != prev {
 					*changes = *changes + 1
 				}

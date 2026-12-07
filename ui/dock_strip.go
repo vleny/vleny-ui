@@ -49,7 +49,7 @@ func (s *dockRenderState) stripRow(host dockHost, wrap bool) dockStripRow {
 	})
 	if !wrap {
 		visualSelected := dockVisualIndex(order, *host.selectedPtr())
-		slideChoicePill(row, res.tabs, visualSelected, tk.FillStrong,
+		slideChoicePill(row, res.tabs, func() int { return visualSelected }, tk.FillStrong,
 			func(pl *ui.Painter, r ui.Rect, x, w float32) {
 				// The row centers its tabs in the strip, so the pill takes the
 				// same offset instead of hugging the row's top edge.

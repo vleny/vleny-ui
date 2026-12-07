@@ -311,7 +311,7 @@ func (s *NodeEditorState) addRow(
 		}
 	})
 	row.Children(func() {
-		commandLabel(tk, cmd, m.query, false, tk.TextPrimary)
+		commandLabel(tk, cmd, m.query, false)
 		meta := t.Category
 		if meta == "" && string(t.ID) != cmd.Label {
 			meta = string(t.ID)

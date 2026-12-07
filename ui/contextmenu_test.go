@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -47,7 +48,7 @@ func TestContextMenuRightClickOpens(t *testing.T) {
 // corner.
 func TestContextMenuOpensAtPointer(t *testing.T) {
 	tt := ui.NewTester(func() {
-		row := ui.Box().Size(240, 120).Focusable()
+		row := ui.Box().Style(s.Width(240), s.Height(120)).Focusable()
 		row.Children(func() { ui.Text("Row") })
 		ContextMenu(row, sampleMenuItems(), nil)
 	}, 320, 240)

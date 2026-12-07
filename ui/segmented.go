@@ -54,7 +54,7 @@ func Segmented(selected *ui.Signal[int], labels []string) ui.Element {
 	// fill, so the chosen segment reads as a raised tab as on Windows 11.
 	// Before any layout box is known, the chosen segment keeps its own fill
 	// for one frame.
-	slideChoicePill(track, segments, selected.Get(), tk.ControlFill,
+	slideChoicePill(track, segments, selected.Get, tk.ControlFill,
 		func(pl *ui.Painter, r ui.Rect, x, w float32) {
 			pl.Fill(ui.Rect{
 				X: r.X + x, Y: r.Y + segmentedPadding,

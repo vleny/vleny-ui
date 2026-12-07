@@ -135,7 +135,7 @@ func (s *dockRenderState) overflowAction(host dockHost, view ui.Element, res doc
 		mb.Popup(func(panel ui.Element) {
 			panel.Style(style.Margin(popoverGap, 0, 0, 0))
 			applyPanel(panel, nil, s.tk, popupMetrics(s.tk))
-			menuRows(s.tk, *mb, items, nil)
+			menuRows(s.tk, mb, items, nil)
 		})
 		StyleActionIcon(mb.Trigger, Icon("ellipsis"), ActionIconProps{
 			BlockSize: dockHeaderActionSize,

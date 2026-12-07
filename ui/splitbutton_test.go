@@ -120,7 +120,7 @@ func TestSplitButtonMatchesButtonHeight(t *testing.T) {
 // MyGo's panel with the kit's surface on it.
 func TestSplitButtonMenuTakesTheKitPanel(t *testing.T) {
 	items := []MenuItemProps{{Label: "Save as"}, {Label: "Export"}}
-	open := false
+	open := ui.NewSignal(false)
 	inset := func(tt *ui.Tester) float32 {
 		t.Helper()
 		menu, ok := tt.AccessByRole(ui.RoleMenu, "")
@@ -134,7 +134,7 @@ func TestSplitButtonMenuTakesTheKitPanel(t *testing.T) {
 		return row.Bounds.X - menu.Bounds.X
 	}
 
-	own := ui.NewTester(menuButtonView(&open, items, nil), 480, 300)
+	own := ui.NewTester(menuButtonView(open, items, nil), 480, 300)
 	if err := own.Click("Actions"); err != nil {
 		t.Fatalf("click the kit menu's trigger: %v", err)
 	}
