@@ -29,19 +29,19 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NodeEditorState"
 ```go title="view.go"
 st := vui.NewNodeEditorState()
 
-toolbar := func(c *ui.Context) {
-	if vui.SecondaryButton(c, "适应视图").Clicked() {
+toolbar := func() {
+	vui.SecondaryButton("适应视图").OnClick(func() {
 		st.Fit(g, reg)
-	}
-	if vui.SecondaryButton(c, "撤销").Disabled(!st.CanUndo()).Clicked() {
+	})
+	vui.SecondaryButton("撤销").Disabled(!st.CanUndo()).OnClick(func() {
 		st.Undo()
-	}
-	if vui.SecondaryButton(c, "重做").Disabled(!st.CanRedo()).Clicked() {
+	})
+	vui.SecondaryButton("重做").Disabled(!st.CanRedo()).OnClick(func() {
 		st.Redo()
-	}
-	if vui.SecondaryButton(c, "水平居中").Clicked() {
+	})
+	vui.SecondaryButton("水平居中").OnClick(func() {
 		st.AlignSelection(vui.NodeEditorX, vui.NodeEditorAlignCenter)
-	}
+	})
 }
 ```
 

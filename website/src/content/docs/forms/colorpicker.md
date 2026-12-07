@@ -13,7 +13,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ColorPicker"
 内嵌的取色面板：饱和度 / 明度方块、色相条、可裁剪的透明度条、格式直选与各格式自己的通道输入，外加一个接受任意写法的文本框，以及可选的预设与最近色板。面板直接读本库令牌与主题，适合设置页、属性面板或任意需要常驻取色的位置。
 
 ```go title="view.go"
-vui.ColorPicker(c, &accent, vui.ColorPickerProps{
+vui.ColorPicker(&accent, vui.ColorPickerProps{
 	Label:  "强调色",
 	Width:  280,
 	Formats: []vui.ColorFormatOption{
@@ -29,15 +29,15 @@ vui.ColorPicker(c, &accent, vui.ColorPickerProps{
 		Value: "颜色值", Format: "颜色格式", Swatches: "预设", Recent: "最近使用",
 		Channel: func(f vui.ColorFormat, i int) string { return channels[f][i] },
 	},
-	OnChange: func(c ui.Color) { live = c },
-	OnCommit: func(c ui.Color) { save(c) },
+	OnChange: func(c style.Color) { live = c },
+	OnCommit: func(c style.Color) { save(c) },
 })
 ```
 
 ## 签名
 
 ```go title="func" sig
-func ColorPicker(c *ui.Context, color *ui.Color, p ColorPickerProps) ui.Element
+func ColorPicker(color *style.Color, p ColorPickerProps) ui.Element
 ```
 
 ## 参数
@@ -54,17 +54,17 @@ func ColorPicker(c *ui.Context, color *ui.Color, p ColorPickerProps) ui.Element
 | ShowRecent | bool | 在预设下保留最近提交的 8 个颜色，由取色器自己记录；每格以十六进制值作为无障碍名。 |
 | ShowContrast | bool | 显示颜色上黑字与白字的对比度提示；该行对无障碍隐藏。 |
 | Disabled | bool | 禁止指针、按键与文本字段。 |
-| OnChange | func(ui.Color) | 每次颜色变化时调用，拖拽的每一帧都会调用；可为 nil。 |
-| OnCommit | func(ui.Color) | 一次编辑结束时调用；可为 nil。 |
-| Adjust | func(ui.Color) ui.Color | 写入前映射候选颜色，用于吸附调色板或自定义规则；可为 nil。 |
+| OnChange | func(style.Color) | 每次颜色变化时调用，拖拽的每一帧都会调用；可为 nil。 |
+| OnCommit | func(style.Color) | 一次编辑结束时调用；可为 nil。 |
+| Adjust | func(style.Color) style.Color | 写入前映射候选颜色，用于吸附调色板或自定义规则；可为 nil。 |
 | Labels | ColorPickerLabels | 方块、色相条、透明度条、文本框、格式行与色板组的无障碍名称；空字符串表示不命名。通道框由 `Channel(format, index)` 命名，返回空字符串时用字母本身作名称。 |
-| Header / Footer | func(c *ui.Context) | 在取色器自有内容之上 / 之下绘制调用方内容；可为 nil。 |
+| Header / Footer | func() | 在取色器自有内容之上 / 之下绘制调用方内容；可为 nil。 |
 
 ## 行为与约束
 
 > **为什么自绘：**MyGo 的 `ColorPicker` 没有换外观或读取 HSVA 的把手，无法跟随本库令牌，也无法在饱和度归零时保留色相。面板的几何、着色与棋盘格全部取自 `ui` 包令牌与 `theme.Tokens`。
 
-- `color` 为空指针是编程错误，会 panic。
+- `color` 为 nil 信号是编程错误，会 panic。
 - 颜色以 HSVA 维护：饱和度或明度归零时保留色相，再次调高不会跳变。
 - 格式选择只改变文本框与通道框的写法；`ColorField` / `ColorWell` 触发器上的十六进制值不随之改变。
 - 吸管取色本版不提供：MyGo 没有屏幕像素 API，依赖边界也不允许引入第三方包。

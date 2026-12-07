@@ -4,7 +4,7 @@
 
 ## 环境
 
-Go 1.27.3+。直接依赖只有 `github.com/egoist/mygo v0.11.1`。
+Go 1.27.3+。直接依赖只有 `github.com/egoist/mygo v1.0.0-beta.2`。
 
 ```sh
 go build ./...
@@ -34,7 +34,7 @@ just web      # 浏览器里跑画廊（mygo dev）
 | 位置 | 职责 |
 |---|---|
 | `ui/`（包 `vlenyui`） | 页面骨架、通用控件、布局辅助 |
-| `theme/` | 调色板、主题编译、`theme.Of(c)`、阴影层级 |
+| `theme/` | 调色板、主题编译、`theme.Of()`、阴影层级 |
 | `ui/icons/` | 内嵌的常用 Lucide SVG 图标 |
 | `ui/tokens.go` | DIP 度量、字号/行高阶梯、共享主题 `Theme()` 与 `LightTheme()` |
 | `theme/tokens.go` | 颜色、字号基数、圆角、主题编译设置 |
@@ -66,7 +66,7 @@ go run ./cmd/gallery -page data -png gallery-data.png
 MyGo 自带 web 后端，画廊可以跑在浏览器里。开发时用 dev 命令：它编译成 WebAssembly，在 `http://localhost:5174` 起静态服务并打开页面，Go 代码变化后自动重编译、刷新：
 
 ```sh
-go run github.com/egoist/mygo/cmd/mygo@v0.11.1 dev -web ./cmd/gallery
+go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.2 dev -web ./cmd/gallery
 ```
 
 端口冲突时加 `-port 5185` 换成别的端口。
@@ -74,7 +74,7 @@ go run github.com/egoist/mygo/cmd/mygo@v0.11.1 dev -web ./cmd/gallery
 构建可部署的静态站：
 
 ```sh
-go run github.com/egoist/mygo/cmd/mygo@v0.11.1 build -platform web ./cmd/gallery
+go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.2 build -platform web ./cmd/gallery
 ```
 
 产物在 `cmd/gallery/dist/web/`：`index.html`、`wasm_exec.js` 和约 15 MB 的 `*.wasm`。这是纯静态目录，可以交给任意 Web 服务器；需要保证 `.wasm` 以 `application/wasm` 返回，否则 `WebAssembly.instantiateStreaming` 会拒绝加载，浏览器还需要支持 WebGL 2。部署时建议对 wasm 开启 gzip，传输体积会明显下降。`.github/workflows/pages.yml` 在 `cmd/gallery/` 变更时自动构建并部署到 GitHub Pages。
@@ -84,31 +84,31 @@ go run github.com/egoist/mygo/cmd/mygo@v0.11.1 build -platform web ./cmd/gallery
 - 没有应用标题栏，`c.TitleBar().Height` 为 0，`TitleBar` 不绘制；画廊把导航折叠按钮放进工具栏。
 - 没有桌面通知、原生文件对话框和全局快捷键。
 - 读屏软件读不到画布里的原生 UI。
-- 宽度小于 720 时导航折叠成图标轨道，状态栏和工具栏的次要动作也会收起；内容页一次只画族里的一个组件（页头下方用下拉切换），调试台默认折起，图标页按批加载，让滚动时每帧的重建只承担一屏的量。
+- 宽度小于 720 时导航折叠成图标轨道，状态栏和工具栏的次要动作也会收起；内容页一次只画族里的一个组件（页头下方用下拉切换），调试台默认折起，图标页按批加载，让滚动时只重建一屏的行。
 
 ## 新增控件
 
 1. **先找基座**：MyGo 是否已有行为、焦点、键盘与无障碍？有就薄封装。
 2. **决定封装方式**（L-010）：能从返回元素改外观就薄封装；基座把外观写死时才用 Element 组合纯视觉外壳。不要复制基座行为。
-3. **定 API**：首参 `*ui.Context`；两个以上字段用 `Props`；可选回调接受 `nil`；零值可用；只有编程错误可以 panic；需要报告是否绘制时返回 `bool`。
-4. **取令牌**：颜色、字号基数、圆角用 `theme.Of(c)`；DIP 度量用 `ui/tokens.go`；动效用 `ui/motion.go`。不要写裸值；新增一档先说明理由。
+3. **定 API**：构造器不接收 `*ui.Context`，它挂到调用当下的隐式父元素栈；需要窗口服务时在视图或 handler 里取 `ui.Current()`。可变值用 `*ui.Signal`，两个以上字段用 `Props`；可选回调接受 `nil`；零值可用；只有编程错误可以 panic；需要报告是否绘制时返回 `bool`。
+4. **取令牌**：颜色、字号基数、圆角用 `theme.Of()`；DIP 度量用 `ui/tokens.go`；动效用 `ui/motion.go`。不要写裸值；新增一档先说明理由。
 5. **写注释**：英文，解释为什么和边界，不重复代码。调用方须知写进导出函数的 doc comment。
 6. **记决策**：只有会约束未来代码的跨控件选择才写进 `docs/DECISIONS.md`；不写实现细节、PR 编号或变更史。
 7. **更新文档**：文档按概念分页，写在 `website/src/content/docs/<家族>/<id>.md`；frontmatter 的 `entries` 列出该页覆盖的全部 Go 符号，正文首屏给摘要与入口表，下面按入口分节。兄弟形态与薄封装并进同一页；符号换页时更新两边页面的 `entries`。只有出现新的控件家族或改变定位的能力，才动 README 与 `website/src/data/families.ts`；不要加文件表。
 
 ### 基座构造器的挂载位置
 
-MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`CollapsibleBase`、`TreeParts.Item` 一类会同时产出触发器和面板的基座，必须在 `Children` 闭包里创建；否则触发器挂到调用方的父级，面板跑到触发器上方，返回元素也不含触发器。
+MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`CollapsibleBase`、`AccordionBase`、`MenuBase` 一类会同时产出多个部件或依赖父节点的基座，必须在 `Children` 闭包里创建；否则部件挂到调用方的父级，面板跑到触发器上方，返回元素也不含触发器。
 
 ### 薄封装与纯组合
 
-- 薄封装：`ui.Progress`、`ui.Spinner`、`ui.TooltipBase`、`ui.SelectBase`、`ui.MenuBase` 等，基座允许从返回元素上改外观。
+- 薄封装：`ui.ProgressBar`、`ui.Spinner`、`ui.TooltipBase`、`ui.SelectBase`、`ui.MenuBase` 等，基座允许从返回元素上改外观。
 - 纯组合：`ui.Badge`、`ui.Avatar` 在构建时写死外观；用 Element 组合外壳，照搬角色与名称语义，但不重写行为。
 - 没有基座对应物的 `Empty`、`Skeleton` 同样纯组合；`Skeleton` 不做脉冲动画。
 
 ## 令牌
 
-- 颜色、字号基数、圆角：`theme/tokens.go`，通过 `theme.Of(c)` 读取。`Of` 与 `Theme()` 都返回共享值，只读；需要变体时新建 `theme.Tokens` 并 `theme.Compile`。
+- 颜色、字号基数、圆角：`theme/tokens.go`，通过 `theme.Of()` 读取。`Of` 与 `Theme()` 都返回共享值，只读；需要变体时新建 `theme.Tokens` 并 `theme.Compile`。
 - DIP 度量与字号/行高：`ui/tokens.go`，按家族分块。
 - 动效：`ui/motion.go`。
 - 组件内只保留以调用方尺寸为基准的比例与插值（如 `avatarInitialScale`、`radioDotRectState`），它们不是独立的一档。

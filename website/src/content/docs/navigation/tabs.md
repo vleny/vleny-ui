@@ -18,22 +18,22 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tabs"
 
 ### Tabs
 
-一排标签页，`*selected` 是选中项的下标。点击选择，聚焦时方向键、Home / End 也移动选择（跳过禁用项），焦点跟随选择。行为与 tab 角色由 MyGo 提供；库负责条带的盒子和颜色。
+一排标签页，`selected` 是选中项的下标。点击选择，聚焦时方向键、Home / End 也移动选择（跳过禁用项），焦点跟随选择。行为与 tab 角色由 MyGo 提供；库负责条带的盒子和颜色。
 
 ```go title="view.go"
 tab := 0
-vui.Tabs(c, &tab, []string{"常规", "高级", "关于"}, vui.TabsProps{
+vui.Tabs(tab, []string{"常规", "高级", "关于"}, vui.TabsProps{
 	Disabled: []bool{false, true},
 }).Label("设置分类")
 ```
 
 ### Segmented
 
-分段控件，`*selected` 是选中段的下标，用作视图之间的开关。点击选择，聚焦时方向键也选择。行为与 radio group 角色由 MyGo 提供；库负责轨道和段表面。
+分段控件，`selected` 是选中段的下标，用作视图之间的开关。点击选择，聚焦时方向键也选择。行为与 radio group 角色由 MyGo 提供；库负责轨道和段表面。
 
 ```go title="view.go"
 viewMode := 0
-vui.Segmented(c, &viewMode, []string{"列表", "网格"}).Label("视图")
+vui.Segmented(viewMode, []string{"列表", "网格"}).Label("视图")
 ```
 
 ## 签名
@@ -41,13 +41,13 @@ vui.Segmented(c, &viewMode, []string{"列表", "网格"}).Label("视图")
 ### Tabs
 
 ```go title="func" sig
-func Tabs(c *ui.Context, selected *int, labels []string, p TabsProps) ui.Element
+func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element
 ```
 
 ### Segmented
 
 ```go title="func" sig
-func Segmented(c *ui.Context, selected *int, labels []string) ui.Element
+func Segmented(selected *ui.Signal[int], labels []string) ui.Element
 ```
 
 ## 参数
@@ -62,7 +62,7 @@ func Segmented(c *ui.Context, selected *int, labels []string) ui.Element
 
 ### Tabs
 
-- 条带非空时，基座会把 `*selected` 夹到标签范围内。
+- 条带非空时，基座会把 `selected` 夹到标签范围内。
 - 返回元素用调用方的 `Label` 命名；库不提供可见或无障碍文字。
 - 条带宽度随标签内容，`Column` 不会把它拉满。
 

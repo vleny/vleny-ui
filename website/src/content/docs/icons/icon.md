@@ -23,8 +23,8 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Icon"
 按文件名（不带扩展名）取一个内嵌的 Lucide 图标，返回 `*ui.SVG`，可直接交给接受图标的控件，例如 `TagProps.Icon`、`ChipProps.Icon`。第一次取某个名字时解析并缓存；整套图标内嵌在二进制里，缺失的名字是编程错误，会 panic。
 
 ```go title="view.go"
-vui.ActionIcon(c, vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
-vui.Tag(c, "已归档", vui.TagProps{Icon: vui.Icon("archive")})
+vui.ActionIcon(vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
+vui.Tag("已归档", vui.TagProps{Icon: vui.Icon("archive")})
 ```
 
 ### IconNames
@@ -36,17 +36,17 @@ for _, name := range vui.IconNames() {
 	if !strings.Contains(name, query) {
 		continue
 	}
-	vui.Chip(c, name, vui.ChipProps{Icon: vui.Icon(name)})
+	vui.Chip(name, vui.ChipProps{Icon: vui.Icon(name)})
 }
 ```
 
 ### Lucide
 
-直接画一个内嵌 Lucide 图标，带颜色和尺寸。它等价于 `ui.Icon(c, Icon(name)).Size(size, size).TextColor(col)`，适合单独放一个图标而不是交给别的控件。
+直接画一个内嵌 Lucide 图标，带颜色和尺寸。它等价于 `ui.Icon(Icon(name)).Style(style.Width(size), style.Height(size), style.TextColor(col))`，适合单独放一个图标而不是交给别的控件。
 
 ```go title="view.go"
-vui.Lucide(c, "circle-check", vui.IconSize, theme.Of(c).Success)
-vui.Lucide(c, "info", 14, theme.Of(c).TextSecondary)
+vui.Lucide("circle-check", vui.IconSize, theme.Of().Success)
+vui.Lucide("info", 14, theme.Of().TextSecondary)
 ```
 
 ## 签名
@@ -66,7 +66,7 @@ func IconNames() []string
 ### Lucide
 
 ```go title="func" sig
-func Lucide(c *ui.Context, name string, size float32, col ui.Color) ui.Element
+func Lucide(name string, size float32, col style.Color) ui.Element
 ```
 
 ## 行为与约束

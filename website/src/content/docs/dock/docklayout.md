@@ -42,7 +42,7 @@ if err == nil {
 把标签从布局里拿掉：树、边缘面板或浮窗都能找到。标签组空了就离开树，浮窗空了就离开布局。它返回是否找到该标签。
 
 ```go title="view.go"
-vui.Dock(c, layout, vui.DockProps{
+vui.Dock(layout, vui.DockProps{
 	OnClose: func(tab vui.DockTab) {
 		if app.ConfirmDiscard(tab) {
 			vui.DockRemoveTab(layout, tab.ID)

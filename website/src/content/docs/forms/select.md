@@ -10,11 +10,11 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Select"
 
 ## 用法
 
-在 `options` 里选择 `*selected`；触发器显示匹配选项的标签，没有匹配时显示占位文字。触发器焦点、方向键、Home / End、Enter / Space、Escape、点击外部和 popup button 角色由 MyGo 提供；库提供触发器盒子与弹出层表面。
+在 `options` 里选择 `selected`；触发器显示匹配选项的标签，没有匹配时显示占位文字。触发器焦点、方向键、Home / End、Enter / Space、Escape、点击外部和 popup button 角色由 MyGo 提供；库提供触发器盒子与弹出层表面。
 
 ```go title="view.go"
 choice := "a"
-vui.Select(c, &choice, []vui.SelectOption[string]{
+vui.Select(choice, []vui.SelectOption[string]{
 	{Value: "a", Label: "甲"},
 	{Value: "b", Label: "乙"},
 	{Value: "c", Label: "丙", Disabled: true},
@@ -24,7 +24,7 @@ vui.Select(c, &choice, []vui.SelectOption[string]{
 ## 签名
 
 ```go title="func" sig
-func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T], p SelectProps) ui.Element
+func Select[T comparable](selected *ui.Signal[T], options []SelectOption[T], p SelectProps) ui.Element
 ```
 
 ## 参数
@@ -40,7 +40,7 @@ func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T],
 
 ## 行为与约束
 
-- `selected` 为空指针是编程错误，会 panic。
+- `selected` 为 nil 信号是编程错误，会 panic。
 - 选项为空时画一个空弹出层。
 - 触发器与输入框同高（32），所以表单里能对齐。
 - 弹出层贴齐触发器，与 WinUI 下拉一致；向上翻转时也贴着。

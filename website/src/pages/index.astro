@@ -72,7 +72,7 @@ const jsonLd = {
 
         <ul class="hero-meta">
           <li>Go 1.27.3+</li>
-          <li>MyGo v0.11.1</li>
+          <li>MyGo v1.0.0-beta.2</li>
           <li>无 WebView</li>
         </ul>
       </div>
@@ -495,26 +495,29 @@ const jsonLd = {
 	<span class="tok-s">"log"</span>
 
 	<span class="tok-s">"github.com/egoist/mygo"</span>
+	<span class="tok-s">"github.com/egoist/mygo/style"</span>
 	<span class="tok-s">"github.com/egoist/mygo/ui"</span>
 	vui <span class="tok-s">"github.com/vleny/vleny-ui/ui"</span>
 )
 
 <span class="tok-k">func</span> main() &#123;
-	name := <span class="tok-s">"Vleny"</span>
+	name := ui.NewSignal(<span class="tok-s">"Vleny"</span>)
 
-	view := <span class="tok-k">func</span>(c *ui.Context) &#123;
-		c.SetTheme(vui.Theme())
-		vui.Shell(c, vui.ShellProps&#123;
+	view := <span class="tok-k">func</span>() &#123;
+		ui.Current().SetTheme(vui.Theme())
+		vui.Shell(vui.ShellProps&#123;
 			TitleBar: &amp;vui.TitleBarProps&#123;Title: <span class="tok-s">"示例"</span>&#125;,
 		&#125;, <span class="tok-k">func</span>() &#123;
-			ui.Column(c).Padding(vui.PageSidePadding).Gap(24).Children(<span class="tok-k">func</span>() &#123;
-				vui.Field(c, vui.FieldProps&#123;
+			ui.Column().Style(style.Padding(vui.PageSidePadding), style.Gap(24)).Children(<span class="tok-k">func</span>() &#123;
+				vui.Field(vui.FieldProps&#123;
 					Label:       <span class="tok-s">"名称"</span>,
 					Description: <span class="tok-s">"显示在标题栏"</span>,
 				&#125;, <span class="tok-k">func</span>() &#123;
-					vui.Input(c, &amp;name, vui.InputProps&#123;Placeholder: <span class="tok-s">"输入名称"</span>&#125;)
+					vui.Input(name, vui.InputProps&#123;Placeholder: <span class="tok-s">"输入名称"</span>&#125;)
 				&#125;)
-				vui.PrimaryButton(c, <span class="tok-s">"保存"</span>)
+				vui.PrimaryButton(<span class="tok-s">"保存"</span>).OnClick(<span class="tok-k">func</span>() &#123;
+					save(name.Get())
+				&#125;)
 			&#125;)
 		&#125;)
 	&#125;

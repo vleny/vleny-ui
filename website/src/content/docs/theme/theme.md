@@ -22,11 +22,11 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Theme"
 
 ### Theme
 
-返回库编译好的暗色主题，在视图里用 `c.SetTheme` 交给 MyGo。主题共享，调用方不得修改；需要变体时新建调色板并 `theme.Compile`。
+返回库编译好的暗色主题，在视图里用 `ui.Current().SetTheme` 交给 MyGo。主题共享，调用方不得修改；需要变体时新建调色板并 `theme.Compile`。
 
 ```go title="main.go"
-view := func(c *ui.Context) {
-	c.SetTheme(vui.Theme())
+view := func() {
+	ui.Current().SetTheme(vui.Theme())
 	// ...
 }
 ```
@@ -40,7 +40,7 @@ th := vui.Theme()
 if light {
     th = vui.LightTheme()
 }
-c.SetTheme(th)
+ui.Current().SetTheme(th)
 ```
 
 ### theme.Compile
@@ -49,13 +49,13 @@ c.SetTheme(th)
 
 ```go title="main.go"
 t := theme.Dark()
-t.Canvas = ui.RGB(14, 16, 21)
+t.Canvas = style.RGB(14, 16, 21)
 appTheme := theme.Compile(t)
 
-view := func(c *ui.Context) {
-	c.SetTheme(appTheme)
-	ui.Themed(c, appTheme).Children(func() {
-		// theme.Of(c) reads the same tokens here.
+view := func() {
+	ui.Current().SetTheme(appTheme)
+	ui.Themed(appTheme).Children(func() {
+		// theme.Of() reads the same tokens here.
 	})
 }
 ```
@@ -89,7 +89,7 @@ func Compile(t Tokens) *ui.Theme
 
 ### LightTheme
 
-- 切换主题就是切换 `c.SetTheme` 的实参；`theme.Of(c)` 随之返回对应调色板。
+- 切换主题就是切换 `ui.Current().SetTheme` 的实参；`theme.Of()` 随之返回对应调色板。
 - 亮色不是深色的反相：表面靠白与浅灰分层，阴影承担更多深度。
 
 ### theme.Compile

@@ -13,15 +13,15 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SettingsCard"
 设置页的一行：前置图标、14 / 20 标题、12 / 18 说明，右端放改变设置的控件。卡片用 raised 表面、1 DIP hairline 与 8 圆角，内边距 16，最小高 68；样式对齐 WinUI 3 的 SettingsCard，但圆角跟随本库的卡片档。
 
 ```go title="view.go"
-vui.SettingsCard(c, vui.SettingsCardProps{
+vui.SettingsCard(vui.SettingsCardProps{
 	Header:      "同步",
 	Description: "在后台保持文件一致。",
 	Icon:        vui.Icon("refresh-cw"),
 }, func() {
-	vui.Switch(c, &sync).Label("同步")
+	vui.Switch(sync).Label("同步")
 })
 
-vui.SettingsCard(c, vui.SettingsCardProps{
+vui.SettingsCard(vui.SettingsCardProps{
 	Header:      "网络设置",
 	Description: "代理、DNS 与证书。",
 	OnClick:     func() { openNetwork() },
@@ -31,7 +31,7 @@ vui.SettingsCard(c, vui.SettingsCardProps{
 ## 签名
 
 ```go title="func" sig
-func SettingsCard(c *ui.Context, p SettingsCardProps, body func()) ui.Element
+func SettingsCard(p SettingsCardProps, body func()) ui.Element
 ```
 
 ## 参数

@@ -15,16 +15,16 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SplitPane"
 ```go title="view.go"
 selected := "overview"
 split := float32(280)
-vui.SplitPane(c, &split, vui.SplitPaneProps{Reset: 280},
+vui.SplitPane(split, vui.SplitPaneProps{Reset: 280},
 	func() {
-		vui.NavPane(c, &selected, vui.NavPaneProps{}, func() {
-			vui.NavSection(c, "基础", nil, func() {
-				vui.NavItem(c, "overview", "概览", vui.NavItemProps{Selected: &selected})
+		vui.NavPane(selected, vui.NavPaneProps{}, func() {
+			vui.NavSection("基础", nil, func() {
+				vui.NavItem("overview", "概览", vui.NavItemProps{Selected: selected})
 			})
 		})
 	},
 	func() {
-		ui.Scroll(c).Fill().Children(body)
+		ui.ScrollView().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(body)
 	},
 )
 ```
@@ -32,7 +32,7 @@ vui.SplitPane(c, &split, vui.SplitPaneProps{Reset: 280},
 ## 签名
 
 ```go title="func" sig
-func SplitPane(c *ui.Context, size *float32, p SplitPaneProps, first, second func()) ui.Element
+func SplitPane(size *ui.Signal[float32], p SplitPaneProps, first, second func()) ui.Element
 ```
 
 ## 参数

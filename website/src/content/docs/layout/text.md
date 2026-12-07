@@ -23,7 +23,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Hint"
 一行次要提示：12 / 18、次要色、单行不换行。适合字段下方或工具条尾部。
 
 ```go title="view.go"
-vui.Hint(c, "按 Enter 确认，Esc 取消。")
+vui.Hint("按 Enter 确认，Esc 取消。")
 ```
 
 ### EllipsisText
@@ -31,8 +31,8 @@ vui.Hint(c, "按 Enter 确认，Esc 取消。")
 一行文字，宽度不足时在中间截断，并把完整值放进 tooltip。宽度为零时不设上限，交给布局决定，适合随行伸缩的字段。
 
 ```go title="view.go"
-vui.EllipsisText(c, f.Path, 320)
-vui.EllipsisText(c, f.Path, 0).Grow(1)
+vui.EllipsisText(f.Path, 320)
+vui.EllipsisText(f.Path, 0).Style(style.Grow(1))
 ```
 
 ### Keycap
@@ -40,10 +40,10 @@ vui.EllipsisText(c, f.Path, 0).Grow(1)
 键盘键帽：11 号字、16 高、`FillSubtle` 底、中号字重，横向内边距 6、最小宽 16，居中。用文字画键名，不依赖系统字体的符号覆盖。
 
 ```go title="view.go"
-ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
-	vui.Keycap(c, "Ctrl")
-	vui.Keycap(c, "K")
-	ui.Text(c, "打开命令面板").TextColor(theme.Of(c).TextSecondary)
+ui.Row().Style(style.Gap(4), style.Align(style.Center)).Children(func() {
+	vui.Keycap("Ctrl")
+	vui.Keycap("K")
+	ui.Text("打开命令面板").Style(style.TextColor(theme.Of().TextSecondary))
 })
 ```
 
@@ -52,19 +52,19 @@ ui.Row(c).Gap(4).AlignItems(ui.Center).Children(func() {
 ### Hint
 
 ```go title="func" sig
-func Hint(c *ui.Context, text string) ui.Element
+func Hint(text string) ui.Element
 ```
 
 ### EllipsisText
 
 ```go title="func" sig
-func EllipsisText(c *ui.Context, text string, width float32) ui.Element
+func EllipsisText(text string, width float32) ui.Element
 ```
 
 ### Keycap
 
 ```go title="func" sig
-func Keycap(c *ui.Context, text string) ui.Element
+func Keycap(text string) ui.Element
 ```
 
 ## 行为与约束

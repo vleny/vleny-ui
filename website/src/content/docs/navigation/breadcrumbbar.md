@@ -14,12 +14,12 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#BreadcrumbBar"
 
 ```go title="view.go"
 path := []string{"项目", "vleny-ui", "ui", "breadcrumb.go"}
-vui.BreadcrumbBar(c, path, func(i int) {
+vui.BreadcrumbBar(path, func(i int) {
 	app.open(path[:i+1])
 }, vui.BreadcrumbBarProps{Label: "文件路径"})
 
 // 窄容器里限制宽度，前几层折进省略号。
-vui.BreadcrumbBar(c, path, nil, vui.BreadcrumbBarProps{
+vui.BreadcrumbBar(path, nil, vui.BreadcrumbBarProps{
 	Label:    "文件路径",
 	Width:    320,
 	Overflow: "显示上层",
@@ -29,7 +29,7 @@ vui.BreadcrumbBar(c, path, nil, vui.BreadcrumbBarProps{
 ## 签名
 
 ```go title="func" sig
-func BreadcrumbBar(c *ui.Context, items []string, onPick func(i int), p BreadcrumbBarProps) ui.Element
+func BreadcrumbBar(items []string, onPick func(i int), p BreadcrumbBarProps) ui.Element
 ```
 
 ## 参数

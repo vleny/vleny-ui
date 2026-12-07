@@ -10,11 +10,11 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TokenField"
 
 ## 用法
 
-把 `*tokens` 包进一组芯片，例如标签或收件人。芯片、移除按钮、建议、Enter 与逗号添加、空输入时 Backspace 删除最后一个和 combo box 语义由 MyGo 提供；库只让外层字段与 `Input` 对齐表面。
+把 `tokens` 包进一组芯片，例如标签或收件人。芯片、移除按钮、建议、Enter 与逗号添加、空输入时 Backspace 删除最后一个和 combo box 语义由 MyGo 提供；库只让外层字段与 `Input` 对齐表面。
 
 ```go title="view.go"
-vui.Field(c, vui.FieldProps{Label: "收件人"}, func() {
-	vui.TokenField(c, &recipients, vui.TokenFieldProps{
+vui.Field(vui.FieldProps{Label: "收件人"}, func() {
+	vui.TokenField(recipients, vui.TokenFieldProps{
 		Suggestions: people,
 		Placeholder: "输入姓名或地址",
 	})
@@ -24,7 +24,7 @@ vui.Field(c, vui.FieldProps{Label: "收件人"}, func() {
 ## 签名
 
 ```go title="func" sig
-func TokenField(c *ui.Context, tokens *[]string, p TokenFieldProps) ui.Element
+func TokenField(tokens *ui.Signal[[]string], p TokenFieldProps) ui.Element
 ```
 
 ## 参数

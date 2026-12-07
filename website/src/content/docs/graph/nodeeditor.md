@@ -38,30 +38,30 @@ g := graph.New()
 g.NewNode(reg, "source", graph.Pt(80, 80))
 
 st := vui.NewNodeEditorState()
-vui.NodeEditor(c, vui.NodeEditorProps{
+vui.NodeEditor(vui.NodeEditorProps{
 	Graph: g, Registry: reg, State: st, Label: "节点图",
 })
 ```
 
-`State` 为零值时控件会建 `ui.Local` 状态；需要工具栏、快捷键或外部按钮驱动视图时，自己 `NewNodeEditorState()` 并把同一指针传进来。
+`State` 为零值时控件会自建内部状态；需要工具栏、快捷键或外部按钮驱动视图时，自己 `NewNodeEditorState()` 并把同一指针传进来。
 
 节点主体里的可编辑控件由 `Widgets` 声明，控件本身是真实的 MyGo 元素，与画布同层并按视口缩放：
 
 ```go title="view.go"
 Widgets: map[graph.NodeTypeID]vui.NodeWidgets{
 	"blur": func(view vui.NodeView) []vui.NodeWidget {
-		on, _ := view.Node.Data["enabled"].(bool)
+		on := ui.NewSignal(view.Node.Data["enabled"] == true)
 		return []vui.NodeWidget{{
 			Key:  "enabled",
 			Rect: graph.Rect{X: 12, Y: 12, W: 120, H: 24},
-			Build: func(c *ui.Context, w vui.NodeWidgetView) ui.Element {
-				box := vui.Checkbox(c, &on, "Enabled")
-				if box.Changed() {
+			Build: func(w vui.NodeWidgetView) ui.Element {
+				box := vui.Checkbox(on, "Enabled")
+				box.OnClick(func() {
 					w.State.Commit(
 						graph.NewSetNodeData(g, view.Node.ID,
-							map[string]any{"enabled": on}, "enabled", "Toggle enabled"),
+							map[string]any{"enabled": on.Get()}, "enabled", "Toggle enabled"),
 						vui.NodeEditorChangeProperty, view.Node.ID)
-				}
+				})
 				return box
 			},
 		}}
@@ -74,7 +74,7 @@ Widgets: map[graph.NodeTypeID]vui.NodeWidgets{
 边的标签默认取 `Edge.Label`，画在曲线中点；用 `EdgeLabel` 可以把运行值拼进去，用 `EdgeRenderer` 可以整条自绘：
 
 ```go title="view.go"
-vui.NodeEditor(c, vui.NodeEditorProps{
+vui.NodeEditor(vui.NodeEditorProps{
 	Graph: g, Registry: reg, State: st, Label: "节点图",
 	// 没有钩子时画 Edge.Label；这里演示换成调用方的运行值。
 	EdgeLabel: func(v vui.EdgeView) string {
@@ -104,7 +104,7 @@ vui.NodeEditor(c, vui.NodeEditorProps{
 开启 `AddSearch` 后，双击空白画布会打开按注册表列出的搜索面板。面板文案由 `Labels` 提供：
 
 ```go title="view.go"
-vui.NodeEditor(c, vui.NodeEditorProps{
+vui.NodeEditor(vui.NodeEditorProps{
 	Graph: g, Registry: reg, State: st,
 	AddSearch: true,
 	Labels: vui.NodeEditorLabels{
@@ -147,7 +147,7 @@ st.BundleSelection("数据总线")
 ## 签名
 
 ```go title="func" sig
-func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element
+func NodeEditor(p NodeEditorProps) ui.Element
 ```
 
 ## 参数
@@ -181,8 +181,8 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element
 | EdgeRenderer | EdgeRenderer | 替换每条边的连线、箭头与标签；命中、选中与悬停仍在逻辑曲线上。 |
 | EdgeLabel | EdgeLabel | 解析默认中点标签的文本；为空时用 `Edge.Label`，返回空串不画。 |
 | Dash | EdgeDashResolver | 默认连线的虚线与流动；零值或空 `Pattern` 画实线，`Pattern` 全为正且 `Speed` 非零时推进相位并请求动画帧（减弱动效时冻结）。 |
-| TypeColors | map[graph.DataTypeID]ui.Color | 按数据类型覆盖端口与连线颜色。 |
-| GroupColors | map[string]ui.Color | 把组的 `Color` 键映射到组框与标题栏的色调；缺失的键保持默认外观，控件不解释键本身。 |
+| TypeColors | map[graph.DataTypeID]style.Color | 按数据类型覆盖端口与连线颜色。 |
+| GroupColors | map[string]style.Color | 把组的 `Color` 键映射到组框与标题栏的色调；缺失的键保持默认外观，控件不解释键本身。 |
 | Labels | NodeEditorLabels | 控件自绘的占位、子图与添加面板文案。 |
 | Events | NodeEditorEvents | 选中、变更、诊断、右键、保存等回调，见[事件与覆盖层](events)。 |
 
@@ -223,7 +223,7 @@ type EdgeView struct {
 	Hovered          bool
 	Active           bool
 	Disabled         bool
-	Color            ui.Color
+	Color            style.Color
 	Width            float32
 	Zoom             float64
 	Label            string
@@ -260,7 +260,7 @@ Dash EdgeDashResolver
 // 模式只声明一次：钩子在每条可见边、每一帧都会运行。
 var flowDash = []float32{6, 4}
 
-vui.NodeEditor(c, vui.NodeEditorProps{
+vui.NodeEditor(vui.NodeEditorProps{
 	Graph: g, Registry: reg, State: st, Label: "节点图",
 	// 运行态只是这里的一种用法，换成任何宿主状态都可以。
 	Dash: func(v vui.EdgeView) vui.EdgeDash {
@@ -307,7 +307,7 @@ type NodePortView struct {
 type NodeWidget struct {
 	Key   string
 	Rect  graph.Rect
-	Build func(c *ui.Context, w NodeWidgetView) ui.Element
+	Build func(w NodeWidgetView) ui.Element
 }
 
 type NodeWidgetView struct {
@@ -320,7 +320,7 @@ type NodeWidgetView struct {
 }
 ```
 
-`Key` 在节点内唯一且必须非空；它决定控件的焦点与本地状态。`Rect` 是节点 body 的局部世界坐标。`Build` 在每帧构建时运行，返回的控件会成为画布的真实子元素，因此自带焦点、IME、键盘与可访问角色。`NodeWidgetView.Rect` 是换算后的绝对世界矩形，`Local` 是声明的局部矩形，`ReadOnly` 与 `Zoom` 供控件调整外观；`State` 用来把修改写回历史。
+`Key` 在节点内唯一且必须非空；它决定控件的焦点与本地状态。`Rect` 是节点 body 的局部世界坐标。`Build` 在控件挂载或重建时运行一次，返回的控件会成为画布的真实子元素，因此自带焦点、IME、键盘与可访问角色。`NodeWidgetView.Rect` 是换算后的绝对世界矩形，`Local` 是声明的局部矩形，`ReadOnly` 与 `Zoom` 供控件调整外观；`State` 用来把修改写回历史。
 
 ## 行为与约束
 
@@ -350,7 +350,7 @@ type NodeWidgetView struct {
 - 只构建视口内、未折叠、非占位节点的控件；低于 `WidgetMinZoom` 时整层不构建，避免为看不见的小控件付代价。
 - `ReadOnly` 下控件仍然显示，但输入被整体忽略；`NodeWidgetView.ReadOnly` 也可用于改外观。
 - 控件里的编辑走 `NodeEditorState.Commit`，与画布编辑共用一个撤销栈；`Commit` 不清理选中。
-- 控件 builder 每帧运行，必须便宜且不能阻塞；不要把状态存在 builder 的闭包里，用 `ui.Local` 或 `Node.Data`。
+- 控件 builder 在挂载或重建时运行一次，必须便宜且不能阻塞；可变状态放在 `ui.NewSignal` 或 `Node.Data`，不要存进 builder 的闭包。
 - 控件布局是调用方的事：编辑器只接受矩形，不自动排列；端口行仍由节点主体绘制，`Rect` 应避开它们。
 - 焦点在控件里时，画布快捷键让给控件（输入框里的 `Cmd+Z` 撤销文字，而不是图）。
 - 小地图按内容包围盒等比缩放并居中，节点画成小色块，选中的节点用强调色；视口没有覆盖全部内容时画出当前视口框。

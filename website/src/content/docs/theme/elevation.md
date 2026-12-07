@@ -13,8 +13,8 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Elevation"
 用 `tk.Elevate(e, level)` 给一个元素加上对应层级的阴影。
 
 ```go title="view.go"
-panel := ui.Column(c).Background(theme.Of(c).SurfaceOverlay).Radius(theme.Of(c).RadiusLG)
-theme.Of(c).Elevate(panel, theme.ElevationOverlay)
+panel := ui.Column().Style(style.Background(theme.Of().SurfaceOverlay), style.Radius(theme.Of().RadiusLG))
+theme.Of().Elevate(panel, theme.ElevationOverlay)
 ```
 
 ## 签名

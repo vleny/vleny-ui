@@ -10,18 +10,18 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DateField"
 
 ## 用法
 
-通过 MyGo 的日期输入编辑 `*date`。点击、Enter 或 Space 打开日历：方向键移动游标，Enter / Space 选择当天，Page Up / Page Down 翻月，Escape 关闭。字段与 `Input` 共用盒子和表面。
+通过 MyGo 的日期输入编辑 `date`。点击、Enter 或 Space 打开日历：方向键移动游标，Enter / Space 选择当天，Page Up / Page Down 翻月，Escape 关闭。字段与 `Input` 共用盒子和表面。
 
 ```go title="view.go"
-vui.Field(c, vui.FieldProps{Label: "截止日期"}, func() {
-	vui.DateField(c, &due, vui.DateFieldProps{Width: 160})
+vui.Field(vui.FieldProps{Label: "截止日期"}, func() {
+	vui.DateField(due, vui.DateFieldProps{Width: 160})
 })
 ```
 
 ## 签名
 
 ```go title="func" sig
-func DateField(c *ui.Context, date *time.Time, p DateFieldProps) ui.Element
+func DateField(date *ui.Signal[time.Time], p DateFieldProps) ui.Element
 ```
 
 ## 参数
@@ -37,5 +37,5 @@ func DateField(c *ui.Context, date *time.Time, p DateFieldProps) ui.Element
 > **已知限制：**日历弹层保留 MyGo 的面板外观，而不是库的 `applyPanel` 表面。基座自己构建这个弹层，没有暴露改样式的把手，所以库不再画第二个日历。
 
 - 日期按用户区域格式显示，写回时保留原有时分与位置。
-- `date` 为空指针是编程错误，会 panic。
-- 指针可以指向零值 `time.Time`；需要“无日期”状态时由调用方另设标志。
+- `date` 为 nil 信号是编程错误，会 panic。
+- 信号可以持有零值 `time.Time`；需要“无日期”状态时由调用方另设标志。

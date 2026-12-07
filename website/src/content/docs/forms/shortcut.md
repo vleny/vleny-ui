@@ -19,11 +19,11 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ShortcutRecorder"
 点击控件主体，或聚焦后按 Enter / Space，进入录制。按下第一个带修饰键的主键即完成；`MaxChords` 大于 1 时，第一段之后还会等待下一段。Esc 取消，焦点离开也取消。录完的值写回指针，并在控件下方显示校验器给出的非阻塞提示。
 
 ```go title="view.go"
-vui.Field(c, vui.FieldProps{
+vui.Field(vui.FieldProps{
 	Label:       "命令面板",
 	Description: "点击后按下组合键，Esc 取消",
 }, func() {
-	vui.ShortcutRecorder(c, &app.paletteKeys, vui.ShortcutRecorderProps{
+	vui.ShortcutRecorder(app.paletteKeys, vui.ShortcutRecorderProps{
 		Label:         "命令面板快捷键",
 		Placeholder:   "未绑定",
 		RecordingText: "请按下组合键…",
@@ -43,9 +43,9 @@ vui.Field(c, vui.FieldProps{
 			return vui.ShortcutCheck{}
 		},
 		ConflictActions: func() {
-			if vui.Button(c, "仍然使用").Clicked() {
+			vui.Button("仍然使用").OnClick(func() {
 				app.allowConflict = true
-			}
+			})
 		},
 		OnRecordingChange: func(recording bool) {
 			// 宿主在这里暂停 / 恢复自己的全局快捷键调度器。
@@ -58,7 +58,7 @@ vui.Field(c, vui.FieldProps{
 两段序列就是 `MaxChords: 2`：
 
 ```go title="view.go"
-vui.ShortcutRecorder(c, &keys, vui.ShortcutRecorderProps{
+vui.ShortcutRecorder(keys, vui.ShortcutRecorderProps{
 	Label:         "两段序列",
 	MaxChords:     2,
 	ChordTimeout:  1500 * time.Millisecond,
@@ -69,7 +69,7 @@ vui.ShortcutRecorder(c, &keys, vui.ShortcutRecorderProps{
 ## 签名
 
 ```go title="func" sig
-func ShortcutRecorder(c *ui.Context, value *Shortcut, p ShortcutRecorderProps) ui.Element
+func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.Element
 
 type Shortcut []KeyChord
 
@@ -105,9 +105,9 @@ type KeyChord struct {
 | OnRecordingChange | func(bool) | 进入 / 离开录制态时触发。宿主据此暂停 / 恢复全局快捷键。 |
 | OnPreview | func(Shortcut, ui.Modifiers) | 录制中已录到的段与当前按住的修饰键变化时触发。 |
 | Validate | func(Shortcut) ShortcutCheck | 对已完成的值做校验。只在有值时于渲染路径调用，保持轻量、无副作用。 |
-| RenderConflict | func(*ui.Context, ShortcutCheck) ui.Element | 替换默认冲突栏。 |
+| RenderConflict | func(ShortcutCheck) ui.Element | 替换默认冲突栏。 |
 | ConflictActions | func() | 在默认冲突栏里追加动作，例如「仍然使用」。 |
-| RenderKeycap | func(*ui.Context, KeyChord, string) ui.Element | 替换键帽渲染。`string` 是该修饰键或主键的显示名。 |
+| RenderKeycap | func(KeyChord, string) ui.Element | 替换键帽渲染。`string` 是该修饰键或主键的显示名。 |
 
 `ShortcutPlatform` 的取值为 `ShortcutPlatformAuto`、`ShortcutPlatformMac`、`ShortcutPlatformWindows`、`ShortcutPlatformLinux`；`ShortcutStatus` 为 `ShortcutValid`、`ShortcutWarning`、`ShortcutError`。
 

@@ -10,11 +10,11 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TeachingTip"
 
 ## 用法
 
-在 `*open` 为真时显示一条指向 `target` 的教学提示：标题、副标题、图标、正文与按钮全部来自调用方，尾部三角形对准目标。定位、空间不足时翻到另一侧、Escape 与点击外部由 MyGo 的浮层基座负责；库负责面板表面、尾部与按钮布局。没有 `target` 时显示无尾提示，居中贴在窗口底边上方。
+在 `open` 为真时显示一条指向 `target` 的教学提示：标题、副标题、图标、正文与按钮全部来自调用方，尾部三角形对准目标。定位、空间不足时翻到另一侧、Escape 与点击外部由 MyGo 的浮层基座负责；库负责面板表面、尾部与按钮布局。没有 `target` 时显示无尾提示，居中贴在窗口底边上方。
 
 ```go title="view.go"
-save := vui.PrimaryButton(c, "保存")
-vui.TeachingTip(c, save, &tipOpen, vui.TeachingTipProps{
+save := vui.PrimaryButton("保存")
+vui.TeachingTip(save, tipOpen, vui.TeachingTipProps{
 	Title:       "保存会写入磁盘",
 	Subtitle:    "按 Ctrl S 也能完成同样的动作。",
 	Label:       "保存提示",
@@ -23,14 +23,14 @@ vui.TeachingTip(c, save, &tipOpen, vui.TeachingTipProps{
 	OnAction:    func() { tipOpen = false },
 	CloseLabel:  "关闭",
 }, func() {
-	ui.Text(c, "正文可以放链接、图示或表单。")
+	ui.Text("正文可以放链接、图示或表单。")
 })
 ```
 
 ## 签名
 
 ```go title="func" sig
-func TeachingTip(c *ui.Context, target ui.Element, open *bool, p TeachingTipProps, body func()) ui.Element
+func TeachingTip(target ui.Element, open *ui.Signal[bool], p TeachingTipProps, body func())
 ```
 
 ## 参数
@@ -66,7 +66,7 @@ func TeachingTip(c *ui.Context, target ui.Element, open *bool, p TeachingTipProp
 
 ## 行为与约束
 
-- `open` 为空指针会 panic；`body` 为 `nil` 时不画正文。
+- `open` 为nil 信号会 panic；`body` 为 `nil` 时不画正文。
 - 尾部在绘制阶段读取本帧的锚点，因此面板被翻到另一侧时尾部跟着换边。
 - 本库不做 WinUI 的亚克力材质与 1 DIP 顶部高光：令牌表里没有对应项。
 - 所有提示都随点击外部与 Escape 关闭，这是浮层基座的行为；`LightDismiss` 只决定按钮布局，不改变关闭方式。

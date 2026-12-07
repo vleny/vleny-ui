@@ -14,8 +14,10 @@ import (
 )
 
 // These tests hold the library boundary rules that used to live only in prose:
-// English sources, tokens instead of color literals, and a *ui.Context as every
-// constructor's first parameter.
+// English sources, colors built through style constructors instead of struct
+// literals, and no *ui.Context on an exported function. MyGo 1.0 attaches a
+// constructor to the implicit parent element, so a component reads the window
+// through ui.Current() and never asks its caller for a context.
 
 func libraryFiles(t *testing.T) []string {
 	t.Helper()
@@ -97,26 +99,38 @@ func TestLibrarySourcesUseTokensForColor(t *testing.T) {
 						t.Errorf("%s: %q is a color literal; use a theme token", fset.Position(node.Pos()), value)
 					}
 				}
+			case *ast.CompositeLit:
+				// A style.Color struct literal leaves its flag unset, so the
+				// style attribute ignores it: the color silently disappears.
+				// Colors come from style.RGB/RGBA/Hex instead.
+				if isColorType(node.Type) && len(node.Elts) > 0 {
+					t.Errorf("%s: style.Color{...} is not a color value; use style.RGB/RGBA/Hex", fset.Position(node.Pos()))
+				}
 			case *ast.CallExpr:
 				sel, ok := node.Fun.(*ast.SelectorExpr)
-				if !ok || (sel.Sel.Name != "RGB" && sel.Sel.Name != "RGBA") {
+				if !ok {
 					return true
 				}
-				if pkg, ok := sel.X.(*ast.Ident); !ok || pkg.Name != "ui" {
+				switch sel.Sel.Name {
+				case "RGB", "RGBA", "Hex":
+				default:
+					return true
+				}
+				if pkg, ok := sel.X.(*ast.Ident); !ok || (pkg.Name != "s" && pkg.Name != "style") {
 					return true
 				}
 				// The color picker's wheel is physical, not a theme value.
 				if base == "colorpicker.go" {
 					return true
 				}
-				allLiteral := len(node.Args) >= 3
+				allLiteral := len(node.Args) >= 1
 				for _, arg := range node.Args {
 					if _, ok := arg.(*ast.BasicLit); !ok {
 						allLiteral = false
 					}
 				}
 				if allLiteral {
-					t.Errorf("%s: ui.%s with literal components is a hard-coded color", fset.Position(node.Pos()), sel.Sel.Name)
+					t.Errorf("%s: style.%s with literal components is a hard-coded color", fset.Position(node.Pos()), sel.Sel.Name)
 				}
 			}
 			return true
@@ -124,7 +138,23 @@ func TestLibrarySourcesUseTokensForColor(t *testing.T) {
 	}
 }
 
-func TestConstructorsTakeContextFirst(t *testing.T) {
+// isColorType reports whether expr names style.Color (or its local alias
+// s.Color).
+func isColorType(expr ast.Expr) bool {
+	sel, ok := expr.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != "Color" {
+		return false
+	}
+	pkg, ok := sel.X.(*ast.Ident)
+	return ok && (pkg.Name == "s" || pkg.Name == "style")
+}
+
+// TestConstructorsDoNotTakeContext guards the MyGo 1.0 view model: a
+// constructor attaches to the implicit parent element and reads the window
+// through ui.Current(), so no exported function may take a *ui.Context. The
+// old rule required it as the first parameter; keeping any signature on the
+// old model would mirror a constructor outside the parent stack and panic.
+func TestConstructorsDoNotTakeContext(t *testing.T) {
 	fset := token.NewFileSet()
 	for _, path := range libraryFiles(t) {
 		file, err := parser.ParseFile(fset, path, nil, 0)
@@ -133,31 +163,29 @@ func TestConstructorsTakeContextFirst(t *testing.T) {
 		}
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
-			if !ok || fn.Recv != nil || !fn.Name.IsExported() || fn.Type.Params == nil {
+			if !ok || fn.Recv != nil || !fn.Name.IsExported() {
 				continue
 			}
-			params := fn.Type.Params.List
-			contextAt := -1
-			for i, field := range params {
-				if isContextType(field.Type) {
-					contextAt = i
-					break
-				}
-			}
-			if contextAt < 0 {
-				if returnsElement(fn.Type.Results) {
-					t.Errorf("%s: %s returns ui.Element without a *ui.Context", fset.Position(fn.Pos()), fn.Name.Name)
-				}
-				continue
-			}
-			if contextAt != 0 {
-				t.Errorf("%s: %s takes *ui.Context at position %d, want first", fset.Position(fn.Pos()), fn.Name.Name, contextAt+1)
+			if isContextType(fn.Type.Params) {
+				t.Errorf("%s: %s takes *ui.Context; a constructor attaches to the current parent, use ui.Current() inside", fset.Position(fn.Pos()), fn.Name.Name)
 			}
 		}
 	}
 }
 
-func isContextType(expr ast.Expr) bool {
+func isContextType(params *ast.FieldList) bool {
+	if params == nil {
+		return false
+	}
+	for _, field := range params.List {
+		if isContextField(field.Type) {
+			return true
+		}
+	}
+	return false
+}
+
+func isContextField(expr ast.Expr) bool {
 	star, ok := expr.(*ast.StarExpr)
 	if !ok {
 		return false
@@ -170,21 +198,44 @@ func isContextType(expr ast.Expr) bool {
 	return ok && pkg.Name == "ui" && sel.Sel.Name == "Context"
 }
 
+// returnsElement reports whether a function's results include ui.Element or a
+// MyGo element type such as *ui.TextInputElement or *ui.ListElement[T, K].
 func returnsElement(results *ast.FieldList) bool {
 	if results == nil {
 		return false
 	}
 	for _, field := range results.List {
-		sel, ok := field.Type.(*ast.SelectorExpr)
-		if !ok {
-			continue
-		}
-		pkg, ok := sel.X.(*ast.Ident)
-		if ok && pkg.Name == "ui" && sel.Sel.Name == "Element" {
+		if isElementType(field.Type) {
 			return true
 		}
 	}
 	return false
+}
+
+func isElementType(expr ast.Expr) bool {
+	for {
+		switch e := expr.(type) {
+		case *ast.StarExpr:
+			expr = e.X
+			continue
+		case *ast.IndexExpr:
+			expr = e.X
+			continue
+		case *ast.IndexListExpr:
+			expr = e.X
+			continue
+		}
+		break
+	}
+	sel, ok := expr.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	pkg, ok := sel.X.(*ast.Ident)
+	if !ok || pkg.Name != "ui" {
+		return false
+	}
+	return sel.Sel.Name == "Element" || strings.HasSuffix(sel.Sel.Name, "Element")
 }
 
 // A decision number in a comment must still exist in DECISIONS.md; an entry

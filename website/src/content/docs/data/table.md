@@ -35,9 +35,9 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#TableHeader"
 ```go title="view.go"
 cols := []vui.TableCol{
 	{Title: "名称"},
-	{Title: "大小", Width: 100, Align: ui.End},
+	{Title: "大小", Width: 100, Align: style.End},
 }
-vui.TableHeader(c, cols)
+vui.TableHeader(cols)
 ```
 
 ### TableRow
@@ -46,12 +46,12 @@ vui.TableHeader(c, cols)
 
 ```go title="view.go"
 for i, f := range files {
-	vui.TableRow(c, f.ID, cols, i == len(files)-1, func(col int) {
+	vui.TableRow(f.ID, cols, i == len(files)-1, func(col int) {
 		switch col {
 		case 0:
-			vui.TableCell(c, cols[col], f.Name, theme.Of(c).TextPrimary)
+			vui.TableCell(cols[col], f.Name, theme.Of().TextPrimary)
 		default:
-			vui.TableCell(c, cols[col], f.Size, theme.Of(c).TextSecondary)
+			vui.TableCell(cols[col], f.Size, theme.Of().TextSecondary)
 		}
 	})
 }
@@ -62,9 +62,9 @@ for i, f := range files {
 `TableRow` 里的一个值：按列宽定尺寸和对齐；放不下时截断。`TableCellWrap` 保留换行。
 
 ```go title="view.go"
-tk := theme.Of(c)
-vui.TableCell(c, cols[0], f.Name, tk.TextPrimary)
-vui.TableCell(c, cols[1], f.Size, tk.TextSecondary)
+tk := theme.Of()
+vui.TableCell(cols[0], f.Name, tk.TextPrimary)
+vui.TableCell(cols[1], f.Size, tk.TextSecondary)
 ```
 
 ### TableCellWrap
@@ -72,7 +72,7 @@ vui.TableCell(c, cols[1], f.Size, tk.TextSecondary)
 `TableCell` 的换行版本，用于可能跨行的值，例如文件失败的原因。最多两行，超出后截断。
 
 ```go title="view.go"
-vui.TableCellWrap(c, cols[3], f.Note, theme.Of(c).TextSecondary)
+vui.TableCellWrap(cols[3], f.Note, theme.Of().TextSecondary)
 ```
 
 ### DataText
@@ -80,8 +80,8 @@ vui.TableCellWrap(c, cols[3], f.Note, theme.Of(c).TextSecondary)
 表格单元格的文字：正文级字号、单行、列宽不足时省略。
 
 ```go title="view.go"
-vui.DataTable(c, &table, props, func(row, col int) {
-	vui.DataText(c, files[row].Cells[col])
+vui.DataTable(files, func(f File) string { return f.ID }, props, func(f File, col int) {
+	vui.DataText(f.Cells[col])
 })
 ```
 
@@ -90,9 +90,9 @@ vui.DataTable(c, &table, props, func(row, col int) {
 给对话框区块里的表格加一行名称。
 
 ```go title="view.go"
-vui.DialogSection(c, "失败的文件", func() {
-	vui.TableCaption(c, "3 个文件未能复制")
-	vui.TableHeader(c, cols)
+vui.DialogSection("失败的文件", func() {
+	vui.TableCaption("3 个文件未能复制")
+	vui.TableHeader(cols)
 	// ...
 })
 ```
@@ -102,7 +102,7 @@ vui.DialogSection(c, "失败的文件", func() {
 表格表头与行之间、以及行与行之间的细线。
 
 ```go title="view.go"
-vui.TableRule(c, theme.Of(c).BorderHairline)
+vui.TableRule(theme.Of().BorderHairline)
 ```
 
 ### SizeTableColumn
@@ -110,10 +110,10 @@ vui.TableRule(c, theme.Of(c).BorderHairline)
 给自己构建的单元格设置列宽：列宽大于零时用该宽度，否则伸展并允许收缩，分享其余列留下的空间。
 
 ```go title="view.go"
-vui.TableRow(c, f.ID, cols, false, func(col int) {
-	cell := ui.Row(c).AlignItems(ui.Center).Children(func() {
-		vui.Avatar(c, f.Owner, nil, vui.AvatarProps{Size: 24})
-		ui.Text(c, f.OwnerName)
+vui.TableRow(f.ID, cols, false, func(col int) {
+	cell := ui.Row().Style(style.Align(style.Center)).Children(func() {
+		vui.Avatar(f.Owner, nil, vui.AvatarProps{Size: 24})
+		ui.Text(f.OwnerName)
 	})
 	vui.SizeTableColumn(cell, cols[col])
 })
@@ -124,43 +124,43 @@ vui.TableRow(c, f.ID, cols, false, func(col int) {
 ### TableHeader
 
 ```go title="func" sig
-func TableHeader(c *ui.Context, cols []TableCol)
+func TableHeader(cols []TableCol)
 ```
 
 ### TableRow
 
 ```go title="func" sig
-func TableRow(c *ui.Context, key string, cols []TableCol, last bool, cell func(col int))
+func TableRow(key string, cols []TableCol, last bool, cell func(col int))
 ```
 
 ### TableCell
 
 ```go title="func" sig
-func TableCell(c *ui.Context, col TableCol, text string, color ui.Color)
+func TableCell(col TableCol, text string, color style.Color)
 ```
 
 ### TableCellWrap
 
 ```go title="func" sig
-func TableCellWrap(c *ui.Context, col TableCol, text string, color ui.Color)
+func TableCellWrap(col TableCol, text string, color style.Color)
 ```
 
 ### DataText
 
 ```go title="func" sig
-func DataText(c *ui.Context, text string) ui.Element
+func DataText(text string) ui.Element
 ```
 
 ### TableCaption
 
 ```go title="func" sig
-func TableCaption(c *ui.Context, text string)
+func TableCaption(text string)
 ```
 
 ### TableRule
 
 ```go title="func" sig
-func TableRule(c *ui.Context, color ui.Color)
+func TableRule(color style.Color)
 ```
 
 ### SizeTableColumn
@@ -177,7 +177,7 @@ func SizeTableColumn(e ui.Element, col TableCol)
 
 ### TableCell
 
-- 中间截断，并自动把完整文字放进 tooltip；颜色取 `theme.Of(c)` 的令牌，状态色用 `tk.Success`、`tk.Error` 等。
+- 中间截断，并自动把完整文字放进 tooltip；颜色取 `theme.Of()` 的令牌，状态色用 `tk.Success`、`tk.Error` 等。
 - 需要输入框或按钮时，直接在该单元格里构建控件，不必用 `TableCell`。
 
 ### DataText

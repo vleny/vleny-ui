@@ -14,15 +14,15 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ToastViewport"
 
 ```go title="view.go"
 // Call once per view; it floats above the status bar.
-vui.ToastViewport(c, vui.ToastViewportProps{CloseLabel: "关闭通知"}).
+vui.ToastViewport(vui.ToastViewportProps{CloseLabel: "关闭通知"}).
 	Bottom(vui.StatusBarHeight)
 
 // A top corner grows downward and starts below the window controls.
-vui.ToastViewport(c, vui.ToastViewportProps{
+vui.ToastViewport(vui.ToastViewportProps{
 	Position:   vui.ToastTopRight,
 	CloseLabel: "关闭通知",
 }).
-	Top(vui.TitleBarRoom(c))
+	Top(vui.TitleBarRoom())
 
 // Added by the caller; Type is success, error, warning, otherwise info.
 c.AddToast(ui.Toast{
@@ -36,7 +36,7 @@ c.AddToast(ui.Toast{
 ## 签名
 
 ```go title="func" sig
-func ToastViewport(c *ui.Context, p ToastViewportProps) ui.Element
+func ToastViewport(p ToastViewportProps)
 ```
 
 ## 参数

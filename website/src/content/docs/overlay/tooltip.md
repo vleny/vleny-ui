@@ -21,8 +21,8 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tooltip"
 指针停留或键盘焦点到达 `anchor` 后，在其上方显示一行 `text`，并把这段文字作为锚点的描述交给辅助技术。同一时间只显示一个提示。
 
 ```go title="view.go"
-btn := vui.GhostButton(c, "同步")
-vui.Tooltip(c, btn, "把本地更改发送到服务器")
+btn := vui.GhostButton("同步")
+vui.Tooltip(btn, "把本地更改发送到服务器")
 ```
 
 ### DisabledTip
@@ -30,8 +30,8 @@ vui.Tooltip(c, btn, "把本地更改发送到服务器")
 给禁用控件挂一条紧贴它的说明。禁用元素自己不画 tooltip；这个包装保持控件原有的大小与位置。
 
 ```go title="view.go"
-vui.DisabledTip(c, "需要管理员权限", func() ui.Element {
-	return vui.PrimaryButton(c, "应用").Disabled(true)
+vui.DisabledTip("需要管理员权限", func() ui.Element {
+	return vui.PrimaryButton("应用").Disabled(true)
 })
 ```
 
@@ -40,13 +40,13 @@ vui.DisabledTip(c, "需要管理员权限", func() ui.Element {
 ### Tooltip
 
 ```go title="func" sig
-func Tooltip(c *ui.Context, anchor ui.Element, text string) ui.Element
+func Tooltip(anchor ui.Element, text string)
 ```
 
 ### DisabledTip
 
 ```go title="func" sig
-func DisabledTip(c *ui.Context, tip string, control func() ui.Element) ui.Element
+func DisabledTip(tip string, control func() ui.Element) ui.Element
 ```
 
 ## 行为与约束

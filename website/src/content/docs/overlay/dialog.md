@@ -14,16 +14,16 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Dialog"
 | --- | --- |
 | [`Dialog`](#dialog) | 带遮罩与焦点陷阱的对话框。 |
 | [`DialogSection`](#dialogsection) | 对话框里的带标题区块。 |
-| [`Confirm`](#confirm) | 确认对话框，返回用户是否确认。 |
+| [`Confirm`](#confirm) | 确认对话框，提交时运行回调。 |
 
 ## 用法
 
 ### Dialog
 
-`*open` 为真时显示模态对话框：调暗遮罩上加一块带页头和动作行的抬高面板，`body` 填充中间。点击遮罩或按 Escape 会把 `*open` 置为 `false`。
+`open` 为真时显示模态对话框：调暗遮罩上加一块带页头和动作行的抬高面板，`body` 填充中间。点击遮罩或按 Escape 会把 `open` 置为 `false`。
 
 ```go title="view.go"
-panel := vui.Dialog(c, &renameOpen, vui.DialogProps{
+vui.Dialog(renameOpen, vui.DialogProps{
 	Title:       "重命名",
 	Description: "名称会显示在标题栏。",
 	Primary: vui.DialogButton{Label: "保存", OnClick: func() {
@@ -31,46 +31,43 @@ panel := vui.Dialog(c, &renameOpen, vui.DialogProps{
 	}},
 	Close: vui.DialogButton{Label: "取消"},
 }, func() {
-	vui.Field(c, vui.FieldProps{Label: "名称"}, func() {
-		vui.Input(c, &draftName, vui.InputProps{})
+	vui.Field(vui.FieldProps{Label: "名称"}, func() {
+		vui.Input(draftName, vui.InputProps{})
 	})
 })
-
-if panel.Dismissed() {
-	// The user clicked the backdrop or pressed Escape.
-	draftName = name
-}
 ```
+
+模态遮罩与 Escape 只把 `open` 置为 `false`；需要回滚草稿时用 `ui.Watch` 跟随该信号。
 
 ### DialogSection
 
 给对话框内容分块：标题旁一条横线把它与上一组分开，长对话框因此分成几段。
 
 ```go title="view.go"
-vui.Dialog(c, &open, vui.DialogProps{Title: "导出"}, func() {
-	vui.DialogSection(c, "范围", func() {
-		vui.RadioGroup(c, &scope, scopes, vui.RadioGroupProps{})
+vui.Dialog(open, vui.DialogProps{Title: "导出"}, func() {
+	vui.DialogSection("范围", func() {
+		vui.RadioGroup(scope, scopes, vui.RadioGroupProps{})
 	})
-	vui.DialogSection(c, "格式", func() {
-		vui.Select(c, &format, formats, vui.SelectProps{})
+	vui.DialogSection("格式", func() {
+		vui.Select(format, formats, vui.SelectProps{})
 	})
 })
 ```
 
 ### Confirm
 
-`*open` 为真时显示确认对话框。建在 `DialogBase` 而不是 `ui.AlertDialog` 上，用库自己的表面绘制。只在提交按钮被点击的那一帧返回 `true`，并把 `*open` 置为 `false`；取消、Escape、点击遮罩和已关闭的对话框都返回 `false`。
+`open` 为真时显示确认对话框。建在 `DialogBase` 而不是 `ui.AlertDialog` 上，用库自己的表面绘制。提交按钮被点击时运行 `onConfirm`，并把 `open` 置为 `false`；取消、Escape 和点击遮罩只关闭，不运行回调。
 
 ```go title="view.go"
-if vui.Confirm(c, &deleteOpen, vui.ConfirmProps{
+vui.Confirm(deleteOpen, vui.ConfirmProps{
 	Title:        "删除这个项目？",
 	Description:  "项目及其历史会被移除，且无法恢复。",
 	ConfirmLabel: "删除",
 	CancelLabel:  "取消",
 	Danger:       true,
-}) {
+}, func() {
 	removeProject()
-}
+})
 ```
 
 ## 签名
@@ -78,19 +75,19 @@ if vui.Confirm(c, &deleteOpen, vui.ConfirmProps{
 ### Dialog
 
 ```go title="func" sig
-func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element
+func Dialog(open *ui.Signal[bool], p DialogProps, body func())
 ```
 
 ### DialogSection
 
 ```go title="func" sig
-func DialogSection(c *ui.Context, title string, body func())
+func DialogSection(title string, body func())
 ```
 
 ### Confirm
 
 ```go title="func" sig
-func Confirm(c *ui.Context, open *bool, p ConfirmProps) bool
+func Confirm(open *ui.Signal[bool], p ConfirmProps, onConfirm func())
 ```
 
 ## 参数
@@ -114,7 +111,7 @@ func Confirm(c *ui.Context, open *bool, p ConfirmProps) bool
 | --- | --- | --- |
 | Label | string | 动作文字；空字符串不画这个按钮。 |
 | Disabled | bool | 禁用后不响应指针与键盘。原因写进正文，`DisabledTip` 打不开在模态之上。 |
-| OnClick | func() | 按下时执行，此时对话框已经把 `*open` 置为 `false`；`nil` 只关闭。 |
+| OnClick | func() | 按下时执行，此时对话框已经把 `open` 置为 `false`；`nil` 只关闭。 |
 
 ### Confirm
 
@@ -136,13 +133,13 @@ func Confirm(c *ui.Context, open *bool, p ConfirmProps) bool
 - 对话框打开时焦点进入面板；回车按下的是当前获得焦点的那个按钮，和普通按钮一致。
 - 正文里的字段用 `AutoFocus()` 抢在动作行之前拿到焦点，表单类对话框因此直接落在第一个输入框。
 - 进场照 WinUI 3 的 ContentDialog：面板先以 1.05 倍出现，用 `MotionNormal`（250ms）收到原尺寸；不透明度另走一条 `MotionFaster`（83ms）的线性淡入，所以表面先实、缩放后停。没有位移。
-- 关闭不是瞬间消失：面板放大回 1.05 倍、遮罩同步淡出，播完一个 `MotionFast`（167ms）后才返回空元素；这期间面板不接收输入。`*open` 为 `false` 时照常调用 `Dialog`，退场才播得出来。
-- `Dismissed()` 报告遮罩或 Escape 引起的关闭，这条路不触发 `OnClick`。
-- `open` 为空指针会 panic。
+- 关闭不是瞬间消失：面板放大回 1.05 倍、遮罩同步淡出，播完一个 `MotionFast`（167ms）后才返回空元素；这期间面板不接收输入。`open` 为 `false` 时照常调用 `Dialog`，退场才播得出来。
+- 遮罩或 Escape 只把 `open` 置回 `false`，不运行任何按钮的 `OnClick`。
+- `open` 为 nil 信号会 panic。
 
 ### Confirm
 
 - 零值没有标题、没有说明、没有按钮；调用方必须提供文字。
 - 提交画在最左、退出画在最右，和 `Dialog` 的动作行同一套次序。确认框只是 `Dialog` 的薄封装，认准这两个槽位。
-- 只在回调为 `true` 时执行动作；点击遮罩或按 Escape 关闭不返回 `true`。
+- 提交按钮被点击时运行 `onConfirm`；点击遮罩或按 Escape 只关闭，不运行回调。
 - 宽度固定为 `DialogWidthConfirm`（420）。

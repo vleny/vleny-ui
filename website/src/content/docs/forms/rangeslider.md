@@ -10,10 +10,10 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#RangeSlider"
 
 ## 用法
 
-设置 `*low` 与 `*high` 的区间，例如价格或置信范围。每个旋钮都能获得焦点，Tab 在两者之间移动，方向键、Home / End 移动聚焦的旋钮；按轨道会把最近的旋钮移过去。
+设置 `low` 与 `high` 的区间，例如价格或置信范围。每个旋钮都能获得焦点，Tab 在两者之间移动，方向键、Home / End 移动聚焦的旋钮；按轨道会把最近的旋钮移过去。
 
 ```go title="view.go"
-vui.RangeSlider(c, &priceLow, &priceHigh, 0, 1000, vui.RangeSliderProps{
+vui.RangeSlider(priceLow, priceHigh, 0, 1000, vui.RangeSliderProps{
 	Step:  10,
 	Label: "价格",
 })
@@ -22,7 +22,7 @@ vui.RangeSlider(c, &priceLow, &priceHigh, 0, 1000, vui.RangeSliderProps{
 ## 签名
 
 ```go title="func" sig
-func RangeSlider(c *ui.Context, low, high *float64, lo, hi float64, p RangeSliderProps) ui.Element
+func RangeSlider(low, high *ui.Signal[float64], lo, hi float64, p RangeSliderProps) ui.Element
 ```
 
 ## 参数
@@ -35,6 +35,6 @@ func RangeSlider(c *ui.Context, low, high *float64, lo, hi float64, p RangeSlide
 
 ## 行为与约束
 
-- 两个指针任一为空都是编程错误，会 panic。
+- 两个信号任一为 nil都是编程错误，会 panic。
 - 超出范围或顺序交叉的一对值由基座校正。
 - 轨道和旋钮由基座按编译好的主题绘制。

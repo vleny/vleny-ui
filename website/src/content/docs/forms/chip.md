@@ -16,7 +16,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Chip"
 for _, f := range filters {
 	f := f
 	on := slices.Contains(active, f.ID)
-	vui.Chip(c, f.Label, vui.ChipProps{
+	vui.Chip(f.Label, vui.ChipProps{
 		Selected: on,
 		DotColor: f.Color,
 		OnClick: func() {
@@ -33,7 +33,7 @@ for _, f := range filters {
 ## 签名
 
 ```go title="func" sig
-func Chip(c *ui.Context, text string, p ChipProps) ui.Element
+func Chip(text string, p ChipProps) ui.Element
 ```
 
 ## 参数
@@ -42,7 +42,7 @@ func Chip(c *ui.Context, text string, p ChipProps) ui.Element
 | --- | --- | --- |
 | Selected | bool | 保留按下填充，并向辅助技术报告选中状态。 |
 | Disabled | bool | 禁止指针与按键；用 `DisabledTip` 解释。 |
-| DotColor | ui.Color | 文字前的小圆点，与别处的颜色对应；零颜色不画。 |
+| DotColor | style.Color | 文字前的小圆点，与别处的颜色对应；零颜色不画。 |
 | Icon | *ui.SVG | 圆点之后的图标；`nil` 不画。 |
 | OnClick | func() | 点击时运行；`nil` 时胶囊仍可获得焦点，但不响应点击。 |
 

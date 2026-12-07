@@ -24,7 +24,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Dark"
 
 ```go title="main.go"
 t := theme.Dark()
-t.Accent = ui.RGB(96, 205, 255)
+t.Accent = style.RGB(96, 205, 255)
 th := theme.Compile(t) // Compile once and keep the result.
 ```
 
@@ -34,7 +34,7 @@ th := theme.Compile(t) // Compile once and keep the result.
 
 ```go title="main.go"
 t := theme.Light()
-t.SurfaceRaised = ui.RGB(255, 255, 255)
+t.SurfaceRaised = style.RGB(255, 255, 255)
 th := theme.Compile(t)
 ```
 
@@ -43,7 +43,7 @@ th := theme.Compile(t)
 从一种颜色派生整套 accent ramp：`Accent`、`AccentHover`、`AccentActive`、tint、边框与前景，并让 `Primary*` 与 `Info*` 跟着走。需要换品牌色时用它，不要手填十几个字段——漏一个就会出现主按钮和消息条不同色。
 
 ```go title="view.go"
-t := theme.WithAccent(theme.Dark(), ui.RGB(123, 97, 255))
+t := theme.WithAccent(theme.Dark(), style.RGB(123, 97, 255))
 th := theme.Compile(t)
 ```
 
@@ -64,7 +64,7 @@ func Light() Tokens
 ### theme.WithAccent
 
 ```go title="func" sig
-func WithAccent(t Tokens, c ui.Color) Tokens
+func WithAccent(t Tokens, c style.Color) Tokens
 ```
 
 ## 行为与约束

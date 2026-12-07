@@ -9,7 +9,7 @@
 
 ## 安装
 
-需要 Go 1.27.3+ 与 MyGo v0.11.1+。
+需要 Go 1.27.3+ 与 MyGo v1.0.0-beta.2+。
 
 ```sh
 go get github.com/vleny/vleny-ui@latest
@@ -28,26 +28,29 @@ import (
 	"log"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	vui "github.com/vleny/vleny-ui/ui"
 )
 
 func main() {
-	name := "Vleny"
+	name := ui.NewSignal("Vleny")
 
-	view := func(c *ui.Context) {
-		c.SetTheme(vui.Theme())
-		vui.Shell(c, vui.ShellProps{
+	view := func() {
+		ui.Current().SetTheme(vui.Theme())
+		vui.Shell(vui.ShellProps{
 			TitleBar: &vui.TitleBarProps{Title: "示例"},
 		}, func() {
-			ui.Column(c).Padding(vui.PageSidePadding).Gap(24).Children(func() {
-				vui.Field(c, vui.FieldProps{
+			ui.Column().Style(style.Padding(vui.PageSidePadding), style.Gap(24)).Children(func() {
+				vui.Field(vui.FieldProps{
 					Label:       "名称",
 					Description: "显示在标题栏",
 				}, func() {
-					vui.Input(c, &name, vui.InputProps{Placeholder: "输入名称"})
+					vui.Input(name, vui.InputProps{Placeholder: "输入名称"})
 				})
-				vui.PrimaryButton(c, "保存")
+				vui.PrimaryButton("保存").OnClick(func() {
+					save(name.Get())
+				})
 			})
 		})
 	}
@@ -67,7 +70,7 @@ func main() {
 }
 ```
 
-`c.SetTheme(vui.Theme())` 把库的暗色主题交给 MyGo，`vui.LightTheme()` 是同一套几何与字号的亮色版本；不调用它，MyGo 自带控件仍用系统主题。`TitleBarStyle: mygo.TitleBarHidden` 保留系统窗口按钮并让页面铺满窗口；使用默认标题栏时 `c.TitleBar().Height == 0`，依附标题栏的状态要在此时复位。库只提供外壳槽位；页面标题、正文列与滚动由应用自己排版，需要对齐时取 `vui.PageColumnWidth` 等度量令牌。
+`ui.Current().SetTheme(vui.Theme())` 把库的暗色主题交给 MyGo，`vui.LightTheme()` 是同一套几何与字号的亮色版本；不调用它，MyGo 自带控件仍用系统主题。`TitleBarStyle: mygo.TitleBarHidden` 保留系统窗口按钮并让页面铺满窗口；使用默认标题栏时 `ui.Current().TitleBar().Get().Height == 0`，依附标题栏的状态要在此时复位。库只提供外壳槽位；页面标题、正文列与滚动由应用自己排版，需要对齐时取 `vui.PageColumnWidth` 等度量令牌。`ui.View(view)` 的视图函数只运行一次，状态放在信号里、由绑定跟随。
 
 ## 文档与演示
 
@@ -78,7 +81,7 @@ func main() {
 
 十三组控件：页面骨架、按钮、表单、浮层与菜单、导航与展开、数据展示、状态与反馈、布局与文本、节点图、设置、主题、图标、停靠布局。节点图的模型在 `ui/graph`：不依赖界面，可单独保存、校验、迁移与执行。
 
-换品牌色用 `theme.WithAccent(theme.Dark(), ui.RGB(123, 97, 255))`，它一次派生整套 accent ramp 并同步 `Primary*`、`Info*`，再交给 `theme.Compile`；手改单个 `Accent` 字段会让主按钮、消息条和选中态分成几种颜色。
+换品牌色用 `theme.WithAccent(theme.Dark(), style.RGB(123, 97, 255))`，它一次派生整套 accent ramp 并同步 `Primary*`、`Info*`，再交给 `theme.Compile`；手改单个 `Accent` 字段会让主按钮、消息条和选中态分成几种颜色。
 
 图标来自 [Lucide](https://lucide.dev)，`vui.Icon("check")` 按去扩展名的文件名取用，`IconNames()` 返回全集；缺失的图标名是编程错误，会 panic。
 
