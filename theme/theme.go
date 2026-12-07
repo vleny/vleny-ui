@@ -22,8 +22,7 @@ func Mix(a, b s.Color, t float32) s.Color {
 		v := (float64(x)*ca*(1-float64(t)) + float64(y)*oa*float64(t)) / alpha
 		return uint8(math.Round(v))
 	}
-	// TODO(mygo 1.0): style.Color{…} literals are ignored by style attributes in 1.0 (unexported set flag): use s.RGB, s.RGBA or s.Hex
-	return s.Color{R: ch(a.R, b.R), G: ch(a.G, b.G), B: ch(a.B, b.B), A: uint8(math.Round(alpha * 255))}
+	return s.RGBA(ch(a.R, b.R), ch(a.G, b.G), ch(a.B, b.B), float32(alpha))
 }
 
 // BorderHover lifts a border toward the text color by lift, as a control's
@@ -187,6 +186,7 @@ func Compile(t Tokens) *ui.Theme {
 		SurfaceHover:    t.Fill,
 		SurfacePressed:  t.FillStrong,
 		Border:          t.ControlStroke,
+		BorderStrong:    t.ControlStrokeStrong,
 		Text:            t.TextPrimary,
 		TextMuted:       t.TextSecondary,
 		Accent:          t.Accent,
@@ -250,22 +250,21 @@ const (
 	ElevationTooltip
 )
 
-type shadowLayer struct{ y, blur, alpha float32 }
-
 // The shadows are two soft layers, not a ring: the panel's own border draws
 // the edge, and the shadow carries the depth. The alphas stay close to
 // WinUI's flyout and dialog shadows; a dark palette needs a heavier one than a
-// light palette to read at all.
-var darkShadows = map[Elevation][]shadowLayer{
-	ElevationDialog:  {{y: 20, blur: 48, alpha: 0.42}, {y: 4, blur: 12, alpha: 0.18}},
-	ElevationOverlay: {{y: 8, blur: 24, alpha: 0.30}, {y: 2, blur: 6, alpha: 0.14}},
-	ElevationTooltip: {{y: 4, blur: 12, alpha: 0.24}, {y: 1, blur: 3, alpha: 0.10}},
+// light palette to read at all. s.Shadow keeps its shadows by pointer, so they
+// are built once here and shared.
+var darkShadows = map[Elevation][]s.BoxShadow{
+	ElevationDialog:  {{Y: 20, Blur: 48, Color: s.RGBA(0, 0, 0, 0.42)}, {Y: 4, Blur: 12, Color: s.RGBA(0, 0, 0, 0.18)}},
+	ElevationOverlay: {{Y: 8, Blur: 24, Color: s.RGBA(0, 0, 0, 0.30)}, {Y: 2, Blur: 6, Color: s.RGBA(0, 0, 0, 0.14)}},
+	ElevationTooltip: {{Y: 4, Blur: 12, Color: s.RGBA(0, 0, 0, 0.24)}, {Y: 1, Blur: 3, Color: s.RGBA(0, 0, 0, 0.10)}},
 }
 
-var lightShadows = map[Elevation][]shadowLayer{
-	ElevationDialog:  {{y: 20, blur: 48, alpha: 0.18}, {y: 4, blur: 12, alpha: 0.07}},
-	ElevationOverlay: {{y: 8, blur: 24, alpha: 0.11}, {y: 2, blur: 6, alpha: 0.05}},
-	ElevationTooltip: {{y: 4, blur: 12, alpha: 0.08}, {y: 1, blur: 3, alpha: 0.04}},
+var lightShadows = map[Elevation][]s.BoxShadow{
+	ElevationDialog:  {{Y: 20, Blur: 48, Color: s.RGBA(0, 0, 0, 0.18)}, {Y: 4, Blur: 12, Color: s.RGBA(0, 0, 0, 0.07)}},
+	ElevationOverlay: {{Y: 8, Blur: 24, Color: s.RGBA(0, 0, 0, 0.11)}, {Y: 2, Blur: 6, Color: s.RGBA(0, 0, 0, 0.05)}},
+	ElevationTooltip: {{Y: 4, Blur: 12, Color: s.RGBA(0, 0, 0, 0.08)}, {Y: 1, Blur: 3, Color: s.RGBA(0, 0, 0, 0.04)}},
 }
 
 // Elevate gives e the shadow of level. The panel draws its own edge, so a
@@ -275,8 +274,5 @@ func (t *Tokens) Elevate(e ui.Element, level Elevation) ui.Element {
 	if !t.Dark {
 		layers = lightShadows[level]
 	}
-	for _, l := range layers {
-		e.Shadow(0, l.y, l.blur, 0, s.RGBA(0, 0, 0, l.alpha))
-	}
-	return e
+	return e.Style(s.Shadow(layers))
 }

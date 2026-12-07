@@ -70,35 +70,15 @@ func drawerMetricsOf(size float32) drawerMetrics {
 // slides both ways: MyGo drops the overlay the frame the flag turns false, so
 // the drawer keeps its own presence and stays built until the slide out ends.
 func Drawer(open *bool, p DrawerProps, body func()) ui.Element {
-	c := ui.Current()
 	if open == nil {
 		panic("vlenyui: Drawer needs a non-nil open pointer")
 	}
-	st := detachedState(open, func() modalPresence { return modalPresence{} })
-	if *open {
-		st.shown, st.closing, st.exiting = true, false, false
-	} else if st.shown {
-		st.closing = true
-	}
-	if !st.shown {
-		return ui.Element{}
-	}
 	m := drawerMetricsOf(p.Size)
 	side := drawerSideOf(p.Side)
-	gone := false
-	// MyGo turns the flag it is given off when the backdrop is clicked or
-	// Escape is pressed; the caller's flag follows below, as with Dialog.
-	watched := st.shown
-	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-	c.Key(open)
-	// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep watched in a *ui.Signal and pass it
-	panel := ui.DialogBase(&watched, func(backdrop, panel ui.Element) {
+	watched := ui.NewSignal(*open)
+	ui.DialogBase(watched, func(backdrop, panel ui.Element) {
 		panel.Key(open)
 		tk := theme.Of()
-		// The backdrop dims with the panel on the way out, so the two leave
-		// together instead of the scrim vanishing under a moving panel; on the
-		// way in it fades with the panel's own entry.
-		dim := float32(1)
 		panel.Absolute().Padding(m.padY, m.padX).Gap(m.sectionGap)
 		modalSurface(panel, tk)
 		switch side {
@@ -109,64 +89,43 @@ func Drawer(open *bool, p DrawerProps, body func()) ui.Element {
 		default:
 			panel.Right(0).Top(0).Bottom(0).Width(m.size).MaxWidthPercent(100)
 		}
-		if st.closing {
-			panel.IgnoreInput(true)
-			if !st.exiting {
-				st.exiting = true
-				panel.Jump(drawerSlideKey, 1)
-			}
-			dim = panel.AnimateTo(drawerSlideKey, 0, drawerExitAnimation)
-			away := 100 * (1 - dim)
-			switch side {
-			case DrawerLeft:
-				panel.TranslatePercent(-away, 0)
-			case DrawerBottom:
-				panel.TranslatePercent(0, away)
-			default:
-				panel.TranslatePercent(away, 0)
-			}
-			panel.Style(ui.LiveOpacity(dim))
-			gone = dim <= 0.001
-		} else {
-			drawerEnter(panel, side)
-			dim = scrimAmount(panel)
-		}
-		backdrop.Background(tk.Canvas.Alpha(DialogScrimAlpha * dim))
+		drawerEnter(panel, side)
+		backdrop.Background(tk.Canvas.Alpha(DialogScrimAlpha))
 		modalName(panel, p.Title, p.Description)
 		modalContent(panel, tk, m.modalFrame, p.Title, p.Description, body, p.Footer, false)
 	})
-	if !watched {
+	if !watched.Peek() {
 		*open = false
 	}
-	if gone {
-		st.shown, st.closing, st.exiting = false, false, false
-		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-		c.Invalidate()
-	}
-	return panel
+	return ui.Element{}
 }
 
-const drawerSlideKey = "drawer-slide"
+// drawerEnterAnim is the tempo and curve a drawer slides on.
+var drawerEnterAnim = ui.Animation{Duration: MotionFast, Ease: EaseEnter}
 
-var drawerExitAnimation = ui.Animation{Duration: MotionFast, Ease: EaseExit}
-
-// drawerEnter brings the panel in from its edge: the frame that first shows it
-// draws it shifted outward and faded, and asks for one more frame, which
-// settles it over the fast tempo on the enter curve. It follows panelEnter's
-// reason for posing rather than transitioning: the backdrop is born in the same
-// frame, so a Transition would never enter (L-014).
+// drawerEnter gives the panel its whole slide: it comes in from its edge,
+// shifted outward and faded, and leaves the same way. The panel installs both
+// poses at once, because MyGo plays the Exit when the drawer's open flag turns
+// false; the scrim fades with the panel's own opacity.
 func drawerEnter(panel ui.Element, side DrawerSide) {
 	pose := s.Transform{}
 	switch side {
 	case DrawerLeft:
-		// TODO(mygo 1.0): style.Transform has no Fade: fade with s.Opacity(1 - fade) (Fade 1 was left out)
 		pose = s.Transform{X: -MotionDrawerOffset}
 	case DrawerBottom:
-		// TODO(mygo 1.0): style.Transform has no Fade: fade with s.Opacity(1 - fade) (Fade 1 was left out)
 		pose = s.Transform{Y: MotionDrawerOffset}
 	default:
-		// TODO(mygo 1.0): style.Transform has no Fade: fade with s.Opacity(1 - fade) (Fade 1 was left out)
 		pose = s.Transform{X: MotionDrawerOffset}
 	}
-	enterPose(panel, pose, enterAnimation)
+	panel.Style(
+		s.Enter(s.Pose(pose), s.Opacity(0)),
+		s.Exit(s.Pose(pose), s.Opacity(0)),
+		ui.Animate(&ui.Transition{
+			Animation:    drawerEnterAnim,
+			Pose:         true,
+			Opacity:      true,
+			ExitDuration: MotionFast,
+			ExitEase:     EaseExit,
+		}),
+	)
 }
