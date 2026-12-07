@@ -30,12 +30,9 @@ type SearchFieldProps struct {
 // a search field lines up with Input. The caller names it with Label; the kit
 // supplies no visible text.
 //
-// The field's visible box is InlineHeight (32 DIPs) tall, but the accessible
-// input inside it is only one line tall: MyGo's base sizes the input to the
-// line and keeps its padding and border on the outer field, which its public
-// API cannot resize. The kit keeps the 32-high recipe and accepts the smaller
-// accessible bounds; a click anywhere in the field, padding included,
-// focuses the input.
+// The field's box is InlineHeight (32 DIPs) tall, and MyGo's search input owns
+// that box, its padding included: a click anywhere in the field, padding
+// included, focuses typing.
 func SearchField(query *ui.Signal[string], p SearchFieldProps) *ui.TextInputElement {
 	if query == nil {
 		panic("vlenyui: SearchField needs a non-nil query pointer")
