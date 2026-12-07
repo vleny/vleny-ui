@@ -34,13 +34,14 @@ type SplitButtonProps struct {
 // actions, as Save beside Save As…: the leading segment does label's action,
 // and the arrow opens Items. MyGo owns the shared face, the divider, the
 // focus, the keys and the menu; the kit maps its MenuItemProps onto the menu,
-// gives the menu's panel the same raised surface as every other floating
-// panel, and reports the choice.
+// gives the menu's panel the same raised surface and its rows the same metrics
+// as every other floating panel, and reports the choice.
 //
 // Known limitation: the rows are MyGo's own, because the base builds them
-// inside its drawn menu and exposes no handle to replace them. They read the
-// kit's compiled theme, so their colors and type match. This is the same kind
-// of limit as DateField's calendar.
+// inside its drawn menu and exposes no handle to replace them. The kit aligns
+// their panel, inset, corner, gap and type; the base still draws the
+// highlight, the marks and the submenu indicator. This is the same kind of
+// limit as DateField's calendar.
 func SplitButton(label string, p SplitButtonProps) ui.Element {
 	var parts ui.SplitButtonParts
 	if p.Primary {
@@ -60,7 +61,7 @@ func SplitButton(label string, p SplitButtonProps) ui.Element {
 		items, onPick := p.Items, p.OnPick
 		parts.Arrow.PopoverMenuButton(func(m *ui.Menu) {
 			fillMenu(m, items, onPick)
-		}, ui.PopoverMenuButtonOptions{Panel: menuPanelSurface()})
+		}, drawnMenuOptions(nil))
 	}
 	parts.Group.Disabled(p.Disabled)
 	if p.OnClick != nil {
@@ -69,20 +70,54 @@ func SplitButton(label string, p SplitButtonProps) ui.Element {
 	return parts.Group
 }
 
+// drawnMenuOptions is how the kit styles a menu MyGo draws in the window:
+// the kit's floating surface, and the row and separator metrics of the kit's
+// own Menu. The rows themselves stay MyGo's, because the base builds them
+// inside its drawn menu and exposes no handle to replace them.
+func drawnMenuOptions(open *ui.Signal[bool]) ui.PopoverMenuButtonOptions {
+	return ui.PopoverMenuButtonOptions{
+		Open:      open,
+		Panel:     menuPanelSurface(),
+		Item:      menuRowSurface(),
+		Separator: menuSeparatorSurface(),
+	}
+}
+
 // menuPanelSurface is the surface a drawn menu panel takes from the kit: the
-// raised fill, the hairline edge, the overlay corner and the standard inset,
-// over the base's own theme look. The base applies the Panel option as a
-// constant style, so the paint-time palette roles are used here: they follow
-// the theme without a binding. Inverse is the raised surface, the same color
-// the kit's other floating panels take.
+// raised fill, the hairline edge, the overlay corner, the standard inset and
+// the overlay shadow, over the base's own theme look. The base applies the
+// Panel option as a constant style; the roles below are paint-time LightDark
+// pairs, so they follow the theme without a binding.
 func menuPanelSurface() s.Attr {
 	return s.Of(
 		s.Padding(selectPopupPadding),
 		s.Radius(theme.RadiusLG),
-		s.Background(s.Palette.Inverse),
-		s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+		s.Background(theme.SurfaceRaised),
+		s.BorderWidth(1), s.BorderColor(theme.BorderHairline),
 		s.TextColor(s.Palette.Text),
-		s.Shadow(s.BoxShadow{}),
+		theme.Shadow(theme.ElevationOverlay),
+	)
+}
+
+// menuRowSurface aligns a drawn menu's rows with the kit's own menu rows: the
+// shared inset, corner, gap, type step and transition. MyGo still draws the
+// highlight, the marks and the submenu indicator.
+func menuRowSurface() s.Attr {
+	return s.Of(
+		s.Padding(SelectItemPadY, SelectItemPadX),
+		s.Radius(theme.RadiusSM),
+		s.Gap(menuItemGap),
+		s.FontSize(theme.BodySize),
+		RowTransition,
+	)
+}
+
+// menuSeparatorSurface aligns a drawn menu's separators with the kit's own:
+// the same color and the same inset from the panel's edges.
+func menuSeparatorSurface() s.Attr {
+	return s.Of(
+		s.Background(theme.Border),
+		s.Margin(menuSeparatorGap, menuSeparatorGap),
 	)
 }
 

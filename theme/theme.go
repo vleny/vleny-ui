@@ -367,10 +367,16 @@ var shadowLayers = map[Elevation][]s.BoxShadow{
 	},
 }
 
+// Shadow is level as a style attribute, for a surface whose look is applied as
+// an attribute rather than to an Element, as a drawn menu's panel option.
+func Shadow(level Elevation) s.Attr {
+	return s.Shadow(shadowLayers[level])
+}
+
 // Elevate gives e the shadow of level. The panel draws its own edge, so a
 // floating surface reads as a layer, not as an outline.
 func Elevate(e ui.Element, level Elevation) ui.Element {
-	return e.Style(s.Shadow(shadowLayers[level]))
+	return e.Style(Shadow(level))
 }
 
 // Elevate gives e the shadow of level, as the package function does. It keeps
