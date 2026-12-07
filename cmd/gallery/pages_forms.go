@@ -473,3 +473,118 @@ func drawCalendar(g *gallery) {
 		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(8)).Children(details)
 	})
 }
+
+// drawCheckboxState shows the three-state check box sample.
+func drawCheckboxState(g *gallery) {
+	ui.Column().Style(style.Gap(12)).Children(func() {
+		// The three rows' checks live on the gallery, so a page rebuild keeps
+		// them while the select-all box reads all three. MyGo writes the
+		// user's choice into the control's signal before OnChange runs, so the
+		// handlers copy that choice into the other signals.
+		boxes := g.winuiChecks
+		on := ui.NewMemo(func() int {
+			n := 0
+			for _, box := range boxes {
+				if box.Get() {
+					n++
+				}
+			}
+			return n
+		})
+		// The select-all box's state derives from the three rows; the
+		// watch's apply is where the derived value is written.
+		ui.Watch(func() ui.CheckState {
+			switch n := on.Get(); {
+			case n == len(boxes):
+				return ui.CheckOn
+			case n > 0:
+				return ui.CheckMixed
+			default:
+				return ui.CheckOff
+			}
+		}, func(state, _ ui.CheckState) {
+			g.selectAll.Set(state)
+		})
+		vui.CheckboxState(g.selectAll, "全选").OnChange(func() {
+			checked := g.selectAll.Peek() == ui.CheckOn
+			for _, box := range boxes {
+				box.Set(checked)
+			}
+		})
+		ui.Row().Style(style.Wrap(true), style.Gap(16), style.Align(style.Center)).Children(func() {
+			for i, label := range []string{"同步设置", "发送诊断", "加入预览"} {
+				vui.Checkbox(boxes[i], label)
+			}
+		})
+		ui.Textf("已选 %d / %d 项", on, len(boxes)).Style(
+			style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine), style.TextColor(style.Palette.TextMuted))
+	})
+}
+
+// drawSliderTicks shows the slider with tick marks under the track: one sample
+// at the step the ticks follow, and a finer one whose ticks pass the cap and so
+// are left out.
+func drawSliderTicks(g *gallery) {
+	// Two sliders must not share one value, so the fine one keeps its own
+	// value on the gallery and dragging it leaves the first alone.
+	fine := g.fine
+	ui.Column().Style(style.Gap(12)).Children(func() {
+		vui.Field(vui.FieldProps{Label: "音量", Description: "步长 10，轨道下方是刻度"}, func() {
+			vui.Slider(g.ticks, 0, 100, vui.SliderProps{Step: 10, Ticks: true}).Label("音量")
+		})
+		vui.Field(vui.FieldProps{Label: "精细", Description: "步长 0.5，201 个刻度超过上限，不画"}, func() {
+			vui.Slider(fine, 0, 100, vui.SliderProps{Step: 0.5, Ticks: true}).Label("精细")
+		})
+		ui.Textf("当前值 %.0f", g.ticks).Style(
+			style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine), style.TextColor(style.Palette.TextMuted))
+	})
+}
+
+// drawRating shows the rating sample: MyGo's stars and keys, re-tinted by the
+// kit, and the value the click writes.
+func drawRating(g *gallery) {
+	vui.Field(vui.FieldProps{
+		Label:       "评分",
+		Description: "点击星星设置，再点一次清除",
+	}, func() {
+		vui.Rating(g.rating, 5, vui.RatingProps{Label: "评分"})
+		ui.Textf("当前评分 %d / 5", g.rating).Style(
+			style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine), style.TextColor(style.Palette.TextMuted))
+	})
+}
+
+// drawPassword shows the password input. The kit carries no copy of its own,
+// so the gallery's Chinese labels live in this package.
+func drawPassword(g *gallery) {
+	ui.Column().Style(style.Gap(10)).Children(func() {
+		vui.Field(vui.FieldProps{Label: "密码", Description: "输入内容以遮蔽字符显示"}, func() {
+			vui.Input(g.secret, vui.InputProps{Password: true, Placeholder: "输入密码"})
+		})
+		vui.Hint("密码框只遮蔽单行输入；辅助技术读不到内容。")
+	})
+}
+
+// drawDecimal shows the exact decimal input.
+func drawDecimal(g *gallery) {
+	ui.Column().Style(style.Gap(10)).Children(func() {
+		vui.Field(vui.FieldProps{Label: "金额", Description: "精确到分，不会四舍五入"}, func() {
+			vui.DecimalInput(g.amount, vui.DecimalInputProps{
+				Lo: "0", Step: "0.01", Width: sampleWidth(220),
+			}).Label("金额")
+		})
+		ui.Textf("当前值 %q", g.amount).Style(
+			style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine), style.TextColor(style.Palette.TextMuted))
+	})
+}
+
+// drawAutocomplete shows the autocomplete sample.
+func drawAutocomplete(g *gallery) {
+	ui.Column().Style(style.Gap(10)).Children(func() {
+		vui.Field(vui.FieldProps{Label: "城市", Description: "输入时在下方给出建议"}, func() {
+			vui.Autocomplete(g.city, []string{"上海", "北京", "深圳", "杭州", "成都"},
+				vui.AutocompleteProps{Placeholder: "输入城市"}).Label("城市")
+		})
+		ui.Textf("当前值 %q", g.city).Style(
+			style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine), style.TextColor(style.Palette.TextMuted))
+	})
+}

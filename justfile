@@ -18,7 +18,7 @@ build:
 # Report suspicious constructs.
 [group('check')]
 vet:
-    go vet .
+    go vet ./...
 
 # Report suspicious constructs with MyGo's own vet pass.
 [group('check')]

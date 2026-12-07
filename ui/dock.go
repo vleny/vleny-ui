@@ -144,6 +144,15 @@ const (
 	DockBottom DockEdge = "bottom"
 )
 
+const (
+	// DockBorderSize is an open edge border's default width or height in
+	// DIPs, used when DockBorder.Size is zero.
+	DockBorderSize float32 = 240
+	// DockSplitFixedSize is a fixed pane's default size in DIPs, used when a
+	// split with DockSplitFirst or DockSplitSecond leaves Ratio zero.
+	DockSplitFixedSize float32 = 240
+)
+
 // DockBorder is a tabset along one edge of the layout. The rail of tab
 // buttons stays in view; the open tab's body takes Size when Open, and
 // shrinks the layout, or overlays it when Overlay is set. AutoHide puts the

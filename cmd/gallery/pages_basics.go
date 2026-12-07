@@ -361,3 +361,34 @@ func drawCommandBar(g *gallery) {
 		})
 	})
 }
+
+// drawToggleButton shows the toggle button sample.
+func drawToggleButton(g *gallery) {
+	ui.Column().Style(style.Gap(16)).Children(func() {
+		sampleRow("文字开关", func() {
+			vui.ToggleButton(g.toggleBold, "加粗", vui.ToggleButtonProps{})
+			vui.ToggleButton(g.toggleItalic, "斜体", vui.ToggleButtonProps{})
+			vui.ToggleButton(g.toggleWrap, "自动换行", vui.ToggleButtonProps{})
+		})
+		sampleRow("尺寸与表面", func() {
+			vui.ToggleButton(g.toggleBold, "Small", vui.ToggleButtonProps{Size: vui.Small})
+			vui.ToggleButton(g.toggleItalic, "Middle", vui.ToggleButtonProps{Size: vui.Middle})
+			vui.ToggleButton(g.toggleWrap, "Large", vui.ToggleButtonProps{Size: vui.Large})
+			vui.ToggleButton(g.toggleItalic, "Primary", vui.ToggleButtonProps{
+				Variant: vui.Filled,
+				On:      vui.Primary,
+			})
+		})
+		on := ui.NewMemo(func() int {
+			n := 0
+			for _, enabled := range []*ui.Signal[bool]{g.toggleBold, g.toggleItalic, g.toggleWrap} {
+				if enabled.Get() {
+					n++
+				}
+			}
+			return n
+		})
+		ui.Textf("已开启 %d 项", on).Style(
+			style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine), style.TextColor(style.Palette.TextMuted))
+	})
+}
