@@ -109,7 +109,7 @@ func accentAlphas(t Tokens) (subtle, border float32) {
 func RelativeLuminance(c s.Color) float64 {
 	ch := func(v uint8) float64 {
 		f := float64(v) / 255
-		if f <= 0.03928 {
+		if f <= 0.04045 {
 			return f / 12.92
 		}
 		return math.Pow((f+0.055)/1.055, 2.4)
