@@ -18,12 +18,12 @@ build:
 # Report suspicious constructs.
 [group('check')]
 vet:
-    go vet ./...
+    go vet .
 
 # Report suspicious constructs with MyGo's own vet pass.
 [group('check')]
 mygo-vet:
-    go run github.com/egoist/mygo/cmd/mygo@{{mygo_version}} vet ./...
+    go run github.com/egoist/mygo/cmd/mygo@{{mygo_version}} vet .
 
 # Run the tests.
 [group('check')]
