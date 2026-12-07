@@ -7,9 +7,10 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// Divider draws a one pixel rule across the available width.
-func Divider() {
-	ui.Box().Style(s.Height(ruleHeight), s.NoShrink(true), s.Width(s.Fill), s.Background(s.Palette.Border))
+// Divider draws a one pixel rule across the available width, carrying the
+// separator role so assistive technology reads it as one.
+func Divider() ui.Element {
+	return ui.Divider().Style(s.Height(ruleHeight), s.NoShrink(true), s.Width(s.Fill), s.Background(s.Palette.Border))
 }
 
 // ColumnRule separates two groups of actions in a row: a short vertical rule
