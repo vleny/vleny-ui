@@ -10,7 +10,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Autocomplete"
 
 ## 用法
 
-输入时在下方给出建议的文本输入，对应 WinUI 的 AutoSuggestBox：没有 chevron，建议列表贴在输入框下方。输入、过滤信号、方向键、Enter、Escape、焦点和 combo box 语义由 MyGo 提供；库把输入框画成 `Input` 的样子，弹出层复用 select 的选项行。选中的建议写入 `value`，光标停在末尾，用户可以继续输入。
+输入时在下方给出建议的文本输入，对应 WinUI 的 AutoSuggestBox：没有 chevron，建议列表贴在输入框下方。输入、过滤信号、方向键、Enter、Escape、焦点和 combo box 语义由 MyGo 提供；库把输入框画成 `Input` 的样子，弹出层复用 select 的选项行。选中的建议写入 `value`，光标停在末尾，用户可以继续输入。`suggestions` 可以是切片，也可以是函数、signal、memo 或 async 列表，弹出层跟随其变化。
 
 ```go title="view.go"
 vui.Autocomplete(city, cities, vui.AutocompleteProps{
@@ -22,7 +22,7 @@ vui.Autocomplete(city, cities, vui.AutocompleteProps{
 ## 签名
 
 ```go title="func" sig
-func Autocomplete(value *ui.Signal[string], suggestions []string, p AutocompleteProps) ui.Element
+func Autocomplete[L ui.ListValue[string]](value *ui.Signal[string], suggestions L, p AutocompleteProps) ui.Element
 ```
 
 ## 参数

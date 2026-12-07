@@ -99,8 +99,7 @@ func drawStepper(g *gallery) {
 
 func drawToken(g *gallery) {
 	vui.Field(vui.FieldProps{Label: "收件人", Description: "输入后回车添加"}, func() {
-		vui.TokenField(g.tokens, vui.TokenFieldProps{
-			Suggestions: []string{"ada@example.com", "grace@example.com", "linus@example.com"},
+		vui.TokenField(g.tokens, []string{"ada@example.com", "grace@example.com", "linus@example.com"}, vui.TokenFieldProps{
 			Placeholder: "输入邮箱后回车",
 			Label:       "收件人",
 		})

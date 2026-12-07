@@ -94,7 +94,10 @@ func controlBorder(tk *theme.Tokens, active bool) s.Color {
 // the arrows, Home and End, Enter and Space, Escape, the press outside and the
 // accessible popup button; the kit owns the trigger's box and the popup's
 // surface. An empty options list draws an empty popup.
-func Select[T comparable](selected *ui.Signal[T], options []SelectOption[T], p SelectProps) ui.Element {
+//
+// options is a slice, or a function, signal, memo or async list giving one,
+// and the popup follows it as it changes.
+func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T], options L, p SelectProps) ui.Element {
 	if selected == nil {
 		panic("vlenyui: Select needs a non-nil selected pointer")
 	}
@@ -104,17 +107,23 @@ func Select[T comparable](selected *ui.Signal[T], options []SelectOption[T], p S
 	sel := ui.SelectBaseOpen(selected, open)
 	trig := sel.Trigger
 
+	read := listReader[SelectOption[T]](options)
+	rows := listRows(read, func(opt SelectOption[T]) string { return opt.Label })
 	text := ui.NewMemo(func() string {
-		label, _ := selectText(options, selected.Get(), p.Placeholder)
+		label, _ := selectText(read(), selected.Get(), p.Placeholder)
 		return label
 	})
-	// chosenIndex marks only the first option holding the selected value, as
-	// the trigger shows the first label; -1 means the placeholder shows.
-	chosenIndex := ui.NewMemo(func() int {
-		_, index := selectText(options, selected.Get(), p.Placeholder)
-		return index
+	// chosen names the first option holding the selected value, as the trigger
+	// shows the first label; the row key that is not ours is not marked, even
+	// when a later option holds the same value.
+	chosen := ui.NewMemo(func() selectChoice {
+		list := read()
+		_, index := selectText(list, selected.Get(), p.Placeholder)
+		if index < 0 {
+			return selectChoice{}
+		}
+		return selectChoice{key: rows()[index].key, ok: true}
 	})
-	chosen := func() bool { return chosenIndex.Get() >= 0 }
 	trig.Style(s.Height(m.height), s.Gap(m.gap), s.Align(s.Center), s.Cursor(s.CursorPointer)).
 		Disabled(p.Disabled).
 		// The base reads the raw value; the visible text is what a screen
@@ -125,7 +134,7 @@ func Select[T comparable](selected *ui.Signal[T], options []SelectOption[T], p S
 	controlBox(trig, tk, box, controlSurfaceRaised)
 	trig.Style(
 		s.TextColor(func() s.Color {
-			if chosen() {
+			if chosen.Get().ok {
 				return theme.TextPrimary
 			}
 			return theme.TextPlaceholder
@@ -146,20 +155,29 @@ func Select[T comparable](selected *ui.Signal[T], options []SelectOption[T], p S
 		// drop-down does; no offset keeps it there. The layout reads the
 		// placement as the gap above the popup when it flips, and a flush
 		// popup stays flush either way.
-		applyPanel(panel, selected, dropdownMetrics(tk))
+		applyPanel(panel, dropdownMetrics(tk))
 		// The panel stops at the dropdown height; the list scrolls inside
 		// it, so a long option list never draws past the window.
 		scroll := ui.ScrollView().Style(s.Shrink(1))
 		scroll.Children(func() {
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
-				for i, opt := range options {
-					option, index := opt, i
-					selectItem(tk, sel, option, func() bool { return chosenIndex.Get() == index }, m)
-				}
+				ui.For(rows, func(r listRow[SelectOption[T]]) optionKey { return r.key },
+					func(r listRow[SelectOption[T]]) {
+						selectItem(tk, sel, r.item, func() bool {
+							return chosen.Get() == selectChoice{key: r.key, ok: true}
+						}, m)
+					})
 			})
 		})
 	}, ui.Placement{})
 	return trig
+}
+
+// selectChoice is the option the trigger marks: the key of the first option
+// holding the selected value, or ok false for the placeholder.
+type selectChoice struct {
+	key optionKey
+	ok  bool
 }
 
 // selectPill is the bar that marks the chosen option at its leading edge.
@@ -180,11 +198,10 @@ func selectPill(chosen func() bool) ui.Element {
 func selectItem[T comparable](tk *theme.Tokens, sel *ui.SelectParts[T], opt SelectOption[T], chosen func() bool, m selectMetric) {
 	item := sel.Item(opt.Value)
 	item = stylePopupRow(item, popupRowProps{
-		gap: m.gap,
-		fg:  s.Palette.Text,
-	}).Style(
-		s.Focused(s.Background(theme.FillSubtle)),
-	).Label(opt.Label).Disabled(opt.Disabled).AccessSelected(chosen)
+		gap:     m.gap,
+		fg:      s.Palette.Text,
+		focused: true,
+	}).Label(opt.Label).Disabled(opt.Disabled).AccessSelected(chosen)
 	item.Children(func() {
 		selectPill(chosen)
 		ui.Text(opt.Label).Style(s.SingleLine(true), s.Grow(1))

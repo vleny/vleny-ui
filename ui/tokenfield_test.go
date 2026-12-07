@@ -12,7 +12,7 @@ import (
 
 // tokenFieldTester shows one labeled token field, wide enough for its chips and
 // its suggestions.
-func tokenFieldTester(tokens *ui.Signal[[]string], p TokenFieldProps) *ui.Tester {
+func tokenFieldTester(tokens *ui.Signal[[]string], suggestions []string, p TokenFieldProps) *ui.Tester {
 	if p.Width == 0 {
 		p.Width = 320
 	}
@@ -20,7 +20,7 @@ func tokenFieldTester(tokens *ui.Signal[[]string], p TokenFieldProps) *ui.Tester
 		p.Label = "Tags"
 	}
 	return ui.NewTester(func() {
-		TokenField(tokens, p)
+		TokenField(tokens, suggestions, p)
 	}, 400, 320)
 }
 
@@ -28,7 +28,7 @@ func tokenFieldTester(tokens *ui.Signal[[]string], p TokenFieldProps) *ui.Tester
 // every token before it and leaves the rest as the text being typed.
 func TestTokenFieldAddsWithEnterAndComma(t *testing.T) {
 	tokens := ui.NewSignalFunc([]string(nil), slices.Equal)
-	tt := tokenFieldTester(tokens, TokenFieldProps{})
+	tt := tokenFieldTester(tokens, nil, TokenFieldProps{})
 	tt.Frame()
 
 	if err := tt.Click("Tags"); err != nil {
@@ -52,7 +52,7 @@ func TestTokenFieldAddsWithEnterAndComma(t *testing.T) {
 // Backspace in the empty input takes out the last token.
 func TestTokenFieldBackspaceRemovesLast(t *testing.T) {
 	tokens := ui.NewSignalFunc([]string{"alpha", "beta"}, slices.Equal)
-	tt := tokenFieldTester(tokens, TokenFieldProps{})
+	tt := tokenFieldTester(tokens, nil, TokenFieldProps{})
 	tt.Frame()
 
 	if err := tt.Click("Tags"); err != nil {
@@ -71,7 +71,7 @@ func TestTokenFieldBackspaceRemovesLast(t *testing.T) {
 // Clicking a suggestion adds it as a token, as Enter on it would.
 func TestTokenFieldAddsSuggestionByClick(t *testing.T) {
 	tokens := ui.NewSignalFunc([]string(nil), slices.Equal)
-	tt := tokenFieldTester(tokens, TokenFieldProps{Suggestions: []string{"Alpha", "Beta", "Gamma"}})
+	tt := tokenFieldTester(tokens, []string{"Alpha", "Beta", "Gamma"}, TokenFieldProps{})
 	tt.Frame()
 
 	if err := tt.Click("Tags"); err != nil {
@@ -99,7 +99,7 @@ func TestTokenFieldAddsSuggestionByClick(t *testing.T) {
 // The chip's removal button takes that token out and leaves the others.
 func TestTokenFieldRemovesChip(t *testing.T) {
 	tokens := ui.NewSignalFunc([]string{"alpha", "beta"}, slices.Equal)
-	tt := tokenFieldTester(tokens, TokenFieldProps{})
+	tt := tokenFieldTester(tokens, nil, TokenFieldProps{})
 	tt.Frame()
 
 	if err := tt.Click("Remove alpha"); err != nil {
@@ -114,7 +114,7 @@ func TestTokenFieldRemovesChip(t *testing.T) {
 // in place of the empty value.
 func TestTokenFieldPlaceholder(t *testing.T) {
 	tokens := ui.NewSignalFunc([]string(nil), slices.Equal)
-	tt := tokenFieldTester(tokens, TokenFieldProps{Placeholder: "Add tags"})
+	tt := tokenFieldTester(tokens, nil, TokenFieldProps{Placeholder: "Add tags"})
 	tt.Frame()
 
 	info, ok := tt.AccessByRole(ui.RoleTextField, "Tags")
@@ -130,7 +130,7 @@ func TestTokenFieldPlaceholder(t *testing.T) {
 // assistive technology reports it disabled.
 func TestTokenFieldDisabled(t *testing.T) {
 	tokens := ui.NewSignalFunc([]string(nil), slices.Equal)
-	tt := tokenFieldTester(tokens, TokenFieldProps{Disabled: true})
+	tt := tokenFieldTester(tokens, nil, TokenFieldProps{Disabled: true})
 	tt.Frame()
 
 	info, ok := tt.AccessByRole(ui.RoleTextField, "Tags")
@@ -149,7 +149,7 @@ func TestTokenFieldDisabled(t *testing.T) {
 // tokens still works: there is nothing to suggest, not nothing to type.
 func TestTokenFieldWithoutSuggestions(t *testing.T) {
 	tokens := ui.NewSignalFunc([]string(nil), slices.Equal)
-	tt := tokenFieldTester(tokens, TokenFieldProps{Suggestions: []string{}})
+	tt := tokenFieldTester(tokens, []string{}, TokenFieldProps{})
 	tt.Frame()
 
 	if _, ok := tt.AccessByRole(ui.RoleTextField, "Tags"); !ok {
@@ -169,7 +169,7 @@ func TestTokenFieldWithoutSuggestions(t *testing.T) {
 // caught before the context is read.
 func TestTokenFieldNilTokensPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		TokenField(nil, TokenFieldProps{})
+		TokenField[[]string](nil, nil, TokenFieldProps{})
 	})
 	if !panicked {
 		t.Fatal("TokenField with a nil tokens pointer did not panic")

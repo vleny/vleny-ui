@@ -41,8 +41,6 @@ type scrubState struct {
 	lastX  float32
 }
 
-type scrubStateKey struct{}
-
 // ScrubLabel edits *value between lo and hi as design tools do: the label
 // reads a caption and the value, and the pointer pressed on it and moved
 // sideways raises or lowers the value, one full range over ScrubTravel DIPs.
@@ -140,7 +138,7 @@ func scrubDrag(row ui.Element, value *ui.Signal[float64], lo, hi, step float64, 
 	if p.Disabled {
 		return
 	}
-	st := detachedState(scrubStateKey{}, func() scrubState { return scrubState{} })
+	st := detachedState(func() scrubState { return scrubState{} })
 	row.OnPointer(func(ev ui.PointerEvent) {
 		s := st.Peek()
 		switch ev.Kind {
