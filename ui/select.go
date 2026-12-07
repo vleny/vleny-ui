@@ -113,12 +113,16 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 		label, _ := selectText(read(), selected.Get(), p.Placeholder)
 		return label
 	})
-	// chosen names the first option holding the selected value, as the trigger
-	// shows the first label; the row key that is not ours is not marked, even
-	// when a later option holds the same value.
+	// first is the index of the first option holding the selected value, or -1
+	// for the placeholder, as the trigger shows the first label. A slice's rows
+	// take it as their identity, so a static list needs no keys; a followed
+	// list keys its rows and compares the key.
+	first := ui.NewMemo(func() int {
+		_, index := selectText(read(), selected.Get(), p.Placeholder)
+		return index
+	})
 	chosen := ui.NewMemo(func() selectChoice {
-		list := read()
-		_, index := selectText(list, selected.Get(), p.Placeholder)
+		index := first.Get()
 		if index < 0 {
 			return selectChoice{}
 		}
@@ -134,7 +138,7 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 	controlBox(trig, tk, box, controlSurfaceRaised)
 	trig.Style(
 		s.TextColor(func() s.Color {
-			if chosen.Get().ok {
+			if first.Get() >= 0 {
 				return theme.TextPrimary
 			}
 			return theme.TextPlaceholder
@@ -161,11 +165,35 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 		scroll := ui.ScrollView().Style(s.Shrink(1))
 		scroll.Children(func() {
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
+				if list, ok := any(options).([]SelectOption[T]); ok {
+					// A slice keeps its order and length for the life of the
+					// view: its index is the row's identity, so the popup need
+					// not key rows it makes afresh on every open. The kit's own
+					// selected mark is only needed where a value repeats: the
+					// base marks the option with the focus, or the chosen one
+					// while none has it, which a unique value already satisfies.
+					//
+					// TODO: a long list still pays to build every row on each
+					// open, since MyGo's SelectBase disposes its popup items as
+					// it closes (https://github.com/egoist/mygo/issues/3075).
+					// Revisit when the base keeps or virtualizes them.
+					dup := duplicatedValues(list)
+					for i, opt := range list {
+						isChosen := func() bool { return first.Get() == i }
+						var access func() bool
+						if dup[opt.Value] {
+							access = isChosen
+						}
+						selectItem(tk, sel, opt, isChosen, access, m)
+					}
+					return
+				}
 				ui.For(rows, func(r listRow[SelectOption[T]]) optionKey { return r.key },
 					func(r listRow[SelectOption[T]]) {
-						selectItem(tk, sel, r.item, func() bool {
+						isChosen := func() bool {
 							return chosen.Get() == selectChoice{key: r.key, ok: true}
-						}, m)
+						}
+						selectItem(tk, sel, r.item, isChosen, isChosen, m)
 					})
 			})
 		})
@@ -173,11 +201,31 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 	return trig
 }
 
-// selectChoice is the option the trigger marks: the key of the first option
-// holding the selected value, or ok false for the placeholder.
+// selectChoice is the option a followed list's row marks: the key of the first
+// option holding the selected value, or ok false for the placeholder.
 type selectChoice struct {
 	key optionKey
 	ok  bool
+}
+
+// duplicatedValues returns the values more than one option holds. The base
+// marks the option with the focus, or the chosen one while none has it, which
+// a unique value already satisfies, so the kit only narrows that to the first
+// when a value repeats.
+func duplicatedValues[T comparable](options []SelectOption[T]) map[T]bool {
+	seen := make(map[T]struct{}, len(options))
+	var dup map[T]bool
+	for _, opt := range options {
+		if _, ok := seen[opt.Value]; ok {
+			if dup == nil {
+				dup = make(map[T]bool)
+			}
+			dup[opt.Value] = true
+		} else {
+			seen[opt.Value] = struct{}{}
+		}
+	}
+	return dup
 }
 
 // selectPill is the bar that marks the chosen option at its leading edge.
@@ -194,14 +242,20 @@ func selectPill(chosen func() bool) ui.Element {
 
 // selectItem builds one option. The option the pointer or the keys are on
 // takes the tertiary fill; the chosen one marks its leading edge with the
-// accent bar and tells assistive technology it is selected.
-func selectItem[T comparable](tk *theme.Tokens, sel *ui.SelectParts[T], opt SelectOption[T], chosen func() bool, m selectMetric) {
+// accent bar. access, when not nil, narrows the base's selected state to the
+// first option holding a repeated value; nil leaves the base's own marking,
+// which reports the option with the focus, or the chosen one while none has
+// it.
+func selectItem[T comparable](tk *theme.Tokens, sel *ui.SelectParts[T], opt SelectOption[T], chosen func() bool, access func() bool, m selectMetric) {
 	item := sel.Item(opt.Value)
 	item = stylePopupRow(item, popupRowProps{
 		gap:     m.gap,
 		fg:      s.Palette.Text,
 		focused: true,
-	}).Label(opt.Label).Disabled(opt.Disabled).AccessSelected(chosen)
+	}).Label(opt.Label).Disabled(opt.Disabled)
+	if access != nil {
+		item = item.AccessSelected(access)
+	}
 	item.Children(func() {
 		selectPill(chosen)
 		ui.Text(opt.Label).Style(s.SingleLine(true), s.Grow(1))
