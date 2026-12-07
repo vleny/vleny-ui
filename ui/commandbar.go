@@ -125,7 +125,7 @@ func commandBarItem(it CommandBarItem, pos CommandLabelPosition) {
 func commandBarControl(it CommandBarItem, pos CommandLabelPosition) ui.Element {
 	switch {
 	case len(it.Menu) > 0:
-		open := detachedState(commandMenuState{}, func() bool { return false })
+		open := detachedState(func() bool { return false })
 		b := Menu(open, it.Menu, nil)
 		return styleCommand(b, it, pos, func() bool { return open.Get() })
 	case it.On != nil:
@@ -146,10 +146,6 @@ func commandBarControl(it CommandBarItem, pos CommandLabelPosition) ui.Element {
 		return b
 	}
 }
-
-// commandMenuState keys a command's menu open state. Every menu command draws
-// its own zero-size state box, so one key serves them all.
-type commandMenuState struct{}
 
 // styleCommand gives b the command look: no face at rest, a hover fill, and a
 // held fill while a toggle is on or a menu is open. active reads which of the
@@ -235,7 +231,7 @@ func commandGlyph(svg *ui.SVG, fg s.Color) {
 // turn it into a submenu of its overflow; a bare MenuBase trigger is anchored
 // to the hidden button and opens nowhere.
 func commandBarMore(label string, items []MenuItemProps) {
-	open := detachedState(commandBarMoreState{}, func() bool { return false })
+	open := detachedState(func() bool { return false })
 	b := ui.ButtonBase()
 	StyleActionIcon(b, Icon("ellipsis"), ActionIconProps{
 		Title:     label,
@@ -255,6 +251,3 @@ func commandBarMore(label string, items []MenuItemProps) {
 func commandBarMoreActive(active func() bool) s.Attr {
 	return s.When(active, s.Background(actionIconFill(ActionIconBorderless, true, buttonRest)))
 }
-
-// commandBarMoreState keys the "…" trigger's open state.
-type commandBarMoreState struct{}

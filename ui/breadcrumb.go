@@ -58,7 +58,7 @@ func BreadcrumbBar(items []string, onPick func(i int), p BreadcrumbBarProps) ui.
 	bar := ui.Row().Style(s.Gap(0), s.Align(s.Center), s.AlignSelf(s.Start), s.Height(InlineHeight))
 	bar.Role(ui.RoleNavigation)
 	bar = withLabel(bar, p.Label)
-	open := detachedState(breadcrumbOverflowKey{}, func() bool { return false })
+	open := detachedState(func() bool { return false })
 	if len(items) == 0 {
 		return bar
 	}

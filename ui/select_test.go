@@ -96,7 +96,7 @@ func TestControlBorder(t *testing.T) {
 // caught before the context is read.
 func TestSelectNilSelectedPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		Select[int](nil, nil, SelectProps{})
+		Select[int, []SelectOption[int]](nil, nil, SelectProps{})
 	})
 	if !panicked {
 		t.Fatal("Select with a nil selected pointer did not panic")
@@ -109,8 +109,8 @@ func TestSelectNilSelectedPanics(t *testing.T) {
 // Select and SelectOption must instantiate for every comparable type the
 // callers use; the compiler checks each one here.
 func TestSelectInstantiates(t *testing.T) {
-	var _ = Select[int]
-	var _ = Select[string]
+	var _ = Select[int, []SelectOption[int]]
+	var _ = Select[string, []SelectOption[string]]
 	var _ = SelectOption[int]{Value: 1}
 	var _ = SelectOption[string]{Value: "a"}
 }

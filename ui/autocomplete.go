@@ -34,7 +34,10 @@ type AutocompleteProps struct {
 // nothing more to take. When nothing matches, the popup disappears and shows
 // no empty-result row. Equal suggestions are drawn as separate rows; the
 // caller need not deduplicate them.
-func Autocomplete(value *ui.Signal[string], suggestions []string, p AutocompleteProps) ui.Element {
+//
+// suggestions is a slice, or a function, signal, memo or async list giving
+// one, and the popup follows it as it changes.
+func Autocomplete[L ui.ListValue[string]](value *ui.Signal[string], suggestions L, p AutocompleteProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: Autocomplete needs a non-nil value pointer")
 	}
@@ -59,12 +62,13 @@ func Autocomplete(value *ui.Signal[string], suggestions []string, p Autocomplete
 	// the wrapper's, as in MyGo's own autocomplete, and runs only while typing.
 	cb.Popup(func(panel ui.Element) {
 		// The base attaches the popup flush to the input.
-		applyPanel(panel, value, dropdownMetrics(tk))
+		applyPanel(panel, dropdownMetrics(tk))
 		scroll := ui.ScrollView().Style(style.Shrink(1))
 		scroll.Children(func() {
 			ui.Column().Style(style.Width(style.Fill)).Children(func() {
-				ui.For(optionRows(autocompleteSuggestions(cb, value, suggestions)), optionRowKey,
-					func(o optionRow) { comboboxItem(cb, o.text, nil) })
+				ui.For(listRows(autocompleteSuggestions(cb, value, suggestions), func(s string) string { return s }),
+					func(r listRow[string]) optionKey { return r.key },
+					func(r listRow[string]) { comboboxItem(cb, r.item, nil) })
 			})
 		})
 	}, ui.Placement{})
@@ -73,9 +77,10 @@ func Autocomplete(value *ui.Signal[string], suggestions []string, p Autocomplete
 
 // autocompleteSuggestions yields the suggestions to show: those containing the
 // typed text, ignoring case, leaving out the one equal to it, and none while
-// the text is blank. The function reads the base's filtering and the value, so
-// the popup follows typing.
-func autocompleteSuggestions(cb *ui.ComboboxParts, value *ui.Signal[string], suggestions []string) func() []string {
+// the text is blank. The function reads the base's filtering and the value,
+// and follows the list, so the popup updates as either changes.
+func autocompleteSuggestions[L ui.ListValue[string]](cb *ui.ComboboxParts, value *ui.Signal[string], suggestions L) func() []string {
+	read := listReader[string](suggestions)
 	return func() []string {
 		if !cb.Filtering() {
 			return nil
@@ -85,7 +90,7 @@ func autocompleteSuggestions(cb *ui.ComboboxParts, value *ui.Signal[string], sug
 			return nil
 		}
 		var shown []string
-		for _, s := range comboboxMatching(suggestions, q) {
+		for _, s := range comboboxMatching(read(), q) {
 			if !strings.EqualFold(s, q) {
 				shown = append(shown, s)
 			}

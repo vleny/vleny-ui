@@ -26,14 +26,11 @@ type ColorFieldProps struct {
 
 // colorTriggerState keeps a picker across openings and remembers whether its
 // popover was open last frame, so a close can commit an unfinished edit. The
-// field and the well each hold one, keyed apart.
+// field and the well each hold one.
 type colorTriggerState struct {
 	picker  *ui.Signal[colorPickerState]
 	wasOpen bool
 }
-
-// colorFieldKey keys the field's state; it is comparable, unlike the state.
-type colorFieldKey struct{}
 
 // ColorField edits the color signal through a trigger showing a swatch and
 // the color's hex, and a popover holding the kit's own picker. The trigger,
@@ -58,8 +55,8 @@ func ColorField(color *ui.Signal[s.Color], p ColorFieldProps) ui.Element {
 	// trigger, as MenuButton's does: the popover needs the pointer before the
 	// trigger exists. Both are signals: the view runs once, so a handler may
 	// only change them.
-	open := detachedState(colorFieldOpenKey{}, func() bool { return false })
-	fs := detachedState(colorFieldKey{}, func() colorTriggerState {
+	open := detachedState(func() bool { return false })
+	fs := detachedState(func() colorTriggerState {
 		return colorTriggerState{picker: ui.NewSignalFunc(newColorPickerState(color.Peek(), pp), nil)}
 	})
 	hovered := ui.NewSignal(false)
@@ -166,9 +163,6 @@ func ColorField(color *ui.Signal[s.Color], p ColorFieldProps) ui.Element {
 	return trig
 }
 
-// colorFieldOpenKey keys the popover's open flag on its detached box.
-type colorFieldOpenKey struct{}
-
 // colorFieldPopover shows body in the kit's raised popover panel below anchor.
 // MyGo owns the placement, the flip above the anchor when the window's bottom
 // is close, Escape, the press outside and the accessible popup role; the kit
@@ -238,12 +232,6 @@ type ColorWellProps struct {
 	Picker ColorPickerProps
 }
 
-// colorWellKey keys the well's state.
-type colorWellKey struct{}
-
-// colorWellOpenKey keys the well's open flag.
-type colorWellOpenKey struct{}
-
 // ColorWell is the compact display form: a square swatch that opens the
 // picker below it. It keeps the trigger's accessible button role, value and
 // expanded state; the kit draws the checkerboard under a translucent color.
@@ -265,8 +253,8 @@ func ColorWell(color *ui.Signal[s.Color], p ColorWellProps) ui.Element {
 	if p.Disabled {
 		pp.Disabled = true
 	}
-	open := detachedState(colorWellOpenKey{}, func() bool { return false })
-	ws := detachedState(colorWellKey{}, func() colorTriggerState {
+	open := detachedState(func() bool { return false })
+	ws := detachedState(func() colorTriggerState {
 		return colorTriggerState{picker: ui.NewSignalFunc(newColorPickerState(color.Peek(), pp), nil)}
 	})
 	hovered := ui.NewSignal(false)
