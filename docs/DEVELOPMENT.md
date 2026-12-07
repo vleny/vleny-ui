@@ -33,15 +33,18 @@ just web      # 浏览器里跑画廊（mygo dev）
 
 | 位置 | 职责 |
 |---|---|
-| `ui/`（包 `vlenyui`） | 页面骨架、通用控件、布局辅助 |
+| `ui/`（包 `vlenyui`） | 页面骨架、通用控件、布局辅助、停靠布局与节点编辑器 |
+| `ui/graph/`（包 `graph`） | 节点编辑器的图模型、选择、命令与序列化 |
 | `theme/` | 调色板、主题编译、`theme.Of()`、阴影层级 |
 | `ui/icons/` | 内嵌的常用 Lucide SVG 图标 |
 | `ui/tokens.go` | DIP 度量、字号/行高阶梯、共享主题 `Theme()` 与 `LightTheme()` |
 | `theme/tokens.go` | 颜色、字号基数、圆角、主题编译设置 |
 | `ui/motion.go` | 时长、曲线、入场位移 |
+| `internal/match/` | 模糊匹配；画廊侧栏与命令面板共用 |
+| `internal/repo/` | 仓库级检查：依赖边界、源码规则、文档与符号同步、版本与令牌镜像 |
 | `cmd/gallery/` | 演示程序：组件画廊，不属于库 API |
+| `cmd/internal/demoui/` | 画廊共用的展示辅助件，不属于库 API |
 | `website/` | 文档站：Astro + Bun，内容在 `src/content/`，不属于库 API |
-| 根 `dependency_test.go` | 遍历模块内所有包，守住依赖边界 |
 
 不维护逐文件清单；以 `go doc` 和源码为准。
 

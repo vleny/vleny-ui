@@ -1,4 +1,4 @@
-package vlenyui
+package repo
 
 import (
 	"go/ast"
@@ -29,11 +29,13 @@ const (
 // libraryFiles walks every library Go package in the repository, not just the
 // top of a fixed set of folders: a package added below ui/ or internal/ is
 // still part of the boundary. The apps under cmd/ and the site sources are
-// not library code and are left out.
+// not library code and are left out. Paths are absolute, joined to the module
+// root, because the checks run from internal/repo.
 func libraryFiles(t *testing.T) []string {
 	t.Helper()
+	root := repoRoot(t)
 	var files []string
-	err := filepath.WalkDir(".", func(p string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -44,7 +46,7 @@ func libraryFiles(t *testing.T) []string {
 			}
 			return nil
 		}
-		if p == "." {
+		if p == root {
 			return nil
 		}
 		// Hidden directories hold tooling, not sources; the app, site and
@@ -130,10 +132,15 @@ func TestLibrarySourcesAreEnglish(t *testing.T) {
 
 func TestLibrarySourcesUseTokensForColor(t *testing.T) {
 	hexLiteral := regexp.MustCompile(`#[0-9a-fA-F]{3,8}\b`)
+	root := repoRoot(t)
 	fset := token.NewFileSet()
 	for _, path := range libraryFiles(t) {
 		// theme defines the palette; the rule is that components read it.
-		relative := filepath.ToSlash(path)
+		relative, err := filepath.Rel(root, path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		relative = filepath.ToSlash(relative)
 		if strings.HasPrefix(relative, "theme/") || strings.HasPrefix(relative, "internal/") {
 			continue
 		}
@@ -315,7 +322,8 @@ func isElementType(expr ast.Expr) bool {
 // A decision number in a comment must still exist in DECISIONS.md; an entry
 // deleted without updating its callers leaves a dangling pointer.
 func TestDecisionReferencesResolve(t *testing.T) {
-	decisions, err := os.ReadFile(filepath.Join("docs", "DECISIONS.md"))
+	root := repoRoot(t)
+	decisions, err := os.ReadFile(filepath.Join(root, "docs", "DECISIONS.md"))
 	if err != nil {
 		t.Fatal(err)
 	}

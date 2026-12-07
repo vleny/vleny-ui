@@ -1,4 +1,4 @@
-package vlenyui
+package repo
 
 import (
 	"fmt"
@@ -38,7 +38,7 @@ type docPage struct {
 
 func sitePages(t *testing.T) []docPage {
 	t.Helper()
-	root := filepath.Join("website", "src", "content", "docs")
+	root := filepath.Join(repoRoot(t), "website", "src", "content", "docs")
 	var pages []docPage
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -123,15 +123,17 @@ type goSymbols struct {
 
 // loadGoSymbols reads the exported API per package directory, because a page's
 // entry names a symbol in the package its source link points at: two packages
-// can export the same short name.
+// can export the same short name. Directory keys stay relative to the module
+// root; only the reads are joined to it.
 func loadGoSymbols(t *testing.T) map[string]goSymbols {
 	t.Helper()
+	root := repoRoot(t)
 	out := map[string]goSymbols{}
 	dirs := []string{"ui", "theme", filepath.Join("ui", "graph")}
 	fset := token.NewFileSet()
 	for _, dir := range dirs {
 		s := goSymbols{top: map[string]bool{}, methods: map[string]bool{}}
-		entries, err := os.ReadDir(dir)
+		entries, err := os.ReadDir(filepath.Join(root, dir))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -140,7 +142,7 @@ func loadGoSymbols(t *testing.T) map[string]goSymbols {
 			if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 				continue
 			}
-			file, err := parser.ParseFile(fset, filepath.Join(dir, name), nil, 0)
+			file, err := parser.ParseFile(fset, filepath.Join(root, dir, name), nil, 0)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -282,9 +284,10 @@ func TestEveryConstructorIsDocumented(t *testing.T) {
 			}
 		}
 	}
+	root := repoRoot(t)
 	fset := token.NewFileSet()
 	for _, dir := range []string{"ui"} {
-		entries, err := os.ReadDir(dir)
+		entries, err := os.ReadDir(filepath.Join(root, dir))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -293,7 +296,7 @@ func TestEveryConstructorIsDocumented(t *testing.T) {
 			if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 				continue
 			}
-			file, err := parser.ParseFile(fset, filepath.Join(dir, name), nil, 0)
+			file, err := parser.ParseFile(fset, filepath.Join(root, dir, name), nil, 0)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -314,8 +317,9 @@ func TestEveryConstructorIsDocumented(t *testing.T) {
 }
 
 func TestDocsFrontmatterAndFamilies(t *testing.T) {
+	root := repoRoot(t)
 	pages := sitePages(t)
-	familyFile, err := os.ReadFile(filepath.Join("website", "src", "data", "families.ts"))
+	familyFile, err := os.ReadFile(filepath.Join(root, "website", "src", "data", "families.ts"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -351,7 +355,7 @@ func TestDocsFrontmatterAndFamilies(t *testing.T) {
 			const blob = "/blob/main/"
 			if i := strings.Index(page.source, blob); i >= 0 {
 				path := page.source[i+len(blob):]
-				if _, err := os.Stat(path); err != nil {
+				if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(path))); err != nil {
 					t.Errorf("%s: source %q does not exist", page.path, path)
 				}
 			}
@@ -382,7 +386,7 @@ func TestDocsFrontmatterAndFamilies(t *testing.T) {
 		}
 	}
 	for slug := range slugs {
-		if _, err := os.Stat(filepath.Join("website", "src", "content", "families", slug+".md")); err != nil {
+		if _, err := os.Stat(filepath.Join(root, "website", "src", "content", "families", slug+".md")); err != nil {
 			t.Errorf("families.ts names %q but content/families/%s.md is missing", slug, slug)
 		}
 	}
@@ -432,7 +436,8 @@ func checkSectionOrder(t *testing.T, page docPage) {
 }
 
 func TestSiteTokensMirrorTheKit(t *testing.T) {
-	body, err := os.ReadFile(filepath.Join("website", "src", "styles", "tokens.css"))
+	root := repoRoot(t)
+	body, err := os.ReadFile(filepath.Join(root, "website", "src", "styles", "tokens.css"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -676,7 +681,8 @@ func requireVersionRefs(t *testing.T, path, pattern, want, what string) {
 // The CLI, CI, the justfile and the public descriptions all pin the same
 // toolchain; a bump in one without the others is a silent mismatch.
 func TestToolchainVersionsAgree(t *testing.T) {
-	gomod, err := os.ReadFile("go.mod")
+	root := repoRoot(t)
+	gomod, err := os.ReadFile(filepath.Join(root, "go.mod"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -693,7 +699,7 @@ func TestToolchainVersionsAgree(t *testing.T) {
 	}
 	goWant, mygoWant := goVersion[1], mygo[1]
 
-	justfile, err := os.ReadFile("justfile")
+	justfile, err := os.ReadFile(filepath.Join(root, "justfile"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -702,7 +708,7 @@ func TestToolchainVersionsAgree(t *testing.T) {
 		t.Errorf("justfile mygo_version = %v, go.mod requires %s", just, mygoWant)
 	}
 
-	ciPath := findOnly(t, filepath.Join(".github", "workflows", "ci.yml"))
+	ciPath := findOnly(t, filepath.Join(root, ".github", "workflows", "ci.yml"))
 	ci, err := os.ReadFile(ciPath)
 	if err != nil {
 		t.Fatal(err)
@@ -711,22 +717,23 @@ func TestToolchainVersionsAgree(t *testing.T) {
 		t.Error("ci.yml does not read the Go version from go.mod")
 	}
 	requireVersionRefs(t, ciPath, `mygo@(\S+)`, mygoWant, "MyGo tool")
-	pages := findOnly(t, filepath.Join(".github", "workflows", "pages.yml"))
+	pages := findOnly(t, filepath.Join(root, ".github", "workflows", "pages.yml"))
 	requireVersionRefs(t, pages, `mygo@(\S+)`, mygoWant, "MyGo tool")
 
 	// The versions a reader is told to install, and the version the site's
 	// front page advertises, must match the module they are installing.
-	requireVersionRefs(t, "README.md", `Go ([0-9]+\.[0-9]+\.[0-9]+)\+`, goWant, "Go version")
-	requireVersionRefs(t, "README.md", `MyGo (v[0-9][0-9A-Za-z.\-]*)`, mygoWant, "MyGo version")
-	requireVersionRefs(t, filepath.Join("website", "src", "pages", "index.astro"), `MyGo (v[0-9][0-9A-Za-z.\-]*)`, mygoWant, "MyGo version")
-	requireVersionRefs(t, filepath.Join("website", "src", "pages", "llms.txt.ts"), `Go ([0-9]+\.[0-9]+\.[0-9]+)\+`, goWant, "Go version")
-	requireVersionRefs(t, filepath.Join("website", "src", "pages", "llms.txt.ts"), `MyGo (v[0-9][0-9A-Za-z.\-]*)`, mygoWant, "MyGo version")
+	requireVersionRefs(t, filepath.Join(root, "README.md"), `Go ([0-9]+\.[0-9]+\.[0-9]+)\+`, goWant, "Go version")
+	requireVersionRefs(t, filepath.Join(root, "README.md"), `MyGo (v[0-9][0-9A-Za-z.\-]*)`, mygoWant, "MyGo version")
+	requireVersionRefs(t, filepath.Join(root, "website", "src", "pages", "index.astro"), `MyGo (v[0-9][0-9A-Za-z.\-]*)`, mygoWant, "MyGo version")
+	requireVersionRefs(t, filepath.Join(root, "website", "src", "pages", "llms.txt.ts"), `Go ([0-9]+\.[0-9]+\.[0-9]+)\+`, goWant, "Go version")
+	requireVersionRefs(t, filepath.Join(root, "website", "src", "pages", "llms.txt.ts"), `MyGo (v[0-9][0-9A-Za-z.\-]*)`, mygoWant, "MyGo version")
 }
 
 // The site's package version is the tag the docs describe. A release bump that
 // skips package.json leaves the site footer and llms.txt on the old number.
 func TestSiteVersionMatchesLatestTag(t *testing.T) {
-	pkg, err := os.ReadFile(filepath.Join("website", "package.json"))
+	root := repoRoot(t)
+	pkg, err := os.ReadFile(filepath.Join(root, "website", "package.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -742,7 +749,9 @@ func TestSiteVersionMatchesLatestTag(t *testing.T) {
 
 func latestTag(t *testing.T) string {
 	t.Helper()
-	out, err := exec.Command("git", "describe", "--tags", "--abbrev=0").Output()
+	cmd := exec.Command("git", "describe", "--tags", "--abbrev=0")
+	cmd.Dir = repoRoot(t)
+	out, err := cmd.Output()
 	if err != nil {
 		// CI checks out the repo; a checkout without tags would turn the site
 		// version gate into a permanent no-op, so fail there instead of
@@ -759,7 +768,8 @@ func latestTag(t *testing.T) string {
 // renamed or added page without a preview leaves the catalog with a hole; the
 // built-in walk keeps the check close to the thing it guards.
 func TestEveryFamilyHasAPreview(t *testing.T) {
-	families, err := os.ReadDir(filepath.Join("website", "src", "content", "families"))
+	root := repoRoot(t)
+	families, err := os.ReadDir(filepath.Join(root, "website", "src", "content", "families"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -767,7 +777,7 @@ func TestEveryFamilyHasAPreview(t *testing.T) {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".md") {
 			continue
 		}
-		path := filepath.Join("website", "src", "content", "families", entry.Name())
+		path := filepath.Join(root, "website", "src", "content", "families", entry.Name())
 		body, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
@@ -788,7 +798,8 @@ func TestEveryFamilyHasAPreview(t *testing.T) {
 // directory must be the one the site reads: a stale path here writes the PNGs
 // where Astro never looks, and the catalog silently shows no previews.
 func TestPreviewRecipeTargetsTheSite(t *testing.T) {
-	justfile, err := os.ReadFile("justfile")
+	root := repoRoot(t)
+	justfile, err := os.ReadFile(filepath.Join(root, "justfile"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -807,7 +818,7 @@ func TestPreviewRecipeTargetsTheSite(t *testing.T) {
 		t.Fatal("the previews recipe names no pages")
 	}
 
-	all, err := os.ReadFile(filepath.Join("cmd", "gallery", "pages.go"))
+	all, err := os.ReadFile(filepath.Join(root, "cmd", "gallery", "pages.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -825,7 +836,7 @@ func TestPreviewRecipeTargetsTheSite(t *testing.T) {
 	if pngLine == nil {
 		t.Fatal("could not find the preview output path")
 	}
-	outDir := filepath.Dir(filepath.FromSlash(pngLine[1]))
+	outDir := filepath.Join(root, filepath.Dir(filepath.FromSlash(pngLine[1])))
 	if _, err := os.Stat(outDir); err != nil {
 		t.Errorf("just previews writes to %s, which is not the site's asset directory", outDir)
 	}

@@ -282,6 +282,12 @@ func (s *NodeEditorState) drawAnnotation(p *ui.Painter, area ui.Rect, an *graph.
 	s.paintTexts(p, area, s.texts, k)
 }
 
+// nodeEdgeFlowRate is how often a moving edge dash repaints: fast enough for
+// the pattern to read as travel, and slow enough that a canvas does not pay the
+// display's full refresh for a decoration. The window rounds it to a rate the
+// display shows evenly.
+const nodeEdgeFlowRate float32 = 30
+
 // drawEdges paints visible wires and returns the default labels to draw after
 // nodes. A custom EdgeRenderer replaces the whole edge, labels included.
 func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float32, low bool) []nodeEdgeLabel {

@@ -781,10 +781,6 @@ const (
 
 	dockBorderRail float32 = 32
 	dockBorderBar  float32 = 28
-	DockBorderSize float32 = 240
-
-	// DockSplitFixedSize is a fixed pane's size when Ratio leaves it zero.
-	DockSplitFixedSize float32 = 240
 
 	dockFloatWidth     float32 = 360
 	dockFloatHeight    float32 = 260
