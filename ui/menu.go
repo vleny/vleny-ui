@@ -169,7 +169,7 @@ func menuRow(tk *theme.Tokens, m *ui.MenuParts, p MenuItemProps, i int, marked, 
 				s.Width(selectGlyphSize), s.Height(selectGlyphSize),
 				s.TextColor(func() s.Color { return theme.Of().Icon }),
 				s.NoShrink(true),
-				s.Rotate(submenuChevronTurn(c.Direction() == ui.RightToLeft)),
+				s.Rotate(submenuChevronTurn(ui.Untrack(c.Direction) == ui.RightToLeft)),
 			).AccessHidden(true)
 		}
 	})

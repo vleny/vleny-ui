@@ -176,7 +176,7 @@ func NavSection(title string, open *ui.Signal[bool], body func()) ui.Element {
 // gets the click. The heading's toggle and expanded state stay MyGo's.
 func navSectionChevron(sec ui.Element, open *ui.Signal[bool]) {
 	c := ui.Current()
-	rtl := c.Direction() == ui.RightToLeft
+	rtl := ui.Untrack(c.Direction) == ui.RightToLeft
 	turn := ui.AnimateTo(func() float32 {
 		if open.Get() {
 			return 1
@@ -393,7 +393,9 @@ func navPill(pane ui.Element, rows *navRows, selected *ui.Signal[string]) {
 	// The state is only read and written by the Draw callback, below the view,
 	// so it needs no signal of its own.
 	var state navPillState
-	still := c.Preferences().ReduceMotion || c.Instant()
+	// The bar's motion is read once, at build: a change to the window's motion
+	// preference reaches the pane as a rebuild.
+	still := ui.Untrack(func() bool { return c.Preferences().ReduceMotion || c.Instant() })
 	pane.DrawOver(func(pl *ui.Painter, r ui.Rect) {
 		want := selected.Peek()
 		row, ok := rows.find(want)

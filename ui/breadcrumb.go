@@ -89,7 +89,9 @@ func BreadcrumbBar(items []string, onPick func(i int), p BreadcrumbBarProps) ui.
 	}
 
 	chevron := "chevron-right"
-	if c.Direction() == ui.RightToLeft {
+	// The glyph follows the window's direction, which is fixed for the view's
+	// life; read it once on purpose.
+	if ui.Untrack(c.Direction) == ui.RightToLeft {
 		chevron = "chevron-left"
 	}
 	bar.Children(func() {

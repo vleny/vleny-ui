@@ -83,7 +83,7 @@ func disclosureTrigger(tk *theme.Tokens, parts *ui.CollapsibleParts, open *ui.Si
 				tr.DescribedBy(hint)
 			}
 		})
-		rtl := c.Direction() == ui.RightToLeft
+		rtl := ui.Untrack(c.Direction) == ui.RightToLeft
 		turn := ui.AnimateTo(func() float32 {
 			if open.Get() {
 				return disclosureTurn

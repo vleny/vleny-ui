@@ -48,7 +48,7 @@ func Combobox(text *ui.Signal[string], options []string, p ComboboxProps) ui.Ele
 	tk := theme.Of()
 	cb := ui.ComboboxBase(text)
 	in := cb.Input
-	rtl := c.Direction() == ui.RightToLeft
+	rtl := ui.Untrack(c.Direction) == ui.RightToLeft
 
 	// The chevron sits at the trigger's end, outside the text: draw it in the
 	// input's paint, as the input lays out no children, and keep the text

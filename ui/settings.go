@@ -223,7 +223,7 @@ func settingsFace(tk *theme.Tokens, p SettingsCardProps, body func()) {
 			// Icons are not mirrored, so the default chevron turns around
 			// right to left. A caller's ActionIcon keeps its angle, since the
 			// kit cannot know which glyphs point a direction.
-			if c.Direction() == ui.RightToLeft {
+			if ui.Untrack(c.Direction) == ui.RightToLeft {
 				turn = disclosureTurn
 			}
 		}
@@ -241,7 +241,7 @@ func settingsChevron(tk *theme.Tokens, parts *ui.CollapsibleParts, open *ui.Sign
 	if name == "" {
 		name = p.Header
 	}
-	rtl := c.Direction() == ui.RightToLeft
+	rtl := ui.Untrack(c.Direction) == ui.RightToLeft
 	tr := parts.Trigger.Style(
 		s.Width(settingsExpanderChevronBox), s.Height(settingsExpanderChevronBox),
 		s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),

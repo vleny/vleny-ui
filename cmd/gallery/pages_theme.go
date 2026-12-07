@@ -29,7 +29,9 @@ var roleSuggestions = []string{"上海", "北京", "深圳"}
 func drawThemeRoles(g *gallery) {
 	c := ui.Current()
 	tk := theme.Of()
-	th := c.Theme()
+	// The page follows the theme by rebuild, so the window's theme is read
+	// once on purpose.
+	th := ui.Untrack(c.Theme)
 	ui.Column().Style(s.Gap(20)).Children(func() {
 		demoui.InlineLabel("编译主题的字段")
 		roleFieldList(tk)

@@ -1,6 +1,6 @@
 # AGENTS.md — Vleny UI
 
-基于 MyGo 的 Go 原生界面库，控件代码在 `ui/`（包名 `vlenyui`）。Go 1.27.3；直接依赖只有 `github.com/egoist/mygo v1.0.0-beta.4`；调用方按 tag 引用。做法见 `docs/DEVELOPMENT.md`，长期理由见 `docs/DECISIONS.md`。
+基于 MyGo 的 Go 原生界面库，控件代码在 `ui/`（包名 `vlenyui`）。Go 1.27.3；直接依赖只有 `github.com/egoist/mygo v1.0.0-beta.5`；调用方按 tag 引用。做法见 `docs/DEVELOPMENT.md`，长期理由见 `docs/DECISIONS.md`。
 
 `just check` 跑 gofmt/build/vet/test。根包测试已检查：依赖边界、注释语言、颜色构造、构造器不接收 Context、决策编号、文档与 Go 符号同步、站点令牌/家族/预览与版本一致；这些规则不再靠文字保证。
 

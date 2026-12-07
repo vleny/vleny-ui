@@ -614,7 +614,9 @@ func (s *NodeEditorState) bind(p *NodeEditorProps, area ui.Element) {
 	s.ctx = c
 	s.props = *p
 	s.tk = theme.Of()
-	s.coarse = c.Preferences().Pointer == ui.PointerCoarse
+	// The pointer type is read once, at build; a hybrid device that switches
+	// between mouse and touch reaches the editor as a new view.
+	s.coarse = ui.Untrack(c.Preferences).Pointer == ui.PointerCoarse
 	s.area = area
 	if s.size.W <= 0 || s.size.H <= 0 {
 		// draw records the viewport size after the first paint; the layout
