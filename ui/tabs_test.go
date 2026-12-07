@@ -4,13 +4,14 @@ import (
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // tabStrip shows one strip for the behavior tests below.
 func tabStrip(selected *int, labels []string, p TabsProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		Tabs(c, selected, labels, p)
+	return ui.NewTester(func() {
+		Tabs(selected, labels, p)
 	}, 320, 240)
 }
 
@@ -124,9 +125,9 @@ func TestTabsHeight(t *testing.T) {
 // parent's edge.
 func TestTabsListFitsContent(t *testing.T) {
 	selected := 0
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).FillWidth().Children(func() {
-			Tabs(c, &selected, []string{"General", "Appearance"}, TabsProps{})
+	tt := ui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill)).Children(func() {
+			Tabs(&selected, []string{"General", "Appearance"}, TabsProps{})
 		})
 	}, 320, 240)
 

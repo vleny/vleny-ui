@@ -11,8 +11,8 @@ import (
 // chosen: the base's cycle, which a select-all box relies on.
 func TestCheckboxStateClickCycles(t *testing.T) {
 	state := ui.CheckMixed
-	tr := ui.NewTester(func(c *ui.Context) {
-		CheckboxState(c, &state, "Select all")
+	tr := ui.NewTester(func() {
+		CheckboxState(&state, "Select all")
 	}, 480, 240)
 	tr.Frame()
 	cases := []struct {
@@ -38,8 +38,8 @@ func TestCheckboxStateClickCycles(t *testing.T) {
 // a check box is.
 func TestCheckboxStateSpaceToggles(t *testing.T) {
 	state := ui.CheckOff
-	tr := ui.NewTester(func(c *ui.Context) {
-		CheckboxState(c, &state, "Select all")
+	tr := ui.NewTester(func() {
+		CheckboxState(&state, "Select all")
 	}, 480, 240)
 	tr.Key(0, ui.KeyTab)
 	if !tr.Focused("Select all") {
@@ -59,8 +59,8 @@ func TestCheckboxStateSpaceToggles(t *testing.T) {
 // not, mixed as partly checked.
 func TestCheckboxStateAccessibleStates(t *testing.T) {
 	state := ui.CheckOff
-	tr := ui.NewTester(func(c *ui.Context) {
-		CheckboxState(c, &state, "Select all")
+	tr := ui.NewTester(func() {
+		CheckboxState(&state, "Select all")
 	}, 480, 240)
 	cases := []struct {
 		state          ui.CheckState

@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -12,9 +13,10 @@ import (
 // body text. Assistive technology sees a progress indicator of unknown length;
 // the caller names it with the surrounding text, as a labelled status region
 // does.
-func Spinner(c *ui.Context, size float32) ui.Element {
+func Spinner(size float32) ui.Element {
 	if size <= 0 {
 		size = IconSize
 	}
-	return ui.Spinner(c).Size(size, size).TextColor(theme.Of(c).Icon).Shrink(0)
+	// TODO(mygo 1.0): .TextColor(theme.Of().Icon) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Spinner().Size(size, size).Style(s.TextColor(theme.Of().Icon), s.NoShrink(true))
 }

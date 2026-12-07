@@ -3,6 +3,7 @@ package main
 import (
 	"math"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -101,34 +102,36 @@ type nodeCanvas struct {
 	height     float32
 	renderers  map[graph.NodeTypeID]vui.NodeRenderer
 	edge       vui.EdgeRenderer
-	typeColors map[graph.DataTypeID]ui.Color
+	typeColors map[graph.DataTypeID]style.Color
 	hint       func() string
 }
 
-func drawNodeCanvas(c *ui.Context, n nodeCanvas) {
+func drawNodeCanvas(n nodeCanvas) {
 	d := n.demo
-	tk := theme.Of(c)
+	tk := theme.Of()
 	height := n.height
 	if height == 0 {
 		height = 540
 	}
-	ui.Column(c).Gap(12).Children(func() {
-		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+	ui.Column().Style(style.Gap(12)).Children(func() {
+		ui.Row().Style(style.Wrap(true), style.Gap(8), style.Align(style.Center)).Children(func() {
 			n.band()
-			ui.Box(c).Grow(1)
-			if vui.SecondaryButton(c, "适应视图").Clicked() {
+			ui.Box().Style(style.Grow(1))
+			if vui.SecondaryButton("适应视图").Clicked() {
 				d.st.Fit(d.g, d.reg)
 			}
-			if vui.SecondaryButton(c, "缩小").Clicked() {
+			if vui.SecondaryButton("缩小").Clicked() {
 				d.st.ZoomTo(d.st.View.Normalized().Zoom / 1.25)
 			}
-			if vui.SecondaryButton(c, "放大").Clicked() {
+			if vui.SecondaryButton("放大").Clicked() {
 				d.st.ZoomTo(d.st.View.Normalized().Zoom * 1.25)
 			}
 		})
-		ui.Box(c).FillWidth().Height(height).Clip().
-			Radius(tk.RadiusMD).Border(1, tk.Border).Children(func() {
-			vui.NodeEditor(c, vui.NodeEditorProps{
+		// TODO(mygo 1.0): .Height(height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Radius(tk.RadiusMD) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Border(tk.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box().Style(style.Width(style.Fill), style.Height(height), style.Overflow(style.Clip), style.Radius(tk.RadiusMD), style.BorderWidth(1), style.BorderColor(tk.Border)).Children(func() {
+			vui.NodeEditor(vui.NodeEditorProps{
 				Graph: d.g, Registry: d.reg, State: d.st,
 				Label: n.label, ReadOnly: true, HideGrid: !n.grid,
 				Renderers:    n.renderers,
@@ -145,7 +148,7 @@ func drawNodeCanvas(c *ui.Context, n nodeCanvas) {
 				},
 			})
 		})
-		vui.Hint(c, n.hint())
+		vui.Hint(n.hint())
 	})
 }
 
@@ -212,36 +215,37 @@ func newWorkflowDemo() *nodeDemo {
 	return &nodeDemo{g: g, reg: r, st: st, sel: build.ID}
 }
 
-func drawWorkflowGraph(g *gallery, c *ui.Context) {
+func drawWorkflowGraph(g *gallery) {
 	d := g.nodeDemoFor("workflow", newWorkflowDemo)
-	tk := theme.Of(c)
+	tk := theme.Of()
 	jobRenderer := func(p *ui.Painter, view vui.NodeView) {
 		drawWorkflowJob(p, view, tk)
 	}
 	edgeRenderer := func(p *ui.Painter, view vui.EdgeView) {
 		drawWorkflowEdge(p, view, tk)
 	}
-	drawNodeCanvas(c, nodeCanvas{
+	drawNodeCanvas(nodeCanvas{
 		demo:  d,
 		label: "GitHub Actions 工作流图",
 		band: func() {
-			vui.Lucide(c, "git-branch", 16, tk.TextSecondary).AlignSelf(ui.Center)
-			ui.Text(c, "CI").FontSize(vui.BodySize).FontWeight(vui.FontWeightSemibold).
-				TextColor(tk.TextPrimary)
-			vui.Badge(c, "main", vui.BadgeProps{})
-			ui.Text(c, "#128").FontSize(vui.MetaSize).TextColor(tk.TextTertiary)
-			vui.Badge(c, "进行中", vui.BadgeProps{Tone: vui.ToneWarning}).AlignSelf(ui.Center)
+			vui.Lucide("git-branch", 16, tk.TextSecondary).AlignSelf(style.Center)
+			// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text("CI").Style(style.FontSize(vui.BodySize), style.FontWeight(style.Weight(vui.FontWeightSemibold)), style.TextColor(tk.TextPrimary))
+			vui.Badge("main", vui.BadgeProps{})
+			// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text("#128").Style(style.FontSize(vui.MetaSize), style.TextColor(tk.TextTertiary))
+			vui.Badge("进行中", vui.BadgeProps{Tone: vui.ToneWarning}).AlignSelf(style.Center)
 		},
 		renderers: map[graph.NodeTypeID]vui.NodeRenderer{
 			"wf/root": jobRenderer, "wf/job": jobRenderer,
 			"wf/leaf": jobRenderer, "wf/alone": jobRenderer,
 		},
 		edge: edgeRenderer,
-		typeColors: map[graph.DataTypeID]ui.Color{
+		typeColors: map[graph.DataTypeID]style.Color{
 			// The graph anchors an edge on a port dot. A run graph shows only
 			// the wire, so the dot itself stays invisible while its hit target
 			// and hover ring still work.
-			workflowDataType: ui.RGBA(0, 0, 0, 0),
+			workflowDataType: style.RGBA(0, 0, 0, 0),
 		},
 		hint: func() string { return jobDetail(d.g, d.sel) },
 	})

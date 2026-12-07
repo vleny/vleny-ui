@@ -4,6 +4,7 @@ import (
 	"math"
 	"strconv"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -56,23 +57,24 @@ type scrubStateKey struct{}
 // step is the spacing of the values, measured from lo.
 //
 // A nil value pointer is a programming error and panics.
-func ScrubLabel(c *ui.Context, value *float64, lo, hi, step float64, p ScrubLabelProps) ui.Element {
+func ScrubLabel(value *float64, lo, hi, step float64, p ScrubLabelProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: ScrubLabel needs a non-nil value pointer")
 	}
-	tk := theme.Of(c)
+	tk := theme.Of()
 
-	row := ui.ButtonBase(c).Height(InlineHeight).PaddingX(controlPadX).
-		Gap(scrubGap).AlignItems(ui.Center).Shrink(0).
-		Radius(tk.RadiusSM).Unselectable().
+	// TODO(mygo 1.0): .Radius(tk.RadiusSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+	row := ui.ButtonBase().Style(s.Height(InlineHeight), s.Padding(0, controlPadX, 0, controlPadX), s.Gap(scrubGap), s.Align(s.Center), s.NoShrink(true), s.Radius(tk.RadiusSM)).Unselectable().
 		Role(ui.RoleSlider).Transition(RowTransition).Disabled(p.Disabled)
 	if !p.Disabled {
-		row.Cursor(ui.CursorResizeEW)
+		// TODO(mygo 1.0): .Cursor is an attribute now: put s.Cursor(…) in the element's Style, given a signal or a function of the state
+		row.Cursor(s.CursorResizeEW)
 	}
 
 	// Follow the pointer before the row is read, so the text, the tones and
 	// the accessible value all describe the value the drag just wrote.
-	scrubbing := scrubDrag(c, row, value, lo, hi, step, p)
+	scrubbing := scrubDrag(row, value, lo, hi, step, p)
 	text := scrubText(*value, step, p.Format)
 	row.Range(lo, hi, *value).Value(text)
 	if step > 0 {
@@ -80,28 +82,29 @@ func ScrubLabel(c *ui.Context, value *float64, lo, hi, step float64, p ScrubLabe
 	}
 	row = withLabel(row, p.Label)
 
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	bg, valueFg, captionFg := scrubColors(tk, scrubbing, row.Hovered(), p.Disabled)
+	// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 	row.Background(bg)
 	row.Children(func() {
 		if p.Caption != "" {
-			ui.Text(c, p.Caption).FontSize(ControlTextSize).
-				FixedLineHeight(ControlTextLine).TextColor(captionFg).SingleLine()
+			// TODO(mygo 1.0): .TextColor(captionFg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(p.Caption).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.TextColor(captionFg), s.SingleLine(true))
 		}
-		ui.Text(c, text).FontSize(ControlTextSize).
-			FixedLineHeight(ControlTextLine).FontFeatures("tnum").
-			TextColor(valueFg).SingleLine()
+		// TODO(mygo 1.0): .TextColor(valueFg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(text).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.FontFeatures("tnum"), s.TextColor(valueFg), s.SingleLine(true))
 	})
 
-	scrubKeys(c, row, value, lo, hi, step, p)
+	scrubKeys(row, value, lo, hi, step, p)
 	return withWidth(row, p.Width)
 }
 
 // scrubColors is the row's fill, the value's tone and the caption's tone: the
 // label lifts under the pointer, and the value turns to the accent while a
 // press changes it, so the row reads as active without moving.
-func scrubColors(tk *theme.Tokens, pressed, hovered, disabled bool) (bg, value, caption ui.Color) {
+func scrubColors(tk *theme.Tokens, pressed, hovered, disabled bool) (bg, value, caption s.Color) {
 	if disabled {
-		return ui.Transparent, tk.TextDisabled, tk.TextDisabled
+		return s.Transparent, tk.TextDisabled, tk.TextDisabled
 	}
 	switch {
 	case pressed:
@@ -109,7 +112,7 @@ func scrubColors(tk *theme.Tokens, pressed, hovered, disabled bool) (bg, value, 
 	case hovered:
 		return tk.FillSubtle, tk.TextPrimary, tk.TextSecondary
 	}
-	return ui.Transparent, tk.TextPrimary, tk.TextSecondary
+	return s.Transparent, tk.TextPrimary, tk.TextSecondary
 }
 
 // scrubDrag follows the pointer pressing row and reports whether a press is
@@ -119,10 +122,12 @@ func scrubColors(tk *theme.Tokens, pressed, hovered, disabled bool) (bg, value, 
 // the value clamps, never the travel, so past an end the pointer can come back
 // and the value turns with it. The gesture stays physical in a right-to-left
 // window, as a color area's does: the row shows no axis to mirror.
-func scrubDrag(c *ui.Context, row ui.Element, value *float64, lo, hi, step float64, p ScrubLabelProps) bool {
+func scrubDrag(row ui.Element, value *float64, lo, hi, step float64, p ScrubLabelProps) bool {
+	c := ui.Current()
 	if p.Disabled {
 		return false
 	}
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	st := ui.Local(row, scrubStateKey{}, func() scrubState { return scrubState{} })
 	dx, _, held := row.Dragged()
 	if held {
@@ -162,7 +167,8 @@ func scrubDrag(c *ui.Context, row ui.Element, value *float64, lo, hi, step float
 // and End to the ends. A range with no step moves in hundredths of itself. The
 // arrows follow the reading direction, so Left lowers the value in a
 // right-to-left window.
-func scrubKeys(c *ui.Context, row ui.Element, value *float64, lo, hi, step float64, p ScrubLabelProps) {
+func scrubKeys(row ui.Element, value *float64, lo, hi, step float64, p ScrubLabelProps) {
+	c := ui.Current()
 	if p.Disabled {
 		return
 	}

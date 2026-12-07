@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -25,17 +26,20 @@ var switchStateMotion = ui.Animation{Duration: MotionFaster, Ease: EaseEnter}
 // the focus and the accessible switch state. The track steps its fill and the
 // handle grows and stretches as the pointer arrives and the press lands, so
 // the control answers before the toggle starts moving.
-func Switch(c *ui.Context, on *bool) ui.Element {
+func Switch(on *bool) ui.Element {
+	c := ui.Current()
 	if on == nil {
 		panic("vlenyui: Switch needs a non-nil on pointer")
 	}
-	tk := theme.Of(c)
-	sw := ui.SwitchBase(c, on).Size(switchWidth, switchHeight).
-		Radius(switchHeight / 2)
+	tk := theme.Of()
+	sw := ui.SwitchBase(on).Size(switchWidth, switchHeight).
+		Style(s.Radius(switchHeight / 2))
+	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
 	pos := sw.AnimateTo("knob", onAmount(*on), switchKnobMotion)
 	fill := sw.AnimateTo("fill", onAmount(*on), switchFillMotion)
 	state := sw.AnimateTo("state", pointerStateOf(sw), switchStateMotion)
 	track, knob := switchFaceAt(tk, *on, fill, state)
+	// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 	sw.Background(track)
 
 	rtl := c.Direction() == ui.RightToLeft
@@ -52,7 +56,7 @@ func Switch(c *ui.Context, on *bool) ui.Element {
 // amount, so the track crosses before the knob arrives. Each end steps one
 // fill as the pointer comes in, as WinUI's toggle switch does; the knob keeps
 // the on or off ink, so the two ends still read apart at every state.
-func switchFaceAt(tk *theme.Tokens, on bool, fill, state float32) (track, knob ui.Color) {
+func switchFaceAt(tk *theme.Tokens, on bool, fill, state float32) (track, knob s.Color) {
 	hot, press := pointerAmounts(state)
 	off := pointerStep(tk.SurfaceOverlay,
 		layer(tk.SurfaceOverlay, tk.FillSubtle),

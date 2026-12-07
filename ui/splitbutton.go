@@ -37,12 +37,12 @@ type SplitButtonProps struct {
 // inside its drawn menu and exposes no handle to replace them. They read the
 // kit's compiled theme, so their colors and type match. This is the same kind
 // of limit as DateField's calendar.
-func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element {
+func SplitButton(label string, p SplitButtonProps) ui.Element {
 	var parts ui.SplitButtonParts
 	if p.Primary {
-		parts = ui.PrimarySplitButton(c, label)
+		parts = ui.PrimarySplitButton(label)
 	} else {
-		parts = ui.SplitButton(c, label)
+		parts = ui.SplitButton(label)
 	}
 	// MyGo sizes a primary split button's leading segment without its border,
 	// so in a window not drawn as active it is a couple of DIPs shorter than
@@ -54,7 +54,7 @@ func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element {
 	}
 	if len(p.Items) > 0 {
 		items, onPick := p.Items, p.OnPick
-		tk := theme.Of(c)
+		tk := theme.Of()
 		parts.Arrow.PopoverMenuButton(func(m *ui.Menu) {
 			fillMenu(m, items, onPick)
 		}, ui.PopoverMenuButtonOptions{Panel: func(panel ui.Element) {
@@ -63,7 +63,7 @@ func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element {
 			// the panel the surface every other floating panel has. The base
 			// keys the panel on the arrow and keeps its place and gap.
 			panel.NoShadow()
-			applyPanel(c, panel, nil, tk, popupMetrics(tk))
+			applyPanel(panel, nil, tk, popupMetrics(tk))
 		}})
 	}
 	parts.Group.Disabled(p.Disabled)

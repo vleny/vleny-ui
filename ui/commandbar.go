@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -84,56 +85,58 @@ type CommandBarProps struct {
 // commands, including "…", into its own "»" menu, so the secondary commands
 // sit one level deeper behind "…"; merging them into one menu waits on a
 // Toolbar overflow hook.
-func CommandBar(c *ui.Context, p CommandBarProps) ui.Element {
+func CommandBar(p CommandBarProps) ui.Element {
 	padY := float32(toolbarPaddingY)
 	if p.LabelPosition == CommandLabelBottom {
 		padY = commandBottomPadY
 	}
-	return toolbarBand(c, p.Label, padY, func() {
+	return toolbarBand(p.Label, padY, func() {
 		// WinUI aligns the primary area to the trailing edge. The spacer keeps
 		// that edge while the base may move commands into the overflow.
-		ui.Spacer(c)
+		ui.Spacer()
 		for _, it := range p.Primary {
-			commandBarItem(c, it, p.LabelPosition)
+			commandBarItem(it, p.LabelPosition)
 		}
 		if len(p.Secondary) > 0 {
-			commandBarMore(c, p.MoreLabel, p.Secondary)
+			commandBarMore(p.MoreLabel, p.Secondary)
 		}
 	})
 }
 
 // commandBarItem draws one primary command, a separator, or a disabled command
 // with the tip that explains it.
-func commandBarItem(c *ui.Context, it CommandBarItem, pos CommandLabelPosition) {
+func commandBarItem(it CommandBarItem, pos CommandLabelPosition) {
 	if it.Separator {
-		ColumnRule(c)
+		ColumnRule()
 		return
 	}
 	if it.Disabled && it.DisabledTip != "" {
-		DisabledTip(c, it.DisabledTip, func() ui.Element {
-			return commandBarControl(c, it, pos)
+		DisabledTip(it.DisabledTip, func() ui.Element {
+			return commandBarControl(it, pos)
 		})
 		return
 	}
-	commandBarControl(c, it, pos)
+	commandBarControl(it, pos)
 }
 
 // commandBarControl chooses the base that gives the command its behavior: a
 // Menu trigger, a toggle button, or a plain button. The kit only styles it.
-func commandBarControl(c *ui.Context, it CommandBarItem, pos CommandLabelPosition) ui.Element {
+func commandBarControl(it CommandBarItem, pos CommandLabelPosition) ui.Element {
 	switch {
 	case len(it.Menu) > 0:
-		open := detachedState(c, commandMenuState{}, func() bool { return false })
-		b := Menu(c, open, it.Menu, nil)
-		return styleCommand(c, b, it, pos, *open)
+		open := detachedState(commandMenuState{}, func() bool { return false })
+		b := Menu(open, it.Menu, nil)
+		return styleCommand(b, it, pos, *open)
 	case it.On != nil:
-		b := styleCommand(c, ui.ToggleBase(c, it.On), it, pos, *it.On)
+		b := styleCommand(ui.ToggleBase(it.On), it, pos, *it.On)
+		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 		if b.Changed() && it.Action != nil {
 			it.Action()
 		}
 		return b
 	default:
-		b := styleCommand(c, ui.ButtonBase(c), it, pos, false)
+		b := styleCommand(ui.ButtonBase(), it, pos, false)
+		// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 		if b.Clicked() && it.Action != nil {
 			it.Action()
 		}
@@ -148,8 +151,8 @@ type commandMenuState struct{}
 // styleCommand gives b the command look: no face at rest, a hover fill, and a
 // held fill while a toggle is on or a menu is open. active says which of the
 // last two holds.
-func styleCommand(c *ui.Context, b ui.Element, it CommandBarItem, pos CommandLabelPosition, active bool) ui.Element {
-	tk := theme.Of(c)
+func styleCommand(b ui.Element, it CommandBarItem, pos CommandLabelPosition, active bool) ui.Element {
+	tk := theme.Of()
 	labelPos := pos
 	if it.Icon == nil {
 		// A text-only command has nothing to show when the label collapses,
@@ -163,7 +166,7 @@ func styleCommand(c *ui.Context, b ui.Element, it CommandBarItem, pos CommandLab
 			fg = tk.ErrorActive
 		}
 	}
-	bg := ui.Transparent
+	bg := s.Transparent
 	switch {
 	case b.Pressed():
 		bg = tk.FillStrong
@@ -171,29 +174,29 @@ func styleCommand(c *ui.Context, b ui.Element, it CommandBarItem, pos CommandLab
 		bg = tk.Fill
 	}
 	b.Label(it.Label).Disabled(it.Disabled).Background(bg).TextColor(fg).
-		Cursor(ui.CursorPointer).Transition(buttonTransition)
+		Cursor(s.CursorPointer).Transition(buttonTransition)
 
 	switch labelPos {
 	case CommandLabelCollapsed:
 		b.Size(InlineHeight, InlineHeight).Radius(tk.RadiusMD).Padding(0).Gap(0)
-		b.Children(func() { commandGlyph(c, it.Icon, fg) })
+		b.Children(func() { commandGlyph(it.Icon, fg) })
 	case CommandLabelBottom:
 		b.Height(commandBottomHeight).PaddingX(commandPadX).Radius(tk.RadiusSM)
 		b.Children(func() {
-			ui.Column(c).AlignItems(ui.Center).Gap(commandBottomGap).Children(func() {
-				commandGlyph(c, it.Icon, fg)
-				ui.Text(c, it.Label).FontSize(MetaSize).FixedLineHeight(MetaLine).
-					FontWeight(fontWeightMedium).SingleLine()
+			ui.Column().Style(s.Align(s.Center), s.Gap(commandBottomGap)).Children(func() {
+				commandGlyph(it.Icon, fg)
+				ui.Text(it.Label).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.FontWeight(s.Weight(
+					fontWeightMedium)), s.SingleLine(true))
 			})
 		})
 	default:
 		b.Height(InlineHeight).PaddingX(commandPadX).Gap(buttonGap).Radius(tk.RadiusSM)
 		b.Children(func() {
 			if it.Icon != nil {
-				commandGlyph(c, it.Icon, fg)
+				commandGlyph(it.Icon, fg)
 			}
-			ui.Text(c, it.Label).FontSize(ControlTextSize).FixedLineHeight(ControlTextLine).
-				FontWeight(fontWeightMedium).SingleLine()
+			ui.Text(it.Label).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.FontWeight(s.Weight(
+				fontWeightMedium)), s.SingleLine(true))
 		})
 	}
 
@@ -203,25 +206,24 @@ func styleCommand(c *ui.Context, b ui.Element, it CommandBarItem, pos CommandLab
 			tip = it.Label
 		}
 		if tip != "" {
-			Tooltip(c, b, tip)
+			Tooltip(b, tip)
 		}
 	}
 	return b
 }
 
 // commandGlyph draws a command's decorative icon; the command's label names it.
-func commandGlyph(c *ui.Context, svg *ui.SVG, fg ui.Color) {
-	ui.Icon(c, svg).Size(commandGlyphSize, commandGlyphSize).TextColor(fg).
-		Shrink(0).AccessHidden(true)
+func commandGlyph(svg *ui.SVG, fg s.Color) {
+	ui.Icon(svg).Size(commandGlyphSize, commandGlyphSize).Style(s.TextColor(fg), s.NoShrink(true)).AccessHidden(true)
 }
 
 // commandBarMore draws the trailing "…" that opens the secondary commands. It
 // is the last control in the body, so MyGo moves it into the overflow first on
 // a narrow bar; the secondary commands stay reachable behind its row.
-func commandBarMore(c *ui.Context, label string, items []MenuItemProps) {
-	open := detachedState(c, commandBarMoreState{}, func() bool { return false })
-	trig := Menu(c, open, items, nil)
-	StyleActionIcon(c, trig, Icon("ellipsis"), ActionIconProps{
+func commandBarMore(label string, items []MenuItemProps) {
+	open := detachedState(commandBarMoreState{}, func() bool { return false })
+	trig := Menu(open, items, nil)
+	StyleActionIcon(trig, Icon("ellipsis"), ActionIconProps{
 		Title:     label,
 		GlyphSize: commandGlyphSize,
 		BlockSize: InlineHeight,

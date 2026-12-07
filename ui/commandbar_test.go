@@ -3,13 +3,14 @@ package vlenyui
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // commandBarView shows one command bar for the tests below.
 func commandBarView(p CommandBarProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		CommandBar(c, p)
+	return ui.NewTester(func() {
+		CommandBar(p)
 	}, 480, 200)
 }
 
@@ -257,9 +258,9 @@ func TestCommandBarDisabled(t *testing.T) {
 // overflow. The secondary rows stay reachable through the "…" row.
 func TestCommandBarNarrowKeepsSecondaryReachable(t *testing.T) {
 	picked := ""
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Width(220).Children(func() {
-			CommandBar(c, CommandBarProps{
+	tt := ui.NewTester(func() {
+		ui.Column().Style(s.Width(220)).Children(func() {
+			CommandBar(CommandBarProps{
 				Label: "Actions",
 				Primary: []CommandBarItem{
 					{Label: "Alpha", Icon: Icon("check")},

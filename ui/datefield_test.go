@@ -6,13 +6,14 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/i18n"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // dateFieldTester shows one labeled date field, tall enough for its calendar.
 func dateFieldTester(date *time.Time, p DateFieldProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		DateField(c, date, p)
+	return ui.NewTester(func() {
+		DateField(date, p)
 	}, 400, 480)
 }
 
@@ -106,13 +107,13 @@ func TestDateFieldDisabled(t *testing.T) {
 func TestDateFieldPointerIsHand(t *testing.T) {
 	date := time.Date(2026, 10, 3, 9, 30, 0, 0, time.UTC)
 	var box ui.Rect
-	tt := ui.NewTester(func(c *ui.Context) {
-		box = DateField(c, &date, DateFieldProps{Label: "Due"}).Bounds()
+	tt := ui.NewTester(func() {
+		box = DateField(&date, DateFieldProps{Label: "Due"}).Bounds()
 	}, 400, 480)
 	tt.Frame()
 
 	tt.Move(box.X+box.W/2, box.Y+box.H/2)
-	if got := tt.Cursor(); got != ui.CursorPointer {
+	if got := tt.Cursor(); got != s.CursorPointer {
 		t.Errorf("cursor over the date field = %v, want the hand", got)
 	}
 }

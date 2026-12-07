@@ -1,12 +1,15 @@
 package vlenyui
 
-import "github.com/egoist/mygo/ui"
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	// live reports whether e belongs to the pass the window is painting. A Draw or
+	// DrawOver callback asks e about its focus, hover and lay-out only while live:
+	// MyGo replays a leaving element's callbacks from the pass that built it, where
+	// e is expired, and reading it there panics in a development build (L-030).
+	// The copy only fades out, so it draws without the state.
+)
 
-// live reports whether e belongs to the pass the window is painting. A Draw or
-// DrawOver callback asks e about its focus, hover and lay-out only while live:
-// MyGo replays a leaving element's callbacks from the pass that built it, where
-// e is expired, and reading it there panics in a development build (L-030).
-// The copy only fades out, so it draws without the state.
 func live(e ui.Element) bool { return e.Valid() }
 
 // pointerStateOf reads how far the pointer has taken a control from its rest
@@ -50,7 +53,8 @@ func withLabel(e ui.Element, label string) ui.Element {
 // control that needs its pointer, so the box takes no cell of a gapped parent.
 // It is the shape MyGo's bases need when they take a pointer before the
 // control exists, as a menu button's open state and a color field's do.
-func detachedState[T any](c *ui.Context, key any, init func() T) *T {
-	box := ui.Box(c).Size(0, 0).Shrink(0).Absolute()
+func detachedState[T any](key any, init func() T) *T {
+	box := ui.Box().Size(0, 0).Style(s.NoShrink(true), s.Position(s.Absolute))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	return ui.Local(box, key, init)
 }

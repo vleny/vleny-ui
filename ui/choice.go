@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -23,7 +24,7 @@ var choicePointerMotion = ui.Animation{Duration: MotionFaster, Ease: EaseEnter}
 
 // pointerStep walks a three-step state ramp far enough for hot and press, each
 // from 0 to 1: the rest color, the one under the pointer, and the pressed one.
-func pointerStep(rest, hover, press ui.Color, hot, pressed float32) ui.Color {
+func pointerStep(rest, hover, press s.Color, hot, pressed float32) s.Color {
 	return theme.Mix(theme.Mix(rest, hover, hot), press, pressed)
 }
 
@@ -46,7 +47,7 @@ func applyGroupLook(g ui.Element, label string, horizontal bool) ui.Element {
 // The hover fill fades on the kit's row transition, so it does not flash
 // while the pill is still travelling.
 func styleStripChoice(e ui.Element, tk *theme.Tokens, on, hovered, disabled bool) ui.Element {
-	e.AlignItems(ui.Center).FontSize(tk.FontSize).Cursor(ui.CursorPointer).
+	e.AlignItems(s.Center).FontSize(tk.FontSize).Cursor(s.CursorPointer).
 		TextColor(choiceTextColor(tk, on, hovered, disabled)).Disabled(disabled).
 		Transition(RowTransition)
 	if on {
@@ -73,7 +74,7 @@ func styleStripChoice(e ui.Element, tk *theme.Tokens, on, hovered, disabled bool
 // sits on a card, and an opaque canvas square would read as a well punched
 // through it. The translucent fill belongs to whatever surface holds the row,
 // as WinUI's check box does.
-func choiceFaceState(tk *theme.Tokens, pos, state float32) (bg, border ui.Color) {
+func choiceFaceState(tk *theme.Tokens, pos, state float32) (bg, border s.Color) {
 	hot, press := pointerAmounts(state)
 	offBg := pointerStep(tk.ControlFill, tk.ControlFillHover, tk.FillStrong, hot, press)
 	offBorder := pointerStep(tk.BorderHover(choiceBorderHoverLift), tk.Primary, tk.ControlStrokeStrong, hot, press)

@@ -3,7 +3,7 @@ package vlenyui
 import (
 	"testing"
 
-	"github.com/egoist/mygo/ui"
+	s "github.com/egoist/mygo/style"
 
 	"github.com/vleny/vleny-ui/theme"
 )
@@ -26,7 +26,7 @@ func TestChoiceFace(t *testing.T) {
 	cases := []struct {
 		name      string
 		on, hover bool
-		bg, edge  ui.Color
+		bg, edge  s.Color
 	}{
 		{"off", false, false, tk.ControlFill, offBorder},
 		{"off hover", false, true, tk.ControlFillHover, tk.Primary},

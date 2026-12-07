@@ -4,6 +4,7 @@ import (
 	"math"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -35,9 +36,9 @@ func TestToneColorsOf(t *testing.T) {
 func TestBadgeShrinksInColumn(t *testing.T) {
 	const windowWidth = 400
 	var width float32
-	tr := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).FillWidth().Children(func() {
-			badge := Badge(c, "Beta", BadgeProps{})
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill)).Children(func() {
+			badge := Badge("Beta", BadgeProps{})
 			// A frame's bounds are the last frame's.
 			width = badge.Bounds().W
 		})
@@ -60,8 +61,8 @@ func TestBadgeShrinksInColumn(t *testing.T) {
 // Empty text draws no element and leaves no text node behind.
 func TestBadgeEmptyTextDrawsNothing(t *testing.T) {
 	var badge ui.Element
-	tr := ui.NewTester(func(c *ui.Context) {
-		badge = Badge(c, "", BadgeProps{})
+	tr := ui.NewTester(func() {
+		badge = Badge("", BadgeProps{})
 	}, 200, 100)
 	tr.Frame()
 	if badge.Valid() {

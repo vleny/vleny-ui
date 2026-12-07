@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -49,14 +50,15 @@ func tokenFieldMetrics(tk *theme.Tokens) inputMetric {
 // by the chips and input inside it. Tokens must be unique: the base keys each
 // chip by its token, so a repeated token is a programming error that panics in
 // the Tester as a duplicate key.
-func TokenField(c *ui.Context, tokens *[]string, p TokenFieldProps) ui.Element {
+func TokenField(tokens *[]string, p TokenFieldProps) ui.Element {
 	if tokens == nil {
 		panic("vlenyui: TokenField needs a non-nil tokens pointer")
 	}
-	tk := theme.Of(c)
+	tk := theme.Of()
 	m := tokenFieldMetrics(tk)
-	f := controlBox(ui.TokenField(c, tokens, p.Suggestions), tk, m,
-		tk.ControlFill, tk.Border, tk.TextPrimary).MinHeight(m.height)
+	// TODO(mygo 1.0): .MinHeight(m.height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	f := controlBox(ui.TokenField(tokens, p.Suggestions), tk, m,
+		tk.ControlFill, tk.Border, tk.TextPrimary).Style(s.MinHeight(m.height))
 	f = fieldEdge(f, tk, f.FocusVisible() || f.Focused(), false)
 	if p.Placeholder != "" {
 		f.Placeholder(p.Placeholder)

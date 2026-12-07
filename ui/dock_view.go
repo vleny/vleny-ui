@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -13,7 +14,7 @@ func (s *dockRenderState) tabset(n *DockNode) {
 		return
 	}
 	host := dockHostOfNode(n)
-	col := ui.Column(s.c).Fill().Clip().Key(dockNodeKey(n))
+	col := ui.Column(s.c).Style(style.Width(style.Fill), style.Height(style.Fill), style.Overflow(style.Clip)).Key(dockNodeKey(n))
 	col.Children(func() {
 		s.tabsetHeader(n, host)
 		s.tabsetBody(n, host)
@@ -24,14 +25,13 @@ func (s *dockRenderState) tabset(n *DockNode) {
 func (s *dockRenderState) tabsetHeader(n *DockNode, host dockHost) {
 	tk := s.tk
 	if s.props.WrapTabs {
-		header := ui.Column(s.c).Shrink(0).FillWidth().
-			Background(tk.Surface)
+		// TODO(mygo 1.0): .Background(tk.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		header := ui.Column(s.c).Style(style.NoShrink(true), style.Width(style.Fill), style.Background(tk.Surface))
 		header.Children(func() {
 			// Every tab shows when they wrap, so only the maximize action
 			// has a place here.
 			s.stripRow(host, true)
-			ui.Row(s.c).Shrink(0).FillWidth().PaddingX(dockTabStripInset).
-				Gap(dockTabStripGap).Justify(ui.End).Children(func() {
+			ui.Row(s.c).Style(style.NoShrink(true), style.Width(style.Fill), style.Padding(0, dockTabStripInset, 0, dockTabStripInset), style.Gap(dockTabStripGap), style.Justify(style.End)).Children(func() {
 				s.maximizeAction(n)
 			})
 		})
@@ -39,18 +39,18 @@ func (s *dockRenderState) tabsetHeader(n *DockNode, host dockHost) {
 		s.headerRule(header)
 		return
 	}
-	header := ui.Row(s.c).Height(dockTabStripHeight).Shrink(0).FillWidth().
-		Background(tk.Surface).AlignItems(ui.Center)
+	// TODO(mygo 1.0): .Background(tk.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	header := ui.Row(s.c).Style(style.Height(dockTabStripHeight), style.NoShrink(true), style.Width(style.Fill), style.Background(tk.Surface), style.Align(style.Center))
 	var res dockStripRow
 	var view ui.Element
 	header.Children(func() {
-		view = ui.ScrollHorizontal(s.c).Grow(1).Height(dockTabStripHeight)
+		// TODO(mygo 1.0): ui.ScrollHorizontal is gone: ui.ScrollView().Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX))
+		view = ui.ScrollHorizontal(s.c).Style(style.Grow(1), style.Height(dockTabStripHeight))
 		view.Children(func() {
 			res = s.stripRow(host, false)
 		})
 		// The trailing actions keep their room while the strip scrolls.
-		ui.Row(s.c).Shrink(0).PaddingX(dockTabStripInset).Gap(dockTabStripGap).
-			AlignItems(ui.Center).Children(func() {
+		ui.Row(s.c).Style(style.NoShrink(true), style.Padding(0, dockTabStripInset, 0, dockTabStripInset), style.Gap(dockTabStripGap), style.Align(style.Center)).Children(func() {
 			s.overflowAction(header, host, view, res)
 			s.maximizeAction(n)
 		})
@@ -116,6 +116,7 @@ func (s *dockRenderState) overflowAction(header ui.Element, host dockHost, view 
 			s.scrollTab(host, at)
 		}})
 	}
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(header, dockOverflowKey{}, func() bool { return false })
 	trig := Menu(s.c, open, items, nil)
 	StyleActionIcon(s.c, trig, Icon("ellipsis"), ActionIconProps{
@@ -172,9 +173,9 @@ func (s *dockRenderState) maximizeAction(n *DockNode) {
 		GlyphSize: dockHeaderActionGlyph,
 		Title:     label,
 	})
-	if b.Clicked() {
+	b.OnClick(func() {
 		s.toggleMaximize(dockHostOfNode(n))
-	}
+	})
 }
 
 // toggleMaximize shows host's tabset alone, or puts the layout back.
@@ -200,8 +201,8 @@ func (s *dockRenderState) toggleMaximize(host dockHost) {
 // tabset.
 func (s *dockRenderState) tabsetBody(n *DockNode, host dockHost) {
 	tk := s.tk
-	body := ui.Column(s.c).Grow(1).FillWidth().Clip().
-		Background(tk.SurfaceRaised)
+	// TODO(mygo 1.0): .Background(tk.SurfaceRaised) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	body := ui.Column(s.c).Style(style.Grow(1), style.Width(style.Fill), style.Overflow(style.Clip), style.Background(tk.SurfaceRaised))
 	if len(n.Tabs) == 0 {
 		body.Children(func() {
 			if s.props.Empty != nil {
@@ -243,8 +244,10 @@ func (s *dockRenderState) tabBody(t DockTab, i int, fill bool) ui.Element {
 	panel := ui.Column(s.c).Key(dockBodyKey(t, i)).Role(ui.RoleTabPanel).
 		Label(t.Title)
 	if fill {
+		// TODO(mygo 1.0): .Fill is an attribute now: put s.Fill(…) in the element's Style, given a signal or a function of the state
 		panel.Fill()
 	} else {
+		// TODO(mygo 1.0): .FillWidth is an attribute now: put s.FillWidth(…) in the element's Style, given a signal or a function of the state
 		panel.FillWidth()
 	}
 	panel.Children(func() {
@@ -261,12 +264,14 @@ func (s *dockRenderState) tabBody(t DockTab, i int, fill bool) ui.Element {
 func (s *dockRenderState) bodyDropTarget(host dockHost, body ui.Element) {
 	zone := s.bodyZone(body)
 	target := dockTargetFor(host, zone, -1)
+	// TODO(mygo 1.0): ui.Drop is gone: use el.OnDrop(func(v T, at ui.Point) { … })
 	if v, ok := ui.Drop[dockDrag](body); ok {
 		if s.allowsDrop(v, target) {
 			s.queue(dockAction{kind: dockActDrop, host: host, drag: v, zone: zone, at: -1})
 		}
 		return
 	}
+	// TODO(mygo 1.0): ui.DragOver is gone: use el.OnDragOver(func(v T, over bool) { … })
 	v, ok := ui.DragOver[dockDrag](body)
 	if !ok || !s.allowsDrop(v, target) {
 		return
@@ -313,8 +318,7 @@ func (s *dockRenderState) border(b *DockBorder, vertical bool) {
 		if open {
 			w += b.Size
 		}
-		box := ui.Row(s.c).Width(w).FillHeight().Shrink(0).
-			AlignItems(ui.Stretch)
+		box := ui.Row(s.c).Style(style.Width(w), style.Height(style.Fill), style.NoShrink(true), style.Align(style.Stretch))
 		box.Children(func() {
 			// The rail sits on the window's edge, the panel inside it.
 			if b.Edge == DockRight {
@@ -332,7 +336,7 @@ func (s *dockRenderState) border(b *DockBorder, vertical bool) {
 	if open {
 		h += b.Size
 	}
-	box := ui.Column(s.c).Height(h).Shrink(0).FillWidth()
+	box := ui.Column(s.c).Style(style.Height(h), style.NoShrink(true), style.Width(style.Fill))
 	box.Children(func() {
 		if b.Edge == DockTop {
 			s.borderRail(b, false)()
@@ -382,13 +386,11 @@ func (s *dockRenderState) borderRail(b *DockBorder, vertical bool) func() {
 		tk := s.tk
 		var rail ui.Element
 		if vertical {
-			rail = ui.Column(s.c).Width(dockBorderRail).FillHeight().Shrink(0).
-				Padding(dockTabStripInset).Gap(dockTabStripGap).
-				AlignItems(ui.Center).Background(tk.Surface)
+			// TODO(mygo 1.0): .Background(tk.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			rail = ui.Column(s.c).Style(style.Width(dockBorderRail), style.Height(style.Fill), style.NoShrink(true), style.Padding(dockTabStripInset), style.Gap(dockTabStripGap), style.Align(style.Center), style.Background(tk.Surface))
 		} else {
-			rail = ui.Row(s.c).Height(dockBorderBar).FillWidth().Shrink(0).
-				PaddingX(dockTabStripInset).Gap(dockTabStripGap).
-				AlignItems(ui.Center).Background(tk.Surface)
+			// TODO(mygo 1.0): .Background(tk.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			rail = ui.Row(s.c).Style(style.Height(dockBorderBar), style.Width(style.Fill), style.NoShrink(true), style.Padding(0, dockTabStripInset, 0, dockTabStripInset), style.Gap(dockTabStripGap), style.Align(style.Center), style.Background(tk.Surface))
 		}
 		rail.Role(ui.RoleTabList)
 		rail.Children(func() {
@@ -420,33 +422,44 @@ func (s *dockRenderState) borderRail(b *DockBorder, vertical bool) func() {
 func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bool) {
 	c, tk := s.c, s.tk
 	on := host.border.Selected == i && host.border.Open
+	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
 	btn := ui.ButtonBase(c).Focusable().Role(ui.RoleTab).Label(t.Title).
 		Selected(on).PositionInSet(i+1, len(host.tabs())).
-		Transition(RowTransition).Shrink(0).Disabled(t.Disabled)
+		Transition(RowTransition).Style(style.NoShrink(true)).Disabled(t.Disabled)
 	if vertical {
 		btn.Size(dockBorderRail-2*dockTabStripInset, dockBorderRail-2*dockTabStripInset)
 	} else {
+		// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .PaddingX is an attribute now: put s.PaddingX(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
 		btn.Height(dockBorderBar - 2*dockTabStripInset).
 			PaddingX(dockTabPaddingX).Gap(dockTabGap)
 	}
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if on {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		btn.Background(tk.FillStrong)
 	} else if btn.Hovered() {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		btn.Background(tk.FillSubtle)
 	}
 	btn.Children(func() {
 		// A saved tab's icon name may come from another build, so an unknown
 		// one drops the glyph instead of panicking.
 		if glyph := iconNamed(t.Icon); glyph != nil {
-			lucide(c, glyph, dockTabGlyphSize, choiceTextColor(tk, on, btn.Hovered(), false)).Shrink(0)
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+			lucide(c, glyph, dockTabGlyphSize, choiceTextColor(tk, on, btn.Hovered(), false)).Style(style.NoShrink(true))
 		}
 		if !vertical {
-			ui.Text(c, t.Title).FontSize(tk.FontSize).FixedLineHeight(tk.FontSize * 1.5).
-				SingleLine().MaxWidth(dockTabMaxWidth).
-				TextColor(choiceTextColor(tk, on, btn.Hovered(), false))
+			// TODO(mygo 1.0): .FontSize(tk.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .FixedLineHeight(tk.FontSize * 1.5) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FixedLineHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .TextColor(choiceTextColor(tk, on, btn.Hovered(), false)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+			ui.Text(c, t.Title).Style(style.FontSize(tk.FontSize), style.FixedLineHeight(tk.FontSize*1.5), style.SingleLine(true), style.MaxWidth(dockTabMaxWidth), style.TextColor(choiceTextColor(tk, on, btn.Hovered(), false)))
 		}
 	})
-	if btn.Clicked() {
+	// TODO(mygo 1.0): this handler changes host.border.Open, host.border.Selected, s.changed, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	btn.OnClick(func() {
 		// The open tab closes its panel; another one opens the panel on it.
 		if on {
 			host.border.Open = false
@@ -455,7 +468,7 @@ func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bo
 			host.border.Open = true
 		}
 		s.changed = true
-	}
+	})
 	if vertical {
 		// A rail tab shows its icon alone, so the tip names it.
 		Tooltip(c, btn, t.Title)
@@ -463,6 +476,7 @@ func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bo
 	if s.canDragTab(host, t) {
 		btn.Drag(dockDrag{host: host, indexes: []int{i}})
 		s.noteDrag(host, t, i, btn)
+		// TODO(mygo 1.0): DragMissed() is gone: use .OnDragMissed(func(at ui.Point) { … })
 		if at, ok := btn.DragMissed(); ok {
 			if pt, outside := s.dockFloatPoint(at); outside {
 				d := dockDrag{host: host, indexes: []int{i}}
@@ -481,10 +495,16 @@ func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bo
 func (s *dockRenderState) borderBody(b *DockBorder, size float32) ui.Element {
 	tk := s.tk
 	host := dockHostOfBorder(b)
-	body := ui.Column(s.c).Clip()
+	body := ui.Column(s.c).Style(style.Overflow(style.Clip))
 	if b.Edge == DockLeft || b.Edge == DockRight {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .FillHeight is an attribute now: put s.FillHeight(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 		body.Width(size).FillHeight().Background(tk.SurfaceRaised)
 	} else {
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .FillWidth is an attribute now: put s.FillWidth(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
 		body.Height(size).FillWidth().Background(tk.SurfaceRaised)
 	}
 	if len(b.Tabs) > 0 {
@@ -510,16 +530,37 @@ func (s *dockRenderState) borderPanel(b *DockBorder) {
 	tk := s.tk
 	host := dockHostOfBorder(b)
 	b.Selected = dockClampIndex(b.Selected, len(b.Tabs))
-	panel := ui.Column(s.c).Clip().Background(tk.SurfaceRaised).
-		Border(ruleHeight, tk.Border)
+	// TODO(mygo 1.0): .Background(tk.SurfaceRaised) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(tk.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	panel := ui.Column(s.c).Style(style.Overflow(style.Clip), style.Background(tk.SurfaceRaised), style.BorderWidth(ruleHeight), style.BorderColor(tk.Border))
 	switch b.Edge {
 	case DockRight:
+		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Bottom is an attribute now: put s.Bottom(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Top is an attribute now: put s.Top(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Right is an attribute now: put s.Right(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Absolute is an attribute now: put s.Absolute(…) in the element's Style, given a signal or a function of the state
 		panel.Absolute().Right(0).Top(0).Bottom(0).Width(b.Size)
 	case DockTop:
+		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Top is an attribute now: put s.Top(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Right is an attribute now: put s.Right(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Left is an attribute now: put s.Left(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Absolute is an attribute now: put s.Absolute(…) in the element's Style, given a signal or a function of the state
 		panel.Absolute().Left(0).Right(0).Top(0).Height(b.Size)
 	case DockBottom:
+		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Bottom is an attribute now: put s.Bottom(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Right is an attribute now: put s.Right(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Left is an attribute now: put s.Left(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Absolute is an attribute now: put s.Absolute(…) in the element's Style, given a signal or a function of the state
 		panel.Absolute().Left(0).Right(0).Bottom(0).Height(b.Size)
 	default:
+		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Bottom is an attribute now: put s.Bottom(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Top is an attribute now: put s.Top(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Left is an attribute now: put s.Left(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Absolute is an attribute now: put s.Absolute(…) in the element's Style, given a signal or a function of the state
 		panel.Absolute().Left(0).Top(0).Bottom(0).Width(b.Size)
 	}
 	tk.Elevate(panel, theme.ElevationOverlay)
@@ -535,6 +576,7 @@ func (s *dockRenderState) borderPanel(b *DockBorder) {
 // borderDrop makes a border rail or panel take a dragged tab.
 func (s *dockRenderState) borderDrop(host dockHost, e ui.Element) {
 	target := dockTargetFor(host, dockZoneCenter, 0)
+	// TODO(mygo 1.0): ui.Drop is gone: use el.OnDrop(func(v T, at ui.Point) { … })
 	if v, ok := ui.Drop[dockDrag](e); ok {
 		if s.allowsDrop(v, target) {
 			s.queue(dockAction{kind: dockActDrop, host: host, drag: v,
@@ -542,6 +584,7 @@ func (s *dockRenderState) borderDrop(host dockHost, e ui.Element) {
 		}
 		return
 	}
+	// TODO(mygo 1.0): ui.DragOver is gone: use el.OnDragOver(func(v T, over bool) { … })
 	v, ok := ui.DragOver[dockDrag](e)
 	if !ok || !s.allowsDrop(v, target) {
 		return
@@ -675,7 +718,7 @@ func dockRaiseFloat(l *DockLayout, id string) bool {
 // dockFloatGrip names one resize grip of a floating panel.
 type dockFloatGrip struct {
 	x, y, w, h float32
-	cursor     ui.Cursor
+	cursor     style.CursorShape
 	left       bool
 	right      bool
 	top        bool
@@ -701,9 +744,14 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int) bool {
 	if db.H > 0 {
 		h = min(h, db.H)
 	}
-	panel := ui.Column(c).Key(key).Absolute().Left(f.X).Top(f.Y).
-		Width(w).Height(h).Clip().Radius(tk.RadiusLG).
-		Background(tk.SurfaceRaised).Border(ruleHeight, tk.Border)
+	// TODO(mygo 1.0): .Left(f.X) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Left(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Top(f.Y) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Width(w) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Height(h) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Radius(tk.RadiusLG) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(tk.SurfaceRaised) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(tk.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	panel := ui.Column(c).Key(key).Style(style.Position(style.Absolute), style.Left(f.X), style.Top(f.Y), style.Width(w), style.Height(h), style.Overflow(style.Clip), style.Radius(tk.RadiusLG), style.Background(tk.SurfaceRaised), style.BorderWidth(ruleHeight), style.BorderColor(tk.Border))
 	tk.Elevate(panel, theme.ElevationOverlay)
 	panel.Children(func() {
 		s.floatHeader(f, host)
@@ -722,10 +770,12 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int) bool {
 		tabs := append([]DockTab(nil), f.Tabs...)
 		f.Selected = dockClampIndex(f.Selected, len(tabs))
 		s.noteSelected(host, tabs[f.Selected])
-		body := ui.Column(c).Grow(1).FillWidth().Clip().
-			Background(tk.SurfaceRaised)
+		// TODO(mygo 1.0): .Background(tk.SurfaceRaised) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		body := ui.Column(c).Style(style.Grow(1), style.Width(style.Fill), style.Overflow(style.Clip), style.Background(tk.SurfaceRaised))
 		body.Children(func() { s.tabBodies(host, tabs, f.Selected, true) })
 		target := dockTargetFor(host, dockZoneCenter, 0)
+		// TODO(mygo 1.0): ui.Drop is gone: use el.OnDrop(func(v T, at ui.Point) { … })
+		// TODO(mygo 1.0): ui.DragOver is gone: use el.OnDragOver(func(v T, over bool) { … })
 		if v, ok := ui.Drop[dockDrag](body); ok {
 			if s.allowsDrop(v, target) {
 				s.queue(dockAction{kind: dockActDrop, host: host, drag: v,
@@ -738,6 +788,7 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int) bool {
 			s.floatHandles(f, w, h)
 		}
 	})
+	// TODO(mygo 1.0): PressedInside() is gone: run the code in .OnPressInside(func() { … })
 	return panel.PressedInside()
 }
 
@@ -745,11 +796,12 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int) bool {
 // the panel.
 func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost) {
 	c, tk := s.c, s.tk
-	header := ui.Row(c).Height(dockTabStripHeight).Shrink(0).FillWidth().
-		Background(tk.SurfaceRaised).AlignItems(ui.Center).Cursor(ui.CursorDefault)
+	// TODO(mygo 1.0): .Background(tk.SurfaceRaised) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	header := ui.Row(c).Style(style.Height(dockTabStripHeight), style.NoShrink(true), style.Width(style.Fill), style.Background(tk.SurfaceRaised), style.Align(style.Center), style.Cursor(style.CursorDefault))
 	gone := false
 	header.Children(func() {
-		ui.ScrollHorizontal(c).Grow(1).Height(dockTabStripHeight).Children(func() {
+		// TODO(mygo 1.0): ui.ScrollHorizontal is gone: ui.ScrollView().Style(s.Direction(s.Horizontal), s.Overflow(s.ScrollX))
+		ui.ScrollHorizontal(c).Style(style.Grow(1), style.Height(dockTabStripHeight)).Children(func() {
 			s.stripRow(host, false)
 		})
 		// The strip's close runs the caller's OnClose while the row is
@@ -771,9 +823,9 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost) {
 				GlyphSize: dockHeaderActionGlyph,
 				Title:     s.props.Labels.PopoutTab(t),
 			})
-			if b.Clicked() {
+			b.OnClick(func() {
 				s.props.OnPopout(t)
-			}
+			})
 		}
 	})
 	header.Draw(func(pl *ui.Painter, r ui.Rect) {
@@ -784,6 +836,7 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost) {
 	}
 	// Dragging the header moves the panel. Dragged reports this frame's
 	// movement, so the box moves by it each frame.
+	// TODO(mygo 1.0): Dragged is gone: .OnPointer gets the moves of a press on the element (Kind ui.PointerMove, X and Y in its box) wherever the pointer goes; .Draggable(offset, ui.DraggableOptions{…}) moves it with a *ui.Signal[ui.Point]
 	if dx, dy, held := header.Dragged(); held && (dx != 0 || dy != 0) {
 		f.X += dx
 		f.Y += dy
@@ -795,18 +848,23 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost) {
 func (s *dockRenderState) floatHandles(f *DockFloat, w, h float32) {
 	g := dockFloatHandle
 	handles := []dockFloatGrip{
-		{x: 0, y: g, w: g, h: h - 2*g, cursor: ui.CursorResizeW, left: true},
-		{x: w - g, y: g, w: g, h: h - 2*g, cursor: ui.CursorResizeE, right: true},
-		{x: g, y: 0, w: w - 2*g, h: g, cursor: ui.CursorResizeN, top: true},
-		{x: g, y: h - g, w: w - 2*g, h: g, cursor: ui.CursorResizeS, bottom: true},
-		{x: 0, y: 0, w: g, h: g, cursor: ui.CursorResizeNWSE, left: true, top: true},
-		{x: w - g, y: 0, w: g, h: g, cursor: ui.CursorResizeNESW, right: true, top: true},
-		{x: 0, y: h - g, w: g, h: g, cursor: ui.CursorResizeNESW, left: true, bottom: true},
-		{x: w - g, y: h - g, w: g, h: g, cursor: ui.CursorResizeNWSE, right: true, bottom: true},
+		{x: 0, y: g, w: g, h: h - 2*g, cursor: style.CursorResizeW, left: true},
+		{x: w - g, y: g, w: g, h: h - 2*g, cursor: style.CursorResizeE, right: true},
+		{x: g, y: 0, w: w - 2*g, h: g, cursor: style.CursorResizeN, top: true},
+		{x: g, y: h - g, w: w - 2*g, h: g, cursor: style.CursorResizeS, bottom: true},
+		{x: 0, y: 0, w: g, h: g, cursor: style.CursorResizeNWSE, left: true, top: true},
+		{x: w - g, y: 0, w: g, h: g, cursor: style.CursorResizeNESW, right: true, top: true},
+		{x: 0, y: h - g, w: g, h: g, cursor: style.CursorResizeNESW, left: true, bottom: true},
+		{x: w - g, y: h - g, w: g, h: g, cursor: style.CursorResizeNWSE, right: true, bottom: true},
 	}
 	for _, g := range handles {
-		handle := ui.Box(s.c).Absolute().Left(g.x).Top(g.y).
-			Width(g.w).Height(g.h).Cursor(g.cursor)
+		// TODO(mygo 1.0): .Left(g.x) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Left(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Top(g.y) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Width(g.w) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Height(g.h) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Cursor(g.cursor) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Cursor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		handle := ui.Box(s.c).Style(style.Position(style.Absolute), style.Left(g.x), style.Top(g.y), style.Width(g.w), style.Height(g.h), style.Cursor(g.cursor))
+		// TODO(mygo 1.0): Dragged is gone: .OnPointer gets the moves of a press on the element (Kind ui.PointerMove, X and Y in its box) wherever the pointer goes; .Draggable(offset, ui.DraggableOptions{…}) moves it with a *ui.Signal[ui.Point]
 		dx, dy, held := handle.Dragged()
 		if !held || (dx == 0 && dy == 0) {
 			continue
@@ -840,7 +898,7 @@ func (s *dockRenderState) floatHandles(f *DockFloat, w, h float32) {
 // emptyRoot is the room of a layout with no tree: a drop target, so a tab
 // dragged from a border or a floating panel can start one.
 func (s *dockRenderState) emptyRoot() {
-	body := ui.Column(s.c).Fill().AlignItems(ui.Stretch).Justify(ui.Center)
+	body := ui.Column(s.c).Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch), style.Justify(style.Center))
 	body.Children(func() {
 		if s.props.Empty != nil {
 			// The empty workspace offers what a tabset without tabs does,
@@ -855,12 +913,14 @@ func (s *dockRenderState) emptyRoot() {
 			}
 		}
 		target := DockDropTarget{}
+		// TODO(mygo 1.0): ui.Drop is gone: use el.OnDrop(func(v T, at ui.Point) { … })
 		if v, ok := ui.Drop[dockDrag](body); ok {
 			if s.allowsDrop(v, target) {
 				s.queue(dockAction{kind: dockActEmpty, drag: v})
 			}
 			return
 		}
+		// TODO(mygo 1.0): ui.DragOver is gone: use el.OnDragOver(func(v T, over bool) { … })
 		if v, ok := ui.DragOver[dockDrag](body); ok && s.allowsDrop(v, target) {
 			s.dropIndicator(body, dockZoneCenter)
 		}

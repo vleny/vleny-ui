@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -14,7 +15,7 @@ func TestInputLook(t *testing.T) {
 	tests := []struct {
 		name                string
 		readOnly            bool
-		bg, fg, placeholder ui.Color
+		bg, fg, placeholder s.Color
 	}{
 		{
 			"editable",
@@ -85,8 +86,8 @@ func TestControlTransition(t *testing.T) {
 // flag the input reports itself as plain and shows its text.
 func TestInputPasswordHidesText(t *testing.T) {
 	value := ""
-	tt := ui.NewTester(func(c *ui.Context) {
-		Input(c, &value, InputProps{Password: true}).Label("Password")
+	tt := ui.NewTester(func() {
+		Input(&value, InputProps{Password: true}).Label("Password")
 	}, 320, 240)
 	tt.Frame()
 
@@ -109,8 +110,8 @@ func TestInputPasswordHidesText(t *testing.T) {
 	}
 
 	plain := ""
-	pt := ui.NewTester(func(c *ui.Context) {
-		Input(c, &plain, InputProps{}).Label("Name")
+	pt := ui.NewTester(func() {
+		Input(&plain, InputProps{}).Label("Name")
 	}, 320, 240)
 	pt.Frame()
 	if info, ok := pt.AccessByRole(ui.RoleTextField, "Name"); !ok || info.Password {
@@ -123,8 +124,8 @@ func TestInputPasswordHidesText(t *testing.T) {
 // field.
 func TestTextAreaPasswordDoesNothing(t *testing.T) {
 	value := ""
-	tt := ui.NewTester(func(c *ui.Context) {
-		TextArea(c, &value, TextAreaProps{Password: true}).Label("Notes")
+	tt := ui.NewTester(func() {
+		TextArea(&value, TextAreaProps{Password: true}).Label("Notes")
 	}, 320, 240)
 	tt.Frame()
 

@@ -3,16 +3,17 @@ package vlenyui
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // The divider takes the focus and the arrows move the first pane.
 func TestSplitPaneArrowsMoveDivider(t *testing.T) {
 	size := float32(200)
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitPane(c, &size, SplitPaneProps{},
-			func() { ui.Box(c).Fill() },
-			func() { ui.Box(c).Fill() })
+	tr := ui.NewTester(func() {
+		SplitPane(&size, SplitPaneProps{},
+			func() { ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)) },
+			func() { ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)) })
 	}, 600, 400)
 	tr.Key(0, ui.KeyTab)
 	tr.Key(0, ui.KeyRight)
@@ -24,10 +25,10 @@ func TestSplitPaneArrowsMoveDivider(t *testing.T) {
 // A vertical split moves the first pane's height with the up arrow.
 func TestSplitPaneVerticalArrows(t *testing.T) {
 	size := float32(200)
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitPane(c, &size, SplitPaneProps{Vertical: true},
-			func() { ui.Box(c).Fill() },
-			func() { ui.Box(c).Fill() })
+	tr := ui.NewTester(func() {
+		SplitPane(&size, SplitPaneProps{Vertical: true},
+			func() { ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)) },
+			func() { ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)) })
 	}, 600, 600)
 	tr.Key(0, ui.KeyTab)
 	tr.Key(0, ui.KeyUp)
@@ -39,10 +40,10 @@ func TestSplitPaneVerticalArrows(t *testing.T) {
 // A percent split writes the first pane's share back in percent.
 func TestSplitPanePercentWritesPercent(t *testing.T) {
 	size := float32(30)
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitPane(c, &size, SplitPaneProps{Percent: true},
-			func() { ui.Box(c).Fill() },
-			func() { ui.Box(c).Fill() })
+	tr := ui.NewTester(func() {
+		SplitPane(&size, SplitPaneProps{Percent: true},
+			func() { ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)) },
+			func() { ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)) })
 	}, 600, 400)
 	tr.Key(0, ui.KeyTab)
 	tr.Key(0, ui.KeyRight)
@@ -58,8 +59,8 @@ func TestSplitPaneNilPanics(t *testing.T) {
 			t.Fatal("a nil size did not panic")
 		}
 	}()
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitPane(c, nil, SplitPaneProps{}, nil, nil)
+	tr := ui.NewTester(func() {
+		SplitPane(nil, SplitPaneProps{}, nil, nil)
 	}, 600, 400)
 	tr.Frame()
 }

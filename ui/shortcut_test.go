@@ -23,8 +23,8 @@ func TestShortcutRecorderRecordsChord(t *testing.T) {
 	var value Shortcut
 	var changes []Shortcut
 	var recording []bool
-	tt := shortcutView(func(c *ui.Context) {
-		ShortcutRecorder(c, &value, ShortcutRecorderProps{
+	tt := shortcutView(func() {
+		ShortcutRecorder(&value, ShortcutRecorderProps{
 			Label:             "Open file",
 			Placeholder:       "Unbound",
 			RecordingText:     "Press keys",
@@ -69,8 +69,8 @@ func TestShortcutRecorderRecordsChord(t *testing.T) {
 func TestShortcutRecorderEscapeCancels(t *testing.T) {
 	value := Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyS}}
 	changes := 0
-	tt := shortcutView(func(c *ui.Context) {
-		ShortcutRecorder(c, &value, ShortcutRecorderProps{
+	tt := shortcutView(func() {
+		ShortcutRecorder(&value, ShortcutRecorderProps{
 			Label:    "Save",
 			OnChange: func(Shortcut) { changes++ },
 		})
@@ -96,8 +96,8 @@ func TestShortcutRecorderEscapeCancels(t *testing.T) {
 // AllowEscape records Escape itself instead of cancelling.
 func TestShortcutRecorderAllowsEscapeAsKey(t *testing.T) {
 	var value Shortcut
-	tt := shortcutView(func(c *ui.Context) {
-		ShortcutRecorder(c, &value, ShortcutRecorderProps{
+	tt := shortcutView(func() {
+		ShortcutRecorder(&value, ShortcutRecorderProps{
 			Label:       "Dismiss",
 			AllowEscape: true,
 		})
@@ -116,12 +116,12 @@ func TestShortcutRecorderAllowsEscapeAsKey(t *testing.T) {
 func TestShortcutRecorderBlurCancels(t *testing.T) {
 	value := Shortcut{{Mods: ui.Alt, Code: ui.CodeF4}}
 	var recording []bool
-	tt := shortcutView(func(c *ui.Context) {
-		ShortcutRecorder(c, &value, ShortcutRecorderProps{
+	tt := shortcutView(func() {
+		ShortcutRecorder(&value, ShortcutRecorderProps{
 			Label:             "Close window",
 			OnRecordingChange: func(on bool) { recording = append(recording, on) },
 		})
-		ui.Button(c, "Elsewhere")
+		ui.Button("Elsewhere")
 	})
 	if err := tt.Click("Close window"); err != nil {
 		t.Fatal(err)
@@ -141,8 +141,8 @@ func TestShortcutRecorderBlurCancels(t *testing.T) {
 // while a function key is always a complete shortcut.
 func TestShortcutRecorderSingleKeyRule(t *testing.T) {
 	var value Shortcut
-	tt := shortcutView(func(c *ui.Context) {
-		ShortcutRecorder(c, &value, ShortcutRecorderProps{Label: "Run"})
+	tt := shortcutView(func() {
+		ShortcutRecorder(&value, ShortcutRecorderProps{Label: "Run"})
 	})
 	if err := tt.Click("Run"); err != nil {
 		t.Fatal(err)
@@ -157,8 +157,8 @@ func TestShortcutRecorderSingleKeyRule(t *testing.T) {
 	}
 
 	value = nil
-	tt = shortcutView(func(c *ui.Context) {
-		ShortcutRecorder(c, &value, ShortcutRecorderProps{
+	tt = shortcutView(func() {
+		ShortcutRecorder(&value, ShortcutRecorderProps{
 			Label: "Run", AllowSingleKey: true,
 		})
 	})
@@ -176,8 +176,8 @@ func TestShortcutRecorderSingleKeyRule(t *testing.T) {
 func TestShortcutRecorderChords(t *testing.T) {
 	t.Run("second chord", func(t *testing.T) {
 		var value Shortcut
-		tt := shortcutView(func(c *ui.Context) {
-			ShortcutRecorder(c, &value, ShortcutRecorderProps{
+		tt := shortcutView(func() {
+			ShortcutRecorder(&value, ShortcutRecorderProps{
 				Label: "Open recent", MaxChords: 2,
 			})
 		})
@@ -196,8 +196,8 @@ func TestShortcutRecorderChords(t *testing.T) {
 
 	t.Run("Enter confirms one", func(t *testing.T) {
 		var value Shortcut
-		tt := shortcutView(func(c *ui.Context) {
-			ShortcutRecorder(c, &value, ShortcutRecorderProps{
+		tt := shortcutView(func() {
+			ShortcutRecorder(&value, ShortcutRecorderProps{
 				Label: "Open recent", MaxChords: 2,
 			})
 		})
@@ -213,8 +213,8 @@ func TestShortcutRecorderChords(t *testing.T) {
 
 	t.Run("timeout confirms one", func(t *testing.T) {
 		var value Shortcut
-		tt := shortcutView(func(c *ui.Context) {
-			ShortcutRecorder(c, &value, ShortcutRecorderProps{
+		tt := shortcutView(func() {
+			ShortcutRecorder(&value, ShortcutRecorderProps{
 				Label: "Open recent", MaxChords: 2, ChordTimeout: time.Second,
 			})
 		})
@@ -233,8 +233,8 @@ func TestShortcutRecorderChords(t *testing.T) {
 // recording at the first press.
 func TestShortcutRecorderIgnoresRepeat(t *testing.T) {
 	var value Shortcut
-	tt := shortcutView(func(c *ui.Context) {
-		ShortcutRecorder(c, &value, ShortcutRecorderProps{Label: "Find"})
+	tt := shortcutView(func() {
+		ShortcutRecorder(&value, ShortcutRecorderProps{Label: "Find"})
 	})
 	if err := tt.Click("Find"); err != nil {
 		t.Fatal(err)
@@ -254,8 +254,8 @@ func TestShortcutRecorderIgnoresRepeat(t *testing.T) {
 // that types another character keeps the binding.
 func TestShortcutRecorderUsesPhysicalCode(t *testing.T) {
 	var value Shortcut
-	tt := shortcutView(func(c *ui.Context) {
-		ShortcutRecorder(c, &value, ShortcutRecorderProps{Label: "Search"})
+	tt := shortcutView(func() {
+		ShortcutRecorder(&value, ShortcutRecorderProps{Label: "Search"})
 	})
 	if err := tt.Click("Search"); err != nil {
 		t.Fatal(err)
@@ -272,8 +272,8 @@ func TestShortcutRecorderClearAndReset(t *testing.T) {
 	defaults := Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyS}}
 	value := Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyP}}
 	var changes []Shortcut
-	tt := shortcutView(func(c *ui.Context) {
-		ShortcutRecorder(c, &value, ShortcutRecorderProps{
+	tt := shortcutView(func() {
+		ShortcutRecorder(&value, ShortcutRecorderProps{
 			Label:      "Print",
 			Clearable:  true,
 			Resettable: true,
@@ -317,8 +317,8 @@ func TestShortcutRecorderClearAndReset(t *testing.T) {
 func TestShortcutRecorderConflict(t *testing.T) {
 	var value Shortcut
 	overrides := 0
-	tt := shortcutView(func(c *ui.Context) {
-		ShortcutRecorder(c, &value, ShortcutRecorderProps{
+	tt := shortcutView(func() {
+		ShortcutRecorder(&value, ShortcutRecorderProps{
 			Label: "Duplicate line",
 			Validate: func(s Shortcut) ShortcutCheck {
 				if len(s) == 1 && s[0].Mods == ui.Ctrl && s[0].Code == ui.CodeKeyD {
@@ -327,9 +327,10 @@ func TestShortcutRecorderConflict(t *testing.T) {
 				return ShortcutCheck{}
 			},
 			ConflictActions: func() {
-				if ui.Button(c, "Use anyway").Clicked() {
+				// TODO(mygo 1.0): this handler changes overrides, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+				ui.Button("Use anyway").OnClick(func() {
 					overrides++
-				}
+				})
 			},
 		})
 	})
@@ -358,17 +359,17 @@ func TestShortcutRecorderConflict(t *testing.T) {
 // replaces the default bar.
 func TestShortcutRecorderSlots(t *testing.T) {
 	value := Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyK}}
-	tt := shortcutView(func(c *ui.Context) {
-		ShortcutRecorder(c, &value, ShortcutRecorderProps{
+	tt := shortcutView(func() {
+		ShortcutRecorder(&value, ShortcutRecorderProps{
 			Label: "Slot",
-			RenderKeycap: func(c *ui.Context, chord KeyChord, text string) ui.Element {
-				return ui.Text(c, "cap:"+text)
+			RenderKeycap: func(chord KeyChord, text string) ui.Element {
+				return ui.Text("cap:" + text)
 			},
 			Validate: func(Shortcut) ShortcutCheck {
 				return ShortcutCheck{Status: ShortcutError, Message: "ignored"}
 			},
-			RenderConflict: func(c *ui.Context, check ShortcutCheck) ui.Element {
-				return ui.Text(c, "custom:"+check.Message)
+			RenderConflict: func(check ShortcutCheck) ui.Element {
+				return ui.Text("custom:" + check.Message)
 			},
 		})
 	})
@@ -388,8 +389,8 @@ func TestShortcutRecorderPreview(t *testing.T) {
 	var value Shortcut
 	var previews []ui.Modifiers
 	var chords []Shortcut
-	tt := shortcutView(func(c *ui.Context) {
-		ShortcutRecorder(c, &value, ShortcutRecorderProps{
+	tt := shortcutView(func() {
+		ShortcutRecorder(&value, ShortcutRecorderProps{
 			Label: "Zoom", MaxChords: 2,
 			OnPreview: func(s Shortcut, mods ui.Modifiers) {
 				chords = append(chords, s)
@@ -445,8 +446,8 @@ func TestShortcutText(t *testing.T) {
 func TestShortcutRecorderDisabled(t *testing.T) {
 	var value Shortcut
 	changing := false
-	tt := shortcutView(func(c *ui.Context) {
-		ShortcutRecorder(c, &value, ShortcutRecorderProps{
+	tt := shortcutView(func() {
+		ShortcutRecorder(&value, ShortcutRecorderProps{
 			Label: "Locked", Disabled: true,
 			OnRecordingChange: func(bool) { changing = true },
 		})
@@ -464,8 +465,8 @@ func TestShortcutRecorderDisabled(t *testing.T) {
 // The body is a 32-high control and a conflict bar sits below it.
 func TestShortcutRecorderGeometry(t *testing.T) {
 	value := Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyK}}
-	tt := shortcutView(func(c *ui.Context) {
-		ShortcutRecorder(c, &value, ShortcutRecorderProps{
+	tt := shortcutView(func() {
+		ShortcutRecorder(&value, ShortcutRecorderProps{
 			Label: "Geometry",
 			Validate: func(Shortcut) ShortcutCheck {
 				return ShortcutCheck{Status: ShortcutWarning, Message: "Below the field"}

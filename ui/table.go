@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -14,13 +15,15 @@ import (
 // DialogSection titles one group of dialog content. The rule beside the title
 // parts it from the group above, so a long dialog reads in blocks without an
 // outer card around each one.
-func DialogSection(c *ui.Context, title string, body func()) {
-	tk := theme.Of(c)
-	ui.Column(c).FillWidth().Gap(dialogSectionBodyGap).Children(func() {
-		ui.Row(c).FillWidth().Gap(dialogSectionTitleGap).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, title).FontSize(MetaSize).FixedLineHeight(MetaLine).
-				FontWeight(FontWeightSemibold).TextColor(tk.TextSecondary).SingleLine()
-			ui.Box(c).Height(ruleHeight).Grow(1).Background(tk.BorderHairline)
+func DialogSection(title string, body func()) {
+	tk := theme.Of()
+	ui.Column().Style(s.Width(s.Fill), s.Gap(dialogSectionBodyGap)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(dialogSectionTitleGap), s.Align(s.Center)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(tk.TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(title).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.FontWeight(s.Weight(
+				FontWeightSemibold)), s.TextColor(tk.TextSecondary), s.SingleLine(true))
+			// TODO(mygo 1.0): .Background(tk.BorderHairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Box().Style(s.Height(ruleHeight), s.Grow(1), s.Background(tk.BorderHairline))
 		})
 		body()
 	})
@@ -31,70 +34,69 @@ func DialogSection(c *ui.Context, title string, body func()) {
 type TableCol struct {
 	Title string
 	Width float32
-	Align ui.Align
+	Align s.Alignment
 }
 
 // TableCaption names a table inside a dialog section.
-func TableCaption(c *ui.Context, text string) {
-	ui.Text(c, text).FontSize(MetaSize).FixedLineHeight(MetaLine).
-		FontWeight(FontWeightSemibold).TextColor(theme.Of(c).TextSecondary).SingleLine()
+func TableCaption(text string) {
+	// TODO(mygo 1.0): .TextColor(theme.Of().TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Text(text).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.FontWeight(s.Weight(
+		FontWeightSemibold)), s.TextColor(theme.Of().TextSecondary), s.SingleLine(true))
 }
 
 // TableHeader draws the column titles and the rule below them.
-func TableHeader(c *ui.Context, cols []TableCol) {
-	tk := theme.Of(c)
-	ui.Column(c).FillWidth().Children(func() {
-		ui.Row(c).FillWidth().Height(dialogTableHeaderHeight).Gap(tableRowGap).
-			AlignItems(ui.Center).Children(func() {
+func TableHeader(cols []TableCol) {
+	tk := theme.Of()
+	ui.Column().Style(s.Width(s.Fill)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Height(dialogTableHeaderHeight), s.Gap(tableRowGap), s.Align(s.Center)).Children(func() {
 			for _, col := range cols {
-				title := ui.Text(c, col.Title).FontSize(MetaSize).
-					FixedLineHeight(MetaLine).TextColor(tk.TextTertiary).
-					MaxLines(1).TruncateMiddle().TextAlign(col.Align)
+				// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .TextAlign(col.Align) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextAlign(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				title := ui.Text(col.Title).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(tk.TextTertiary), s.MaxLines(1), s.TextAlign(col.Align)).TruncateMiddle()
 				SizeTableColumn(title, col)
 			}
 		})
-		TableRule(c, tk.Border)
+		TableRule(tk.Border)
 	})
 }
 
 // TableRow draws one row with the columns' widths. The caller keys the row,
 // since a table grows and shrinks with the project; a last row leaves out the
 // closing rule.
-func TableRow(c *ui.Context, key string, cols []TableCol, last bool, cell func(col int)) {
-	tk := theme.Of(c)
-	ui.Column(c.Key(key)).FillWidth().Children(func() {
-		ui.Row(c).FillWidth().MinHeight(dialogTableRowHeight).Gap(tableRowGap).
-			AlignItems(ui.Center).Children(func() {
+func TableRow(key string, cols []TableCol, last bool, cell func(col int)) {
+	tk := theme.Of()
+	ui.Column().Key(key).Style(s.Width(s.Fill)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.MinHeight(dialogTableRowHeight), s.Gap(tableRowGap), s.Align(s.Center)).Children(func() {
 			for i := range cols {
 				cell(i)
 			}
 		})
 		if !last {
-			TableRule(c, tk.BorderHairline)
+			TableRule(tk.BorderHairline)
 		}
 	})
 }
 
 // TableCell is one value of a TableRow, sized and aligned to its column. A value
 // that does not fit is truncated; TableCellWrap keeps its text.
-func TableCell(c *ui.Context, col TableCol, text string, color ui.Color) {
-	cell := EllipsisText(c, text, 0).FontSize(ControlTextSize).FixedLineHeight(ControlTextLine).
-		TextColor(color).TextAlign(col.Align)
+func TableCell(col TableCol, text string, color s.Color) {
+	// TODO(mygo 1.0): .TextAlign(col.Align) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextAlign(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	cell := EllipsisText(text, 0).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.TextColor(color), s.TextAlign(col.Align))
 	SizeTableColumn(cell, col)
 }
 
 // TableCellWrap is TableCell for a value that may run over more than one line,
 // such as the reason a file failed.
-func TableCellWrap(c *ui.Context, col TableCol, text string, color ui.Color) {
-	cell := ui.Text(c, text).FontSize(ControlTextSize).FixedLineHeight(ControlTextLine).
-		TextColor(color).Wrap().MaxLines(2).TextAlign(col.Align)
+func TableCellWrap(col TableCol, text string, color s.Color) {
+	// TODO(mygo 1.0): .TextAlign(col.Align) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextAlign(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	cell := ui.Text(text).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.TextColor(color), s.MaxLines(2), s.TextAlign(col.Align))
 	SizeTableColumn(cell, col)
 }
 
 // TableRule is the hairline between a table's header and its rows, and between
 // its rows.
-func TableRule(c *ui.Context, color ui.Color) {
-	ui.Box(c).Height(ruleHeight).Shrink(0).FillWidth().Background(color)
+func TableRule(color s.Color) {
+	ui.Box().Style(s.Height(ruleHeight), s.NoShrink(true), s.Width(s.Fill), s.Background(color))
 }
 
 // SizeTableColumn gives a cell its column's width, or the room the other

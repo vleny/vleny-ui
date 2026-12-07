@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -47,8 +48,9 @@ type modalPresence struct {
 // MyGo centers the panel in the backdrop. build gets the backdrop too, so a
 // modal that hangs its panel elsewhere, as the command palette does, can
 // place it; one that keeps the centre leaves the backdrop alone.
-func modalOverlay(c *ui.Context, open *bool, build func(backdrop, panel ui.Element, tk *theme.Tokens)) ui.Element {
-	st := detachedState(c, open, func() modalPresence { return modalPresence{} })
+func modalOverlay(open *bool, build func(backdrop, panel ui.Element, tk *theme.Tokens)) ui.Element {
+	c := ui.Current()
+	st := detachedState(open, func() modalPresence { return modalPresence{} })
 	if *open {
 		st.shown, st.closing, st.exiting = true, false, false
 	} else if st.shown {
@@ -61,10 +63,12 @@ func modalOverlay(c *ui.Context, open *bool, build func(backdrop, panel ui.Eleme
 	// Escape is pressed; the caller's flag follows below.
 	watched := st.shown
 	gone := false
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key(open)
-	panel := ui.DialogBase(c, &watched, func(backdrop, panel ui.Element) {
+	// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep watched in a *ui.Signal and pass it
+	panel := ui.DialogBase(&watched, func(backdrop, panel ui.Element) {
 		panel.Key(open)
-		tk := theme.Of(c)
+		tk := theme.Of()
 		// A dialog comes in larger and contracts, as WinUI 3's ContentDialog
 		// does, and leaves the way it came: at 1.05, over the fast tempo. It
 		// cannot use overlayEnter: the backdrop it sits in is built in the
@@ -75,10 +79,10 @@ func modalOverlay(c *ui.Context, open *bool, build func(backdrop, panel ui.Eleme
 		if st.closing {
 			panel.IgnoreInput(true)
 			dim, gone = panelExit(panel, st, MotionDialogScale)
-			panel.Opacity(dim)
+			panel.Style(ui.LiveOpacity(dim))
 		} else {
-			dim = panelEnter(c, panel, MotionDialogScale)
-			panel.Opacity(dim)
+			dim = panelEnter(panel, MotionDialogScale)
+			panel.Style(ui.LiveOpacity(dim))
 		}
 		backdrop.Background(tk.Canvas.Alpha(DialogScrimAlpha * dim))
 		build(backdrop, panel, tk)
@@ -88,6 +92,7 @@ func modalOverlay(c *ui.Context, open *bool, build func(backdrop, panel ui.Eleme
 	}
 	if gone {
 		st.shown, st.closing, st.exiting = false, false, false
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	}
 	return panel
@@ -120,34 +125,39 @@ func modalName(panel ui.Element, title, description string) {
 // the footer leave. Only a panel with a height cap needs it: without the cap
 // the panel is as tall as its body, the scroll view never overflows, and the
 // wheel would be captured for nothing.
-func modalContent(c *ui.Context, panel ui.Element, tk *theme.Tokens, m modalFrame, title, description string, body, footer func(), scrollBody bool) {
+func modalContent(panel ui.Element, tk *theme.Tokens, m modalFrame, title, description string, body, footer func(), scrollBody bool) {
 	panel.Children(func() {
 		if title != "" || description != "" {
-			ui.Column(c).Gap(m.headerGap).Children(func() {
+			// TODO(mygo 1.0): .Gap(m.headerGap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(s.Gap(m.headerGap)).Children(func() {
 				if title != "" {
 					// Two lines is the whole heading: a title that wrapped
 					// freely would push the body down a line at a time until
 					// the dialog said nothing at all. Two lines of TitleLine
 					// come to 56, the height WinUI caps its own title at.
-					ui.Text(c, title).FontSize(TitleSize).FixedLineHeight(TitleLine).
-						FontWeight(FontWeightSemibold).TextColor(tk.TextPrimary).
-						MaxLines(2)
+					// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(title).Style(s.FontSize(TitleSize), s.FixedLineHeight(TitleLine), s.FontWeight(s.Weight(
+						FontWeightSemibold)), s.TextColor(tk.TextPrimary), s.MaxLines(2))
 				}
 				if description != "" {
-					ui.Text(c, description).FontSize(tk.FontSizeSM).
-						FixedLineHeight(MetaLine).TextColor(tk.TextDescription)
+					// TODO(mygo 1.0): .FontSize(tk.FontSizeSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .TextColor(tk.TextDescription) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(description).Style(s.FontSize(tk.FontSizeSM), s.FixedLineHeight(MetaLine), s.TextColor(tk.TextDescription))
 				}
 			})
 		}
+		// TODO(mygo 1.0): this switch runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		switch {
 		case body == nil:
 		case scrollBody:
-			ui.Scroll(c).FillWidth().Grow(1).MinHeight(0).Children(body)
+			ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(body)
 		default:
 			body()
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if footer != nil {
-			ui.Row(c).FillWidth().Gap(m.footerGap).Justify(ui.End).Children(footer)
+			// TODO(mygo 1.0): .Gap(m.footerGap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Row().Style(s.Width(s.Fill), s.Gap(m.footerGap), s.Justify(s.End)).Children(footer)
 		}
 	})
 }

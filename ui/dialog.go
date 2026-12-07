@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -98,12 +99,12 @@ func dialogHasActions(p DialogProps) bool {
 // dialogActionButton draws one action in the kit's buttons. The commit is the
 // filled one; the other two sit on the control fill. MyGo builds a button where
 // it is called, so only the one asked for is built.
-func dialogActionButton(c *ui.Context, a dialogAction, danger bool) ui.Element {
+func dialogActionButton(a dialogAction, danger bool) ui.Element {
 	var e ui.Element
 	if a.primary {
-		e = commitButton(c, a.button.Label, danger)
+		e = commitButton(a.button.Label, danger)
 	} else {
-		e = SecondaryButton(c, a.button.Label)
+		e = SecondaryButton(a.button.Label)
 	}
 	return e.Disabled(a.button.Disabled)
 }
@@ -111,14 +112,15 @@ func dialogActionButton(c *ui.Context, a dialogAction, danger bool) ui.Element {
 // dialogFooter builds the action row, right aligned with dialogFooterGap
 // between its buttons. An action clicked this frame closes the dialog and runs
 // its OnClick.
-func dialogFooter(c *ui.Context, open *bool, p DialogProps) func() {
+func dialogFooter(open *bool, p DialogProps) func() {
 	return func() {
-		ui.Row(c).FillWidth().Gap(dialogFooterGap).Justify(ui.End).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(dialogFooterGap), s.Justify(s.End)).Children(func() {
 			for _, a := range dialogActions(p) {
 				if a.button.Label == "" {
 					continue
 				}
-				if !dialogActionButton(c, a, p.Danger).Clicked() {
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
+				if !dialogActionButton(a, p.Danger).Clicked() {
 					continue
 				}
 				*open = false
@@ -150,16 +152,16 @@ func dialogFooter(c *ui.Context, open *bool, p DialogProps) func() {
 //
 // It returns the panel, or an empty element once the dialog has left, so
 // Dismissed reports a backdrop or Escape dismissal, as with ui.DialogBase.
-func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
+func Dialog(open *bool, p DialogProps, body func()) ui.Element {
 	if open == nil {
 		panic("vlenyui: Dialog needs a non-nil open pointer")
 	}
-	m := dialogMetricsOf(theme.Of(c), p.Width)
+	m := dialogMetricsOf(theme.Of(), p.Width)
 	maxHeight := p.MaxHeight
 	if maxHeight <= 0 {
 		maxHeight = DialogMaxHeight
 	}
-	return modalOverlay(c, open, func(_, panel ui.Element, tk *theme.Tokens) {
+	return modalOverlay(open, func(_, panel ui.Element, tk *theme.Tokens) {
 		panel.Width(m.width).MaxWidthPercent(100).MaxHeight(maxHeight).
 			MaxHeightPercent(100).
 			Padding(m.padY, m.padX).Gap(m.sectionGap).Radius(m.radius)
@@ -167,8 +169,8 @@ func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
 		modalName(panel, p.Title, p.Description)
 		var footer func()
 		if dialogHasActions(p) {
-			footer = dialogFooter(c, open, p)
+			footer = dialogFooter(open, p)
 		}
-		modalContent(c, panel, tk, m.modalFrame, p.Title, p.Description, body, footer, true)
+		modalContent(panel, tk, m.modalFrame, p.Title, p.Description, body, footer, true)
 	})
 }

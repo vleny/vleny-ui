@@ -21,20 +21,21 @@ import (
 //
 //	row := ui.Box(c).Focusable().Children(func() { ui.Text(c, note.title) })
 //	ContextMenu(c, row, items, app.pickNote)
-func ContextMenu(c *ui.Context, target ui.Element, items []MenuItemProps, onPick func(int)) ui.Element {
+func ContextMenu(target ui.Element, items []MenuItemProps, onPick func(int)) ui.Element {
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	open := ui.Local(target, contextMenuOpenState{}, func() bool { return false })
 	if open == nil {
 		panic("vlenyui: ContextMenu needs a target built in the current frame")
 	}
-	tk := theme.Of(c)
-	m := ui.ContextMenuBase(c, target, open)
+	tk := theme.Of()
+	m := ui.ContextMenuBase(target, open)
 	m.Popup(func(panel ui.Element) {
 		// No top margin here: a context menu opens at the pointer, so the
 		// popover's gap would push the rows off where it was asked for.
 		// MyGo keys the menu's panel on the target, and refuses another key on
 		// a panel it initialized as a menu.
-		applyPanel(c, panel, nil, tk, popupMetrics(tk))
-		menuRows(c, tk, m, items, onPick)
+		applyPanel(panel, nil, tk, popupMetrics(tk))
+		menuRows(tk, m, items, onPick)
 	})
 	return target
 }

@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"math"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -28,19 +29,19 @@ type SliderProps struct {
 // draws the track, the filled part and the thumb, and pads half a thumb at
 // each end so the thumb stays inside. A nil pointer is a programming error; a
 // value outside [lo, hi] draws at that end. Name it with Label.
-func Slider(c *ui.Context, value *float64, lo, hi float64, p SliderProps) ui.Element {
+func Slider(value *float64, lo, hi float64, p SliderProps) ui.Element {
+	c := ui.Current()
 	if value == nil {
 		panic("vlenyui: Slider needs a non-nil value pointer")
 	}
-	tk := theme.Of(c)
+	tk := theme.Of()
 	// The base mirrors the input for right to left but, as the toolkit's
 	// coordinate system stays physical, not what Draw paints: read the
 	// direction here and place the thumb and the fill from the mirrored
 	// fraction.
 	rtl := c.Direction() == ui.RightToLeft
-	s := ui.SliderBase(c, value, lo, hi).
-		Height(sliderThumbSize).MinWidth(sliderMinWidth).
-		PaddingX(sliderThumbSize / 2)
+	s := ui.SliderBase(value, lo, hi).
+		Style(style.Height(sliderThumbSize), style.MinWidth(sliderMinWidth), style.Padding(0, sliderThumbSize/2, 0, sliderThumbSize/2))
 	if p.Step > 0 {
 		s.Step(p.Step)
 	}
@@ -51,9 +52,12 @@ func Slider(c *ui.Context, value *float64, lo, hi float64, p SliderProps) ui.Ele
 	// it back on the fast one, so the way in and the way out differ.
 	target := float32(0)
 	anim := ui.Animation{Duration: MotionFast, Ease: EaseEnter}
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
+	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
 	if s.Hovered() || s.Pressed() {
 		target, anim.Duration = 1, MotionNormal
 	}
+	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
 	hot := s.AnimateTo("thumb", target, anim)
 	s.Draw(func(pl *ui.Painter, r ui.Rect) {
 		sliderPaint(pl, r, tk, *value, lo, hi, p.Step, rtl, hot, p.Ticks)
@@ -100,12 +104,12 @@ func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi, ste
 	}
 	fill, edge := sliderThumbLook(tk, hot)
 	pl.Fill(thumb, fill, sliderThumbSize/2)
-	pl.Stroke(thumb, edge, sliderThumbSize/2, 1)
+	pl.Border(thumb, edge, 1, sliderThumbSize/2)
 }
 
 // sliderThumbLook returns the thumb's fill and outline at hot, how far it is
 // toward its hover look: the neutral elevated disc at 0, the accent disc at 1.
-func sliderThumbLook(tk *theme.Tokens, hot float32) (fill, edge ui.Color) {
+func sliderThumbLook(tk *theme.Tokens, hot float32) (fill, edge style.Color) {
 	return theme.Mix(tk.SurfaceRaised, tk.SurfaceOverlay, hot),
 		theme.Mix(tk.Border, tk.Accent, hot)
 }

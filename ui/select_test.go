@@ -125,8 +125,8 @@ func TestSelectIconsAreEmbedded(t *testing.T) {
 // keyboardSelect is a tester showing one select with the given options and
 // value, for the behavior tests below.
 func keyboardSelect(value *string, options []SelectOption[string], p SelectProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		Select(c, value, options, p)
+	return ui.NewTester(func() {
+		Select(value, options, p)
 	}, 320, 240)
 }
 
@@ -205,8 +205,8 @@ func TestSelectDuplicateValueMarksFirst(t *testing.T) {
 		{Value: 2, Label: "First"},
 		{Value: 2, Label: "Second"},
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
-		Select(c, &value, options, SelectProps{})
+	tt := ui.NewTester(func() {
+		Select(&value, options, SelectProps{})
 	}, 320, 240)
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyDown)
@@ -235,8 +235,8 @@ func TestSelectDuplicateValueMarksFirst(t *testing.T) {
 func TestSelectPopupGap(t *testing.T) {
 	value := 0
 	options := []SelectOption[int]{{Value: 0, Label: "Zero"}, {Value: 1, Label: "One"}}
-	tt := ui.NewTester(func(c *ui.Context) {
-		Select(c, &value, options, SelectProps{})
+	tt := ui.NewTester(func() {
+		Select(&value, options, SelectProps{})
 	}, 320, 240)
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyDown)

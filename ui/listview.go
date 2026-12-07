@@ -1,9 +1,12 @@
 package vlenyui
 
-import "github.com/egoist/mygo/ui"
+import (
+	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	// ListViewProps is a list's row count, name and row pitch. The zero value
+	// draws an unnamed list with no rows.
+)
 
-// ListViewProps is a list's row count, name and row pitch. The zero value
-// draws an unnamed list with no rows.
 type ListViewProps struct {
 	// Count is the number of rows. A negative count draws none.
 	Count int
@@ -16,6 +19,7 @@ type ListViewProps struct {
 	RowHeight float32
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // ListView shows Count rows in a virtualized scroll list: only the rows in
 // view and a few beyond are built, so a list of a million rows costs what a
 // list of ten does. MyGo's List owns the scrolling, the keyboard, the
@@ -37,7 +41,7 @@ type ListViewProps struct {
 // list, a popup and a tree share one rhythm. The list grows to fill its
 // parent and needs a parent that gives it height; inside a content-sized
 // parent it is as tall as its rows.
-func ListView(c *ui.Context, s *ui.ListState, p ListViewProps, row func(ui.ListRow)) ui.Element {
+func ListView(s *ui.ListState, p ListViewProps, row func(ui.ListRow)) ui.Element {
 	count := max(p.Count, 0)
 	height := p.RowHeight
 	if height <= 0 {
@@ -46,11 +50,11 @@ func ListView(c *ui.Context, s *ui.ListState, p ListViewProps, row func(ui.ListR
 	if row == nil {
 		row = func(ui.ListRow) {}
 	}
-	list := withLabel(ui.List(c, s, count).Grow(1).FillWidth(), p.Label)
+	list := withLabel(ui.List(s, count).Style(style.Grow(1), style.Width(style.Fill)), p.Label)
+	// TODO(mygo 1.0): .Rows is not in 1.0: see docs/ui/migration.md
 	list.Rows(func(r ui.ListRow) {
-		ui.Box(r.Context).FillWidth().MinHeight(height).
-			PaddingY(SelectItemPadY).PaddingX(SelectItemPadX).
-			Justify(ui.Center).
+		// TODO(mygo 1.0): .MinHeight(height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.MinHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Box(r.Context).Style(style.Width(style.Fill), style.MinHeight(height), style.Padding(SelectItemPadY, SelectItemPadX, SelectItemPadY, SelectItemPadX), style.Justify(style.Center)).
 			Children(func() { row(r) })
 	})
 	return list

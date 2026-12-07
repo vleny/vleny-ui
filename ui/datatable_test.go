@@ -26,12 +26,13 @@ func dataColumns() []ui.TableColumn {
 // caller's name.
 func TestDataTableRowsAndHeight(t *testing.T) {
 	selected := -1
+	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 	state := ui.ListState{Selected: &selected}
-	tr := ui.NewTester(func(c *ui.Context) {
-		DataTable(c, &state, DataTableProps{
+	tr := ui.NewTester(func() {
+		DataTable(&state, DataTableProps{
 			Columns: dataColumns(), Rows: 3, Label: "Files",
 		}, func(row, col int) {
-			DataText(c, dataRows()[row][col])
+			DataText(dataRows()[row][col])
 		})
 	}, 500, 300)
 	tr.Frame()
@@ -58,12 +59,13 @@ func TestDataTableRowsAndHeight(t *testing.T) {
 
 // A given row height overrides the kit's default.
 func TestDataTableGivenRowHeight(t *testing.T) {
+	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 	state := ui.ListState{}
-	tr := ui.NewTester(func(c *ui.Context) {
-		DataTable(c, &state, DataTableProps{
+	tr := ui.NewTester(func() {
+		DataTable(&state, DataTableProps{
 			Columns: dataColumns(), Rows: 2, RowHeight: 40,
 		}, func(row, col int) {
-			DataText(c, dataRows()[row][col])
+			DataText(dataRows()[row][col])
 		})
 	}, 500, 300)
 	tr.Frame()
@@ -78,10 +80,11 @@ func TestDataTableGivenRowHeight(t *testing.T) {
 // A click chooses the row it lands on through the caller's state.
 func TestDataTableClickChoosesRow(t *testing.T) {
 	selected := 0
+	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 	state := ui.ListState{Selected: &selected}
-	tr := ui.NewTester(func(c *ui.Context) {
-		DataTable(c, &state, DataTableProps{Columns: dataColumns(), Rows: 3}, func(row, col int) {
-			DataText(c, dataRows()[row][col])
+	tr := ui.NewTester(func() {
+		DataTable(&state, DataTableProps{Columns: dataColumns(), Rows: 3}, func(row, col int) {
+			DataText(dataRows()[row][col])
 		})
 	}, 500, 300)
 	tr.Frame()
@@ -98,14 +101,15 @@ func TestDataTableClickChoosesRow(t *testing.T) {
 // second click reverses it.
 func TestDataTableSortsByHeader(t *testing.T) {
 	order := ui.SortOrder{}
+	// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 	state := ui.ListState{Sort: &order}
 	columns := []ui.TableColumn{
 		{Title: "Name", Width: 200, Sortable: true},
 		{Title: "Kind", Width: 120},
 	}
-	tr := ui.NewTester(func(c *ui.Context) {
-		DataTable(c, &state, DataTableProps{Columns: columns, Rows: 3}, func(row, col int) {
-			DataText(c, dataRows()[row][col])
+	tr := ui.NewTester(func() {
+		DataTable(&state, DataTableProps{Columns: columns, Rows: 3}, func(row, col int) {
+			DataText(dataRows()[row][col])
 		})
 	}, 500, 300)
 	tr.Frame()
@@ -128,11 +132,12 @@ func TestDataTableSortsByHeader(t *testing.T) {
 func TestDataTableCellHoldsAControl(t *testing.T) {
 	pressed := false
 	columns := []ui.TableColumn{{Title: "Action", Width: 120}}
-	tr := ui.NewTester(func(c *ui.Context) {
-		DataTable(c, nil, DataTableProps{Columns: columns, Rows: 1}, func(row, col int) {
-			if Button(c, "Edit", ButtonProps{}).Clicked() {
+	tr := ui.NewTester(func() {
+		DataTable(nil, DataTableProps{Columns: columns, Rows: 1}, func(row, col int) {
+			// TODO(mygo 1.0): this handler changes pressed, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+			Button("Edit", ButtonProps{}).OnClick(func() {
 				pressed = true
-			}
+			})
 		})
 	}, 300, 200)
 	tr.Frame()
@@ -148,8 +153,8 @@ func TestDataTableCellHoldsAControl(t *testing.T) {
 
 // A nil cell and a zero table draw without panicking.
 func TestDataTableEmpty(t *testing.T) {
-	tr := ui.NewTester(func(c *ui.Context) {
-		DataTable(c, nil, DataTableProps{}, nil)
+	tr := ui.NewTester(func() {
+		DataTable(nil, DataTableProps{}, nil)
 	}, 200, 100)
 	tr.Frame()
 }

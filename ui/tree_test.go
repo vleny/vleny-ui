@@ -27,8 +27,8 @@ func fileTree(srcOpen, cmdOpen *bool) []TreeItem {
 
 // treeView shows a tree for the tests below.
 func treeView(selected *string, items []TreeItem, onPick func(string)) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		Tree(c, selected, items, onPick)
+	return ui.NewTester(func() {
+		Tree(selected, items, onPick)
 	}, 400, 400)
 }
 
@@ -441,9 +441,9 @@ func TestTreeChevronTurn(t *testing.T) {
 // which the Tester, building in strict mode, panics on.
 func TestTreeDuplicateIDsPanicInTester(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		ui.NewTester(func(c *ui.Context) {
+		ui.NewTester(func() {
 			items := []TreeItem{{ID: "same", Label: "one"}, {ID: "same", Label: "two"}}
-			Tree(c, nil, items, nil)
+			Tree(nil, items, nil)
 		}, 200, 200)
 	})
 	if !panicked {

@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -52,14 +53,14 @@ type RadioGroupProps struct {
 // each one fills the group's width, draws its own hover and selection fill,
 // and keeps the focus ring around the row. The accessible roles and the keys
 // stay the same.
-func RadioGroup[T comparable](c *ui.Context, selected *T, options []RadioOption[T], p RadioGroupProps) ui.Element {
+func RadioGroup[T comparable](selected *T, options []RadioOption[T], p RadioGroupProps) ui.Element {
 	if len(options) > 0 && selected == nil {
 		panic("vlenyui: RadioGroup needs a non-nil selected pointer")
 	}
 	horizontal := p.Horizontal && !p.Row
-	g := ui.RadioGroup(c, func() {
+	g := ui.RadioGroup(func() {
 		for _, opt := range options {
-			row := radioRow(c, selected, opt, p)
+			row := radioRow(selected, opt, p)
 			row.Disabled(opt.Disabled)
 		}
 	})
@@ -67,6 +68,7 @@ func RadioGroup[T comparable](c *ui.Context, selected *T, options []RadioOption[
 	if p.Row {
 		// Rows that paint a fill sit closer than plain choices: the fill runs
 		// to the row's edge, so a wider gap would read as a missing rhythm.
+		// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
 		g.Gap(hoverRowGap)
 	}
 	return g
@@ -76,22 +78,29 @@ func RadioGroup[T comparable](c *ui.Context, selected *T, options []RadioOption[
 // its place: when the list shrinks, the rows that remain keep the focus, hover
 // and animation state they had. Options of a group must therefore have
 // distinct values, as a choice list does.
-func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T], p RadioGroupProps) ui.Element {
-	tk := theme.Of(c)
+func radioRow[T comparable](selected *T, opt RadioOption[T], p RadioGroupProps) ui.Element {
+	tk := theme.Of()
 	on := *selected == opt.Value
 	rowLook := p.Row
-	row := ui.RadioBase(c.Key(opt.Value), selected, opt.Value).
-		Gap(choiceGap).AlignItems(ui.Center).FocusRing(false)
+	row := ui.RadioBase(selected, opt.Value).Key(opt.Value).
+		Style(s.Gap(choiceGap), s.Align(s.Center)).FocusRing(false)
 	if rowLook {
 		height := p.RowHeight
 		if height <= 0 {
 			height = InlineHeight
 		}
+		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .MinHeight is an attribute now: put s.MinHeight(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .FillWidth is an attribute now: put s.FillWidth(…) in the element's Style, given a signal or a function of the state
 		row.FillWidth().MinHeight(height).Padding(0, SelectItemPadX).
 			Radius(tk.RadiusSM).Transition(RowTransition)
 		// The row is the target, so the ring wraps the row rather than the
 		// dot. A chosen row keeps its tint under the pointer; a disabled one
 		// keeps the tint that says what is chosen but takes no hover.
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 		row.FocusRing(true).Background(rowTone(tk, on, !opt.Disabled && row.Hovered()))
 	}
 	if opt.Description != "" && opt.Label != "" {
@@ -99,16 +108,19 @@ func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T], p Ra
 		row.Label(opt.Label)
 	}
 	row.Children(func() {
-		dot := ui.Box(c).Size(choiceBoxSize, choiceBoxSize).
-			Radius(choiceBoxSize / 2).Shrink(0)
+		dot := ui.Box().Size(choiceBoxSize, choiceBoxSize).
+			Style(s.Radius(choiceBoxSize/2), s.NoShrink(true))
 		// The face and the inner dot share one amount, so the ring fills while
 		// the dot grows in the middle instead of appearing after the fill. The
 		// face steps with the pointer on WinUI's faster beat; the dot takes the
 		// normal one, as WinUI's radio sizes its glyph over 250 ms.
+		// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
 		pos := dot.AnimateTo("state", onAmount(on), choiceToggleAnimation)
 		state := dot.AnimateTo("pointer", pointerStateOf(row), choicePointerMotion)
 		point := dot.AnimateTo("dot", pointerStateOf(row), radioDotMotion)
 		bg, border := choiceFaceState(tk, pos, state)
+		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		dot.Background(bg).Border(1, border)
 		dot.DrawOver(func(p *ui.Painter, r ui.Rect) {
 			if pos > choiceGlyphFloor {
@@ -120,10 +132,11 @@ func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T], p Ra
 			}
 			if !rowLook && live(row) && row.FocusVisible() {
 				radius := r.H / 2
+				// TODO(mygo 1.0): p.FocusRing takes one radius in 1.0, not four: p.FocusRing(r, radius) (was [4]float32{radius, radius, radius, radius})
 				p.FocusRing(r, [4]float32{radius, radius, radius, radius})
 			}
 		})
-		radioText(c, tk, opt.Label, opt.Description)
+		radioText(tk, opt.Label, opt.Description)
 	})
 	return row
 }
@@ -132,20 +145,21 @@ func radioRow[T comparable](c *ui.Context, selected *T, opt RadioOption[T], p Ra
 // it. The pair takes the settings row's type: the label on the control line and
 // the description on the caption line, in the helper tone. A label alone keeps
 // the plain text the other choices use.
-func radioText(c *ui.Context, tk *theme.Tokens, label, description string) {
+func radioText(tk *theme.Tokens, label, description string) {
 	if description == "" {
 		if label != "" {
-			ui.Text(c, label)
+			ui.Text(label)
 		}
 		return
 	}
-	ui.Column(c).MinWidth(0).Children(func() {
+	ui.Column().Style(s.MinWidth(0)).Children(func() {
 		if label != "" {
-			ui.Text(c, label).FontSize(tk.FontSize).
-				FixedLineHeight(ControlTextLine).TextColor(tk.TextPrimary).SingleLine()
+			// TODO(mygo 1.0): .FontSize(tk.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(label).Style(s.FontSize(tk.FontSize), s.FixedLineHeight(ControlTextLine), s.TextColor(tk.TextPrimary), s.SingleLine(true))
 		}
-		ui.Text(c, description).FontSize(MetaSize).
-			FixedLineHeight(MetaLine).TextColor(tk.TextDescription)
+		// TODO(mygo 1.0): .TextColor(tk.TextDescription) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(description).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(tk.TextDescription))
 	})
 }
 

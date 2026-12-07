@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"sync"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -27,7 +28,8 @@ var ratingThemes sync.Map // *ui.Theme -> *ui.Theme
 // Compile already maps TextSecondary to the base's TextMuted, so the empty
 // stars keep WinUI's secondary tone; the accent also carries the hover tint
 // the base draws as Warning.Alpha(0.6).
-func ratingTheme(c *ui.Context, tk *theme.Tokens) *ui.Theme {
+func ratingTheme(tk *theme.Tokens) *ui.Theme {
+	c := ui.Current()
 	base := c.Theme()
 	if v, ok := ratingThemes.Load(base); ok {
 		return v.(*ui.Theme)
@@ -49,17 +51,17 @@ func ratingTheme(c *ui.Context, tk *theme.Tokens) *ui.Theme {
 // fills up to it. max at or below zero draws an empty row. Name the rating
 // with Label; the kit supplies no word of its own. A nil value pointer is a
 // programming error.
-func Rating(c *ui.Context, value *int, max int, p RatingProps) ui.Element {
+func Rating(value *int, max int, p RatingProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: Rating needs a non-nil value pointer")
 	}
 	if max <= 0 {
-		return ui.Row(c).Shrink(0)
+		return ui.Row().Style(s.NoShrink(true))
 	}
-	tk := theme.Of(c)
-	wrap := ui.Themed(c, ratingTheme(c, tk)).Shrink(0).Background(ui.Transparent)
+	tk := theme.Of()
+	wrap := ui.Themed(ratingTheme(tk)).Style(s.NoShrink(true), s.Background(s.Transparent))
 	wrap.Children(func() {
-		r := ui.Rating(c, value, max)
+		r := ui.Rating(value, max)
 		if p.Label != "" {
 			r.Label(p.Label)
 		}

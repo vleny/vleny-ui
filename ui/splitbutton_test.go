@@ -3,14 +3,15 @@ package vlenyui
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // The leading segment runs its action, and the arrow opens the menu.
 func TestSplitButtonActionAndMenu(t *testing.T) {
 	clicked, picked := 0, -1
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitButton(c, "Save", SplitButtonProps{
+	tr := ui.NewTester(func() {
+		SplitButton("Save", SplitButtonProps{
 			Items: []MenuItemProps{
 				{Label: "Save as"},
 				{Label: "Export"},
@@ -40,8 +41,8 @@ func TestSplitButtonActionAndMenu(t *testing.T) {
 // A separator keeps its place, so the row after it reports its own index.
 func TestSplitButtonSeparatorKeepsIndex(t *testing.T) {
 	picked := -1
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitButton(c, "Run", SplitButtonProps{
+	tr := ui.NewTester(func() {
+		SplitButton("Run", SplitButtonProps{
 			Items: []MenuItemProps{
 				{Label: "Run"},
 				{Separator: true},
@@ -65,8 +66,8 @@ func TestSplitButtonSeparatorKeepsIndex(t *testing.T) {
 // A row's own Action wins over the menu's onPick.
 func TestSplitButtonActionWinsOverOnPick(t *testing.T) {
 	ran, picked := false, -1
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitButton(c, "Send", SplitButtonProps{
+	tr := ui.NewTester(func() {
+		SplitButton("Send", SplitButtonProps{
 			Items: []MenuItemProps{
 				{Label: "Later", Action: func() { ran = true }},
 			},
@@ -89,12 +90,12 @@ func TestSplitButtonActionWinsOverOnPick(t *testing.T) {
 // with the buttons beside it, primary included.
 func TestSplitButtonMatchesButtonHeight(t *testing.T) {
 	var plain, primary, split, splitPrimary ui.Rect
-	tr := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Gap(8).Children(func() {
-			plain = Button(c, "Plain", ButtonProps{}).Bounds()
-			primary = Button(c, "Primary", ButtonProps{Variant: Primary}).Bounds()
-			split = SplitButton(c, "Split", SplitButtonProps{}).Bounds()
-			splitPrimary = SplitButton(c, "Split primary", SplitButtonProps{Primary: true}).Bounds()
+	tr := ui.NewTester(func() {
+		ui.Row().Style(s.Gap(8)).Children(func() {
+			plain = Button("Plain", ButtonProps{}).Bounds()
+			primary = Button("Primary", ButtonProps{Variant: Primary}).Bounds()
+			split = SplitButton("Split", SplitButtonProps{}).Bounds()
+			splitPrimary = SplitButton("Split primary", SplitButtonProps{Primary: true}).Bounds()
 		})
 	}, 480, 300)
 	tr.Frame()
@@ -141,8 +142,8 @@ func TestSplitButtonMenuTakesTheKitPanel(t *testing.T) {
 	own.Advance(2 * MotionNormal)
 	want := inset(own)
 
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitButton(c, "Save", SplitButtonProps{Items: items})
+	tr := ui.NewTester(func() {
+		SplitButton("Save", SplitButtonProps{Items: items})
 	}, 480, 300)
 	if err := tr.Click("More options"); err != nil {
 		t.Fatalf("click arrow: %v", err)
@@ -157,8 +158,8 @@ func TestSplitButtonMenuTakesTheKitPanel(t *testing.T) {
 // reports its index.
 func TestSplitButtonRadioRows(t *testing.T) {
 	picked := -1
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitButton(c, "Sort", SplitButtonProps{
+	tr := ui.NewTester(func() {
+		SplitButton("Sort", SplitButtonProps{
 			Items: []MenuItemProps{
 				{Label: "Name", Radio: true, Checked: true},
 				{Label: "Date", Radio: true},
@@ -185,8 +186,8 @@ func TestSplitButtonRadioRows(t *testing.T) {
 
 // The arrow takes the caller's name when one is given.
 func TestSplitButtonNamesArrow(t *testing.T) {
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitButton(c, "Save", SplitButtonProps{
+	tr := ui.NewTester(func() {
+		SplitButton("Save", SplitButtonProps{
 			MoreLabel: "More save actions",
 			Items:     []MenuItemProps{{Label: "Save as"}},
 		})

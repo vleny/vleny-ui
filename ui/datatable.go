@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -22,6 +23,7 @@ type DataTableProps struct {
 	RowHeight float32
 }
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // DataTable is the kit's data table: MyGo's Table with the kit's row height,
 // surface and name. It builds only the rows in view, so a long set scrolls
 // without building all its rows; the user resizes and moves columns, sorts by
@@ -32,7 +34,7 @@ type DataTableProps struct {
 // A nil cell draws empty cells. A nil s leaves MyGo's own list state and
 // content-high rows: pass a state to keep a choice, a sort or the kit's row
 // height. The wrapper sets s.RowHeight, since MyGo reads it from there.
-func DataTable(c *ui.Context, s *ui.ListState, p DataTableProps, cell func(row, col int)) ui.Element {
+func DataTable(s *ui.ListState, p DataTableProps, cell func(row, col int)) ui.Element {
 	if cell == nil {
 		cell = func(int, int) {}
 	}
@@ -45,12 +47,13 @@ func DataTable(c *ui.Context, s *ui.ListState, p DataTableProps, cell func(row, 
 			s.RowHeight = InlineHeight
 		}
 	}
-	table := ui.Table(c, s, p.Columns, rows, cell).Grow(1).FillWidth()
+	table := ui.Table(s, p.Columns, rows, cell).Style(style.Grow(1), style.Width(style.Fill))
 	return withLabel(table, p.Label)
 }
 
 // DataText is a cell's text: the kit's body step, one line, ellipsized when
 // the column is narrower than the text.
-func DataText(c *ui.Context, text string) ui.Element {
-	return ui.Text(c, text).FontSize(theme.Of(c).FontSize).SingleLine()
+func DataText(text string) ui.Element {
+	// TODO(mygo 1.0): .FontSize(theme.Of().FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Text(text).Style(style.FontSize(theme.Of().FontSize), style.SingleLine(true))
 }

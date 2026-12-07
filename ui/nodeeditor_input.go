@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"math"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/ui/graph"
@@ -100,6 +101,7 @@ type nodeEditorLink struct {
 
 func (s *NodeEditorState) handleInput(ev ui.InputEvent) bool {
 	s.ensure()
+	// TODO(mygo 1.0): this ui.InputKind is gone: use OnPointer (ui.PointerEvent), OnPointerMove, OnKey (ui.KeyEvent), OnScroll, OnPinch and OnTouch
 	switch ev.Kind {
 	case ui.InputKeyDown:
 		return s.keyDown(ev)
@@ -1008,43 +1010,43 @@ func (s *NodeEditorState) updateHover(world graph.Point) {
 }
 
 func (s *NodeEditorState) updateCursor() {
-	cur := ui.CursorDefault
+	cur := style.CursorDefault
 	switch s.mode {
 	case modePan:
-		cur = ui.CursorGrabbing
+		cur = style.CursorGrabbing
 	case modeLink:
-		cur = ui.CursorCrosshair
+		cur = style.CursorCrosshair
 		if s.link.target != 0 && !s.link.valid {
-			cur = ui.CursorNotAllowed
+			cur = style.CursorNotAllowed
 		}
 	case modeNodeDrag, modeGroupDrag, modeBundleDrag:
-		cur = ui.CursorGrabbing
+		cur = style.CursorGrabbing
 	case modeResize:
 		cur = nodeResizeCursor(s.resize.handle)
 	case modeGroupRegion:
-		cur = ui.CursorCrosshair
+		cur = style.CursorCrosshair
 	case modePressNode, modePressGroup, modePressAnnotation, modePressBundle:
-		cur = ui.CursorDefault
+		cur = style.CursorDefault
 	case modeMarquee:
-		cur = ui.CursorCrosshair
+		cur = style.CursorCrosshair
 	}
-	if cur == ui.CursorDefault {
+	if cur == style.CursorDefault {
 		if s.space {
-			cur = ui.CursorGrab
+			cur = style.CursorGrab
 		} else if s.gregion.armed && s.hover.kind == hitNone {
-			cur = ui.CursorCrosshair
+			cur = style.CursorCrosshair
 		} else if _, handle := s.nodeResizeHandleUnder(s.lastWorld); handle != nodeResizeNone {
 			cur = nodeResizeCursor(handle)
 		} else {
 			switch s.hover.kind {
 			case hitPort:
-				cur = ui.CursorCrosshair
+				cur = style.CursorCrosshair
 			case hitNode:
-				cur = ui.CursorMove
+				cur = style.CursorMove
 			case hitGroup, hitBundle:
-				cur = ui.CursorMove
+				cur = style.CursorMove
 			case hitEdge, hitAnnotation:
-				cur = ui.CursorDefault
+				cur = style.CursorDefault
 			}
 		}
 	}

@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"fmt"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -184,7 +185,7 @@ type DockFloat struct {
 // DockGroup is a tab group's look. The kit draws a dot of Color ahead of a
 // grouped tab's title.
 type DockGroup struct {
-	Color ui.Color
+	Color style.Color
 }
 
 // DockLayout is a whole docking layout: the tree of splits and tabsets, the
@@ -349,15 +350,18 @@ type DockProps struct {
 //
 // A nil layout, two tabs sharing a non-empty ID, two borders on one edge, or a
 // tree deeper than the kit walks are programming errors and panic.
-func Dock(c *ui.Context, layout *DockLayout, p DockProps) ui.Element {
+func Dock(layout *DockLayout, p DockProps) ui.Element {
+	c := ui.Current()
 	if layout == nil {
 		panic("vlenyui: Dock needs a non-nil layout")
 	}
 	dockCheckDepth(layout.Root)
-	tk := theme.Of(c)
+	tk := theme.Of()
 	dockNormalize(layout)
-	dock := ui.Column(c).Fill().Clip().Background(tk.Canvas)
+	// TODO(mygo 1.0): .Background(tk.Canvas) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	dock := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Overflow(style.Clip), style.Background(tk.Canvas))
 	state := &dockRenderState{c: c, tk: tk, layout: layout, props: p, dock: dock}
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	state.pending = ui.Local(dock, dockPendingKey{}, func() dockPending {
 		return dockPending{}
 	})
@@ -829,11 +833,11 @@ func (s *dockRenderState) frame() {
 	top, bottom := s.borderAt(DockTop), s.borderAt(DockBottom)
 	left, right := s.borderAt(DockLeft), s.borderAt(DockRight)
 	center := func() {
-		ui.Column(s.c).Grow(1).FillWidth().AlignItems(ui.Stretch).Children(func() {
+		ui.Column(s.c).Style(style.Grow(1), style.Width(style.Fill), style.Align(style.Stretch)).Children(func() {
 			if top != nil {
 				s.border(top, false)
 			}
-			ui.Column(s.c).Grow(1).FillWidth().Clip().Children(func() {
+			ui.Column(s.c).Style(style.Grow(1), style.Width(style.Fill), style.Overflow(style.Clip)).Children(func() {
 				s.tree()
 				if top != nil && top.Overlay {
 					s.borderPanel(top)
@@ -857,7 +861,7 @@ func (s *dockRenderState) frame() {
 		center()
 		return
 	}
-	ui.Row(s.c).Fill().AlignItems(ui.Stretch).Children(func() {
+	ui.Row(s.c).Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch)).Children(func() {
 		if left != nil {
 			s.border(left, true)
 		}
@@ -916,12 +920,16 @@ func (s *dockRenderState) split(n *DockNode) {
 	var e ui.Element
 	switch {
 	case n.Vertical && !fixed:
+		// TODO(mygo 1.0): ui.SplitVerticalPercent takes a signal in 1.0, not a pointer: keep n.Ratio in a *ui.Signal and pass it
 		e = ui.SplitVerticalPercent(s.c, &n.Ratio, first, second)
 	case n.Vertical:
+		// TODO(mygo 1.0): ui.SplitVertical takes a signal in 1.0, not a pointer: keep n.Ratio in a *ui.Signal and pass it
 		e = ui.SplitVertical(s.c, &n.Ratio, first, second)
 	case !fixed:
+		// TODO(mygo 1.0): ui.SplitPercent takes a signal in 1.0, not a pointer: keep n.Ratio in a *ui.Signal and pass it
 		e = ui.SplitPercent(s.c, &n.Ratio, first, second)
 	default:
+		// TODO(mygo 1.0): ui.Split takes a signal in 1.0, not a pointer: keep n.Ratio in a *ui.Signal and pass it
 		e = ui.Split(s.c, &n.Ratio, first, second)
 	}
 	e.Fill()
@@ -946,14 +954,14 @@ func (s *dockRenderState) split(n *DockNode) {
 // proportional and the panes scale with the room.
 func (s *dockRenderState) splitLocked(n *DockNode) {
 	if n.Vertical {
-		col := ui.Column(s.c).Fill().AlignItems(ui.Stretch)
+		col := ui.Column(s.c).Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch))
 		col.Children(func() {
 			s.lockedPane(n, true, true)
 			s.lockedPane(n, false, true)
 		})
 		return
 	}
-	row := ui.Row(s.c).Fill().AlignItems(ui.Stretch)
+	row := ui.Row(s.c).Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch))
 	row.Children(func() {
 		s.lockedPane(n, true, false)
 		s.lockedPane(n, false, false)
@@ -967,16 +975,28 @@ func (s *dockRenderState) lockedPane(n *DockNode, first, vertical bool) {
 		!first && n.SplitUnit == DockSplitSecond
 	switch {
 	case fixed && vertical:
+		// TODO(mygo 1.0): .FillWidth is an attribute now: put s.FillWidth(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
 		e.Height(n.Ratio).FillWidth()
 	case fixed:
+		// TODO(mygo 1.0): .FillHeight is an attribute now: put s.FillHeight(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
 		e.Width(n.Ratio).FillHeight()
 	case first && percent && vertical:
+		// TODO(mygo 1.0): .FillWidth is an attribute now: put s.FillWidth(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .HeightPercent is an attribute now: put s.HeightPercent(…) in the element's Style, given a signal or a function of the state
 		e.HeightPercent(n.Ratio).FillWidth()
 	case first && percent:
+		// TODO(mygo 1.0): .FillHeight is an attribute now: put s.FillHeight(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .WidthPercent is an attribute now: put s.WidthPercent(…) in the element's Style, given a signal or a function of the state
 		e.WidthPercent(n.Ratio).FillHeight()
 	case vertical:
+		// TODO(mygo 1.0): .FillWidth is an attribute now: put s.FillWidth(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 		e.Grow(1).FillWidth()
 	default:
+		// TODO(mygo 1.0): .FillHeight is an attribute now: put s.FillHeight(…) in the element's Style, given a signal or a function of the state
+		// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
 		e.Grow(1).FillHeight()
 	}
 	e.Children(func() {

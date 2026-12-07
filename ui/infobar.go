@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -67,8 +68,9 @@ type infoBarDismissed struct{}
 //
 // The close button is drawn only when CloseLabel names it, as ToastViewport's
 // is, so the kit never invents a label.
-func InfoBar(c *ui.Context, p InfoBarProps, body func(fg ui.Color)) ui.Element {
-	root := ui.Column(c).FillWidth().Shrink(0).ClipY()
+func InfoBar(p InfoBarProps, body func(fg s.Color)) ui.Element {
+	root := ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Overflow(s.ClipY))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	dismissed := ui.Local(root, infoBarDismissed{}, func() bool { return false })
 	// Open false is the caller taking the bar down; a later Open true is a new
 	// showing rather than the old dismissal coming back.
@@ -80,16 +82,18 @@ func InfoBar(c *ui.Context, p InfoBarProps, body func(fg ui.Color)) ui.Element {
 	if open {
 		target = 1
 	}
+	// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
 	progress := root.Animate(infoBarOpenKey{}, target, infoBarOpenMotion)
 	if progress <= 0 {
 		// Nothing to draw, but the root keeps its place in the flow: hiding it
 		// would collapse the parent's gap on the close's last frame and snap
 		// the content below the bar.
+		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
 		root.Height(0)
 		return root
 	}
 	if body == nil {
-		body = func(ui.Color) {}
+		body = func(s.Color) {}
 	}
 	padX, padY := p.PadX, p.PadY
 	if padX <= 0 {
@@ -106,25 +110,25 @@ func InfoBar(c *ui.Context, p InfoBarProps, body func(fg ui.Color)) ui.Element {
 	// the animation until the box stopped closing.
 	var inner ui.Element
 	root.Children(func() {
-		inner = ui.Column(c).FillWidth().Shrink(0)
+		inner = ui.Column().Style(s.Width(s.Fill), s.NoShrink(true))
 		inner.Children(func() {
-			messageBar(c, MessageBarProps{
+			messageBar(MessageBarProps{
 				Tone: p.Tone, Icon: p.Icon, NoIcon: p.NoIcon,
 				PadX: padX, PadY: padY, Radius: p.Radius, Center: true,
-			}, func(fg ui.Color) {
+			}, func(fg s.Color) {
 				// The body fills the width, so the close button sits on the
 				// trailing edge rather than right after the text. Its gap is
 				// the bar's, so a body of several parts reads as before.
-				ui.Row(c).Grow(1).MinWidth(0).Gap(messageBarGap).
-					AlignItems(ui.Center).Children(func() { body(fg) })
-			}, func(ui.Color) {
+				ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(messageBarGap), s.Align(s.Center)).Children(func() { body(fg) })
+			}, func(s.Color) {
 				if p.CloseLabel == "" {
 					return
 				}
-				close := StyleActionIcon(c, ui.ButtonBase(c), Icon("x"), ActionIconProps{
+				close := StyleActionIcon(ui.ButtonBase(), Icon("x"), ActionIconProps{
 					Size:  Small,
 					Title: p.CloseLabel,
-				}).Shrink(0)
+				}).Style(s.NoShrink(true))
+				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
 				if close.Clicked() && !*dismissed {
 					*dismissed = true
 					if p.OnClose != nil {
@@ -137,6 +141,7 @@ func InfoBar(c *ui.Context, p InfoBarProps, body func(fg ui.Color)) ui.Element {
 	if progress < 1 {
 		// The bar's natural height as it was laid out last frame: zero before
 		// the first layout, and its full height after it.
+		// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
 		root.Height(progress * inner.Bounds().H)
 	}
 	return root

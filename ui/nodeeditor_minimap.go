@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"math"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/ui/graph"
@@ -37,17 +38,11 @@ func (s *NodeEditorState) buildMinimap() {
 	if s.minimapContent().Empty() {
 		return
 	}
+	// TODO(mygo 1.0): HandleInput is gone: use OnPointer, OnPointerMove, OnKey, OnScroll and OnTouch
 	ui.Box(s.ctx).
 		Key(nodeMinimapKey{}).
-		Absolute().
-		Right(float32(nodeMinimapMargin)).
-		Bottom(float32(nodeMinimapMargin)).
-		Width(float32(nodeMinimapWidth)).
-		Height(float32(nodeMinimapHeight)).
-		Clip().
-		KeepFocus().
+		Style(style.Position(style.Absolute), style.Right(float32(nodeMinimapMargin)), style.Bottom(float32(nodeMinimapMargin)), style.Width(float32(nodeMinimapWidth)), style.Height(float32(nodeMinimapHeight)), style.Overflow(style.Clip), style.Cursor(style.CursorPointer)).KeepFocus().
 		AccessHidden(true).
-		Cursor(ui.CursorPointer).
 		HandleInput(func(ev ui.InputEvent) bool { return s.minimapInput(ev) }).
 		Draw(func(pl *ui.Painter, r ui.Rect) { s.drawMinimap(pl, r) })
 }
@@ -129,6 +124,7 @@ func (m nodeMinimap) uiRect(r graph.Rect, ox, oy float32) ui.Rect {
 // ReadOnly keeps working. The wheel is consumed and ignored: the overlay owns
 // the pointer here, and the canvas is a sibling rather than a bubble target.
 func (s *NodeEditorState) minimapInput(ev ui.InputEvent) bool {
+	// TODO(mygo 1.0): this ui.InputKind is gone: use OnPointer (ui.PointerEvent), OnPointerMove, OnKey (ui.KeyEvent), OnScroll, OnPinch and OnTouch
 	switch ev.Kind {
 	case ui.InputPointerDown:
 		if ev.Button != 0 {
@@ -189,7 +185,7 @@ func (s *NodeEditorState) drawMinimap(pl *ui.Painter, r ui.Rect) {
 	}
 	radius := tk.RadiusSM
 	pl.Fill(r, tk.SurfaceOverlay.Alpha(0.94), radius)
-	pl.Stroke(r, tk.Border, radius, 1)
+	pl.Border(r, tk.Border, 1, radius)
 	for _, n := range g.SortedNodes() {
 		if n == nil {
 			continue
@@ -215,5 +211,5 @@ func (s *NodeEditorState) drawMinimap(pl *ui.Painter, r ui.Rect) {
 	if m.content.ContainsRect(vis) {
 		return
 	}
-	pl.Stroke(m.uiRect(vis, r.X, r.Y), tk.AccentBorder, 1, 1)
+	pl.Border(m.uiRect(vis, r.X, r.Y), tk.AccentBorder, 1, 1)
 }

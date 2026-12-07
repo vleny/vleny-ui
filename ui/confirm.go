@@ -25,11 +25,11 @@ type ConfirmProps struct {
 // commitButton picks the kit's commit button: a destructive action commits
 // through DangerConfirmButton, whose three red states the primary button
 // cannot keep; every other confirm commits through PrimaryButton.
-func commitButton(c *ui.Context, label string, danger bool) ui.Element {
+func commitButton(label string, danger bool) ui.Element {
 	if danger {
-		return DangerConfirmButton(c, label)
+		return DangerConfirmButton(label)
 	}
-	return PrimaryButton(c, label)
+	return PrimaryButton(label)
 }
 
 // confirmProps maps a confirmation onto the dialog frame: the commit takes the
@@ -61,8 +61,8 @@ func confirmProps(p ConfirmProps, onConfirm func()) DialogProps {
 // It returns true in the frame the commit button is clicked, after setting
 // *open to false. Cancel, Escape, a backdrop click and a closed dialog all
 // return false, so a caller acts only on true.
-func Confirm(c *ui.Context, open *bool, p ConfirmProps) bool {
+func Confirm(open *bool, p ConfirmProps) bool {
 	confirmed := false
-	Dialog(c, open, confirmProps(p, func() { confirmed = true }), nil)
+	Dialog(open, confirmProps(p, func() { confirmed = true }), nil)
 	return confirmed
 }

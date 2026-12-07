@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -21,8 +22,8 @@ func sampleMenuItems() []MenuItemProps {
 // menuButtonView shows one Menu with a styled trigger, for the behavior tests
 // below.
 func menuButtonView(open *bool, items []MenuItemProps, onPick func(int)) func(c *ui.Context) {
-	return func(c *ui.Context) {
-		StyleButton(c, Menu(c, open, items, onPick), "Actions", ButtonProps{})
+	return func() {
+		StyleButton(Menu(open, items, onPick), "Actions", ButtonProps{})
 	}
 }
 
@@ -329,8 +330,8 @@ func TestMenuRadioRowsShareTheMarkColumn(t *testing.T) {
 // and a second click on the trigger opens it again.
 func TestMenuButtonHoldsOpenState(t *testing.T) {
 	picked := -1
-	tt := ui.NewTester(func(c *ui.Context) {
-		MenuButton(c, "Actions", sampleMenuItems(), func(i int) { picked = i })
+	tt := ui.NewTester(func() {
+		MenuButton("Actions", sampleMenuItems(), func(i int) { picked = i })
 	}, 320, 240)
 
 	if err := tt.Click("Actions"); err != nil {
@@ -360,10 +361,10 @@ func TestMenuButtonHoldsOpenState(t *testing.T) {
 // gap, its trigger starts one gap after the button before it, as a plain
 // button would.
 func TestMenuButtonStateBoxOutOfFlow(t *testing.T) {
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Gap(8).Children(func() {
-			Button(c, "Plain", ButtonProps{})
-			MenuButton(c, "Actions", sampleMenuItems(), nil)
+	tt := ui.NewTester(func() {
+		ui.Row().Style(s.Gap(8)).Children(func() {
+			Button("Plain", ButtonProps{})
+			MenuButton("Actions", sampleMenuItems(), nil)
 		})
 	}, 320, 240)
 
@@ -384,10 +385,10 @@ func TestMenuButtonStateBoxOutOfFlow(t *testing.T) {
 // Two menu buttons keep their own open state: opening one leaves the other
 // closed across frames, and each opens after the other closes.
 func TestMenuButtonsKeepSeparateState(t *testing.T) {
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Gap(8).Children(func() {
-			MenuButton(c, "First", sampleMenuItems(), nil)
-			MenuButton(c, "Second", sampleMenuItems(), nil)
+	tt := ui.NewTester(func() {
+		ui.Row().Style(s.Gap(8)).Children(func() {
+			MenuButton("First", sampleMenuItems(), nil)
+			MenuButton("Second", sampleMenuItems(), nil)
 		})
 	}, 320, 240)
 
@@ -445,8 +446,8 @@ func submenuMenuItems(picked *string) []MenuItemProps {
 
 // submenuView shows one Menu with a submenu, for the behavior tests below.
 func submenuView(open *bool, picked *string) func(c *ui.Context) {
-	return func(c *ui.Context) {
-		StyleButton(c, Menu(c, open, submenuMenuItems(picked), func(i int) {
+	return func() {
+		StyleButton(Menu(open, submenuMenuItems(picked), func(i int) {
 			*picked = "index " + strconv.Itoa(i)
 		}), "Actions", ButtonProps{})
 	}
@@ -579,7 +580,7 @@ func TestMenuSubmenuAccess(t *testing.T) {
 func TestMenuSubmenuActions(t *testing.T) {
 	open := true
 	picked := ""
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
 		items := []MenuItemProps{
 			{Label: "First", Action: func() { picked = "first" }},
 			{Label: "Second"},
@@ -587,7 +588,7 @@ func TestMenuSubmenuActions(t *testing.T) {
 				{Label: "Child", Action: func() { picked = "child" }},
 			}},
 		}
-		StyleButton(c, Menu(c, &open, items, func(i int) {
+		StyleButton(Menu(&open, items, func(i int) {
 			picked = "index " + strconv.Itoa(i)
 		}), "Actions", ButtonProps{})
 	}, 600, 400)

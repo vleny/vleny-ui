@@ -18,8 +18,8 @@ func searchFieldTester(query *string, p SearchFieldProps) *ui.Tester {
 	if p.Label == "" {
 		p.Label = searchFieldName
 	}
-	return ui.NewTester(func(c *ui.Context) {
-		SearchField(c, query, p)
+	return ui.NewTester(func() {
+		SearchField(query, p)
 	}, 320, 240)
 }
 
@@ -38,10 +38,11 @@ func searchFieldInfo(t *testing.T, tt *ui.Tester) ui.AccessInfo {
 func TestSearchFieldEditsClearsSubmits(t *testing.T) {
 	query := ""
 	submitted := false
-	tt := ui.NewTester(func(c *ui.Context) {
-		if SearchField(c, &query, SearchFieldProps{Label: searchFieldName}).Submitted() {
+	tt := ui.NewTester(func() {
+		// TODO(mygo 1.0): this handler changes submitted, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+		SearchField(&query, SearchFieldProps{Label: searchFieldName}).OnSubmit(func() {
 			submitted = true
-		}
+		})
 	}, 320, 240)
 	tt.Frame()
 
@@ -143,8 +144,8 @@ func TestSearchFieldWholeBoxFocuses(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			query := ""
 			var box ui.Rect
-			tt := ui.NewTester(func(c *ui.Context) {
-				box = SearchField(c, &query, SearchFieldProps{Label: searchFieldName, Width: 240}).Bounds()
+			tt := ui.NewTester(func() {
+				box = SearchField(&query, SearchFieldProps{Label: searchFieldName, Width: 240}).Bounds()
 			}, 320, 240)
 			tt.Frame()
 

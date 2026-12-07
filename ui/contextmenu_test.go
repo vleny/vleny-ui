@@ -10,10 +10,10 @@ import (
 // contextMenuView is a focusable row carrying a context menu, for the
 // behavior tests below.
 func contextMenuView(items []MenuItemProps, onPick func(int)) func(c *ui.Context) {
-	return func(c *ui.Context) {
-		row := ui.Box(c).Focusable()
-		row.Children(func() { ui.Text(c, "Row") })
-		ContextMenu(c, row, items, onPick)
+	return func() {
+		row := ui.Box().Focusable()
+		row.Children(func() { ui.Text("Row") })
+		ContextMenu(row, items, onPick)
 	}
 }
 
@@ -46,10 +46,10 @@ func TestContextMenuRightClickOpens(t *testing.T) {
 // A secondary click opens the menu at the point pressed, not at the target's
 // corner.
 func TestContextMenuOpensAtPointer(t *testing.T) {
-	tt := ui.NewTester(func(c *ui.Context) {
-		row := ui.Box(c).Size(240, 120).Focusable()
-		row.Children(func() { ui.Text(c, "Row") })
-		ContextMenu(c, row, sampleMenuItems(), nil)
+	tt := ui.NewTester(func() {
+		row := ui.Box().Size(240, 120).Focusable()
+		row.Children(func() { ui.Text("Row") })
+		ContextMenu(row, sampleMenuItems(), nil)
 	}, 320, 240)
 	tt.Frame()
 

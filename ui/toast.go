@@ -3,11 +3,13 @@ package vlenyui
 import (
 	"slices"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
 )
 
+// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 // The shift a toast comes in from and leaves towards: up from a stack at the
 // bottom, and down from one at the top.
 var (
@@ -15,6 +17,7 @@ var (
 	toastMotionDown = ui.Motion{Y: -MotionToastY}
 )
 
+// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
 // toastTransition brings a toast in and takes it out: it comes from four DIPs
 // toward its edge and leaves the same way, up from a bottom stack and down
 // from a top one, while fading. Its parent viewport stays, so a closed toast
@@ -110,15 +113,16 @@ func (pos ToastPosition) right() bool {
 // justification that place a stack at pos. The corners are physical, so a
 // right corner asks for the logical start in a right-to-left context, where
 // MyGo mirrors the ends of the column.
-func toastPlacement(c *ui.Context, pos ToastPosition) (align, justify ui.Align) {
-	align = ui.Start
+func toastPlacement(pos ToastPosition) (align, justify s.Alignment) {
+	c := ui.Current()
+	align = s.Start
 	if pos.right() != (c.Direction() == ui.RightToLeft) {
-		align = ui.End
+		align = s.End
 	}
 	if pos.top() {
-		return align, ui.Start
+		return align, s.Start
 	}
-	return align, ui.End
+	return align, s.End
 }
 
 // ToastViewportProps is a toast viewport's copy.
@@ -144,13 +148,13 @@ type ToastViewportProps struct {
 // word of its own. A toast that never times out and carries no Action
 // therefore stays until Escape when CloseLabel is empty; name the button when
 // the toast must close with the pointer.
-func ToastViewport(c *ui.Context, p ToastViewportProps) ui.Element {
-	tk := theme.Of(c)
+func ToastViewport(p ToastViewportProps) ui.Element {
+	tk := theme.Of()
 	m := toastMetricsOf(tk)
 	pos := toastPositionOf(p.Position)
-	align, justify := toastPlacement(c, pos)
+	align, justify := toastPlacement(pos)
 	transition := toastTransition(pos)
-	return ui.ToastViewportBase(c, func(viewport ui.Element, toasts []ui.Toast) {
+	return ui.ToastViewportBase(func(viewport ui.Element, toasts []ui.Toast) {
 		viewport.Padding(m.viewportPadding).Gap(m.viewportGap).
 			AlignItems(align).Justify(justify)
 		if pos.top() {
@@ -162,34 +166,39 @@ func ToastViewport(c *ui.Context, p ToastViewportProps) ui.Element {
 		}
 		for _, t := range toasts {
 			tone := toastTone(tk, t.Type)
-			toast := ui.ToastBase(c, t)
+			// TODO(mygo 1.0): ui.ToastBase is gone: ToastViewportBase's toast function gets each toast's ToastParts, and c.AddToast adds one
+			toast := ui.ToastBase(t)
 			toast.Root.Row().Gap(m.gap).Padding(m.padY, m.padX).
 				Radius(m.radius).Background(tk.SurfaceRaised).
 				Border(1, tk.BorderHairline).MaxWidth(m.maxWidth).
 				Transition(transition)
 			tk.Elevate(toast.Root, theme.ElevationOverlay)
 			toast.Root.Children(func() {
-				ui.Icon(c, tone.icon).FontSize(m.iconSize).
-					TextColor(tone.FG).Shrink(0)
-				ui.Column(c).Grow(1).Shrink(1).Gap(m.textGap).Children(func() {
-					ui.Text(c, t.Title).FontSize(tk.FontSize).
-						TextColor(tk.TextLabel)
+				// TODO(mygo 1.0): .FontSize(m.iconSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .TextColor(tone.FG) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Icon(tone.icon).Style(s.FontSize(m.iconSize), s.TextColor(tone.FG), s.NoShrink(true))
+				// TODO(mygo 1.0): .Gap(m.textGap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Column().Style(s.Grow(1), s.Shrink(1), s.Gap(m.textGap)).Children(func() {
+					// TODO(mygo 1.0): .FontSize(tk.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .TextColor(tk.TextLabel) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(t.Title).Style(s.FontSize(tk.FontSize), s.TextColor(tk.TextLabel))
 					if t.Description != "" {
-						ui.Text(c, t.Description).FontSize(tk.FontSizeSM).
-							TextColor(tk.TextSecondary)
+						// TODO(mygo 1.0): .FontSize(tk.FontSizeSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						// TODO(mygo 1.0): .TextColor(tk.TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+						ui.Text(t.Description).Style(s.FontSize(tk.FontSizeSM), s.TextColor(tk.TextSecondary))
 					}
 				})
 				if t.Action != "" {
-					StyleButton(c, toast.ActionButton(), t.Action, ButtonProps{
+					StyleButton(toast.ActionButton(), t.Action, ButtonProps{
 						Variant: Text,
 						Size:    Small,
-					}).Label(t.Action).Shrink(0)
+					}).Label(t.Action).Style(s.NoShrink(true))
 				}
 				if p.CloseLabel != "" {
-					StyleActionIcon(c, toast.CloseButton(), Icon("x"), ActionIconProps{
+					StyleActionIcon(toast.CloseButton(), Icon("x"), ActionIconProps{
 						Size:  Small,
 						Title: p.CloseLabel,
-					}).Shrink(0)
+					}).Style(s.NoShrink(true))
 				}
 			})
 		}

@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -26,15 +27,15 @@ func cardView(build func(c *ui.Context)) *ui.Tester {
 // while the header, the body and the footer start inside its padding.
 func TestCardSlotsAndGeometry(t *testing.T) {
 	var card ui.Rect
-	tt := cardView(func(c *ui.Context) {
-		card = Card(c, CardProps{
+	tt := cardView(func() {
+		card = Card(CardProps{
 			Header:      "Deploy",
 			Description: "Ship the build to the cluster",
 			Icon:        Icon("rocket"),
-			Preview:     func() { ui.Text(c, "preview") },
-			Footer:      func() { SecondaryButton(c, "Open") },
+			Preview:     func() { ui.Text("preview") },
+			Footer:      func() { SecondaryButton("Open") },
 		}, func() {
-			ui.Text(c, "Body copy")
+			ui.Text("Body copy")
 		}).Bounds()
 	})
 
@@ -85,9 +86,9 @@ func TestCardSlotsAndGeometry(t *testing.T) {
 // header with only a title leaves no description line behind.
 func TestCardEmptyAndBareHeader(t *testing.T) {
 	var empty ui.Rect
-	tt := cardView(func(c *ui.Context) {
-		empty = Card(c, CardProps{}, nil).Bounds()
-		Card(c, CardProps{Header: "Only a title"}, nil)
+	tt := cardView(func() {
+		empty = Card(CardProps{}, nil).Bounds()
+		Card(CardProps{Header: "Only a title"}, nil)
 	})
 	if empty.H <= 2*cardPadY {
 		t.Errorf("empty card is %v high, want its padding and edges", empty.H)
@@ -101,21 +102,21 @@ func TestCardEmptyAndBareHeader(t *testing.T) {
 // header actions take the trailing edge of the header row.
 func TestCardHeaderSlots(t *testing.T) {
 	var card ui.Rect
-	tt := cardView(func(c *ui.Context) {
-		card = Card(c, CardProps{
+	tt := cardView(func() {
+		card = Card(CardProps{
 			// The icon is set on purpose: Leading must take its place, and the
 			// title's offset proves which of the two drew.
 			Icon: Icon("rocket"),
 			Leading: func() {
-				ui.Box(c).Size(32, 32).Children(func() { ui.Text(c, "mark") })
+				ui.Box().Size(32, 32).Children(func() { ui.Text("mark") })
 			},
 			Header:      "Migrate",
 			Description: "Copy the old table",
 			HeaderActions: func() {
-				ui.Text(c, "More")
+				ui.Text("More")
 			},
 			Meta: func() {
-				ui.Text(c, "Beta")
+				ui.Text("Beta")
 			},
 		}, nil).Bounds()
 	})
@@ -157,9 +158,9 @@ func TestCardHeaderSlots(t *testing.T) {
 // without a title column or a stray leading gap.
 func TestCardHeaderActionsAlone(t *testing.T) {
 	var card ui.Rect
-	tt := cardView(func(c *ui.Context) {
-		card = Card(c, CardProps{
-			HeaderActions: func() { ui.Text(c, "More") },
+	tt := cardView(func() {
+		card = Card(CardProps{
+			HeaderActions: func() { ui.Text("More") },
 		}, nil).Bounds()
 	})
 	more, ok := tt.Find("More")
@@ -178,13 +179,13 @@ func TestCardHeaderActionsAlone(t *testing.T) {
 // trailing edge, past the content.
 func TestCardFooterSlots(t *testing.T) {
 	var card ui.Rect
-	tt := cardView(func(c *ui.Context) {
-		card = Card(c, CardProps{
+	tt := cardView(func() {
+		card = Card(CardProps{
 			Header: "Deploy",
-			Footer: func() { ui.Text(c, "note") },
+			Footer: func() { ui.Text("note") },
 			FooterActions: func() {
-				SecondaryButton(c, "Run")
-				PrimaryButton(c, "Open")
+				SecondaryButton("Run")
+				PrimaryButton("Open")
 			},
 		}, nil).Bounds()
 	})
@@ -215,11 +216,11 @@ func TestCardFooterSlots(t *testing.T) {
 // Footer actions without leading content still take the trailing edge.
 func TestCardFooterActionsAlone(t *testing.T) {
 	var card ui.Rect
-	tt := cardView(func(c *ui.Context) {
-		card = Card(c, CardProps{
+	tt := cardView(func() {
+		card = Card(CardProps{
 			Header: "Deploy",
 			FooterActions: func() {
-				SecondaryButton(c, "Open")
+				SecondaryButton("Open")
 			},
 		}, nil).Bounds()
 	})
@@ -237,8 +238,8 @@ func TestCardFooterActionsAlone(t *testing.T) {
 func TestCardClickAndKeys(t *testing.T) {
 	clicks := 0
 	name := linkName("Deploy", "Ship the build to the cluster")
-	tt := cardView(func(c *ui.Context) {
-		Card(c, CardProps{
+	tt := cardView(func() {
+		Card(CardProps{
 			Header:      "Deploy",
 			Description: "Ship the build to the cluster",
 			OnClick:     func() { clicks++ },
@@ -272,8 +273,8 @@ func TestCardClickAndKeys(t *testing.T) {
 func TestCardDisabled(t *testing.T) {
 	clicks := 0
 	name := linkName("Deploy", "")
-	tt := cardView(func(c *ui.Context) {
-		Card(c, CardProps{
+	tt := cardView(func() {
+		Card(CardProps{
 			Header:   "Deploy",
 			OnClick:  func() { clicks++ },
 			Disabled: true,
@@ -300,18 +301,18 @@ func TestCardColors(t *testing.T) {
 		name       string
 		appearance CardAppearance
 		state      buttonState
-		wantBG     ui.Color
-		wantBorder ui.Color
+		wantBG     s.Color
+		wantBorder s.Color
 	}{
 		{"filled", CardFilled, buttonRest, tk.SurfaceRaised, tk.BorderHairline},
 		{"filled hover", CardFilled, buttonHover, layer(tk.SurfaceRaised, tk.Fill), tk.BorderHairline},
 		{"filled pressed", CardFilled, buttonActive, layer(tk.SurfaceRaised, tk.FillStrong), tk.BorderHairline},
-		{"outline", CardOutline, buttonRest, ui.Transparent, tk.Border},
+		{"outline", CardOutline, buttonRest, s.Transparent, tk.Border},
 		{"outline hover", CardOutline, buttonHover, tk.Fill, tk.Border},
 		{"outline pressed", CardOutline, buttonActive, tk.FillStrong, tk.Border},
-		{"subtle", CardSubtle, buttonRest, ui.Transparent, ui.Transparent},
-		{"subtle hover", CardSubtle, buttonHover, tk.Fill, ui.Transparent},
-		{"subtle pressed", CardSubtle, buttonActive, tk.FillStrong, ui.Transparent},
+		{"subtle", CardSubtle, buttonRest, s.Transparent, s.Transparent},
+		{"subtle hover", CardSubtle, buttonHover, tk.Fill, s.Transparent},
+		{"subtle pressed", CardSubtle, buttonActive, tk.FillStrong, s.Transparent},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

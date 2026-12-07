@@ -14,8 +14,9 @@ import (
 func TestToggleButtonClickToggles(t *testing.T) {
 	on := false
 	changes := 0
-	tr := ui.NewTester(func(c *ui.Context) {
-		if ToggleButton(c, &on, "Bold", ToggleButtonProps{}).Changed() {
+	tr := ui.NewTester(func() {
+		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
+		if ToggleButton(&on, "Bold", ToggleButtonProps{}).Changed() {
 			changes++
 		}
 	}, 480, 240)
@@ -47,8 +48,8 @@ func TestToggleButtonClickToggles(t *testing.T) {
 // does a button.
 func TestToggleButtonSpaceToggles(t *testing.T) {
 	on := false
-	tr := ui.NewTester(func(c *ui.Context) {
-		ToggleButton(c, &on, "Bold", ToggleButtonProps{})
+	tr := ui.NewTester(func() {
+		ToggleButton(&on, "Bold", ToggleButtonProps{})
 	}, 480, 240)
 	tr.Key(0, ui.KeyTab)
 	if !tr.Focused("Bold") {
@@ -68,8 +69,8 @@ func TestToggleButtonSpaceToggles(t *testing.T) {
 // so a screen reader says "pressed" exactly when the button looks pressed.
 func TestToggleButtonAccessibleState(t *testing.T) {
 	on := false
-	tr := ui.NewTester(func(c *ui.Context) {
-		ToggleButton(c, &on, "Bold", ToggleButtonProps{})
+	tr := ui.NewTester(func() {
+		ToggleButton(&on, "Bold", ToggleButtonProps{})
 	}, 480, 240)
 	tr.Frame()
 	if info, ok := tr.AccessByRole(ui.RoleToggleButton, "Bold"); !ok || info.Checked {
@@ -97,8 +98,8 @@ func TestToggleButtonSizes(t *testing.T) {
 	}
 	for _, tc := range cases {
 		on := false
-		tr := ui.NewTester(func(c *ui.Context) {
-			ToggleButton(c, &on, tc.name, ToggleButtonProps{Size: tc.size})
+		tr := ui.NewTester(func() {
+			ToggleButton(&on, tc.name, ToggleButtonProps{Size: tc.size})
 		}, 480, 240)
 		tr.Frame()
 		info, ok := tr.AccessByRole(ui.RoleToggleButton, tc.name)

@@ -11,14 +11,14 @@ import (
 // rows and a foldable section, with an optional badge on the last row of the
 // first.
 func navItems(selected *string, fold *bool, badge string) func(c *ui.Context) {
-	return func(c *ui.Context) {
-		NavSection(c, "Mailboxes", nil, func() {
-			NavItem(c, "inbox", "Inbox", NavItemProps{Selected: selected})
-			NavItem(c, "sent", "Sent", NavItemProps{Selected: selected})
-			NavItem(c, "drafts", "Drafts", NavItemProps{Selected: selected, Badge: badge})
+	return func() {
+		NavSection("Mailboxes", nil, func() {
+			NavItem("inbox", "Inbox", NavItemProps{Selected: selected})
+			NavItem("sent", "Sent", NavItemProps{Selected: selected})
+			NavItem("drafts", "Drafts", NavItemProps{Selected: selected, Badge: badge})
 		})
-		NavSection(c, "Folders", fold, func() {
-			NavItem(c, "archive", "Archive", NavItemProps{Selected: selected})
+		NavSection("Folders", fold, func() {
+			NavItem("archive", "Archive", NavItemProps{Selected: selected})
 		})
 	}
 }
@@ -26,12 +26,12 @@ func navItems(selected *string, fold *bool, badge string) func(c *ui.Context) {
 // navPaneView shows a pane for the tests below and counts the frames in which
 // it reports a new choice. A nil body draws an empty pane.
 func navPaneView(selected *string, p NavPaneProps, body func(c *ui.Context), changes *int) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
+	return ui.NewTester(func() {
 		var el ui.Element
 		if body == nil {
-			el = NavPane(c, selected, p, nil)
+			el = NavPane(selected, p, nil)
 		} else {
-			el = NavPane(c, selected, p, func() { body(c) })
+			el = NavPane(selected, p, func() { body() })
 		}
 		if el.Changed() && changes != nil {
 			*changes = *changes + 1
@@ -171,8 +171,8 @@ func TestNavPaneEmptyBodyAndSection(t *testing.T) {
 		t.Error("the empty pane draws a row")
 	}
 
-	tt = navPaneView(&selected, NavPaneProps{Label: "Mailboxes"}, func(c *ui.Context) {
-		NavSection(c, "Empty", nil, nil)
+	tt = navPaneView(&selected, NavPaneProps{Label: "Mailboxes"}, func() {
+		NavSection("Empty", nil, nil)
 	}, nil)
 	if !tt.HasText("Empty") {
 		t.Error("a section with a nil body did not draw its title")
@@ -202,8 +202,8 @@ func TestNavPaneWidthAndHeight(t *testing.T) {
 // and panics with the kit's prefix.
 func TestNavPaneNilSelectedPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		ui.NewTester(func(c *ui.Context) {
-			NavPane(c, nil, NavPaneProps{}, nil)
+		ui.NewTester(func() {
+			NavPane(nil, NavPaneProps{}, nil)
 		}, 200, 200)
 	})
 	if !panicked {
@@ -263,11 +263,11 @@ func TestNavItemBadgeKeepsNameAndRowHeight(t *testing.T) {
 // item, no label text, and the label as the row's name, tip and title.
 func TestNavFoldedRail(t *testing.T) {
 	selected := "inbox"
-	body := func(c *ui.Context) {
-		NavItem(c, "inbox", "Inbox", NavItemProps{
+	body := func() {
+		NavItem("inbox", "Inbox", NavItemProps{
 			Icon: Icon("check"), Selected: &selected, Folded: true,
 		})
-		NavItem(c, "sent", "Sent", NavItemProps{
+		NavItem("sent", "Sent", NavItemProps{
 			Icon: Icon("x"), Selected: &selected, Folded: true, Badge: "3",
 		})
 	}
@@ -303,8 +303,8 @@ func TestNavFoldedRail(t *testing.T) {
 // offers: fold while open, unfold while folded.
 func TestNavFoldButtonTogglesFlag(t *testing.T) {
 	folded := false
-	tt := ui.NewTester(func(c *ui.Context) {
-		NavFoldButton(c, &folded, "Collapse", "Expand")
+	tt := ui.NewTester(func() {
+		NavFoldButton(&folded, "Collapse", "Expand")
 	}, 200, 100)
 
 	if err := tt.Click("Collapse"); err != nil {
@@ -328,8 +328,8 @@ func TestNavFoldButtonNilPanics(t *testing.T) {
 			t.Fatal("a nil folded pointer did not panic")
 		}
 	}()
-	tt := ui.NewTester(func(c *ui.Context) {
-		NavFoldButton(c, nil, "Collapse", "Expand")
+	tt := ui.NewTester(func() {
+		NavFoldButton(nil, "Collapse", "Expand")
 	}, 200, 100)
 	tt.Frame()
 }
@@ -337,8 +337,8 @@ func TestNavFoldButtonNilPanics(t *testing.T) {
 // A narrow window folds on its own and a wide one does not.
 func TestNavAutoFolded(t *testing.T) {
 	var auto bool
-	tt := ui.NewTester(func(c *ui.Context) {
-		auto = NavAutoFolded(c)
+	tt := ui.NewTester(func() {
+		auto = NavAutoFolded()
 	}, 360, 400)
 	tt.Frame()
 	if !auto {

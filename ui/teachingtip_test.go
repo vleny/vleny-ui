@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -13,10 +14,10 @@ import (
 // tipScene draws a fixed 40 DIP target in the middle of an 800 by 600 window
 // and the tip for p beside it.
 func tipScene(open *bool, p TeachingTipProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Fill().Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-			target := ui.Box(c).Size(40, 40)
-			TeachingTip(c, target, open, p, nil)
+	return ui.NewTester(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
+			target := ui.Box().Size(40, 40)
+			TeachingTip(target, open, p, nil)
 		})
 	}, 800, 600)
 }
@@ -24,10 +25,10 @@ func tipScene(open *bool, p TeachingTipProps) *ui.Tester {
 // tipSceneTop puts the same target against the window's top edge, where a tip
 // asked above it has no room.
 func tipSceneTop(open *bool, p TeachingTipProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().AlignItems(ui.Center).Children(func() {
-			target := ui.Box(c).Size(40, 40)
-			TeachingTip(c, target, open, p, nil)
+	return ui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center)).Children(func() {
+			target := ui.Box().Size(40, 40)
+			TeachingTip(target, open, p, nil)
 		})
 	}, 800, 600)
 }
@@ -340,8 +341,8 @@ func TestTeachingTipDismiss(t *testing.T) {
 // DIPs clear of it, and draws no tail.
 func TestTeachingTipUntargeted(t *testing.T) {
 	open := true
-	tr := ui.NewTester(func(c *ui.Context) {
-		TeachingTip(c, ui.Element{}, &open, TeachingTipProps{Title: "Tip"}, nil)
+	tr := ui.NewTester(func() {
+		TeachingTip(ui.Element{}, &open, TeachingTipProps{Title: "Tip"}, nil)
 	}, 800, 600)
 	b := tipPanel(t, tr, "Tip")
 	if !near(b.Y+b.H, 600-teachingTipUntargetedMargin) {
@@ -406,16 +407,16 @@ func TestTeachingTipTailAlong(t *testing.T) {
 // the layout flipped it to.
 func TestTeachingTipTailSideOf(t *testing.T) {
 	cases := []struct {
-		self ui.Anchor
+		self s.Anchor
 		want tailSide
 	}{
-		{ui.AnchorBottom, tailBottom},
-		{ui.AnchorBottomLeft, tailBottom},
-		{ui.AnchorTop, tailTop},
-		{ui.AnchorTopRight, tailTop},
-		{ui.AnchorCenter, tailBottom},
-		{ui.AnchorRight, tailRight},
-		{ui.AnchorLeft, tailLeft},
+		{s.AnchorBottom, tailBottom},
+		{s.AnchorBottomLeft, tailBottom},
+		{s.AnchorTop, tailTop},
+		{s.AnchorTopRight, tailTop},
+		{s.AnchorCenter, tailBottom},
+		{s.AnchorRight, tailRight},
+		{s.AnchorLeft, tailLeft},
 	}
 	for _, tc := range cases {
 		if got := tailSideOf(tc.self); got != tc.want {

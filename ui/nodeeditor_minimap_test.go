@@ -11,8 +11,8 @@ import (
 
 func nodeMinimapTester(t *testing.T, g *graph.Graph, r *graph.Registry, st *NodeEditorState, readOnly bool) *ui.Tester {
 	t.Helper()
-	return ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	return ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph",
 			Minimap: true, ReadOnly: readOnly,
 		})

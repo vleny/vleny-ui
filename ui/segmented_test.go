@@ -4,13 +4,14 @@ import (
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // segmentedControl shows one control for the behavior tests below.
 func segmentedControl(selected *int) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		Segmented(c, selected, []string{"List", "Grid", "Board"})
+	return ui.NewTester(func() {
+		Segmented(selected, []string{"List", "Grid", "Board"})
 	}, 320, 240)
 }
 
@@ -91,9 +92,9 @@ func TestSegmentedHeight(t *testing.T) {
 func TestSegmentedTrackFitsContent(t *testing.T) {
 	selected := 0
 	build := func(fill bool) *ui.Tester {
-		return ui.NewTester(func(c *ui.Context) {
-			ui.Column(c).FillWidth().Children(func() {
-				track := Segmented(c, &selected, []string{"List", "Grid", "Board"})
+		return ui.NewTester(func() {
+			ui.Column().Style(s.Width(s.Fill)).Children(func() {
+				track := Segmented(&selected, []string{"List", "Grid", "Board"})
 				if fill {
 					track.FillEqually()
 				}

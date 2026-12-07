@@ -12,8 +12,8 @@ func nodeEditorResizeTester(t *testing.T, g *graph.Graph, r *graph.Registry, st 
 	t.Helper()
 	p.Graph, p.Registry, p.State, p.Label = g, r, st, "Graph"
 	p.Resizable = true
-	return ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, p)
+	return ui.NewTester(func() {
+		NodeEditor(p)
 	}, 600, 400)
 }
 
@@ -249,8 +249,8 @@ func TestNodeEditorResizeRefusals(t *testing.T) {
 	// resizes, so existing editors keep their behaviour.
 	st3 := NewNodeEditorState()
 	g3, r3 := nodeEditorSample(t)
-	tr3 := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{Graph: g3, Registry: r3, State: st3, Label: "Graph"})
+	tr3 := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{Graph: g3, Registry: r3, State: st3, Label: "Graph"})
 	}, 600, 400)
 	tr3.Press(250, 150)
 	tr3.Move(290, 180)

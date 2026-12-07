@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -15,15 +16,15 @@ func TestChipColors(t *testing.T) {
 	cases := []struct {
 		name                            string
 		selected, hovered, pressed, off bool
-		wantBG, wantBorder, wantFG      ui.Color
+		wantBG, wantBorder, wantFG      s.Color
 	}{
-		{"rest", false, false, false, false, ui.Transparent, tk.Border, tk.TextSecondary},
+		{"rest", false, false, false, false, s.Transparent, tk.Border, tk.TextSecondary},
 		{"hover", false, true, false, false, tk.FillStrong, tk.Border, tk.TextPrimary},
 		{"pressed", false, false, true, false, tk.FillStrong, tk.Border, tk.TextPrimary},
 		{"selected", true, false, false, false, tk.SurfaceOverlay, tk.Border, tk.TextPrimary},
 		{"selected hover", true, true, false, false, tk.FillStrong, tk.Border, tk.TextPrimary},
 		{"selected pressed", true, false, true, false, tk.FillStrong, tk.Border, tk.TextPrimary},
-		{"disabled", true, true, true, true, ui.Transparent, tk.BorderHairline, tk.TextDisabled},
+		{"disabled", true, true, true, true, s.Transparent, tk.BorderHairline, tk.TextDisabled},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -39,8 +40,8 @@ func TestChipColors(t *testing.T) {
 // Clicking a chip runs its callback, which owns the toggle.
 func TestChipClickRunsCallback(t *testing.T) {
 	selected, clicks := false, 0
-	tr := ui.NewTester(func(c *ui.Context) {
-		Chip(c, "Filter", ChipProps{
+	tr := ui.NewTester(func() {
+		Chip("Filter", ChipProps{
 			Selected: selected,
 			OnClick: func() {
 				selected, clicks = !selected, clicks+1
@@ -59,8 +60,8 @@ func TestChipClickRunsCallback(t *testing.T) {
 // reach the callback.
 func TestChipDisabledIgnoresClick(t *testing.T) {
 	clicks := 0
-	tr := ui.NewTester(func(c *ui.Context) {
-		Chip(c, "Locked", ChipProps{Disabled: true, OnClick: func() { clicks++ }})
+	tr := ui.NewTester(func() {
+		Chip("Locked", ChipProps{Disabled: true, OnClick: func() { clicks++ }})
 	}, 240, 80)
 	_ = tr.Click("Locked")
 	if clicks != 0 {

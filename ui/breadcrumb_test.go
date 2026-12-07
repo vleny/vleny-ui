@@ -12,8 +12,8 @@ func breadcrumbTrail(items []string, picked *int, p BreadcrumbBarProps) *ui.Test
 	if picked != nil {
 		onPick = func(i int) { *picked = i }
 	}
-	return ui.NewTester(func(c *ui.Context) {
-		BreadcrumbBar(c, items, onPick, p)
+	return ui.NewTester(func() {
+		BreadcrumbBar(items, onPick, p)
 	}, 640, 200)
 }
 

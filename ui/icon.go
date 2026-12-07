@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -87,15 +88,15 @@ func IconNames() []string {
 }
 
 // Lucide draws an embedded Lucide icon in a given color and size.
-func Lucide(c *ui.Context, name string, size float32, col ui.Color) ui.Element {
-	return lucide(c, Icon(name), size, col)
+func Lucide(name string, size float32, col style.Color) ui.Element {
+	return lucide(Icon(name), size, col)
 }
 
 // lucide draws an already looked up icon in a given color and size. A nil SVG
 // draws nothing, so a view can pass the result of iconNamed.
-func lucide(c *ui.Context, s *ui.SVG, size float32, col ui.Color) ui.Element {
+func lucide(s *ui.SVG, size float32, col style.Color) ui.Element {
 	if s == nil {
 		return ui.Element{}
 	}
-	return ui.Icon(c, s).Size(size, size).TextColor(col)
+	return ui.Icon(s).Size(size, size).Style(style.TextColor(col))
 }

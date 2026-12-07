@@ -1,23 +1,28 @@
 package vlenyui
 
-import "github.com/egoist/mygo/ui"
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	// overlayEnter is how a floating surface that MyGo builds straight into the
+	// overlay appears and leaves: it fades in while sliding X and Y DIPs towards
+	// its trigger and growing from MotionOverlayScale around the edge nearest it
+	// (AttachedOrigin), over the normal tempo and the enter curve, and fades out
+	// in place over the fast tempo and the exit curve. MyGo copies an overlay
+	// element that goes into an inert ghost, which plays the exit (L-014).
+	//
+	// The slide is towards the trigger on the axes the attachment crosses, as
+	// anchoredEntry reads it, and Flip mirrors it where the layout put the panel
+	// on the other side of its trigger than it asked for: a menu asked below its
+	// button that opened above it still comes from the button's side.
+	//
+	// Size is left out so a panel never animates its own bounds: content that
+	// changes after the first frame would lay out at every intermediate size,
+	// making a menu whose row count changes wobble.
+)
 
-// overlayEnter is how a floating surface that MyGo builds straight into the
-// overlay appears and leaves: it fades in while sliding X and Y DIPs towards
-// its trigger and growing from MotionOverlayScale around the edge nearest it
-// (AttachedOrigin), over the normal tempo and the enter curve, and fades out
-// in place over the fast tempo and the exit curve. MyGo copies an overlay
-// element that goes into an inert ghost, which plays the exit (L-014).
-//
-// The slide is towards the trigger on the axes the attachment crosses, as
-// anchoredEntry reads it, and Flip mirrors it where the layout put the panel
-// on the other side of its trigger than it asked for: a menu asked below its
-// button that opened above it still comes from the button's side.
-//
-// Size is left out so a panel never animates its own bounds: content that
-// changes after the first frame would lay out at every intermediate size,
-// making a menu whose row count changes wobble.
+// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
 func overlayEnter(x, y float32) ui.ElementTransition {
+	// TODO(mygo 1.0): ui.Motion is gone: an element enters and exits with the attributes s.Enter(…) and s.Exit(…), animated by ui.Animate(…) (see docs/ui/migration.md#animation)
 	return ui.ElementTransition{
 		Duration:     MotionNormal,
 		Ease:         EaseEnter,
@@ -38,7 +43,8 @@ func overlayEnter(x, y float32) ui.ElementTransition {
 // opens at the pointer. It reads the anchors the panel was asked for, not
 // those the layout chose: Motion.Flip mirrors the slide when the layout puts
 // the panel on the other side.
-func anchoredEntry(c *ui.Context, panel ui.Element) (x, y float32) {
+func anchoredEntry(panel ui.Element) (x, y float32) {
+	c := ui.Current()
 	at, self := panel.AttachedAnchors()
 	atX, atY := anchorEdge(at, c.Direction())
 	selfX, selfY := anchorEdge(self, c.Direction())
@@ -65,10 +71,10 @@ const (
 // anchorEdge tells which edge of its box an anchor is on across (x) and down
 // (y), reading a start or end anchor by the layout direction. It mirrors
 // MyGo's unexported physical anchor, which the kit cannot call.
-func anchorEdge(a ui.Anchor, d ui.Direction) (x, y int) {
-	if a >= ui.AnchorTopStart {
-		row := (a - ui.AnchorTopStart) % 3
-		if (a >= ui.AnchorTopEnd) != (d == ui.RightToLeft) {
+func anchorEdge(a s.Anchor, d ui.Direction) (x, y int) {
+	if a >= s.AnchorTopStart {
+		row := (a - s.AnchorTopStart) % 3
+		if (a >= s.AnchorTopEnd) != (d == ui.RightToLeft) {
 			a = row*3 + 2
 		} else {
 			a = row * 3
@@ -108,13 +114,16 @@ const (
 // frames pass the zero pose, so a panel whose body changes height afterwards
 // is not moved by the entry. panel must keep its identity across frames, as a
 // keyed panel does, or the Local state the entry reads starts over.
-func enterPose(c *ui.Context, panel ui.Element, pose ui.Pose, a ui.Animation) {
+func enterPose(panel ui.Element, pose s.Transform, a ui.Animation) {
+	c := ui.Current()
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	entered := ui.Local(panel, "entered", func() bool { return false })
 	if !*entered {
 		*entered = true
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	} else {
-		pose = ui.Pose{}
+		pose = s.Transform{}
 	}
 	panel.AnimatePose(pose, a)
 }
@@ -128,9 +137,9 @@ func enterPose(c *ui.Context, panel ui.Element, pose ui.Pose, a ui.Animation) {
 // It returns how opaque the panel is now, which rises on the faster step and
 // is what the scrim is painted with, so the surface and the dimming arrive
 // together and ahead of the contraction settling.
-func panelEnter(c *ui.Context, panel ui.Element, scale float32) float32 {
-	enterPose(c, panel, ui.Pose{Scale: scale}, modalEnterAnimation)
-	return panelFadeIn(c, panel)
+func panelEnter(panel ui.Element, scale float32) float32 {
+	enterPose(panel, s.Transform{Scale: scale}, modalEnterAnimation)
+	return panelFadeIn(panel)
 }
 
 // panelExit sends a closing panel back to the scale it entered from, and
@@ -147,7 +156,7 @@ func panelExit(panel ui.Element, st *modalPresence, scale float32) (dim float32,
 	}
 	// A pose left in place for the whole exit: AnimatePose keeps the channels
 	// it already heads for, so asking again each frame changes nothing.
-	panel.AnimatePose(ui.Pose{Scale: scale}, modalExitAnimation)
+	panel.AnimatePose(s.Transform{Scale: scale}, modalExitAnimation)
 	dim = panel.AnimateTo(modalFadeKey, 0, modalFade)
 	// The scale goes at once while the desktop asks for less motion, and the
 	// fade runs on: the overlay still waits for it.
@@ -161,11 +170,14 @@ func panelExit(panel ui.Element, st *modalPresence, scale float32) (dim float32,
 // the keyed panel carries the amount, and the caller paints the backdrop with
 // it. WinUI fades the dialog and its smoke layer as one, on the faster step,
 // which is why this is not the enter curve the drawer's scrim runs on.
-func panelFadeIn(c *ui.Context, panel ui.Element) float32 {
+func panelFadeIn(panel ui.Element) float32 {
+	c := ui.Current()
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	entered := ui.Local(panel, "fade-entered", func() bool { return false })
 	if !*entered {
 		*entered = true
 		panel.Jump(modalFadeKey, 0)
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	}
 	return panel.AnimateTo(modalFadeKey, 1, modalFade)
@@ -176,11 +188,14 @@ func panelFadeIn(c *ui.Context, panel ui.Element) float32 {
 // same frame as the panel, so a Transition would never enter (L-014); the
 // keyed panel carries the amount, and the caller paints the backdrop with it.
 // It is the backdrop's half of the panel's entry, on the same tempo.
-func scrimAmount(c *ui.Context, panel ui.Element) float32 {
+func scrimAmount(panel ui.Element) float32 {
+	c := ui.Current()
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	entered := ui.Local(panel, "scrim-entered", func() bool { return false })
 	if !*entered {
 		*entered = true
 		panel.Jump("scrim", 0)
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	}
 	return panel.AnimateTo("scrim", 1, enterAnimation)

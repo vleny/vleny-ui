@@ -48,8 +48,8 @@ func TestAvatarInitials(t *testing.T) {
 // The avatar is an image named after the person, drawn at the requested size,
 // with the initials readable inside it.
 func TestAvatarAccessible(t *testing.T) {
-	tr := ui.NewTester(func(c *ui.Context) {
-		Avatar(c, "Ada Lovelace", nil, AvatarProps{Size: 48})
+	tr := ui.NewTester(func() {
+		Avatar("Ada Lovelace", nil, AvatarProps{Size: 48})
 	}, 200, 200)
 	tr.Frame()
 	info, ok := tr.AccessByRole(ui.RoleImage, "Ada Lovelace")
@@ -67,8 +67,8 @@ func TestAvatarAccessible(t *testing.T) {
 // A blank name with no image draws nothing, rather than an unnamed image node.
 func TestAvatarEmptyDrawsNothing(t *testing.T) {
 	var avatar ui.Element
-	tr := ui.NewTester(func(c *ui.Context) {
-		avatar = Avatar(c, "", nil, AvatarProps{})
+	tr := ui.NewTester(func() {
+		avatar = Avatar("", nil, AvatarProps{})
 	}, 200, 200)
 	tr.Frame()
 	if avatar.Valid() {

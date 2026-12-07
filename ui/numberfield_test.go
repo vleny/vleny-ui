@@ -9,8 +9,8 @@ import (
 // The plus button steps the value, and the base owns the clamp.
 func TestNumberFieldSteps(t *testing.T) {
 	value := 1.0
-	tr := ui.NewTester(func(c *ui.Context) {
-		NumberField(c, &value, 1, 9, 1, NumberFieldProps{})
+	tr := ui.NewTester(func() {
+		NumberField(&value, 1, 9, 1, NumberFieldProps{})
 	}, 400, 120)
 	if err := tr.Click("Increase"); err != nil {
 		t.Fatalf("click Increase: %v", err)
@@ -23,8 +23,8 @@ func TestNumberFieldSteps(t *testing.T) {
 // The field takes its accessible name from Label.
 func TestNumberFieldLabel(t *testing.T) {
 	value := 1.0
-	tr := ui.NewTester(func(c *ui.Context) {
-		NumberField(c, &value, 0, 10, 1, NumberFieldProps{Label: "Copies"})
+	tr := ui.NewTester(func() {
+		NumberField(&value, 0, 10, 1, NumberFieldProps{Label: "Copies"})
 	}, 400, 120)
 	if _, ok := tr.Access("Copies"); !ok {
 		t.Fatal("no field named Copies")
@@ -34,8 +34,8 @@ func TestNumberFieldLabel(t *testing.T) {
 // The upper arrow of the stepper steps the value.
 func TestStepperSteps(t *testing.T) {
 	value := 1.0
-	tr := ui.NewTester(func(c *ui.Context) {
-		Stepper(c, &value, 0, 10, 1, StepperProps{Label: "Volume"})
+	tr := ui.NewTester(func() {
+		Stepper(&value, 0, 10, 1, StepperProps{Label: "Volume"})
 	}, 400, 160)
 	info, ok := tr.Access("Volume")
 	if !ok {
@@ -55,8 +55,8 @@ func TestNumberFieldNilPanics(t *testing.T) {
 			t.Fatal("a nil value did not panic")
 		}
 	}()
-	tr := ui.NewTester(func(c *ui.Context) {
-		NumberField(c, nil, 0, 1, 1, NumberFieldProps{})
+	tr := ui.NewTester(func() {
+		NumberField(nil, 0, 1, 1, NumberFieldProps{})
 	}, 400, 120)
 	tr.Frame()
 }
@@ -67,8 +67,8 @@ func TestStepperNilPanics(t *testing.T) {
 			t.Fatal("a nil value did not panic")
 		}
 	}()
-	tr := ui.NewTester(func(c *ui.Context) {
-		Stepper(c, nil, 0, 1, 1, StepperProps{})
+	tr := ui.NewTester(func() {
+		Stepper(nil, 0, 1, 1, StepperProps{})
 	}, 400, 120)
 	tr.Frame()
 }

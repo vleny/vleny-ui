@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -19,16 +20,16 @@ type PopoverProps struct {
 // Escape, the press outside and the accessible popup role; the kit owns the
 // panel's raised surface and its gap to the anchor. A nil body draws an empty
 // panel.
-func Popover(c *ui.Context, anchor ui.Element, open *bool, p PopoverProps, body func()) ui.Element {
+func Popover(anchor ui.Element, open *bool, p PopoverProps, body func()) ui.Element {
 	if open == nil {
 		panic("vlenyui: Popover needs a non-nil open pointer")
 	}
 	if body == nil {
 		body = func() {}
 	}
-	tk := theme.Of(c)
-	return ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
-		applyPanel(c, panel, open, tk, popoverMetrics(tk))
+	tk := theme.Of()
+	return ui.PopoverBase(anchor, open, func(panel ui.Element) {
+		applyPanel(panel, open, tk, popoverMetrics(tk))
 		// The panel hangs below the anchor by default; the layout reads the
 		// same margin as the gap above it when it flips.
 		panel.Margin(popoverGap, 0, 0, 0)
@@ -44,7 +45,7 @@ func Popover(c *ui.Context, anchor ui.Element, open *bool, p PopoverProps, body 
 // inset, corner and type are the shared popup recipe.
 type popupRowProps struct {
 	gap         float32
-	fg          ui.Color
+	fg          s.Color
 	highlighted bool
 }
 
@@ -54,12 +55,12 @@ type popupRowProps struct {
 // as the pointer or the keys move, on the same transition as the kit's other
 // rows.
 func stylePopupRow(row ui.Element, tk *theme.Tokens, p popupRowProps) ui.Element {
-	bg := ui.Transparent
+	bg := s.Transparent
 	if p.highlighted {
 		bg = tk.FillSubtle
 	}
 	return row.Padding(SelectItemPadY, SelectItemPadX).Radius(tk.RadiusSM).
-		Gap(p.gap).AlignItems(ui.Center).FontSize(tk.FontSize).
+		Gap(p.gap).AlignItems(s.Center).FontSize(tk.FontSize).
 		Background(bg).TextColor(p.fg).Transition(RowTransition)
 }
 
@@ -115,7 +116,7 @@ func dropdownMetrics(tk *theme.Tokens) panelMetrics {
 // replay its entry. Pass the caller's open or value pointer, the same every
 // frame and different from every other overlay shown at once. A nil key leaves
 // the panel unkeyed, for a base that keys the panel itself.
-func applyPanel(c *ui.Context, panel ui.Element, key any, tk *theme.Tokens, m panelMetrics) {
+func applyPanel(panel ui.Element, key any, tk *theme.Tokens, m panelMetrics) {
 	if key != nil {
 		panel.Key(key)
 	}
@@ -136,6 +137,6 @@ func applyPanel(c *ui.Context, panel ui.Element, key any, tk *theme.Tokens, m pa
 	// motion. It grows from the edge it shares with its trigger and slides in
 	// from that side, so it reads as coming out of the control that opened it.
 	panel.AttachedOrigin()
-	x, y := anchoredEntry(c, panel)
+	x, y := anchoredEntry(panel)
 	panel.Transition(overlayEnter(x, y))
 }

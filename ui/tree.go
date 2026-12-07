@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -49,22 +50,25 @@ type TreeItem struct {
 // pointer is non-nil; the Right and Left keys open and close it, and Children
 // are built only while it is open. A branch with no children shows no chevron:
 // it has nothing to unfold, and the row stays a plain-looking row.
-func Tree(c *ui.Context, selected *string, items []TreeItem, onPick func(id string)) ui.Element {
-	tk := theme.Of(c)
-	tree := ui.TreeBase(c)
+func Tree(selected *string, items []TreeItem, onPick func(id string)) ui.Element {
+	tk := theme.Of()
+	tree := ui.TreeBase()
 	tree.Root.Gap(hoverRowGap).Children(func() {
 		for _, it := range items {
-			treeItem(c, tk, tree, selected, it, onPick)
+			treeItem(tk, tree, selected, it, onPick)
 		}
 	})
 	return tree.Root
 }
 
+// TODO(mygo 1.0): ui.TreeParts is gone: ui.TreeBase(roots, key, children, row) is a Tree without its look
 // treeItem builds one item and, when it is a branch, the items inside it. The
 // row indents its start by one treeIndent step per level, keeping the same
 // inset at every depth; PaddingStart flips that edge itself right to left, so
 // the row never mirrors the indent twice.
-func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *string, it TreeItem, onPick func(string)) {
+func treeItem(tk *theme.Tokens, tree ui.TreeParts, selected *string, it TreeItem, onPick func(string)) {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key(it.ID)
 	item := tree.Item(it.Open)
 	row := item.Row
@@ -82,12 +86,12 @@ func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *stri
 	// The chosen row keeps the stronger fill, so it never reads as a hover
 	// when the pointer passes over it.
 	bg := rowTone(tk, chosen, row.Hovered())
-	row.Gap(treeGap).AlignItems(ui.Center).
+	row.Gap(treeGap).AlignItems(s.Center).
 		Padding(treeRowPadY, treeRowPadX).
 		PaddingStart(treeRowPadX + treeIndent*float32(item.Depth())).
 		Radius(tk.RadiusSM).FontSize(tk.FontSize).
 		MinHeight(treeRowMinHeight).
-		Background(bg).TextColor(fg).Cursor(ui.CursorPointer).
+		Background(bg).TextColor(fg).Cursor(s.CursorPointer).
 		Transition(RowTransition).AccessSelected(chosen)
 	// A badge would otherwise join the row's name, so a badged row takes its
 	// Label explicitly; without a badge the text child already names it alone.
@@ -112,19 +116,21 @@ func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *stri
 	row.Children(func() {
 		// A tree may be built from a saved model, so an icon name the set does
 		// not have drops the glyph instead of panicking.
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if glyph := iconNamed(it.Icon); glyph != nil {
-			ui.Icon(c, glyph).Size(selectGlyphSize, selectGlyphSize).
-				TextColor(fg).Shrink(0).AccessHidden(true)
+			// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Icon(glyph).Size(selectGlyphSize, selectGlyphSize).
+				Style(s.TextColor(fg), s.NoShrink(true)).AccessHidden(true)
 		}
-		ui.Text(c, it.Label).SingleLine().Grow(1)
+		ui.Text(it.Label).Style(s.SingleLine(true), s.Grow(1))
 		if it.Badge != "" {
 			// The row centers its parts; the badge aligns to the leading edge
 			// on its own, so it asks for the row's center here. The badge is a
 			// visual hint, hidden so it never joins the row's accessible name.
-			rowBadge(c, it.Badge)
+			rowBadge(it.Badge)
 		}
 		if disclosure {
-			treeChevron(c, fg, it.Open, progress)
+			treeChevron(fg, it.Open, progress)
 		}
 	})
 	if row.Clicked() {
@@ -140,7 +146,7 @@ func treeItem(c *ui.Context, tk *theme.Tokens, tree ui.TreeParts, selected *stri
 	// every nested level's rows touching.
 	item.Group(func() {
 		for _, child := range it.Children {
-			treeItem(c, tk, tree, selected, child, onPick)
+			treeItem(tk, tree, selected, child, onPick)
 		}
 	}).Gap(hoverRowGap)
 }
@@ -170,11 +176,14 @@ func chevronTurn(progress float32, rtl bool) float32 {
 // label, so the labels keep one column as a branch opens. Progress turns the
 // chevron from its closed direction down as the item unfolds; right to left it
 // starts at 180, pointing the way the item unfolds there.
-func treeChevron(c *ui.Context, fg ui.Color, open *bool, progress float32) {
-	arrow := ui.Icon(c, Icon("chevron-right")).Size(selectGlyphSize, selectGlyphSize).
-		TextColor(fg).Shrink(0).AccessHidden(true).Cursor(ui.CursorPointer).
+func treeChevron(fg s.Color, open *bool, progress float32) {
+	c := ui.Current()
+	// TODO(mygo 1.0): transforms are attributes in 1.0 (s.X, s.Y, s.Scale, s.Rotate…, or s.Pose(s.Transform{…})), animated with ui.Animate(…); ui.Transforms([]s.Transform{…}) composes them in the order given, as the calls did
+	arrow := ui.Icon(Icon("chevron-right")).Size(selectGlyphSize, selectGlyphSize).
+		Style(s.TextColor(fg), s.NoShrink(true), s.Cursor(s.CursorPointer)).AccessHidden(true).
 		Rotate(chevronTurn(progress, c.Direction() == ui.RightToLeft))
-	if arrow.Clicked() {
+	// TODO(mygo 1.0): this handler changes *open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	arrow.OnClick(func() {
 		*open = !*open
-	}
+	})
 }

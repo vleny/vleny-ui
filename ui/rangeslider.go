@@ -27,11 +27,11 @@ type RangeSliderProps struct {
 //
 // A nil pointer is a programming error and panics; a pair outside [lo, hi] or
 // crossed over is put in order by the base.
-func RangeSlider(c *ui.Context, low, high *float64, lo, hi float64, p RangeSliderProps) ui.Element {
+func RangeSlider(low, high *float64, lo, hi float64, p RangeSliderProps) ui.Element {
 	if low == nil || high == nil {
 		panic("vlenyui: RangeSlider needs non-nil low and high pointers")
 	}
-	s := ui.RangeSlider(c, low, high, lo, hi, p.Step).Disabled(p.Disabled)
+	s := ui.RangeSlider(low, high, lo, hi, p.Step).Disabled(p.Disabled)
 	if p.Label != "" {
 		s.Label(p.Label)
 	}

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -16,9 +17,9 @@ const (
 // emptyTestView draws an empty state alone in a window, in a host that fills
 // it, so the state has the room it expects.
 func emptyTestView(p EmptyProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().Children(func() {
-			Empty(c, p)
+	return ui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			Empty(p)
 		})
 	}, 800, 600)
 }
@@ -39,12 +40,12 @@ func TestEmptyDrawsFilledSlotsOnly(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			tr := ui.NewTester(func(c *ui.Context) {
+			tr := ui.NewTester(func() {
 				p := EmptyProps{Icon: tc.icon, Title: tc.title, Description: tc.description}
 				if tc.actionLabel != "" {
-					p.Action = func() { PrimaryButton(c, tc.actionLabel) }
+					p.Action = func() { PrimaryButton(tc.actionLabel) }
 				}
-				ui.Column(c).Fill().Children(func() { Empty(c, p) })
+				ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() { Empty(p) })
 			}, 800, 600)
 			tr.Frame()
 
@@ -129,9 +130,9 @@ func TestEmptyCentersInFixedHeight(t *testing.T) {
 		hostHeight float32 = 300
 		wantCenter float32 = 150
 	)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Width(400).Height(hostHeight).Children(func() {
-			Empty(c, EmptyProps{Title: emptyTestTitle})
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Width(400), s.Height(hostHeight)).Children(func() {
+			Empty(EmptyProps{Title: emptyTestTitle})
 		})
 	}, 800, 600)
 	tr.Frame()
@@ -148,12 +149,12 @@ func TestEmptyCentersInFixedHeight(t *testing.T) {
 // without it, in a row and in a column.
 func TestEmptyZeroValueLeavesSiblingsAlone(t *testing.T) {
 	markerX := func(withEmpty bool) float32 {
-		tr := ui.NewTester(func(c *ui.Context) {
-			ui.Row(c).Children(func() {
+		tr := ui.NewTester(func() {
+			ui.Row().Children(func() {
 				if withEmpty {
-					Empty(c, EmptyProps{})
+					Empty(EmptyProps{})
 				}
-				ui.Text(c, "after")
+				ui.Text("after")
 			})
 		}, 200, 100)
 		tr.Frame()
@@ -168,12 +169,12 @@ func TestEmptyZeroValueLeavesSiblingsAlone(t *testing.T) {
 	}
 
 	markerY := func(withEmpty bool) float32 {
-		tr := ui.NewTester(func(c *ui.Context) {
-			ui.Column(c).Children(func() {
+		tr := ui.NewTester(func() {
+			ui.Column().Children(func() {
 				if withEmpty {
-					Empty(c, EmptyProps{})
+					Empty(EmptyProps{})
 				}
-				ui.Text(c, "after")
+				ui.Text("after")
 			})
 		}, 200, 100)
 		tr.Frame()

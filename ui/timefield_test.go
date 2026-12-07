@@ -11,8 +11,8 @@ import (
 
 // timeFieldTester shows one labeled time field wide enough for its segments.
 func timeFieldTester(tm *time.Time, p TimeFieldProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		TimeField(c, tm, p)
+	return ui.NewTester(func() {
+		TimeField(tm, p)
 	}, 320, 120)
 }
 
@@ -58,8 +58,8 @@ func TestTimeFieldStepsFocusedHours(t *testing.T) {
 func TestTimeFieldClickAnywhereFocusesFirstSegment(t *testing.T) {
 	tm := time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC)
 	var box ui.Rect
-	tt := ui.NewTester(func(c *ui.Context) {
-		box = TimeField(c, &tm, TimeFieldProps{Label: "Alarm"}).Bounds()
+	tt := ui.NewTester(func() {
+		box = TimeField(&tm, TimeFieldProps{Label: "Alarm"}).Bounds()
 	}, 320, 120)
 	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
 	tt.Frame()
@@ -106,8 +106,8 @@ func TestTimeFieldClickAnywhereFocusesFirstSegment(t *testing.T) {
 func TestTimeFieldDisabled(t *testing.T) {
 	tm := time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC)
 	var box ui.Rect
-	tt := ui.NewTester(func(c *ui.Context) {
-		box = TimeField(c, &tm, TimeFieldProps{Label: "Alarm", Disabled: true}).Bounds()
+	tt := ui.NewTester(func() {
+		box = TimeField(&tm, TimeFieldProps{Label: "Alarm", Disabled: true}).Bounds()
 	}, 320, 120)
 	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
 	tt.Frame()
@@ -139,8 +139,8 @@ func TestTimeFieldDisabled(t *testing.T) {
 // keyboard; the trigger opens MyGo's wheel picker, whose spin writes the time.
 func TestTimeFieldTouchOpensWheelPicker(t *testing.T) {
 	tm := time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC)
-	tt := ui.NewTester(func(c *ui.Context) {
-		TimeField(c, &tm, TimeFieldProps{Label: "Alarm"})
+	tt := ui.NewTester(func() {
+		TimeField(&tm, TimeFieldProps{Label: "Alarm"})
 	}, 320, 280)
 	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
 	tt.SetPreferences(ui.Preferences{Pointer: ui.PointerCoarse, AnyPointer: ui.PointerCoarse, NoHover: true, NoAnyHover: true, TextScale: 1})
@@ -189,8 +189,8 @@ func TestTimeFieldTouchOpensWheelPicker(t *testing.T) {
 // focus, as the segmented field does.
 func TestTimeFieldTouchDisabled(t *testing.T) {
 	tm := time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC)
-	tt := ui.NewTester(func(c *ui.Context) {
-		TimeField(c, &tm, TimeFieldProps{Label: "Alarm", Disabled: true})
+	tt := ui.NewTester(func() {
+		TimeField(&tm, TimeFieldProps{Label: "Alarm", Disabled: true})
 	}, 320, 280)
 	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
 	tt.SetPreferences(ui.Preferences{Pointer: ui.PointerCoarse, AnyPointer: ui.PointerCoarse, NoHover: true, NoAnyHover: true, TextScale: 1})

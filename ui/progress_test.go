@@ -46,8 +46,8 @@ func TestProgressAccessibleRange(t *testing.T) {
 	}
 	for _, tc := range cases {
 		value := tc.in
-		tr := ui.NewTester(func(c *ui.Context) {
-			Progress(c, value, ProgressProps{})
+		tr := ui.NewTester(func() {
+			Progress(value, ProgressProps{})
 		}, 300, 80)
 		tr.Frame()
 		info, ok := tr.AccessByRole(ui.RoleProgress, "")

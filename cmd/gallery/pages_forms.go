@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
@@ -12,93 +13,93 @@ import (
 
 // fieldHalf puts a field in one half of a two-column row, so the pair keeps
 // the page column's width instead of overflowing it.
-func fieldHalf(c *ui.Context, body func()) {
-	ui.Column(c).Grow(1).MinWidth(0).Children(body)
+func fieldHalf(body func()) {
+	ui.Column().Style(style.Grow(1), style.MinWidth(0)).Children(body)
 }
 
-func drawInput(g *gallery, c *ui.Context) {
+func drawInput(g *gallery) {
 	nameField := func() {
-		vui.Field(c, vui.FieldProps{Label: "名称", Description: "显示在标题栏"}, func() {
-			vui.Input(c, &g.name, vui.InputProps{Placeholder: "输入名称"})
+		vui.Field(vui.FieldProps{Label: "名称", Description: "显示在标题栏"}, func() {
+			vui.Input(&g.name, vui.InputProps{Placeholder: "输入名称"})
 		})
 	}
 	emailField := func() {
-		vui.Field(c, vui.FieldProps{Label: "邮箱", Error: "请输入有效的邮箱地址"}, func() {
-			vui.Input(c, &g.email, vui.InputProps{Placeholder: "name@example.com", Invalid: true})
+		vui.Field(vui.FieldProps{Label: "邮箱", Error: "请输入有效的邮箱地址"}, func() {
+			vui.Input(&g.email, vui.InputProps{Placeholder: "name@example.com", Invalid: true})
 		})
 	}
-	ui.Column(c).Gap(12).Children(func() {
-		if compact(c) {
+	ui.Column().Style(style.Gap(12)).Children(func() {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		if compact() {
 			// Two half-width fields leave a phone too little room for a
 			// placeholder or an error line, so each takes a row.
-			ui.Column(c).Gap(12).Children(func() {
+			ui.Column().Style(style.Gap(12)).Children(func() {
 				nameField()
 				emailField()
 			})
 		} else {
-			ui.Row(c).FillWidth().Gap(16).AlignItems(ui.Start).Children(func() {
-				fieldHalf(c, nameField)
-				fieldHalf(c, emailField)
+			ui.Row().Style(style.Width(style.Fill), style.Gap(16), style.Align(style.Start)).Children(func() {
+				fieldHalf(nameField)
+				fieldHalf(emailField)
 			})
 		}
-		vui.Field(c, vui.FieldProps{Label: "只读", Description: "可以选择和复制，但不能编辑"}, func() {
-			vui.Input(c, &g.readonly, vui.InputProps{ReadOnly: true})
+		vui.Field(vui.FieldProps{Label: "只读", Description: "可以选择和复制，但不能编辑"}, func() {
+			vui.Input(&g.readonly, vui.InputProps{ReadOnly: true})
 		})
-		vui.DisabledTip(c, "该字段由管理员锁定", func() ui.Element {
-			return vui.Input(c, &g.locked, vui.InputProps{Placeholder: "由管理员设置"}).Disabled(true)
+		vui.DisabledTip("该字段由管理员锁定", func() ui.Element {
+			return vui.Input(&g.locked, vui.InputProps{Placeholder: "由管理员设置"}).Disabled(true)
 		})
 	})
 }
 
-func drawTextArea(g *gallery, c *ui.Context) {
-	vui.Field(c, vui.FieldProps{Label: "简介", Description: "多行文本按内容增长"}, func() {
-		vui.TextArea(c, &g.bio, vui.TextAreaProps{Placeholder: "写一段简介"})
+func drawTextArea(g *gallery) {
+	vui.Field(vui.FieldProps{Label: "简介", Description: "多行文本按内容增长"}, func() {
+		vui.TextArea(&g.bio, vui.TextAreaProps{Placeholder: "写一段简介"})
 	})
 }
 
-func drawSearch(g *gallery, c *ui.Context) {
-	ui.Column(c).Gap(10).Children(func() {
-		vui.Field(c, vui.FieldProps{Label: "搜索", Description: "Escape 清除，Enter 提交"}, func() {
-			vui.SearchField(c, &g.search, vui.SearchFieldProps{Placeholder: "搜索组件"})
+func drawSearch(g *gallery) {
+	ui.Column().Style(style.Gap(10)).Children(func() {
+		vui.Field(vui.FieldProps{Label: "搜索", Description: "Escape 清除，Enter 提交"}, func() {
+			vui.SearchField(&g.search, vui.SearchFieldProps{Placeholder: "搜索组件"})
 		})
 		if g.search == "" {
-			vui.Hint(c, "输入关键字后在这里显示查询结果。")
+			vui.Hint("输入关键字后在这里显示查询结果。")
 		} else {
-			vui.Hint(c, fmt.Sprintf("查询：%q", g.search))
+			vui.Hint(fmt.Sprintf("查询：%q", g.search))
 		}
 	})
 }
 
-func drawNumber(g *gallery, c *ui.Context) {
-	vui.Field(c, vui.FieldProps{Label: "数量", Description: "0 到 100，步长 1"}, func() {
-		vui.NumberField(c, &g.quantity, 0, 100, 1, vui.NumberFieldProps{Label: "数量", Width: sampleWidth(c, 180)})
+func drawNumber(g *gallery) {
+	vui.Field(vui.FieldProps{Label: "数量", Description: "0 到 100，步长 1"}, func() {
+		vui.NumberField(&g.quantity, 0, 100, 1, vui.NumberFieldProps{Label: "数量", Width: sampleWidth(180)})
 	})
 }
 
-func drawStepper(g *gallery, c *ui.Context) {
-	tk := theme.Of(c)
+func drawStepper(g *gallery) {
+	tk := theme.Of()
 	// The arrows carry no number of their own, so the value sits before them,
 	// at a fixed width and the body step, to keep the row still while the
 	// digits change.
 	value := func() {
-		ui.Text(c, fmt.Sprintf("%.0f", g.step)).FontSize(vui.BodySize).
-			FixedLineHeight(vui.BodyLine).TextColor(tk.TextPrimary).
-			Width(40).TextAlign(ui.End)
+		// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Textf("%.0f", g.step).Style(style.FontSize(vui.BodySize), style.FixedLineHeight(vui.BodyLine), style.TextColor(tk.TextPrimary), style.Width(40), style.TextAlign(style.End))
 	}
-	vui.Field(c, vui.FieldProps{
+	vui.Field(vui.FieldProps{
 		Label:       "步进",
 		Description: "点击走一步，按住连续步进，聚焦后 Up / Down 也步进",
 	}, func() {
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+		ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
 			value()
-			vui.Stepper(c, &g.step, 0, 20, 1, vui.StepperProps{Label: "步进", Width: 120})
+			vui.Stepper(&g.step, 0, 20, 1, vui.StepperProps{Label: "步进", Width: 120})
 		})
 	})
 }
 
-func drawToken(g *gallery, c *ui.Context) {
-	vui.Field(c, vui.FieldProps{Label: "收件人", Description: "输入后回车添加"}, func() {
-		vui.TokenField(c, &g.tokens, vui.TokenFieldProps{
+func drawToken(g *gallery) {
+	vui.Field(vui.FieldProps{Label: "收件人", Description: "输入后回车添加"}, func() {
+		vui.TokenField(&g.tokens, vui.TokenFieldProps{
 			Suggestions: []string{"ada@example.com", "grace@example.com", "linus@example.com"},
 			Placeholder: "输入邮箱后回车",
 			Label:       "收件人",
@@ -106,16 +107,16 @@ func drawToken(g *gallery, c *ui.Context) {
 	})
 }
 
-func drawShortcut(g *gallery, c *ui.Context) {
+func drawShortcut(g *gallery) {
 	conflictsWithSave := func(s vui.Shortcut) bool {
 		return len(s) == 1 && s[0].Mods == ui.Ctrl && s[0].Code == ui.CodeKeyS
 	}
 	single := func() {
-		vui.Field(c, vui.FieldProps{
+		vui.Field(vui.FieldProps{
 			Label:       "命令面板",
 			Description: "点击后按下组合键，Esc 取消",
 		}, func() {
-			vui.ShortcutRecorder(c, &g.shortcut, vui.ShortcutRecorderProps{
+			vui.ShortcutRecorder(&g.shortcut, vui.ShortcutRecorderProps{
 				Label:         "命令面板快捷键",
 				Placeholder:   "未绑定",
 				RecordingText: "请按下组合键…",
@@ -125,7 +126,7 @@ func drawShortcut(g *gallery, c *ui.Context) {
 				RecordLabel:   "重新录制快捷键",
 				ClearLabel:    "清除快捷键",
 				ResetLabel:    "恢复默认快捷键",
-				Width:         sampleWidth(c, 280),
+				Width:         sampleWidth(280),
 				Validate: func(s vui.Shortcut) vui.ShortcutCheck {
 					if !g.shortcutOverride && conflictsWithSave(s) {
 						return vui.ShortcutCheck{
@@ -136,7 +137,7 @@ func drawShortcut(g *gallery, c *ui.Context) {
 					return vui.ShortcutCheck{}
 				},
 				ConflictActions: func() {
-					if vui.Button(c, "仍然使用", vui.ButtonProps{Size: vui.Small}).Clicked() {
+					if vui.Button("仍然使用", vui.ButtonProps{Size: vui.Small}).Clicked() {
 						g.shortcutOverride = true
 					}
 				},
@@ -148,11 +149,11 @@ func drawShortcut(g *gallery, c *ui.Context) {
 		})
 	}
 	chord := func() {
-		vui.Field(c, vui.FieldProps{
+		vui.Field(vui.FieldProps{
 			Label:       "两段序列",
 			Description: "第一段之后按第二段，等待超时则按单段结束",
 		}, func() {
-			vui.ShortcutRecorder(c, &g.shortcutChord, vui.ShortcutRecorderProps{
+			vui.ShortcutRecorder(&g.shortcutChord, vui.ShortcutRecorderProps{
 				Label:         "两段序列快捷键",
 				MaxChords:     2,
 				Placeholder:   "未绑定",
@@ -160,30 +161,31 @@ func drawShortcut(g *gallery, c *ui.Context) {
 				Clearable:     true,
 				RecordLabel:   "重新录制序列快捷键",
 				ClearLabel:    "清除序列快捷键",
-				Width:         sampleWidth(c, 280),
+				Width:         sampleWidth(280),
 			})
 		})
 	}
-	ui.Column(c).Gap(12).Children(func() {
-		if compact(c) {
+	ui.Column().Style(style.Gap(12)).Children(func() {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+		if compact() {
 			single()
 			chord()
 		} else {
-			ui.Row(c).FillWidth().Gap(16).AlignItems(ui.Start).Children(func() {
-				fieldHalf(c, single)
-				fieldHalf(c, chord)
+			ui.Row().Style(style.Width(style.Fill), style.Gap(16), style.Align(style.Start)).Children(func() {
+				fieldHalf(single)
+				fieldHalf(chord)
 			})
 		}
-		vui.Hint(c, "当前值："+g.shortcut.Text(vui.ShortcutPlatformAuto))
-		vui.Hint(c, "两段序列："+g.shortcutChord.Text(vui.ShortcutPlatformAuto))
+		vui.Hint("当前值：" + g.shortcut.Text(vui.ShortcutPlatformAuto))
+		vui.Hint("两段序列：" + g.shortcutChord.Text(vui.ShortcutPlatformAuto))
 		if g.shortcutRecording {
-			vui.Hint(c, "录制中：Esc 取消，焦点离开也会取消。")
+			vui.Hint("录制中：Esc 取消，焦点离开也会取消。")
 		}
 	})
 }
 
-func drawColor(g *gallery, c *ui.Context) {
-	tk := theme.Of(c)
+func drawColor(g *gallery) {
+	tk := theme.Of()
 	picker := vui.ColorPickerProps{
 		Formats: []vui.ColorFormatOption{
 			{Format: vui.ColorFormatHex, Label: "HEX"},
@@ -191,14 +193,14 @@ func drawColor(g *gallery, c *ui.Context) {
 			{Format: vui.ColorFormatHSL, Label: "HSL"},
 		},
 		Swatches: []vui.ColorSwatch{
-			{Color: ui.Hex("#EF4444"), Label: "红"},
-			{Color: ui.Hex("#F97316"), Label: "橙"},
-			{Color: ui.Hex("#EAB308"), Label: "黄"},
-			{Color: ui.Hex("#22C55E"), Label: "绿"},
-			{Color: ui.Hex("#14B8A6"), Label: "青"},
-			{Color: ui.Hex("#3B82F6"), Label: "蓝"},
-			{Color: ui.Hex("#A855F7"), Label: "紫"},
-			{Color: ui.Hex("#71717A"), Label: "灰"},
+			{Color: style.Hex("#EF4444"), Label: "红"},
+			{Color: style.Hex("#F97316"), Label: "橙"},
+			{Color: style.Hex("#EAB308"), Label: "黄"},
+			{Color: style.Hex("#22C55E"), Label: "绿"},
+			{Color: style.Hex("#14B8A6"), Label: "青"},
+			{Color: style.Hex("#3B82F6"), Label: "蓝"},
+			{Color: style.Hex("#A855F7"), Label: "紫"},
+			{Color: style.Hex("#71717A"), Label: "灰"},
 		},
 		ShowRecent:   true,
 		ShowContrast: true,
@@ -218,76 +220,78 @@ func drawColor(g *gallery, c *ui.Context) {
 			},
 		},
 	}
-	ui.Column(c).Gap(16).Children(func() {
-		ui.Row(c).Wrap().Gap(16).AlignItems(ui.Start).Children(func() {
-			vui.Field(c, vui.FieldProps{Label: "颜色", Description: "点击打开取色浮层"}, func() {
-				vui.ColorField(c, &g.color, vui.ColorFieldProps{
-					Label: "颜色", Width: sampleWidth(c, 200), Picker: picker,
+	ui.Column().Style(style.Gap(16)).Children(func() {
+		ui.Row().Style(style.Wrap(true), style.Gap(16), style.Align(style.Start)).Children(func() {
+			vui.Field(vui.FieldProps{Label: "颜色", Description: "点击打开取色浮层"}, func() {
+				vui.ColorField(&g.color, vui.ColorFieldProps{
+					Label: "颜色", Width: sampleWidth(200), Picker: picker,
 				})
 			})
-			vui.Field(c, vui.FieldProps{Label: "紧凑色块", Description: "只占一个方形色块"}, func() {
-				vui.ColorWell(c, &g.color, vui.ColorWellProps{
+			vui.Field(vui.FieldProps{Label: "紧凑色块", Description: "只占一个方形色块"}, func() {
+				vui.ColorWell(&g.color, vui.ColorWellProps{
 					Label: "紧凑颜色", Picker: picker,
 				})
 			})
-			ui.Column(c).Gap(4).Children(func() {
-				demoui.InlineLabel(c, "当前值")
-				ui.Box(c).Width(120).Height(32).Radius(tk.RadiusSM).Background(g.color).
-					Border(1, tk.Border)
-				ui.Text(c, demoui.HexColor(g.color)).FontSize(vui.MetaSize).
-					FixedLineHeight(vui.MetaLine).TextColor(tk.TextTertiary)
+			ui.Column().Style(style.Gap(4)).Children(func() {
+				demoui.InlineLabel("当前值")
+				// TODO(mygo 1.0): .Radius(tk.RadiusSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Background(g.color) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				// TODO(mygo 1.0): .Border(tk.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Box().Style(style.Width(120), style.Height(32), style.Radius(tk.RadiusSM), style.Background(g.color), style.BorderWidth(1), style.BorderColor(tk.Border))
+				// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+				ui.Text(demoui.HexColor(g.color)).Style(style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine), style.TextColor(tk.TextTertiary))
 			})
 		})
-		vui.Divider(c)
-		demoui.InlineLabel(c, "内嵌面板")
+		vui.Divider()
+		demoui.InlineLabel("内嵌面板")
 		inline := picker
 		inline.Label = "内嵌取色器"
-		vui.ColorPicker(c, &g.color, inline)
+		vui.ColorPicker(&g.color, inline)
 	})
 }
 
-func drawTextHelp(g *gallery, c *ui.Context) {
-	ui.Column(c).Gap(10).Children(func() {
-		vui.EllipsisText(c, "这是一段很长很长、窄于容器时会被省略并保留完整提示的文字。", 260)
-		vui.Hint(c, "Hint：更安静的解释文字。")
-		demoui.NoteLine(c, "NoteLine：次级说明文字，会随列宽自动换行。")
-		demoui.NoteList(c, "第一条规则", "第二条规则", "第三条规则")
-		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			demoui.InlineLabel(c, "快捷键")
-			vui.Keycap(c, "Ctrl")
-			vui.Keycap(c, "K")
-			vui.Keycap(c, "Esc")
+func drawTextHelp(g *gallery) {
+	ui.Column().Style(style.Gap(10)).Children(func() {
+		vui.EllipsisText("这是一段很长很长、窄于容器时会被省略并保留完整提示的文字。", 260)
+		vui.Hint("Hint：更安静的解释文字。")
+		demoui.NoteLine("NoteLine：次级说明文字，会随列宽自动换行。")
+		demoui.NoteList("第一条规则", "第二条规则", "第三条规则")
+		ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
+			demoui.InlineLabel("快捷键")
+			vui.Keycap("Ctrl")
+			vui.Keycap("K")
+			vui.Keycap("Esc")
 		})
 	})
 }
 
-func drawCheckbox(g *gallery, c *ui.Context) {
-	ui.Column(c).Gap(12).Children(func() {
-		ui.Row(c).Wrap().Gap(16).AlignItems(ui.Center).Children(func() {
-			vui.Checkbox(c, &g.check, "启用通知")
-			vui.Checkbox(c, &g.disabledCheck, "禁用选项").Disabled(true)
+func drawCheckbox(g *gallery) {
+	ui.Column().Style(style.Gap(12)).Children(func() {
+		ui.Row().Style(style.Wrap(true), style.Gap(16), style.Align(style.Center)).Children(func() {
+			vui.Checkbox(&g.check, "启用通知")
+			vui.Checkbox(&g.disabledCheck, "禁用选项").Disabled(true)
 		})
-		vui.CheckboxGroup(c, &g.checks, []vui.CheckboxOption[string]{
+		vui.CheckboxGroup(&g.checks, []vui.CheckboxOption[string]{
 			{Value: "sync", Label: "同步设置"},
 			{Value: "telemetry", Label: "发送诊断"},
 			{Value: "beta", Label: "加入预览"},
-		}, vui.CheckboxGroupProps{Label: "偏好", Horizontal: !compact(c)})
+		}, vui.CheckboxGroupProps{Label: "偏好", Horizontal: !compact()})
 	})
 }
 
-func drawRadio(g *gallery, c *ui.Context) {
-	ui.Column(c).Gap(16).Children(func() {
-		ui.Column(c).Gap(10).Children(func() {
-			vui.RadioGroup(c, &g.radio, []vui.RadioOption[string]{
+func drawRadio(g *gallery) {
+	ui.Column().Style(style.Gap(16)).Children(func() {
+		ui.Column().Style(style.Gap(10)).Children(func() {
+			vui.RadioGroup(&g.radio, []vui.RadioOption[string]{
 				{Value: "daily", Label: "每天"},
 				{Value: "weekly", Label: "每周"},
 				{Value: "never", Label: "从不", Disabled: true},
 			}, vui.RadioGroupProps{Label: "同步频率", Horizontal: true})
-			demoui.NoteLine(c, "当前频率："+g.radio)
+			demoui.NoteLine("当前频率：" + g.radio)
 		})
 		// The row look reads as a settings list: the whole row is the target,
 		// and a description says what each choice means.
-		vui.RadioGroup(c, &g.radioRow, []vui.RadioOption[string]{
+		vui.RadioGroup(&g.radioRow, []vui.RadioOption[string]{
 			{Value: "daily", Label: "每天", Description: "每天早上同步一次。"},
 			{Value: "weekly", Label: "每周", Description: "每周一同步，节省带宽。"},
 			{Value: "manual", Label: "手动", Description: "只在点「同步」时运行。"},
@@ -295,38 +299,38 @@ func drawRadio(g *gallery, c *ui.Context) {
 	})
 }
 
-func drawSwitch(g *gallery, c *ui.Context) {
-	ui.Column(c).Gap(8).Children(func() {
-		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-			vui.Switch(c, &g.sync).Label("自动同步")
-			demoui.InlineLabel(c, "自动同步")
+func drawSwitch(g *gallery) {
+	ui.Column().Style(style.Gap(8)).Children(func() {
+		ui.Row().Style(style.Gap(10), style.Align(style.Center)).Children(func() {
+			vui.Switch(&g.sync).Label("自动同步")
+			demoui.InlineLabel("自动同步")
 		})
-		demoui.NoteLine(c, fmt.Sprintf("自动同步：%v", g.sync))
+		demoui.NoteLine(fmt.Sprintf("自动同步：%v", g.sync))
 	})
 }
 
-func drawSlider(g *gallery, c *ui.Context) {
-	vui.Field(c, vui.FieldProps{
+func drawSlider(g *gallery) {
+	vui.Field(vui.FieldProps{
 		Label:       "音量",
 		Description: fmt.Sprintf("%.0f%%", g.volume),
 	}, func() {
-		vui.Slider(c, &g.volume, 0, 100, vui.SliderProps{Step: 1}).Label("音量")
+		vui.Slider(&g.volume, 0, 100, vui.SliderProps{Step: 1}).Label("音量")
 	})
 }
 
-func drawScrub(g *gallery, c *ui.Context) {
-	ui.Column(c).Gap(16).Children(func() {
-		ui.Row(c).Gap(24).AlignItems(ui.Center).Children(func() {
-			vui.ScrubLabel(c, &g.opacity, 0, 100, 1, vui.ScrubLabelProps{
+func drawScrub(g *gallery) {
+	ui.Column().Style(style.Gap(16)).Children(func() {
+		ui.Row().Style(style.Gap(24), style.Align(style.Center)).Children(func() {
+			vui.ScrubLabel(&g.opacity, 0, 100, 1, vui.ScrubLabelProps{
 				Caption: "不透明度",
 				Format:  func(v float64) string { return fmt.Sprintf("%.0f%%", v) },
 			}).Label("不透明度")
-			vui.ScrubLabel(c, &g.blur, 0, 40, 0.5, vui.ScrubLabelProps{
+			vui.ScrubLabel(&g.blur, 0, 40, 0.5, vui.ScrubLabelProps{
 				Caption: "模糊",
 				Format:  func(v float64) string { return fmt.Sprintf("%.1f px", v) },
 			}).Label("模糊")
 		})
-		vui.Hint(c, "按住标签左右拖动改值，Shift 精调；聚焦后方向键按步长走，Page Up / Down 走十步。")
+		vui.Hint("按住标签左右拖动改值，Shift 精调；聚焦后方向键按步长走，Page Up / Down 走十步。")
 	})
 }
 
@@ -339,89 +343,90 @@ func scrubFormat(step float64) func(float64) string {
 	return func(v float64) string { return fmt.Sprintf("%.1f", v) }
 }
 
-func drawRangeSlider(g *gallery, c *ui.Context) {
-	vui.Field(c, vui.FieldProps{
+func drawRangeSlider(g *gallery) {
+	vui.Field(vui.FieldProps{
 		Label:       "价格区间",
 		Description: fmt.Sprintf("%.0f – %.0f", g.low, g.high),
 	}, func() {
-		vui.RangeSlider(c, &g.low, &g.high, 0, 100, vui.RangeSliderProps{Step: 10, Label: "价格区间"})
+		vui.RangeSlider(&g.low, &g.high, 0, 100, vui.RangeSliderProps{Step: 10, Label: "价格区间"})
 	})
 }
 
-func drawChip(g *gallery, c *ui.Context) {
-	ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+func drawChip(g *gallery) {
+	ui.Row().Style(style.Wrap(true), style.Gap(8), style.Align(style.Center)).Children(func() {
 		for _, name := range []string{"设计", "工程", "文档", "运营"} {
-			vui.Chip(c, name, vui.ChipProps{
+			vui.Chip(name, vui.ChipProps{
 				Selected: g.chips[name],
 				OnClick:  func() { g.chips[name] = !g.chips[name] },
 			})
 		}
-		vui.Chip(c, "已完成", vui.ChipProps{Icon: vui.Icon("check")})
-		vui.Chip(c, "禁用", vui.ChipProps{Disabled: true})
+		vui.Chip("已完成", vui.ChipProps{Icon: vui.Icon("check")})
+		vui.Chip("禁用", vui.ChipProps{Disabled: true})
 	})
 }
 
-func drawSegmented(g *gallery, c *ui.Context) {
-	ui.Column(c).Gap(8).Children(func() {
-		ui.Row(c).Children(func() {
-			vui.Segmented(c, &g.segment, []string{"列表", "网格", "时间线"}).Label("视图")
+func drawSegmented(g *gallery) {
+	ui.Column().Style(style.Gap(8)).Children(func() {
+		ui.Row().Children(func() {
+			vui.Segmented(&g.segment, []string{"列表", "网格", "时间线"}).Label("视图")
 		})
-		demoui.NoteLine(c, fmt.Sprintf("当前视图索引：%d", g.segment))
+		demoui.NoteLine(fmt.Sprintf("当前视图索引：%d", g.segment))
 	})
 }
 
-func drawSelect(g *gallery, c *ui.Context) {
-	vui.Field(c, vui.FieldProps{Label: "水果", Description: "点击触发弹层"}, func() {
-		vui.Select(c, &g.fruit, []vui.SelectOption[string]{
+func drawSelect(g *gallery) {
+	vui.Field(vui.FieldProps{Label: "水果", Description: "点击触发弹层"}, func() {
+		vui.Select(&g.fruit, []vui.SelectOption[string]{
 			{Value: "apple", Label: "Apple"},
 			{Value: "banana", Label: "Banana"},
 			{Value: "cherry", Label: "Cherry"},
 			{Value: "durian", Label: "Durian", Disabled: true},
-		}, vui.SelectProps{Placeholder: "选择水果", Width: sampleWidth(c, 220)})
+		}, vui.SelectProps{Placeholder: "选择水果", Width: sampleWidth(220)})
 	})
 }
 
-func drawCombobox(g *gallery, c *ui.Context) {
-	vui.Field(c, vui.FieldProps{Label: "城市", Description: "输入即筛选选项"}, func() {
-		vui.Combobox(c, &g.combo, []string{"北京", "上海", "深圳", "杭州", "成都"},
-			vui.ComboboxProps{Placeholder: "输入城市", Width: sampleWidth(c, 220)})
+func drawCombobox(g *gallery) {
+	vui.Field(vui.FieldProps{Label: "城市", Description: "输入即筛选选项"}, func() {
+		vui.Combobox(&g.combo, []string{"北京", "上海", "深圳", "杭州", "成都"},
+			vui.ComboboxProps{Placeholder: "输入城市", Width: sampleWidth(220)})
 	})
 }
 
-func drawDateField(g *gallery, c *ui.Context) {
-	vui.Field(c, vui.FieldProps{Label: "日期", Description: g.date.Format("2006-01-02")}, func() {
-		vui.DateField(c, &g.date, vui.DateFieldProps{Label: "日期", Width: sampleWidth(c, 180)})
+func drawDateField(g *gallery) {
+	vui.Field(vui.FieldProps{Label: "日期", Description: g.date.Format("2006-01-02")}, func() {
+		vui.DateField(&g.date, vui.DateFieldProps{Label: "日期", Width: sampleWidth(180)})
 	})
 }
 
-func drawTimeField(g *gallery, c *ui.Context) {
-	vui.Field(c, vui.FieldProps{Label: "时间", Description: g.clock.Format("15:04")}, func() {
-		vui.TimeField(c, &g.clock, vui.TimeFieldProps{Label: "时间", Width: sampleWidth(c, 160)})
+func drawTimeField(g *gallery) {
+	vui.Field(vui.FieldProps{Label: "时间", Description: g.clock.Format("15:04")}, func() {
+		vui.TimeField(&g.clock, vui.TimeFieldProps{Label: "时间", Width: sampleWidth(160)})
 	})
 }
 
-func drawCalendar(g *gallery, c *ui.Context) {
-	tk := theme.Of(c)
+func drawCalendar(g *gallery) {
+	tk := theme.Of()
 	// The calendar keeps its month grid; at phone width the date it chose
 	// goes below it instead of into a column only a few pixels wide.
 	details := func() {
-		ui.Text(c, g.calendar.Format("2006 年 1 月 2 日")).FontSize(vui.TitleSize).
-			FixedLineHeight(vui.TitleLine).TextColor(tk.TextPrimary)
-		demoui.NoteLine(c, "点击选择日期，方向键在日期间移动，Page Up/Down 换月。")
-		vui.Hint(c, "月表保留自己的月份与年份名称，包装层只提供分组名。")
+		// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(g.calendar.Format("2006 年 1 月 2 日")).Style(style.FontSize(vui.TitleSize), style.FixedLineHeight(vui.TitleLine), style.TextColor(tk.TextPrimary))
+		demoui.NoteLine("点击选择日期，方向键在日期间移动，Page Up/Down 换月。")
+		vui.Hint("月表保留自己的月份与年份名称，包装层只提供分组名。")
 	}
 	calendar := func() {
-		vui.Calendar(c, &g.calendar, vui.CalendarProps{Label: "月历", Browse: g.play.calendarBrowse})
+		vui.Calendar(&g.calendar, vui.CalendarProps{Label: "月历", Browse: g.play.calendarBrowse})
 	}
-	if compact(c) {
-		ui.Column(c).Gap(12).Children(func() {
+	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
+	if compact() {
+		ui.Column().Style(style.Gap(12)).Children(func() {
 			calendar()
-			ui.Column(c).Gap(8).Children(details)
+			ui.Column().Style(style.Gap(8)).Children(details)
 		})
 		return
 	}
-	ui.Row(c).FillWidth().Gap(24).AlignItems(ui.Start).Children(func() {
+	ui.Row().Style(style.Width(style.Fill), style.Gap(24), style.Align(style.Start)).Children(func() {
 		calendar()
-		ui.Column(c).Grow(1).MinWidth(0).Gap(8).Children(details)
+		ui.Column().Style(style.Grow(1), style.MinWidth(0), style.Gap(8)).Children(details)
 	})
 }

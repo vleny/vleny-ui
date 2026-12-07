@@ -3,11 +3,13 @@ package main
 import (
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	vui "github.com/vleny/vleny-ui/ui"
 )
 
+// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // playState is every parameter bench's draft. The gallery owns it; the kit
 // holds none of it, and a reset writes the defaults back.
 type playState struct {
@@ -37,7 +39,7 @@ type playState struct {
 	searchWidth                    float64
 	searchDisabled                 bool
 
-	colorValue                 ui.Color
+	colorValue                 s.Color
 	colorFormats               int
 	colorAlpha, colorSwatches  bool
 	colorRecent, colorContrast bool
@@ -192,7 +194,7 @@ func newPlayState() playState {
 
 		searchPlaceholder: "搜索组件", searchWidth: 240,
 
-		colorValue:    ui.Hex("#4F8CFF"),
+		colorValue:    s.Hex("#4F8CFF"),
 		colorAlpha:    true,
 		colorSwatches: true,
 
@@ -308,7 +310,7 @@ func (p *playState) resetSearch() {
 }
 
 func (p *playState) resetColor() {
-	p.colorValue = ui.Hex("#4F8CFF")
+	p.colorValue = s.Hex("#4F8CFF")
 	p.colorFormats, p.colorAlpha = 0, true
 	p.colorSwatches, p.colorRecent, p.colorContrast = true, false, false
 }

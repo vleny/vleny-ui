@@ -10,8 +10,8 @@ import (
 // Clicking a day writes it back, keeping the time of day.
 func TestCalendarChoosesDay(t *testing.T) {
 	date := time.Date(2026, time.January, 5, 9, 30, 0, 0, time.UTC)
-	tr := ui.NewTester(func(c *ui.Context) {
-		Calendar(c, &date, CalendarProps{})
+	tr := ui.NewTester(func() {
+		Calendar(&date, CalendarProps{})
 	}, 400, 400)
 	if err := tr.Click("15"); err != nil {
 		t.Fatalf("click 15: %v", err)
@@ -27,8 +27,8 @@ func TestCalendarChoosesDay(t *testing.T) {
 // Label names the surrounding group; the month table keeps its own name.
 func TestCalendarLabelNamesGroup(t *testing.T) {
 	date := time.Date(2026, time.January, 5, 0, 0, 0, 0, time.UTC)
-	tr := ui.NewTester(func(c *ui.Context) {
-		Calendar(c, &date, CalendarProps{Label: "Due date"})
+	tr := ui.NewTester(func() {
+		Calendar(&date, CalendarProps{Label: "Due date"})
 	}, 400, 400)
 	if _, ok := tr.AccessByRole(ui.RoleGroup, "Due date"); !ok {
 		t.Fatal("no group named Due date")
@@ -45,8 +45,8 @@ func TestCalendarNilPanics(t *testing.T) {
 			t.Fatal("a nil date did not panic")
 		}
 	}()
-	tr := ui.NewTester(func(c *ui.Context) {
-		Calendar(c, nil, CalendarProps{})
+	tr := ui.NewTester(func() {
+		Calendar(nil, CalendarProps{})
 	}, 400, 400)
 	tr.Frame()
 }

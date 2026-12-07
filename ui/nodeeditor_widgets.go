@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"sort"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/ui/graph"
@@ -95,14 +96,18 @@ func (s *NodeEditorState) buildNodeWidgets(n *graph.Node, view graph.Viewport, z
 	}
 
 	at := view.WorldToScreen(graph.Point{X: body.X, Y: body.Y})
+	// TODO(mygo 1.0): .Left(float32(at.X)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Left(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Top(float32(at.Y)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Width(float32(body.W)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Height(float32(body.H)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): HandleInput is gone: use OnPointer, OnPointerMove, OnKey, OnScroll and OnTouch
+	// TODO(mygo 1.0): a transform's origin is an attribute in 1.0 (s.Origin(x, y), fractions of the box, its center when not set)
+	// TODO(mygo 1.0): transforms are attributes in 1.0 (s.X, s.Y, s.Scale, s.Rotate…, or s.Pose(s.Transform{…})), animated with ui.Animate(…); ui.Transforms([]s.Transform{…}) composes them in the order given, as the calls did
 	container := ui.Box(s.ctx).
 		Key(nodeWidgetKey{node: n.ID}).
-		Absolute().
-		Left(float32(at.X)).Top(float32(at.Y)).
-		Width(float32(body.W)).Height(float32(body.H)).
-		Scale(float32(zoom), float32(zoom)).
+		Style(style.Position(style.Absolute), style.Left(float32(at.X)), style.Top(float32(at.Y)), style.Width(float32(body.W)), style.Height(float32(body.H)), style.Overflow(style.Clip)).Scale(float32(zoom), float32(zoom)).
 		TransformOrigin(0, 0).
-		Clip().
+
 		// Only the declared rects take the pointer; the rest of the body
 		// stays the canvas's, so dragging a node by its body still works.
 		HitTest(func(x, y float32, _ ui.Rect) bool {
@@ -118,6 +123,7 @@ func (s *NodeEditorState) buildNodeWidgets(n *graph.Node, view graph.Viewport, z
 		// A control that leaves the wheel alone still pans and zooms the
 		// canvas, as it would over an empty body area.
 		HandleInput(func(ev ui.InputEvent) bool {
+			// TODO(mygo 1.0): this ui.InputKind is gone: use OnPointer (ui.PointerEvent), OnPointerMove, OnKey (ui.KeyEvent), OnScroll, OnPinch and OnTouch
 			switch ev.Kind {
 			case ui.InputScroll, ui.InputZoom:
 				at := view.WorldToScreen(graph.Point{
@@ -156,11 +162,13 @@ func (s *NodeEditorState) buildNodeWidget(n *graph.Node, body graph.Rect, nodeVi
 		ReadOnly: s.props.ReadOnly,
 		State:    s,
 	}
+	// TODO(mygo 1.0): .Left(float32(r.X)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Left(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Top(float32(r.Y)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Width(float32(r.W)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Height(float32(r.H)) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	box := ui.Box(s.ctx).
 		Key(nodeWidgetKey{node: n.ID, widget: item.Key}).
-		Absolute().
-		Left(float32(r.X)).Top(float32(r.Y)).
-		Width(float32(r.W)).Height(float32(r.H))
+		Style(style.Position(style.Absolute), style.Left(float32(r.X)), style.Top(float32(r.Y)), style.Width(float32(r.W)), style.Height(float32(r.H)))
 	if s.props.ReadOnly {
 		// The container still forwards the wheel to the canvas; only the
 		// controls themselves stop taking input.

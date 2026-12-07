@@ -4,6 +4,7 @@ import (
 	"math"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -33,20 +34,21 @@ type AutocompleteProps struct {
 // leaves out the suggestion equal to the text, so a finished value offers
 // nothing more to take. When nothing matches, the popup disappears and shows
 // no empty-result row.
-func Autocomplete(c *ui.Context, value *string, suggestions []string, p AutocompleteProps) ui.Element {
+func Autocomplete(value *string, suggestions []string, p AutocompleteProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: Autocomplete needs a non-nil value pointer")
 	}
-	tk := theme.Of(c)
-	cb := ui.ComboboxBase(c, value)
+	tk := theme.Of()
+	cb := ui.ComboboxBase(value)
 	in := cb.Input
 
 	// The kit's text input recipe: the same box, surface, placeholder tone and
 	// focus edge as Input, without a trigger's padding or chevron slot.
 	bg, fg, placeholder := inputLook(tk, false)
 	m := inputMetrics(tk)
-	in = controlBox(in, tk, m, bg, tk.Border, fg).Height(m.height).
-		PlaceholderColor(placeholder).
+	// TODO(mygo 1.0): .Height(m.height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .PlaceholderColor(placeholder) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	in = controlBox(in, tk, m, bg, tk.Border, fg).Style(style.Height(m.height), style.PlaceholderColor(placeholder)).
 		AutoComplete(ui.AutoCompleteList).Disabled(p.Disabled).
 		Placeholder(p.Placeholder)
 	in = fieldEdge(in, tk, in.FocusVisible(), false)
@@ -64,12 +66,12 @@ func Autocomplete(c *ui.Context, value *string, suggestions []string, p Autocomp
 	}
 	cb.Popup(func(panel ui.Element) {
 		// The base attaches the popup flush to the input.
-		applyPanel(c, panel, value, tk, dropdownMetrics(tk))
-		scroll := ui.Scroll(c).Shrink(1)
+		applyPanel(panel, value, tk, dropdownMetrics(tk))
+		scroll := ui.ScrollView().Style(style.Shrink(1))
 		scroll.Children(func() {
-			ui.Column(c).FillWidth().Children(func() {
+			ui.Column().Style(style.Width(style.Fill)).Children(func() {
 				for _, s := range shown {
-					comboboxItem(c, tk, cb, s)
+					comboboxItem(tk, cb, s)
 				}
 			})
 		})
@@ -77,6 +79,7 @@ func Autocomplete(c *ui.Context, value *string, suggestions []string, p Autocomp
 	// Chosen flushes the options' input, so a click or Enter applies in this
 	// build pass. Replace the whole text as one edit; the caret then sits at
 	// the choice's end, for the user to continue typing from it.
+	// TODO(mygo 1.0): .Chosen is not in 1.0: see docs/ui/migration.md
 	if choice, ok := cb.Chosen(); ok {
 		in.ReplaceText(0, math.MaxInt, choice)
 	}

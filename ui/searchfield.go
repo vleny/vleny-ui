@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -35,15 +36,16 @@ type SearchFieldProps struct {
 // API cannot resize. The kit keeps the 32-high recipe and accepts the smaller
 // accessible bounds; a click anywhere in the field, padding included,
 // focuses the input.
-func SearchField(c *ui.Context, query *string, p SearchFieldProps) ui.Element {
+func SearchField(query *string, p SearchFieldProps) ui.Element {
 	if query == nil {
 		panic("vlenyui: SearchField needs a non-nil query pointer")
 	}
-	tk := theme.Of(c)
+	tk := theme.Of()
 	m := searchFieldMetrics(tk)
 
-	f := controlBox(ui.SearchField(c, query), tk, m, tk.ControlFill, tk.Border, tk.TextPrimary).
-		Height(m.height).Placeholder(p.Placeholder)
+	// TODO(mygo 1.0): .Height(m.height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	f := controlBox(ui.SearchField(query), tk, m, tk.ControlFill, tk.Border, tk.TextPrimary).
+		Style(s.Height(m.height)).Placeholder(p.Placeholder)
 	f = fieldEdge(f, tk, f.Focused(), false)
 	return withWidth(withLabel(f.Disabled(p.Disabled), p.Label), p.Width)
 }

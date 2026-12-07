@@ -13,8 +13,8 @@ func autocompleteTester(value *string, suggestions []string, p AutocompleteProps
 	if p.Width == 0 {
 		p.Width = 200
 	}
-	return ui.NewTester(func(c *ui.Context) {
-		Autocomplete(c, value, suggestions, p).Label("City")
+	return ui.NewTester(func() {
+		Autocomplete(value, suggestions, p).Label("City")
 	}, 320, 240)
 }
 

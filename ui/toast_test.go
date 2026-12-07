@@ -61,12 +61,13 @@ func TestToastPosition(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			added := false
-			tr := ui.NewTester(func(c *ui.Context) {
+			tr := ui.NewTester(func() {
+				c := ui.Current()
 				if !added {
 					added = true
 					c.AddToast(ui.Toast{ID: "toast-position", Title: "Saved", Timeout: -1})
 				}
-				ToastViewport(c, ToastViewportProps{Position: tc.pos})
+				ToastViewport(ToastViewportProps{Position: tc.pos})
 			}, w, h)
 			tr.Frame()
 			info, found := tr.AccessByRole(ui.RoleStatus, "")
@@ -98,12 +99,13 @@ func TestToastPosition(t *testing.T) {
 func TestToastPositionRightToLeft(t *testing.T) {
 	const w = 800
 	added := false
-	tr := ui.NewTester(func(c *ui.Context) {
+	tr := ui.NewTester(func() {
+		c := ui.Current()
 		if !added {
 			added = true
 			c.AddToast(ui.Toast{ID: "toast-rtl", Title: "Saved", Timeout: -1})
 		}
-		ToastViewport(c, ToastViewportProps{})
+		ToastViewport(ToastViewportProps{})
 	}, w, 600)
 	tr.SetDirection(ui.RightToLeft)
 	info, found := tr.AccessByRole(ui.RoleStatus, "")
@@ -129,13 +131,14 @@ func TestToastStackOrder(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			added := false
-			tr := ui.NewTester(func(c *ui.Context) {
+			tr := ui.NewTester(func() {
+				c := ui.Current()
 				if !added {
 					added = true
 					c.AddToast(ui.Toast{ID: "first", Title: "First", Timeout: -1})
 					c.AddToast(ui.Toast{ID: "second", Title: "Second", Timeout: -1})
 				}
-				ToastViewport(c, ToastViewportProps{Position: tc.pos})
+				ToastViewport(ToastViewportProps{Position: tc.pos})
 			}, 800, 600)
 			tr.Frame()
 			first, ok := tr.Find("First")
@@ -169,12 +172,13 @@ func TestToastCloseButton(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			added := false
-			tr := ui.NewTester(func(c *ui.Context) {
+			tr := ui.NewTester(func() {
+				c := ui.Current()
 				if !added {
 					added = true
 					c.AddToast(ui.Toast{ID: "toast-test", Title: "Saved", Timeout: -1})
 				}
-				ToastViewport(c, ToastViewportProps{CloseLabel: tc.closeLabel})
+				ToastViewport(ToastViewportProps{CloseLabel: tc.closeLabel})
 			}, 800, 600)
 			tr.Frame()
 			info, found := tr.AccessByRole(ui.RoleButton, tc.closeLabel)

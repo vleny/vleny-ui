@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/ui/graph"
@@ -10,8 +11,8 @@ import (
 
 func nodeEditorResizableTester(t *testing.T, g *graph.Graph, r *graph.Registry, st *NodeEditorState) *ui.Tester {
 	t.Helper()
-	return ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{Graph: g, Registry: r, State: st, Resizable: true, Label: "Graph"})
+	return ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, Resizable: true, Label: "Graph"})
 	}, 600, 400)
 }
 
@@ -398,10 +399,10 @@ func TestNodeEditorNodeKeepsPressOnGroupCorner(t *testing.T) {
 func TestNodeEditorGroupColorTintsFrame(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph",
-			GroupColors: map[string]ui.Color{"warm": ui.RGB(200, 120, 60)},
+			GroupColors: map[string]s.Color{"warm": s.RGB(200, 120, 60)},
 		})
 	}, 600, 400)
 	src, _ := sampleNodes(t, g)

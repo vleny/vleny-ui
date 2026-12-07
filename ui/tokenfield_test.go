@@ -19,8 +19,8 @@ func tokenFieldTester(tokens *[]string, p TokenFieldProps) *ui.Tester {
 	if p.Label == "" {
 		p.Label = "Tags"
 	}
-	return ui.NewTester(func(c *ui.Context) {
-		TokenField(c, tokens, p)
+	return ui.NewTester(func() {
+		TokenField(tokens, p)
 	}, 400, 320)
 }
 

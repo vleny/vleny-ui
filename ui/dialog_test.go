@@ -33,8 +33,8 @@ func TestDialogName(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			open := true
-			tr := ui.NewTester(func(c *ui.Context) {
-				Dialog(c, &open, DialogProps{Title: tc.title, Description: tc.description}, nil)
+			tr := ui.NewTester(func() {
+				Dialog(&open, DialogProps{Title: tc.title, Description: tc.description}, nil)
 			}, 800, 600)
 			tr.Frame()
 			info, ok := tr.AccessByRole(ui.RoleDialog, tc.want)
@@ -53,8 +53,8 @@ func TestDialogName(t *testing.T) {
 func TestDialogFitsNarrowWindow(t *testing.T) {
 	const windowWidth = 400
 	open := true
-	tr := ui.NewTester(func(c *ui.Context) {
-		Dialog(c, &open, DialogProps{Title: "Wide", Width: DialogWidthWide}, nil)
+	tr := ui.NewTester(func() {
+		Dialog(&open, DialogProps{Title: "Wide", Width: DialogWidthWide}, nil)
 	}, windowWidth, 300)
 	tr.Frame()
 	tr.Advance(2 * MotionNormal) // the entry starts larger, and settles
@@ -88,8 +88,8 @@ func TestDialogActionRowOnlyWithLabels(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			open := true
-			tr := ui.NewTester(func(c *ui.Context) {
-				Dialog(c, &open, DialogProps{Title: "Frame"}, nil)
+			tr := ui.NewTester(func() {
+				Dialog(&open, DialogProps{Title: "Frame"}, nil)
 			}, 800, 600)
 			tr.Frame()
 			emptyHeight, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
@@ -98,10 +98,10 @@ func TestDialogActionRowOnlyWithLabels(t *testing.T) {
 			}
 
 			open2 := true
-			tr2 := ui.NewTester(func(c *ui.Context) {
+			tr2 := ui.NewTester(func() {
 				p := tc.p
 				p.Title = "Frame"
-				Dialog(c, &open2, p, nil)
+				Dialog(&open2, p, nil)
 			}, 800, 600)
 			tr2.Frame()
 			full, ok := tr2.AccessByRole(ui.RoleDialog, "Frame")
@@ -142,8 +142,8 @@ func TestDialogActionCloses(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			open := true
 			ran := ""
-			tr := ui.NewTester(func(c *ui.Context) {
-				Dialog(c, &open, DialogProps{
+			tr := ui.NewTester(func() {
+				Dialog(&open, DialogProps{
 					Title:     "Frame",
 					Primary:   DialogButton{Label: "Save", OnClick: func() { ran = "primary" }},
 					Secondary: DialogButton{Label: "Save as", OnClick: func() { ran = "secondary" }},
@@ -193,8 +193,8 @@ func TestDialogReturnPressesFocusedAction(t *testing.T) {
 					act.OnClick = func() { ran = label }
 				}
 			}
-			tr := ui.NewTester(func(c *ui.Context) {
-				Dialog(c, &open, p, nil)
+			tr := ui.NewTester(func() {
+				Dialog(&open, p, nil)
 			}, 800, 600)
 			tr.Frame()
 			if !tr.Focused(tc.want) {
@@ -216,13 +216,13 @@ func TestDialogReturnPressesFocusedAction(t *testing.T) {
 // typing goes straight into the form the dialog asks for.
 func TestDialogBodyKeepsFocus(t *testing.T) {
 	open := true
-	tr := ui.NewTester(func(c *ui.Context) {
-		Dialog(c, &open, DialogProps{
+	tr := ui.NewTester(func() {
+		Dialog(&open, DialogProps{
 			Title:   "Frame",
 			Primary: DialogButton{Label: "Save"},
 			Close:   DialogButton{Label: "Cancel"},
 		}, func() {
-			ui.TextInput(c, new(string)).AutoFocus()
+			ui.TextInput(new(string)).AutoFocus()
 		})
 	}, 800, 600)
 	tr.Frame()
@@ -235,8 +235,8 @@ func TestDialogBodyKeepsFocus(t *testing.T) {
 func TestDialogDisabledActionIgnoresClick(t *testing.T) {
 	open := true
 	ran := false
-	tr := ui.NewTester(func(c *ui.Context) {
-		Dialog(c, &open, DialogProps{
+	tr := ui.NewTester(func() {
+		Dialog(&open, DialogProps{
 			Title:   "Frame",
 			Primary: DialogButton{Label: "Save", Disabled: true, OnClick: func() { ran = true }},
 			Close:   DialogButton{Label: "Cancel"},
@@ -254,13 +254,13 @@ func TestDialogDisabledActionIgnoresClick(t *testing.T) {
 // actions stay inside the window instead of running off the bottom.
 func TestDialogTallBodyScrolls(t *testing.T) {
 	open := true
-	tr := ui.NewTester(func(c *ui.Context) {
-		Dialog(c, &open, DialogProps{
+	tr := ui.NewTester(func() {
+		Dialog(&open, DialogProps{
 			Title:   "Tall",
 			Primary: DialogButton{Label: "OK"},
 		}, func() {
 			for i := 0; i < 40; i++ {
-				ui.Text(c, "a line of content that takes a row")
+				ui.Text("a line of content that takes a row")
 			}
 		})
 	}, 800, 600)
@@ -301,13 +301,13 @@ func TestDialogMaxHeightCap(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			open := true
-			tr := ui.NewTester(func(c *ui.Context) {
-				Dialog(c, &open, DialogProps{
+			tr := ui.NewTester(func() {
+				Dialog(&open, DialogProps{
 					Title:     "Tall",
 					MaxHeight: tc.maxH,
 				}, func() {
 					for i := 0; i < 40; i++ {
-						ui.Text(c, "a line of content that takes a row")
+						ui.Text("a line of content that takes a row")
 					}
 				})
 			}, 800, tc.windowH)
@@ -331,9 +331,9 @@ func TestDialogMaxHeightCap(t *testing.T) {
 // does: on its first frame it is wider and taller than where it settles.
 func TestDialogEntersFromLarger(t *testing.T) {
 	open := true
-	tr := ui.NewTester(func(c *ui.Context) {
-		Dialog(c, &open, DialogProps{Title: "Frame", Width: 400}, func() {
-			ui.Text(c, "body")
+	tr := ui.NewTester(func() {
+		Dialog(&open, DialogProps{Title: "Frame", Width: 400}, func() {
+			ui.Text("body")
 		})
 	}, 800, 600)
 	tr.Frame()
@@ -365,8 +365,8 @@ func TestDialogEntersFromLarger(t *testing.T) {
 func TestDialogLeavesAfterClosing(t *testing.T) {
 	open := true
 	ran := 0
-	tr := ui.NewTester(func(c *ui.Context) {
-		Dialog(c, &open, DialogProps{
+	tr := ui.NewTester(func() {
+		Dialog(&open, DialogProps{
 			Title: "Frame",
 			Close: DialogButton{Label: "Cancel", OnClick: func() { ran++ }},
 		}, nil)
@@ -415,8 +415,8 @@ func TestDialogLeavesAfterClosing(t *testing.T) {
 // and the overlay is let go once that fade has run.
 func TestDialogExitUnderReducedMotion(t *testing.T) {
 	open := true
-	tr := ui.NewTester(func(c *ui.Context) {
-		Dialog(c, &open, DialogProps{Title: "Frame"}, nil)
+	tr := ui.NewTester(func() {
+		Dialog(&open, DialogProps{Title: "Frame"}, nil)
 	}, 800, 600)
 	tr.SetPreferences(ui.Preferences{ReduceMotion: true})
 	tr.Frame()
@@ -437,8 +437,8 @@ func TestDialogExitUnderReducedMotion(t *testing.T) {
 // leave a second time instead of staying.
 func TestDialogReopensWhileLeaving(t *testing.T) {
 	open := true
-	tr := ui.NewTester(func(c *ui.Context) {
-		Dialog(c, &open, DialogProps{Title: "Frame"}, nil)
+	tr := ui.NewTester(func() {
+		Dialog(&open, DialogProps{Title: "Frame"}, nil)
 	}, 800, 600)
 	tr.Frame()
 	tr.Advance(2 * MotionNormal)

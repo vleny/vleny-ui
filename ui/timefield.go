@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/i18n"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/mobile"
 
@@ -48,14 +49,15 @@ type TimeFieldProps struct {
 // so the kit cannot restyle them.
 //
 // A nil time pointer is a programming error and panics.
-func TimeField(c *ui.Context, tm *time.Time, p TimeFieldProps) ui.Element {
+func TimeField(tm *time.Time, p TimeFieldProps) ui.Element {
+	c := ui.Current()
 	if tm == nil {
 		panic("vlenyui: TimeField needs a non-nil time pointer")
 	}
-	tk := theme.Of(c)
+	tk := theme.Of()
 	m := inputMetrics(tk)
 	if c.Preferences().Pointer == ui.PointerCoarse {
-		return timeFieldTouch(c, tm, p, tk, m)
+		return timeFieldTouch(tm, p, tk, m)
 	}
 
 	// The row keeps the base's box and surface, and grows to the box around
@@ -66,11 +68,13 @@ func TimeField(c *ui.Context, tm *time.Time, p TimeFieldProps) ui.Element {
 	// segments keep their names; the box is presentational and takes no place
 	// in the accessible tree.
 	var in ui.Element
-	box := ui.Row(c).Shrink(0).Height(m.height).Role(ui.RoleNone)
+	// TODO(mygo 1.0): .Height(m.height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	box := ui.Row().Style(s.NoShrink(true), s.Height(m.height)).Role(ui.RoleNone)
 	box.Children(func() {
-		in = ui.TimeInput(c, tm)
+		in = ui.TimeInput(tm)
+		// TODO(mygo 1.0): .Height(m.height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		in = controlBox(in, tk, m, triggerFill(tk, in), tk.Border, tk.TextPrimary).
-			Height(m.height).Grow(1).Disabled(p.Disabled)
+			Style(s.Height(m.height), s.Grow(1)).Disabled(p.Disabled)
 		in = fieldEdge(in, tk, in.FocusVisible(), false)
 		in = withLabel(in, p.Label)
 	})
@@ -85,41 +89,45 @@ type timeFieldOpenKey struct{}
 // timeFieldTouch is the touch-first field: a trigger showing the time, opening
 // MyGo's wheel picker. The trigger takes the field's box, width and name, so it
 // lines up with the segmented field a mouse gets.
-func timeFieldTouch(c *ui.Context, tm *time.Time, p TimeFieldProps, tk *theme.Tokens, m inputMetric) ui.Element {
-	open := detachedState(c, timeFieldOpenKey{}, func() bool { return false })
+func timeFieldTouch(tm *time.Time, p TimeFieldProps, tk *theme.Tokens, m inputMetric) ui.Element {
+	open := detachedState(timeFieldOpenKey{}, func() bool { return false })
 	if p.Disabled {
 		*open = false
 	}
-	shown := timeFieldClock(c, *tm)
-	trig := ui.ButtonBase(c).Height(m.height).Gap(selectGap).
-		AlignItems(ui.Center).Cursor(ui.CursorPointer).Disabled(p.Disabled).
+	shown := timeFieldClock(*tm)
+	// TODO(mygo 1.0): .Height(m.height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	trig := ui.ButtonBase().Style(s.Height(m.height), s.Gap(selectGap), s.Align(s.Center), s.Cursor(s.CursorPointer)).Disabled(p.Disabled).
 		HasPopup(ui.PopupDialog).Expanded(*open)
 	name := p.Label
 	if name == "" {
 		name = shown
 	}
 	trig.Label(name).Value(shown)
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	active := *open || trig.FocusVisible() || trig.Hovered()
 	controlBox(trig, tk, m, triggerFill(tk, trig), controlBorder(tk, active), tk.TextPrimary)
 	fieldEdge(trig, tk, *open || trig.FocusVisible(), false)
 	withWidth(trig, p.Width)
 	trig.Children(func() {
-		ui.Text(c, shown).SingleLine().Grow(1)
-		selectChevron(c, tk, selectGlyphSize)
+		ui.Text(shown).Style(s.SingleLine(true), s.Grow(1))
+		selectChevron(tk, selectGlyphSize)
 	})
-	if trig.Clicked() {
+	// TODO(mygo 1.0): this handler changes *open, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+	trig.OnClick(func() {
 		*open = !*open
-	}
-	Popover(c, trig, open, PopoverProps{Label: p.Label}, func() {
-		body := ui.Column(c).Width(popoverMinWidth - 2*popoverPadding)
-		body.Children(func() { mobile.TimePicker(c, tm) })
+	})
+	Popover(trig, open, PopoverProps{Label: p.Label}, func() {
+		body := ui.Column().Style(s.Width(popoverMinWidth - 2*popoverPadding))
+		body.Children(func() { mobile.TimePicker(tm) })
 	})
 	return trig
 }
 
 // timeFieldClock writes t as the field shows it: the user's hour cycle, the
 // language's day periods and digits, as the base's segments do.
-func timeFieldClock(c *ui.Context, t time.Time) string {
+func timeFieldClock(t time.Time) string {
+	c := ui.Current()
+	// TODO(mygo 1.0): c.Region() returns a ui.Reader[i18n.Region] in 1.0: read it with Get in a binding to follow it
 	r := c.Region()
 	return i18n.FormatDate(r.FormatLocale(c.Locale()), t, i18n.DateOptions{Skeleton: "jm", HourCycle: r.HourCycle})
 }

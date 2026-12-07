@@ -37,8 +37,8 @@ func nodeEditorSample(t *testing.T) (*graph.Graph, *graph.Registry) {
 
 func nodeEditorTester(t *testing.T, g *graph.Graph, r *graph.Registry, st *NodeEditorState) *ui.Tester {
 	t.Helper()
-	return ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{Graph: g, Registry: r, State: st, Label: "Graph"})
+	return ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, Label: "Graph"})
 	}, 600, 400)
 }
 
@@ -171,8 +171,8 @@ func TestNodeEditorZoomAndFit(t *testing.T) {
 func TestNodeEditorReadOnlyRefusesEdits(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{Graph: g, Registry: r, State: st, Label: "Graph", ReadOnly: true})
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, Label: "Graph", ReadOnly: true})
 	}, 600, 400)
 	tr.ClickAt(150, 95)
 	tr.Press(150, 95)
@@ -375,8 +375,8 @@ func TestNodeEditorDiagnosticsCallback(t *testing.T) {
 	}
 	var got []graph.Diagnostic
 	st := NewNodeEditorState()
-	ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph",
 			Events: NodeEditorEvents{OnDiagnostics: func(ds []graph.Diagnostic) { got = ds }},
 		})
@@ -404,8 +404,8 @@ func TestNodeEditorRendererAndRuntimeOverlay(t *testing.T) {
 
 	var views []NodeView
 	st := NewNodeEditorState()
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph", Runtime: rt,
 			Renderers: map[graph.NodeTypeID]NodeRenderer{
 				"source": func(_ *ui.Painter, v NodeView) { views = append(views, v) },
@@ -425,8 +425,8 @@ func TestNodeEditorRendererAndRuntimeOverlay(t *testing.T) {
 	}
 
 	var selected int
-	tr = ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr = ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph",
 			Events: NodeEditorEvents{OnSelectionChange: func(sel graph.Selection) {
 				selected = sel.Count()
@@ -446,8 +446,8 @@ func TestNodeEditorRendererExtra(t *testing.T) {
 	want := &engine{Step: 3}
 
 	var got []any
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
 			Extra: want,
 			Renderers: map[graph.NodeTypeID]NodeRenderer{
@@ -464,8 +464,8 @@ func TestNodeEditorRendererExtra(t *testing.T) {
 	}
 
 	var without []any
-	tr = ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr = ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
 			Renderers: map[graph.NodeTypeID]NodeRenderer{
 				"source": func(_ *ui.Painter, v NodeView) { without = append(without, v.Extra) },

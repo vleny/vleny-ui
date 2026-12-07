@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -43,11 +44,11 @@ func TestTagColors(t *testing.T) {
 		name             string
 		variant          TagVariant
 		tone             Tone
-		wantBG, wantFG   ui.Color
+		wantBG, wantFG   s.Color
 		wantBorderOpaque bool
 	}{
-		{"outlined neutral", TagOutlined, ToneNeutral, ui.Transparent, tk.TextPrimary, true},
-		{"outlined error", TagOutlined, ToneError, ui.Transparent, errorFG, true},
+		{"outlined neutral", TagOutlined, ToneNeutral, s.Transparent, tk.TextPrimary, true},
+		{"outlined error", TagOutlined, ToneError, s.Transparent, errorFG, true},
 		{"filled neutral", TagFilled, ToneNeutral, neutralBG, neutralFG, false},
 		{"filled error", TagFilled, ToneError, errorBG, errorFG, false},
 	}
@@ -67,8 +68,8 @@ func TestTagColors(t *testing.T) {
 // The remove button is a real button: a click runs the callback.
 func TestTagRemoveRunsCallback(t *testing.T) {
 	removed := false
-	tr := ui.NewTester(func(c *ui.Context) {
-		Tag(c, "Red", TagProps{
+	tr := ui.NewTester(func() {
+		Tag("Red", TagProps{
 			RemoveLabel: "Remove Red",
 			OnRemove:    func() { removed = true },
 		})
@@ -83,8 +84,8 @@ func TestTagRemoveRunsCallback(t *testing.T) {
 
 // A tag without a remove name draws no button at all.
 func TestTagWithoutNameDrawsNoRemove(t *testing.T) {
-	tr := ui.NewTester(func(c *ui.Context) {
-		Tag(c, "Red", TagProps{OnRemove: func() {}})
+	tr := ui.NewTester(func() {
+		Tag("Red", TagProps{OnRemove: func() {}})
 	}, 240, 80)
 	if _, ok := tr.Access("Remove"); ok {
 		t.Fatal("a tag without RemoveLabel drew a remove button")

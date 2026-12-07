@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -68,11 +69,12 @@ func drawerMetricsOf(size float32) drawerMetrics {
 // Dismissed reports a backdrop or Escape dismissal, as with Dialog. The panel
 // slides both ways: MyGo drops the overlay the frame the flag turns false, so
 // the drawer keeps its own presence and stays built until the slide out ends.
-func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
+func Drawer(open *bool, p DrawerProps, body func()) ui.Element {
+	c := ui.Current()
 	if open == nil {
 		panic("vlenyui: Drawer needs a non-nil open pointer")
 	}
-	st := detachedState(c, open, func() modalPresence { return modalPresence{} })
+	st := detachedState(open, func() modalPresence { return modalPresence{} })
 	if *open {
 		st.shown, st.closing, st.exiting = true, false, false
 	} else if st.shown {
@@ -87,10 +89,12 @@ func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 	// MyGo turns the flag it is given off when the backdrop is clicked or
 	// Escape is pressed; the caller's flag follows below, as with Dialog.
 	watched := st.shown
+	// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
 	c.Key(open)
-	panel := ui.DialogBase(c, &watched, func(backdrop, panel ui.Element) {
+	// TODO(mygo 1.0): ui.DialogBase takes a signal in 1.0, not a pointer: keep watched in a *ui.Signal and pass it
+	panel := ui.DialogBase(&watched, func(backdrop, panel ui.Element) {
 		panel.Key(open)
-		tk := theme.Of(c)
+		tk := theme.Of()
 		// The backdrop dims with the panel on the way out, so the two leave
 		// together instead of the scrim vanishing under a moving panel; on the
 		// way in it fades with the panel's own entry.
@@ -121,21 +125,22 @@ func Drawer(c *ui.Context, open *bool, p DrawerProps, body func()) ui.Element {
 			default:
 				panel.TranslatePercent(away, 0)
 			}
-			panel.Opacity(dim)
+			panel.Style(ui.LiveOpacity(dim))
 			gone = dim <= 0.001
 		} else {
-			drawerEnter(c, panel, side)
-			dim = scrimAmount(c, panel)
+			drawerEnter(panel, side)
+			dim = scrimAmount(panel)
 		}
 		backdrop.Background(tk.Canvas.Alpha(DialogScrimAlpha * dim))
 		modalName(panel, p.Title, p.Description)
-		modalContent(c, panel, tk, m.modalFrame, p.Title, p.Description, body, p.Footer, false)
+		modalContent(panel, tk, m.modalFrame, p.Title, p.Description, body, p.Footer, false)
 	})
 	if !watched {
 		*open = false
 	}
 	if gone {
 		st.shown, st.closing, st.exiting = false, false, false
+		// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
 		c.Invalidate()
 	}
 	return panel
@@ -150,15 +155,18 @@ var drawerExitAnimation = ui.Animation{Duration: MotionFast, Ease: EaseExit}
 // settles it over the fast tempo on the enter curve. It follows panelEnter's
 // reason for posing rather than transitioning: the backdrop is born in the same
 // frame, so a Transition would never enter (L-014).
-func drawerEnter(c *ui.Context, panel ui.Element, side DrawerSide) {
-	pose := ui.Pose{}
+func drawerEnter(panel ui.Element, side DrawerSide) {
+	pose := s.Transform{}
 	switch side {
 	case DrawerLeft:
-		pose = ui.Pose{X: -MotionDrawerOffset, Fade: 1}
+		// TODO(mygo 1.0): style.Transform has no Fade: fade with s.Opacity(1 - fade) (Fade 1 was left out)
+		pose = s.Transform{X: -MotionDrawerOffset}
 	case DrawerBottom:
-		pose = ui.Pose{Y: MotionDrawerOffset, Fade: 1}
+		// TODO(mygo 1.0): style.Transform has no Fade: fade with s.Opacity(1 - fade) (Fade 1 was left out)
+		pose = s.Transform{Y: MotionDrawerOffset}
 	default:
-		pose = ui.Pose{X: MotionDrawerOffset, Fade: 1}
+		// TODO(mygo 1.0): style.Transform has no Fade: fade with s.Opacity(1 - fade) (Fade 1 was left out)
+		pose = s.Transform{X: MotionDrawerOffset}
 	}
-	enterPose(c, panel, pose, enterAnimation)
+	enterPose(panel, pose, enterAnimation)
 }

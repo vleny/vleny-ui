@@ -5,15 +5,16 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // A click in the saturation and brightness square moves the color to where
 // the click landed.
 func TestColorPickerAreaClick(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	col := style.RGB(255, 0, 0)
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width:  240,
 			Labels: ColorPickerLabels{Area: "Saturation"},
 		})
@@ -34,9 +35,9 @@ func TestColorPickerAreaClick(t *testing.T) {
 // The arrows step the square, Shift steps by ten and Home and End jump the
 // saturation axis to its ends.
 func TestColorPickerAreaKeys(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	col := style.RGB(255, 0, 0)
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width:  240,
 			Labels: ColorPickerLabels{Area: "Saturation"},
 		})
@@ -72,17 +73,17 @@ func TestColorPickerAreaKeys(t *testing.T) {
 
 // A pointer gesture reports each change and one commit.
 func TestColorPickerChangeAndCommit(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
+	col := style.RGB(255, 0, 0)
 	var changes, commits int
-	var committed ui.Color
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	var committed style.Color
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width:  240,
 			Labels: ColorPickerLabels{Area: "Saturation"},
-			OnChange: func(ui.Color) {
+			OnChange: func(style.Color) {
 				changes++
 			},
-			OnCommit: func(c ui.Color) {
+			OnCommit: func(c style.Color) {
 				commits++
 				committed = c
 			},
@@ -107,14 +108,14 @@ func TestColorPickerChangeAndCommit(t *testing.T) {
 
 // A preset swatch chooses its color and commits it.
 func TestColorPickerSwatch(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
-	green := ui.RGB(0, 255, 0)
+	col := style.RGB(255, 0, 0)
+	green := style.RGB(0, 255, 0)
 	var commits int
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width:    240,
 			Swatches: []ColorSwatch{{Color: green, Label: "Green"}},
-			OnCommit: func(ui.Color) { commits++ },
+			OnCommit: func(style.Color) { commits++ },
 		})
 	}, 400, 500)
 	if err := tr.Click("Green"); err != nil {
@@ -131,13 +132,13 @@ func TestColorPickerSwatch(t *testing.T) {
 
 // Typing a color in the text field changes it, and Enter commits it.
 func TestColorPickerText(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
+	col := style.RGB(255, 0, 0)
 	var commits int
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width:  240,
 			Labels: ColorPickerLabels{Value: "Color value"},
-			OnCommit: func(ui.Color) {
+			OnCommit: func(style.Color) {
 				commits++
 			},
 		})
@@ -148,7 +149,7 @@ func TestColorPickerText(t *testing.T) {
 	tr.Key(ui.Ctrl, ui.KeyA)
 	tr.Type("#00ff00")
 	tr.Frame()
-	if col != ui.RGB(0, 255, 0) {
+	if col != style.RGB(0, 255, 0) {
 		t.Fatalf("typed color = %v, want green", col)
 	}
 	tr.Key(0, ui.KeyEnter)
@@ -160,9 +161,9 @@ func TestColorPickerText(t *testing.T) {
 
 // Unreadable text leaves the color alone and marks the field invalid.
 func TestColorPickerTextInvalid(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	col := style.RGB(255, 0, 0)
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width:  240,
 			Labels: ColorPickerLabels{Value: "Color value"},
 		})
@@ -173,7 +174,7 @@ func TestColorPickerTextInvalid(t *testing.T) {
 	tr.Key(ui.Ctrl, ui.KeyA)
 	tr.Type("nope")
 	tr.Frame()
-	if col != ui.RGB(255, 0, 0) {
+	if col != style.RGB(255, 0, 0) {
 		t.Fatalf("invalid text changed the color to %v", col)
 	}
 	field, ok := tr.AccessByRole(ui.RoleTextField, "Color value")
@@ -188,9 +189,9 @@ func TestColorPickerTextInvalid(t *testing.T) {
 // A click chooses a notation at once, however many are offered: the user never
 // steps past the one they want.
 func TestColorPickerFormatClickChooses(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	col := style.RGB(255, 0, 0)
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width: 240,
 			Formats: []ColorFormatOption{
 				{Format: ColorFormatHex, Label: "HEX"},
@@ -220,9 +221,9 @@ func TestColorPickerFormatClickChooses(t *testing.T) {
 // Each notation draws its own channel boxes, and typing in one writes that
 // channel alone.
 func TestColorPickerChannelWrites(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	col := style.RGB(255, 0, 0)
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width: 240,
 			Formats: []ColorFormatOption{
 				{Format: ColorFormatRGB, Label: "RGB"},
@@ -243,16 +244,16 @@ func TestColorPickerChannelWrites(t *testing.T) {
 // Choosing another notation starts that notation's boxes on the color, never
 // on the numbers the last one held.
 func TestColorPickerChannelFollowsFormat(t *testing.T) {
-	col := ui.RGB(255, 128, 0)
+	col := style.RGB(255, 128, 0)
 	var picked int
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width: 240,
 			Formats: []ColorFormatOption{
 				{Format: ColorFormatRGB, Label: "RGB"},
 				{Format: ColorFormatHSL, Label: "HSL"},
 			},
-			OnChange: func(ui.Color) { picked++ },
+			OnChange: func(style.Color) { picked++ },
 		})
 	}, 400, 500)
 	if err := tr.Click("HSL"); err != nil {
@@ -275,9 +276,9 @@ func TestColorPickerChannelFollowsFormat(t *testing.T) {
 // A channel's letter is decorative: the box carries the name, so it reads once
 // and a click on the letter focuses the number.
 func TestColorPickerChannelNameIsTheBox(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	col := style.RGB(255, 0, 0)
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width:   240,
 			Formats: []ColorFormatOption{{Format: ColorFormatRGB, Label: "RGB"}},
 			Labels: ColorPickerLabels{Channel: func(f ColorFormat, i int) string {
@@ -298,9 +299,9 @@ func TestColorPickerChannelNameIsTheBox(t *testing.T) {
 
 // A channel number outside its bounds leaves the color alone and marks the box.
 func TestColorPickerChannelRejectsOutOfRange(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	col := style.RGB(255, 0, 0)
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width: 240,
 			Formats: []ColorFormatOption{
 				{Format: ColorFormatRGB, Label: "RGB"},
@@ -313,7 +314,7 @@ func TestColorPickerChannelRejectsOutOfRange(t *testing.T) {
 	tr.Key(ui.Ctrl, ui.KeyA)
 	tr.Type("300")
 	tr.Frame()
-	if col != ui.RGB(255, 0, 0) {
+	if col != style.RGB(255, 0, 0) {
 		t.Fatalf("out-of-range text changed the color to %v", col)
 	}
 	box, ok := tr.AccessByRole(ui.RoleTextField, "R")
@@ -328,9 +329,9 @@ func TestColorPickerChannelRejectsOutOfRange(t *testing.T) {
 // The free-text field still reads what is pasted, whatever the chosen
 // notation.
 func TestColorPickerFreeTextAnyNotation(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	col := style.RGB(255, 0, 0)
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width: 240,
 			Formats: []ColorFormatOption{
 				{Format: ColorFormatHex, Label: "HEX"},
@@ -345,16 +346,16 @@ func TestColorPickerFreeTextAnyNotation(t *testing.T) {
 	tr.Key(ui.Ctrl, ui.KeyA)
 	tr.Type("hsl(120, 100%, 50%)")
 	tr.Frame()
-	if col != ui.RGB(0, 255, 0) {
+	if col != style.RGB(0, 255, 0) {
 		t.Fatalf("pasted color = %v, want green", col)
 	}
 }
 
 // Hiding the opacity bar leaves only the hue bar.
 func TestColorPickerHidesAlpha(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	col := style.RGB(255, 0, 0)
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width:     240,
 			HideAlpha: true,
 			Labels:    ColorPickerLabels{Area: "Saturation", Hue: "Hue", Alpha: "Opacity"},
@@ -370,12 +371,12 @@ func TestColorPickerHidesAlpha(t *testing.T) {
 
 // Adjust maps a pointer choice before it is written.
 func TestColorPickerAdjust(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	col := style.RGB(255, 0, 0)
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width:  240,
 			Labels: ColorPickerLabels{Area: "Saturation"},
-			Adjust: func(ui.Color) ui.Color { return ui.RGB(0, 0, 255) },
+			Adjust: func(style.Color) style.Color { return style.RGB(0, 0, 255) },
 		})
 	}, 400, 500)
 	area, ok := tr.AccessByRole(ui.RoleSlider, "Saturation")
@@ -384,7 +385,7 @@ func TestColorPickerAdjust(t *testing.T) {
 	}
 	tr.ClickAt(area.Bounds.X+area.Bounds.W*0.25, area.Bounds.Y+area.Bounds.H*0.25)
 	tr.Frame()
-	if col != ui.RGB(0, 0, 255) {
+	if col != style.RGB(0, 0, 255) {
 		t.Fatalf("adjusted color = %v, want blue", col)
 	}
 }
@@ -392,13 +393,13 @@ func TestColorPickerAdjust(t *testing.T) {
 // A narrow panel wraps its swatches instead of letting a row run past its
 // edge.
 func TestColorPickerSwatchesFitNarrowPanel(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
+	col := style.RGB(255, 0, 0)
 	var swatches []ColorSwatch
 	for i := 0; i < colorPickerSwatchCols; i++ {
-		swatches = append(swatches, ColorSwatch{Color: ui.RGB(byte(i*16+16), 0, 0)})
+		swatches = append(swatches, ColorSwatch{Color: style.RGB(byte(i*16+16), 0, 0)})
 	}
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{Width: 100, Swatches: swatches, Label: "Picker"})
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{Width: 100, Swatches: swatches, Label: "Picker"})
 	}, 400, 500)
 	panel, ok := tr.Access("Picker")
 	if !ok {
@@ -418,9 +419,9 @@ func TestColorPickerSwatchesFitNarrowPanel(t *testing.T) {
 // A right-to-left bar shows the color its pointer picks: the hue at a point is
 // the hue a click there chooses.
 func TestColorPickerHueBarMirrors(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	col := style.RGB(255, 0, 0)
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width:  240,
 			Labels: ColorPickerLabels{Area: "Saturation", Hue: "Hue"},
 		})
@@ -443,9 +444,9 @@ func TestColorPickerHueBarMirrors(t *testing.T) {
 // End stops the hue bar at its right edge instead of wrapping the thumb to the
 // left one.
 func TestColorPickerHueEnd(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{
+	col := style.RGB(255, 0, 0)
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{
 			Width:  240,
 			Labels: ColorPickerLabels{Area: "Saturation", Hue: "Hue"},
 		})
@@ -465,9 +466,9 @@ func TestColorPickerHueEnd(t *testing.T) {
 
 // The panel takes the width it is given.
 func TestColorPickerWidth(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorPicker(c, &col, ColorPickerProps{Width: 300, Label: "Picker"})
+	col := style.RGB(255, 0, 0)
+	tr := ui.NewTester(func() {
+		ColorPicker(&col, ColorPickerProps{Width: 300, Label: "Picker"})
 	}, 400, 500)
 	panel, ok := tr.Access("Picker")
 	if !ok {

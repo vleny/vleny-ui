@@ -4,14 +4,15 @@ import (
 	"strconv"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // scrubTester shows one scrub label, wide enough to drag, named for the
 // accessible lookups.
 func scrubTester(value *float64, lo, hi, step float64, p ScrubLabelProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		ScrubLabel(c, value, lo, hi, step, p).Label("Opacity")
+	return ui.NewTester(func() {
+		ScrubLabel(value, lo, hi, step, p).Label("Opacity")
 	}, 480, 200)
 }
 
@@ -161,8 +162,8 @@ func TestScrubKeysRTL(t *testing.T) {
 func TestScrubAccessibleAndCommit(t *testing.T) {
 	value := 0.4
 	var commits []float64
-	tt := ui.NewTester(func(c *ui.Context) {
-		ScrubLabel(c, &value, 0, 1, 0.1, ScrubLabelProps{
+	tt := ui.NewTester(func() {
+		ScrubLabel(&value, 0, 1, 0.1, ScrubLabelProps{
 			Caption:  "Opacity",
 			OnCommit: func(v float64) { commits = append(commits, v) },
 		}).Label("Opacity")
@@ -218,8 +219,8 @@ func TestScrubCancelRestores(t *testing.T) {
 // The caller's format renders the text, and a caption draws before it.
 func TestScrubFormatAndCaption(t *testing.T) {
 	value := 0.25
-	tt := ui.NewTester(func(c *ui.Context) {
-		ScrubLabel(c, &value, 0, 1, 0.01, ScrubLabelProps{
+	tt := ui.NewTester(func() {
+		ScrubLabel(&value, 0, 1, 0.01, ScrubLabelProps{
 			Caption: "Scale",
 			Format:  func(v float64) string { return fmtPercent(v) },
 		}).Label("Scale")
@@ -259,8 +260,8 @@ func TestScrubLabelNilPanics(t *testing.T) {
 			t.Fatal("a nil value did not panic")
 		}
 	}()
-	tt := ui.NewTester(func(c *ui.Context) {
-		ScrubLabel(c, nil, 0, 1, 0.1, ScrubLabelProps{})
+	tt := ui.NewTester(func() {
+		ScrubLabel(nil, 0, 1, 0.1, ScrubLabelProps{})
 	}, 400, 120)
 	tt.Frame()
 }
@@ -270,11 +271,11 @@ func TestScrubLabelNilPanics(t *testing.T) {
 func TestScrubLabelWidthFollowsContent(t *testing.T) {
 	value := 0.5
 	var wide, narrow ui.Rect
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Gap(8).Children(func() {
-			narrow = ScrubLabel(c, &value, 0, 1, 0.1, ScrubLabelProps{Caption: "A"}).
+	tt := ui.NewTester(func() {
+		ui.Row().Style(s.Gap(8)).Children(func() {
+			narrow = ScrubLabel(&value, 0, 1, 0.1, ScrubLabelProps{Caption: "A"}).
 				Label("narrow").LayoutBounds()
-			wide = ScrubLabel(c, &value, 0, 1, 0.1, ScrubLabelProps{Caption: "Much longer"}).
+			wide = ScrubLabel(&value, 0, 1, 0.1, ScrubLabelProps{Caption: "Much longer"}).
 				Label("wide").LayoutBounds()
 		})
 	}, 480, 200)

@@ -5,6 +5,7 @@ import (
 	"math"
 	"sort"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -96,7 +97,7 @@ type EdgeView struct {
 	Hovered  bool
 	Active   bool
 	Disabled bool
-	Color    ui.Color
+	Color    style.Color
 	// Width is the stroke width in DIPs. The painter is in world units, so
 	// divide by Zoom for a screen-constant stroke.
 	Width float32
@@ -342,11 +343,11 @@ type NodeEditorProps struct {
 	Dash EdgeDashResolver
 
 	// TypeColors override the port colors keyed by data type.
-	TypeColors map[graph.DataTypeID]ui.Color
+	TypeColors map[graph.DataTypeID]style.Color
 	// GroupColors maps a group's Color key to the tint of its frame and title
 	// bar. A group whose key is missing keeps the editor's default chrome.
 	// The editor never interprets the key itself.
-	GroupColors map[string]ui.Color
+	GroupColors map[string]style.Color
 
 	Labels NodeEditorLabels
 	Events NodeEditorEvents
@@ -429,7 +430,7 @@ type NodeEditorState struct {
 	double      bool
 	gestureSeq  uint64
 	doubleHit   nodeEditorHit
-	cursor      ui.Cursor
+	cursor      style.CursorShape
 
 	// touch is the last primary press a finger's, and coarse the window's
 	// primary pointer a touch screen's. Both widen hit targets and let an
@@ -470,18 +471,21 @@ type nodeEditorStateKey struct{}
 // NodeEditor draws and edits a graph. The graph model lives in ui/graph and is
 // presentation-free; this element projects it, decides hit targets, and turns
 // pointer and keyboard input into commands on the graph's history.
-func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element {
+func NodeEditor(p NodeEditorProps) ui.Element {
 	// The canvas and the node widgets are siblings: a press on a widget
 	// never enters the canvas's input handler, so a real control keeps its
 	// own click, drag and keyboard handling.
-	root := ui.Box(c).Fill().Clip().Role(ui.RoleGroup)
+	root := ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill), style.Overflow(style.Clip)).Role(ui.RoleGroup)
 	if p.Label != "" {
 		root.Label(p.Label)
 	}
 	var area ui.Element
-	root.Children(func() { area = ui.Box(c).Fill().Clip().Focusable() })
+	root.Children(func() {
+		area = ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill), style.Overflow(style.Clip)).Focusable()
+	})
 	st := p.State
 	if st == nil {
+		// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 		st = *ui.Local(root, nodeEditorStateKey{}, NewNodeEditorState)
 	}
 	st.ensure()
@@ -492,7 +496,7 @@ func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element {
 		// press keeps hovering from rebuilding the canvas.
 		area.PointerPosition()
 	}
-	st.bind(c, &p, area)
+	st.bind(&p, area)
 	st.pollLongPress()
 	st.touchFrame(area.Touches())
 	st.sync()
@@ -539,10 +543,11 @@ func (s *NodeEditorState) ensure() {
 	}
 }
 
-func (s *NodeEditorState) bind(c *ui.Context, p *NodeEditorProps, area ui.Element) {
+func (s *NodeEditorState) bind(p *NodeEditorProps, area ui.Element) {
+	c := ui.Current()
 	s.ctx = c
 	s.props = *p
-	s.tk = theme.Of(c)
+	s.tk = theme.Of()
 	s.coarse = c.Preferences().Pointer == ui.PointerCoarse
 	s.area = area
 	if s.addReturn {

@@ -43,8 +43,8 @@ var pages = []pageDef{
 		id: "overview", label: "概览", title: "概览",
 		subtitle: "Vleny UI 的组件画廊：按家族分页，所有控件都可以直接操作。",
 		icon:     "house", draw: drawOverview,
-		action: func(g *gallery, c *ui.Context) {
-			if vui.PrimaryButton(c, "打开命令面板").Clicked() {
+		action: func(g *gallery) {
+			if vui.PrimaryButton("打开命令面板").Clicked() {
 				g.openPalette()
 			}
 		},

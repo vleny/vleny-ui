@@ -19,6 +19,7 @@ type GridViewProps struct {
 	Disabled bool
 }
 
+// TODO(mygo 1.0): ui.GridState is gone: GridView takes items, a key and a cell function; a grid of elements is a Box with s.Columns(…)
 // GridView shows Count items in a virtualized grid: only the items in view and
 // a few beyond are built, so a grid of a million items costs what a grid of ten
 // does. MyGo owns the columns, the virtualization, the scrolling, the keyboard
@@ -37,7 +38,7 @@ type GridViewProps struct {
 //
 // item builds one item's content. A nil item draws empty cells. The grid grows
 // to fill its parent and needs a parent that gives it height.
-func GridView(c *ui.Context, s *ui.GridState, p GridViewProps, item func(i int)) ui.Element {
+func GridView(s *ui.GridState, p GridViewProps, item func(i int)) ui.Element {
 	count := max(p.Count, 0)
 	minW := p.MinWidth
 	if minW <= 0 {
@@ -50,6 +51,6 @@ func GridView(c *ui.Context, s *ui.GridState, p GridViewProps, item func(i int))
 	if item == nil {
 		item = func(int) {}
 	}
-	grid := withLabel(ui.GridView(c, s, count, minW, height, item), p.Label)
+	grid := withLabel(ui.GridView(s, count, minW, height, item), p.Label)
 	return grid.Disabled(p.Disabled)
 }

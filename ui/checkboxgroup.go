@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"slices"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -38,17 +39,17 @@ type checkboxGroupState struct {
 // The group composes a plain role group rather than MyGo's CheckboxGroup,
 // whose heading is a select-all box; a caller that wants select-all can draw
 // that box with CheckboxStateBase over the same slice.
-func CheckboxGroup[T comparable](c *ui.Context, selected *[]T, options []CheckboxOption[T], p CheckboxGroupProps) ui.Element {
+func CheckboxGroup[T comparable](selected *[]T, options []CheckboxOption[T], p CheckboxGroupProps) ui.Element {
 	if len(options) > 0 && selected == nil {
 		panic("vlenyui: CheckboxGroup needs a non-nil selected pointer")
 	}
-	g := applyGroupLook(ui.Column(c).Shrink(0).Role(ui.RoleGroup), p.Label, p.Horizontal)
+	g := applyGroupLook(ui.Column().Style(s.NoShrink(true)).Role(ui.RoleGroup), p.Label, p.Horizontal)
 	g.Children(func() {
 		if selected == nil {
 			return
 		}
 		for i, opt := range options {
-			row := checkboxGroupRow(c, selected, opt, i)
+			row := checkboxGroupRow(selected, opt, i)
 			row.Disabled(opt.Disabled)
 		}
 	})
@@ -59,9 +60,9 @@ func CheckboxGroup[T comparable](c *ui.Context, selected *[]T, options []Checkbo
 // zero-size box ahead of the row, since MyGo needs the pointer before the row
 // exists. Keying both by place keeps the state on its option as the list
 // grows and shrinks, as RadioGroup does.
-func checkboxGroupRow[T comparable](c *ui.Context, selected *[]T, opt CheckboxOption[T], key int) ui.Element {
+func checkboxGroupRow[T comparable](selected *[]T, opt CheckboxOption[T], key int) ui.Element {
 	on := slices.Contains(*selected, opt.Value)
-	st := detachedState(c, checkboxGroupStateKey(key), func() checkboxGroupState {
+	st := detachedState(checkboxGroupStateKey(key), func() checkboxGroupState {
 		return checkboxGroupState{on: on, shown: on}
 	})
 	// A slice changed outside the group moves the box; the base's input has
@@ -69,7 +70,9 @@ func checkboxGroupRow[T comparable](c *ui.Context, selected *[]T, opt CheckboxOp
 	if st.shown != on {
 		st.on, st.shown = on, on
 	}
-	row := styleCheckboxRow(c, ui.CheckboxBase(c.Key(key), &st.on), &st.on, opt.Label)
+	// TODO(mygo 1.0): ui.CheckboxBase takes a signal in 1.0, not a pointer: keep st.on in a *ui.Signal and pass it
+	row := styleCheckboxRow(ui.CheckboxBase(&st.on).Key(key), &st.on, opt.Label)
+	// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
 	if row.Changed() {
 		st.shown = st.on
 		if st.on {

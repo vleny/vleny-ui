@@ -20,8 +20,8 @@ func TestSpinnerSizeAndRole(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			tr := ui.NewTester(func(c *ui.Context) {
-				Spinner(c, tc.size)
+			tr := ui.NewTester(func() {
+				Spinner(tc.size)
 			}, 200, 200)
 			tr.Frame()
 			info, ok := tr.AccessByRole(ui.RoleProgress, "")

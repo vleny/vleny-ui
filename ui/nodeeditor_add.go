@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -170,11 +171,15 @@ func (s *NodeEditorState) buildAddPalette() {
 	width := min(nodeAddWidth, availW)
 	x, y := s.addOrigin(width, chrome+listH)
 
-	panel := ui.Box(c).Key(nodeAddPanelKey{}).Absolute().
-		Left(x).Top(y).Width(width).
-		Padding(selectPopupPadding).Gap(popoverGap).
-		Background(tk.SurfaceRaised).Border(1, tk.BorderHairline).
-		Radius(tk.RadiusLG).TextColor(tk.TextPrimary).
+	// TODO(mygo 1.0): .Left(x) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Left(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Top(y) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Width(width) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(tk.SurfaceRaised) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Border(tk.BorderHairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Radius(tk.RadiusLG) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+	panel := ui.Box(c).Key(nodeAddPanelKey{}).Style(style.Position(style.Absolute), style.Left(x), style.Top(y), style.Width(width), style.Padding(selectPopupPadding), style.Gap(popoverGap), style.Background(tk.SurfaceRaised), style.BorderWidth(1), style.BorderColor(tk.BorderHairline), style.Radius(tk.RadiusLG), style.TextColor(tk.TextPrimary)).
 		Transition(overlayEnter(0, -MotionOverlayY))
 	tk.Elevate(panel, theme.ElevationOverlay)
 	if labels.AddTitle != "" {
@@ -182,11 +187,13 @@ func (s *NodeEditorState) buildAddPalette() {
 	}
 	panel.Children(func() {
 		if labels.AddTitle != "" {
-			ui.Text(c, labels.AddTitle).FontSize(MetaSize).FixedLineHeight(MetaLine).
-				FontWeight(fontWeightMedium).TextColor(tk.TextTertiary).SingleLine()
+			// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(c, labels.AddTitle).Style(style.FontSize(MetaSize), style.FixedLineHeight(MetaLine), style.FontWeight(style.Weight(
+				fontWeightMedium)), style.TextColor(tk.TextTertiary), style.SingleLine(true))
 		}
 		in := Input(c, &s.addQuery, InputProps{Placeholder: labels.AddPlaceholder})
 		if s.coarse {
+			// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
 			in.Height(rowH)
 		}
 		in.AutoFocus()
@@ -222,28 +229,28 @@ func (s *NodeEditorState) buildAddPalette() {
 // addList draws the matching rows and wires a click to the same insertion path
 // Enter takes.
 func (s *NodeEditorState) addList(
-	c *ui.Context, tk *theme.Tokens, types []*graph.NodeType, commands []Command,
+	tk *theme.Tokens, types []*graph.NodeType, commands []Command,
 	matches []int, emptyText string, height, rowH float32,
 ) {
 	if len(matches) == 0 {
 		if emptyText == "" {
 			return
 		}
-		ui.Row(c).Height(commandPaletteEmptyHeight).FillWidth().
-			Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, emptyText).FontSize(MetaSize).FixedLineHeight(MetaLine).
-				TextColor(tk.TextTertiary)
+		ui.Row().Style(style.Height(commandPaletteEmptyHeight), style.Width(style.Fill), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
+			// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(emptyText).Style(style.FontSize(MetaSize), style.FixedLineHeight(MetaLine), style.TextColor(tk.TextTertiary))
 		})
 		return
 	}
-	scroll := ui.Scroll(c).Height(height).FillWidth()
+	scroll := ui.ScrollView().Style(style.Height(height), style.Width(style.Fill))
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	last := ui.Local(scroll, "cursor", func() int { return -1 })
 	jumped := *last != s.addCursor
 	*last = s.addCursor
 	scroll.Children(func() {
-		ui.Column(c).FillWidth().Role(ui.RoleListBox).Label(s.props.Labels.AddTitle).Children(func() {
+		ui.Column().Style(style.Width(style.Fill)).Role(ui.RoleListBox).Label(s.props.Labels.AddTitle).Children(func() {
 			for k, i := range matches {
-				s.addRow(c, tk, types[i], commands[i], k == s.addCursor, jumped, rowH)
+				s.addRow(tk, types[i], commands[i], k == s.addCursor, jumped, rowH)
 			}
 		})
 	})
@@ -252,36 +259,42 @@ func (s *NodeEditorState) addList(
 // addRow draws one node type. The name is highlighted by the query, and the
 // category, or the ID when it has none, reads as the secondary text.
 func (s *NodeEditorState) addRow(
-	c *ui.Context, tk *theme.Tokens, t *graph.NodeType, cmd Command,
+	tk *theme.Tokens, t *graph.NodeType, cmd Command,
 	chosen, jumped bool, rowH float32,
 ) {
-	row := ui.ButtonBase(c).Key(nodeAddRowKey(t.ID)).Label(cmd.Label).
-		Height(rowH).FillWidth().Padding(0, SelectItemPadX).
-		Radius(tk.RadiusSM).AlignItems(ui.Center).Gap(selectGap).
+	// TODO(mygo 1.0): .Radius(tk.RadiusSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+	row := ui.ButtonBase().Key(nodeAddRowKey(t.ID)).Label(cmd.Label).
+		Style(style.Height(rowH), style.Width(style.Fill), style.Padding(0, SelectItemPadX), style.Radius(tk.RadiusSM), style.Align(style.Center), style.Gap(selectGap)).
 		Role(ui.RoleOption).Checked(chosen).Transition(RowTransition)
+	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	switch {
 	case chosen:
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		row.Background(tk.FillStrong)
 	case row.Hovered():
+		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
 		row.Background(tk.FillSubtle)
 	}
 	if jumped && chosen {
+		// TODO(mygo 1.0): .ScrollIntoView takes ui.ScrollIntoViewOptions{Align: …} in 1.0 (zero: as little as shows it) and returns nothing
 		row.ScrollIntoView()
 	}
 	row.Children(func() {
-		commandLabel(c, tk, cmd, s.addQuery, false, tk.TextPrimary)
+		commandLabel(tk, cmd, s.addQuery, false, tk.TextPrimary)
 		meta := t.Category
 		if meta == "" && string(t.ID) != cmd.Label {
 			meta = string(t.ID)
 		}
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if meta != "" && meta != cmd.Label {
-			ui.Text(c, meta).FontSize(MetaSize).FixedLineHeight(MetaLine).
-				TextColor(tk.TextTertiary).SingleLine()
+			// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(meta).Style(style.FontSize(MetaSize), style.FixedLineHeight(MetaLine), style.TextColor(tk.TextTertiary), style.SingleLine(true))
 		}
 	})
-	if row.Clicked() {
+	row.OnClick(func() {
 		s.chooseAdd(t.ID)
-	}
+	})
 }
 
 // addOrigin places the panel beside the pointer and clamps it inside the

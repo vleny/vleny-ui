@@ -11,8 +11,8 @@ import (
 
 // ratingTester frames a rating of max stars labelled name in 300 by 100 DIPs.
 func ratingTester(stars *int, max int, name string) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		Rating(c, stars, max, RatingProps{Label: name})
+	return ui.NewTester(func() {
+		Rating(stars, max, RatingProps{Label: name})
 	}, 300, 100)
 }
 
@@ -105,9 +105,10 @@ func TestRatingTheme(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var got *ui.Theme
-			tr := ui.NewTester(func(c *ui.Context) {
+			tr := ui.NewTester(func() {
+				c := ui.Current()
 				c.SetTheme(test.base)
-				got = ratingTheme(c, test.tk)
+				got = ratingTheme(test.tk)
 			}, 100, 50)
 			tr.Frame()
 
@@ -134,9 +135,9 @@ func TestRatingNilValue(t *testing.T) {
 // slider to assistive technology.
 func TestRatingNoStars(t *testing.T) {
 	stars := 3
-	tr := ui.NewTester(func(c *ui.Context) {
-		Rating(c, &stars, 0, RatingProps{Label: "Stars"})
-		Rating(c, &stars, -2, RatingProps{})
+	tr := ui.NewTester(func() {
+		Rating(&stars, 0, RatingProps{Label: "Stars"})
+		Rating(&stars, -2, RatingProps{})
 	}, 200, 50)
 	tr.Frame()
 

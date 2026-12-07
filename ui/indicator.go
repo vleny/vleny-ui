@@ -1,11 +1,14 @@
 package vlenyui
 
-import "github.com/egoist/mygo/ui"
+import (
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+	// indicatorSpan returns where a chosen item sits inside its track: the offset
+	// from the track's top-left corner and the item's width, both in the track's
+	// coordinates. A track or item with no width or height has no span, which is
+	// how a frame before layout reports that the target is not known yet.
+)
 
-// indicatorSpan returns where a chosen item sits inside its track: the offset
-// from the track's top-left corner and the item's width, both in the track's
-// coordinates. A track or item with no width or height has no span, which is
-// how a frame before layout reports that the target is not known yet.
 func indicatorSpan(track, item ui.Rect) (x, w float32, ok bool) {
 	if track.W <= 0 || track.H <= 0 || item.W <= 0 || item.H <= 0 {
 		return 0, 0, false
@@ -35,6 +38,7 @@ func slidePill(strip ui.Element, items []ui.Element, selected int,
 	if !ok {
 		return false
 	}
+	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 	state := ui.Local(strip, "pill", func() pillState { return pillState{} })
 	travel := ui.Animation{Duration: MotionNormal, Ease: EaseEnter}
 	if !state.seeded {
@@ -53,7 +57,7 @@ func slidePill(strip ui.Element, items []ui.Element, selected int,
 // slideChoicePill slides the shared pill of a tab strip or a segmented control
 // to the chosen item. Before layout is known, the chosen item keeps the
 // fallback fill for one frame, so the strip never starts with no mark.
-func slideChoicePill(strip ui.Element, items []ui.Element, selected int, fallback ui.Color,
+func slideChoicePill(strip ui.Element, items []ui.Element, selected int, fallback s.Color,
 	paint func(pl *ui.Painter, r ui.Rect, x, w float32)) {
 	if !slidePill(strip, items, selected, paint) &&
 		selected >= 0 && selected < len(items) {

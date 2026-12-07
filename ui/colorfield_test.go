@@ -4,19 +4,21 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // The field writes six hex digits for an opaque color and eight for a
 // translucent one, in uppercase.
 func TestColorHexOf(t *testing.T) {
+	// TODO(mygo 1.0): style.Color{…} literals are ignored by style attributes in 1.0 (unexported set flag): use s.RGB, s.RGBA or s.Hex
 	cases := []struct {
 		name string
-		col  ui.Color
+		col  s.Color
 		want string
 	}{
-		{"opaque", ui.RGB(0x12, 0x34, 0x56), "#123456"},
-		{"translucent", ui.Color{R: 0x12, G: 0x34, B: 0x56, A: 0x78}, "#12345678"},
+		{"opaque", s.RGB(0x12, 0x34, 0x56), "#123456"},
+		{"translucent", s.Color{R: 0x12, G: 0x34, B: 0x56, A: 0x78}, "#12345678"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -38,9 +40,9 @@ func TestColorFieldName(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			col := ui.RGB(0x12, 0x34, 0x56)
-			tr := ui.NewTester(func(c *ui.Context) {
-				ColorField(c, &col, ColorFieldProps{Label: tc.label})
+			col := s.RGB(0x12, 0x34, 0x56)
+			tr := ui.NewTester(func() {
+				ColorField(&col, ColorFieldProps{Label: tc.label})
 			}, 320, 120)
 			if _, ok := tr.Access(tc.want); !ok {
 				t.Fatalf("no trigger named %q", tc.want)
@@ -51,9 +53,9 @@ func TestColorFieldName(t *testing.T) {
 
 // Clicking the trigger opens the kit's picker under it.
 func TestColorFieldOpensPicker(t *testing.T) {
-	col := ui.RGB(0x12, 0x34, 0x56)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorField(c, &col, ColorFieldProps{
+	col := s.RGB(0x12, 0x34, 0x56)
+	tr := ui.NewTester(func() {
+		ColorField(&col, ColorFieldProps{
 			Picker: ColorPickerProps{Labels: ColorPickerLabels{Area: "Saturation"}},
 		})
 	}, 480, 560)
@@ -68,12 +70,12 @@ func TestColorFieldOpensPicker(t *testing.T) {
 
 // The picker in the popover edits the same color.
 func TestColorFieldPickerEdits(t *testing.T) {
-	col := ui.RGB(0x12, 0x34, 0x56)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorField(c, &col, ColorFieldProps{
+	col := s.RGB(0x12, 0x34, 0x56)
+	tr := ui.NewTester(func() {
+		ColorField(&col, ColorFieldProps{
 			Picker: ColorPickerProps{
 				Labels:   ColorPickerLabels{Area: "Saturation"},
-				Swatches: []ColorSwatch{{Color: ui.RGB(0, 255, 0), Label: "Green"}},
+				Swatches: []ColorSwatch{{Color: s.RGB(0, 255, 0), Label: "Green"}},
 			},
 		})
 	}, 480, 560)
@@ -85,7 +87,7 @@ func TestColorFieldPickerEdits(t *testing.T) {
 		t.Fatalf("swatch click: %v", err)
 	}
 	tr.Frame()
-	if col != ui.RGB(0, 255, 0) {
+	if col != s.RGB(0, 255, 0) {
 		t.Fatalf("color = %v, want green", col)
 	}
 }
@@ -93,9 +95,9 @@ func TestColorFieldPickerEdits(t *testing.T) {
 // A picker wider than the popover panel keeps its parts inside the panel's own
 // width range instead of overflowing it.
 func TestColorFieldPickerWidthFitsPopover(t *testing.T) {
-	col := ui.RGB(0x12, 0x34, 0x56)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorField(c, &col, ColorFieldProps{
+	col := s.RGB(0x12, 0x34, 0x56)
+	tr := ui.NewTester(func() {
+		ColorField(&col, ColorFieldProps{
 			Picker: ColorPickerProps{
 				Width:  400,
 				Labels: ColorPickerLabels{Area: "Saturation"},
@@ -121,13 +123,13 @@ func TestColorFieldPickerWidthFitsPopover(t *testing.T) {
 // pass painting (L-030), so the leaving copy draws without them instead of
 // panicking on an expired element.
 func TestColorFieldPopoverLeaves(t *testing.T) {
-	col := ui.RGB(0x12, 0x34, 0x56)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorField(c, &col, ColorFieldProps{
+	col := s.RGB(0x12, 0x34, 0x56)
+	tr := ui.NewTester(func() {
+		ColorField(&col, ColorFieldProps{
 			Label: "Accent",
 			Picker: ColorPickerProps{
 				Labels:   ColorPickerLabels{Area: "Saturation"},
-				Swatches: []ColorSwatch{{Color: ui.RGB(1, 2, 3), Label: "One"}},
+				Swatches: []ColorSwatch{{Color: s.RGB(1, 2, 3), Label: "One"}},
 			},
 		})
 	}, 480, 560)
@@ -149,13 +151,13 @@ func TestColorFieldPopoverLeaves(t *testing.T) {
 // A color well is the compact form: its swatch opens the picker, and a click
 // in the picker edits the color.
 func TestColorWellOpensPicker(t *testing.T) {
-	col := ui.RGB(255, 0, 0)
-	tr := ui.NewTester(func(c *ui.Context) {
-		ColorWell(c, &col, ColorWellProps{
+	col := s.RGB(255, 0, 0)
+	tr := ui.NewTester(func() {
+		ColorWell(&col, ColorWellProps{
 			Label: "Accent",
 			Picker: ColorPickerProps{
 				Labels:   ColorPickerLabels{Area: "Saturation"},
-				Swatches: []ColorSwatch{{Color: ui.RGB(0, 0, 255), Label: "Blue"}},
+				Swatches: []ColorSwatch{{Color: s.RGB(0, 0, 255), Label: "Blue"}},
 			},
 		})
 	}, 480, 560)
@@ -170,7 +172,7 @@ func TestColorWellOpensPicker(t *testing.T) {
 		t.Fatalf("swatch click: %v", err)
 	}
 	tr.Frame()
-	if col != ui.RGB(0, 0, 255) {
+	if col != s.RGB(0, 0, 255) {
 		t.Fatalf("color = %v, want blue", col)
 	}
 }
@@ -181,9 +183,9 @@ func TestColorFieldNilPanics(t *testing.T) {
 		name string
 		view func(c *ui.Context)
 	}{
-		{"field", func(c *ui.Context) { ColorField(c, nil, ColorFieldProps{}) }},
-		{"well", func(c *ui.Context) { ColorWell(c, nil, ColorWellProps{}) }},
-		{"picker", func(c *ui.Context) { ColorPicker(c, nil, ColorPickerProps{}) }},
+		{"field", func() { ColorField(nil, ColorFieldProps{}) }},
+		{"well", func() { ColorWell(nil, ColorWellProps{}) }},
+		{"picker", func() { ColorPicker(nil, ColorPickerProps{}) }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -31,8 +31,8 @@ func TestConfirmActionRowNeeded(t *testing.T) {
 // passes: the confirm maps its two labels onto those slots.
 func TestConfirmActionOrder(t *testing.T) {
 	open := true
-	tr := ui.NewTester(func(c *ui.Context) {
-		Confirm(c, &open, ConfirmProps{ConfirmLabel: "Delete", CancelLabel: "Keep"})
+	tr := ui.NewTester(func() {
+		Confirm(&open, ConfirmProps{ConfirmLabel: "Delete", CancelLabel: "Keep"})
 	}, 800, 600)
 	tr.Frame()
 	deleteRect, ok := tr.Find("Delete")
@@ -58,8 +58,8 @@ func TestConfirmReportsCommitOnly(t *testing.T) {
 		// that saw the click see a closed dialog. A caller acts on any pass,
 		// so the test records the report rather than the last pass's value.
 		got := false
-		tr := ui.NewTester(func(c *ui.Context) {
-			if Confirm(c, &open, ConfirmProps{ConfirmLabel: "Delete", CancelLabel: "Keep"}) {
+		tr := ui.NewTester(func() {
+			if Confirm(&open, ConfirmProps{ConfirmLabel: "Delete", CancelLabel: "Keep"}) {
 				got = true
 			}
 		}, 800, 600)
@@ -78,8 +78,8 @@ func TestConfirmReportsCommitOnly(t *testing.T) {
 	t.Run("cancel", func(t *testing.T) {
 		open := true
 		got := false
-		tr := ui.NewTester(func(c *ui.Context) {
-			if Confirm(c, &open, ConfirmProps{ConfirmLabel: "Delete", CancelLabel: "Keep"}) {
+		tr := ui.NewTester(func() {
+			if Confirm(&open, ConfirmProps{ConfirmLabel: "Delete", CancelLabel: "Keep"}) {
 				got = true
 			}
 		}, 800, 600)
@@ -98,8 +98,8 @@ func TestConfirmReportsCommitOnly(t *testing.T) {
 	t.Run("escape", func(t *testing.T) {
 		open := true
 		got := false
-		tr := ui.NewTester(func(c *ui.Context) {
-			if Confirm(c, &open, ConfirmProps{ConfirmLabel: "Delete", CancelLabel: "Keep"}) {
+		tr := ui.NewTester(func() {
+			if Confirm(&open, ConfirmProps{ConfirmLabel: "Delete", CancelLabel: "Keep"}) {
 				got = true
 			}
 		}, 800, 600)

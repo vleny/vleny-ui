@@ -10,10 +10,10 @@ import (
 // disclosureView shows one Collapsible with the system's reduced motion, so a
 // click settles the panel in the same frame.
 func disclosureView(open *bool, p CollapsibleProps, body func(c *ui.Context)) *ui.Tester {
-	tt := ui.NewTester(func(c *ui.Context) {
-		Collapsible(c, open, p, func() {
+	tt := ui.NewTester(func() {
+		Collapsible(open, p, func() {
 			if body != nil {
-				body(c)
+				body()
 			}
 		})
 	}, 360, 240)
@@ -58,8 +58,8 @@ func near(a, b float32) bool {
 // there only while it is open.
 func TestCollapsibleClickToggles(t *testing.T) {
 	open := false
-	tt := disclosureView(&open, CollapsibleProps{Label: "Advanced"}, func(c *ui.Context) {
-		ui.Text(c, "Inside")
+	tt := disclosureView(&open, CollapsibleProps{Label: "Advanced"}, func() {
+		ui.Text("Inside")
 	})
 	if disclosureExpanded(t, tt, "Advanced") {
 		t.Fatal("the closed disclosure is expanded")
@@ -108,8 +108,8 @@ func TestCollapsibleKeysToggle(t *testing.T) {
 // A nil body draws an empty panel, not a crash.
 func TestCollapsibleNilBody(t *testing.T) {
 	open := true
-	tt := ui.NewTester(func(c *ui.Context) {
-		Collapsible(c, &open, CollapsibleProps{Label: "Advanced"}, nil)
+	tt := ui.NewTester(func() {
+		Collapsible(&open, CollapsibleProps{Label: "Advanced"}, nil)
 	}, 360, 240)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
 	tt.Frame()
@@ -125,9 +125,9 @@ func TestCollapsibleNilBody(t *testing.T) {
 func TestCollapsibleTriggerAboveBody(t *testing.T) {
 	var root ui.Rect
 	open := true
-	tt := ui.NewTester(func(c *ui.Context) {
-		e := Collapsible(c, &open, CollapsibleProps{Label: "Advanced"}, func() {
-			ui.Text(c, "Inside")
+	tt := ui.NewTester(func() {
+		e := Collapsible(&open, CollapsibleProps{Label: "Advanced"}, func() {
+			ui.Text("Inside")
 		})
 		root = e.Bounds()
 	}, 360, 240)
@@ -155,12 +155,12 @@ func TestCollapsibleTriggerAboveBody(t *testing.T) {
 func TestCollapsibleRightToLeftMirrors(t *testing.T) {
 	var root ui.Rect
 	open := true
-	tt := ui.NewTester(func(c *ui.Context) {
-		e := Collapsible(c, &open, CollapsibleProps{
+	tt := ui.NewTester(func() {
+		e := Collapsible(&open, CollapsibleProps{
 			Label:       "Advanced",
 			Description: "More options",
 		}, func() {
-			ui.Text(c, "Inside")
+			ui.Text("Inside")
 		})
 		root = e.Bounds()
 	}, 360, 240)
@@ -194,9 +194,9 @@ func TestCollapsibleRightToLeftMirrors(t *testing.T) {
 // A nil open keeps the disclosure's own state, starting collapsed, and a click
 // opens it for good rather than only for the frame.
 func TestCollapsibleNilOpenStartsCollapsed(t *testing.T) {
-	tt := ui.NewTester(func(c *ui.Context) {
-		Collapsible(c, nil, CollapsibleProps{Label: "Advanced"}, func() {
-			ui.Text(c, "Inside")
+	tt := ui.NewTester(func() {
+		Collapsible(nil, CollapsibleProps{Label: "Advanced"}, func() {
+			ui.Text("Inside")
 		})
 	}, 360, 240)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
@@ -243,9 +243,9 @@ func TestCollapsibleDescriptionIsAHint(t *testing.T) {
 // animation ends.
 func TestCollapsibleClosingKeepsBodyUntilShrunk(t *testing.T) {
 	open := true
-	tt := ui.NewTester(func(c *ui.Context) {
-		Collapsible(c, &open, CollapsibleProps{Label: "Advanced"}, func() {
-			ui.Text(c, "Inside")
+	tt := ui.NewTester(func() {
+		Collapsible(&open, CollapsibleProps{Label: "Advanced"}, func() {
+			ui.Text("Inside")
 		})
 	}, 360, 240)
 	tt.Frame()

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -25,7 +26,7 @@ func dockSample() *DockLayout {
 // dockSampleProps draws each tab's title and names the kit's own controls.
 func dockSampleProps() DockProps {
 	return DockProps{
-		Content: func(c *ui.Context, t DockTab) { ui.Text(c, "body "+t.Title) },
+		Content: func(t DockTab) { ui.Text("body " + t.Title) },
 		Labels: DockLabels{
 			CloseTab:   func(t DockTab) string { return "Close " + t.Title },
 			FloatTab:   func(t DockTab) string { return "Float " + t.Title },
@@ -43,8 +44,8 @@ func dockSampleProps() DockProps {
 }
 
 func dockTester(layout *DockLayout, p DockProps, w, h int) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		Dock(c, layout, p)
+	return ui.NewTester(func() {
+		Dock(layout, p)
 	}, w, h)
 }
 
@@ -326,12 +327,12 @@ func TestDockDragFloatsTab(t *testing.T) {
 	dock := &DockLayout{Root: node}
 	// The dock shares the window with a box on its right, so there is room
 	// outside it to drop in.
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Fill().Children(func() {
-			ui.Column(c).Grow(1).Children(func() {
-				Dock(c, dock, dockSampleProps())
+	tt := ui.NewTester(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Column().Style(s.Grow(1)).Children(func() {
+				Dock(dock, dockSampleProps())
 			})
-			ui.Box(c).Width(120)
+			ui.Box().Style(s.Width(120))
 		})
 	}, 800, 300)
 	from := dockTab(t, tt, "Beta")
@@ -587,11 +588,11 @@ func TestDockFloatsStayInsideTheDock(t *testing.T) {
 			Tabs: []DockTab{{ID: "y", Title: "Output"}},
 		}},
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().Children(func() {
-			ui.Box(c).Height(100).FillWidth()
-			ui.Column(c).Grow(1).Children(func() {
-				Dock(c, layout, dockSampleProps())
+	tt := ui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Box().Style(s.Height(100), s.Width(s.Fill))
+			ui.Column().Style(s.Grow(1)).Children(func() {
+				Dock(layout, dockSampleProps())
 			})
 		})
 	}, 900, 600)
@@ -785,9 +786,9 @@ func TestDockEmptyRootOffersEmptySlot(t *testing.T) {
 	layout := &DockLayout{}
 	calls := 0
 	p := dockSampleProps()
-	p.Empty = func(c *ui.Context, tabset *DockNode) {
+	p.Empty = func(tabset *DockNode) {
 		calls++
-		ui.Text(c, "Nothing open")
+		ui.Text("Nothing open")
 	}
 	tt := dockTester(layout, p, 800, 400)
 	if calls == 0 {
@@ -798,7 +799,7 @@ func TestDockEmptyRootOffersEmptySlot(t *testing.T) {
 	}
 
 	start := &DockLayout{}
-	p.Empty = func(c *ui.Context, tabset *DockNode) {
+	p.Empty = func(tabset *DockNode) {
 		tabset.Tabs = append(tabset.Tabs, DockTab{ID: "welcome", Title: "Welcome"})
 	}
 	tt = dockTester(start, p, 800, 400)
@@ -1027,10 +1028,10 @@ func TestDockPlacementEventOnFloat(t *testing.T) {
 		ids = append(ids, tab.ID)
 		placements = append(placements, pl)
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Fill().Children(func() {
-			ui.Column(c).Grow(1).Children(func() { Dock(c, dock, p) })
-			ui.Box(c).Width(120)
+	tt := ui.NewTester(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			ui.Column().Style(s.Grow(1)).Children(func() { Dock(dock, p) })
+			ui.Box().Style(s.Width(120))
 		})
 	}, 800, 300)
 	from := dockTab(t, tt, "Beta")

@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/style"
 
 	"github.com/vleny/vleny-ui/theme"
 	vlenyui "github.com/vleny/vleny-ui/ui"
@@ -493,7 +493,7 @@ func TestSiteTokensMirrorTheKit(t *testing.T) {
 	light, dark := theme.Light(), theme.Dark()
 	colors := []struct {
 		css         string
-		light, dark ui.Color
+		light, dark style.Color
 	}{
 		{"--canvas", light.Canvas, dark.Canvas},
 		{"--surface", light.Surface, dark.Surface},
@@ -573,7 +573,7 @@ func parseCSSVariables(css string) map[string]string {
 }
 
 // parseCSSColorPair reads either a plain color or light-dark(light, dark).
-func parseCSSColorPair(raw string) (ui.Color, ui.Color, error) {
+func parseCSSColorPair(raw string) (style.Color, style.Color, error) {
 	raw = strings.TrimSpace(raw)
 	if !strings.HasPrefix(raw, "light-dark(") {
 		c, err := parseCSSColor(raw)
@@ -582,11 +582,11 @@ func parseCSSColorPair(raw string) (ui.Color, ui.Color, error) {
 	inner := strings.TrimSuffix(strings.TrimPrefix(raw, "light-dark("), ")")
 	parts := splitTopLevel(inner)
 	if len(parts) != 2 {
-		return ui.Color{}, ui.Color{}, fmt.Errorf("light-dark needs two colors")
+		return style.Color{}, style.Color{}, fmt.Errorf("light-dark needs two colors")
 	}
 	light, err := parseCSSColor(parts[0])
 	if err != nil {
-		return ui.Color{}, ui.Color{}, err
+		return style.Color{}, style.Color{}, err
 	}
 	dark, err := parseCSSColor(parts[1])
 	return light, dark, err
@@ -612,40 +612,40 @@ func splitTopLevel(s string) []string {
 	return parts
 }
 
-func parseCSSColor(s string) (ui.Color, error) {
+func parseCSSColor(s string) (style.Color, error) {
 	s = strings.TrimSpace(s)
 	if strings.HasPrefix(s, "#") {
 		hex := strings.TrimPrefix(s, "#")
 		if len(hex) != 6 {
-			return ui.Color{}, fmt.Errorf("unsupported hex %q", s)
+			return style.Color{}, fmt.Errorf("unsupported hex %q", s)
 		}
 		v, err := strconv.ParseUint(hex, 16, 32)
 		if err != nil {
-			return ui.Color{}, err
+			return style.Color{}, err
 		}
-		return ui.RGB(uint8(v>>16), uint8(v>>8), uint8(v)), nil
+		return style.RGB(uint8(v>>16), uint8(v>>8), uint8(v)), nil
 	}
 	if strings.HasPrefix(s, "rgba(") {
 		inner := strings.TrimSuffix(strings.TrimPrefix(s, "rgba("), ")")
 		parts := strings.Split(inner, ",")
 		if len(parts) != 4 {
-			return ui.Color{}, fmt.Errorf("rgba needs four values")
+			return style.Color{}, fmt.Errorf("rgba needs four values")
 		}
 		var values [3]uint8
 		for i := range 3 {
 			v, err := strconv.Atoi(strings.TrimSpace(parts[i]))
 			if err != nil {
-				return ui.Color{}, err
+				return style.Color{}, err
 			}
 			values[i] = uint8(v)
 		}
 		alpha, err := strconv.ParseFloat(strings.TrimSpace(parts[3]), 32)
 		if err != nil {
-			return ui.Color{}, err
+			return style.Color{}, err
 		}
-		return ui.RGBA(values[0], values[1], values[2], float32(alpha)), nil
+		return style.RGBA(values[0], values[1], values[2], float32(alpha)), nil
 	}
-	return ui.Color{}, fmt.Errorf("unsupported color %q", s)
+	return style.Color{}, fmt.Errorf("unsupported color %q", s)
 }
 
 // findOnly takes exactly one path from a glob. A pattern matching nothing or

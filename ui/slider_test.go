@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -11,8 +12,8 @@ import (
 
 // sliderTester shows one labeled slider, wide enough to drag.
 func sliderTester(value *float64, lo, hi float64, p SliderProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		Slider(c, value, lo, hi, p).Width(200).Label("Volume")
+	return ui.NewTester(func() {
+		Slider(value, lo, hi, p).Style(s.Width(200)).Label("Volume")
 	}, 320, 240)
 }
 
@@ -136,9 +137,9 @@ func TestSliderRTLDrag(t *testing.T) {
 // track does not collapse to the thumb.
 func TestSliderRowKeepsATrack(t *testing.T) {
 	value := 50.0
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Children(func() {
-			Slider(c, &value, 0, 100, SliderProps{}).Label("Volume")
+	tt := ui.NewTester(func() {
+		ui.Row().Children(func() {
+			Slider(&value, 0, 100, SliderProps{}).Label("Volume")
 		})
 	}, 320, 240)
 	tt.Frame()

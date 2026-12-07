@@ -9,10 +9,10 @@ import (
 // skeletonMarkerX returns where a marker text starts after body runs in a row.
 func skeletonMarkerX(t *testing.T, body func(c *ui.Context)) float32 {
 	t.Helper()
-	tr := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Children(func() {
-			body(c)
-			ui.Text(c, "after")
+	tr := ui.NewTester(func() {
+		ui.Row().Children(func() {
+			body()
+			ui.Text("after")
 		})
 	}, 200, 100)
 	tr.Frame()
@@ -26,8 +26,8 @@ func skeletonMarkerX(t *testing.T, body func(c *ui.Context)) float32 {
 // A sized bar holds its width; a zero or negative width or height draws
 // nothing, so the row reads as it would without the bar.
 func TestSkeletonZeroSizeDrawsNothing(t *testing.T) {
-	base := skeletonMarkerX(t, func(c *ui.Context) {})
-	sized := skeletonMarkerX(t, func(c *ui.Context) { Skeleton(c, 40, 12) })
+	base := skeletonMarkerX(t, func() {})
+	sized := skeletonMarkerX(t, func() { Skeleton(40, 12) })
 	if sized <= base {
 		t.Errorf("a 40 wide skeleton left the marker at %v, the empty row's %v", sized, base)
 	}
@@ -41,7 +41,7 @@ func TestSkeletonZeroSizeDrawsNothing(t *testing.T) {
 		{"negative height", 40, -4},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := skeletonMarkerX(t, func(c *ui.Context) { Skeleton(c, tc.w, tc.h) })
+			got := skeletonMarkerX(t, func() { Skeleton(tc.w, tc.h) })
 			if got != base {
 				t.Errorf("the marker moved to %v from %v: the empty skeleton took room", got, base)
 			}
@@ -53,10 +53,10 @@ func TestSkeletonZeroSizeDrawsNothing(t *testing.T) {
 // a column, which is the paragraph's height.
 func skeletonMarkerY(t *testing.T, lines int) float32 {
 	t.Helper()
-	tr := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Children(func() {
-			SkeletonText(c, lines)
-			ui.Text(c, "after")
+	tr := ui.NewTester(func() {
+		ui.Column().Children(func() {
+			SkeletonText(lines)
+			ui.Text("after")
 		})
 	}, 200, 400)
 	tr.Frame()

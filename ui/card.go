@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -94,14 +95,14 @@ type CardProps struct {
 // Do not put other controls in a clickable card, since the button hides them
 // from assistive technology. Set Label on the returned element when the header
 // does not name the card, as with a card whose only content is a preview.
-func Card(c *ui.Context, p CardProps, body func()) ui.Element {
-	tk := theme.Of(c)
+func Card(p CardProps, body func()) ui.Element {
+	tk := theme.Of()
 	var root ui.Element
 	if p.OnClick == nil {
-		root = ui.Column(c)
+		root = ui.Column()
 	} else {
-		root = ui.ButtonBase(c).Column().AlignItems(ui.Stretch).Justify(ui.Start).
-			Cursor(ui.CursorPointer).Transition(RowTransition)
+		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+		root = ui.ButtonBase().Style(s.Direction(s.Vertical), s.Align(s.Stretch), s.Justify(s.Start), s.Cursor(s.CursorPointer)).Transition(RowTransition)
 	}
 	state := buttonRest
 	if p.OnClick != nil {
@@ -114,16 +115,16 @@ func Card(c *ui.Context, p CardProps, body func()) ui.Element {
 	}
 	root.Children(func() {
 		if p.Preview != nil {
-			ui.Column(c).FillWidth().Shrink(0).Children(p.Preview)
+			ui.Column().Style(s.Width(s.Fill), s.NoShrink(true)).Children(p.Preview)
 		}
-		content := ui.Column(c).FillWidth().Shrink(0).
-			PaddingY(cardPadY).PaddingX(cardPadX).Gap(cardGap)
+		content := ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(cardPadY, cardPadX, cardPadY, cardPadX), s.Gap(cardGap))
 		content.Children(func() {
-			cardHeader(c, tk, p)
+			cardHeader(tk, p)
+			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if body != nil {
-				ui.Column(c).FillWidth().MinWidth(0).Children(body)
+				ui.Column().Style(s.Width(s.Fill), s.MinWidth(0)).Children(body)
 			}
-			cardFooter(c, p)
+			cardFooter(p)
 		})
 	})
 	if p.OnClick != nil {
@@ -141,19 +142,18 @@ func Card(c *ui.Context, p CardProps, body func()) ui.Element {
 // the description in one row, the header actions at its trailing edge, and the
 // meta row under it. A header with nothing to show draws nothing, so an empty
 // card has no stray row above its body.
-func cardHeader(c *ui.Context, tk *theme.Tokens, p CardProps) {
+func cardHeader(tk *theme.Tokens, p CardProps) {
 	hasRow := p.Leading != nil || p.Icon != nil || p.Header != "" ||
 		p.Description != "" || p.HeaderActions != nil
 	if !hasRow && p.Meta == nil {
 		return
 	}
-	ui.Column(c).FillWidth().Shrink(0).Gap(cardMetaGap).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Gap(cardMetaGap)).Children(func() {
 		if hasRow {
-			cardHeaderRow(c, tk, p)
+			cardHeaderRow(tk, p)
 		}
 		if p.Meta != nil {
-			ui.Row(c).FillWidth().Wrap().Gap(cardMetaGap).
-				AlignItems(ui.Center).Children(p.Meta)
+			ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(cardMetaGap), s.Align(s.Center)).Children(p.Meta)
 		}
 	})
 }
@@ -161,32 +161,34 @@ func cardHeader(c *ui.Context, tk *theme.Tokens, p CardProps) {
 // cardHeaderRow builds the header's one row: the leading mark, the title
 // column, and the trailing actions. The title column grows, so the actions stay
 // at the edge; without a title the spacer keeps them there.
-func cardHeaderRow(c *ui.Context, tk *theme.Tokens, p CardProps) {
-	ui.Row(c).FillWidth().Gap(cardIconGap).AlignItems(ui.Center).Children(func() {
+func cardHeaderRow(tk *theme.Tokens, p CardProps) {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(cardIconGap), s.Align(s.Center)).Children(func() {
 		switch {
 		case p.Leading != nil:
-			ui.Row(c).Shrink(0).AlignItems(ui.Center).Children(p.Leading)
+			ui.Row().Style(s.NoShrink(true), s.Align(s.Center)).Children(p.Leading)
 		case p.Icon != nil:
-			ui.Icon(c, p.Icon).Size(cardIconSize, cardIconSize).
-				TextColor(tk.Icon).Shrink(0)
+			// TODO(mygo 1.0): .TextColor(tk.Icon) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Icon(p.Icon).Size(cardIconSize, cardIconSize).
+				Style(s.TextColor(tk.Icon), s.NoShrink(true))
 		}
 		if p.Header != "" || p.Description != "" {
-			ui.Column(c).Grow(1).MinWidth(0).Gap(cardTitleGap).Children(func() {
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(cardTitleGap)).Children(func() {
 				if p.Header != "" {
-					ui.Text(c, p.Header).FontSize(tk.FontSize).
-						FixedLineHeight(ControlTextLine).FontWeight(fontWeightMedium).
-						TextColor(tk.TextPrimary).SingleLine()
+					// TODO(mygo 1.0): .FontSize(tk.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(p.Header).Style(s.FontSize(tk.FontSize), s.FixedLineHeight(ControlTextLine), s.FontWeight(s.Weight(
+						fontWeightMedium)), s.TextColor(tk.TextPrimary), s.SingleLine(true))
 				}
 				if p.Description != "" {
-					ui.Text(c, p.Description).FontSize(MetaSize).
-						FixedLineHeight(MetaLine).TextColor(tk.TextDescription).Wrap()
+					// TODO(mygo 1.0): .TextColor(tk.TextDescription) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(p.Description).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(tk.TextDescription))
 				}
 			})
 		} else {
-			ui.Box(c).Grow(1)
+			ui.Box().Style(s.Grow(1))
 		}
 		if p.HeaderActions != nil {
-			ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(cardActionGap).
+			ui.Row().Style(s.NoShrink(true), s.Align(s.Center), s.Gap(cardActionGap)).
 				Children(p.HeaderActions)
 		}
 	})
@@ -195,16 +197,16 @@ func cardHeaderRow(c *ui.Context, tk *theme.Tokens, p CardProps) {
 // cardFooter builds the footer row: the leading content, a spacer when there
 // are actions, and the actions at the trailing edge. Without actions the
 // leading content keeps the start, as a footer with only a note does.
-func cardFooter(c *ui.Context, p CardProps) {
+func cardFooter(p CardProps) {
 	if p.Footer == nil && p.FooterActions == nil {
 		return
 	}
-	ui.Row(c).FillWidth().Gap(cardFooterGap).AlignItems(ui.Center).Children(func() {
+	ui.Row().Style(s.Width(s.Fill), s.Gap(cardFooterGap), s.Align(s.Center)).Children(func() {
 		if p.Footer != nil {
 			p.Footer()
 		}
 		if p.FooterActions != nil {
-			ui.Box(c).Grow(1)
+			ui.Box().Style(s.Grow(1))
 			p.FooterActions()
 		}
 	})
@@ -223,7 +225,7 @@ func linkName(header, description string) string {
 // cardColors returns a card's fill and edge for its appearance and state. The
 // fill steps from the surface's own tone to the kit's hover and pressed layers,
 // so a card answers the pointer as a settings row does.
-func cardColors(tk *theme.Tokens, a CardAppearance, state buttonState) (bg, border ui.Color) {
+func cardColors(tk *theme.Tokens, a CardAppearance, state buttonState) (bg, border s.Color) {
 	switch a {
 	case CardOutline:
 		switch state {
@@ -232,15 +234,15 @@ func cardColors(tk *theme.Tokens, a CardAppearance, state buttonState) (bg, bord
 		case buttonHover:
 			return tk.Fill, tk.Border
 		}
-		return ui.Transparent, tk.Border
+		return s.Transparent, tk.Border
 	case CardSubtle:
 		switch state {
 		case buttonActive:
-			return tk.FillStrong, ui.Transparent
+			return tk.FillStrong, s.Transparent
 		case buttonHover:
-			return tk.Fill, ui.Transparent
+			return tk.Fill, s.Transparent
 		}
-		return ui.Transparent, ui.Transparent
+		return s.Transparent, s.Transparent
 	default:
 		switch state {
 		case buttonActive:

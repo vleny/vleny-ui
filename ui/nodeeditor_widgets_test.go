@@ -29,11 +29,12 @@ func knobWidgets(hits *int) map[graph.NodeTypeID]NodeWidgets {
 			return []NodeWidget{{
 				Key:  "hit",
 				Rect: graph.Rect{X: 10, Y: 10, W: 100, H: 32},
-				Build: func(c *ui.Context, w NodeWidgetView) ui.Element {
-					b := Button(c, "Hit", ButtonProps{})
-					if b.Clicked() {
+				Build: func(w NodeWidgetView) ui.Element {
+					b := Button("Hit", ButtonProps{})
+					// TODO(mygo 1.0): this handler changes *hits, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
+					b.OnClick(func() {
 						*hits++
-					}
+					})
 					return b
 				},
 			}}
@@ -45,8 +46,8 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 	g, r, id := nodeWidgetSample(t)
 	st := NewNodeEditorState()
 	hits := 0
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph",
 			Widgets: knobWidgets(&hits),
 		})
@@ -111,8 +112,8 @@ func TestNodeEditorWidgetReadOnly(t *testing.T) {
 	g, r, id := nodeWidgetSample(t)
 	st := NewNodeEditorState()
 	hits := 0
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph", ReadOnly: true,
 			Widgets: knobWidgets(&hits),
 		})
@@ -140,14 +141,14 @@ func TestNodeEditorWidgetHiddenAtLowZoom(t *testing.T) {
 			return []NodeWidget{{
 				Key:  "hit",
 				Rect: graph.Rect{X: 10, Y: 10, W: 100, H: 32},
-				Build: func(c *ui.Context, w NodeWidgetView) ui.Element {
-					return Button(c, "Hit", ButtonProps{})
+				Build: func(w NodeWidgetView) ui.Element {
+					return Button("Hit", ButtonProps{})
 				},
 			}}
 		},
 	}
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph", Widgets: widgets,
 		})
 	}, 600, 400)
@@ -168,8 +169,8 @@ func TestNodeEditorCommitKeepsSelection(t *testing.T) {
 	g, r, id := nodeWidgetSample(t)
 	st := NewNodeEditorState()
 	var changes []NodeEditorChange
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph",
 			Events: NodeEditorEvents{OnChange: func(ch NodeEditorChange) {
 				changes = append(changes, ch)

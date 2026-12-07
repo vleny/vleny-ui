@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -69,12 +70,12 @@ type MenuItemProps struct {
 //	StyleButton(c, trig, "Actions", ButtonProps{})
 //
 // MenuButton is the same for a labelled button that holds its own open state.
-func Menu(c *ui.Context, open *bool, items []MenuItemProps, onPick func(i int)) ui.Element {
+func Menu(open *bool, items []MenuItemProps, onPick func(i int)) ui.Element {
 	if open == nil {
 		panic("vlenyui: Menu needs a non-nil open pointer")
 	}
-	tk := theme.Of(c)
-	m := ui.MenuBase(c, open)
+	tk := theme.Of()
+	m := ui.MenuBase(open)
 	m.Popup(func(panel ui.Element) {
 		// The base attaches the panel flush to the trigger; the same gap as
 		// the popover and the select popup keeps it apart. The layout reads
@@ -82,8 +83,8 @@ func Menu(c *ui.Context, open *bool, items []MenuItemProps, onPick func(i int)) 
 		panel.Margin(popoverGap, 0, 0, 0)
 		// MyGo keys the menu's panel on the trigger itself, and refuses
 		// another key on a panel it initialized as a menu.
-		applyPanel(c, panel, nil, tk, popupMetrics(tk))
-		menuRows(c, tk, m, items, onPick)
+		applyPanel(panel, nil, tk, popupMetrics(tk))
+		menuRows(tk, m, items, onPick)
 	})
 	return m.Trigger
 }
@@ -91,7 +92,7 @@ func Menu(c *ui.Context, open *bool, items []MenuItemProps, onPick func(i int)) 
 // menuRows builds the rows of a menu. When a row carries a mark, the others
 // reserve its room so that every label starts at the same edge; an icon
 // reserves its room the same way.
-func menuRows(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, items []MenuItemProps, onPick func(int)) {
+func menuRows(tk *theme.Tokens, m ui.MenuParts, items []MenuItemProps, onPick func(int)) {
 	marked, iconed := false, false
 	for _, it := range items {
 		marked = marked || it.Checkbox || it.Radio
@@ -99,21 +100,22 @@ func menuRows(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, items []MenuItemP
 	}
 	for i, it := range items {
 		if it.Separator {
-			menuSeparator(c, tk)
+			menuSeparator(tk)
 			continue
 		}
-		menuRow(c, tk, m, it, i, marked, iconed, onPick)
+		menuRow(tk, m, it, i, marked, iconed, onPick)
 	}
 }
 
 // menuRow builds one row. The row the pointer or the keys are on takes the
 // tertiary fill; a check box or radio row keeps a mark at its start, an icon
 // follows it, and a shortcut sits at its end.
-func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i int, marked, iconed bool, onPick func(int)) {
+func menuRow(tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i int, marked, iconed bool, onPick func(int)) {
 	// Item, CheckItem, RadioItem and SubmenuItem all register a row with the
 	// base, so only the one the caller asked for is built: building two would
 	// leave an unnamed row the keys land on. A check box or a radio wins over a
 	// submenu.
+	c := ui.Current()
 	var row ui.Element
 	switch {
 	case p.Checkbox:
@@ -137,28 +139,32 @@ func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i
 	}).Label(p.Label).Disabled(p.Disabled)
 	row.Children(func() {
 		if marked {
-			menuMark(c, fg, p)
+			menuMark(fg, p)
 		}
 		switch {
 		case p.Icon != nil:
-			ui.Icon(c, p.Icon).Size(selectGlyphSize, selectGlyphSize).
-				TextColor(fg).Shrink(0).AccessHidden(true)
+			// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Icon(p.Icon).Size(selectGlyphSize, selectGlyphSize).
+				Style(s.TextColor(fg), s.NoShrink(true)).AccessHidden(true)
 		case iconed:
 			// Keep the labels in line with the rows that carry an icon.
-			ui.Box(c).Size(selectGlyphSize, selectGlyphSize).Shrink(0).AccessHidden(true)
+			ui.Box().Size(selectGlyphSize, selectGlyphSize).Style(s.NoShrink(true)).AccessHidden(true)
 		}
-		ui.Text(c, p.Label).SingleLine().Grow(1)
+		ui.Text(p.Label).Style(s.SingleLine(true), s.Grow(1))
 		if p.Shortcut != "" {
 			// The shortcut is a hint, not the row's name: keep it out of what
 			// assistive technology reads for the row.
-			ui.Text(c, p.Shortcut).SingleLine().FontSize(tk.FontSizeSM).
-				TextColor(tk.TextTertiary).Shrink(0).AccessHidden(true)
+			// TODO(mygo 1.0): .FontSize(tk.FontSizeSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Text(p.Shortcut).Style(s.SingleLine(true), s.FontSize(tk.FontSizeSM), s.TextColor(tk.TextTertiary), s.NoShrink(true)).AccessHidden(true)
 		}
 		if parent {
 			// The base already tells assistive technology the row expands; the
 			// chevron is only its mark, pointing where the panel opens.
-			ui.Icon(c, Icon("chevron-right")).Size(selectGlyphSize, selectGlyphSize).
-				TextColor(tk.Icon).Shrink(0).AccessHidden(true).
+			// TODO(mygo 1.0): .TextColor(tk.Icon) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): transforms are attributes in 1.0 (s.X, s.Y, s.Scale, s.Rotate…, or s.Pose(s.Transform{…})), animated with ui.Animate(…); ui.Transforms([]s.Transform{…}) composes them in the order given, as the calls did
+			ui.Icon(Icon("chevron-right")).Size(selectGlyphSize, selectGlyphSize).
+				Style(s.TextColor(tk.Icon), s.NoShrink(true)).AccessHidden(true).
 				Rotate(submenuChevronTurn(c.Direction() == ui.RightToLeft))
 		}
 	})
@@ -167,10 +173,10 @@ func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i
 			// The base attaches the submenu flush to its row; the floating
 			// panels' gap keeps it apart on the side it opens to.
 			panel.MarginStart(popoverGap)
-			applyPanel(c, panel, nil, tk, popupMetrics(tk))
+			applyPanel(panel, nil, tk, popupMetrics(tk))
 			// A submenu's rows are named by path, which onPick's one index
 			// cannot give: they report through their own Action.
-			menuRows(c, tk, m, p.Submenu, nil)
+			menuRows(tk, m, p.Submenu, nil)
 		})
 	} else if row.Clicked() && !p.Disabled {
 		switch {
@@ -185,21 +191,21 @@ func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i
 // menuMark draws a row's leading mark in the glyph box every row reserves: a
 // check for a checked check box row, a dot for the chosen radio row, and
 // nothing for any other row, so the labels stay on one edge.
-func menuMark(c *ui.Context, fg ui.Color, p MenuItemProps) ui.Element {
+func menuMark(fg s.Color, p MenuItemProps) ui.Element {
 	switch {
 	case !p.Checked:
-		return ui.Box(c).Size(selectGlyphSize, selectGlyphSize).Shrink(0).AccessHidden(true)
+		return ui.Box().Size(selectGlyphSize, selectGlyphSize).Style(s.NoShrink(true)).AccessHidden(true)
 	case p.Radio:
 		// A radio's mark is the chosen radio's dot, in the row's own color: the
 		// dot the choice controls use, at the menu glyph's size.
-		return ui.Box(c).Size(selectGlyphSize, selectGlyphSize).Shrink(0).
+		return ui.Box().Size(selectGlyphSize, selectGlyphSize).Style(s.NoShrink(true)).
 			AccessHidden(true).Draw(func(pl *ui.Painter, r ui.Rect) {
 			d := radioDotRect(selectGlyphSize)
 			pl.Fill(ui.Rect{X: r.X + d.X, Y: r.Y + d.Y, W: d.W, H: d.H}, fg, d.W/2)
 		})
 	default:
-		return ui.Icon(c, Icon("check")).Size(selectGlyphSize, selectGlyphSize).
-			TextColor(fg).Shrink(0).AccessHidden(true)
+		return ui.Icon(Icon("check")).Size(selectGlyphSize, selectGlyphSize).
+			Style(s.TextColor(fg), s.NoShrink(true)).AccessHidden(true)
 	}
 }
 
@@ -215,14 +221,14 @@ func submenuChevronTurn(rtl bool) float32 {
 // menuSeparator draws the rule between two rows. The panel pads 4 and the rule
 // insets another 4, as MyGo's drawn menu insets its separator rather than
 // running it to the panel's edge.
-func menuSeparator(c *ui.Context, tk *theme.Tokens) {
-	ui.Box(c).Height(ruleHeight).FillWidth().Shrink(0).
-		Margin(menuSeparatorGap, menuSeparatorGap).Background(tk.Border)
+func menuSeparator(tk *theme.Tokens) {
+	// TODO(mygo 1.0): .Background(tk.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	ui.Box().Style(s.Height(ruleHeight), s.Width(s.Fill), s.NoShrink(true), s.Margin(menuSeparatorGap, menuSeparatorGap), s.Background(tk.Border))
 }
 
 // menuItemColor is a row's text: the error color for a danger row, else the
 // body color. A disabled row keeps it, and the base dims the whole row.
-func menuItemColor(tk *theme.Tokens, p MenuItemProps) ui.Color {
+func menuItemColor(tk *theme.Tokens, p MenuItemProps) s.Color {
 	if p.Danger {
 		return tk.Error
 	}
@@ -236,15 +242,16 @@ type menuOpenState struct{}
 // opens and closes itself. It is Menu with a styled trigger and a chevron, for
 // a caller that does not hold the open state; a caller that does, or wants
 // another trigger, uses Menu.
-func MenuButton(c *ui.Context, label string, items []MenuItemProps, onPick func(i int)) ui.Element {
-	tk := theme.Of(c)
+func MenuButton(label string, items []MenuItemProps, onPick func(i int)) ui.Element {
+	tk := theme.Of()
 	// The open state lives on a zero-size box built before the trigger:
 	// MenuBase needs its pointer before the trigger exists.
-	open := detachedState(c, menuOpenState{}, func() bool { return false })
-	trig := StyleButton(c, Menu(c, open, items, onPick), "", ButtonProps{})
+	open := detachedState(menuOpenState{}, func() bool { return false })
+	trig := StyleButton(Menu(open, items, onPick), "", ButtonProps{})
+	// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
 	trig.Gap(selectGap).Children(func() {
-		ui.Text(c, label).SingleLine().Grow(1)
-		selectChevron(c, tk, selectGlyphSize)
+		ui.Text(label).Style(s.SingleLine(true), s.Grow(1))
+		selectChevron(tk, selectGlyphSize)
 	})
 	return trig
 }

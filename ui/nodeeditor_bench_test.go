@@ -47,8 +47,8 @@ func nodeEditorBenchGraph(b *testing.B, nodes, edges int) (*graph.Graph, *graph.
 func benchmarkNodeEditorPan(b *testing.B, nodes, edges int) {
 	g, r := nodeEditorBenchGraph(b, nodes, edges)
 	st := NewNodeEditorState()
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{Graph: g, Registry: r, State: st, Label: "Graph"})
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, Label: "Graph"})
 	}, 1280, 800)
 	tr.Frame()
 	b.ReportAllocs()
@@ -65,8 +65,8 @@ func BenchmarkNodeEditorPan5000(b *testing.B) { benchmarkNodeEditorPan(b, 5000, 
 func BenchmarkNodeEditorZoom5000(b *testing.B) {
 	g, r := nodeEditorBenchGraph(b, 5000, 1000)
 	st := NewNodeEditorState()
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{Graph: g, Registry: r, State: st, Label: "Graph"})
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, Label: "Graph"})
 	}, 1280, 800)
 	tr.Frame()
 	b.ReportAllocs()

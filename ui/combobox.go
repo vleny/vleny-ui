@@ -4,6 +4,7 @@ import (
 	"math"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -38,12 +39,13 @@ type ComboboxProps struct {
 //
 // The option that matches the typed text first is shown first, and the match
 // ignores case and surrounding spaces.
-func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui.Element {
+func Combobox(text *string, options []string, p ComboboxProps) ui.Element {
+	c := ui.Current()
 	if text == nil {
 		panic("vlenyui: Combobox needs a non-nil text pointer")
 	}
-	tk := theme.Of(c)
-	cb := ui.ComboboxBase(c, text)
+	tk := theme.Of()
+	cb := ui.ComboboxBase(text)
 	in := cb.Input
 	rtl := c.Direction() == ui.RightToLeft
 	active := cb.Open() || in.FocusVisible() || in.Hovered()
@@ -53,9 +55,11 @@ func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui
 	// clear of its slot.
 	left, right := comboboxPads(rtl)
 	m := inputMetrics(tk)
+	// TODO(mygo 1.0): .Height(m.height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Padding(right) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .PlaceholderColor(tk.TextPlaceholder) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	in = controlBox(in, tk, m, triggerFill(tk, in), controlBorder(tk, active), tk.TextPrimary).
-		Height(m.height).Padding(controlPadY, right, controlPadY, left).
-		PlaceholderColor(tk.TextPlaceholder).
+		Style(s.Height(m.height), s.Padding(controlPadY, right, controlPadY, left), s.PlaceholderColor(tk.TextPlaceholder)).
 		AutoComplete(ui.AutoCompleteList).Disabled(p.Disabled).
 		Placeholder(p.Placeholder)
 	in = fieldEdge(in, tk, cb.Open() || in.FocusVisible(), false)
@@ -85,12 +89,12 @@ func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui
 	cb.Popup(func(panel ui.Element) {
 		// The base attaches the popup flush to the input, as the select's
 		// popup sits against its trigger.
-		applyPanel(c, panel, text, tk, dropdownMetrics(tk))
-		scroll := ui.Scroll(c).Shrink(1)
+		applyPanel(panel, text, tk, dropdownMetrics(tk))
+		scroll := ui.ScrollView().Style(s.Shrink(1))
 		scroll.Children(func() {
-			ui.Column(c).FillWidth().Children(func() {
+			ui.Column().Style(s.Width(s.Fill)).Children(func() {
 				for _, opt := range shown {
-					comboboxItem(c, tk, cb, opt)
+					comboboxItem(tk, cb, opt)
 				}
 			})
 		})
@@ -98,6 +102,7 @@ func Combobox(c *ui.Context, text *string, options []string, p ComboboxProps) ui
 	// Chosen flushes the options' input, so a click or Enter applies in this
 	// build pass. Replace the whole text as one edit and keep it selected, so
 	// the next keystroke replaces the choice.
+	// TODO(mygo 1.0): .Chosen is not in 1.0: see docs/ui/migration.md
 	if choice, ok := cb.Chosen(); ok {
 		in.ReplaceText(0, math.MaxInt, choice)
 		in.SetTextSelection(0, math.MaxInt)
@@ -121,14 +126,14 @@ func comboboxPads(rightToLeft bool) (left, right float32) {
 // comboboxItem builds one option with the select's row recipe: the highlighted
 // row takes the tertiary fill, and the row is named by its text. It is the same
 // row as select.go's selectItem; a change to the recipe needs to move both.
-func comboboxItem(c *ui.Context, tk *theme.Tokens, cb ui.ComboboxParts, option string) {
+func comboboxItem(tk *theme.Tokens, cb ui.ComboboxParts, option string) {
 	item := cb.Item(option)
 	stylePopupRow(item, tk, popupRowProps{
 		gap:         selectGap,
 		fg:          tk.TextPrimary,
 		highlighted: item.Highlighted(),
 	}).Label(option)
-	item.Children(func() { ui.Text(c, option).SingleLine() })
+	item.Children(func() { ui.Text(option).Style(s.SingleLine(true)) })
 }
 
 // comboboxMatching returns the options containing query, ignoring case and

@@ -196,8 +196,8 @@ func TestNodeEditorBundleViewAndDelete(t *testing.T) {
 	b.At = graph.Pt(280, 180)
 
 	var sawBundle bool
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph",
 			EdgeRenderer: func(_ *ui.Painter, v EdgeView) {
 				if v.Bundle != nil && v.Bundle.ID == b.ID {
@@ -232,8 +232,8 @@ func TestNodeEditorBundleViewAndDelete(t *testing.T) {
 func TestNodeEditorBundleReadOnly(t *testing.T) {
 	g, r, e1, e2 := nodeEditorBundleSample(t)
 	st := NewNodeEditorState()
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{Graph: g, Registry: r, State: st, Label: "Graph", ReadOnly: true})
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, Label: "Graph", ReadOnly: true})
 	}, 600, 400)
 	tr.Frame()
 	st.Selection.AddEdge(e1.ID)

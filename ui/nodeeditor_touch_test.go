@@ -139,8 +139,8 @@ func TestNodeEditorTouchLongPressOpensMenu(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()
 	var got NodeEditorMenu
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph",
 			Events: NodeEditorEvents{OnContextMenu: func(m NodeEditorMenu) { got = m }},
 		})
@@ -168,8 +168,8 @@ func TestNodeEditorTouchLongPressOpensMenu(t *testing.T) {
 func TestNodeEditorTouchLongPressOpensAdd(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph",
 			AddSearch: true,
 			Labels: NodeEditorLabels{

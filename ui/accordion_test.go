@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -10,10 +11,10 @@ import (
 // while that section is open.
 func TestAccordionClickTogglesOne(t *testing.T) {
 	general, privacy := true, false
-	tt := ui.NewTester(func(c *ui.Context) {
-		Accordion(c, []AccordionItem{
-			{Label: "General", Open: &general, Body: func() { ui.Text(c, "Save") }},
-			{Label: "Privacy", Open: &privacy, Body: func() { ui.Text(c, "Tracking") }},
+	tt := ui.NewTester(func() {
+		Accordion([]AccordionItem{
+			{Label: "General", Open: &general, Body: func() { ui.Text("Save") }},
+			{Label: "Privacy", Open: &privacy, Body: func() { ui.Text("Tracking") }},
 		})
 	}, 400, 300)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
@@ -40,8 +41,8 @@ func TestAccordionClickTogglesOne(t *testing.T) {
 // The arrows, Home and End move the focus between the headers.
 func TestAccordionKeysMoveFocus(t *testing.T) {
 	general, privacy, advanced := true, false, false
-	tt := ui.NewTester(func(c *ui.Context) {
-		Accordion(c, []AccordionItem{
+	tt := ui.NewTester(func() {
+		Accordion([]AccordionItem{
 			{Label: "General", Open: &general},
 			{Label: "Privacy", Open: &privacy},
 			{Label: "Advanced", Open: &advanced},
@@ -81,10 +82,10 @@ func TestAccordionKeysMoveFocus(t *testing.T) {
 // section's expanded state follows.
 func TestAccordionKeysToggle(t *testing.T) {
 	general, privacy := true, false
-	tt := ui.NewTester(func(c *ui.Context) {
-		Accordion(c, []AccordionItem{
-			{Label: "General", Open: &general, Body: func() { ui.Text(c, "Save") }},
-			{Label: "Privacy", Open: &privacy, Body: func() { ui.Text(c, "Tracking") }},
+	tt := ui.NewTester(func() {
+		Accordion([]AccordionItem{
+			{Label: "General", Open: &general, Body: func() { ui.Text("Save") }},
+			{Label: "Privacy", Open: &privacy, Body: func() { ui.Text("Tracking") }},
 		})
 	}, 400, 300)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
@@ -115,9 +116,9 @@ func TestAccordionKeysToggle(t *testing.T) {
 func TestAccordionHeaderAboveBody(t *testing.T) {
 	var root ui.Rect
 	open := true
-	tt := ui.NewTester(func(c *ui.Context) {
-		e := Accordion(c, []AccordionItem{
-			{Label: "General", Open: &open, Body: func() { ui.Text(c, "Save") }},
+	tt := ui.NewTester(func() {
+		e := Accordion([]AccordionItem{
+			{Label: "General", Open: &open, Body: func() { ui.Text("Save") }},
 		})
 		root = e.Bounds()
 	}, 400, 300)
@@ -146,10 +147,10 @@ func TestAccordionHeaderAboveBody(t *testing.T) {
 // A nil Open keeps the section's own state, collapsed at first, so a stack of
 // zero-value states starts closed without any pointer.
 func TestAccordionNilOpenStartsCollapsed(t *testing.T) {
-	tt := ui.NewTester(func(c *ui.Context) {
-		Accordion(c, []AccordionItem{
-			{Label: "General", Body: func() { ui.Text(c, "Save") }},
-			{Label: "Privacy", Body: func() { ui.Text(c, "Tracking") }},
+	tt := ui.NewTester(func() {
+		Accordion([]AccordionItem{
+			{Label: "General", Body: func() { ui.Text("Save") }},
+			{Label: "Privacy", Body: func() { ui.Text("Tracking") }},
 		})
 	}, 400, 300)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
@@ -179,16 +180,16 @@ func TestAccordionNilOpenStartsCollapsed(t *testing.T) {
 
 // Two accordions on one page keep their own open state across frames.
 func TestAccordionsKeepIndependentState(t *testing.T) {
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Gap(8).Children(func() {
-			ui.Column(c).Width(180).Children(func() {
-				Accordion(c, []AccordionItem{
-					{Label: "Left", Body: func() { ui.Text(c, "Left body") }},
+	tt := ui.NewTester(func() {
+		ui.Row().Style(style.Gap(8)).Children(func() {
+			ui.Column().Style(style.Width(180)).Children(func() {
+				Accordion([]AccordionItem{
+					{Label: "Left", Body: func() { ui.Text("Left body") }},
 				})
 			})
-			ui.Column(c).Width(180).Children(func() {
-				Accordion(c, []AccordionItem{
-					{Label: "Right", Body: func() { ui.Text(c, "Right body") }},
+			ui.Column().Style(style.Width(180)).Children(func() {
+				Accordion([]AccordionItem{
+					{Label: "Right", Body: func() { ui.Text("Right body") }},
 				})
 			})
 		})
@@ -230,12 +231,12 @@ func TestAccordionsKeepIndependentState(t *testing.T) {
 func TestAccordionKeyKeepsStateAcrossReorder(t *testing.T) {
 	type section struct{ key, label string }
 	items := []section{{"a", "Alpha"}, {"b", "Beta"}}
-	view := func(c *ui.Context) {
+	view := func() {
 		built := make([]AccordionItem, len(items))
 		for i, s := range items {
 			built[i] = AccordionItem{Key: s.key, Label: s.label}
 		}
-		Accordion(c, built)
+		Accordion(built)
 	}
 	tt := ui.NewTester(view, 400, 300)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
@@ -268,9 +269,9 @@ func TestAccordionKeyKeepsStateAcrossReorder(t *testing.T) {
 // A nil body draws an empty panel, and an empty item list draws an empty stack;
 // neither is a crash.
 func TestAccordionZeroValues(t *testing.T) {
-	tt := ui.NewTester(func(c *ui.Context) {
-		Accordion(c, []AccordionItem{{Label: "General"}})
-		Accordion(c, nil)
+	tt := ui.NewTester(func() {
+		Accordion([]AccordionItem{{Label: "General"}})
+		Accordion(nil)
 	}, 400, 300)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
 	tt.Frame()

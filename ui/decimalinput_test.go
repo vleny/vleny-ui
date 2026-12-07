@@ -12,8 +12,8 @@ import (
 func TestDecimalInputSteps(t *testing.T) {
 	value := "1234.50"
 	var row ui.Rect
-	tr := ui.NewTester(func(c *ui.Context) {
-		row = DecimalInput(c, &value, DecimalInputProps{Step: "0.01"}).Bounds()
+	tr := ui.NewTester(func() {
+		row = DecimalInput(&value, DecimalInputProps{Step: "0.01"}).Bounds()
 	}, 400, 120)
 	tr.Frame()
 
@@ -32,9 +32,9 @@ func TestDecimalInputSteps(t *testing.T) {
 // which the enclosing Field shows.
 func TestDecimalInputRejectsOutOfRange(t *testing.T) {
 	value := ""
-	tr := ui.NewTester(func(c *ui.Context) {
-		Field(c, FieldProps{Label: "Amount"}, func() {
-			DecimalInput(c, &value, DecimalInputProps{Lo: "10", Step: "0.01"})
+	tr := ui.NewTester(func() {
+		Field(FieldProps{Label: "Amount"}, func() {
+			DecimalInput(&value, DecimalInputProps{Lo: "10", Step: "0.01"})
 		})
 	}, 400, 200)
 	tr.Frame()
@@ -58,8 +58,8 @@ func TestDecimalInputRejectsOutOfRange(t *testing.T) {
 // The zero value is usable: an empty Step means one.
 func TestDecimalInputZeroPropsStepOne(t *testing.T) {
 	value := "41"
-	tr := ui.NewTester(func(c *ui.Context) {
-		DecimalInput(c, &value, DecimalInputProps{})
+	tr := ui.NewTester(func() {
+		DecimalInput(&value, DecimalInputProps{})
 	}, 400, 120)
 	tr.Frame()
 

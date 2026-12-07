@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -34,27 +35,28 @@ type AccordionItem struct {
 // An empty items list draws an empty stack. A nil Open keeps that section's own
 // state, collapsed at first: MyGo's CollapsibleBase dereferences Open, so the
 // kit supplies the state there rather than panicking.
-func Accordion(c *ui.Context, items []AccordionItem) ui.Element {
-	tk := theme.Of(c)
-	acc := ui.AccordionBase(c)
+func Accordion(items []AccordionItem) ui.Element {
+	tk := theme.Of()
+	acc := ui.AccordionBase()
 	acc.Root.FillWidth().Shrink(0).Gap(accordionGap)
 	acc.Root.Children(func() {
 		for _, it := range items {
-			item := ui.Column(c).FillWidth().Shrink(0).Gap(collapsiblePanelGap)
+			item := ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Gap(collapsiblePanelGap))
 			if it.Key != nil {
 				item.Key(it.Key)
 			}
 			item.Children(func() {
 				open := it.Open
 				if open == nil {
+					// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
 					open = ui.Local(item, collapsibleOpenState{}, func() bool { return false })
 				}
 				// The base attaches its header to the current parent as it is
 				// created, so it has to be built here: only then are the header
 				// and the panel it opens both children of item, in that order.
 				parts := acc.Item(open)
-				disclosureTrigger(c, tk, parts, it.Label, "")
-				disclosurePanel(c, tk, parts, false, it.Body)
+				disclosureTrigger(tk, parts, it.Label, "")
+				disclosurePanel(tk, parts, false, it.Body)
 			})
 		}
 	})

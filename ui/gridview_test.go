@@ -10,13 +10,14 @@ import (
 // gridLabel names an item the grid tests show.
 func gridLabel(i int) string { return fmt.Sprintf("Item %d", i) }
 
+// TODO(mygo 1.0): ui.GridState is gone: GridView takes items, a key and a cell function; a grid of elements is a Box with s.Columns(…)
 // gridTester frames a grid of n items in 448 by 400 DIPs: with MinWidth 100
 // and the theme's 8 gap, four columns fit.
 func gridTester(s *ui.GridState, n int, p GridViewProps) *ui.Tester {
 	p.Count = n
-	return ui.NewTester(func(c *ui.Context) {
-		GridView(c, s, p, func(i int) {
-			ui.Text(c, gridLabel(i))
+	return ui.NewTester(func() {
+		GridView(s, p, func(i int) {
+			ui.Text(gridLabel(i))
 		})
 	}, 448, 400)
 }
@@ -25,6 +26,7 @@ func gridTester(s *ui.GridState, n int, p GridViewProps) *ui.Tester {
 // technology reports the cell chosen in a grid named by the props.
 func TestGridViewClickChoosesCell(t *testing.T) {
 	selected := -1
+	// TODO(mygo 1.0): ui.GridState is gone: GridView takes items, a key and a cell function; a grid of elements is a Box with s.Columns(…)
 	s := ui.GridState{Selected: &selected, Label: gridLabel}
 	tr := gridTester(&s, 10, GridViewProps{MinWidth: 100, Height: 80, Label: "Grid"})
 	tr.Frame()
@@ -52,6 +54,7 @@ func TestGridViewClickChoosesCell(t *testing.T) {
 // on Item 6.
 func TestGridViewKeysMoveInTwoDimensions(t *testing.T) {
 	selected := -1
+	// TODO(mygo 1.0): ui.GridState is gone: GridView takes items, a key and a cell function; a grid of elements is a Box with s.Columns(…)
 	s := ui.GridState{Selected: &selected, Label: gridLabel}
 	tr := gridTester(&s, 10, GridViewProps{MinWidth: 100, Height: 80})
 	tr.Frame()
@@ -77,6 +80,7 @@ func TestGridViewKeysMoveInTwoDimensions(t *testing.T) {
 // give none.
 func TestGridViewItemHeight(t *testing.T) {
 	selected := -1
+	// TODO(mygo 1.0): ui.GridState is gone: GridView takes items, a key and a cell function; a grid of elements is a Box with s.Columns(…)
 	s := ui.GridState{Selected: &selected, Label: gridLabel}
 	tr := gridTester(&s, 8, GridViewProps{MinWidth: 100, Height: 80})
 	tr.Frame()
@@ -105,8 +109,8 @@ func TestGridViewItemHeight(t *testing.T) {
 // A zero-value grid builds with no items and no state, and a nil item builds
 // the cells empty.
 func TestGridViewEmpty(t *testing.T) {
-	tr := ui.NewTester(func(c *ui.Context) {
-		GridView(c, nil, GridViewProps{}, nil)
+	tr := ui.NewTester(func() {
+		GridView(nil, GridViewProps{}, nil)
 	}, 300, 200)
 	tr.Frame()
 	for _, a := range tr.AccessAll() {
@@ -116,9 +120,10 @@ func TestGridViewEmpty(t *testing.T) {
 	}
 
 	selected := -1
+	// TODO(mygo 1.0): ui.GridState is gone: GridView takes items, a key and a cell function; a grid of elements is a Box with s.Columns(…)
 	s := ui.GridState{Selected: &selected, Label: gridLabel}
-	tr = ui.NewTester(func(c *ui.Context) {
-		GridView(c, &s, GridViewProps{Count: 3}, nil)
+	tr = ui.NewTester(func() {
+		GridView(&s, GridViewProps{Count: 3}, nil)
 	}, 300, 200)
 	tr.Frame()
 	if _, ok := tr.AccessByRole(ui.RoleListItem, "Item 0"); !ok {
@@ -129,9 +134,9 @@ func TestGridViewEmpty(t *testing.T) {
 // A nil state uses the grid's own: the items still show, though the caller
 // keeps no pointer for a choice.
 func TestGridViewNilState(t *testing.T) {
-	tr := ui.NewTester(func(c *ui.Context) {
-		GridView(c, nil, GridViewProps{Count: 2, Label: "Own state"}, func(i int) {
-			ui.Text(c, gridLabel(i))
+	tr := ui.NewTester(func() {
+		GridView(nil, GridViewProps{Count: 2, Label: "Own state"}, func(i int) {
+			ui.Text(gridLabel(i))
 		})
 	}, 300, 200)
 	tr.Frame()

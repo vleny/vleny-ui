@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"unicode"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -28,21 +29,25 @@ type AvatarProps struct {
 // returned element. This draws the same circle from elements to honour Size and
 // the kit's fill and text tokens. A blank name with no image draws nothing,
 // rather than an unnamed image node.
-func Avatar(c *ui.Context, name string, image *ui.Bitmap, p AvatarProps) ui.Element {
+func Avatar(name string, image *ui.Bitmap, p AvatarProps) ui.Element {
 	if name == "" && image == nil {
 		return ui.Element{}
 	}
-	tk := theme.Of(c)
+	tk := theme.Of()
 	size := avatarSize(p)
-	a := ui.Box(c).Size(size, size).Radius(size / 2).Clip().Shrink(0).Center().
-		Background(tk.SurfaceOverlay).Role(ui.RoleImage).Label(name)
+	// TODO(mygo 1.0): .Radius(size / 2) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(tk.SurfaceOverlay) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	a := ui.Box().Size(size, size).Style(s.Radius(size/2), s.Overflow(s.Clip), s.NoShrink(true), s.Align(s.Center), s.Justify(s.Center), s.Background(tk.SurfaceOverlay)).Role(ui.RoleImage).Label(name)
 	a.Children(func() {
+		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if image != nil {
-			ui.Image(c, image).Fit(ui.Cover).Size(size, size)
+			ui.Image(image).Fit(ui.Cover).Size(size, size)
 			return
 		}
-		ui.Text(c, avatarInitials(name)).FontSize(size * avatarInitialScale).
-			FontWeight(FontWeightSemibold).TextColor(tk.TextLabel).SingleLine()
+		// TODO(mygo 1.0): .FontSize(size * avatarInitialScale) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .TextColor(tk.TextLabel) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(avatarInitials(name)).Style(s.FontSize(size*avatarInitialScale), s.FontWeight(s.Weight(
+			FontWeightSemibold)), s.TextColor(tk.TextLabel), s.SingleLine(true))
 	})
 	return a
 }

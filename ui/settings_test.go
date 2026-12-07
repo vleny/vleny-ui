@@ -25,13 +25,13 @@ func settingsView(build func(c *ui.Context)) *ui.Tester {
 func TestSettingsCardShowsTextAndControl(t *testing.T) {
 	var card ui.Rect
 	on := false
-	tt := settingsView(func(c *ui.Context) {
-		card = SettingsCard(c, SettingsCardProps{
+	tt := settingsView(func() {
+		card = SettingsCard(SettingsCardProps{
 			Header:      "Sync",
 			Description: "Keep files up to date",
 			Icon:        Icon("settings"),
 		}, func() {
-			Switch(c, &on).Label("Sync now")
+			Switch(&on).Label("Sync now")
 		}).Bounds()
 	})
 
@@ -64,8 +64,8 @@ func TestSettingsCardShowsTextAndControl(t *testing.T) {
 func TestSettingsCardClickAndKeys(t *testing.T) {
 	clicks := 0
 	name := linkName("Sync", "Keep files up to date")
-	tt := settingsView(func(c *ui.Context) {
-		SettingsCard(c, SettingsCardProps{
+	tt := settingsView(func() {
+		SettingsCard(SettingsCardProps{
 			Header:      "Sync",
 			Description: "Keep files up to date",
 			OnClick:     func() { clicks++ },
@@ -99,8 +99,8 @@ func TestSettingsCardClickAndKeys(t *testing.T) {
 func TestSettingsCardDisabled(t *testing.T) {
 	clicks := 0
 	name := linkName("Sync", "Keep files up to date")
-	tt := settingsView(func(c *ui.Context) {
-		SettingsCard(c, SettingsCardProps{
+	tt := settingsView(func() {
+		SettingsCard(SettingsCardProps{
 			Header:      "Sync",
 			Description: "Keep files up to date",
 			OnClick:     func() { clicks++ },
@@ -125,13 +125,13 @@ func TestSettingsCardDisabled(t *testing.T) {
 func TestSettingsExpanderToggles(t *testing.T) {
 	open := false
 	on := false
-	tt := settingsView(func(c *ui.Context) {
-		SettingsExpander(c, &open, SettingsExpanderProps{
+	tt := settingsView(func() {
+		SettingsExpander(&open, SettingsExpanderProps{
 			Header:       "Advanced",
 			ChevronLabel: "Show all settings",
 		}, nil, func() {
-			SettingsItem(c, SettingsCardProps{Header: "Wi-Fi"}, func() {
-				Switch(c, &on).Label("Wi-Fi")
+			SettingsItem(SettingsCardProps{Header: "Wi-Fi"}, func() {
+				Switch(&on).Label("Wi-Fi")
 			})
 		})
 	})
@@ -160,12 +160,12 @@ func TestSettingsExpanderToggles(t *testing.T) {
 
 // A nil open keeps the expander's own state, collapsed at first.
 func TestSettingsExpanderNilOpenStartsCollapsed(t *testing.T) {
-	tt := settingsView(func(c *ui.Context) {
-		SettingsExpander(c, nil, SettingsExpanderProps{
+	tt := settingsView(func() {
+		SettingsExpander(nil, SettingsExpanderProps{
 			Header:       "Advanced",
 			ChevronLabel: "Show all settings",
 		}, nil, func() {
-			SettingsItem(c, SettingsCardProps{Header: "Wi-Fi"}, nil)
+			SettingsItem(SettingsCardProps{Header: "Wi-Fi"}, nil)
 		})
 	})
 
@@ -188,12 +188,12 @@ func TestSettingsExpanderNilOpenStartsCollapsed(t *testing.T) {
 func TestSettingsExpanderContentIsReachable(t *testing.T) {
 	open := false
 	on := false
-	tt := settingsView(func(c *ui.Context) {
-		SettingsExpander(c, &open, SettingsExpanderProps{
+	tt := settingsView(func() {
+		SettingsExpander(&open, SettingsExpanderProps{
 			Header:       "Network",
 			ChevronLabel: "Show network",
 		}, func() {
-			Switch(c, &on).Label("Wi-Fi")
+			Switch(&on).Label("Wi-Fi")
 		}, nil)
 	})
 
@@ -215,16 +215,16 @@ func TestSettingsExpanderGeometry(t *testing.T) {
 	var root ui.Rect
 	open := true
 	headerOn, itemOn := false, false
-	tt := settingsView(func(c *ui.Context) {
-		root = SettingsExpander(c, &open, SettingsExpanderProps{
+	tt := settingsView(func() {
+		root = SettingsExpander(&open, SettingsExpanderProps{
 			Header:       "Network",
 			Icon:         Icon("settings"),
 			ChevronLabel: "Show network",
 		}, func() {
-			Switch(c, &headerOn).Label("Header switch")
+			Switch(&headerOn).Label("Header switch")
 		}, func() {
-			SettingsItem(c, SettingsCardProps{Header: "Wi-Fi"}, func() {
-				Switch(c, &itemOn).Label("Item switch")
+			SettingsItem(SettingsCardProps{Header: "Wi-Fi"}, func() {
+				Switch(&itemOn).Label("Item switch")
 			})
 		}).Bounds()
 	})
@@ -280,13 +280,13 @@ func TestSettingsExpanderGeometry(t *testing.T) {
 func TestSettingsExpanderRightToLeftMirrors(t *testing.T) {
 	var root ui.Rect
 	open := true
-	tt := settingsView(func(c *ui.Context) {
-		root = SettingsExpander(c, &open, SettingsExpanderProps{
+	tt := settingsView(func() {
+		root = SettingsExpander(&open, SettingsExpanderProps{
 			Header:       "Network",
 			Icon:         Icon("settings"),
 			ChevronLabel: "Show network",
 		}, nil, func() {
-			SettingsItem(c, SettingsCardProps{Header: "Wi-Fi"}, nil)
+			SettingsItem(SettingsCardProps{Header: "Wi-Fi"}, nil)
 		}).Bounds()
 	})
 	tt.SetDirection(ui.RightToLeft)
@@ -321,12 +321,12 @@ func TestSettingsExpanderRightToLeftMirrors(t *testing.T) {
 func TestSettingsItemClick(t *testing.T) {
 	open := true
 	clicks := 0
-	tt := settingsView(func(c *ui.Context) {
-		SettingsExpander(c, &open, SettingsExpanderProps{
+	tt := settingsView(func() {
+		SettingsExpander(&open, SettingsExpanderProps{
 			Header:       "Advanced",
 			ChevronLabel: "Show all settings",
 		}, nil, func() {
-			SettingsItem(c, SettingsCardProps{
+			SettingsItem(SettingsCardProps{
 				Header:      "Wi-Fi",
 				Description: "Join networks",
 				OnClick:     func() { clicks++ },
@@ -346,8 +346,8 @@ func TestSettingsItemClick(t *testing.T) {
 // is never left unnamed for assistive technology.
 func TestSettingsExpanderChevronFallsBackToHeader(t *testing.T) {
 	open := false
-	tt := settingsView(func(c *ui.Context) {
-		SettingsExpander(c, &open, SettingsExpanderProps{Header: "Advanced"}, nil, nil)
+	tt := settingsView(func() {
+		SettingsExpander(&open, SettingsExpanderProps{Header: "Advanced"}, nil, nil)
 	})
 
 	if _, ok := tt.AccessByRole(ui.RoleDisclosure, "Advanced"); !ok {

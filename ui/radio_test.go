@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -78,9 +79,9 @@ func TestRadioGap(t *testing.T) {
 // from the dot and the label, still chooses it.
 func TestRadioGroupRowIsClickable(t *testing.T) {
 	selected := "a"
-	tr := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Width(240).Children(func() {
-			RadioGroup(c, &selected, []RadioOption[string]{
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Width(240)).Children(func() {
+			RadioGroup(&selected, []RadioOption[string]{
 				{Value: "a", Label: "Alpha"},
 				{Value: "b", Label: "Beta"},
 			}, RadioGroupProps{Label: "Pick", Horizontal: true, Row: true, RowHeight: 44})
@@ -116,9 +117,9 @@ func TestRadioGroupRowIsClickable(t *testing.T) {
 // label alone, and lets the row grow past its minimum height.
 func TestRadioGroupDescription(t *testing.T) {
 	selected := "a"
-	tr := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Width(240).Children(func() {
-			RadioGroup(c, &selected, []RadioOption[string]{
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Width(240)).Children(func() {
+			RadioGroup(&selected, []RadioOption[string]{
 				{Value: "a", Label: "Alpha", Description: "First choice"},
 			}, RadioGroupProps{Row: true, RowHeight: 32})
 		})

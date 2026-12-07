@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
@@ -64,16 +65,16 @@ var playDefs = map[string]playDef{
 // --- Buttons ---------------------------------------------------------------
 
 var buttonPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSelectRow(c, "变体", &p.btnVariant, buttonVariants)
-		tuneSegmentedRow(c, "尺寸", &p.btnSize, buttonSizes)
-		tuneTextRow(c, "文字", &p.btnLabel)
-		tuneSwitchRow(c, "禁用", &p.btnDisabled)
+		tuneSelectRow("变体", &p.btnVariant, buttonVariants)
+		tuneSegmentedRow("尺寸", &p.btnSize, buttonSizes)
+		tuneTextRow("文字", &p.btnLabel)
+		tuneSwitchRow("禁用", &p.btnDisabled)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		vui.Button(c, p.btnLabel, vui.ButtonProps{
+		vui.Button(p.btnLabel, vui.ButtonProps{
 			Variant: buttonVariantOf(p.btnVariant),
 			Size:    sizeOf(p.btnSize),
 		}).Disabled(p.btnDisabled)
@@ -92,17 +93,17 @@ var buttonPlay = playDef{
 }
 
 var iconButtonPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSelectRow(c, "表面", &p.iconVariant, iconVariants)
-		tuneSegmentedRow(c, "尺寸", &p.iconSize, buttonSizes)
-		tuneSelectRow(c, "图标", &p.iconPick, iconChoices)
-		tuneSwitchRow(c, "危险", &p.iconDanger)
-		tuneSwitchRow(c, "禁用", &p.iconDisabled)
+		tuneSelectRow("表面", &p.iconVariant, iconVariants)
+		tuneSegmentedRow("尺寸", &p.iconSize, buttonSizes)
+		tuneSelectRow("图标", &p.iconPick, iconChoices)
+		tuneSwitchRow("危险", &p.iconDanger)
+		tuneSwitchRow("禁用", &p.iconDisabled)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		vui.ActionIcon(c, vui.Icon(enumName(iconChoices, p.iconPick)), vui.ActionIconProps{
+		vui.ActionIcon(vui.Icon(enumName(iconChoices, p.iconPick)), vui.ActionIconProps{
 			Variant: iconVariantOf(p.iconVariant),
 			Size:    sizeOf(p.iconSize),
 			Danger:  p.iconDanger,
@@ -129,18 +130,18 @@ var iconButtonPlay = playDef{
 // --- Text inputs -----------------------------------------------------------
 
 var inputPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "值", &p.inputValue)
-		tuneTextRow(c, "占位符", &p.inputPlaceholder)
-		tuneSwitchRow(c, "只读", &p.inputReadOnly)
-		tuneSwitchRow(c, "无效", &p.inputInvalid)
-		tuneSwitchRow(c, "禁用", &p.inputDisabled)
+		tuneTextRow("值", &p.inputValue)
+		tuneTextRow("占位符", &p.inputPlaceholder)
+		tuneSwitchRow("只读", &p.inputReadOnly)
+		tuneSwitchRow("无效", &p.inputInvalid)
+		tuneSwitchRow("禁用", &p.inputDisabled)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		ui.Column(c).Width(stageWidth(c, 260)).Children(func() {
-			vui.Input(c, &p.inputValue, vui.InputProps{
+		ui.Column().Style(s.Width(stageWidth(260))).Children(func() {
+			vui.Input(&p.inputValue, vui.InputProps{
 				Placeholder: p.inputPlaceholder,
 				ReadOnly:    p.inputReadOnly,
 				Invalid:     p.inputInvalid,
@@ -178,18 +179,18 @@ func inputPropsCode(placeholder string, readOnly, invalid bool) string {
 }
 
 var textAreaPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "值", &p.areaValue)
-		tuneTextRow(c, "占位符", &p.areaPlaceholder)
-		tuneSwitchRow(c, "只读", &p.areaReadOnly)
-		tuneSwitchRow(c, "无效", &p.areaInvalid)
-		tuneSwitchRow(c, "禁用", &p.areaDisabled)
+		tuneTextRow("值", &p.areaValue)
+		tuneTextRow("占位符", &p.areaPlaceholder)
+		tuneSwitchRow("只读", &p.areaReadOnly)
+		tuneSwitchRow("无效", &p.areaInvalid)
+		tuneSwitchRow("禁用", &p.areaDisabled)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		ui.Column(c).Width(stageWidth(c, 320)).Children(func() {
-			vui.TextArea(c, &p.areaValue, vui.TextAreaProps{
+		ui.Column().Style(s.Width(stageWidth(320))).Children(func() {
+			vui.TextArea(&p.areaValue, vui.TextAreaProps{
 				Placeholder: p.areaPlaceholder,
 				ReadOnly:    p.areaReadOnly,
 				Invalid:     p.areaInvalid,
@@ -205,26 +206,26 @@ var textAreaPlay = playDef{
 }
 
 var scrubPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "标题", &p.scrubCaption)
-		tuneSliderRow(c, "值", &p.scrubValue, p.scrubMin, p.scrubMax, p.scrubStep, scrubFormat(p.scrubStep))
-		tuneSliderRow(c, "下限", &p.scrubMin, 0, 50, 5, intFormat)
-		tuneSliderRow(c, "上限", &p.scrubMax, 50, 400, 10, intFormat)
-		tuneSliderRow(c, "步长", &p.scrubStep, 0.5, 10, 0.5, scrubFormat(p.scrubStep))
-		tuneSliderRow(c, "宽度", &p.scrubWidth, 0, 240, 20, func(v float64) string {
+		tuneTextRow("标题", &p.scrubCaption)
+		tuneSliderRow("值", &p.scrubValue, p.scrubMin, p.scrubMax, p.scrubStep, scrubFormat(p.scrubStep))
+		tuneSliderRow("下限", &p.scrubMin, 0, 50, 5, intFormat)
+		tuneSliderRow("上限", &p.scrubMax, 50, 400, 10, intFormat)
+		tuneSliderRow("步长", &p.scrubStep, 0.5, 10, 0.5, scrubFormat(p.scrubStep))
+		tuneSliderRow("宽度", &p.scrubWidth, 0, 240, 20, func(v float64) string {
 			if v <= 0 {
 				return "自适应"
 			}
 			return intFormat(v)
 		})
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		vui.ScrubLabel(c, &p.scrubValue, p.scrubMin, p.scrubMax, p.scrubStep, vui.ScrubLabelProps{
+		vui.ScrubLabel(&p.scrubValue, p.scrubMin, p.scrubMax, p.scrubStep, vui.ScrubLabelProps{
 			Caption: p.scrubCaption,
 			Format:  scrubFormat(p.scrubStep),
-			Width:   stageWidth(c, float32(p.scrubWidth)),
+			Width:   stageWidth(float32(p.scrubWidth)),
 		}).Label(p.scrubCaption)
 	},
 	code: func(g *gallery) string {
@@ -236,18 +237,18 @@ var scrubPlay = playDef{
 }
 
 var searchPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "占位符", &p.searchPlaceholder)
-		tuneSliderRow(c, "宽度", &p.searchWidth, 160, 360, 20, intFormat)
-		tuneSwitchRow(c, "禁用", &p.searchDisabled)
+		tuneTextRow("占位符", &p.searchPlaceholder)
+		tuneSliderRow("宽度", &p.searchWidth, 160, 360, 20, intFormat)
+		tuneSwitchRow("禁用", &p.searchDisabled)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		vui.SearchField(c, &p.searchValue, vui.SearchFieldProps{
+		vui.SearchField(&p.searchValue, vui.SearchFieldProps{
 			Placeholder: p.searchPlaceholder,
 			Label:       "搜索",
-			Width:       stageWidth(c, float32(p.searchWidth)),
+			Width:       stageWidth(float32(p.searchWidth)),
 		}).Disabled(p.searchDisabled)
 	},
 	code: func(g *gallery) string {
@@ -259,20 +260,20 @@ var searchPlay = playDef{
 }
 
 var numberPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSliderRow(c, "值", &p.numberValue, p.numberMin, p.numberMax, p.numberStep, intFormat)
-		tuneSliderRow(c, "下限", &p.numberMin, 0, 50, 1, intFormat)
-		tuneSliderRow(c, "上限", &p.numberMax, 50, 200, 1, intFormat)
-		tuneSliderRow(c, "步长", &p.numberStep, 1, 20, 1, intFormat)
-		tuneSliderRow(c, "宽度", &p.numberWidth, 120, 260, 10, intFormat)
-		tuneSwitchRow(c, "禁用", &p.numberDisabled)
+		tuneSliderRow("值", &p.numberValue, p.numberMin, p.numberMax, p.numberStep, intFormat)
+		tuneSliderRow("下限", &p.numberMin, 0, 50, 1, intFormat)
+		tuneSliderRow("上限", &p.numberMax, 50, 200, 1, intFormat)
+		tuneSliderRow("步长", &p.numberStep, 1, 20, 1, intFormat)
+		tuneSliderRow("宽度", &p.numberWidth, 120, 260, 10, intFormat)
+		tuneSwitchRow("禁用", &p.numberDisabled)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		vui.NumberField(c, &p.numberValue, p.numberMin, p.numberMax, p.numberStep, vui.NumberFieldProps{
+		vui.NumberField(&p.numberValue, p.numberMin, p.numberMax, p.numberStep, vui.NumberFieldProps{
 			Label: "数量",
-			Width: stageWidth(c, float32(p.numberWidth)),
+			Width: stageWidth(float32(p.numberWidth)),
 		}).Disabled(p.numberDisabled)
 	},
 	code: func(g *gallery) string {
@@ -285,18 +286,18 @@ var numberPlay = playDef{
 }
 
 var colorPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSelectRow(c, "格式", &p.colorFormats, colorFormats)
-		tuneSwitchRow(c, "不透明度", &p.colorAlpha)
-		tuneSwitchRow(c, "预设色板", &p.colorSwatches)
-		tuneSwitchRow(c, "最近使用", &p.colorRecent)
-		tuneSwitchRow(c, "对比度", &p.colorContrast)
+		tuneSelectRow("格式", &p.colorFormats, colorFormats)
+		tuneSwitchRow("不透明度", &p.colorAlpha)
+		tuneSwitchRow("预设色板", &p.colorSwatches)
+		tuneSwitchRow("最近使用", &p.colorRecent)
+		tuneSwitchRow("对比度", &p.colorContrast)
 	},
-	sample: func(g *gallery, c *ui.Context) {
-		vui.ColorField(c, &g.play.colorValue, vui.ColorFieldProps{
+	sample: func(g *gallery) {
+		vui.ColorField(&g.play.colorValue, vui.ColorFieldProps{
 			Label:  "颜色",
-			Width:  stageWidth(c, 200),
+			Width:  stageWidth(200),
 			Picker: playPicker(g),
 		})
 	},
@@ -344,28 +345,28 @@ func playPicker(g *gallery) vui.ColorPickerProps {
 }
 
 var playSwatches = []vui.ColorSwatch{
-	{Color: ui.Hex("#EF4444"), Label: "红"},
-	{Color: ui.Hex("#F97316"), Label: "橙"},
-	{Color: ui.Hex("#EAB308"), Label: "黄"},
-	{Color: ui.Hex("#22C55E"), Label: "绿"},
-	{Color: ui.Hex("#14B8A6"), Label: "青"},
-	{Color: ui.Hex("#3B82F6"), Label: "蓝"},
-	{Color: ui.Hex("#A855F7"), Label: "紫"},
-	{Color: ui.Hex("#71717A"), Label: "灰"},
+	{Color: s.Hex("#EF4444"), Label: "红"},
+	{Color: s.Hex("#F97316"), Label: "橙"},
+	{Color: s.Hex("#EAB308"), Label: "黄"},
+	{Color: s.Hex("#22C55E"), Label: "绿"},
+	{Color: s.Hex("#14B8A6"), Label: "青"},
+	{Color: s.Hex("#3B82F6"), Label: "蓝"},
+	{Color: s.Hex("#A855F7"), Label: "紫"},
+	{Color: s.Hex("#71717A"), Label: "灰"},
 }
 
 // --- Choices ---------------------------------------------------------------
 
 var checkboxPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "标签", &p.checkLabel)
-		tuneSwitchRow(c, "选中", &p.checkOn)
-		tuneSwitchRow(c, "禁用", &p.checkDisabled)
+		tuneTextRow("标签", &p.checkLabel)
+		tuneSwitchRow("选中", &p.checkOn)
+		tuneSwitchRow("禁用", &p.checkDisabled)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		vui.Checkbox(c, &p.checkOn, p.checkLabel).Disabled(p.checkDisabled)
+		vui.Checkbox(&p.checkOn, p.checkLabel).Disabled(p.checkDisabled)
 	},
 	code: func(g *gallery) string {
 		p := &g.play
@@ -375,28 +376,28 @@ var checkboxPlay = playDef{
 }
 
 var radioPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSwitchRow(c, "行式选项", &p.radioRow)
+		tuneSwitchRow("行式选项", &p.radioRow)
 		if !p.radioRow {
-			tuneSwitchRow(c, "横向排列", &p.radioHorizontal)
+			tuneSwitchRow("横向排列", &p.radioHorizontal)
 		}
-		tuneSwitchRow(c, "禁用「从不」", &p.radioDisabled)
+		tuneSwitchRow("禁用「从不」", &p.radioDisabled)
 		// The stage changes the same value the select shows, so the select
 		// reads the current choice each frame and writes a click back; a
 		// change in either place moves the other.
 		picked := clampInt(radioIndexOf(p.radioValue), 0, len(radioChoices)-1)
-		tuneSelectRow(c, "选中", &picked, radioLabels)
+		tuneSelectRow("选中", &picked, radioLabels)
 		p.radioValue = radioChoices[picked].Value
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
 		options := []vui.RadioOption[string]{
 			{Value: "daily", Label: "每天"},
 			{Value: "weekly", Label: "每周"},
 			{Value: "never", Label: "从不", Disabled: p.radioDisabled},
 		}
-		vui.RadioGroup(c, &p.radioValue, options, vui.RadioGroupProps{
+		vui.RadioGroup(&p.radioValue, options, vui.RadioGroupProps{
 			Label:      "同步频率",
 			Horizontal: p.radioHorizontal && !p.radioRow,
 			Row:        p.radioRow,
@@ -447,16 +448,16 @@ func radioIndexOf(value string) int {
 }
 
 var switchPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSwitchRow(c, "开启", &p.switchOn)
-		tuneSwitchRow(c, "禁用", &p.switchDisabled)
+		tuneSwitchRow("开启", &p.switchOn)
+		tuneSwitchRow("禁用", &p.switchDisabled)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-			vui.Switch(c, &p.switchOn).Label("自动同步").Disabled(p.switchDisabled)
-			demoui.InlineLabel(c, "自动同步")
+		ui.Row().Style(s.Gap(10), s.Align(s.Center)).Children(func() {
+			vui.Switch(&p.switchOn).Label("自动同步").Disabled(p.switchDisabled)
+			demoui.InlineLabel("自动同步")
 		})
 	},
 	code: func(g *gallery) string {
@@ -466,17 +467,17 @@ var switchPlay = playDef{
 }
 
 var sliderPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSliderRow(c, "值", &p.sliderValue, p.sliderMin, p.sliderMax, p.sliderStep, intFormat)
-		tuneSliderRow(c, "最小值", &p.sliderMin, 0, 50, 1, intFormat)
-		tuneSliderRow(c, "最大值", &p.sliderMax, 50, 200, 1, intFormat)
-		tuneSliderRow(c, "步长", &p.sliderStep, 1, 20, 1, intFormat)
+		tuneSliderRow("值", &p.sliderValue, p.sliderMin, p.sliderMax, p.sliderStep, intFormat)
+		tuneSliderRow("最小值", &p.sliderMin, 0, 50, 1, intFormat)
+		tuneSliderRow("最大值", &p.sliderMax, 50, 200, 1, intFormat)
+		tuneSliderRow("步长", &p.sliderStep, 1, 20, 1, intFormat)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		ui.Column(c).Width(stageWidth(c, 320)).Children(func() {
-			vui.Slider(c, &p.sliderValue, p.sliderMin, p.sliderMax,
+		ui.Column().Style(s.Width(stageWidth(320))).Children(func() {
+			vui.Slider(&p.sliderValue, p.sliderMin, p.sliderMax,
 				vui.SliderProps{Step: p.sliderStep}).Label("音量")
 		})
 	},
@@ -489,18 +490,18 @@ var sliderPlay = playDef{
 }
 
 var chipPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "文字", &p.chipText)
-		tuneSwitchRow(c, "选中", &p.chipSelected)
-		tuneSwitchRow(c, "图标", &p.chipIcon)
-		tuneSwitchRow(c, "圆点", &p.chipDot)
-		tuneSwitchRow(c, "禁用", &p.chipDisabled)
+		tuneTextRow("文字", &p.chipText)
+		tuneSwitchRow("选中", &p.chipSelected)
+		tuneSwitchRow("图标", &p.chipIcon)
+		tuneSwitchRow("圆点", &p.chipDot)
+		tuneSwitchRow("禁用", &p.chipDisabled)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		tk := theme.Of(c)
-		vui.Chip(c, p.chipText, vui.ChipProps{
+		tk := theme.Of()
+		vui.Chip(p.chipText, vui.ChipProps{
 			Selected: p.chipSelected,
 			Disabled: p.chipDisabled,
 			DotColor: playDot(p.chipDot, tk.Info),
@@ -531,17 +532,17 @@ var chipPlay = playDef{
 }
 
 var segmentedPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSliderRow(c, "段数", &p.segCountF, 2, 5, 1, intFormat)
+		tuneSliderRow("段数", &p.segCountF, 2, 5, 1, intFormat)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
 		n := clampInt(int(p.segCountF), 2, len(segLabels))
 		if p.segIndex >= n {
 			p.segIndex = 0
 		}
-		vui.Segmented(c, &p.segIndex, segLabels[:n]).Label("视图")
+		vui.Segmented(&p.segIndex, segLabels[:n]).Label("视图")
 	},
 	code: func(g *gallery) string {
 		n := clampInt(int(g.play.segCountF), 2, len(segLabels))
@@ -553,13 +554,13 @@ var segmentedPlay = playDef{
 // --- Pickers ---------------------------------------------------------------
 
 var selectPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "占位符", &p.selectPlaceholder)
-		tuneSliderRow(c, "宽度", &p.selectWidth, 140, 320, 20, intFormat)
-		tuneSwitchRow(c, "禁用「Durian」", &p.selectDisabled)
+		tuneTextRow("占位符", &p.selectPlaceholder)
+		tuneSliderRow("宽度", &p.selectWidth, 140, 320, 20, intFormat)
+		tuneSwitchRow("禁用「Durian」", &p.selectDisabled)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
 		// The bench starts with nothing chosen, so the placeholder the
 		// inspector can edit is visible on the stage. No option holds the
@@ -571,9 +572,9 @@ var selectPlay = playDef{
 				Disabled: p.selectDisabled && name == "Durian",
 			})
 		}
-		vui.Select(c, &p.selectValue, options, vui.SelectProps{
+		vui.Select(&p.selectValue, options, vui.SelectProps{
 			Placeholder: p.selectPlaceholder,
-			Width:       stageWidth(c, float32(p.selectWidth)),
+			Width:       stageWidth(float32(p.selectWidth)),
 		})
 	},
 	code: func(g *gallery) string {
@@ -593,17 +594,17 @@ var selectPlay = playDef{
 }
 
 var comboboxPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "占位符", &p.comboPlaceholder)
-		tuneSliderRow(c, "宽度", &p.comboWidth, 140, 320, 20, intFormat)
-		tuneSwitchRow(c, "禁用", &p.comboDisabled)
+		tuneTextRow("占位符", &p.comboPlaceholder)
+		tuneSliderRow("宽度", &p.comboWidth, 140, 320, 20, intFormat)
+		tuneSwitchRow("禁用", &p.comboDisabled)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		vui.Combobox(c, &p.comboValue, cityOptions, vui.ComboboxProps{
+		vui.Combobox(&p.comboValue, cityOptions, vui.ComboboxProps{
 			Placeholder: p.comboPlaceholder,
-			Width:       stageWidth(c, float32(p.comboWidth)),
+			Width:       stageWidth(float32(p.comboWidth)),
 		}).Disabled(p.comboDisabled)
 	},
 	code: func(g *gallery) string {
@@ -615,15 +616,15 @@ var comboboxPlay = playDef{
 }
 
 var datePlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSliderRow(c, "宽度", &p.dateWidth, 130, 260, 10, intFormat)
-		tuneSwitchRow(c, "禁用", &p.dateDisabled)
+		tuneSliderRow("宽度", &p.dateWidth, 130, 260, 10, intFormat)
+		tuneSwitchRow("禁用", &p.dateDisabled)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		vui.DateField(c, &p.dateValue, vui.DateFieldProps{
-			Label: "日期", Width: stageWidth(c, float32(p.dateWidth)),
+		vui.DateField(&p.dateValue, vui.DateFieldProps{
+			Label: "日期", Width: stageWidth(float32(p.dateWidth)),
 		}).Disabled(p.dateDisabled)
 	},
 	code: func(g *gallery) string {
@@ -635,15 +636,15 @@ var datePlay = playDef{
 }
 
 var timePlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSliderRow(c, "宽度", &p.timeWidth, 120, 220, 10, intFormat)
-		tuneSwitchRow(c, "禁用", &p.timeDisabled)
+		tuneSliderRow("宽度", &p.timeWidth, 120, 220, 10, intFormat)
+		tuneSwitchRow("禁用", &p.timeDisabled)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		vui.TimeField(c, &p.timeValue, vui.TimeFieldProps{
-			Label: "时间", Width: stageWidth(c, float32(p.timeWidth)),
+		vui.TimeField(&p.timeValue, vui.TimeFieldProps{
+			Label: "时间", Width: stageWidth(float32(p.timeWidth)),
 		}).Disabled(p.timeDisabled)
 	},
 	code: func(g *gallery) string {
@@ -655,11 +656,11 @@ var timePlay = playDef{
 }
 
 var calendarPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
-		tuneSwitchRow(c, "只浏览不选择", &g.play.calendarBrowse)
+	params: func(g *gallery) {
+		tuneSwitchRow("只浏览不选择", &g.play.calendarBrowse)
 	},
-	sample: func(g *gallery, c *ui.Context) {
-		vui.Calendar(c, &g.calendar, vui.CalendarProps{
+	sample: func(g *gallery) {
+		vui.Calendar(&g.calendar, vui.CalendarProps{
 			Label: "月历", Browse: g.play.calendarBrowse,
 		})
 	},
@@ -676,12 +677,12 @@ var calendarPlay = playDef{
 // --- Data ------------------------------------------------------------------
 
 var badgePlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
-		tuneSelectRow(c, "色调", &g.play.badgeTone, tones)
+	params: func(g *gallery) {
+		tuneSelectRow("色调", &g.play.badgeTone, tones)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		vui.Badge(c, enumName(tones, p.badgeTone), vui.BadgeProps{Tone: toneOf(p.badgeTone)})
+		vui.Badge(enumName(tones, p.badgeTone), vui.BadgeProps{Tone: toneOf(p.badgeTone)})
 	},
 	code: func(g *gallery) string {
 		p := &g.play
@@ -692,18 +693,18 @@ var badgePlay = playDef{
 }
 
 var tagPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "文字", &p.tagText)
-		tuneSegmentedRow(c, "变体", &p.tagVariant, []string{"Outlined", "Filled"})
-		tuneSelectRow(c, "色调", &p.tagTone, tones)
-		tuneSwitchRow(c, "圆点", &p.tagDot)
-		tuneSwitchRow(c, "图标", &p.tagIcon)
-		tuneSwitchRow(c, "可移除", &p.tagRemove)
+		tuneTextRow("文字", &p.tagText)
+		tuneSegmentedRow("变体", &p.tagVariant, []string{"Outlined", "Filled"})
+		tuneSelectRow("色调", &p.tagTone, tones)
+		tuneSwitchRow("圆点", &p.tagDot)
+		tuneSwitchRow("图标", &p.tagIcon)
+		tuneSwitchRow("可移除", &p.tagRemove)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		tk := theme.Of(c)
+		tk := theme.Of()
 		props := vui.TagProps{
 			Variant:  vui.TagVariant(clampInt(p.tagVariant, 0, 1)),
 			Tone:     toneOf(p.tagTone),
@@ -714,7 +715,7 @@ var tagPlay = playDef{
 			props.OnRemove = func() {}
 			props.RemoveLabel = "移除 " + p.tagText
 		}
-		vui.Tag(c, p.tagText, props)
+		vui.Tag(p.tagText, props)
 	},
 	code: func(g *gallery) string {
 		p := &g.play
@@ -739,14 +740,14 @@ var tagPlay = playDef{
 }
 
 var avatarPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "姓名", &p.avatarName)
-		tuneSliderRow(c, "尺寸", &p.avatarSize, 20, 96, 4, intFormat)
+		tuneTextRow("姓名", &p.avatarName)
+		tuneSliderRow("尺寸", &p.avatarSize, 20, 96, 4, intFormat)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		vui.Avatar(c, p.avatarName, nil, vui.AvatarProps{Size: float32(p.avatarSize)})
+		vui.Avatar(p.avatarName, nil, vui.AvatarProps{Size: float32(p.avatarSize)})
 	},
 	code: func(g *gallery) string {
 		p := &g.play
@@ -759,17 +760,17 @@ var avatarPlay = playDef{
 // --- Status ----------------------------------------------------------------
 
 var progressPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSliderRow(c, "进度", &p.progressValue, 0, 1, 0.05, func(v float64) string {
+		tuneSliderRow("进度", &p.progressValue, 0, 1, 0.05, func(v float64) string {
 			return fmt.Sprintf("%.0f%%", v*100)
 		})
-		tuneSelectRow(c, "色调", &p.progressTone, tones)
+		tuneSelectRow("色调", &p.progressTone, tones)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		ui.Column(c).Width(stageWidth(c, 320)).Children(func() {
-			vui.Progress(c, float32(p.progressValue),
+		ui.Column().Style(s.Width(stageWidth(320))).Children(func() {
+			vui.Progress(float32(p.progressValue),
 				vui.ProgressProps{Tone: toneOf(p.progressTone)}).Label("上传进度")
 		})
 	},
@@ -782,22 +783,22 @@ var progressPlay = playDef{
 }
 
 var spinnerPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSliderRow(c, "尺寸", &p.spinnerSize, 12, 64, 4, intFormat)
-		tuneSliderRow(c, "骨架宽", &p.skeletonWidth, 120, 360, 20, intFormat)
-		tuneSliderRow(c, "骨架高", &p.skeletonHeight, 8, 48, 4, intFormat)
-		tuneSliderRow(c, "骨架行数", &p.skeletonLines, 1, 5, 1, intFormat)
+		tuneSliderRow("尺寸", &p.spinnerSize, 12, 64, 4, intFormat)
+		tuneSliderRow("骨架宽", &p.skeletonWidth, 120, 360, 20, intFormat)
+		tuneSliderRow("骨架高", &p.skeletonHeight, 8, 48, 4, intFormat)
+		tuneSliderRow("骨架行数", &p.skeletonLines, 1, 5, 1, intFormat)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		ui.Column(c).Width(stageWidth(c, 320)).Gap(12).Children(func() {
-			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
-				vui.Spinner(c, float32(p.spinnerSize)).Label("加载中")
-				demoui.InlineLabel(c, fmt.Sprintf("%.0f DIP", p.spinnerSize))
+		ui.Column().Style(s.Width(stageWidth(320)), s.Gap(12)).Children(func() {
+			ui.Row().Style(s.Gap(12), s.Align(s.Center)).Children(func() {
+				vui.Spinner(float32(p.spinnerSize)).Label("加载中")
+				demoui.InlineLabel(fmt.Sprintf("%.0f DIP", p.spinnerSize))
 			})
-			vui.Skeleton(c, stageWidth(c, float32(p.skeletonWidth)), float32(p.skeletonHeight))
-			vui.SkeletonText(c, clampInt(int(p.skeletonLines), 1, 5))
+			vui.Skeleton(stageWidth(float32(p.skeletonWidth)), float32(p.skeletonHeight))
+			vui.SkeletonText(clampInt(int(p.skeletonLines), 1, 5))
 		})
 	},
 	code: func(g *gallery) string {
@@ -810,27 +811,28 @@ var spinnerPlay = playDef{
 }
 
 var emptyPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "标题", &p.emptyTitle)
-		tuneTextRow(c, "说明", &p.emptyDesc)
-		tuneSwitchRow(c, "图标", &p.emptyIcon)
-		tuneSwitchRow(c, "动作", &p.emptyAction)
+		tuneTextRow("标题", &p.emptyTitle)
+		tuneTextRow("说明", &p.emptyDesc)
+		tuneSwitchRow("图标", &p.emptyIcon)
+		tuneSwitchRow("动作", &p.emptyAction)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		tk := theme.Of(c)
+		tk := theme.Of()
 		icon := ""
 		if p.emptyIcon {
 			icon = "package"
 		}
 		props := vui.EmptyProps{Icon: icon, Title: p.emptyTitle, Description: p.emptyDesc}
 		if p.emptyAction {
-			props.Action = func() { vui.PrimaryButton(c, "新建项目") }
+			props.Action = func() { vui.PrimaryButton("新建项目") }
 		}
-		ui.Column(c).Height(200).FillWidth().Radius(tk.RadiusLG).
-			Background(tk.Surface).Children(func() {
-			vui.Empty(c, props)
+		// TODO(mygo 1.0): .Radius(tk.RadiusLG) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		// TODO(mygo 1.0): .Background(tk.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Column().Style(s.Height(200), s.Width(s.Fill), s.Radius(tk.RadiusLG), s.Background(tk.Surface)).Children(func() {
+			vui.Empty(props)
 		})
 	},
 	code: func(g *gallery) string {
@@ -854,12 +856,12 @@ var emptyPlay = playDef{
 // --- Navigation ------------------------------------------------------------
 
 var tabsPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSliderRow(c, "标签数", &p.tabCountF, 2, 5, 1, intFormat)
-		tuneSwitchRow(c, "禁用最后一个", &p.tabDisable)
+		tuneSliderRow("标签数", &p.tabCountF, 2, 5, 1, intFormat)
+		tuneSwitchRow("禁用最后一个", &p.tabDisable)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
 		n := clampInt(int(p.tabCountF), 2, len(tabLabels))
 		if p.tabIndex >= n {
@@ -872,7 +874,7 @@ var tabsPlay = playDef{
 				p.tabIndex = 0
 			}
 		}
-		vui.Tabs(c, &p.tabIndex, tabLabels[:n], vui.TabsProps{Disabled: disabled}).Label("示例标签页")
+		vui.Tabs(&p.tabIndex, tabLabels[:n], vui.TabsProps{Disabled: disabled}).Label("示例标签页")
 	},
 	code: func(g *gallery) string {
 		p := &g.play
@@ -893,20 +895,20 @@ var tabsPlay = playDef{
 }
 
 var collapsiblePlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSwitchRow(c, "展开", &p.collapseOpen)
-		tuneSwitchRow(c, "带说明", &p.collapseDesc)
+		tuneSwitchRow("展开", &p.collapseOpen)
+		tuneSwitchRow("带说明", &p.collapseDesc)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
 		props := vui.CollapsibleProps{Label: "高级设置"}
 		if p.collapseDesc {
 			props.Description = "展开后显示更多选项"
 		}
-		ui.Column(c).Width(stageWidth(c, 320)).Children(func() {
-			vui.Collapsible(c, &p.collapseOpen, props, func() {
-				demoui.NoteLine(c, "面板内容：高度由基座动画。")
+		ui.Column().Style(s.Width(stageWidth(320))).Children(func() {
+			vui.Collapsible(&p.collapseOpen, props, func() {
+				demoui.NoteLine("面板内容：高度由基座动画。")
 			})
 		})
 	},
@@ -923,18 +925,19 @@ var collapsiblePlay = playDef{
 }
 
 var sideNavPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSwitchRow(c, "折叠为图标轨道", &p.navFolded)
-		tuneSliderRow(c, "宽度", &p.navWidthF, 180, 320, 10, intFormat)
+		tuneSwitchRow("折叠为图标轨道", &p.navFolded)
+		tuneSliderRow("宽度", &p.navWidthF, 180, 320, 10, intFormat)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		ui.Row(c).Height(260).FillWidth().Gap(16).AlignItems(ui.Stretch).Children(func() {
-			demoPane(c, &g.demoNav, p.navFolded || compact(c), stageWidth(c, float32(p.navWidthF)))
-			ui.Column(c).Grow(1).MinWidth(0).Padding(12).Gap(6).
-				Radius(theme.Of(c).RadiusLG).Background(theme.Of(c).Surface).Children(func() {
-				vui.Hint(c, "侧栏固定宽度、内边距、表面与高度，其余由调用方。")
+		ui.Row().Style(s.Height(260), s.Width(s.Fill), s.Gap(16), s.Align(s.Stretch)).Children(func() {
+			demoPane(&g.demoNav, p.navFolded || compact(), stageWidth(float32(p.navWidthF)))
+			// TODO(mygo 1.0): .Radius(theme.Of().RadiusLG) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			// TODO(mygo 1.0): .Background(theme.Of().Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Padding(12), s.Gap(6), s.Radius(theme.Of().RadiusLG), s.Background(theme.Of().Surface)).Children(func() {
+				vui.Hint("侧栏固定宽度、内边距、表面与高度，其余由调用方。")
 			})
 		})
 	},
@@ -952,28 +955,28 @@ var sideNavPlay = playDef{
 // --- Overlays --------------------------------------------------------------
 
 var dialogPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "标题", &p.dialogTitle)
-		tuneSelectRow(c, "宽度", &p.dialogWidth, dialogWidths)
-		tuneSwitchRow(c, "说明行", &p.dialogDesc)
-		tuneSwitchRow(c, "操作按钮", &p.dialogFooter)
-		tuneSwitchRow(c, "次要按钮", &p.dialogSecondary)
-		tuneSwitchRow(c, "危险动作", &p.dialogDanger)
-		tuneSliderRow(c, "最大高度", &p.dialogMaxHeightF, 0, 600, 40, func(v float64) string {
+		tuneTextRow("标题", &p.dialogTitle)
+		tuneSelectRow("宽度", &p.dialogWidth, dialogWidths)
+		tuneSwitchRow("说明行", &p.dialogDesc)
+		tuneSwitchRow("操作按钮", &p.dialogFooter)
+		tuneSwitchRow("次要按钮", &p.dialogSecondary)
+		tuneSwitchRow("危险动作", &p.dialogDanger)
+		tuneSliderRow("最大高度", &p.dialogMaxHeightF, 0, 600, 40, func(v float64) string {
 			if v <= 0 {
 				return "不限"
 			}
 			return intFormat(v)
 		})
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
-			if vui.SecondaryButton(c, "打开对话框").Clicked() {
+		ui.Row().Style(s.Wrap(true), s.Gap(8), s.Align(s.Center)).Children(func() {
+			if vui.SecondaryButton("打开对话框").Clicked() {
 				p.dialogOpen = true
 			}
-			vui.Hint(c, "对话框在窗口级绘制，打开后调整参数即时生效。")
+			vui.Hint("对话框在窗口级绘制，打开后调整参数即时生效。")
 		})
 	},
 	code: func(g *gallery) string {
@@ -1010,18 +1013,18 @@ var dialogWidthConsts = []string{
 }
 
 var drawerPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSelectRow(c, "方向", &p.drawerSide, drawerSides)
-		tuneSliderRow(c, "尺寸", &p.drawerSize, 240, 480, 20, intFormat)
+		tuneSelectRow("方向", &p.drawerSide, drawerSides)
+		tuneSliderRow("尺寸", &p.drawerSize, 240, 480, 20, intFormat)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
-			if vui.SecondaryButton(c, "打开抽屉").Clicked() {
+		ui.Row().Style(s.Wrap(true), s.Gap(8), s.Align(s.Center)).Children(func() {
+			if vui.SecondaryButton("打开抽屉").Clicked() {
 				p.drawerOpen = true
 			}
-			vui.Hint(c, "沿用对话框的遮罩与焦点，从选定边缘滑入。")
+			vui.Hint("沿用对话框的遮罩与焦点，从选定边缘滑入。")
 		})
 	},
 	code: func(g *gallery) string {
@@ -1034,15 +1037,15 @@ var drawerPlay = playDef{
 }
 
 var menuPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSwitchRow(c, "复选行", &p.menuCheck)
-		tuneSwitchRow(c, "子菜单", &p.menuSub)
-		tuneSwitchRow(c, "快捷键", &p.menuShortcut)
-		tuneSwitchRow(c, "危险行", &p.menuDanger)
+		tuneSwitchRow("复选行", &p.menuCheck)
+		tuneSwitchRow("子菜单", &p.menuSub)
+		tuneSwitchRow("快捷键", &p.menuShortcut)
+		tuneSwitchRow("危险行", &p.menuDanger)
 	},
-	sample: func(g *gallery, c *ui.Context) {
-		vui.MenuButton(c, "打开菜单", playMenuItems(&g.play), func(i int) {
+	sample: func(g *gallery) {
+		vui.MenuButton("打开菜单", playMenuItems(&g.play), func(i int) {
 			g.lastAction = fmt.Sprintf("菜单第 %d 行", i+1)
 		})
 	},
@@ -1094,12 +1097,12 @@ func playMenuItems(p *playState) []vui.MenuItemProps {
 }
 
 var tooltipPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
-		tuneTextRow(c, "文字", &g.play.tooltipText)
+	params: func(g *gallery) {
+		tuneTextRow("文字", &g.play.tooltipText)
 	},
-	sample: func(g *gallery, c *ui.Context) {
-		tip := vui.SecondaryButton(c, "悬停查看提示")
-		vui.Tooltip(c, tip, g.play.tooltipText)
+	sample: func(g *gallery) {
+		tip := vui.SecondaryButton("悬停查看提示")
+		vui.Tooltip(tip, g.play.tooltipText)
 	},
 	code: func(g *gallery) string {
 		return fmt.Sprintf("target := vui.SecondaryButton(c, \"悬停查看提示\")\nvui.Tooltip(c, target, %q)", g.play.tooltipText)
@@ -1108,12 +1111,12 @@ var tooltipPlay = playDef{
 }
 
 var popoverPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
-		tuneTextRow(c, "标题", &g.play.popoverText)
-		tuneTextRow(c, "正文", &g.play.popoverBody)
+	params: func(g *gallery) {
+		tuneTextRow("标题", &g.play.popoverText)
+		tuneTextRow("正文", &g.play.popoverBody)
 	},
-	sample: func(g *gallery, c *ui.Context) {
-		g.popoverDemo(c, &g.play.popoverOpen)
+	sample: func(g *gallery) {
+		g.popoverDemo(&g.play.popoverOpen)
 	},
 	code: func(g *gallery) string {
 		p := &g.play
@@ -1123,28 +1126,28 @@ var popoverPlay = playDef{
 }
 
 var teachingTipPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "标题", &p.tipTitle)
-		tuneTextRow(c, "副标题", &p.tipSubtitle)
-		tuneTextRow(c, "正文", &p.tipBody)
-		tuneSelectRow(c, "位置", &p.tipPlacement, tipPlacements)
-		tuneSliderRow(c, "宽度", &p.tipWidthF, 240, 420, 20, intFormat)
-		tuneSwitchRow(c, "动作按钮", &p.tipAction)
-		tuneSwitchRow(c, "关闭按钮", &p.tipClose)
+		tuneTextRow("标题", &p.tipTitle)
+		tuneTextRow("副标题", &p.tipSubtitle)
+		tuneTextRow("正文", &p.tipBody)
+		tuneSelectRow("位置", &p.tipPlacement, tipPlacements)
+		tuneSliderRow("宽度", &p.tipWidthF, 240, 420, 20, intFormat)
+		tuneSwitchRow("动作按钮", &p.tipAction)
+		tuneSwitchRow("关闭按钮", &p.tipClose)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
 		var anchor ui.Element
-		ui.Column(c).Gap(8).Children(func() {
-			anchor = vui.SecondaryButton(c, "显示教学提示")
+		ui.Column().Style(s.Gap(8)).Children(func() {
+			anchor = vui.SecondaryButton("显示教学提示")
 			if anchor.Clicked() {
 				p.tipOpen = !p.tipOpen
 			}
-			vui.Hint(c, "尾部指向这个按钮，翻边时跟着转。")
+			vui.Hint("尾部指向这个按钮，翻边时跟着转。")
 		})
-		vui.TeachingTip(c, anchor, &p.tipOpen, g.teachingTipProps(), func() {
-			demoui.NoteLine(c, p.tipBody)
+		vui.TeachingTip(anchor, &p.tipOpen, g.teachingTipProps(), func() {
+			demoui.NoteLine(p.tipBody)
 		})
 	},
 	code: func(g *gallery) string {
@@ -1172,21 +1175,21 @@ var teachingTipPlay = playDef{
 // --- Data table ------------------------------------------------------------
 
 var dataTablePlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSliderRow(c, "行数", &p.tableRows, 3, float64(len(demoFiles)), 1, intFormat)
-		tuneSliderRow(c, "行高", &p.tableRowHeight, 24, 56, 4, intFormat)
+		tuneSliderRow("行数", &p.tableRows, 3, float64(len(demoFiles)), 1, intFormat)
+		tuneSliderRow("行高", &p.tableRowHeight, 24, 56, 4, intFormat)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
 		rows := clampInt(int(p.tableRows), 0, len(demoFiles))
 		columns := []ui.TableColumn{
 			{Title: "名称", ID: "name", Width: 0},
 			{Title: "类型", ID: "kind", Width: 90},
-			{Title: "大小", ID: "size", Width: 80, Align: ui.End},
+			{Title: "大小", ID: "size", Width: 80, Align: s.End},
 		}
-		ui.Column(c).FillWidth().Height(260).Children(func() {
-			vui.DataTable(c, &p.playTable, vui.DataTableProps{
+		ui.Column().Style(s.Width(s.Fill), s.Height(260)).Children(func() {
+			vui.DataTable(&p.playTable, vui.DataTableProps{
 				Columns:   columns,
 				Rows:      rows,
 				RowHeight: float32(p.tableRowHeight),
@@ -1195,11 +1198,11 @@ var dataTablePlay = playDef{
 				f := demoFiles[row]
 				switch col {
 				case 0:
-					vui.DataText(c, f.name)
+					vui.DataText(f.name)
 				case 1:
-					vui.DataText(c, f.kind)
+					vui.DataText(f.kind)
 				default:
-					vui.DataText(c, f.size)
+					vui.DataText(f.size)
 				}
 			})
 		})
@@ -1215,28 +1218,28 @@ var dataTablePlay = playDef{
 // --- List ------------------------------------------------------------------
 
 var listPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSliderRow(c, "行数", &p.listRows, 3, float64(len(demoFiles)), 1, intFormat)
-		tuneSliderRow(c, "行高", &p.listRowHeight, 32, 56, 4, intFormat)
+		tuneSliderRow("行数", &p.listRows, 3, float64(len(demoFiles)), 1, intFormat)
+		tuneSliderRow("行高", &p.listRowHeight, 32, 56, 4, intFormat)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
 		rows := clampInt(int(p.listRows), 0, len(demoFiles))
-		tk := theme.Of(c)
-		ui.Column(c).FillWidth().Height(260).Children(func() {
-			vui.ListView(c, &p.playList, vui.ListViewProps{
+		tk := theme.Of()
+		ui.Column().Style(s.Width(s.Fill), s.Height(260)).Children(func() {
+			vui.ListView(&p.playList, vui.ListViewProps{
 				Count:     rows,
 				RowHeight: float32(p.listRowHeight),
 				Label:     "文件列表",
 			}, func(row ui.ListRow) {
 				f := demoFiles[row.Index]
-				ui.Row(row.Context).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-					ui.Text(row.Context, f.name).FontSize(vui.ControlTextSize).
-						SingleLine().TextColor(tk.TextPrimary)
-					ui.Box(row.Context).Grow(1)
-					ui.Text(row.Context, f.size).FontSize(vui.MetaSize).
-						FixedLineHeight(vui.MetaLine).TextColor(tk.TextSecondary)
+				ui.Row(row.Context).Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
+					// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(row.Context, f.name).Style(s.FontSize(vui.ControlTextSize), s.SingleLine(true), s.TextColor(tk.TextPrimary))
+					ui.Box(row.Context).Style(s.Grow(1))
+					// TODO(mygo 1.0): .TextColor(tk.TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+					ui.Text(row.Context, f.size).Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(tk.TextSecondary))
 				})
 			})
 		})
@@ -1252,15 +1255,15 @@ var listPlay = playDef{
 // --- Layout ----------------------------------------------------------------
 
 var splitPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSwitchRow(c, "纵向", &p.splitVertical)
-		tuneSwitchRow(c, "按百分比", &p.splitPercent)
+		tuneSwitchRow("纵向", &p.splitVertical)
+		tuneSwitchRow("按百分比", &p.splitPercent)
 		if !p.splitPercent {
-			tuneSliderRow(c, "第一栏", &p.splitDraft, 80, 480, 20, intFormat)
+			tuneSliderRow("第一栏", &p.splitDraft, 80, 480, 20, intFormat)
 		}
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
 		height := float32(180)
 		if p.splitVertical {
@@ -1276,15 +1279,15 @@ var splitPlay = playDef{
 		// The bench takes the stage's width so the divider has room to travel;
 		// a fixed width would overflow the inspector's neighbour on a wide
 		// window and hug its content on a narrow one.
-		ui.Column(c).FillWidth().Shrink(0).Height(height).Children(func() {
-			vui.SplitPane(c, &p.splitSize, vui.SplitPaneProps{
+		ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Height(height)).Children(func() {
+			vui.SplitPane(&p.splitSize, vui.SplitPaneProps{
 				Vertical: p.splitVertical,
 				Percent:  p.splitPercent,
 				Reset:    50,
 			}, func() {
-				splitPanel(c, "第一栏", "拖动分隔线调整大小。")
+				splitPanel("第一栏", "拖动分隔线调整大小。")
 			}, func() {
-				splitPanel(c, "第二栏", "双击分隔线回到中点。")
+				splitPanel("第二栏", "双击分隔线回到中点。")
 			})
 		})
 	},

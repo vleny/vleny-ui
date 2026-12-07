@@ -5,28 +5,30 @@ import (
 	"sync"
 	"sync/atomic"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // Mix blends a to b by t, weighted by alpha, as the kit's hover and pressed
 // states do.
-func Mix(a, b ui.Color, t float32) ui.Color {
+func Mix(a, b s.Color, t float32) s.Color {
 	t = max(0, min(t, 1))
 	ca, oa := float64(a.A)/255, float64(b.A)/255
 	alpha := ca*(1-float64(t)) + oa*float64(t)
 	if alpha == 0 {
-		return ui.Transparent
+		return s.Transparent
 	}
 	ch := func(x, y uint8) uint8 {
 		v := (float64(x)*ca*(1-float64(t)) + float64(y)*oa*float64(t)) / alpha
 		return uint8(math.Round(v))
 	}
-	return ui.Color{R: ch(a.R, b.R), G: ch(a.G, b.G), B: ch(a.B, b.B), A: uint8(math.Round(alpha * 255))}
+	// TODO(mygo 1.0): style.Color{…} literals are ignored by style attributes in 1.0 (unexported set flag): use s.RGB, s.RGBA or s.Hex
+	return s.Color{R: ch(a.R, b.R), G: ch(a.G, b.G), B: ch(a.B, b.B), A: uint8(math.Round(alpha * 255))}
 }
 
 // BorderHover lifts a border toward the text color by lift, as a control's
 // hover state does.
-func (t *Tokens) BorderHover(lift float32) ui.Color {
+func (t *Tokens) BorderHover(lift float32) s.Color {
 	return Mix(t.Border, t.TextPrimary, lift)
 }
 
@@ -38,7 +40,7 @@ func (t *Tokens) BorderHover(lift float32) ui.Color {
 //
 // A transparent color leaves the palette alone: there is no hue to derive a
 // ramp from.
-func WithAccent(t Tokens, c ui.Color) Tokens {
+func WithAccent(t Tokens, c s.Color) Tokens {
 	if c.A == 0 {
 		return t
 	}
@@ -67,19 +69,19 @@ func WithAccent(t Tokens, c ui.Color) Tokens {
 // accentStep moves an accent toward the palette's backdrop by amount, which is
 // what WinUI's translucent accent brushes do to a filled button: darker on the
 // dark palette, paler on the light one.
-func accentStep(c ui.Color, t Tokens, amount float32) ui.Color {
+func accentStep(c s.Color, t Tokens, amount float32) s.Color {
 	if t.Dark {
-		return Mix(c, ui.RGB(t.Canvas.R, t.Canvas.G, t.Canvas.B), amount)
+		return Mix(c, s.RGB(t.Canvas.R, t.Canvas.G, t.Canvas.B), amount)
 	}
-	return Mix(c, ui.RGB(255, 255, 255), amount)
+	return Mix(c, s.RGB(255, 255, 255), amount)
 }
 
 // accentText picks the text color with the better contrast on c. The palette's
 // own foreground stays right for its own accent; a brand color may be light on
 // a dark palette or dark on a light one, so the choice follows the color rather
 // than the theme.
-func accentText(c ui.Color) ui.Color {
-	black, white := ui.RGB(0, 0, 0), ui.RGB(255, 255, 255)
+func accentText(c s.Color) s.Color {
+	black, white := s.RGB(0, 0, 0), s.RGB(255, 255, 255)
 	if contrast(black, c) >= contrast(white, c) {
 		return black
 	}
@@ -104,7 +106,7 @@ func accentAlphas(t Tokens) (subtle, border float32) {
 }
 
 // luminance is the relative luminance WCAG contrast is measured against.
-func luminance(c ui.Color) float64 {
+func luminance(c s.Color) float64 {
 	ch := func(v uint8) float64 {
 		f := float64(v) / 255
 		if f <= 0.03928 {
@@ -116,7 +118,7 @@ func luminance(c ui.Color) float64 {
 }
 
 // contrast is the WCAG contrast ratio between two opaque colors.
-func contrast(a, b ui.Color) float64 {
+func contrast(a, b s.Color) float64 {
 	la, lb := luminance(a), luminance(b)
 	hi, lo := max(la, lb), min(la, lb)
 	return (hi + 0.05) / (lo + 0.05)
@@ -224,7 +226,8 @@ func Compile(t Tokens) *ui.Theme {
 //
 // The tokens are shared, as Theme's are: callers must not modify them. A
 // variant is a new palette compiled with Compile, not an edit of this one.
-func Of(c *ui.Context) *Tokens {
+func Of() *Tokens {
+	c := ui.Current()
 	th := c.Theme()
 	if e := lastTheme.Load(); e != nil && e.theme == th {
 		return e.tokens
@@ -273,7 +276,7 @@ func (t *Tokens) Elevate(e ui.Element, level Elevation) ui.Element {
 		layers = lightShadows[level]
 	}
 	for _, l := range layers {
-		e.Shadow(0, l.y, l.blur, 0, ui.RGBA(0, 0, 0, l.alpha))
+		e.Shadow(0, l.y, l.blur, 0, s.RGBA(0, 0, 0, l.alpha))
 	}
 	return e
 }

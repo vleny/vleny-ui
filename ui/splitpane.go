@@ -34,7 +34,7 @@ type SplitPaneProps struct {
 // a divider, since the base builds the divider itself and exposes no handle to
 // name it. A caller that needs its own word would have to compose the split
 // from its parts.
-func SplitPane(c *ui.Context, size *float32, p SplitPaneProps, first, second func()) ui.Element {
+func SplitPane(size *float32, p SplitPaneProps, first, second func()) ui.Element {
 	if size == nil {
 		panic("vlenyui: SplitPane needs a non-nil size pointer")
 	}
@@ -47,13 +47,13 @@ func SplitPane(c *ui.Context, size *float32, p SplitPaneProps, first, second fun
 	var e ui.Element
 	switch {
 	case p.Vertical && p.Percent:
-		e = ui.SplitVerticalPercent(c, size, first, second)
+		e = ui.SplitVerticalPercent(size, first, second)
 	case p.Vertical:
-		e = ui.SplitVertical(c, size, first, second)
+		e = ui.SplitVertical(size, first, second)
 	case p.Percent:
-		e = ui.SplitPercent(c, size, first, second)
+		e = ui.SplitPercent(size, first, second)
 	default:
-		e = ui.Split(c, size, first, second)
+		e = ui.Split(size, first, second)
 	}
 	if p.Reset > 0 {
 		e.SplitReset(p.Reset)

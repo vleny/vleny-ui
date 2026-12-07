@@ -13,8 +13,8 @@ func comboboxTester(text *string, options []string, p ComboboxProps) *ui.Tester 
 	if p.Width == 0 {
 		p.Width = 200
 	}
-	return ui.NewTester(func(c *ui.Context) {
-		Combobox(c, text, options, p).Label("Font")
+	return ui.NewTester(func() {
+		Combobox(text, options, p).Label("Font")
 	}, 320, 240)
 }
 
@@ -104,8 +104,8 @@ func TestComboboxPlaceholder(t *testing.T) {
 func TestComboboxPlaceholderUpdates(t *testing.T) {
 	text := ""
 	placeholder := "Pick one"
-	tt := ui.NewTester(func(c *ui.Context) {
-		Combobox(c, &text, []string{"Alpha"}, ComboboxProps{Placeholder: placeholder}).Label("Font")
+	tt := ui.NewTester(func() {
+		Combobox(&text, []string{"Alpha"}, ComboboxProps{Placeholder: placeholder}).Label("Font")
 	}, 320, 240)
 	tt.Frame()
 

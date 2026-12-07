@@ -43,7 +43,7 @@ func nodeAddTester(t *testing.T, g *graph.Graph, r *graph.Registry, st *NodeEdit
 	p.AddSearch = true
 	p.Labels = nodeAddLabels()
 	p.HideTypeNames = true
-	return ui.NewTester(func(c *ui.Context) { NodeEditor(c, p) }, 600, 400)
+	return ui.NewTester(func() { NodeEditor(p) }, 600, 400)
 }
 
 // A double click on empty canvas opens the palette only when the editor opted
@@ -53,8 +53,8 @@ func TestNodeEditorAddSearchOptIn(t *testing.T) {
 	nameExistingNodes(g)
 
 	off := NewNodeEditorState()
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{Graph: g, Registry: r, State: off, HideTypeNames: true})
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: off, HideTypeNames: true})
 	}, 600, 400)
 	tr.Frame()
 	nodeAddDoubleClick(tr, 420, 300)

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -29,7 +30,7 @@ type nodeTextOp struct {
 	x, y, w float32
 	size    float32
 	text    string
-	col     ui.Color
+	col     style.Color
 	rich    bool
 }
 
@@ -47,7 +48,7 @@ func (s *NodeEditorState) paintTexts(p *ui.Painter, area ui.Rect, ops []nodeText
 		at := s.worldToScreen(graph.Point{X: float64(op.x), Y: float64(op.y)}, area.X, area.Y)
 		size := op.size * zoom
 		if op.rich {
-			p.RichText(float32(at.X), float32(at.Y), op.w*zoom, ui.Span{Text: op.text, Size: size, Color: op.col})
+			p.RichText(float32(at.X), float32(at.Y), op.w*zoom, ui.Span{Text: op.text, Style: style.Of(style.FontSize(size), style.TextColor(op.col))})
 			continue
 		}
 		p.Text(float32(at.X), float32(at.Y), op.text, size, op.col)
@@ -65,6 +66,7 @@ func (s *NodeEditorState) draw(pl *ui.Painter, r ui.Rect) {
 	if s.active == nil {
 		pl.Fill(r, s.tk.Canvas, 0)
 		if s.focused {
+			// TODO(mygo 1.0): p.FocusRing takes one radius in 1.0, not four: p.FocusRing(r, radius) (was [4]float32{s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD})
 			pl.FocusRing(r, [4]float32{s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD, s.tk.RadiusMD})
 		}
 		return
@@ -78,7 +80,8 @@ func (s *NodeEditorState) draw(pl *ui.Painter, r ui.Rect) {
 	}
 }
 
-func (s *NodeEditorState) worldTransform(offX, offY, k float32) ui.Transform {
+// TODO(mygo 1.0): ui.Transform is ui.Matrix in 1.0, whose zero value collapses the plane (ui.Transform{} was no transform): start from ui.Identity; p.Transform takes the origin as m.Around(x, y); 3D is an element's s.Pose(s.Transform{…}) or s.RotateX/s.RotateY/s.TranslateZ/s.Perspective
+func (s *NodeEditorState) worldTransform(offX, offY, k float32) ui.Matrix {
 	pan := s.View.Normalized().Pan
 	// Scale first, then move: Then applies the receiver first, so the
 	// translation is in screen DIPs and is not scaled again. With the pan
@@ -99,7 +102,7 @@ func (s *NodeEditorState) drawScene(p *ui.Painter, area ui.Rect, k float32) {
 	vis := s.View.Visible(s.size)
 	low := s.lowDetail()
 	world := s.worldTransform(area.X, area.Y, k)
-	p.Transform(world, 0, 0, func() {
+	p.Transform(world.Around(0, 0), func() {
 		p.Fill(uiRect(vis.Inflate(8)), tk.Canvas, 0)
 		if !s.props.HideGrid {
 			s.drawGrid(p, vis, k, k)
@@ -114,7 +117,7 @@ func (s *NodeEditorState) drawScene(p *ui.Painter, area ui.Rect, k float32) {
 		}
 	}
 	var labels []nodeEdgeLabel
-	p.Transform(world, 0, 0, func() {
+	p.Transform(world.Around(0, 0), func() {
 		labels = s.drawEdges(p, vis, k, k, low)
 		s.drawBundles(p, vis, k, k)
 		s.drawBundlePreview(p, vis, k, k)
@@ -210,11 +213,11 @@ func (s *NodeEditorState) drawGroup(p *ui.Painter, area ui.Rect, gr *graph.Group
 		path.LineTo(cx+chev/2, cy-chev/2)
 		path.LineTo(cx, cy+chev/2)
 	}
-	p.Transform(s.worldTransform(area.X, area.Y, k), 0, 0, func() {
+	p.Transform(s.worldTransform(area.X, area.Y, k).Around(0, 0), func() {
 		p.Fill(r, fill, radius)
-		p.Stroke(r, border, radius, 1/k)
+		p.Border(r, border, 1/k, radius)
 		if selected {
-			p.Stroke(r, tk.Accent, radius, 2/k)
+			p.Border(r, tk.Accent, 2/k, radius)
 		}
 		p.FillRadii(header, headerRadius, headerFill)
 		if !gr.Collapsed {
@@ -239,9 +242,9 @@ func (s *NodeEditorState) drawGroup(p *ui.Painter, area ui.Rect, gr *graph.Group
 
 // groupTint resolves a group's palette key through the host's GroupColors. The
 // editor never interprets the key itself; an unmapped key keeps default chrome.
-func (s *NodeEditorState) groupTint(gr *graph.Group) (ui.Color, bool) {
+func (s *NodeEditorState) groupTint(gr *graph.Group) (style.Color, bool) {
 	if gr == nil || gr.Color == "" || s.props.GroupColors == nil {
-		return ui.Color{}, false
+		return style.Color{}, false
 	}
 	c, ok := s.props.GroupColors[gr.Color]
 	return c, ok
@@ -254,11 +257,11 @@ func (s *NodeEditorState) drawAnnotation(p *ui.Painter, area ui.Rect, an *graph.
 	tk := s.tk
 	r := uiRect(an.Rect)
 	selected := s.Selection.HasAnnotation(an.ID)
-	p.Transform(s.worldTransform(area.X, area.Y, k), 0, 0, func() {
+	p.Transform(s.worldTransform(area.X, area.Y, k).Around(0, 0), func() {
 		p.Fill(r, tk.WarningSubtle, tk.RadiusSM)
-		p.Stroke(r, tk.WarningBorder, tk.RadiusSM, 1/k)
+		p.Border(r, tk.WarningBorder, 1/k, tk.RadiusSM)
 		if selected {
-			p.Stroke(r, tk.Accent, tk.RadiusSM, 2/k)
+			p.Border(r, tk.Accent, 2/k, tk.RadiusSM)
 		}
 	})
 	pad := float32(nodeAnnotationPad)
@@ -443,9 +446,9 @@ func (s *NodeEditorState) drawEdgeLabel(p *ui.Painter, area ui.Rect, path graph.
 	cx := float32(mid.X)
 	cy := float32(mid.Y) - float32(nodeEdgeLabelGap) - h/2
 	r := ui.Rect{X: cx - w/2, Y: cy - h/2, W: w, H: h}
-	p.Transform(s.worldTransform(area.X, area.Y, k), 0, 0, func() {
+	p.Transform(s.worldTransform(area.X, area.Y, k).Around(0, 0), func() {
 		p.Fill(r, tk.SurfaceOverlay, tk.RadiusSM)
-		p.Stroke(r, tk.Border, tk.RadiusSM, 1/k)
+		p.Border(r, tk.Border, 1/k, tk.RadiusSM)
 	})
 	s.texts = s.texts[:0]
 	s.addText(nodeTextOp{x: cx - tw/2, y: cy - size*0.62, size: size, text: text, col: tk.TextSecondary})
@@ -454,7 +457,7 @@ func (s *NodeEditorState) drawEdgeLabel(p *ui.Painter, area ui.Rect, path graph.
 
 // edgeRoute strokes a whole wire route with the edge's dash. A tied wire is
 // several cubics, so the dash runs across the joints instead of restarting.
-func (s *NodeEditorState) edgeRoute(p *ui.Painter, route graph.Path, k, width float32, col ui.Color, dash EdgeDash, now time.Time) {
+func (s *NodeEditorState) edgeRoute(p *ui.Painter, route graph.Path, k, width float32, col style.Color, dash EdgeDash, now time.Time) {
 	var path ui.Path
 	started := false
 	for _, c := range route {
@@ -469,7 +472,7 @@ func (s *NodeEditorState) edgeRoute(p *ui.Painter, route graph.Path, k, width fl
 
 // strokeEdgePath strokes an edge path in world units. Dash lengths and phase
 // are screen DIPs, so both divide by k to stay constant on screen.
-func (s *NodeEditorState) strokeEdgePath(p *ui.Painter, path *ui.Path, k, width float32, col ui.Color, dash EdgeDash, now time.Time) {
+func (s *NodeEditorState) strokeEdgePath(p *ui.Painter, path *ui.Path, k, width float32, col style.Color, dash EdgeDash, now time.Time) {
 	if phase, lengths := s.edgeDashStroke(dash, k, now); lengths != nil {
 		path.Dash(phase, lengths...)
 	}
@@ -524,7 +527,7 @@ func (s *NodeEditorState) edgeDashStroke(dash EdgeDash, k float32, now time.Time
 	return float32(phase) / k, lengths
 }
 
-func (s *NodeEditorState) drawArrow(p *ui.Painter, c graph.Curve, k, zoom float32, col ui.Color) {
+func (s *NodeEditorState) drawArrow(p *ui.Painter, c graph.Curve, k, zoom float32, col style.Color) {
 	prev := c.At(0.94)
 	d := c.P3.Sub(prev)
 	if d.Length() < 0.001 {
@@ -739,7 +742,7 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 	tr := ui.Translation(-float32(at.X), -float32(at.Y)).
 		Then(ui.Rotation(float32(angle * 180 / math.Pi))).
 		Then(ui.Translation(float32(at.X), float32(at.Y)))
-	p.Transform(tr, 0, 0, func() {
+	p.Transform(tr.Around(0, 0), func() {
 		cx, cy := float32(at.X), float32(at.Y)
 		var band ui.Path
 		band.MoveTo(cx-half, cy-thick/2)
@@ -754,7 +757,7 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 
 // strokePathDashed draws a world-space route with a dashed stroke. Dash
 // lengths shrink with zoom so the pattern keeps its screen size.
-func (s *NodeEditorState) strokePathDashed(p *ui.Painter, path graph.Path, k, zoom, width float32, col ui.Color) {
+func (s *NodeEditorState) strokePathDashed(p *ui.Painter, path graph.Path, k, zoom, width float32, col style.Color) {
 	var draw ui.Path
 	started := false
 	for _, c := range path {
@@ -820,7 +823,7 @@ func (s *NodeEditorState) drawBundle(p *ui.Painter, b *graph.Bundle, k, zoom flo
 	case hovered:
 		bandColor, headColor = tk.AccentHover, tk.AccentHover
 	}
-	p.Transform(tr, 0, 0, func() {
+	p.Transform(tr.Around(0, 0), func() {
 		cx, cy := float32(b.At.X), float32(b.At.Y)
 		band := ui.Rect{X: cx - half, Y: cy - thick/2, W: 2 * half, H: thick}
 		p.Fill(band, bandColor, thick/2)
@@ -887,10 +890,10 @@ func (s *NodeEditorState) drawNode(p *ui.Painter, area ui.Rect, n *graph.Node, k
 	}
 
 	body := graph.Rect{X: r.X, Y: r.Y + gm.header.H, W: r.W, H: r.H - gm.header.H}
-	p.Transform(s.worldTransform(area.X, area.Y, k), 0, 0, func() {
+	p.Transform(s.worldTransform(area.X, area.Y, k).Around(0, 0), func() {
 		if float32(r.H)*zoom < float32(nodeLODHeight) {
 			p.Fill(rect, bodyFill, radius)
-			p.Stroke(rect, tk.Border, radius, 1/k)
+			p.Border(rect, tk.Border, 1/k, radius)
 			return
 		}
 		p.Fill(rect, bodyFill, radius)
@@ -945,7 +948,7 @@ func (s *NodeEditorState) drawNode(p *ui.Painter, area ui.Rect, n *graph.Node, k
 		case warn:
 			border = tk.WarningBorder
 		}
-		p.Stroke(rect, border, radius, bw/k)
+		p.Border(rect, border, bw/k, radius)
 
 		if runtime != nil && runtime.Current == n.ID {
 			bar := ui.Rect{X: rect.X + 1, Y: rect.Y + radius, W: 3 / k, H: rect.H - 2*radius}
@@ -1039,11 +1042,11 @@ func (s *NodeEditorState) drawPortDots(p *ui.Painter, n *graph.Node, gm *nodeGeo
 			p.Fill(uiRect(graph.Rect{X: at.X - float64(radius), Y: at.Y - float64(radius), W: float64(radius * 2), H: float64(radius * 2)}), tk.Surface, radius)
 		}
 		circle := ui.Rect{X: float32(at.X) - radius, Y: float32(at.Y) - radius, W: radius * 2, H: radius * 2}
-		p.Stroke(circle, outline, radius, ring)
+		p.Border(circle, outline, ring, radius)
 		if s.hover.kind == hitPort && s.hover.port == pid {
 			grow := 3 / zoom
 			outer := ui.Rect{X: circle.X - grow, Y: circle.Y - grow, W: circle.W + 2*grow, H: circle.H + 2*grow}
-			p.Stroke(outer, tk.Accent, radius+grow, 1.5/k)
+			p.Border(outer, tk.Accent, 1.5/k, radius+grow)
 		}
 		if !labels {
 			continue
@@ -1141,7 +1144,7 @@ func viewRowCount(ports []NodePortView, dir graph.Direction) int {
 	return n
 }
 
-func (s *NodeEditorState) drawCentered(p *ui.Painter, text string, body graph.Rect, size float32, col ui.Color) {
+func (s *NodeEditorState) drawCentered(p *ui.Painter, text string, body graph.Rect, size float32, col style.Color) {
 	if text == "" {
 		return
 	}
@@ -1153,12 +1156,12 @@ func (s *NodeEditorState) drawCentered(p *ui.Painter, text string, body graph.Re
 	s.addText(nodeTextOp{x: float32(body.Center().X) - w/2, y: float32(body.Center().Y) - size*0.62, size: size, text: fit, col: col})
 }
 
-func (s *NodeEditorState) dot(p *ui.Painter, at graph.Point, radius float32, col ui.Color, k float32) {
+func (s *NodeEditorState) dot(p *ui.Painter, at graph.Point, radius float32, col style.Color, k float32) {
 	r := ui.Rect{X: float32(at.X) - radius, Y: float32(at.Y) - radius, W: radius * 2, H: radius * 2}
 	p.Fill(r, col, radius)
 }
 
-func (s *NodeEditorState) portColor(p *graph.Port) ui.Color {
+func (s *NodeEditorState) portColor(p *graph.Port) style.Color {
 	if p == nil {
 		return s.tk.TextTertiary
 	}
@@ -1183,7 +1186,7 @@ func (s *NodeEditorState) measureText(p *ui.Painter, text string, size float32, 
 	if w, ok := s.textWidths[key]; ok {
 		return w
 	}
-	w, _ := p.MeasureText(0, ui.Span{Text: text, Size: size, Weight: weight})
+	w, _ := p.MeasureText(0, ui.Span{Text: text, Style: style.Of(style.FontSize(size), style.FontWeight(style.Weight(weight)))})
 	if len(s.textWidths) > 4096 {
 		s.textWidths = map[nodeEditorTextKey]float32{}
 	}
@@ -1287,7 +1290,7 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 					radius = 5
 				}
 				box := ui.Rect{X: float32(sp.X) - radius, Y: float32(sp.Y) - radius, W: radius * 2, H: radius * 2}
-				p.Stroke(box, tk.Accent, radius, 1.5)
+				p.Border(box, tk.Accent, 1.5, radius)
 			}
 		}
 	case hitEdge:
@@ -1336,7 +1339,7 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 						radius = 6
 					}
 					box := ui.Rect{X: float32(sp.X) - radius, Y: float32(sp.Y) - radius, W: radius * 2, H: radius * 2}
-					p.Stroke(box, col, radius, 2)
+					p.Border(box, col, 2, radius)
 				}
 			}
 		}
@@ -1359,7 +1362,7 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 		bx, by := float32(b.X), float32(b.Y)
 		mr := ui.Rect{X: nodeMin32(r.X+ax, r.X+bx), Y: nodeMin32(r.Y+ay, r.Y+by), W: nodeAbs32(ax - bx), H: nodeAbs32(ay - by)}
 		p.Fill(mr, tk.AccentSubtle, 2)
-		p.Stroke(mr, tk.AccentBorder, 2, 1)
+		p.Border(mr, tk.AccentBorder, 1, 2)
 	}
 	if s.mode == modeGroupRegion {
 		a := s.lastLocal
@@ -1368,16 +1371,16 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 		bx, by := float32(b.X), float32(b.Y)
 		rr := ui.Rect{X: nodeMin32(r.X+ax, r.X+bx), Y: nodeMin32(r.Y+ay, r.Y+by), W: nodeAbs32(ax - bx), H: nodeAbs32(ay - by)}
 		p.Fill(rr, tk.AccentSubtle, 2)
-		p.Stroke(rr, tk.AccentBorder, 2, 1)
+		p.Border(rr, tk.AccentBorder, 1, 2)
 	}
 }
 
-func (s *NodeEditorState) outlineRect(p *ui.Painter, r graph.Rect, ox, oy float32, col ui.Color, width float32, radius float32) {
+func (s *NodeEditorState) outlineRect(p *ui.Painter, r graph.Rect, ox, oy float32, col style.Color, width float32, radius float32) {
 	sr := s.worldRectToScreen(r, ox, oy)
-	p.Stroke(sr, col, radius*float32(s.View.Normalized().Zoom), width)
+	p.Border(sr, col, width, radius*float32(s.View.Normalized().Zoom))
 }
 
-func (s *NodeEditorState) strokePathScreen(p *ui.Painter, path graph.Path, ox, oy float32, col ui.Color, width float32, dashed bool) {
+func (s *NodeEditorState) strokePathScreen(p *ui.Painter, path graph.Path, ox, oy float32, col style.Color, width float32, dashed bool) {
 	var draw ui.Path
 	started := false
 	for _, c := range path {
@@ -1397,7 +1400,7 @@ func (s *NodeEditorState) strokePathScreen(p *ui.Painter, path graph.Path, ox, o
 	p.StrokePath(&draw, width, col)
 }
 
-func (s *NodeEditorState) strokeCurveScreen(p *ui.Painter, c graph.Curve, ox, oy float32, col ui.Color, width float32, dashed bool) {
+func (s *NodeEditorState) strokeCurveScreen(p *ui.Painter, c graph.Curve, ox, oy float32, col style.Color, width float32, dashed bool) {
 	a := s.worldToScreen(c.P0, ox, oy)
 	b := s.worldToScreen(c.P1, ox, oy)
 	cc := s.worldToScreen(c.P2, ox, oy)

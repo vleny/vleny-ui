@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
@@ -16,16 +17,16 @@ import (
 // token field, a range, a metric card, a message bar and a toast.
 
 var comboButtonPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "文字", &p.comboLabel)
-		tuneSwitchRow(c, "主色", &p.comboPrimary)
-		tuneSwitchRow(c, "带菜单", &p.comboMenu)
-		tuneSwitchRow(c, "禁用", &p.comboDisabled)
+		tuneTextRow("文字", &p.comboLabel)
+		tuneSwitchRow("主色", &p.comboPrimary)
+		tuneSwitchRow("带菜单", &p.comboMenu)
+		tuneSwitchRow("禁用", &p.comboDisabled)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		vui.SplitButton(c, p.comboLabel, vui.SplitButtonProps{
+		vui.SplitButton(p.comboLabel, vui.SplitButtonProps{
 			Primary:   p.comboPrimary,
 			Items:     comboMenuItems(p.comboMenu),
 			OnClick:   func() { g.lastAction = p.comboLabel },
@@ -65,17 +66,17 @@ func comboMenuItems(show bool) []vui.MenuItemProps {
 }
 
 var stepperPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSliderRow(c, "值", &p.stepperValue, 0, 20, 1, intFormat)
-		tuneSliderRow(c, "步长", &p.stepperStep, 1, 5, 1, intFormat)
-		tuneSliderRow(c, "宽度", &p.stepperWidth, 90, 200, 10, intFormat)
+		tuneSliderRow("值", &p.stepperValue, 0, 20, 1, intFormat)
+		tuneSliderRow("步长", &p.stepperStep, 1, 5, 1, intFormat)
+		tuneSliderRow("宽度", &p.stepperWidth, 90, 200, 10, intFormat)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			demoui.InlineLabel(c, fmt.Sprintf("%.0f", p.stepperValue))
-			vui.Stepper(c, &p.stepperValue, 0, 20, p.stepperStep, vui.StepperProps{
+		ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+			demoui.InlineLabel(fmt.Sprintf("%.0f", p.stepperValue))
+			vui.Stepper(&p.stepperValue, 0, 20, p.stepperStep, vui.StepperProps{
 				Label: "步进", Width: float32(p.stepperWidth),
 			})
 		})
@@ -89,14 +90,14 @@ var stepperPlay = playDef{
 }
 
 var tokenPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "占位符", &p.tokenPlaceholder)
+		tuneTextRow("占位符", &p.tokenPlaceholder)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		ui.Column(c).Width(320).Children(func() {
-			vui.TokenField(c, &p.tokens, vui.TokenFieldProps{
+		ui.Column().Style(s.Width(320)).Children(func() {
+			vui.TokenField(&p.tokens, vui.TokenFieldProps{
 				Suggestions: []string{"ada@example.com", "grace@example.com", "linus@example.com"},
 				Placeholder: p.tokenPlaceholder,
 				Label:       "收件人",
@@ -112,16 +113,16 @@ var tokenPlay = playDef{
 }
 
 var rangePlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSliderRow(c, "下限", &p.rangeLow, 0, 50, 5, intFormat)
-		tuneSliderRow(c, "上限", &p.rangeHigh, 50, 100, 5, intFormat)
-		tuneSliderRow(c, "步长", &p.rangeStep, 1, 20, 1, intFormat)
+		tuneSliderRow("下限", &p.rangeLow, 0, 50, 5, intFormat)
+		tuneSliderRow("上限", &p.rangeHigh, 50, 100, 5, intFormat)
+		tuneSliderRow("步长", &p.rangeStep, 1, 20, 1, intFormat)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
-		ui.Column(c).Width(320).Children(func() {
-			vui.RangeSlider(c, &p.rangeLow, &p.rangeHigh, 0, 100, vui.RangeSliderProps{
+		ui.Column().Style(s.Width(320)).Children(func() {
+			vui.RangeSlider(&p.rangeLow, &p.rangeHigh, 0, 100, vui.RangeSliderProps{
 				Step: p.rangeStep, Label: "价格区间",
 			})
 		})
@@ -135,21 +136,21 @@ var rangePlay = playDef{
 }
 
 var metricPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneTextRow(c, "数值", &p.metricValue)
-		tuneTextRow(c, "名称", &p.metricLabel)
-		tuneTextRow(c, "说明", &p.metricNote)
-		tuneSwitchRow(c, "可点击", &p.metricClick)
+		tuneTextRow("数值", &p.metricValue)
+		tuneTextRow("名称", &p.metricLabel)
+		tuneTextRow("说明", &p.metricNote)
+		tuneSwitchRow("可点击", &p.metricClick)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
 		var onClick func()
 		if p.metricClick {
 			onClick = func() { g.lastAction = "指标卡：" + p.metricLabel }
 		}
-		ui.Row(c).Children(func() {
-			demoui.MetricCard(c, p.metricValue, p.metricLabel, p.metricNote, "", onClick)
+		ui.Row().Children(func() {
+			demoui.MetricCard(p.metricValue, p.metricLabel, p.metricNote, "", onClick)
 		})
 	},
 	code: func(g *gallery) string {
@@ -165,17 +166,17 @@ var metricPlay = playDef{
 }
 
 var messagePlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSelectRow(c, "严重程度", &p.messageKind, messageKinds)
-		tuneTextRow(c, "文字", &p.messageText)
+		tuneSelectRow("严重程度", &p.messageKind, messageKinds)
+		tuneTextRow("文字", &p.messageText)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
 		p := &g.play
 		// The bar takes the stage's width rather than a fixed 420, so it
 		// never spills past the panel on a narrow inspector.
-		ui.Column(c).FillWidth().Children(func() {
-			overviewMessage(c, messageToneOf(p.messageKind), p.messageText)
+		ui.Column().Style(s.Width(s.Fill)).Children(func() {
+			overviewMessage(messageToneOf(p.messageKind), p.messageText)
 		})
 	},
 	code: func(g *gallery) string {
@@ -187,21 +188,22 @@ var messagePlay = playDef{
 }
 
 var toastPlay = playDef{
-	params: func(g *gallery, c *ui.Context) {
+	params: func(g *gallery) {
 		p := &g.play
-		tuneSelectRow(c, "标题", &p.toastTitle, toastTitles)
-		tuneSelectRow(c, "类型", &p.toastType, toastTypes)
+		tuneSelectRow("标题", &p.toastTitle, toastTitles)
+		tuneSelectRow("类型", &p.toastType, toastTypes)
 	},
-	sample: func(g *gallery, c *ui.Context) {
+	sample: func(g *gallery) {
+		c := ui.Current()
 		p := &g.play
-		if vui.SecondaryButton(c, "显示通知").Clicked() {
+		if vui.SecondaryButton("显示通知").Clicked() {
 			c.AddToast(ui.Toast{
 				Title:   enumName(toastTitles, p.toastTitle),
 				Type:    enumName(toastTypes, p.toastType),
 				Timeout: 4 * time.Second,
 			})
 		}
-		vui.Hint(c, "点击后按当前参数弹出，通知出现在窗口右下角。")
+		vui.Hint("点击后按当前参数弹出，通知出现在窗口右下角。")
 	},
 	code: func(g *gallery) string {
 		p := &g.play

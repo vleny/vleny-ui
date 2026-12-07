@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -24,7 +25,7 @@ const (
 // the message surface's pair rather than adding a color of its own; the
 // neutral tone, and one outside the set, take the neutral pair, so a bad
 // integer never panics.
-func toneColorsOf(tk *theme.Tokens, tone Tone) (bg, fg ui.Color) {
+func toneColorsOf(tk *theme.Tokens, tone Tone) (bg, fg s.Color) {
 	switch tone {
 	case ToneSuccess, ToneError, ToneWarning, ToneInfo:
 		t := messageToneOf(tk, tone)
@@ -40,8 +41,8 @@ type BadgeProps struct {
 
 // rowBadge draws a row's count at its trailing edge. The badge is a visual
 // hint, hidden from assistive technology so it never joins the row's name.
-func rowBadge(c *ui.Context, text string) ui.Element {
-	return Badge(c, text, BadgeProps{}).AlignSelf(ui.Center).AccessHidden(true)
+func rowBadge(text string) ui.Element {
+	return Badge(text, BadgeProps{}).Style(s.AlignSelf(s.Center)).AccessHidden(true)
 }
 
 // Badge draws text in a small pill: the tone's fill and text, the small corner
@@ -55,15 +56,16 @@ func rowBadge(c *ui.Context, text string) ui.Element {
 // replace it; the corner, fill, padding and text color are replaceable. The kit
 // composes the pill itself so the caption takes badgeSize and badgeLine from
 // the token block.
-func Badge(c *ui.Context, text string, p BadgeProps) ui.Element {
+func Badge(text string, p BadgeProps) ui.Element {
 	if text == "" {
 		return ui.Element{}
 	}
-	tk := theme.Of(c)
+	tk := theme.Of()
 	bg, fg := toneColorsOf(tk, p.Tone)
-	return ui.Box(c).Shrink(0).AlignSelf(ui.Start).Padding(badgePadY, badgePadX).
-		Radius(tk.RadiusSM).Background(bg).Children(func() {
-		ui.Text(c, text).FontSize(badgeSize).FixedLineHeight(badgeLine).
-			TextColor(fg).SingleLine()
+	// TODO(mygo 1.0): .Radius(tk.RadiusSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	// TODO(mygo 1.0): .Background(bg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+	return ui.Box().Style(s.NoShrink(true), s.AlignSelf(s.Start), s.Padding(badgePadY, badgePadX), s.Radius(tk.RadiusSM), s.Background(bg)).Children(func() {
+		// TODO(mygo 1.0): .TextColor(fg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+		ui.Text(text).Style(s.FontSize(badgeSize), s.FixedLineHeight(badgeLine), s.TextColor(fg), s.SingleLine(true))
 	})
 }

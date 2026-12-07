@@ -4,18 +4,18 @@ import (
 	"math"
 	"testing"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/style"
 )
 
 // A color survives the HSVA form it is kept in.
 func TestHSVARoundTrip(t *testing.T) {
-	cases := []ui.Color{
-		ui.RGB(255, 0, 0),
-		ui.RGB(0, 128, 64),
-		ui.RGB(255, 255, 255),
-		ui.RGB(0, 0, 0),
-		ui.RGB(128, 128, 128),
-		ui.RGB(18, 52, 86),
+	cases := []style.Color{
+		style.RGB(255, 0, 0),
+		style.RGB(0, 128, 64),
+		style.RGB(255, 255, 255),
+		style.RGB(0, 0, 0),
+		style.RGB(128, 128, 128),
+		style.RGB(18, 52, 86),
 		{R: 18, G: 52, B: 86, A: 120},
 	}
 	for _, c := range cases {
@@ -31,10 +31,10 @@ func TestHueSurvivesGraysAndBlacks(t *testing.T) {
 	prev := hsva{h: 210, s: 0.7, v: 0.8, a: 0.5}
 	cases := []struct {
 		name string
-		col  ui.Color
+		col  style.Color
 	}{
-		{"gray", ui.RGB(128, 128, 128)},
-		{"black", ui.RGB(0, 0, 0)},
+		{"gray", style.RGB(128, 128, 128)},
+		{"black", style.RGB(0, 0, 0)},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -44,30 +44,31 @@ func TestHueSurvivesGraysAndBlacks(t *testing.T) {
 			}
 		})
 	}
-	if got := hsvFromColor(prev, ui.RGB(255, 0, 0)); got.h != 0 {
+	if got := hsvFromColor(prev, style.RGB(255, 0, 0)); got.h != 0 {
 		t.Fatalf("a red hue = %v, want 0", got.h)
 	}
 }
 
 // The parser reads the notations a person writes or pastes.
 func TestParseColor(t *testing.T) {
+	// TODO(mygo 1.0): style.Color{…} literals are ignored by style attributes in 1.0 (unexported set flag): use s.RGB, s.RGBA or s.Hex
 	cases := []struct {
 		in   string
-		want ui.Color
+		want style.Color
 	}{
-		{"#abc", ui.RGB(0xAA, 0xBB, 0xCC)},
-		{"abcd", ui.Color{R: 0xAA, G: 0xBB, B: 0xCC, A: 0xDD}},
-		{"#123456", ui.RGB(0x12, 0x34, 0x56)},
-		{"#12345678", ui.Color{R: 0x12, G: 0x34, B: 0x56, A: 0x78}},
-		{"rgb(255, 0, 0)", ui.RGB(255, 0, 0)},
-		{"rgba(255, 0, 0, 0.5)", ui.Color{R: 255, A: 128}},
-		{"rgb(100% 0% 0% / 50%)", ui.Color{R: 255, A: 128}},
-		{"hsl(0, 100%, 50%)", ui.RGB(255, 0, 0)},
-		{"hsl(0, 100, 50)", ui.RGB(255, 0, 0)},
-		{"hsl(120deg 100% 25%)", ui.RGB(0, 128, 0)},
-		{"hsl(120 100 25)", ui.RGB(0, 128, 0)},
-		{"hsla(240, 100%, 50%, 0.5)", ui.Color{B: 255, A: 128}},
-		{"  #00FF00  ", ui.RGB(0, 255, 0)},
+		{"#abc", style.RGB(0xAA, 0xBB, 0xCC)},
+		{"abcd", style.Color{R: 0xAA, G: 0xBB, B: 0xCC, A: 0xDD}},
+		{"#123456", style.RGB(0x12, 0x34, 0x56)},
+		{"#12345678", style.Color{R: 0x12, G: 0x34, B: 0x56, A: 0x78}},
+		{"rgb(255, 0, 0)", style.RGB(255, 0, 0)},
+		{"rgba(255, 0, 0, 0.5)", style.Color{R: 255, A: 128}},
+		{"rgb(100% 0% 0% / 50%)", style.Color{R: 255, A: 128}},
+		{"hsl(0, 100%, 50%)", style.RGB(255, 0, 0)},
+		{"hsl(0, 100, 50)", style.RGB(255, 0, 0)},
+		{"hsl(120deg 100% 25%)", style.RGB(0, 128, 0)},
+		{"hsl(120 100 25)", style.RGB(0, 128, 0)},
+		{"hsla(240, 100%, 50%, 0.5)", style.Color{B: 255, A: 128}},
+		{"  #00FF00  ", style.RGB(0, 255, 0)},
 	}
 	for _, tc := range cases {
 		got, ok := parseColor(tc.in)
@@ -88,10 +89,10 @@ func TestParseColor(t *testing.T) {
 
 // The text notations write what the parser reads back.
 func TestFormatColorRoundTrip(t *testing.T) {
-	hexes := []ui.Color{
-		ui.RGB(18, 52, 86),
+	hexes := []style.Color{
+		style.RGB(18, 52, 86),
 		{R: 18, G: 52, B: 86, A: 0x78},
-		ui.RGB(255, 255, 255),
+		style.RGB(255, 255, 255),
 	}
 	for _, c := range hexes {
 		if got := formatColor(c, ColorFormatHex); got != colorHexOf(c) {
@@ -106,10 +107,11 @@ func TestFormatColorRoundTrip(t *testing.T) {
 			}
 		}
 	}
-	if got := formatColor(ui.RGB(18, 52, 86), ColorFormatRGB); got != "rgb(18, 52, 86)" {
+	if got := formatColor(style.RGB(18, 52, 86), ColorFormatRGB); got != "rgb(18, 52, 86)" {
 		t.Errorf("rgb = %q", got)
 	}
-	if got := formatColor(ui.Color{R: 18, G: 52, B: 86, A: 120}, ColorFormatRGB); got != "rgba(18, 52, 86, 0.471)" {
+	// TODO(mygo 1.0): style.Color{…} literals are ignored by style attributes in 1.0 (unexported set flag): use s.RGB, s.RGBA or s.Hex
+	if got := formatColor(style.Color{R: 18, G: 52, B: 86, A: 120}, ColorFormatRGB); got != "rgba(18, 52, 86, 0.471)" {
 		t.Errorf("rgba = %q", got)
 	}
 	// HSL rounds to whole percents, so it reads back near the color rather
@@ -124,10 +126,10 @@ func TestFormatColorRoundTrip(t *testing.T) {
 
 // Contrast is 21 for black against white, and 1 for a color against itself.
 func TestContrastRatio(t *testing.T) {
-	if got := contrastRatio(ui.RGB(0, 0, 0), ui.RGB(255, 255, 255)); math.Abs(got-21) > 0.01 {
+	if got := contrastRatio(style.RGB(0, 0, 0), style.RGB(255, 255, 255)); math.Abs(got-21) > 0.01 {
 		t.Errorf("black on white = %v, want 21", got)
 	}
-	c := ui.RGB(18, 52, 86)
+	c := style.RGB(18, 52, 86)
 	if got := contrastRatio(c, c); math.Abs(got-1) > 1e-9 {
 		t.Errorf("the same color = %v, want 1", got)
 	}
@@ -135,7 +137,7 @@ func TestContrastRatio(t *testing.T) {
 
 // colorsClose reports whether every channel of got is within tolerance of
 // want.
-func colorsClose(got, want ui.Color, tolerance int) bool {
+func colorsClose(got, want style.Color, tolerance int) bool {
 	d := func(a, b uint8) bool {
 		diff := int(a) - int(b)
 		return diff <= tolerance && diff >= -tolerance

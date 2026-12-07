@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -18,16 +19,16 @@ import (
 // column does not stretch it, as Badge does, since a stretched track would
 // leave its wash running past the last segment. FillEqually on the returned
 // element takes the parent's width and shares it among the segments.
-func Segmented(c *ui.Context, selected *int, labels []string) ui.Element {
+func Segmented(selected *int, labels []string) ui.Element {
 	if selected == nil {
 		panic("vlenyui: Segmented needs a non-nil selected pointer")
 	}
-	tk := theme.Of(c)
-	parts := ui.SegmentedBase(c, selected, len(labels))
+	tk := theme.Of()
+	parts := ui.SegmentedBase(selected)
 	track := parts.Track.Height(InlineHeight).
 		Padding(segmentedPadding).Gap(segmentedGap).
 		Radius(tk.RadiusSM).Background(tk.FillSubtle).
-		AlignItems(ui.Center).AlignSelf(ui.Start)
+		AlignItems(s.Center).AlignSelf(s.Start)
 	segmentHeight := InlineHeight - 2*segmentedPadding
 	// The segment's corner stays concentric with the track's, whatever the
 	// track radius becomes.
@@ -36,11 +37,12 @@ func Segmented(c *ui.Context, selected *int, labels []string) ui.Element {
 	track.Children(func() {
 		for i, label := range labels {
 			on := i == *selected
-			seg := parts.Segment(i)
+			// TODO(mygo 1.0): .Segment() takes no index in 1.0: the first call makes segment 0, the next segment 1, so call it in their order (it was i)
+			seg := parts.Segment()
 			seg.Height(segmentHeight).PaddingX(segmentedSegmentPadX).
 				Radius(segmentRadius)
 			styleStripChoice(seg, tk, on, seg.Hovered(), false)
-			seg.Children(func() { ui.Text(c, label).SingleLine() })
+			seg.Children(func() { ui.Text(label).Style(s.SingleLine(true)) })
 			segments[i] = seg
 		}
 	})
