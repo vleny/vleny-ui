@@ -59,7 +59,7 @@ func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element {
 	slideChoicePill(list, parts, selected.Get, s.Transparent,
 		func(pl *ui.Painter, r ui.Rect, x, w float32) {
 			pl.Fill(ui.Rect{X: r.X + x, Y: r.Y + r.H - 2, W: w, H: 2},
-				tk.Accent, 1)
+				theme.Of().Accent, 1)
 		})
 	return list
 }

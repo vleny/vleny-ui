@@ -105,7 +105,7 @@ func Card(p CardProps, body func()) ui.Element {
 		root = ui.ButtonBase().Style(s.Direction(s.Vertical), s.Align(s.Stretch), s.Justify(s.Start), s.Cursor(s.CursorPointer), RowTransition)
 		root.OnClick(p.OnClick)
 	}
-	root.Style(s.Overflow(s.Clip), s.Radius(tk.RadiusLG), cardSurface(tk, p.Appearance, clickable)).Disabled(p.Disabled)
+	root.Style(s.Overflow(s.Clip), s.Radius(tk.RadiusLG), cardSurface(p.Appearance, clickable)).Disabled(p.Disabled)
 	root.Children(func() {
 		if p.Preview != nil {
 			ui.Column().Style(s.Width(s.Fill), s.NoShrink(true)).Children(p.Preview)
@@ -156,16 +156,16 @@ func cardHeaderRow(tk *theme.Tokens, p CardProps) {
 		case p.Leading != nil:
 			ui.Row().Style(s.NoShrink(true), s.Align(s.Center)).Children(p.Leading)
 		case p.Icon != nil:
-			ui.Icon(p.Icon).Style(s.Width(cardIconSize), s.Height(cardIconSize), s.TextColor(tk.Icon), s.NoShrink(true))
+			ui.Icon(p.Icon).Style(s.Width(cardIconSize), s.Height(cardIconSize), s.TextColor(func() s.Color { return theme.Of().Icon }), s.NoShrink(true))
 		}
 		if p.Header != "" || p.Description != "" {
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(cardTitleGap)).Children(func() {
 				if p.Header != "" {
 					ui.Text(p.Header).Style(s.FontSize(tk.FontSize), s.FixedLineHeight(ControlTextLine), s.FontWeight(s.Weight(
-						fontWeightMedium)), s.TextColor(tk.TextPrimary), s.SingleLine(true))
+						fontWeightMedium)), s.TextColor(s.Palette.Text), s.SingleLine(true))
 				}
 				if p.Description != "" {
-					ui.Text(p.Description).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(tk.TextDescription))
+					ui.Text(p.Description).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(func() s.Color { return theme.Of().TextDescription }))
 				}
 			})
 		} else {
@@ -208,21 +208,24 @@ func linkName(header, description string) string {
 
 // cardSurface gives a card its fill and edge, with the pointer's hover and
 // pressed steps when the card is clickable. The whole bundle is built at the
-// card's own appearance, so a state never picks another appearance's colors.
-func cardSurface(tk *theme.Tokens, a CardAppearance, clickable bool) s.Attr {
-	restBG, restBorder := cardColors(tk, a, cardRest)
-	if !clickable {
-		return s.Of(s.Background(restBG), s.BorderWidth(1), s.BorderColor(restBorder))
-	}
-	hoverBG, hoverBorder := cardColors(tk, a, cardHovered)
-	pressBG, pressBorder := cardColors(tk, a, cardPressed)
-	return s.Of(
-		s.Background(restBG),
-		s.BorderWidth(1),
-		s.BorderColor(restBorder),
-		s.Hover(s.Background(hoverBG), s.BorderColor(hoverBorder)),
-		s.Pressed(s.Background(pressBG), s.BorderColor(pressBorder)),
-	)
+// card's own appearance as the theme changes, so a state never picks another
+// appearance's colors.
+func cardSurface(a CardAppearance, clickable bool) s.Attr {
+	return themed(func(tk *theme.Tokens) s.Attr {
+		restBG, restBorder := cardColors(tk, a, cardRest)
+		if !clickable {
+			return s.Of(s.Background(restBG), s.BorderWidth(1), s.BorderColor(restBorder))
+		}
+		hoverBG, hoverBorder := cardColors(tk, a, cardHovered)
+		pressBG, pressBorder := cardColors(tk, a, cardPressed)
+		return s.Of(
+			s.Background(restBG),
+			s.BorderWidth(1),
+			s.BorderColor(restBorder),
+			s.Hover(s.Background(hoverBG), s.BorderColor(hoverBorder)),
+			s.Pressed(s.Background(pressBG), s.BorderColor(pressBorder)),
+		)
+	})
 }
 
 // cardState is a card's pointer state, for its fill and edge.

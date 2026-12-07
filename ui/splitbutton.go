@@ -57,7 +57,7 @@ func SplitButton(label string, p SplitButtonProps) ui.Element {
 		items, onPick := p.Items, p.OnPick
 		parts.Arrow.PopoverMenuButton(func(m *ui.Menu) {
 			fillMenu(m, items, onPick)
-		}, ui.PopoverMenuButtonOptions{Panel: menuPanelSurface(theme.Of())})
+		}, ui.PopoverMenuButtonOptions{Panel: menuPanelSurface()})
 	}
 	parts.Group.Disabled(p.Disabled)
 	if p.OnClick != nil {
@@ -68,15 +68,17 @@ func SplitButton(label string, p SplitButtonProps) ui.Element {
 
 // menuPanelSurface is the surface a drawn menu panel takes from the kit: the
 // raised fill, the hairline edge, the overlay corner and the standard inset,
-// over the base's own theme look. Its attributes are constants, as the base's
-// Panel option requires, so the tokens are read once, at build.
-func menuPanelSurface(tk *theme.Tokens) s.Attr {
+// over the base's own theme look. The base applies the Panel option as a
+// constant style, so the paint-time palette roles are used here: they follow
+// the theme without a binding. Inverse is the raised surface, the same color
+// the kit's other floating panels take.
+func menuPanelSurface() s.Attr {
 	return s.Of(
 		s.Padding(selectPopupPadding),
-		s.Radius(tk.RadiusLG),
-		s.Background(tk.SurfaceRaised),
-		s.BorderWidth(1), s.BorderColor(tk.BorderHairline),
-		s.TextColor(tk.TextPrimary),
+		s.Radius(theme.Of().RadiusLG),
+		s.Background(s.Palette.Inverse),
+		s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+		s.TextColor(s.Palette.Text),
 		s.Shadow(s.BoxShadow{}),
 	)
 }

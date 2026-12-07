@@ -30,7 +30,6 @@ func Switch(on *ui.Signal[bool]) ui.Element {
 	if on == nil {
 		panic("vlenyui: Switch needs a non-nil on signal")
 	}
-	tk := theme.Of()
 	sw := ui.SwitchBase(on).Style(
 		s.Width(switchWidth), s.Height(switchHeight), s.Radius(switchHeight/2),
 	)
@@ -39,6 +38,7 @@ func Switch(on *ui.Signal[bool]) ui.Element {
 	fill := ui.AnimateTo(func() float32 { return onAmount(on.Get()) }, switchFillMotion)
 	state := choicePointerState(hover, press, switchStateMotion)
 	sw.Draw(func(p *ui.Painter, r ui.Rect) {
+		tk := theme.Of()
 		rtl := ui.Current().Direction() == ui.RightToLeft
 		// The painter gates the pointer state: MyGo still tells the switch's
 		// OnHover of the pointer while it is disabled, so the animated state can

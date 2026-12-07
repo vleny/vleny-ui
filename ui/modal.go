@@ -46,7 +46,7 @@ func modalOverlay(open *ui.Signal[bool], build func(backdrop, panel ui.Element, 
 		panel.Key(open)
 		tk := theme.Of()
 		panelEnter(panel, MotionDialogScale)
-		backdrop.Style(s.Background(tk.Canvas.Alpha(DialogScrimAlpha)))
+		backdrop.Style(s.Background(func() s.Color { return theme.Of().Canvas.Alpha(DialogScrimAlpha) }))
 		build(backdrop, panel, tk)
 	})
 }
@@ -55,7 +55,10 @@ func modalOverlay(open *ui.Signal[bool], build func(backdrop, panel ui.Element, 
 // fill, the secondary edge and the dialog shadow tier. A modal sets its own
 // inset, corner and placement.
 func modalSurface(panel ui.Element, tk *theme.Tokens) {
-	panel.Style(s.Background(tk.SurfaceRaised), s.BorderWidth(1), s.BorderColor(tk.BorderHairline))
+	panel.Style(s.BorderWidth(1),
+		themed(func(tk *theme.Tokens) s.Attr {
+			return s.Of(s.Background(tk.SurfaceRaised), s.BorderColor(tk.BorderHairline))
+		}))
 	tk.Elevate(panel, theme.ElevationDialog)
 }
 
@@ -88,10 +91,10 @@ func modalContent(panel ui.Element, tk *theme.Tokens, m modalFrame, title, descr
 					// the dialog said nothing at all. Two lines of TitleLine
 					// come to 56, the height WinUI caps its own title at.
 					ui.Text(title).Style(s.FontSize(TitleSize), s.FixedLineHeight(TitleLine), s.FontWeight(s.Weight(
-						FontWeightSemibold)), s.TextColor(tk.TextPrimary), s.MaxLines(2))
+						FontWeightSemibold)), s.TextColor(s.Palette.Text), s.MaxLines(2))
 				}
 				if description != "" {
-					ui.Text(description).Style(s.FontSize(tk.FontSizeSM), s.FixedLineHeight(MetaLine), s.TextColor(tk.TextDescription))
+					ui.Text(description).Style(s.FontSize(tk.FontSizeSM), s.FixedLineHeight(MetaLine), s.TextColor(func() s.Color { return theme.Of().TextDescription }))
 				}
 			})
 		}

@@ -38,7 +38,6 @@ func Input(value *ui.Signal[string], p InputProps) ui.Element {
 		panic("vlenyui: Input: nil value")
 	}
 	tk := theme.Of()
-	bg, fg, placeholder := inputLook(tk, p.ReadOnly)
 	m := inputMetrics(tk)
 
 	in := ui.TextInput(value)
@@ -50,10 +49,24 @@ func Input(value *ui.Signal[string], p InputProps) ui.Element {
 		in.Placeholder(p.Placeholder)
 	}
 	el := in.Element.Invalid(p.Invalid)
-	el = controlBox(el, tk, m, bg, tk.Border, fg).
-		Style(s.Height(m.height), s.PlaceholderColor(placeholder))
+	el = controlBox(el, tk, m, inputSurface(p.ReadOnly)).
+		Style(s.Height(m.height), s.PlaceholderColor(placeholderColor))
 	return fieldEdge(el, tk, p.Invalid)
 }
+
+// controlSurface is the fill a single-line control's box takes. The three
+// kinds are not all palette roles, so controlShell reads the tokens again as
+// the theme changes.
+type controlSurface int
+
+const (
+	// controlSurfaceRaised is the shared control fill of a button-like box.
+	controlSurfaceRaised controlSurface = iota
+	// controlSurfaceInput is a text field's translucent input fill.
+	controlSurfaceInput
+	// controlSurfaceReadOnly is a read-only text field's flat fill.
+	controlSurfaceReadOnly
+)
 
 // controlTransition fades a control's border and fill as it goes hovered,
 // focused, invalid or open. Colors only: a field must not animate its own
@@ -73,10 +86,13 @@ var controlTransition = &ui.Transition{
 // controlBox, which adds the shared inset. The border fades between states, so
 // a control that MyGo brightens on hover or focus does not flash while a
 // button beside it eases.
-func controlShell(e ui.Element, tk *theme.Tokens, m inputMetric, bg, border, fg s.Color) ui.Element {
+func controlShell(e ui.Element, tk *theme.Tokens, m inputMetric, kind controlSurface) ui.Element {
 	return e.Style(
-		s.Radius(m.radius), s.Background(bg),
-		s.BorderWidth(1), s.BorderColor(border), s.FontSize(tk.FontSize), s.TextColor(fg),
+		s.Radius(m.radius), s.BorderWidth(1), s.FontSize(tk.FontSize),
+		themed(func(tk *theme.Tokens) s.Attr {
+			bg, fg := controlLook(tk, kind)
+			return s.Of(s.Background(bg), s.BorderColor(tk.Border), s.TextColor(fg))
+		}),
 		ui.Animate(controlTransition),
 	)
 }
@@ -85,9 +101,35 @@ func controlShell(e ui.Element, tk *theme.Tokens, m inputMetric, bg, border, fg 
 // Every single-line control builds on this recipe, so an input, a select's
 // trigger and a color field line up. The caller sets the height, or a minimum
 // for a field that grows.
-func controlBox(e ui.Element, tk *theme.Tokens, m inputMetric, bg, border, fg s.Color) ui.Element {
-	return controlShell(e, tk, m, bg, border, fg).Style(s.Padding(m.padY, m.padX))
+func controlBox(e ui.Element, tk *theme.Tokens, m inputMetric, kind controlSurface) ui.Element {
+	return controlShell(e, tk, m, kind).Style(s.Padding(m.padY, m.padX))
 }
+
+// controlLook is the surface and text of a control of kind, read from tk.
+func controlLook(tk *theme.Tokens, kind controlSurface) (bg, fg s.Color) {
+	switch kind {
+	case controlSurfaceInput:
+		bg, fg, _ = inputLook(tk, false)
+	case controlSurfaceReadOnly:
+		bg, fg, _ = inputLook(tk, true)
+	default:
+		return tk.ControlFill, tk.TextPrimary
+	}
+	return bg, fg
+}
+
+// inputSurface is the fill kind of a text control: editable text sits on the
+// input fill, a read-only one on the flatter surface.
+func inputSurface(readOnly bool) controlSurface {
+	if readOnly {
+		return controlSurfaceReadOnly
+	}
+	return controlSurfaceInput
+}
+
+// placeholderColor is a text control's placeholder tone, read as the field
+// paints so it follows the theme.
+func placeholderColor() s.Color { return theme.Of().TextPlaceholder }
 
 // inputLook is the surface, text and placeholder tones of a text control: a
 // read-only control sits a step back with its text dimmed.
@@ -174,13 +216,15 @@ func fieldEdgeOpen(e ui.Element, tk *theme.Tokens, open *ui.Signal[bool], invali
 }
 
 // triggerFillStates lifts a dropdown trigger to the hover and pressed fills as
-// the pointer reaches it. The states carry constants, so they live outside any
-// Dynamic.
-func triggerFillStates(tk *theme.Tokens) s.Attr {
-	return s.Of(
-		s.Hover(s.Background(tk.ControlFillHover)),
-		s.Pressed(s.Background(tk.ControlFillPressed)),
-	)
+// the pointer reaches it. The states carry constants, so they live inside one
+// Dynamic bundle that reads the tokens again as the theme changes.
+func triggerFillStates() s.Attr {
+	return themed(func(tk *theme.Tokens) s.Attr {
+		return s.Of(
+			s.Hover(s.Background(tk.ControlFillHover)),
+			s.Pressed(s.Background(tk.ControlFillPressed)),
+		)
+	})
 }
 
 // inputMetrics is the input's box: the inline height, the shared control

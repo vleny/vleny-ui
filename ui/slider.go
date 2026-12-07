@@ -33,7 +33,6 @@ func Slider(value *ui.Signal[float64], lo, hi float64, p SliderProps) ui.Element
 	if value == nil {
 		panic("vlenyui: Slider needs a non-nil value signal")
 	}
-	tk := theme.Of()
 	// The base mirrors the input for right to left but, as the toolkit's
 	// coordinate system stays physical, not what Draw paints: read the
 	// direction in the draw callback and place the thumb and the fill from the
@@ -59,6 +58,7 @@ func Slider(value *ui.Signal[float64], lo, hi float64, p SliderProps) ui.Element
 		hot.Animate(onAmount(on), a)
 	})
 	s.Draw(func(pl *ui.Painter, r ui.Rect) {
+		tk := theme.Of()
 		rtl := ui.Current().Direction() == ui.RightToLeft
 		// The painter gates the pointer state: MyGo still tells the slider's
 		// OnHover of the pointer while it is disabled, so the animated amount

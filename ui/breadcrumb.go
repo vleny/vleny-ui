@@ -93,11 +93,11 @@ func BreadcrumbBar(items []string, onPick func(i int), p BreadcrumbBarProps) ui.
 	bar.Children(func() {
 		if more {
 			breadcrumbEllipsis(tk, items[:start], onPick, open, p.Overflow).Key(breadcrumbOverflowKey{})
-			breadcrumbChevron(tk, chevron).Key(breadcrumbChevronKey(start))
+			breadcrumbChevron(chevron).Key(breadcrumbChevronKey(start))
 		}
 		for i := start; i <= last; i++ {
 			if i > start {
-				breadcrumbChevron(tk, chevron).Key(breadcrumbChevronKey(i))
+				breadcrumbChevron(chevron).Key(breadcrumbChevronKey(i))
 			}
 			if i == last {
 				breadcrumbCurrent(tk, items[i], i, len(items), lastText).Key(breadcrumbStepKey(i))
@@ -110,9 +110,12 @@ func BreadcrumbBar(items []string, onPick func(i int), p BreadcrumbBarProps) ui.
 }
 
 // breadcrumbChevron draws the separator between two steps, out of the way of
-// assistive technology.
-func breadcrumbChevron(tk *theme.Tokens, name string) ui.Element {
-	return Lucide(name, breadcrumbChevronSize, tk.TextTertiary).Style(s.NoShrink(true)).AccessHidden(true)
+// assistive technology. Its tone is read as it paints, so it follows the
+// theme.
+func breadcrumbChevron(name string) ui.Element {
+	return ui.Icon(Icon(name)).Style(s.Width(breadcrumbChevronSize), s.Height(breadcrumbChevronSize),
+		s.TextColor(func() s.Color { return theme.Of().TextTertiary }),
+		s.NoShrink(true)).AccessHidden(true)
 }
 
 // breadcrumbLink draws a step before the last: a link that reports its index.

@@ -39,8 +39,7 @@ func TitleBar(p TitleBarProps) bool {
 	if bar.Peek().Height == 0 {
 		return false
 	}
-	tk := theme.Of()
-	ui.Row().Style(s.NoShrink(true), s.Width(s.Fill), s.Align(s.Center), s.Gap(titleBarGap), s.Background(tk.Canvas),
+	ui.Row().Style(s.NoShrink(true), s.Width(s.Fill), s.Align(s.Center), s.Gap(titleBarGap), s.Background(s.Palette.Background),
 		s.Dynamic(func() s.Attr {
 			b := bar.Get()
 			return s.Of(
@@ -52,14 +51,14 @@ func TitleBar(p TitleBarProps) bool {
 		if p.Mark != nil {
 			ui.Image(p.Mark).Style(s.Width(IconSize), s.Height(IconSize))
 		}
-		ui.Text(p.Title).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.TextColor(tk.TextPrimary))
+		ui.Text(p.Title).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.TextColor(s.Palette.Text))
 		if p.Context != "" {
-			ui.Text("·").Style(s.FontSize(ControlTextSize), s.TextColor(tk.TextTertiary))
+			ui.Text("·").Style(s.FontSize(ControlTextSize), s.TextColor(func() s.Color { return theme.Of().TextTertiary }))
 			width := p.ContextWidth
 			if width == 0 {
 				width = titleBarContextWidth
 			}
-			EllipsisText(p.Context, width).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.TextColor(tk.TextSecondary))
+			EllipsisText(p.Context, width).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.TextColor(s.Palette.TextMuted))
 		}
 		ui.Box().Style(s.Grow(1))
 		if p.Actions != nil {
@@ -87,19 +86,24 @@ func TitleBarRoom() float32 {
 // program's entries. The band is a frame, not a tally: what it says is the
 // program's business.
 func StatusBar(body func()) {
-	tk := theme.Of()
-	ui.Row().Style(s.Height(StatusBarHeight), s.NoShrink(true), s.Width(s.Fill), s.Padding(0, statusBarPaddingX, 0, statusBarPaddingX), s.Gap(statusBarGap), s.Align(s.Center), s.Background(tk.Canvas)).Children(body)
+	ui.Row().Style(s.Height(StatusBarHeight), s.NoShrink(true), s.Width(s.Fill), s.Padding(0, statusBarPaddingX, 0, statusBarPaddingX), s.Gap(statusBarGap), s.Align(s.Center), s.Background(s.Palette.Background)).Children(body)
 }
 
 // StatusItem is one clickable entry of the status bar in the quiet text color.
 // A nil action keeps it as plain text.
 func StatusItem(label, tooltip string, onClick func()) {
-	StatusItemColor(label, tooltip, theme.Of().TextTertiary, onClick)
+	statusItem(label, tooltip, func() s.Color { return theme.Of().TextTertiary }, onClick)
 }
 
 // StatusItemColor is StatusItem in a given text color, for an entry that
 // carries a problem or a success.
 func StatusItemColor(label, tooltip string, col s.Color, onClick func()) {
+	statusItem(label, tooltip, func() s.Color { return col }, onClick)
+}
+
+// statusItem draws a status entry in the color col reads each frame, so a
+// caller's token or the kit's quiet tone follows the theme.
+func statusItem(label, tooltip string, col func() s.Color, onClick func()) {
 	tk := theme.Of()
 	b := ui.ButtonBase().Style(s.Height(statusBarItemHeight), s.Padding(0, statusItemPaddingX), s.Radius(tk.RadiusSM), s.Align(s.Center), s.NoShrink(true), RowTransition)
 	b.Label(label)
@@ -109,7 +113,7 @@ func StatusItemColor(label, tooltip string, col s.Color, onClick func()) {
 	if onClick == nil {
 		b.Disabled(true)
 	} else {
-		b.Style(s.Hover(s.Background(tk.FillStrong)))
+		b.Style(s.Hover(s.Background(s.Palette.SurfacePressed)))
 		b.OnClick(onClick)
 	}
 	b.Children(func() {

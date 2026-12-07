@@ -280,14 +280,13 @@ type menuOpenState struct{}
 // a caller that does not hold the open state; a caller that does, or wants
 // another trigger, uses Menu.
 func MenuButton(label string, items []MenuItemProps, onPick func(i int)) ui.Element {
-	tk := theme.Of()
 	// The open state lives on a zero-size box built before the trigger:
 	// MenuBase needs its signal before the trigger exists.
 	open := detachedState(menuOpenState{}, func() bool { return false })
 	trig := StyleButton(Menu(open, items, onPick), "", ButtonProps{})
 	trig.Style(s.Gap(selectGap)).Children(func() {
 		ui.Text(label).Style(s.SingleLine(true), s.Grow(1))
-		selectChevron(tk, selectGlyphSize)
+		selectChevron(selectGlyphSize)
 	})
 	return trig
 }

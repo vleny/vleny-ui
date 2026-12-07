@@ -53,15 +53,17 @@ type popupRowProps struct {
 // combobox list and the menu draw the same row, so a change to the recipe
 // cannot reach one surface and miss another. The highlight fades in and out
 // as the pointer or the keys move, on the same transition as the kit's other
-// rows.
+// rows. Its fill reads the tokens again as the theme changes.
 func stylePopupRow(row ui.Element, tk *theme.Tokens, p popupRowProps) ui.Element {
-	bg := s.Transparent
-	if p.highlighted {
-		bg = tk.FillSubtle
-	}
 	return row.Style(s.Padding(SelectItemPadY, SelectItemPadX), s.Radius(tk.RadiusSM),
 		s.Gap(p.gap), s.Align(s.Center), s.FontSize(tk.FontSize),
-		s.Background(bg), s.TextColor(p.fg), RowTransition)
+		themed(func(tk *theme.Tokens) s.Attr {
+			bg := s.Transparent
+			if p.highlighted {
+				bg = tk.FillSubtle
+			}
+			return s.Of(s.Background(bg), s.TextColor(p.fg))
+		}), RowTransition)
 }
 
 // panelMetrics is a floating panel's box: its inset, the bounds a short panel
@@ -120,8 +122,11 @@ func applyPanel(panel ui.Element, key any, tk *theme.Tokens, m panelMetrics) {
 	if key != nil {
 		panel.Key(key)
 	}
-	panel.Style(s.Padding(m.padding), s.Background(tk.SurfaceRaised), s.Radius(m.radius),
-		s.BorderWidth(1), s.BorderColor(tk.BorderHairline), s.TextColor(tk.TextPrimary))
+	panel.Style(s.Padding(m.padding), s.Radius(m.radius),
+		s.BorderWidth(1), s.TextColor(s.Palette.Text),
+		themed(func(tk *theme.Tokens) s.Attr {
+			return s.Of(s.Background(tk.SurfaceRaised), s.BorderColor(tk.BorderHairline))
+		}))
 	if m.minWidth > 0 {
 		panel.Style(s.MinWidth(m.minWidth))
 	}

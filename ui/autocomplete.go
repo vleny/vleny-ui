@@ -43,14 +43,13 @@ func Autocomplete(value *ui.Signal[string], suggestions []string, p Autocomplete
 
 	// The kit's text input recipe: the same box, surface, placeholder tone and
 	// focus edge as Input, without a trigger's padding or chevron slot.
-	bg, fg, placeholder := inputLook(tk, false)
 	m := inputMetrics(tk)
 	in.AutoComplete(ui.AutoCompleteList)
 	if p.Placeholder != "" {
 		in.Placeholder(p.Placeholder)
 	}
-	el := controlBox(in.Element, tk, m, bg, tk.Border, fg).
-		Style(style.Height(m.height), style.PlaceholderColor(placeholder)).
+	el := controlBox(in.Element, tk, m, controlSurfaceInput).
+		Style(style.Height(m.height), style.PlaceholderColor(placeholderColor)).
 		Disabled(p.Disabled)
 	el = fieldEdge(el, tk, false)
 	el = withWidth(el, p.Width)

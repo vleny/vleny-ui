@@ -28,7 +28,6 @@ func TextArea(value *ui.Signal[string], p TextAreaProps) ui.Element {
 		panic("vlenyui: TextArea: nil value")
 	}
 	tk := theme.Of()
-	bg, fg, placeholder := inputLook(tk, p.ReadOnly)
 	m := textAreaMetrics(tk)
 	box := inputMetric{padY: m.padY, padX: m.padX, radius: m.radius}
 
@@ -38,8 +37,8 @@ func TextArea(value *ui.Signal[string], p TextAreaProps) ui.Element {
 		ta.Placeholder(p.Placeholder)
 	}
 	el := ta.Element.Invalid(p.Invalid)
-	el = controlBox(el, tk, box, bg, tk.Border, fg).
-		Style(s.MinHeight(m.minHeight), s.PlaceholderColor(placeholder))
+	el = controlBox(el, tk, box, inputSurface(p.ReadOnly)).
+		Style(s.MinHeight(m.minHeight), s.PlaceholderColor(placeholderColor))
 	return fieldEdge(el, tk, p.Invalid)
 }
 

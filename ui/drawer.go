@@ -87,7 +87,7 @@ func Drawer(open *ui.Signal[bool], p DrawerProps, body func()) {
 			panel.Style(s.Right(0), s.Top(0), s.Bottom(0), s.Width(m.size), s.MaxWidth(s.Percent(100)))
 		}
 		drawerEnter(panel, side)
-		backdrop.Style(s.Background(tk.Canvas.Alpha(DialogScrimAlpha)))
+		backdrop.Style(s.Background(func() s.Color { return theme.Of().Canvas.Alpha(DialogScrimAlpha) }))
 		modalName(panel, p.Title, p.Description)
 		modalContent(panel, tk, m.modalFrame, p.Title, p.Description, body, p.Footer, false)
 	})

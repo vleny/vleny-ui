@@ -38,7 +38,10 @@ func Calendar(date *ui.Signal[time.Time], p CalendarProps) ui.Element {
 		panic("vlenyui: Calendar needs a non-nil date pointer")
 	}
 	tk := theme.Of()
-	panel := ui.Column().Style(s.NoShrink(true), s.Padding(CalendarPadding), s.Background(tk.SurfaceRaised), s.BorderWidth(1), s.BorderColor(tk.Border), s.Radius(tk.RadiusLG))
+	panel := ui.Column().Style(s.NoShrink(true), s.Padding(CalendarPadding), s.BorderWidth(1), s.Radius(tk.RadiusLG),
+		themed(func(tk *theme.Tokens) s.Attr {
+			return s.Of(s.Background(tk.SurfaceRaised), s.BorderColor(tk.Border))
+		}))
 	if p.Label != "" {
 		panel.Role(ui.RoleGroup).Label(p.Label)
 	}

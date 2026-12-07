@@ -46,7 +46,7 @@ func SearchField(query *ui.Signal[string], p SearchFieldProps) *ui.TextInputElem
 	// MyGo's search field reserves room for its magnifier and clear button in
 	// its own padding, so the kit draws the surface without touching it: the
 	// shared control inset would start the text under the magnifier.
-	el := controlShell(f.Element, tk, m, tk.ControlFill, tk.Border, tk.TextPrimary).Style(s.Height(m.height))
+	el := controlShell(f.Element, tk, m, controlSurfaceRaised).Style(s.Height(m.height))
 	el = fieldEdge(el, tk, false)
 	withWidth(withLabel(el, p.Label), p.Width)
 	return f

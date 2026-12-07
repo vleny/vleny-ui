@@ -174,16 +174,18 @@ func ToastViewport(p ToastViewportProps) {
 		tone := toastTone(tk, t.Type)
 		t.Root.Style(
 			s.Direction(s.Horizontal), s.Gap(m.gap), s.Padding(m.padY, m.padX),
-			s.Radius(m.radius), s.Background(tk.SurfaceRaised),
-			s.BorderWidth(1), s.BorderColor(tk.BorderHairline), s.MaxWidth(m.maxWidth),
+			s.Radius(m.radius), s.BorderWidth(1), s.MaxWidth(m.maxWidth),
+			themed(func(tk *theme.Tokens) s.Attr {
+				return s.Of(s.Background(tk.SurfaceRaised), s.BorderColor(tk.BorderHairline))
+			}),
 			enter,
 		)
 		tk.Elevate(t.Root, theme.ElevationOverlay)
 		ui.Icon(tone.icon).Style(s.FontSize(m.iconSize), s.TextColor(tone.FG), s.NoShrink(true))
 		ui.Column().Style(s.Grow(1), s.Shrink(1), s.Gap(m.textGap)).Children(func() {
-			ui.Text(t.Title).Style(s.FontSize(tk.FontSize), s.TextColor(tk.TextLabel))
+			ui.Text(t.Title).Style(s.FontSize(tk.FontSize), s.TextColor(func() s.Color { return theme.Of().TextLabel }))
 			if t.Description != "" {
-				ui.Text(t.Description).Style(s.FontSize(tk.FontSizeSM), s.TextColor(tk.TextSecondary))
+				ui.Text(t.Description).Style(s.FontSize(tk.FontSizeSM), s.TextColor(s.Palette.TextMuted))
 			}
 		})
 		if t.Action != "" {
