@@ -18,7 +18,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Divider"
 
 ### Divider
 
-横跨可用宽度的 1 DIP 细线，颜色取 `Border`。不参与收缩，父布局变窄时仍是 1 DIP。
+横跨可用宽度的 1 DIP 细线，颜色取主题的边框色。不参与收缩，父布局变窄时仍是 1 DIP。它带 separator 角色，辅助技术读作分隔线；几何与颜色沿用原来的值。
 
 ```go title="view.go"
 ui.Text("导出").Style(style.FontSize(vui.TitleSize))
@@ -43,7 +43,7 @@ ui.Row().Style(style.Align(style.Center)).Children(func() {
 ### Divider
 
 ```go title="func" sig
-func Divider()
+func Divider() ui.Element
 ```
 
 ### ColumnRule
@@ -57,6 +57,7 @@ func ColumnRule() ui.Element
 ### Divider
 
 - 只画线，不提供标题或间距；区块请用 `Section`。
+- 返回根元素，可以继续 `.Style(...)`；底层是 MyGo 的分隔线，带 separator 角色。
 
 ### ColumnRule
 

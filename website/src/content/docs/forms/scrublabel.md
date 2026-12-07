@@ -46,4 +46,5 @@ func ScrubLabel(value *ui.Signal[float64], lo, hi, step float64, p ScrubLabelPro
 - 系统取消这次按下（窗口失去焦点、控件被移出构建）会把值恢复成按下前的数值，不触发 `OnCommit`。
 - 方向键跟随阅读方向：RTL 窗口里 Left 增、Right 减；拖动本身始终按物理左右。
 - `lo >= hi` 时没有拖动比例，只剩键盘可改。
+- 不使用 MyGo 的 `Element.Scrub` 是有意选择，不是遗漏：基座把 Shift 当十步粗调、Alt 当细调，并在越过端点后从夹取值继续累计；本控件要保持 Shift 细调到十分之一，且整段位移都从按下时读到的基准值计算，拖回原处即回原值。两种手感不同，因此保留自绘拖动；焦点、按下、键盘与 slider 语义仍借 `ButtonBase`。
 - `value` 为 nil 信号是编程错误，会 panic；超出区间的初值先照原样保留，用户第一次改动时才夹回区间。
