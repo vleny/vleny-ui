@@ -235,7 +235,14 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 	outer := ui.Column().Style(s.Width(s.Fill), s.Gap(shortcutConflictGap), s.NoShrink(true)).Disabled(p.Disabled)
 	outer.Children(func() {
 		root := ui.Row().Style(s.Width(s.Fill), s.Gap(shortcutKeyGap), s.Align(s.Center))
-		st := ui.NewSignalFunc(shortcutRecorderState{value: cloneShortcut(p.Default)}, nil)
+		// The state starts from the caller's value when it has one; the
+		// Watch below follows later changes. A build only reads, so the
+		// initial value is taken with Peek.
+		initial := cloneShortcut(p.Default)
+		if value != nil {
+			initial = cloneShortcut(value.Peek())
+		}
+		st := ui.NewSignalFunc(shortcutRecorderState{value: initial}, nil)
 		hovered := ui.NewSignal(false)
 		focused := ui.NewSignal(false)
 		var timerCancel func()
@@ -244,13 +251,17 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 				timerCancel()
 			}
 		})
+		// A recorder that goes away while it records ends the recording, as
+		// one disabled under it does: report it so the host resumes the
+		// shortcuts it paused. A rebuild starts from a fresh, stopped state.
+		if p.OnRecordingChange != nil {
+			ui.OnCleanup(func() {
+				if st.Peek().recording {
+					p.OnRecordingChange(false)
+				}
+			})
+		}
 		if value != nil {
-			if !st.Peek().recording {
-				st.Update(func(v shortcutRecorderState) shortcutRecorderState {
-					v.value = cloneShortcut(value.Get())
-					return v
-				})
-			}
 			ui.WatchFunc(func() Shortcut { return value.Get() }, func(v, _ Shortcut) {
 				st.Update(func(x shortcutRecorderState) shortcutRecorderState {
 					if !x.recording {
@@ -280,9 +291,6 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 				p.OnPreview(cloneShortcut(x.pending), mods)
 			}
 		})
-		if p.Disabled && st.Peek().recording {
-			stopRecording(st, p)
-		}
 
 		stopTimer := func() {
 			if timerCancel != nil {
@@ -735,22 +743,6 @@ func shortcutRecorderDescription(st shortcutRecorderState, p ShortcutRecorderPro
 		return check.Message
 	}
 	return ""
-}
-
-// stopRecording ends a recording without a change, for an element disabled
-// while it records.
-func stopRecording(st *ui.Signal[shortcutRecorderState], p ShortcutRecorderProps) {
-	st.Update(func(x shortcutRecorderState) shortcutRecorderState {
-		x.recording = false
-		x.pending = nil
-		x.waiting = false
-		x.deadline = time.Time{}
-		x.previewed = false
-		return x
-	})
-	if p.OnRecordingChange != nil {
-		p.OnRecordingChange(false)
-	}
 }
 
 // shortcutModifier is one modifier's bit and names. The order is the one every

@@ -44,7 +44,7 @@ func Segmented(selected *ui.Signal[int], labels []string) ui.Element {
 				s.Height(segmentHeight), s.PaddingX(segmentedSegmentPadX),
 				s.Radius(segmentRadius),
 			)
-			styleChoicePart(seg, i == selected.Get(), false)
+			styleChoicePart(seg, func() bool { return i == selected.Get() }, false)
 			seg.Children(func() { ui.Text(label).Style(s.SingleLine(true)) })
 			segments[i] = seg
 		}
