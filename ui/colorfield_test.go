@@ -11,14 +11,13 @@ import (
 // The field writes six hex digits for an opaque color and eight for a
 // translucent one, in uppercase.
 func TestColorHexOf(t *testing.T) {
-	// TODO(mygo 1.0): style.Color{…} literals are ignored by style attributes in 1.0 (unexported set flag): use s.RGB, s.RGBA or s.Hex
 	cases := []struct {
 		name string
 		col  s.Color
 		want string
 	}{
 		{"opaque", s.RGB(0x12, 0x34, 0x56), "#123456"},
-		{"translucent", s.Color{R: 0x12, G: 0x34, B: 0x56, A: 0x78}, "#12345678"},
+		{"translucent", s.Hex("#12345678"), "#12345678"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
