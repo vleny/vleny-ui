@@ -9,13 +9,13 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// Checkbox is a check box toggling *checked, with an optional label. An empty
+// Checkbox is a check box toggling checked, with an optional label. An empty
 // label draws the box alone. The base owns the pointer, Space, the focus and
 // the accessible state; the caller may disable the result and explain it with
 // DisabledTip.
-func Checkbox(checked *bool, label string) ui.Element {
+func Checkbox(checked *ui.Signal[bool], label string) ui.Element {
 	if checked == nil {
-		panic("vlenyui: Checkbox needs a non-nil checked pointer")
+		panic("vlenyui: Checkbox needs a non-nil checked signal")
 	}
 	return styleCheckboxRow(ui.CheckboxBase(checked), checked, label)
 }
@@ -24,35 +24,42 @@ func Checkbox(checked *bool, label string) ui.Element {
 // choice, the kit's box and mark. A disabled row is set on the base by the
 // caller, so the state it shows and the state assistive technology reads stay
 // one value.
-func styleCheckboxRow(row ui.Element, checked *bool, label string) ui.Element {
-	tk := theme.Of()
-	row.Gap(choiceGap).AlignItems(s.Center).FocusRing(false)
+func styleCheckboxRow(row ui.Element, checked *ui.Signal[bool], label string) ui.Element {
+	row.Style(s.Gap(choiceGap), s.Align(s.Center)).FocusRing(false)
+	hover, press := choicePointerSignals(row)
 	row.Children(func() {
-		// TODO(mygo 1.0): .Radius(tk.RadiusSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		box := ui.Box().Size(choiceBoxSize, choiceBoxSize).
-			Style(s.Radius(tk.RadiusSM), s.NoShrink(true))
 		// One amount drives the face and the mark, so a box part way through
 		// the toggle reads as one state instead of a fill that steps and a
 		// mark that lags behind it. The pointer steps the face on its own,
 		// over WinUI's faster beat.
-		// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
-		pos := box.AnimateTo("state", onAmount(*checked), choiceToggleAnimation)
-		state := box.AnimateTo("pointer", pointerStateOf(row), choicePointerMotion)
-		bg, border := choiceFaceState(tk, pos, state)
-		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		box.Background(bg).Border(1, border)
+		pos := ui.AnimateTo(func() float32 { return onAmount(checked.Get()) }, choiceToggleAnimation)
+		state := choicePointerState(hover, press, choicePointerMotion)
+		box := ui.Box().Style(
+			s.Width(choiceBoxSize), s.Height(choiceBoxSize),
+			s.Radius(theme.Of().RadiusSM), s.NoShrink(true),
+			// The face reads the two amounts in a binding, so it follows them
+			// as they move rather than freezing at the view's first pass.
+			s.Dynamic(func() s.Attr {
+				tk := theme.Of()
+				bg, border := choiceFaceState(tk, pos.Get(), state.Get())
+				return s.Of(s.Background(bg), s.BorderColor(border), s.BorderWidth(1))
+			}),
+		)
 		box.DrawOver(func(p *ui.Painter, r ui.Rect) {
-			if pos > choiceGlyphFloor {
-				drawCheck(p, r, tk.FontSizeSM, tk.PrimaryForeground.Alpha(pos), pos)
+			amount := pos.Peek()
+			tk := theme.Of()
+			if amount > choiceGlyphFloor {
+				drawCheck(p, r, tk.FontSizeSM, tk.PrimaryForeground.Alpha(amount), amount)
 			}
 			if live(row) && row.FocusVisible() {
-				radius := [4]float32{
-					tk.RadiusSM, tk.RadiusSM,
-					tk.RadiusSM, tk.RadiusSM,
-				}
-				p.FocusRing(r, radius)
+				p.FocusRing(r, tk.RadiusSM)
 			}
+		})
+		// The ring is drawn here rather than by the base, so a focus change
+		// asks for the box to paint again.
+		ui.Effect(func() {
+			row.FocusVisible()
+			box.Repaint()
 		})
 		if label != "" {
 			ui.Text(label)

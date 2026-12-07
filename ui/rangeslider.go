@@ -17,7 +17,7 @@ type RangeSliderProps struct {
 	Disabled bool
 }
 
-// RangeSlider sets *low and *high between lo and hi, as a price or confidence
+// RangeSlider sets low and high between lo and hi, as a price or confidence
 // range. Each knob takes the focus, Tab moves between them, and the arrows,
 // Home and End move the focused one; a press on the track moves the nearest
 // knob. MyGo owns the two knobs, the drag, the keys, the focus and the
@@ -25,11 +25,11 @@ type RangeSliderProps struct {
 // theme, whose accent is the kit's primary and whose border is the kit's, so
 // the kit does not paint a second track.
 //
-// A nil pointer is a programming error and panics; a pair outside [lo, hi] or
+// A nil signal is a programming error and panics; a pair outside [lo, hi] or
 // crossed over is put in order by the base.
-func RangeSlider(low, high *float64, lo, hi float64, p RangeSliderProps) ui.Element {
+func RangeSlider(low, high *ui.Signal[float64], lo, hi float64, p RangeSliderProps) ui.Element {
 	if low == nil || high == nil {
-		panic("vlenyui: RangeSlider needs non-nil low and high pointers")
+		panic("vlenyui: RangeSlider needs non-nil low and high signals")
 	}
 	s := ui.RangeSlider(low, high, lo, hi, p.Step).Disabled(p.Disabled)
 	if p.Label != "" {

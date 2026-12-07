@@ -53,9 +53,9 @@ type RadioGroupProps struct {
 // each one fills the group's width, draws its own hover and selection fill,
 // and keeps the focus ring around the row. The accessible roles and the keys
 // stay the same.
-func RadioGroup[T comparable](selected *T, options []RadioOption[T], p RadioGroupProps) ui.Element {
+func RadioGroup[T comparable](selected *ui.Signal[T], options []RadioOption[T], p RadioGroupProps) ui.Element {
 	if len(options) > 0 && selected == nil {
-		panic("vlenyui: RadioGroup needs a non-nil selected pointer")
+		panic("vlenyui: RadioGroup needs a non-nil selected signal")
 	}
 	horizontal := p.Horizontal && !p.Row
 	g := ui.RadioGroup(func() {
@@ -68,8 +68,7 @@ func RadioGroup[T comparable](selected *T, options []RadioOption[T], p RadioGrou
 	if p.Row {
 		// Rows that paint a fill sit closer than plain choices: the fill runs
 		// to the row's edge, so a wider gap would read as a missing rhythm.
-		// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
-		g.Gap(hoverRowGap)
+		g.Style(s.Gap(hoverRowGap))
 	}
 	return g
 }
@@ -78,64 +77,81 @@ func RadioGroup[T comparable](selected *T, options []RadioOption[T], p RadioGrou
 // its place: when the list shrinks, the rows that remain keep the focus, hover
 // and animation state they had. Options of a group must therefore have
 // distinct values, as a choice list does.
-func radioRow[T comparable](selected *T, opt RadioOption[T], p RadioGroupProps) ui.Element {
+func radioRow[T comparable](selected *ui.Signal[T], opt RadioOption[T], p RadioGroupProps) ui.Element {
 	tk := theme.Of()
-	on := *selected == opt.Value
 	rowLook := p.Row
 	row := ui.RadioBase(selected, opt.Value).Key(opt.Value).
 		Style(s.Gap(choiceGap), s.Align(s.Center)).FocusRing(false)
+	hover, press := choicePointerSignals(row)
 	if rowLook {
 		height := p.RowHeight
 		if height <= 0 {
 			height = InlineHeight
 		}
-		// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-		// TODO(mygo 1.0): .Radius is an attribute now: put s.Radius(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Padding is an attribute now: put s.Padding(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .MinHeight is an attribute now: put s.MinHeight(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .FillWidth is an attribute now: put s.FillWidth(…) in the element's Style, given a signal or a function of the state
-		row.FillWidth().MinHeight(height).Padding(0, SelectItemPadX).
-			Radius(tk.RadiusSM).Transition(RowTransition)
+		row.Style(
+			s.Width(s.Fill), s.MinHeight(height), s.Padding(0, SelectItemPadX),
+			s.Radius(tk.RadiusSM), RowTransition,
+		).FocusRing(true)
 		// The row is the target, so the ring wraps the row rather than the
 		// dot. A chosen row keeps its tint under the pointer; a disabled one
 		// keeps the tint that says what is chosen but takes no hover.
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-		row.FocusRing(true).Background(rowTone(tk, on, !opt.Disabled && row.Hovered()))
+		row.Style(s.Dynamic(func() s.Attr {
+			cur := theme.Of()
+			on := selected.Get() == opt.Value
+			return s.Background(rowTone(cur, on, hover.Get() && !opt.Disabled))
+		}))
 	}
 	if opt.Description != "" && opt.Label != "" {
 		// The description is a hint under the choice, not part of its value.
 		row.Label(opt.Label)
 	}
 	row.Children(func() {
-		dot := ui.Box().Size(choiceBoxSize, choiceBoxSize).
-			Style(s.Radius(choiceBoxSize/2), s.NoShrink(true))
-		// The face and the inner dot share one amount, so the ring fills while
-		// the dot grows in the middle instead of appearing after the fill. The
-		// face steps with the pointer on WinUI's faster beat; the dot takes the
-		// normal one, as WinUI's radio sizes its glyph over 250 ms.
-		// TODO(mygo 1.0): animations keyed on an element are gone: make an animated value once (ui.AnimateTo, ui.Spring) or animate the element's style with ui.Animate(…)
-		pos := dot.AnimateTo("state", onAmount(on), choiceToggleAnimation)
-		state := dot.AnimateTo("pointer", pointerStateOf(row), choicePointerMotion)
-		point := dot.AnimateTo("dot", pointerStateOf(row), radioDotMotion)
-		bg, border := choiceFaceState(tk, pos, state)
-		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		dot.Background(bg).Border(1, border)
+		pos := ui.AnimateTo(func() float32 {
+			return onAmount(selected.Get() == opt.Value)
+		}, choiceToggleAnimation)
+		state := choicePointerState(hover, press, choicePointerMotion)
+		point := choicePointerState(hover, press, radioDotMotion)
+		dot := ui.Box().Style(
+			s.Width(choiceBoxSize), s.Height(choiceBoxSize),
+			s.Radius(choiceBoxSize/2), s.NoShrink(true),
+			// The face and the inner dot share one amount, so the ring fills
+			// while the dot grows in the middle instead of appearing after
+			// the fill. The face steps with the pointer on WinUI's faster
+			// beat; the dot takes the normal one, as WinUI's radio sizes its
+			// glyph over 250 ms.
+			s.Dynamic(func() s.Attr {
+				cur := theme.Of()
+				bg, border := choiceFaceState(cur, pos.Get(), state.Get())
+				return s.Of(s.Background(bg), s.BorderColor(border), s.BorderWidth(1))
+			}),
+		)
 		dot.DrawOver(func(p *ui.Painter, r ui.Rect) {
-			if pos > choiceGlyphFloor {
-				d := radioDotRectState(choiceBoxSize, pos, point)
+			amount := pos.Peek()
+			cur := theme.Of()
+			if amount > choiceGlyphFloor {
+				d := radioDotRectState(choiceBoxSize, amount, point.Peek())
 				p.Fill(ui.Rect{
 					X: r.X + d.X, Y: r.Y + d.Y,
 					W: d.W, H: d.H,
-				}, tk.PrimaryForeground.Alpha(pos), d.W/2)
+				}, cur.PrimaryForeground.Alpha(amount), d.W/2)
 			}
 			if !rowLook && live(row) && row.FocusVisible() {
-				radius := r.H / 2
-				// TODO(mygo 1.0): p.FocusRing takes one radius in 1.0, not four: p.FocusRing(r, radius) (was [4]float32{radius, radius, radius, radius})
-				p.FocusRing(r, [4]float32{radius, radius, radius, radius})
+				p.FocusRing(r, r.H/2)
 			}
 		})
+		// The inner dot moves at its own tempo, apart from the face, so it
+		// asks for its own repaint; and a focus change re-draws the ring the
+		// base does not paint here.
+		ui.Effect(func() {
+			point.Get()
+			dot.Repaint()
+		})
+		if !rowLook {
+			ui.Effect(func() {
+				row.FocusVisible()
+				dot.Repaint()
+			})
+		}
 		radioText(tk, opt.Label, opt.Description)
 	})
 	return row
@@ -154,12 +170,15 @@ func radioText(tk *theme.Tokens, label, description string) {
 	}
 	ui.Column().Style(s.MinWidth(0)).Children(func() {
 		if label != "" {
-			// TODO(mygo 1.0): .FontSize(tk.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(label).Style(s.FontSize(tk.FontSize), s.FixedLineHeight(ControlTextLine), s.TextColor(tk.TextPrimary), s.SingleLine(true))
+			ui.Text(label).Style(
+				s.FontSize(tk.FontSize), s.FixedLineHeight(ControlTextLine),
+				s.TextColor(s.Palette.Text), s.SingleLine(true),
+			)
 		}
-		// TODO(mygo 1.0): .TextColor(tk.TextDescription) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Text(description).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(tk.TextDescription))
+		ui.Text(description).Style(
+			s.FontSize(MetaSize), s.FixedLineHeight(MetaLine),
+			s.TextColor(func() s.Color { return theme.Of().TextDescription }),
+		)
 	})
 }
 
@@ -170,7 +189,7 @@ func radioText(tk *theme.Tokens, label, description string) {
 // half its final size, so a fresh selection reads as a dot opening rather than
 // one popping in.
 func radioDotRectState(size, pos, state float32) ui.Rect {
-	hot, press := pointerAmounts(state)
+	hot, press := choicePointerAmounts(state)
 	base := float32(radioDotSize) +
 		(radioDotHoverSize-radioDotSize)*hot -
 		(radioDotHoverSize-radioDotPressSize)*press
