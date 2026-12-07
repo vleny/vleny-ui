@@ -331,16 +331,17 @@ func (s *dockRenderState) tabMenu(host dockHost, model int, t DockTab) []MenuIte
 // focusTab asks the next build to move the keyboard focus to tab.
 func (s *dockRenderState) focusTab(host dockHost, tab int) {
 	if s.focus == nil {
-		s.focus = map[dockHost]int{}
+		s.focus = map[string]int{}
 	}
-	s.focus[host] = tab
+	s.focus[dockHostKey(host)] = tab
 }
 
 // takesFocus reports whether tab should take the focus this build, and
 // clears the request.
 func (s *dockRenderState) takesFocus(host dockHost, tab int) bool {
-	if v, ok := s.focus[host]; ok && v == tab {
-		delete(s.focus, host)
+	key := dockHostKey(host)
+	if v, ok := s.focus[key]; ok && v == tab {
+		delete(s.focus, key)
 		return true
 	}
 	return false
@@ -349,15 +350,16 @@ func (s *dockRenderState) takesFocus(host dockHost, tab int) bool {
 // scrollTab asks the next build to scroll tab into view.
 func (s *dockRenderState) scrollTab(host dockHost, tab int) {
 	if s.scroll == nil {
-		s.scroll = map[dockHost]int{}
+		s.scroll = map[string]int{}
 	}
-	s.scroll[host] = tab
+	s.scroll[dockHostKey(host)] = tab
 }
 
 // takesScroll reports whether tab was asked to come into view.
 func (s *dockRenderState) takesScroll(host dockHost, tab int) bool {
-	if v, ok := s.scroll[host]; ok && v == tab {
-		delete(s.scroll, host)
+	key := dockHostKey(host)
+	if v, ok := s.scroll[key]; ok && v == tab {
+		delete(s.scroll, key)
 		return true
 	}
 	return false
