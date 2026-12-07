@@ -232,9 +232,9 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 		timeout = shortcutDefaultChordTimeout
 	}
 
-	outer := ui.Column().Style(s.Gap(shortcutConflictGap), s.NoShrink(true)).Disabled(p.Disabled)
+	outer := ui.Column().Style(s.Width(s.Fill), s.Gap(shortcutConflictGap), s.NoShrink(true)).Disabled(p.Disabled)
 	outer.Children(func() {
-		root := ui.Row().Style(s.Gap(shortcutKeyGap), s.Align(s.Center))
+		root := ui.Row().Style(s.Width(s.Fill), s.Gap(shortcutKeyGap), s.Align(s.Center))
 		st := ui.NewSignalFunc(shortcutRecorderState{value: cloneShortcut(p.Default)}, nil)
 		hovered := ui.NewSignal(false)
 		focused := ui.NewSignal(false)
@@ -260,6 +260,26 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 				})
 			}, shortcutEqual)
 		}
+		// Modifier changes arrive as their own event, not as a key: report
+		// them to OnPreview while recording, as the held keycaps show them.
+		ui.Watch(func() ui.Modifiers { return c.Modifiers() & shortcutModMask }, func(mods, _ ui.Modifiers) {
+			x := st.Peek()
+			if !x.recording {
+				return
+			}
+			if x.previewed && x.previewMods == mods && shortcutEqual(x.previewChords, x.pending) {
+				return
+			}
+			st.Update(func(v shortcutRecorderState) shortcutRecorderState {
+				v.previewed = true
+				v.previewChords = cloneShortcut(v.pending)
+				v.previewMods = mods
+				return v
+			})
+			if p.OnPreview != nil {
+				p.OnPreview(cloneShortcut(x.pending), mods)
+			}
+		})
 		if p.Disabled && st.Peek().recording {
 			stopRecording(st, p)
 		}
@@ -380,25 +400,29 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 			s.FontSize(func() float32 { return theme.Of().FontSize }),
 			s.TextColor(s.Palette.Text),
 			s.Dynamic(func() s.Attr {
-				t := theme.Of()
+				// The style runs outside a window as a signal changes, so it
+				// reads the tokens captured as the recorder was built.
 				if st.Get().recording {
-					return s.Of(s.Background(t.SurfaceInput), s.BorderColor(t.Accent))
+					return s.Of(s.Background(tk.SurfaceInput), s.BorderColor(tk.Accent))
 				}
-				attrs := []s.Attr{s.Background(t.ControlFill), s.BorderColor(t.ControlStroke)}
+				attrs := []s.Attr{s.Background(tk.ControlFill), s.BorderColor(tk.ControlStroke)}
 				if hovered.Get() {
-					attrs = append(attrs, s.Background(t.ControlFillHover), s.BorderColor(t.ControlStrokeStrong))
+					attrs = append(attrs, s.Background(tk.ControlFillHover), s.BorderColor(tk.ControlStrokeStrong))
 				}
 				if focused.Get() {
-					attrs = append(attrs, s.BorderColor(t.Accent))
+					attrs = append(attrs, s.BorderColor(tk.Accent))
 				}
 				return s.Of(attrs...)
 			}),
 		)
 		active := ui.NewMemo(func() bool { return st.Get().recording || focused.Get() })
 		shortcutEdge(root, active)
+		// The whole field hovers, actions included: moving from the body onto
+		// an action must not hide the actions under the pointer.
+		root.OnHover(func(in bool) { hovered.Set(in) })
 		root.Children(func() {
 			body := ui.ButtonBase().Style(
-				s.Grow(1), s.Align(s.Center), s.Justify(s.Start), s.Gap(shortcutFaceGap),
+				s.Grow(1), s.Height(InlineHeight), s.Align(s.Center), s.Justify(s.Start), s.Gap(shortcutFaceGap),
 				s.Cursor(s.CursorPointer), s.Background(s.Transparent),
 			).FocusRing(false).Disabled(p.Disabled)
 			withLabel(body, p.Label)
@@ -459,7 +483,6 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 			body.OnKeyUp(func(ev ui.KeyEvent) bool {
 				return st.Peek().recording
 			})
-			body.OnHover(func(in bool) { hovered.Set(in) })
 			body.OnFocus(func(on bool) { focused.Set(on) })
 			body.OnFocusLeave(func() {
 				if st.Peek().recording {
@@ -483,28 +506,33 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 			})
 
 			// Actions stay out of the row until the recorder is hovered or
-			// focused, so keycaps get the room when the field is idle.
-			ui.Show(func() bool {
-				x := st.Get()
-				return !p.Disabled && !x.recording && (hovered.Get() || focused.Get())
-			}, func() {
-				ActionIcon(Icon("pencil"), ActionIconProps{
-					Title: p.RecordLabel, GlyphSize: 14, BlockSize: shortcutActionSize,
-				}).OnClick(func() { start() })
-				if p.Clearable {
-					ui.Show(func() bool { return len(st.Get().value) > 0 }, func() {
-						ActionIcon(Icon("x"), ActionIconProps{
-							Title: p.ClearLabel, GlyphSize: 14, BlockSize: shortcutActionSize,
-						}).OnClick(func() { clear() })
-					})
-				}
-				if p.Resettable {
-					ui.Show(func() bool { return !shortcutEqual(st.Get().value, p.Default) }, func() {
-						ActionIcon(Icon("rotate-ccw"), ActionIconProps{
-							Title: p.ResetLabel, GlyphSize: 14, BlockSize: shortcutActionSize,
-						}).OnClick(func() { reset() })
-					})
-				}
+			// focused, so keycaps get the room when the field is idle. They
+			// sit in a row of their own: a Show's group alone measures no
+			// width, and the body would take the room they show in.
+			actions := ui.Row().Style(s.NoShrink(true), s.Gap(shortcutKeyGap))
+			actions.Children(func() {
+				ui.Show(func() bool {
+					x := st.Get()
+					return !p.Disabled && !x.recording && (hovered.Get() || focused.Get())
+				}, func() {
+					ActionIcon(Icon("pencil"), ActionIconProps{
+						Title: p.RecordLabel, GlyphSize: 14, BlockSize: shortcutActionSize,
+					}).OnClick(func() { start() })
+					if p.Clearable {
+						ui.Show(func() bool { return len(st.Get().value) > 0 }, func() {
+							ActionIcon(Icon("x"), ActionIconProps{
+								Title: p.ClearLabel, GlyphSize: 14, BlockSize: shortcutActionSize,
+							}).OnClick(func() { clear() })
+						})
+					}
+					if p.Resettable {
+						ui.Show(func() bool { return !shortcutEqual(st.Get().value, p.Default) }, func() {
+							ActionIcon(Icon("rotate-ccw"), ActionIconProps{
+								Title: p.ResetLabel, GlyphSize: 14, BlockSize: shortcutActionSize,
+							}).OnClick(func() { reset() })
+						})
+					}
+				})
 			})
 		})
 

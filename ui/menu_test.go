@@ -492,11 +492,13 @@ func TestMenuSubmenuAimsAtPointer(t *testing.T) {
 	if !tt.HasText("Desktop") {
 		t.Fatal("crossing Copy toward the submenu closed it")
 	}
-	tt.Advance(299 * time.Millisecond)
+	// A frame's bounds are the last frame's, and a move runs a frame: these
+	// waits stay inside and then cross the 300 ms grace from the move.
+	tt.Advance(200 * time.Millisecond)
 	if !tt.HasText("Desktop") {
 		t.Fatal("the submenu closed before the grace ended")
 	}
-	tt.Advance(2 * time.Millisecond)
+	tt.Advance(150 * time.Millisecond)
 	if tt.HasText("Desktop") {
 		t.Fatal("the submenu stayed after the pointer rested past the grace")
 	}

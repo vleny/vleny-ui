@@ -115,18 +115,19 @@ func TestAccordionKeysToggle(t *testing.T) {
 // width. The base attaches the header at the moment it is built, so this is the
 // check that it is built inside the section's children.
 func TestAccordionHeaderAboveBody(t *testing.T) {
-	var root ui.Rect
+	var accordion ui.Element
 	open := ui.NewSignal(true)
 	tt := ui.NewTester(func() {
-		e := Accordion([]AccordionItem{
+		accordion = Accordion([]AccordionItem{
 			{Label: "General", Open: open, Body: func() { ui.Text("Save") }},
 		})
-		root = e.Bounds()
 	}, 400, 300)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
 	tt.Frame()
 	tt.Frame()
 
+	// A frame's bounds are the last frame's, so read them after the frames.
+	root := accordion.Bounds()
 	header := disclosureBounds(t, tt, "General")
 	body, ok := tt.Find("Save")
 	if !ok {
