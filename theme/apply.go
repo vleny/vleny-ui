@@ -29,11 +29,19 @@ func Theme() *ui.Theme { return darkTheme }
 func LightTheme() *ui.Theme { return lightTheme }
 
 // Apply gives the current window the theme of tokens, which it then keeps. The
-// two shipped palettes reuse the shared compiled themes; a custom palette
-// compiles once and is registered for OfTheme. Prefer this over compiling a
-// theme at the call site: it is the one path that keeps the native theme and
-// the kit tokens in step. It runs in a view, a handler or an effect, where
-// ui.Current is available.
+// two shipped palettes reuse the shared compiled themes; a custom palette is
+// compiled once per distinct Tokens value and reused, so calling Apply from an
+// effect or a dynamic that runs again does not register another theme each
+// time. Prefer this over compiling a theme at the call site: it is the one path
+// that keeps the native theme and the kit tokens in step. It runs in a view, a
+// handler or an effect, where ui.Current is available.
+//
+// A custom palette reaches native MyGo widgets, the s.Palette roles in
+// roles.go, and theme.OfTheme readers through its compiled theme. The kit-only
+// s.LightDark roles stay on the shipped palettes' values for every non-accent
+// field; only accent-derived roles follow a custom accent. A custom non-accent
+// kit role shows where the kit reads tokens with theme.OfPainter or
+// theme.OfTheme, not in a static style built from those roles.
 func Apply(tokens Tokens) *ui.Theme {
 	c := ui.Current()
 	var th *ui.Theme
@@ -43,11 +51,31 @@ func Apply(tokens Tokens) *ui.Theme {
 	case tokens == Light():
 		th = lightTheme
 	default:
-		th = Compile(tokens)
+		th = compiledCustom(tokens)
 	}
 	c.SetTheme(th)
 	return th
 }
+
+// compiledCustom returns tokens' compiled theme, compiling it once. Tokens is
+// comparable, so equal palettes share one *ui.Theme and one registration in
+// the theme map; without the cache, every Apply call on a custom palette would
+// make a new theme and wake the window's theme dependency in an effect.
+func compiledCustom(tokens Tokens) *ui.Theme {
+	customMu.Lock()
+	defer customMu.Unlock()
+	if th, ok := customThemes[tokens]; ok {
+		return th
+	}
+	th := Compile(tokens)
+	customThemes[tokens] = th
+	return th
+}
+
+var (
+	customMu     sync.Mutex
+	customThemes = map[Tokens]*ui.Theme{}
+)
 
 // FollowSystem has the current window follow the system's light or dark
 // appearance with the kit's two themes, as MyGo's SetThemes does. A window that

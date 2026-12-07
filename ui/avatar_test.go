@@ -78,3 +78,26 @@ func TestAvatarEmptyDrawsNothing(t *testing.T) {
 		t.Error("an empty avatar left an unnamed image node")
 	}
 }
+
+// A name signal that becomes empty hides the initials circle, leaving no
+// unnamed image node, as an empty static name draws nothing.
+func TestAvatarDynamicEmptyHides(t *testing.T) {
+	name := ui.NewSignal("Ada")
+	tr := ui.NewTester(func() {
+		Avatar(name, nil, AvatarProps{Size: 48})
+	}, 200, 200)
+	tr.Frame()
+	if _, ok := tr.AccessByRole(ui.RoleImage, "Ada"); !ok {
+		t.Fatal("the avatar did not draw its image node")
+	}
+	name.Set("")
+	tr.Frame()
+	if _, ok := tr.AccessByRole(ui.RoleImage, ""); ok {
+		t.Error("an empty dynamic avatar left an unnamed image node")
+	}
+	name.Set("Bo")
+	tr.Frame()
+	if _, ok := tr.AccessByRole(ui.RoleImage, "Bo"); !ok {
+		t.Error("the avatar did not return when its name came back")
+	}
+}

@@ -80,6 +80,7 @@ func Layer(base, top style.Color) style.Color
 
 - 原生角色是 `s.Palette` token：窗口主题是谁，它们就画谁。`Themed` 子树换成另一套主题时，子树里的原生角色跟着换。
 - 组件角色是 `s.LightDark` 对，按外观而不是按主题指针选择；两个 `LightDark` 对可以接受 `Palette` token 作为一侧，因此 accent 派生色会跟随自定义 accent。
+- 原生角色（`s.Palette`）跟随窗口主题，自定义调色板的字段会到达它们。`s.LightDark` 组件角色只取随库的两套调色板，不跟随非 accent 的自定义字段；accent 派生角色例外，因为它们引用 `Palette.Accent`。需要让自定义的非 accent 组件角色参与绘制时，用 `theme.OfTheme` / `theme.OfPainter` 或 `theme.Dynamic`，不要读静态角色。
 - 角色在绘制时解析，明暗切换或 `theme.Apply` 后同一份静态样式直接重画，不需要重建外壳，也不需要 `theme.Dynamic`。
 - 需要按自定义调色板计算颜色、读取令牌字段或写 `Draw` 时用 `theme.OfTheme` / `theme.OfPainter`；只是设置样式时不要取快照。
 - 未编译主题按外观回落：原生角色仍从该主题读出，组件角色取同外观的库调色板；没有主题时取暗色。回落不会 panic。

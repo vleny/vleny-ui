@@ -62,7 +62,7 @@ func Badge[V ui.StringValue](text V, p BadgeProps) ui.Element {
 		return ui.Element{}
 	}
 	bg, fg := toneColorsOf(p.Tone)
-	return ui.Box().Style(
+	badge := ui.Box().Style(
 		s.NoShrink(true),
 		s.AlignSelf(s.Start),
 		s.Padding(badgePadY, badgePadX),
@@ -75,4 +75,7 @@ func Badge[V ui.StringValue](text V, p BadgeProps) ui.Element {
 			s.TextColor(fg),
 		)
 	})
+	// An empty static text returned above; a dynamic text that becomes empty
+	// hides the pill, so it takes no room, as the documented contract says.
+	return hideWhenEmpty(badge, text)
 }

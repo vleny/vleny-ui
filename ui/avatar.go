@@ -46,6 +46,12 @@ func Avatar[V ui.StringValue](name V, image *ui.Bitmap, p AvatarProps) ui.Elemen
 		s.Justify(s.Center),
 		s.Background(theme.SurfaceOverlay),
 	).Role(ui.RoleImage).Label(name)
+	if image == nil {
+		// An empty static name returned above; a dynamic name that reads empty
+		// hides the circle, so no unnamed mark is left. An image still shows,
+		// whatever the name says.
+		a = hideWhenEmpty(a, name)
+	}
 	a.Children(func() {
 		if image != nil {
 			ui.Image(image).Fit(ui.Cover).Style(s.Width(size), s.Height(size))

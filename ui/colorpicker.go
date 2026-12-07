@@ -1085,7 +1085,12 @@ func colorPickerSwatch(color *ui.Signal[style.Color], p ColorPickerProps, st *ui
 func colorPickerContrast(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.Signal[colorPickerState]) {
 	ratio := func() float64 {
 		st.Get()
-		bg := resolvedColor(color.Get()).Over(theme.SurfaceRaised)
+		// The surface is a LightDark pair, which carries no channels until a
+		// theme resolves it; compositing a translucent color over the pair
+		// would read as black. Resolve it first, so the readout follows the
+		// window's appearance as well as the color.
+		surface := ui.Current().Theme().Resolve(theme.SurfaceRaised)
+		bg := resolvedColor(color.Get()).Over(surface)
 		return math.Max(contrastRatio(bg, style.RGB(0, 0, 0)), contrastRatio(bg, style.RGB(255, 255, 255)))
 	}
 	row := ui.Row().Style(style.Gap(colorPickerGap), style.Align(style.Center)).AccessHidden(true)

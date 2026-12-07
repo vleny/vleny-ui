@@ -15,6 +15,12 @@ import (
 //
 // Components should read these instead of a theme.Of() snapshot. theme.Of and
 // theme.Dynamic remain for custom palettes and for color math in Draw.
+//
+// Native roles follow whichever theme paints, so a custom palette's fields
+// reach them like any other native widget. A kit role is built from the two
+// shipped palettes and follows only the appearance: a custom non-accent field
+// does not change it. Accent-derived roles do follow a custom accent, because
+// they name Palette.Accent and resolve it at paint.
 var (
 	// The native twenty roles, named as the kit names them.
 	Canvas              = s.Palette.Background

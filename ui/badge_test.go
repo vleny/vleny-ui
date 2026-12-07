@@ -72,3 +72,35 @@ func TestBadgeEmptyTextDrawsNothing(t *testing.T) {
 		t.Error("an empty badge left a text node")
 	}
 }
+
+// A text signal that becomes empty hides the whole pill, not just its text, so
+// the badge takes no room, as an empty static text draws nothing.
+func TestBadgeDynamicEmptyHides(t *testing.T) {
+	text := ui.NewSignal("Beta")
+	tr := ui.NewTester(func() {
+		ui.Row().Style(s.Gap(10)).Children(func() {
+			Badge(text, BadgeProps{})
+			ui.Box().Label("after").Style(s.Width(20), s.Height(20))
+		})
+	}, 200, 100)
+	tr.Frame()
+	shown, ok := tr.Find("after")
+	if !ok || shown.X <= 0 {
+		t.Fatalf("the badge took no room at rest: after at %v", shown.X)
+	}
+	text.Set("")
+	tr.Frame()
+	gone, ok := tr.Find("after")
+	if !ok {
+		t.Fatal("the sibling was not drawn")
+	}
+	if gone.X != 0 {
+		t.Errorf("an empty dynamic badge still takes %v of room, want none", gone.X)
+	}
+	text.Set("Gamma")
+	tr.Frame()
+	back, ok := tr.Find("after")
+	if !ok || back.X <= 0 {
+		t.Errorf("the badge did not return when its text came back: after at %v", back.X)
+	}
+}
