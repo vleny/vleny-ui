@@ -44,34 +44,6 @@ func placementKnown(p TeachingTipPlacement) TeachingTipPlacement {
 	return p
 }
 
-// belowSide reports whether the placement puts the tip below its target.
-func (p TeachingTipPlacement) belowSide() bool {
-	switch p {
-	case TeachingTipBottom, TeachingTipBottomLeft, TeachingTipBottomRight:
-		return true
-	}
-	return false
-}
-
-// onLeft reports a placement on the target's left, whichever corner of the tip
-// meets it.
-func (p TeachingTipPlacement) onLeft() bool {
-	switch p {
-	case TeachingTipLeft, TeachingTipLeftTop, TeachingTipLeftBottom:
-		return true
-	}
-	return false
-}
-
-// onRight reports a placement on the target's right.
-func (p TeachingTipPlacement) onRight() bool {
-	switch p {
-	case TeachingTipRight, TeachingTipRightTop, TeachingTipRightBottom:
-		return true
-	}
-	return false
-}
-
 // TeachingTipProps is a teaching tip's copy, frame and placement. The zero
 // value is an untargeted tip with no heading and a body of the caller's.
 type TeachingTipProps struct {
@@ -153,134 +125,99 @@ func teachingTipMetricsOf(tk *theme.Tokens, width float32) teachingTipMetrics {
 // from just inside that edge, reaches it.
 func (m teachingTipMetrics) tailGap() float32 { return m.tailShort - m.tailOverlap }
 
-// TeachingTip shows a teaching tip while *open is true: a raised panel with a
+// TeachingTip shows a teaching tip while open is true: a raised panel with a
 // heading, a subtitle and the caller's body, its tail pointing at target, and
 // the header X or the footer buttons WinUI 3 picks.
 //
-// MyGo owns the overlay: a press outside the tip or on Escape sets *open to
-// false, which Dismissed reports, as with ui.PopoverBase. A nil target draws
-// the tip untargeted, centred above the window's bottom edge and without a
-// tail. A nil open pointer panics.
-func TeachingTip(target ui.Element, open *bool, p TeachingTipProps, body func()) ui.Element {
+// MyGo owns the overlay: a press outside the tip or on Escape sets open to
+// false. A nil target draws the tip untargeted, centred above the window's
+// bottom edge and without a tail. A nil open signal panics.
+func TeachingTip(target ui.Element, open *ui.Signal[bool], p TeachingTipProps, body func()) {
 	if open == nil {
-		panic("vlenyui: TeachingTip needs a non-nil open pointer")
+		panic("vlenyui: TeachingTip needs a non-nil open signal")
 	}
 	tk := theme.Of()
 	m := teachingTipMetricsOf(tk, p.Width)
 	if !target.Valid() {
-		return untargetedTeachingTip(open, p, m, tk, body)
+		untargetedTeachingTip(open, p, m, tk, body)
+		return
 	}
-	return targetedTeachingTip(target, open, p, m, tk, body)
+	targetedTeachingTip(target, open, p, m, tk, body)
 }
 
 // targetedTeachingTip builds the tip MyGo hangs off target and draws the tail
 // inside the panel, so the tail turns with the panel's own flip.
-func targetedTeachingTip(target ui.Element, open *bool, p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, body func()) ui.Element {
+func targetedTeachingTip(target ui.Element, open *ui.Signal[bool], p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, body func()) {
 	placement := placementKnown(p.Placement)
-	at, self, offX, offY := tipAttach(placement, m)
-	panel := ui.PopoverBase(target, open, func(panel ui.Element) {
-		panel.AttachTo(target, at, self).AttachedOrigin()
-		if offX != 0 {
-			panel.Left(offX)
-		}
-		if offY != 0 {
-			panel.Top(offY)
-		}
-		panel.Margin(tipGapMargin(placement, m))
+	ui.PopoverBase(target, open, func(panel ui.Element) {
 		styleTeachingTip(panel, open, p, m, tk)
 		if !p.HideTail {
 			drawTail(panel, target, tk, m)
 		}
 		teachingTipContent(panel, open, p, m, tk, body)
-	})
-	return panel
+	}, tipPlacement(placement, m))
 }
 
 // untargetedTeachingTip builds the tip with no target: WinUI 3 centres such a
 // tip above the window's bottom edge. It hangs from an invisible point there,
 // so MyGo still places it and still closes it, and it draws no tail.
-func untargetedTeachingTip(open *bool, p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, body func()) ui.Element {
-	if !*open {
-		return ui.Element{}
-	}
-	var panel ui.Element
+func untargetedTeachingTip(open *ui.Signal[bool], p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, body func()) {
 	ui.Overlay(func() {
 		anchor := ui.Box().Style(s.Position(s.Absolute), s.Left(s.Percent(50)), s.Top(s.Percent(100)))
-		panel = ui.PopoverBase(anchor, open, func(panel ui.Element) {
-			panel.AttachTo(anchor, s.AnchorBottom, s.AnchorTop).AttachedOrigin().
-				Margin(m.untargetedMargin, 0, 0, 0)
+		ui.PopoverBase(anchor, open, func(panel ui.Element) {
 			styleTeachingTip(panel, open, p, m, tk)
 			teachingTipContent(panel, open, p, m, tk, body)
-		})
+		}, ui.Placement{Side: ui.SideTop, Align: s.Center, Offset: m.untargetedMargin})
 	})
-	return panel
 }
 
-// tipAttach maps a placement onto the anchors AttachTo puts together, with the
-// slide the corner placements need to keep their tail at the target's centre.
-// Corner offsets along the panel's width are known here; along its height they
-// are anchored through the panel's own corner instead, so no measurement of
-// the content is needed.
-func tipAttach(p TeachingTipPlacement, m teachingTipMetrics) (at, self s.Anchor, offX, offY float32) {
-	slide := m.width/2 - m.tailCorner
+// tipPlacement maps the kit's placement onto MyGo's: the side of the target,
+// how the tip lines up along it, and the tail's depth as the gap. The corners
+// line the tip up with a target edge, which keeps the tail near the target's
+// middle; Center overlaps as far as the layout permits, below the target.
+func tipPlacement(p TeachingTipPlacement, m teachingTipMetrics) ui.Placement {
+	gap := m.tailGap()
 	switch p {
 	case TeachingTipBottom:
-		return s.AnchorBottom, s.AnchorTop, 0, 0
+		return ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: gap}
 	case TeachingTipLeft:
-		return s.AnchorLeft, s.AnchorRight, 0, 0
+		return ui.Placement{Side: ui.SideLeft, Align: s.Center, Offset: gap}
 	case TeachingTipRight:
-		return s.AnchorRight, s.AnchorLeft, 0, 0
+		return ui.Placement{Side: ui.SideRight, Align: s.Center, Offset: gap}
 	case TeachingTipTopRight:
-		return s.AnchorTop, s.AnchorBottom, slide, 0
+		return ui.Placement{Side: ui.SideTop, Align: s.Start, Offset: gap}
 	case TeachingTipTopLeft:
-		return s.AnchorTop, s.AnchorBottom, -slide, 0
+		return ui.Placement{Side: ui.SideTop, Align: s.End, Offset: gap}
 	case TeachingTipBottomRight:
-		return s.AnchorBottom, s.AnchorTop, slide, 0
+		return ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: gap}
 	case TeachingTipBottomLeft:
-		return s.AnchorBottom, s.AnchorTop, -slide, 0
+		return ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: gap}
 	case TeachingTipLeftTop:
-		return s.AnchorLeft, s.AnchorBottomRight, 0, m.tailCorner
+		return ui.Placement{Side: ui.SideLeft, Align: s.Start, Offset: gap}
 	case TeachingTipLeftBottom:
-		return s.AnchorLeft, s.AnchorTopRight, 0, -m.tailCorner
+		return ui.Placement{Side: ui.SideLeft, Align: s.End, Offset: gap}
 	case TeachingTipRightTop:
-		return s.AnchorRight, s.AnchorBottomLeft, 0, m.tailCorner
+		return ui.Placement{Side: ui.SideRight, Align: s.Start, Offset: gap}
 	case TeachingTipRightBottom:
-		return s.AnchorRight, s.AnchorTopLeft, 0, -m.tailCorner
+		return ui.Placement{Side: ui.SideRight, Align: s.End, Offset: gap}
 	case TeachingTipCenter:
-		return s.AnchorCenter, s.AnchorBottom, 0, 0
+		return ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 0}
 	}
-	return s.AnchorTop, s.AnchorBottom, 0, 0
-}
-
-// tipGapMargin is the room the tail spans between the panel and the target,
-// on the side the placement leaves towards it. Center keeps none: its tail
-// points at the target's middle.
-func tipGapMargin(p TeachingTipPlacement, m teachingTipMetrics) (top, right, bottom, left float32) {
-	gap := m.tailGap()
-	switch {
-	case p == TeachingTipCenter:
-		return 0, 0, 0, 0
-	case p.belowSide():
-		return gap, 0, 0, 0
-	case p.onLeft():
-		return 0, gap, 0, 0
-	case p.onRight():
-		return 0, 0, 0, gap
-	}
-	return 0, 0, gap, 0
+	return ui.Placement{Side: ui.SideTop, Align: s.Center, Offset: gap}
 }
 
 // styleTeachingTip gives the panel the raised surface of the kit's overlays.
 // The entry reads the panel's attachment, so a tip enters from the side of
 // its target whichever placement or flip it lands on.
-func styleTeachingTip(panel ui.Element, open *bool, p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens) {
+func styleTeachingTip(panel ui.Element, open *ui.Signal[bool], p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens) {
 	// The key keeps the panel's identity across frames. Set after
 	// PopoverBase returns it is too late: the press outside reads the
 	// state the build made, and without a stable one the tip would never
 	// close on a press outside it.
-	panel.Key(open).Width(m.width).MaxWidth(m.maxWidth).MaxHeight(m.maxHeight).MinHeight(m.minHeight).
-		Radius(m.radius).Background(tk.SurfaceRaised).Border(1, tk.BorderHairline).
-		TextColor(tk.TextPrimary).Column()
+	panel.Key(open).Style(
+		s.Width(m.width), s.MaxWidth(m.maxWidth), s.MaxHeight(m.maxHeight), s.MinHeight(m.minHeight),
+		s.Radius(m.radius), s.Background(tk.SurfaceRaised), s.BorderWidth(1), s.BorderColor(tk.BorderHairline),
+		s.TextColor(tk.TextPrimary), s.Direction(s.Vertical))
 	tk.Elevate(panel, theme.ElevationOverlay)
 	panel.Style(overlayEnter(0, -MotionOverlayY))
 	tipName(panel, p)
@@ -305,9 +242,8 @@ func tipName(panel ui.Element, p TeachingTipProps) {
 // teachingTipContent lays the tip out: the icon and titles, the caller's body
 // and the buttons WinUI 3 picks for the caller's labels. The panel is already
 // a column with its surface, its corner and its shadow.
-func teachingTipContent(panel ui.Element, open *bool, p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, body func()) {
+func teachingTipContent(panel ui.Element, open *ui.Signal[bool], p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, body func()) {
 	headerX := headerCloseButton(p)
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if headerX {
 		panel.Children(func() {
 			close := StyleActionIcon(ui.ButtonBase(), Icon("x"), ActionIconProps{
@@ -322,27 +258,23 @@ func teachingTipContent(panel ui.Element, open *bool, p TeachingTipProps, m teac
 		})
 	}
 	panel.Children(func() {
-		// TODO(mygo 1.0): .Margin(m.padding) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Margin(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Margin(m.padding)).Children(func() {
 			teachingTipHeader(p, m, tk, headerX)
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 			if body != nil {
-				// TODO(mygo 1.0): .Margin(m.sectionGap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Margin(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.Shrink(1), s.Margin(m.sectionGap, 0, 0, 0)).Children(body)
 			}
 			if p.ActionLabel != "" || p.CloseLabel != "" {
-				// TODO(mygo 1.0): .Gap(m.footerGap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Margin(m.sectionGap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Margin(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Row().Style(s.Width(s.Fill), s.Gap(m.footerGap), s.Margin(m.sectionGap, 0, 0, 0)).Children(func() {
 					if p.ActionLabel != "" {
 						action := StyleButton(ui.ButtonBase(), p.ActionLabel, ButtonProps{
 							Variant: Primary,
 							Size:    Middle,
 						}).Style(s.Grow(1))
-						// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-						if action.Clicked() && p.OnAction != nil {
-							p.OnAction()
-						}
+						action.OnClick(func() {
+							if p.OnAction != nil {
+								p.OnAction()
+							}
+						})
 					}
 					if p.CloseLabel != "" {
 						close := StyleButton(ui.ButtonBase(), p.CloseLabel, ButtonProps{
@@ -365,32 +297,23 @@ func teachingTipHeader(p TeachingTipProps, m teachingTipMetrics, tk *theme.Token
 	if p.Icon == nil && p.Title == "" && p.Subtitle == "" {
 		return
 	}
-	// TODO(mygo 1.0): .Gap(m.iconGap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	row := ui.Row().Style(s.Width(s.Fill), s.Gap(m.iconGap), s.Align(s.Start))
 	if p.Icon != nil {
 		row.Children(func() {
-			// TODO(mygo 1.0): .FontSize(m.iconSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Icon(p.Icon).Style(s.FontSize(m.iconSize), s.TextColor(tk.TextPrimary), s.NoShrink(true))
 		})
 	}
 	row.Children(func() {
-		// TODO(mygo 1.0): .Gap(m.titleGap) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Gap(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		titles := ui.Column().Style(s.Grow(1), s.Shrink(1), s.Gap(m.titleGap))
 		if headerX {
-			// TODO(mygo 1.0): .Margin is an attribute now: put s.Margin(…) in the element's Style, given a signal or a function of the state
-			titles.Margin(0, m.closeReserve, 0, 0)
+			titles.Style(s.Margin(0, m.closeReserve, 0, 0))
 		}
 		titles.Children(func() {
 			if p.Title != "" {
-				// TODO(mygo 1.0): .FontSize(tk.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(p.Title).Style(s.FontSize(tk.FontSize), s.FontWeight(s.Weight(
 					FontWeightSemibold)), s.TextColor(tk.TextPrimary))
 			}
 			if p.Subtitle != "" {
-				// TODO(mygo 1.0): .FontSize(tk.FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(p.Subtitle).Style(s.FontSize(tk.FontSize), s.TextColor(tk.TextPrimary))
 			}
 		})
@@ -405,11 +328,8 @@ func headerCloseButton(p TeachingTipProps) bool {
 }
 
 // closeTeachingTip closes the tip a close button belongs to.
-func closeTeachingTip(open *bool) {
-	c := ui.Current()
-	*open = false
-	// TODO(mygo 1.0): c.Invalidate is gone: change a signal, and what reads it updates (from a goroutine, in c.Post)
-	c.Invalidate()
+func closeTeachingTip(open *ui.Signal[bool]) {
+	open.Set(false)
 }
 
 // drawTail paints the tail on the panel's edge facing the target: a filled
@@ -417,19 +337,18 @@ func closeTeachingTip(open *bool) {
 // panel's hairline does not cross it, and its two slanted sides stroked with
 // that hairline.
 //
-// The edge comes from the anchors the layout gave the panel, which is how the
-// tail follows a flip, and the target's centre from its box. Both are read
-// while the tip is built, from that frame's layout: Draw runs in a later
-// pass, where the elements this closure would touch are past their pass.
+// The edge comes from the placement the layout gave the panel, which is how the
+// tail follows a flip, and the target's centre from its box. The target is read
+// while the tip is built, from that frame's layout; the side is read in Draw,
+// where the panel reports the frame's own placement.
 func drawTail(panel ui.Element, target ui.Element, tk *theme.Tokens, m teachingTipMetrics) {
-	_, self := panel.AttachedAnchors()
-	side := tailSideOf(self)
-	if side == tailNone {
-		return
-	}
 	tb := target.LayoutBounds()
 	pointX, pointY := tb.X+tb.W/2, tb.Y+tb.H/2
 	panel.Draw(func(p *ui.Painter, r ui.Rect) {
+		side := tailSideOfPlacement(panel.AttachedPlacement().Side)
+		if side == tailNone {
+			return
+		}
 		half := m.tailLong / 2
 		out := m.tailShort - m.tailOverlap
 		var x0, y0, x1, y1, tipX, tipY float32
@@ -486,21 +405,19 @@ const (
 	tailRight
 )
 
-// tailSideOf reads the edge from the point of the tip the layout put on the
-// target: the tip's bottom is against the target, so the tail leaves from the
-// bottom, and so on. A flipped tip reports the side it flipped to.
-func tailSideOf(self s.Anchor) tailSide {
-	switch self {
-	case s.AnchorTop, s.AnchorTopLeft, s.AnchorTopRight,
-		s.AnchorTopStart, s.AnchorTopEnd:
-		return tailTop
-	case s.AnchorBottom, s.AnchorBottomLeft, s.AnchorBottomRight,
-		s.AnchorBottomStart, s.AnchorBottomEnd, s.AnchorCenter:
+// tailSideOfPlacement reads the edge from the side of the target the layout put
+// the panel on: a panel above its target tails from its bottom edge, and so on.
+// A flipped panel reports the side it flipped to.
+func tailSideOfPlacement(side ui.Side) tailSide {
+	switch side {
+	case ui.SideTop:
 		return tailBottom
-	case s.AnchorLeft, s.AnchorStart:
-		return tailLeft
-	case s.AnchorRight, s.AnchorEnd:
+	case ui.SideBottom:
+		return tailTop
+	case ui.SideLeft:
 		return tailRight
+	case ui.SideRight:
+		return tailLeft
 	}
 	return tailNone
 }

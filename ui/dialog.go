@@ -112,31 +112,30 @@ func dialogActionButton(a dialogAction, danger bool) ui.Element {
 // dialogFooter builds the action row, right aligned with dialogFooterGap
 // between its buttons. An action clicked this frame closes the dialog and runs
 // its OnClick.
-func dialogFooter(open *bool, p DialogProps) func() {
+func dialogFooter(open *ui.Signal[bool], p DialogProps) func() {
 	return func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(dialogFooterGap), s.Justify(s.End)).Children(func() {
 			for _, a := range dialogActions(p) {
 				if a.button.Label == "" {
 					continue
 				}
-				// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-				if !dialogActionButton(a, p.Danger).Clicked() {
-					continue
-				}
-				*open = false
-				if a.button.OnClick != nil {
-					a.button.OnClick()
-				}
+				a := a
+				dialogActionButton(a, p.Danger).OnClick(func() {
+					open.Set(false)
+					if a.button.OnClick != nil {
+						a.button.OnClick()
+					}
+				})
 			}
 		})
 	}
 }
 
-// Dialog shows a dialog over the window while *open is true: a dimmed, modal
+// Dialog shows a dialog over the window while open is true: a dimmed, modal
 // backdrop under a raised panel with an optional header and action row. body
 // builds the panel's content between them; a nil body draws none.
 //
-// Clicking the backdrop or pressing Escape sets *open to false, as clicking an
+// Clicking the backdrop or pressing Escape sets open to false, as clicking an
 // action does. The action row takes the words the caller gives it; the kit
 // supplies none. The focus moves into the dialog as it opens, and Return
 // presses whatever button holds it, as on any button.
@@ -149,22 +148,27 @@ func dialogFooter(open *bool, p DialogProps) func() {
 // ContentDialog does, and grows back out of it on the way out: MyGo drops the
 // overlay the frame the flag turns false, so the dialog keeps its own
 // presence and stays built, inert, until the exit ends.
-//
-// It returns the panel, or an empty element once the dialog has left, so
-// Dismissed reports a backdrop or Escape dismissal, as with ui.DialogBase.
-func Dialog(open *bool, p DialogProps, body func()) ui.Element {
+func Dialog(open *ui.Signal[bool], p DialogProps, body func()) {
 	if open == nil {
-		panic("vlenyui: Dialog needs a non-nil open pointer")
+		panic("vlenyui: Dialog needs a non-nil open signal")
 	}
 	m := dialogMetricsOf(theme.Of(), p.Width)
 	maxHeight := p.MaxHeight
 	if maxHeight <= 0 {
 		maxHeight = DialogMaxHeight
 	}
-	return modalOverlay(open, func(_, panel ui.Element, tk *theme.Tokens) {
-		panel.Width(m.width).MaxWidthPercent(100).MaxHeight(maxHeight).
-			MaxHeightPercent(100).
-			Padding(m.padY, m.padX).Gap(m.sectionGap).Radius(m.radius)
+	window := ui.Current().Size()
+	modalOverlay(open, func(_, panel ui.Element, tk *theme.Tokens) {
+		panel.Style(
+			s.Width(m.width),
+			s.MaxWidth(s.Percent(100)),
+			s.MaxHeight(func() s.Length {
+				return s.Px(min(maxHeight, window.Get().Height))
+			}),
+			s.Padding(m.padY, m.padX),
+			s.Gap(m.sectionGap),
+			s.Radius(m.radius),
+		)
 		modalSurface(panel, tk)
 		modalName(panel, p.Title, p.Description)
 		var footer func()

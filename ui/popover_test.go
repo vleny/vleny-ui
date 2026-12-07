@@ -55,12 +55,12 @@ func TestSelectPopupPanelRecipe(t *testing.T) {
 // error, caught before the context is read.
 func TestPopoverNilOpenPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		Popover(nil, ui.Element{}, nil, PopoverProps{}, nil)
+		Popover(ui.Element{}, nil, PopoverProps{}, nil)
 	})
 	if !panicked {
-		t.Fatal("Popover with a nil open pointer did not panic")
+		t.Fatal("Popover with a nil open signal did not panic")
 	}
 	if !strings.Contains(msg, "Popover") || !strings.Contains(msg, "open") {
-		t.Fatalf("panic message = %q, want it to name Popover and the open pointer", msg)
+		t.Fatalf("panic message = %q, want it to name Popover and the open signal", msg)
 	}
 }
