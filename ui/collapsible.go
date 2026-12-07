@@ -27,9 +27,10 @@ type CollapsibleProps struct {
 // panel.
 //
 // A nil open keeps the disclosure's own state, collapsed at first, as
-// Accordion does for a section. MyGo's CollapsibleBase dereferences open, so a
-// nil pointer is a programming error there; the kit supplies the state instead
-// of panicking.
+// Accordion does for a section, and for as long as the view that builds it: a
+// rebuild starts it collapsed again. MyGo's CollapsibleBase dereferences open,
+// so a nil pointer is a programming error there; the kit supplies the state
+// instead of panicking.
 func Collapsible(open *ui.Signal[bool], p CollapsibleProps, body func()) ui.Element {
 	tk := theme.Of()
 	root := ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Gap(collapsiblePanelGap))

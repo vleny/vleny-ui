@@ -130,9 +130,10 @@ type SettingsExpanderProps struct {
 // toggle and explain it in a tooltip.
 //
 // A nil open keeps the expander's own state, collapsed at first, as
-// Collapsible does. Build the rows inside items with SettingsItem: each one
-// draws the hairline that separates it from its neighbours and from the
-// header.
+// Collapsible does, and for as long as the view that builds it: a rebuild
+// starts it collapsed again. Pass a signal to keep it across rebuilds. Build
+// the rows inside items with SettingsItem: each one draws the hairline that
+// separates it from its neighbours and from the header.
 func SettingsExpander(open *ui.Signal[bool], p SettingsExpanderProps, content func(), items func()) ui.Element {
 	tk := theme.Of()
 	root := settingsCardSurface(ui.Column(), tk).Disabled(p.Disabled)

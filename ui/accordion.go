@@ -14,12 +14,11 @@ type AccordionItem struct {
 	// technology; an empty label leaves the section unnamed.
 	Label string
 	// Open is the section's state. A nil pointer keeps the section's own state,
-	// collapsed at first.
+	// collapsed at first. That state lives as long as the view that builds the
+	// accordion: a rebuild starts it collapsed again. Pass a signal to keep it
+	// across rebuilds.
 	Open *ui.Signal[bool]
-	// Key identifies the section among its siblings, as ui.Element.Key does. A
-	// section without a key keeps its state by position, so a caller whose list
-	// reorders should set one: the kit-held open state of a nil Open otherwise
-	// follows the position rather than the section.
+	// Key identifies the section among its siblings, as ui.Element.Key does.
 	Key any
 	// Body builds what shows below the header while the section is open. A nil
 	// body draws an empty panel.
@@ -33,8 +32,10 @@ type AccordionItem struct {
 // the panel, shared with Collapsible so the two families cannot drift.
 //
 // An empty items list draws an empty stack. A nil Open keeps that section's own
-// state, collapsed at first: MyGo's CollapsibleBase dereferences Open, so the
-// kit supplies the state there rather than panicking.
+// state, collapsed at first, for as long as the view that builds the accordion:
+// MyGo's CollapsibleBase dereferences Open, so the kit supplies the state there
+// rather than panicking, and a rebuild starts it collapsed again. Pass a signal
+// to keep it across rebuilds.
 func Accordion(items []AccordionItem) ui.Element {
 	tk := theme.Of()
 	acc := ui.AccordionBase()

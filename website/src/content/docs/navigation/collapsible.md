@@ -48,7 +48,7 @@ vui.Accordion([]vui.AccordionItem{
 	{
 		Label: "网络",
 		Key:   "network",
-		Body:  func() { drawNetwork() }, // nil Open: the section keeps its own state
+		Body:  func() { drawNetwork() }, // nil Open: the section keeps its own state for this view
 	},
 })
 ```
@@ -84,19 +84,19 @@ func Accordion(items []AccordionItem) ui.Element
 | --- | --- | --- |
 | Label | string | 标题文字与无障碍名称；空字符串不命名。 |
 | Open | *ui.Signal[bool] | 区块状态；`nil` 时由库保存，初始折叠。 |
-| Key | any | 在兄弟之间标识区块。没有 key 时库按位置保存 `nil Open` 的状态，列表重排后状态会跟错区块。 |
+| Key | any | 在兄弟之间标识区块，供 `For` 与元素标识使用；开合状态不随它持久化。 |
 | Body | func() | 展开时显示在标题下方；`nil` 画空面板。 |
 
 ## 行为与约束
 
 ### Collapsible
 
-- `open` 为 `nil` 时由库保存区块自己的状态，初始折叠；基座本身会解引用 nil 信号，库替你补一个。
+- `open` 为 `nil` 时由库保存区块自己的状态，初始折叠；该状态的生命周期与构建它的视图相同，父级重建会重新折叠。需要在重建间保留时传入信号。基座本身会解引用 nil 信号，库替你补一个。
 - `body` 为 `nil` 时画空面板。
 - 多个各自开合的区块用 `Accordion`。
 
 ### Accordion
 
 - 空 `items` 画空堆叠。
-- 某个区块的 `Open` 为 `nil` 时，基座会解引用 nil 信号；库在内部补一个状态，不 panic。
+- 某个区块的 `Open` 为 `nil` 时，基座会解引用 nil 信号；库在内部补一个状态，不 panic。该状态随构建它的视图存在，父级重建会重新折叠；需要跨重建保留时传入信号。
 - 区块之间隔 4，因为触发器和标题都会画悬停填充，高亮不能相碰。
