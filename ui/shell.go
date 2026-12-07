@@ -27,35 +27,38 @@ type TitleBarProps struct {
 }
 
 // TitleBar draws the window band the program owns while the system keeps its
-// own window controls. It reports whether the band was drawn: a full screen
-// window has no controls and no bar, and a caller with state tied to the bar
-// (an open menu, for instance) must reset it when this returns false.
+// own window controls. It reports whether the band was drawn when the view was
+// built: a full screen window has no controls and no bar, and a caller with
+// state tied to the bar (an open menu, for instance) resets it when this
+// returns false. The bar's height follows the window after that, so a caller
+// that must reset state as the window goes full screen reads c.TitleBar() in
+// an Effect (or a Dynamic binding) instead of relying on this return value.
 func TitleBar(p TitleBarProps) bool {
 	c := ui.Current()
-	// TODO(mygo 1.0): c.TitleBar() returns a ui.Reader[ui.TitleBar] in 1.0: read it with Get in a binding to follow it
 	bar := c.TitleBar()
-	if bar.Height == 0 {
+	if bar.Peek().Height == 0 {
 		return false
 	}
 	tk := theme.Of()
-	// TODO(mygo 1.0): .Height(TitleBarRoom()) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(bar.Right + titleBarEndInset) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(tk.Canvas) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	ui.Row().Style(s.Height(TitleBarRoom()), s.NoShrink(true), s.Width(s.Fill), s.Padding(0, bar.Right+titleBarEndInset, 0, bar.Left+titleBarStartInset), s.Align(s.Center), s.Gap(titleBarGap), s.Background(tk.Canvas)).
+	ui.Row().Style(s.NoShrink(true), s.Width(s.Fill), s.Align(s.Center), s.Gap(titleBarGap), s.Background(tk.Canvas),
+		s.Dynamic(func() s.Attr {
+			b := bar.Get()
+			return s.Of(
+				s.Height(max(b.Height, titleBarHeight)),
+				s.Padding(0, b.Right+titleBarEndInset, 0, b.Left+titleBarStartInset),
+			)
+		})).
 		DragWindow().Children(func() {
 		if p.Mark != nil {
-			ui.Image(p.Mark).Size(IconSize, IconSize)
+			ui.Image(p.Mark).Style(s.Width(IconSize), s.Height(IconSize))
 		}
-		// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(p.Title).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.TextColor(tk.TextPrimary))
 		if p.Context != "" {
-			// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("·").Style(s.FontSize(ControlTextSize), s.TextColor(tk.TextTertiary))
 			width := p.ContextWidth
 			if width == 0 {
 				width = titleBarContextWidth
 			}
-			// TODO(mygo 1.0): .TextColor(tk.TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			EllipsisText(p.Context, width).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.TextColor(tk.TextSecondary))
 		}
 		ui.Box().Style(s.Grow(1))
@@ -73,8 +76,7 @@ func TitleBar(p TitleBarProps) bool {
 // start below them.
 func TitleBarRoom() float32 {
 	c := ui.Current()
-	// TODO(mygo 1.0): c.TitleBar() returns a ui.Reader[ui.TitleBar] in 1.0: read it with Get in a binding to follow it
-	bar := c.TitleBar()
+	bar := c.TitleBar().Peek()
 	if bar.Height == 0 {
 		return 0
 	}
@@ -86,7 +88,6 @@ func TitleBarRoom() float32 {
 // program's business.
 func StatusBar(body func()) {
 	tk := theme.Of()
-	// TODO(mygo 1.0): .Background(tk.Canvas) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Row().Style(s.Height(StatusBarHeight), s.NoShrink(true), s.Width(s.Fill), s.Padding(0, statusBarPaddingX, 0, statusBarPaddingX), s.Gap(statusBarGap), s.Align(s.Center), s.Background(tk.Canvas)).Children(body)
 }
 
@@ -100,27 +101,20 @@ func StatusItem(label, tooltip string, onClick func()) {
 // carries a problem or a success.
 func StatusItemColor(label, tooltip string, col s.Color, onClick func()) {
 	tk := theme.Of()
-	// TODO(mygo 1.0): .Radius(tk.RadiusSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-	b := ui.ButtonBase().Style(s.Height(statusBarItemHeight), s.Padding(0, statusItemPaddingX), s.Radius(tk.RadiusSM), s.Align(s.Center), s.NoShrink(true)).Transition(RowTransition)
+	b := ui.ButtonBase().Style(s.Height(statusBarItemHeight), s.Padding(0, statusItemPaddingX), s.Radius(tk.RadiusSM), s.Align(s.Center), s.NoShrink(true), RowTransition)
 	b.Label(label)
 	if tooltip != "" {
 		Tooltip(b, tooltip)
 	}
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
 	if onClick == nil {
 		b.Disabled(true)
-	} else if b.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(tk.FillStrong)
+	} else {
+		b.Style(s.Hover(s.Background(tk.FillStrong)))
+		b.OnClick(onClick)
 	}
 	b.Children(func() {
 		ui.Text(label).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.FontFeatures("tnum"), s.TextColor(col), s.SingleLine(true))
 	})
-	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-	if onClick != nil && b.Clicked() {
-		onClick()
-	}
 }
 
 // StatusSpacer is the expandable gap between groups of status entries.

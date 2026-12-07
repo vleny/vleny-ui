@@ -9,6 +9,16 @@ import (
 	"github.com/egoist/mygo/style"
 )
 
+// unsetColor is the color a parse reports on failure: the zero value is the
+// only color that is not set, and style attributes ignore it.
+var unsetColor style.Color
+
+// rgba8 builds a color from bytes. A struct literal would leave the color
+// unset, which a style attribute ignores; style.RGBA marks it set.
+func rgba8(r, g, b, a uint8) style.Color {
+	return style.RGBA(r, g, b, float32(a)/255)
+}
+
 // hsva is a color as its hue in degrees and its saturation, value and alpha
 // from 0 to 1. A picker keeps this form, not the bytes it writes: red, green
 // and blue cannot carry the hue of a gray, so a round trip through them loses
@@ -63,8 +73,7 @@ func (x hsva) color() style.Color {
 		r, b = c, y
 	}
 	m := x.v - c
-	// TODO(mygo 1.0): style.Color{…} literals are ignored by style attributes in 1.0 (unexported set flag): use s.RGB, s.RGBA or s.Hex
-	return style.Color{R: byte8(r + m), G: byte8(g + m), B: byte8(b + m), A: byte8(x.a)}
+	return rgba8(byte8(r+m), byte8(g+m), byte8(b+m), byte8(x.a))
 }
 
 // clampHSVA keeps a color inside its legal ranges. A hue that reached 360
@@ -226,8 +235,7 @@ func hslColor(h, s, l, a float64) style.Color {
 	default:
 		r, b = c, x
 	}
-	// TODO(mygo 1.0): style.Color{…} literals are ignored by style attributes in 1.0 (unexported set flag): use s.RGB, s.RGBA or s.Hex
-	return style.Color{R: byte8(r + m), G: byte8(g + m), B: byte8(b + m), A: byte8(clamp01(a))}
+	return rgba8(byte8(r+m), byte8(g+m), byte8(b+m), byte8(clamp01(a)))
 }
 
 // parseColor reads the common color notations a person writes or pastes:
@@ -238,7 +246,7 @@ func hslColor(h, s, l, a float64) style.Color {
 func parseColor(text string) (style.Color, bool) {
 	s := strings.ToLower(strings.TrimSpace(text))
 	if s == "" {
-		return style.Color{}, false
+		return unsetColor, false
 	}
 	if strings.HasPrefix(s, "#") {
 		return parseHexColor(s[1:])
@@ -250,7 +258,7 @@ func parseColor(text string) (style.Color, bool) {
 		case "hsl", "hsla":
 			return parseHSLColor(args)
 		}
-		return style.Color{}, false
+		return unsetColor, false
 	}
 	return parseHexColor(s)
 }
@@ -274,43 +282,42 @@ func colorFunction(s string) (string, []string, bool) {
 // an alpha.
 func parseHexColor(s string) (style.Color, bool) {
 	if len(s) != 3 && len(s) != 4 && len(s) != 6 && len(s) != 8 {
-		return style.Color{}, false
+		return unsetColor, false
 	}
 	digits := make([]uint8, 0, len(s))
 	for i := 0; i < len(s); i++ {
 		v, err := strconv.ParseUint(s[i:i+1], 16, 8)
 		if err != nil {
-			return style.Color{}, false
+			return unsetColor, false
 		}
 		digits = append(digits, uint8(v))
 	}
 	expand := func(v uint8) uint8 { return v*16 + v }
-	// TODO(mygo 1.0): style.Color{…} literals are ignored by style attributes in 1.0 (unexported set flag): use s.RGB, s.RGBA or s.Hex
-	c := style.Color{A: 255}
+	var r, g, b, a uint8 = 0, 0, 0, 255
 	switch len(digits) {
 	case 3:
-		c.R, c.G, c.B = expand(digits[0]), expand(digits[1]), expand(digits[2])
+		r, g, b = expand(digits[0]), expand(digits[1]), expand(digits[2])
 	case 4:
-		c.R, c.G, c.B, c.A = expand(digits[0]), expand(digits[1]), expand(digits[2]), expand(digits[3])
+		r, g, b, a = expand(digits[0]), expand(digits[1]), expand(digits[2]), expand(digits[3])
 	case 6:
-		c.R, c.G, c.B = digits[0]<<4|digits[1], digits[2]<<4|digits[3], digits[4]<<4|digits[5]
+		r, g, b = digits[0]<<4|digits[1], digits[2]<<4|digits[3], digits[4]<<4|digits[5]
 	case 8:
-		c.R, c.G, c.B, c.A = digits[0]<<4|digits[1], digits[2]<<4|digits[3], digits[4]<<4|digits[5], digits[6]<<4|digits[7]
+		r, g, b, a = digits[0]<<4|digits[1], digits[2]<<4|digits[3], digits[4]<<4|digits[5], digits[6]<<4|digits[7]
 	}
-	return c, true
+	return rgba8(r, g, b, a), true
 }
 
 // parseRGBColor reads the three or four arguments of rgb()/rgba(). A channel
 // may be a percentage; the fourth argument may be a percentage or a fraction.
 func parseRGBColor(args []string) (style.Color, bool) {
 	if len(args) != 3 && len(args) != 4 {
-		return style.Color{}, false
+		return unsetColor, false
 	}
 	var channels [3]uint8
 	for i := range channels {
 		v, ok := parseColorChannel(args[i])
 		if !ok {
-			return style.Color{}, false
+			return unsetColor, false
 		}
 		channels[i] = v
 	}
@@ -318,12 +325,11 @@ func parseRGBColor(args []string) (style.Color, bool) {
 	if len(args) == 4 {
 		v, ok := parseColorAlpha(args[3])
 		if !ok {
-			return style.Color{}, false
+			return unsetColor, false
 		}
 		a = v
 	}
-	// TODO(mygo 1.0): style.Color{…} literals are ignored by style attributes in 1.0 (unexported set flag): use s.RGB, s.RGBA or s.Hex
-	return style.Color{R: channels[0], G: channels[1], B: channels[2], A: a}, true
+	return rgba8(channels[0], channels[1], channels[2], a), true
 }
 
 // parseColorChannel reads a 0..255 channel, or a percentage of 255.
@@ -359,26 +365,26 @@ func parseColorAlpha(s string) (uint8, bool) {
 // from 0 to 100.
 func parseHSLColor(args []string) (style.Color, bool) {
 	if len(args) != 3 && len(args) != 4 {
-		return style.Color{}, false
+		return unsetColor, false
 	}
 	hue := strings.TrimSuffix(args[0], "deg")
 	h, err := strconv.ParseFloat(hue, 64)
 	if err != nil || math.IsNaN(h) || math.IsInf(h, 0) {
-		return style.Color{}, false
+		return unsetColor, false
 	}
 	s, ok := parseColorPercent(args[1])
 	if !ok {
-		return style.Color{}, false
+		return unsetColor, false
 	}
 	l, ok := parseColorPercent(args[2])
 	if !ok {
-		return style.Color{}, false
+		return unsetColor, false
 	}
 	a := uint8(255)
 	if len(args) == 4 {
 		v, ok := parseColorAlpha(args[3])
 		if !ok {
-			return style.Color{}, false
+			return unsetColor, false
 		}
 		a = v
 	}

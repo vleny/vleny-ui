@@ -269,6 +269,7 @@ func TestCompiledThemeMatchesTheSkin(t *testing.T) {
 			{"SurfaceHover", th.SurfaceHover, tk.Fill},
 			{"SurfacePressed", th.SurfacePressed, tk.FillStrong},
 			{"Border", th.Border, tk.ControlStroke},
+			{"BorderStrong", th.BorderStrong, tk.ControlStrokeStrong},
 			{"Text", th.Text, tk.TextPrimary},
 			{"TextMuted", th.TextMuted, tk.TextSecondary},
 			{"Accent", th.Accent, tk.Accent},

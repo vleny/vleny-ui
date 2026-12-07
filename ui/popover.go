@@ -137,6 +137,5 @@ func applyPanel(panel ui.Element, key any, tk *theme.Tokens, m panelMetrics) {
 	// motion. It grows from the edge it shares with its trigger and slides in
 	// from that side, so it reads as coming out of the control that opened it.
 	panel.AttachedOrigin()
-	x, y := anchoredEntry(panel)
-	panel.Transition(overlayEnter(x, y))
+	panel.Style(overlayEnter(0, -MotionOverlayY))
 }

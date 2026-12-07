@@ -98,5 +98,5 @@ func lucide(s *ui.SVG, size float32, col style.Color) ui.Element {
 	if s == nil {
 		return ui.Element{}
 	}
-	return ui.Icon(s).Size(size, size).Style(style.TextColor(col))
+	return ui.Icon(s).Style(style.Width(size), style.Height(size), style.TextColor(col))
 }

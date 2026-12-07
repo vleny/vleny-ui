@@ -128,7 +128,7 @@ func (s *NodeEditorState) buildAddPalette() {
 	}
 	c, tk, labels := s.ctx, s.tk, s.props.Labels
 	if tk == nil {
-		tk = theme.Of(c)
+		tk = theme.Of()
 	}
 	commands := addCommands(types)
 	if s.addQuery != s.addLast {
@@ -178,9 +178,8 @@ func (s *NodeEditorState) buildAddPalette() {
 	// TODO(mygo 1.0): .Border(tk.BorderHairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	// TODO(mygo 1.0): .Radius(tk.RadiusLG) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
 	panel := ui.Box(c).Key(nodeAddPanelKey{}).Style(style.Position(style.Absolute), style.Left(x), style.Top(y), style.Width(width), style.Padding(selectPopupPadding), style.Gap(popoverGap), style.Background(tk.SurfaceRaised), style.BorderWidth(1), style.BorderColor(tk.BorderHairline), style.Radius(tk.RadiusLG), style.TextColor(tk.TextPrimary)).
-		Transition(overlayEnter(0, -MotionOverlayY))
+		Style(overlayEnter(0, -MotionOverlayY))
 	tk.Elevate(panel, theme.ElevationOverlay)
 	if labels.AddTitle != "" {
 		panel.Label(labels.AddTitle)

@@ -282,8 +282,7 @@ func styleTeachingTip(panel ui.Element, open *bool, p TeachingTipProps, m teachi
 		Radius(m.radius).Background(tk.SurfaceRaised).Border(1, tk.BorderHairline).
 		TextColor(tk.TextPrimary).Column()
 	tk.Elevate(panel, theme.ElevationOverlay)
-	x, y := anchoredEntry(panel)
-	panel.Transition(overlayEnter(x, y))
+	panel.Style(overlayEnter(0, -MotionOverlayY))
 	tipName(panel, p)
 }
 

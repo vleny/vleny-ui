@@ -61,7 +61,7 @@ func (s *NodeEditorState) paintTexts(p *ui.Painter, area ui.Rect, ops []nodeText
 func (s *NodeEditorState) draw(pl *ui.Painter, r ui.Rect) {
 	s.size = graph.Size{W: float64(r.W), H: float64(r.H)}
 	if s.tk == nil {
-		s.tk = theme.Of(s.ctx)
+		s.tk = theme.Of()
 	}
 	if s.active == nil {
 		pl.Fill(r, s.tk.Canvas, 0)
@@ -244,7 +244,7 @@ func (s *NodeEditorState) drawGroup(p *ui.Painter, area ui.Rect, gr *graph.Group
 // editor never interprets the key itself; an unmapped key keeps default chrome.
 func (s *NodeEditorState) groupTint(gr *graph.Group) (style.Color, bool) {
 	if gr == nil || gr.Color == "" || s.props.GroupColors == nil {
-		return style.Color{}, false
+		return unsetColor, false
 	}
 	c, ok := s.props.GroupColors[gr.Color]
 	return c, ok
