@@ -29,7 +29,7 @@
 - 可变值用 `*ui.Signal`（切片、map 等不可比较的值用 `ui.NewSignalFunc` 配等值函数）；单选 / 多选集合用 `*ui.Signal[K]` / `*ui.Set[K]`。两个以上字段用 `Props`；可选回调接受 `nil`。
 - 样式用 `style` 包的属性（`s.Width`、`s.Padding`、`s.Background`），颜色只用 `s.RGB`/`s.RGBA`/`s.Hex`；`style.Color{...}` 字面量不设置颜色，会被忽略。
 - 零值可用：零宽、零高、空字符串表示「按默认」或「不画」，不要 panic。
-- 只有编程错误（如缺失图标名、重复 Key）可 panic；用户输入永远不能。
+- 只有编程错误（如缺失图标名、nil 的信号）可 panic；用户输入永远不能。
 - 构造器返回 MyGo 的元素类型（`ui.Element`、`*ui.TextInputElement`、`*ui.ListElement[T,K]` 等）；需要报告是否绘制时用 `bool`（见 `TitleBar`）。
 
 ## 新增控件
@@ -41,11 +41,11 @@
 
 ## 最易错
 
-- MyGo 的基座构造器在调用当下挂到当前父节点；`CollapsibleBase`、`MenuBase` 这类基座必须在 `Children` 闭包里创建。集合改为 `items` + `key` + `row` 数据驱动，不再有可传的 `ListState`/`GridState`。
+- MyGo 的基座构造器在调用当下挂到当前父节点；`CollapsibleBase`、`MenuBase` 这类基座必须在 `Children` 闭包里创建。集合改为 `items` + `key` + `row` 数据驱动，不再暴露列表或网格状态对象。
 - 全屏时 `ui.Current().TitleBar().Get().Height == 0`，`TitleBar` 返回 `false`；依附它的状态要复位。
 - `Theme()` 返回共享指针，调用方不得修改；需要变体时新建配置并 `theme.Compile`。
 - 视图只运行一次：普通 `if`/`for` 只跑一次，状态分支与列表用 `Show`/`For`/`Dynamic`；视图体里的 `Get` 只读一次，要跟随就放进绑定。
-- 渲染函数里不同步解码或读图；可变长列表每项用 `.Key(...)`；重复 Key 在 Tester 里 panic。
+- 渲染函数里不同步解码或读图；可变长列表每项用 `.Key(...)`；同父重复 Key 会记日志并在 Inspector 报出，不会 panic。
 - `Draw` 回调里别回查捕获的 `ui.Element`：浮层退场的 ghost 用旧 pass 重放，元素过期即 panic；`Draw` 不跟踪，用 `Peek` 读信号并在 `Effect` 里 `Repaint`。
 - 禁用控件的 tooltip 由 `DisabledTip` 包一层提供，基座不给禁用元素自己画。
 - 深色表面之间只差几档灰，控件靠半透明填充和描边浮出；改色先看 `theme/tokens.go` 阶梯注释，别只改一个值。

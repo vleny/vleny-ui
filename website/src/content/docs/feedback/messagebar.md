@@ -16,6 +16,8 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#MessageBar"
 
 ## 用法
 
+源码：`MessageBar` 在 `ui/widgets.go`，`InfoBar` 在 `ui/infobar.go`。
+
 ### MessageBar
 
 共享的消息表面：严重程度的填充、边缘、图标和色调；`body` 添加消息与操作。同一严重程度在不同页面不会换色。

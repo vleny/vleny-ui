@@ -13,6 +13,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ColorPicker"
 内嵌的取色面板：饱和度 / 明度方块、色相条、可裁剪的透明度条、格式直选与各格式自己的通道输入，外加一个接受任意写法的文本框，以及可选的预设与最近色板。面板直接读本库令牌与主题，适合设置页、属性面板或任意需要常驻取色的位置。
 
 ```go title="view.go"
+accent := ui.NewSignal(theme.Of().Accent)
 vui.ColorPicker(accent, vui.ColorPickerProps{
 	Label:  "强调色",
 	Width:  280,
@@ -29,7 +30,7 @@ vui.ColorPicker(accent, vui.ColorPickerProps{
 		Value: "颜色值", Format: "颜色格式", Swatches: "预设", Recent: "最近使用",
 		Channel: func(f vui.ColorFormat, i int) string { return channels[f][i] },
 	},
-	OnChange: func(c style.Color) { live = c },
+	OnChange: func(c style.Color) { live.Set(c) },
 	OnCommit: func(c style.Color) { save(c) },
 })
 ```

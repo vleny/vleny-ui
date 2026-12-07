@@ -16,6 +16,8 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Collapsible"
 
 ## 用法
 
+源码：`Collapsible` 在 `ui/collapsible.go`，`Accordion` 在 `ui/accordion.go`。
+
 ### Collapsible
 
 可展开区块：触发器是无障碍 disclosure，面板在 `open` 为真时显示 `body`。点击、Enter 或 Space 切换，箭头从下转为上。面板高度动画由 MyGo 提供；库负责触发器行和面板缩进。
@@ -40,13 +42,13 @@ vui.Accordion([]vui.AccordionItem{
 	{
 		Label: "常规",
 		Key:   "general",
-		Open:  &generalOpen,
-		Body:  func() { drawGeneral(c) },
+		Open:  generalOpen,
+		Body:  func() { drawGeneral() },
 	},
 	{
 		Label: "网络",
 		Key:   "network",
-		Body:  func() { drawNetwork(c) }, // nil Open: the section keeps its own state
+		Body:  func() { drawNetwork() }, // nil Open: the section keeps its own state
 	},
 })
 ```

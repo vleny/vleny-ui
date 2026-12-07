@@ -103,7 +103,7 @@ vui.NavFoldButton(foldedByUser, "折叠导航", "展开导航")
 
 ```go title="view.go"
 // foldedByUser is the flag NavFoldButton toggles.
-folded := foldedByUser || (vui.NavAutoFolded() && !userUnfolded)
+folded := foldedByUser.Get() || (vui.NavAutoFolded() && !userUnfolded)
 ```
 
 ## 签名

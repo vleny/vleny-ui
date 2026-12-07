@@ -387,7 +387,7 @@ const jsonLd = {
           <ul class="scope-list">
             <li>设计令牌、主题、字号与间距</li>
             <li>页面骨架、标题栏与状态栏</li>
-            <li>通用控件与只读表格</li>
+            <li>通用控件与数据表</li>
             <li>图标集与无障碍约定</li>
             <li>控件结构与插槽</li>
           </ul>
@@ -443,7 +443,7 @@ const jsonLd = {
 
           <div class="step">
             <div class="step-head"><span>02</span><h3>设置主题</h3></div>
-            <p>在视图里调用 <code>c.SetTheme(vui.Theme())</code>。不调用时，MyGo 自带控件仍用系统主题。</p>
+            <p>在视图里调用 <code>ui.Current().SetTheme(vui.Theme())</code>。不调用时，MyGo 自带控件仍用系统主题。</p>
           </div>
 
           <div class="step">
@@ -453,7 +453,7 @@ const jsonLd = {
         </div>
 
         <aside class="start-aside">
-          <p class="note">使用默认系统标题栏时 <code>c.TitleBar().Height == 0</code>，标题栏不画；依附它的状态要在此时复位。</p>
+          <p class="note">使用默认系统标题栏时 <code>ui.Current().TitleBar().Get().Height == 0</code>，标题栏不画；依附它的状态要在此时复位。</p>
 
           <div class="aside-links">
             <h3>另见</h3>

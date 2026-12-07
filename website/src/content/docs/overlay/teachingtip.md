@@ -20,7 +20,7 @@ vui.TeachingTip(save, tipOpen, vui.TeachingTipProps{
 	Label:       "保存提示",
 	Placement:   vui.TeachingTipBottom,
 	ActionLabel: "明白了",
-	OnAction:    func() { tipOpen = false },
+	OnAction:    func() { tipOpen.Set(false) },
 	CloseLabel:  "关闭",
 }, func() {
 	ui.Text("正文可以放链接、图示或表单。")

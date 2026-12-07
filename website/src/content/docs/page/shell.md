@@ -46,7 +46,7 @@ drawn := vui.Shell(vui.ShellProps{
 
 if !drawn {
 	// Full screen has no title bar; reset state that depends on it.
-	menuOpen = false
+	menuOpen.Set(false)
 }
 ```
 
@@ -64,7 +64,7 @@ drawn := vui.TitleBar(vui.TitleBarProps{
 	},
 })
 if !drawn {
-	titleMenuOpen = false
+	titleMenuOpen.Set(false)
 }
 ```
 

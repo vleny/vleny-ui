@@ -98,4 +98,4 @@ func Compile(t Tokens) *ui.Theme
 - 字段按 WinUI 的角色取令牌：`Surface` 取 `ControlFill`，`Border` 取 `ControlStroke`，`Focus` 取 `TextPrimary`，`Inverse` 取 `SurfaceRaised`。`SurfaceHover` 与 `SurfacePressed` 留在 `Fill` / `FillStrong`，因为基座还用它们画行 hover、无焦点选中行与令牌 chip。
 - 焦点环是文字色 2 DIP、偏移 1，画在控件外侧；基座不给文本输入画焦点环。
 - 每次编译都会新建并登记主题；不要在大循环里编译。
-- `theme.Of` 返回的副本来自编译时登记的那份令牌。
+- `theme.Of` 返回共享的只读指针，指向编译时登记的那份令牌；调用方不得修改。

@@ -21,6 +21,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ColorField"
 通过触发器编辑 `color`。触发器显示棋盘格上的色块和十六进制值，浮层里是本库自绘的取色器：饱和度 / 明度方块、色相条、可裁剪的透明度条、格式直选与各格式自己的通道输入、接受任意写法的文本框和色板。浮层表面、间距与入场动效与其他浮层一致；定位、Escape 与点外关闭由 MyGo 负责。
 
 ```go title="view.go"
+accent := ui.NewSignal(theme.Of().Accent)
 vui.Field(vui.FieldProps{Label: "强调色"}, func() {
 	vui.ColorField(accent, vui.ColorFieldProps{
 		Label:  "强调色",
@@ -48,6 +49,7 @@ vui.Field(vui.FieldProps{Label: "强调色"}, func() {
 紧凑的取色形态：一个方形色块，点开后在下方的浮层里显示完整取色器。适合工具栏、属性行或色板本身，不占触发器上的文字宽度。色块下垫棋盘格，半透明颜色也能看清。
 
 ```go title="view.go"
+accent := ui.NewSignal(theme.Of().Accent)
 vui.ColorWell(accent, vui.ColorWellProps{
 	Label: "强调色",
 	Picker: vui.ColorPickerProps{

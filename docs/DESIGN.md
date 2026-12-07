@@ -45,7 +45,7 @@
 2. **Semantic**：`Surface*`、`Control*`、`Border*`、`Text*`、`Accent*`、`Focus*`。组件只读这一层。
 3. **Component**：按钮、输入、导航等 recipe 内的组合。不塞回 token。
 
-不做兼容层：字段直接按语义命名（`Canvas`、`SurfaceRaised`、`BorderHairline`、`TextPrimary`、`Accent`），改名时一次改完所有调用点，由编译器兜底。`theme.Compile` 按 WinUI 的角色给基座主题的每个字段取令牌：`Surface` 取 control fill、`Border` 取 control stroke、`Focus` 取文字色、`Inverse` 取浮层表面，所以 MyGo 原生控件与本库的封装读同一条阶梯，不需要逐个改封装。`Accent` 与 `Selection` 仍指向 accent，原生的勾选、开关、滑块与文本选区随之上色。`SurfaceHover` 与 `SurfacePressed` 保持 subtle fill 阶梯：基座同时用它们画列表、表格、侧栏与日历行的 hover、无焦点时的选中行和令牌字段的 chip，这些本库改不了，而 WinUI 的 control fill 阶梯里没有能同时充当这些角色的档位。
+不做兼容层：字段直接按语义命名（`Canvas`、`SurfaceRaised`、`BorderHairline`、`TextPrimary`、`Accent`），改名时一次改完所有调用点，由编译器兜底。`theme.Compile` 按 WinUI 的角色给基座主题的每个字段取令牌：`Surface` 取 control fill、`Border` 取 control stroke、`Focus` 取文字色、`Inverse` 取 `SurfaceRaised`，所以 MyGo 原生控件与本库的封装读同一条阶梯，不需要逐个改封装。`Accent` 与 `Selection` 仍指向 accent，原生的勾选、开关、滑块与文本选区随之上色。`SurfaceHover` 与 `SurfacePressed` 保持 subtle fill 阶梯：基座同时用它们画列表、表格、侧栏与日历行的 hover、无焦点时的选中行和令牌字段的 chip，这些本库改不了，而 WinUI 的 control fill 阶梯里没有能同时充当这些角色的档位。
 
 ## 颜色
 
@@ -185,7 +185,7 @@
 
 ## 几何
 
-- 4px 网格。间距取 4 / 8 / 12 / 16 / 20 / 24 / 28 / 32 / 40 / 48。
+- 4px 网格。间距取 4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 / 48。
 - 控件高度保持 32（Small 24，Large 40）；这是库的密度主张。
 - 圆角：控件与图标按钮 4，卡片、浮层、对话框与停靠窗口 8；2 只留给键帽和行指示条。Win11 不给浮层单独加一档，12 不再使用。
 - 分隔线 1px；标题不再默认带通栏 hairline，靠间距分组。
