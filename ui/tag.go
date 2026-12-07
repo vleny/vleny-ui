@@ -40,8 +40,9 @@ type TagProps struct {
 //
 // MyGo has no tag base, so the kit composes the surface. The remove button is
 // a real button, which keeps Space, Enter and the focus; the tag itself adds no
-// behavior to the text.
-func Tag(text string, p TagProps) ui.Element {
+// behavior to the text. text may be a string, a function, a signal, a memo or
+// an async: the label follows it.
+func Tag[V ui.StringValue](text V, p TagProps) ui.Element {
 	bg, border, fg := tagColors(p.Variant, p.Tone)
 	tag := ui.Row().Style(
 		s.Height(tagHeight),

@@ -81,7 +81,7 @@ func Dialog(open *ui.Signal[bool], p DialogProps, body func())
 ### DialogSection
 
 ```go title="func" sig
-func DialogSection(title string, body func())
+func DialogSection(title string, body func()) ui.Element
 ```
 
 ### Confirm

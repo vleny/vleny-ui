@@ -263,18 +263,15 @@ func (g *gallery) removeTag(tag string) {
 func drawMessages(g *gallery) {
 	open := g.messageOpen
 	ui.Column().Style(s.Gap(12)).Children(func() {
-		// The bar shows while open holds; the rebuild also gives it a fresh
-		// dismissal state when the button brings it back.
-		ui.Dynamic(func() {
-			vui.InfoBar(vui.InfoBarProps{
-				Tone:       vui.ToneWarning,
-				Open:       open.Get(),
-				CloseLabel: "关闭这条消息",
-				OnClose:    func() { open.Set(false) },
-			}, func(fg s.Color) {
-				ui.Text("连接较慢，部分内容可能延迟。").
-					Style(s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine), s.TextColor(fg))
-			})
+		// The bar follows the caller's signal; the close button sets it false
+		// and the button below sets it true again.
+		vui.InfoBar(vui.InfoBarProps{
+			Tone:       vui.ToneWarning,
+			Open:       open,
+			CloseLabel: "关闭这条消息",
+		}, func(fg s.Color) {
+			ui.Text("连接较慢，部分内容可能延迟。").
+				Style(s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine), s.TextColor(fg))
 		})
 		ui.Row().Style(s.Gap(12), s.Align(s.Center)).Children(func() {
 			vui.SecondaryButton("重新显示").OnClick(func() {

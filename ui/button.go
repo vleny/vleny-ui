@@ -52,15 +52,16 @@ var buttonTransition = ui.Animate(&ui.Transition{
 	Colors:    true,
 })
 
-// Button is a button showing label. Ask Clicked whether it was clicked; give
-// it other content with Children and an empty label.
-func Button(label string, p ButtonProps) ui.Element {
+// Button is a button showing label. Register a handler with OnClick; give it
+// other content with Children and an empty label. label may be a string, a
+// function, a signal, a memo or an async: the text follows it.
+func Button[V ui.StringValue](label V, p ButtonProps) ui.Element {
 	return StyleButton(ui.ButtonBase(), label, p)
 }
 
 // StyleButton gives b, a button of any kind such as a menu trigger, the look
 // of Button with label.
-func StyleButton(b ui.Element, label string, p ButtonProps) ui.Element {
+func StyleButton[V ui.StringValue](b ui.Element, label V, p ButtonProps) ui.Element {
 	m, radius := buttonSize(p.Size)
 
 	b.Style(
@@ -73,7 +74,7 @@ func StyleButton(b ui.Element, label string, p ButtonProps) ui.Element {
 		b.Style(s.PaddingX(0))
 	}
 
-	if label != "" {
+	if !stringIsEmpty(label) {
 		b.Children(func() { ui.Text(label).Style(s.SingleLine(true)) })
 	}
 	return b

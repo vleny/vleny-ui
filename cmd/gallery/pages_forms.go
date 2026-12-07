@@ -374,14 +374,15 @@ func drawChip(g *gallery) {
 	ui.Row().Style(style.Wrap(true), style.Gap(8), style.Align(style.Center)).Children(func() {
 		for _, name := range []string{"设计", "工程", "文档", "运营"} {
 			ui.Dynamic(func() {
-				selected := g.chips.Get()[name]
+				on := ui.NewSignal(g.chips.Get()[name])
 				vui.Chip(name, vui.ChipProps{
-					Selected: selected,
+					Selected: on,
 					OnClick: func() {
+						on.Set(!on.Peek())
 						g.chips.Update(func(state map[string]bool) map[string]bool {
 							next := make(map[string]bool, len(state))
-							for key, on := range state {
-								next[key] = on
+							for key, value := range state {
+								next[key] = value
 							}
 							next[name] = !next[name]
 							return next

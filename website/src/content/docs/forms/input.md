@@ -44,13 +44,13 @@ vui.Field(vui.FieldProps{Label: "简介"}, func() {
 ### Input
 
 ```go title="func" sig
-func Input(value *ui.Signal[string], p InputProps) ui.Element
+func Input(value *ui.Signal[string], p InputProps) *ui.TextInputElement
 ```
 
 ### TextArea
 
 ```go title="func" sig
-func TextArea(value *ui.Signal[string], p TextAreaProps) ui.Element
+func TextArea(value *ui.Signal[string], p TextAreaProps) *ui.TextAreaElement
 
 type TextAreaProps = InputProps
 ```

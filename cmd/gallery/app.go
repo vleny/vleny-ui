@@ -91,7 +91,7 @@ type gallery struct {
 
 	// Choices.
 	check, disabledCheck *ui.Signal[bool]
-	checks               *ui.Signal[[]string]
+	checks               *ui.Set[string]
 	radio, radioRow      *ui.Signal[string]
 	sync                 *ui.Signal[bool]
 	volume, low, high    *ui.Signal[float64]
@@ -222,7 +222,7 @@ func newGallery() *gallery {
 
 		check:         ui.NewSignal(true),
 		disabledCheck: ui.NewSignal(false),
-		checks:        ui.NewSignalFunc([]string{"sync"}, slices.Equal),
+		checks:        ui.NewSet("sync"),
 		radio:         ui.NewSignal("daily"),
 		radioRow:      ui.NewSignal("daily"),
 		sync:          ui.NewSignal(true),

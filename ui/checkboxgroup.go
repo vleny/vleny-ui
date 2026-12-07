@@ -1,8 +1,6 @@
 package vlenyui
 
 import (
-	"slices"
-
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -30,10 +28,10 @@ type CheckboxGroupProps struct {
 //
 // The group composes a plain role group rather than MyGo's CheckboxGroup,
 // whose heading is a select-all box; a caller that wants select-all can draw
-// that box with CheckboxStateBase over the same slice.
-func CheckboxGroup[T comparable](selected *ui.Signal[[]T], options []CheckboxOption[T], p CheckboxGroupProps) ui.Element {
+// that box with CheckboxStateBase over the same set.
+func CheckboxGroup[T comparable](selected *ui.Set[T], options []CheckboxOption[T], p CheckboxGroupProps) ui.Element {
 	if len(options) > 0 && selected == nil {
-		panic("vlenyui: CheckboxGroup needs a non-nil selected signal")
+		panic("vlenyui: CheckboxGroup: nil selected")
 	}
 	g := applyGroupLook(ui.Column().Style(s.NoShrink(true)).Role(ui.RoleGroup), p.Label, p.Horizontal)
 	g.Children(func() {
@@ -49,31 +47,21 @@ func CheckboxGroup[T comparable](selected *ui.Signal[[]T], options []CheckboxOpt
 }
 
 // checkboxGroupRow builds one choice. Each box gets its own bool, which the
-// base writes as the user toggles it; the slice follows through OnChange, and
-// a slice changed outside the group moves the box back. Keying the box by
-// place keeps the focus and animation state on its option as the list grows
-// and shrinks, as RadioGroup does.
-func checkboxGroupRow[T comparable](selected *ui.Signal[[]T], opt CheckboxOption[T], key int) ui.Element {
-	on := ui.NewSignal(slices.Contains(selected.Peek(), opt.Value))
-	// A slice changed outside the group moves the box; the base's own write
-	// to on has already run by the time OnChange updates the slice, so its
-	// click is not undone here.
-	ui.WatchFunc(func() []T { return selected.Get() }, func(values, _ []T) {
-		on.Set(slices.Contains(values, opt.Value))
-	}, slices.Equal)
+// base writes as the user toggles it; a watch follows the set so a change made
+// outside the group moves the box back, and OnChange writes the box's state
+// back into the set. Keying the box by place keeps the focus and animation
+// state on its option as the list grows and shrinks, as RadioGroup does.
+func checkboxGroupRow[T comparable](selected *ui.Set[T], opt CheckboxOption[T], key int) ui.Element {
+	on := ui.NewSignal(selected.PeekHas(opt.Value))
+	// The set may change outside the group: follow its answer for this one
+	// value into the box's own signal. Watch's apply may write a signal; an
+	// Effect may not.
+	ui.Watch(func() bool { return selected.Has(opt.Value) }, func(checked, _ bool) {
+		on.Set(checked)
+	})
 	row := styleCheckboxRow(ui.CheckboxBase(on).Key(key), on, opt.Label)
 	row.OnChange(func() {
-		selected.Update(func(values []T) []T {
-			if on.Peek() {
-				if slices.Contains(values, opt.Value) {
-					return values
-				}
-				return append(slices.Clone(values), opt.Value)
-			}
-			return slices.DeleteFunc(slices.Clone(values), func(v T) bool {
-				return v == opt.Value
-			})
-		})
+		selected.Set(opt.Value, on.Peek())
 	})
 	return row
 }

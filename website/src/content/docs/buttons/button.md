@@ -140,55 +140,55 @@ vui.DangerConfirmButton("永久删除").OnClick(func() {
 ### Button
 
 ```go title="func" sig
-func Button(label string, p ButtonProps) ui.Element
+func Button[V ui.StringValue](label V, p ButtonProps) ui.Element
 ```
 
 ### StyleButton
 
 ```go title="func" sig
-func StyleButton(b ui.Element, label string, p ButtonProps) ui.Element
+func StyleButton[V ui.StringValue](b ui.Element, label V, p ButtonProps) ui.Element
 ```
 
 ### PrimaryButton
 
 ```go title="func" sig
-func PrimaryButton(label string) ui.Element
+func PrimaryButton[V ui.StringValue](label V) ui.Element
 ```
 
 ### SecondaryButton
 
 ```go title="func" sig
-func SecondaryButton(label string) ui.Element
+func SecondaryButton[V ui.StringValue](label V) ui.Element
 ```
 
 ### GhostButton
 
 ```go title="func" sig
-func GhostButton(label string) ui.Element
+func GhostButton[V ui.StringValue](label V) ui.Element
 ```
 
 ### SmallGhostButton
 
 ```go title="func" sig
-func SmallGhostButton(label string) ui.Element
+func SmallGhostButton[V ui.StringValue](label V) ui.Element
 ```
 
 ### GhostButtonColor
 
 ```go title="func" sig
-func GhostButtonColor(label string, col style.Color) ui.Element
+func GhostButtonColor[V ui.StringValue](label V, col style.Color) ui.Element
 ```
 
 ### DangerButton
 
 ```go title="func" sig
-func DangerButton(label string) ui.Element
+func DangerButton[V ui.StringValue](label V) ui.Element
 ```
 
 ### DangerConfirmButton
 
 ```go title="func" sig
-func DangerConfirmButton(label string) ui.Element
+func DangerConfirmButton[V ui.StringValue](label V) ui.Element
 ```
 
 ## 参数
@@ -224,6 +224,7 @@ func DangerConfirmButton(label string) ui.Element
 ### Button
 
 - 零值是常规描边按钮，中等尺寸；不需要初始化。
+- `label` 可以是字符串、函数、信号、memo 或 async；文字随值更新，空字符串只留子元素。
 - `OnClick` 的回调在帧间运行，只能改信号，不能在里面新建元素。
 - 禁用用 `.Disabled(true)`；禁用的按钮不画 tooltip，解释交给 `DisabledTip`（见 [浮层页](/components/overlay/tooltip/#disabledtip)）。
 - 文案、图标和动作都来自调用方。

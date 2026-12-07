@@ -5,17 +5,13 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// InfoBarProps is an info bar's state, severity and frame. The zero value is a
-// closed information bar: it draws nothing until the caller sets Open.
+// InfoBarProps is an info bar's state, severity and frame. Open is required;
+// the other zero values draw a closed information bar.
 type InfoBarProps struct {
-	// Open is the caller's intent to show the bar. The bar shows while it is
-	// true and the close button has not been clicked: a click takes the bar
-	// down by itself, so the button never reads as inert.
-	//
-	// The bar keeps its dismissal in a signal of its own, so a caller that
-	// tracks the bar in its own state rebuilds the bar with Open true to show
-	// it afresh, and with Open false to clear it.
-	Open bool
+	// Open is the caller's state: the bar shows while it is true. The close
+	// button sets it false, so the caller owns the state and the bar never
+	// keeps a dismissal of its own. A nil signal is a programming error.
+	Open *ui.Signal[bool]
 	// Tone is the severity the bar takes its fill, edge and icon from. The
 	// neutral tone draws as information.
 	Tone Tone
@@ -26,10 +22,10 @@ type InfoBarProps struct {
 	// CloseLabel names the close button for assistive technology and shows as
 	// its tooltip. Empty draws no close button.
 	CloseLabel string
-	// OnClose runs once, as the close button takes the bar down, so the caller
-	// can mirror the dismissal in its own state. The kit closes the bar
-	// whether or not OnClose is set; to keep a click from closing it, draw no
-	// close button and offer the action in body instead.
+	// OnClose runs after a click on the close button sets Open false, so the
+	// caller can run side effects. The bar closes whether or not OnClose is
+	// set; to keep a click from closing it, draw no close button and offer the
+	// action in body instead.
 	OnClose func()
 	// PadX and PadY are the bar's padding. Zero takes InfoBarPadX and
 	// InfoBarPadY.
@@ -49,20 +45,19 @@ const infoBarOpenMotion = MotionNormal
 // with it instead of jumping. It stays in the tree while closed, which is what
 // lets the closing frames play.
 //
-// A click on the close button closes the bar and the kit remembers it until the
-// caller rebuilds the bar; OnClose then only reports it, so a caller that
-// tracks the bar in its own state stays in step. The caller still owns whether
-// the bar belongs on the page: nothing brings a closed bar back except a new
-// bar with Open true.
+// The caller owns Open and its state: the bar follows the signal, and a click
+// on the close button sets it false and then runs OnClose. The caller still
+// owns whether the bar belongs on the page: setting Open true brings it back.
 //
 // The close button is drawn only when CloseLabel names it, as ToastViewport's
 // is, so the kit never invents a label.
 func InfoBar(p InfoBarProps, body func(fg s.Color)) ui.Element {
+	if p.Open == nil {
+		panic("vlenyui: InfoBar: nil Open")
+	}
 	root := ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Overflow(s.ClipY))
-	dismissed := ui.NewSignal(false)
-	open := func() bool { return p.Open && !dismissed.Get() }
 	progress := ui.AnimateTo(func() float32 {
-		if open() {
+		if p.Open.Get() {
 			return 1
 		}
 		return 0
@@ -104,10 +99,7 @@ func InfoBar(p InfoBarProps, body func(fg s.Color)) ui.Element {
 					Title: p.CloseLabel,
 				}).Style(s.NoShrink(true))
 				close.OnClick(func() {
-					if dismissed.Peek() {
-						return
-					}
-					dismissed.Set(true)
+					p.Open.Set(false)
 					if p.OnClose != nil {
 						p.OnClose()
 					}
@@ -121,7 +113,7 @@ func InfoBar(p InfoBarProps, body func(fg s.Color)) ui.Element {
 	root.Style(s.Height(func() float32 { return progress.Get() * innerSize.Get().Height }))
 	// A closed bar keeps its place in the flow but leaves nothing to focus or
 	// read.
-	root.Disabled(func() bool { return !open() })
-	root.AccessHidden(func() bool { return !open() })
+	root.Disabled(func() bool { return !p.Open.Get() })
+	root.AccessHidden(func() bool { return !p.Open.Get() })
 	return root
 }

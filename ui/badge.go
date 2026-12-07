@@ -55,9 +55,10 @@ func rowBadge(text string) ui.Element {
 // MyGo's Badge sets its child text's font size at build, so a wrapper cannot
 // replace it; the corner, fill, padding and text color are replaceable. The kit
 // composes the pill itself so the caption takes badgeSize and badgeLine from
-// the token block.
-func Badge(text string, p BadgeProps) ui.Element {
-	if text == "" {
+// the token block. text may be a string, a function, a signal, a memo or an
+// async: the caption follows it.
+func Badge[V ui.StringValue](text V, p BadgeProps) ui.Element {
+	if stringIsEmpty(text) {
 		return ui.Element{}
 	}
 	bg, fg := toneColorsOf(p.Tone)

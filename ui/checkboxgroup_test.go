@@ -1,7 +1,6 @@
 package vlenyui
 
 import (
-	"slices"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -16,45 +15,45 @@ func checkboxGroupOptions() []CheckboxOption[string] {
 }
 
 // Clicking a box adds its value and clicking it again removes it, keeping the
-// order of the rest.
-func TestCheckboxGroupTogglesSlice(t *testing.T) {
-	selected := ui.NewSignalFunc([]string{"b"}, slices.Equal)
+// rest of the set.
+func TestCheckboxGroupTogglesSet(t *testing.T) {
+	selected := ui.NewSet("b")
 	tr := ui.NewTester(func() {
 		CheckboxGroup(selected, checkboxGroupOptions(), CheckboxGroupProps{})
 	}, 320, 200)
 	if err := tr.Click("Alpha"); err != nil {
 		t.Fatalf("click Alpha: %v", err)
 	}
-	if want := []string{"b", "a"}; !slices.Equal(selected.Get(), want) {
-		t.Fatalf("after checking Alpha selected=%v, want %v", selected.Get(), want)
+	if !selected.PeekHas("a") || !selected.PeekHas("b") || selected.PeekLen() != 2 {
+		t.Fatalf("after checking Alpha selected=%v, want a and b", selected.PeekKeys())
 	}
 	if err := tr.Click("Alpha"); err != nil {
 		t.Fatalf("click Alpha again: %v", err)
 	}
-	if want := []string{"b"}; !slices.Equal(selected.Get(), want) {
-		t.Fatalf("after unchecking Alpha selected=%v, want %v", selected.Get(), want)
+	if selected.PeekHas("a") || !selected.PeekHas("b") || selected.PeekLen() != 1 {
+		t.Fatalf("after unchecking Alpha selected=%v, want only b", selected.PeekKeys())
 	}
 }
 
-// A slice changed outside the group moves the box on the next frame.
-func TestCheckboxGroupFollowsOutsideSlice(t *testing.T) {
-	selected := ui.NewSignalFunc([]string{"a"}, slices.Equal)
+// A set changed outside the group moves the box on the next frame.
+func TestCheckboxGroupFollowsOutsideSet(t *testing.T) {
+	selected := ui.NewSet("a")
 	tr := ui.NewTester(func() {
 		CheckboxGroup(selected, checkboxGroupOptions(), CheckboxGroupProps{})
 	}, 320, 200)
 	if info, ok := tr.AccessNamed("Alpha"); !ok || !info.Checked {
 		t.Fatalf("Alpha checked=%v, want true", info.Checked)
 	}
-	selected.Set(nil)
+	selected.Clear()
 	tr.Frame()
 	if info, ok := tr.AccessNamed("Alpha"); !ok || info.Checked {
-		t.Fatalf("Alpha checked=%v after the slice emptied, want false", info.Checked)
+		t.Fatalf("Alpha checked=%v after the set emptied, want false", info.Checked)
 	}
 }
 
-// A disabled option keeps its value: its click never reaches the slice.
+// A disabled option keeps its value: its click never reaches the set.
 func TestCheckboxGroupDisabledOption(t *testing.T) {
-	selected := ui.NewSignalFunc([]string{}, slices.Equal)
+	selected := ui.NewSet[string]()
 	options := []CheckboxOption[string]{
 		{Value: "a", Label: "Alpha", Disabled: true},
 	}
@@ -62,14 +61,14 @@ func TestCheckboxGroupDisabledOption(t *testing.T) {
 		CheckboxGroup(selected, options, CheckboxGroupProps{})
 	}, 320, 120)
 	_ = tr.Click("Alpha")
-	if got := selected.Get(); len(got) != 0 {
-		t.Fatalf("a disabled option selected %v", got)
+	if selected.PeekLen() != 0 {
+		t.Fatalf("a disabled option selected %v", selected.PeekKeys())
 	}
 }
 
 // The group takes its accessible name from Label without drawing it.
 func TestCheckboxGroupLabelNamesTheGroup(t *testing.T) {
-	selected := ui.NewSignalFunc([]string{}, slices.Equal)
+	selected := ui.NewSet[string]()
 	tr := ui.NewTester(func() {
 		CheckboxGroup(selected, checkboxGroupOptions(), CheckboxGroupProps{Label: "Letters"})
 	}, 320, 200)
@@ -78,11 +77,11 @@ func TestCheckboxGroupLabelNamesTheGroup(t *testing.T) {
 	}
 }
 
-// A non-nil options list needs a slice to write into.
-func TestCheckboxGroupNeedsSlice(t *testing.T) {
+// A non-nil options list needs a set to write into.
+func TestCheckboxGroupNeedsSet(t *testing.T) {
 	defer func() {
 		if recover() == nil {
-			t.Fatal("options with a nil slice did not panic")
+			t.Fatal("options with a nil set did not panic")
 		}
 	}()
 	tr := ui.NewTester(func() {
@@ -91,8 +90,8 @@ func TestCheckboxGroupNeedsSlice(t *testing.T) {
 	tr.Frame()
 }
 
-// An empty group draws nothing and needs no slice.
-func TestCheckboxGroupEmptyTakesNoSlice(t *testing.T) {
+// An empty group draws nothing and needs no set.
+func TestCheckboxGroupEmptyTakesNoSet(t *testing.T) {
 	tr := ui.NewTester(func() {
 		CheckboxGroup[string](nil, nil, CheckboxGroupProps{})
 	}, 320, 120)

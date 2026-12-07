@@ -134,8 +134,8 @@ func TestContextMenuEmptyItems(t *testing.T) {
 	}
 }
 
-// A target that is not built in this frame has nowhere to hold the open state;
-// a zero element is a programming error, caught before the context is read.
+// A target that is not live has nowhere to hold the open state; a zero
+// element is a programming error, caught before the context is read.
 func TestContextMenuUnbuiltTargetPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
 		ContextMenu(ui.Element{}, nil, nil)
