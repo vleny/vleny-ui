@@ -35,16 +35,17 @@ func TestToneColorsOf(t *testing.T) {
 // side padding, not the column's width.
 func TestBadgeShrinksInColumn(t *testing.T) {
 	const windowWidth = 400
-	var width float32
+	// A static view is built once, so read the element's bounds after the
+	// frames, not while the view is made.
+	var badge ui.Element
 	tr := ui.NewTester(func() {
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
-			badge := Badge("Beta", BadgeProps{})
-			// A frame's bounds are the last frame's.
-			width = badge.Bounds().W
+			badge = Badge("Beta", BadgeProps{})
 		})
 	}, windowWidth, 200)
 	tr.Frame()
 	tr.Frame()
+	width := badge.Bounds().W
 
 	if width >= windowWidth/2 {
 		t.Errorf("badge width %v fills the %v column", width, windowWidth)
