@@ -42,10 +42,9 @@ type nodeDemo struct {
 	g   *graph.Graph
 	reg *graph.Registry
 	st  *vui.NodeEditorState
-	// sel is the node the sample's detail line names, kept from the editor's
-	// selection event so the line does not have to reach into the editor's
-	// state.
-	sel graph.NodeID
+	// sel is the node the sample's detail line names, written from the
+	// editor's selection event; the detail line follows it as a signal.
+	sel *ui.Signal[graph.NodeID]
 }
 
 // nodeDemoFor returns the sample key, building it on the first frame that
@@ -136,16 +135,17 @@ func drawNodeCanvas(n nodeCanvas) {
 				TypeColors:   n.typeColors,
 				Events: vui.NodeEditorEvents{
 					OnSelectionChange: func(sel graph.Selection) {
-						d.sel = 0
+						next := graph.NodeID(0)
 						for id := range sel.Nodes {
-							d.sel = id
+							next = id
 							break
 						}
+						d.sel.Set(next)
 					},
 				},
 			})
 		})
-		vui.Hint(n.hint())
+		ui.Dynamic(func() { vui.Hint(n.hint()) })
 	})
 }
 
@@ -209,7 +209,7 @@ func newWorkflowDemo() *nodeDemo {
 	// canvas.
 	st := vui.NewNodeEditorState()
 	st.Selection.AddNode(build.ID)
-	return &nodeDemo{g: g, reg: r, st: st, sel: build.ID}
+	return &nodeDemo{g: g, reg: r, st: st, sel: ui.NewSignal(build.ID)}
 }
 
 func drawWorkflowGraph(g *gallery) {
@@ -242,7 +242,7 @@ func drawWorkflowGraph(g *gallery) {
 			// and hover ring still work.
 			workflowDataType: style.RGBA(0, 0, 0, 0),
 		},
-		hint: func() string { return jobDetail(d.g, d.sel) },
+		hint: func() string { return jobDetail(d.g, d.sel.Get()) },
 	})
 }
 

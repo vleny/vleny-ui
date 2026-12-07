@@ -155,7 +155,7 @@ var pages = []pageDef{
 			{id: "data/avatar", label: "头像", note: "图片缺省时显示姓名首字母。", icon: "user", body: drawAvatars},
 			{id: "data/metric", label: "指标卡", note: "一个数字与它的上下文。", icon: "chart-line", body: drawMetrics},
 			{id: "data/table", label: "只读表格", note: "对话框与报告里的静态表格。", icon: "clipboard", body: drawReadonlyTable},
-			{id: "data/datatable", label: "数据表格", note: "列可以拖动调整宽度，点击行由 ListState 记录选择。", icon: "layout-list", body: drawDataTable},
+			{id: "data/datatable", label: "数据表格", note: "列可以拖动调整宽度，选中的行由调用方记录。", icon: "layout-list", body: drawDataTable},
 			{id: "data/list", label: "列表", note: "只构建视口内的行，行内容与选择状态都由调用方给出。", icon: "list", body: drawListView},
 			{id: "data/grid", label: "网格视图", note: "按最小列宽自动分列，只构建可见的项。", icon: "layout-grid", body: drawGridView},
 		},

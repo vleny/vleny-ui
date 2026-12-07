@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -29,6 +30,14 @@ func compact() bool {
 	return c.Size().Peek().Width < compactWidth
 }
 
+// scrollRequest asks the content to bring one block into view. seq makes a
+// second click on the same row a new request, so choosing the row already
+// shown scrolls back instead of being read as no change.
+type scrollRequest struct {
+	id  string
+	seq int
+}
+
 // gallery is the program's state. The kit holds none of it: every
 // signal below belongs to this demonstration program. A signal is the one
 // value the view and its controls share: the view runs once, so a handler
@@ -37,9 +46,12 @@ type gallery struct {
 	// page is the sidebar row chosen: a component ID, or a page ID for a
 	// page that has no parts.
 	page *ui.Signal[string]
-	// jump is the component the content scrolls to once, when the pane chose
-	// a component that is not already on screen.
-	jump *ui.Signal[string]
+	// jump is the block the content scrolls to once, when the pane chose a
+	// component that is not already on screen.
+	jump *ui.Signal[scrollRequest]
+	// jumpServed is the last request the page builder scrolled to, so a
+	// rebuild from any other signal does not scroll again.
+	jumpServed int
 	// part is the component a family page shows in the compact layout. The
 	// folded rail lists families only, so the page keeps this choice itself;
 	// a wide window lists the components in the sidebar and leaves it unused.
@@ -99,13 +111,12 @@ type gallery struct {
 	fruit, combo *ui.Signal[string]
 
 	// Navigation.
-	tab, segment                  *ui.Signal[int]
-	crumb                         *ui.Signal[int]
-	disclosure                    *ui.Signal[bool]
-	treeSrc, treeDocs, treeAssets *ui.Signal[bool]
-	treeSel                       *ui.Signal[string]
-	demoNav, railNav              *ui.Signal[string]
-	demoFolded                    *ui.Signal[bool]
+	tab, segment *ui.Signal[int]
+	crumb        *ui.Signal[int]
+	disclosure   *ui.Signal[bool]
+	treeSel      *ui.Signal[string]
+	demoNav      *ui.Signal[string]
+	demoFolded   *ui.Signal[bool]
 
 	// Overlays. The dialog and the drawer's open flags live on play, since
 	// their benches own the window-level frame. The popover and the teaching
@@ -127,6 +138,14 @@ type gallery struct {
 	tags     *ui.Signal[[]string]
 	tableRow *ui.Signal[int]
 	listRow  *ui.Signal[int]
+	// messageOpen is the message bar a page can dismiss and bring back; it
+	// lives here so a page rebuild keeps the dismissal.
+	messageOpen *ui.Signal[bool]
+	// winuiChecks are the three-state check box sample's rows, kept across
+	// rebuilds so a rebuild does not reset them.
+	winuiChecks []*ui.Signal[bool]
+	// fine is the fine-grained slider sample's own value.
+	fine *ui.Signal[float64]
 
 	// Layout.
 	splitSize *ui.Signal[float32]
@@ -136,6 +155,18 @@ type gallery struct {
 	iconShown      *ui.Signal[int]
 	iconShownQuery *ui.Signal[string]
 	dockLayout     *vui.DockLayout
+	// dockRevision rebuilds the dock after the reset button replaces its
+	// tree.
+	dockRevision *ui.Signal[int]
+
+	// window is the window the program opened, when it has one. The palette
+	// toggle repaints its pre-paint background to match the chosen side; a
+	// headless render leaves it nil.
+	window *mygo.Window
+	// pageTotal and familyTotal count the tour for the overview's figures.
+	// They are filled once from pages, so the overview does not close an
+	// initialization cycle by reading the page list itself.
+	pageTotal, familyTotal int
 
 	// Play is every parameter bench's draft. The benches live on this
 	// demonstration program, not in the kit.
@@ -159,11 +190,12 @@ func newGallery() *gallery {
 	now := time.Date(2026, time.November, 29, 10, 30, 0, 0, time.Local)
 	g := &gallery{
 		page:     ui.NewSignal("overview"),
-		jump:     ui.NewSignal(""),
+		jump:     ui.NewSignal(scrollRequest{}),
 		part:     ui.NewSignal(""),
 		folded:   ui.NewSignal(false),
 		narrow:   ui.NewSignal(false),
 		navQuery: ui.NewSignal(""),
+		light:    ui.NewSignal(false),
 		open:     sectionToggles(),
 		seen:     map[string]bool{},
 		name:     ui.NewSignal("Vleny"),
@@ -219,12 +251,8 @@ func newGallery() *gallery {
 		segment:    ui.NewSignal(1),
 		crumb:      ui.NewSignal(-1),
 		disclosure: ui.NewSignal(false),
-		treeSrc:    ui.NewSignal(true),
-		treeDocs:   ui.NewSignal(true),
-		treeAssets: ui.NewSignal(false),
 		treeSel:    ui.NewSignal("readme"),
 		demoNav:    ui.NewSignal("home"),
-		railNav:    ui.NewSignal("home"),
 		demoFolded: ui.NewSignal(false),
 
 		confirmOpen: ui.NewSignal(false),
@@ -242,15 +270,21 @@ func newGallery() *gallery {
 		commandPin:  ui.NewSignal(false),
 		commandGrid: ui.NewSignal(false),
 
-		tags:     ui.NewSignalFunc([]string{"设计", "Go", "Fluent"}, slices.Equal),
-		tableRow: ui.NewSignal(-1),
-		listRow:  ui.NewSignal(-1),
+		tags:        ui.NewSignalFunc([]string{"设计", "Go", "Fluent"}, slices.Equal),
+		tableRow:    ui.NewSignal(-1),
+		listRow:     ui.NewSignal(-1),
+		messageOpen: ui.NewSignal(true),
+		winuiChecks: []*ui.Signal[bool]{
+			ui.NewSignal(true), ui.NewSignal(false), ui.NewSignal(false),
+		},
+		fine: ui.NewSignal(60.0),
 
 		splitSize:      ui.NewSignal(float32(240)),
 		iconQuery:      ui.NewSignal(""),
 		iconShown:      ui.NewSignal(120),
 		iconShownQuery: ui.NewSignal(""),
 		dockLayout:     galleryDock(),
+		dockRevision:   ui.NewSignal(0),
 
 		settingsSync:   ui.NewSignal(false),
 		settingsWifi:   ui.NewSignal(true),
@@ -258,6 +292,12 @@ func newGallery() *gallery {
 		settingsOpen:   ui.NewSignal(false),
 
 		play: newPlayState(),
+	}
+	g.pageTotal = len(pages)
+	for _, p := range pages {
+		if len(p.parts) > 0 {
+			g.familyTotal++
+		}
 	}
 	return g
 }
@@ -305,11 +345,18 @@ func (g *gallery) selectPage(id string) {
 		// The page draws its whole family; jump to the chosen component so a
 		// deep link opens on it rather than at the family's top. The compact
 		// layout draws one component at a time, so it keeps the same choice.
-		g.jump.Set(part.id)
 		g.part.Set(part.id)
+		g.requestScroll(part.id)
 		return
 	}
 	g.page.Set(firstSelection(p))
+}
+
+// requestScroll asks the page builder to bring id's block into view. Each
+// request carries a new sequence, so choosing the row already shown scrolls
+// back rather than being read as no change.
+func (g *gallery) requestScroll(id string) {
+	g.jump.Set(scrollRequest{id: id, seq: g.jump.Peek().seq + 1})
 }
 
 // currentPage returns the page the chosen row belongs to.
@@ -406,9 +453,19 @@ func (g *gallery) drawThemeToggle() {
 		}
 		vui.ActionIcon(vui.Icon(name), vui.ActionIconProps{Title: tip}).OnClick(func() {
 			g.light.Set(!g.light.Peek())
+			g.applyWindowBackground()
 			ui.Current().SetTheme(g.theme())
 		})
 	})
+}
+
+// applyWindowBackground repaints the window behind the page, so the strip a
+// resize or an empty frame shows follows the palette too. A headless render
+// has no window and leaves it alone.
+func (g *gallery) applyWindowBackground() {
+	if g.window != nil {
+		_ = g.window.SetBackgroundColor(demoui.HexColor(g.palette().Canvas))
+	}
 }
 
 // view builds the shell, the chosen page and the window-level overlays the
@@ -416,19 +473,19 @@ func (g *gallery) drawThemeToggle() {
 // property keep what they describe in step.
 func (g *gallery) view() {
 	c := ui.Current()
-	c.SetTheme(g.theme())
 	// Follow the window width into the compact tier. The signal is what the
 	// page and the pane read; the raw reader is only followed here.
 	ui.Watch(func() bool { return c.Size().Get().Width < compactWidth }, func(v, _ bool) {
 		g.narrow.Set(v)
 	})
-	// A new choice scrolls to its block once and opens the family that holds
-	// it. The apply may write signals; a view body may not.
+	// A new choice opens the family that holds it and gives the family page a
+	// component to draw. The apply may write signals; a view body may not.
+	// Scrolling is each navigation source's own request, so a rebuild from a
+	// later change does not move the page again.
 	ui.Watch(func() string { return g.page.Get() }, func(v, prev string) {
 		if v == prev {
 			return
 		}
-		g.jump.Set(v)
 		g.revealFamily(v)
 		if p, part := selection(v); part == nil && len(p.parts) > 0 {
 			cur := g.part.Peek()
@@ -463,6 +520,18 @@ func (g *gallery) view() {
 	ui.Shortcut(ui.Cmd, ui.KeyK, func() {
 		g.openPalette()
 	})
+	// The shell reads the theme when it is built, so a palette change rebuilds
+	// the frame and its overlays around the new tokens.
+	ui.DynamicOn(func() bool { return g.light.Get() }, func(bool) {
+		c.SetTheme(g.theme())
+		g.drawShell()
+	})
+}
+
+// drawShell builds the window frame and the window-level overlays. It runs
+// again when the palette changes, so every surface built from theme.Of() takes
+// the new tokens.
+func (g *gallery) drawShell() {
 	props := vui.ShellProps{
 		TitleBar: &vui.TitleBarProps{
 			Mark:    vui.Icon("package"),
@@ -496,11 +565,98 @@ func (g *gallery) view() {
 		ui.Dynamic(func() { g.drawPage() })
 	})
 	g.drawOverlays()
-	vui.ToastViewport(vui.ToastViewportProps{CloseLabel: "关闭通知"})
+	g.drawToasts()
+}
+
+// Gallery toast viewport metrics. These are the gallery's presentation, not
+// kit tokens; the surfaces and text take theme.Of().
+const (
+	toastViewportPad float32 = 16
+	toastViewportGap float32 = 8
+	toastMaxWidth    float32 = 360
+	toastGap         float32 = 10
+	toastPadY        float32 = 10
+	toastPadX        float32 = 14
+	toastIconSize    float32 = 16
+	toastTextGap     float32 = 2
+)
+
+// toastEnter is a toast's short trip from its edge while it fades in, and the
+// same trip out.
+func toastEnter() s.Attr {
+	return s.Of(
+		s.Enter(s.Y(vui.MotionToastY), s.Opacity(0)),
+		s.Exit(s.Y(vui.MotionToastY), s.Opacity(0)),
+		ui.Animate(&ui.Transition{
+			Animation:    ui.Animation{Duration: vui.MotionFast, Ease: vui.EaseEnter},
+			Pose:         true,
+			Opacity:      true,
+			ExitDuration: vui.MotionFast,
+			ExitEase:     vui.EaseExit,
+		}),
+	)
+}
+
+// toastMark is a toast type's glyph and tone.
+func toastMark(typ string) (s.Color, *ui.SVG) {
+	switch typ {
+	case "success":
+		return s.Palette.Success, vui.Icon("circle-check")
+	case "warning":
+		return s.Palette.Warning, vui.Icon("triangle-alert")
+	case "error":
+		return s.Palette.Danger, vui.Icon("circle-alert")
+	}
+	return s.Palette.Accent, vui.Icon("info")
+}
+
+// drawToasts places the toast stack at the bottom-right corner. The viewport
+// is anchored and sized to its toasts rather than stretched over the window:
+// MyGo's viewport column follows the pointer over all of itself, so a
+// full-window column would take clicks meant for the page while no toast
+// shows.
+func (g *gallery) drawToasts() {
+	ui.ToastViewportBase(func(viewport ui.Element) {
+		viewport.Style(
+			s.Position(s.Absolute),
+			s.Bottom(toastViewportPad), s.Right(toastViewportPad),
+			s.Gap(toastViewportGap), s.Reverse(false),
+		)
+	}, func(t ui.ToastParts) {
+		tk := theme.Of()
+		mark, icon := toastMark(t.Type)
+		t.Root.Style(
+			s.Direction(s.Horizontal), s.Gap(toastGap), s.Padding(toastPadY, toastPadX),
+			s.Radius(tk.RadiusLG), s.Background(tk.SurfaceRaised),
+			s.BorderWidth(1), s.BorderColor(tk.BorderHairline), s.MaxWidth(toastMaxWidth),
+			toastEnter(),
+		)
+		tk.Elevate(t.Root, theme.ElevationOverlay)
+		ui.Icon(icon).Style(s.FontSize(toastIconSize), s.TextColor(mark), s.NoShrink(true))
+		ui.Column().Style(s.Grow(1), s.Shrink(1), s.Gap(toastTextGap)).Children(func() {
+			ui.Text(t.Title).Style(s.FontSize(tk.FontSize), s.TextColor(tk.TextLabel))
+			if t.Description != "" {
+				ui.Text(t.Description).Style(s.FontSize(tk.FontSizeSM), s.TextColor(tk.TextSecondary))
+			}
+		})
+		if t.Action != "" {
+			vui.StyleButton(t.ActionButton(), t.Action, vui.ButtonProps{
+				Variant: vui.Text,
+				Size:    vui.Small,
+			}).Label(t.Action).Style(s.NoShrink(true))
+		}
+		vui.StyleActionIcon(t.CloseButton(), vui.Icon("x"), vui.ActionIconProps{
+			Size:  vui.Small,
+			Title: "关闭通知",
+		}).Style(s.NoShrink(true))
+	})
 }
 
 // drawPage builds the header and body of the chosen page.
 func (g *gallery) drawPage() {
+	// Reading the request here makes a new request rebuild the page; the
+	// sequence in it tells the block whether that request is still unserved.
+	req := g.jump.Get()
 	p := g.currentPage()
 	var action func()
 	if p.action != nil {
@@ -541,11 +697,11 @@ func (g *gallery) drawPage() {
 				return
 			}
 			if onePart {
-				g.drawPart(part)
+				g.drawPart(part, req)
 				return
 			}
 			for _, part := range p.parts {
-				g.drawPart(part)
+				g.drawPart(part, req)
 			}
 		})
 	})
@@ -586,11 +742,12 @@ func specimen(body func()) {
 }
 
 // drawPart draws one component: its title and note, then the sample, and
-// scrolls it into view when the pane chose it.
-func (g *gallery) drawPart(part partDef) {
+// scrolls it into view for an unserved request naming it.
+func (g *gallery) drawPart(part partDef, req scrollRequest) {
 	block := ui.Column().Style(s.Width(s.Fill))
-	if g.jump.Get() == part.id {
+	if req.id == part.id && req.seq != g.jumpServed {
 		block.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Start})
+		g.jumpServed = req.seq
 	}
 	block.Children(func() {
 		demoui.Section(part.label, part.note, func() {
@@ -731,14 +888,22 @@ func (g *gallery) drawNavResults(results []navResult) {
 	}
 }
 
-// navRow is one sidebar row. A click asks the content to show the row's
-// block, even when the row was already the chosen one.
+// navRow is one sidebar row. MyGo's SidebarItem writes the row's ID into the
+// pane's selected signal; NavItem returns that row, so a click handler here
+// replaces that write rather than running beside it. The handler therefore
+// makes the same write itself: a part is chosen directly and scrolled to, and
+// a folded family row is chosen as the family so the rail keeps a highlighted
+// row. Choosing the row already shown still scrolls back to its block.
 func (g *gallery) navRow(id, label, icon string, folded bool) {
 	row := vui.NavItem(id, label, vui.NavItemProps{
 		Icon: vui.Icon(icon), Selected: g.page, Folded: folded,
 	})
 	row.OnClick(func() {
-		g.jump.Set(id)
+		g.page.Set(id)
+		if _, part := selection(id); part != nil {
+			g.part.Set(part.id)
+			g.requestScroll(part.id)
+		}
 	})
 }
 

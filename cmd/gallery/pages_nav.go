@@ -279,8 +279,13 @@ func drawTeachingTip(g *gallery) {
 			}
 		})
 	})
-	vui.TeachingTip(anchor, g.tipOpen, g.teachingTipProps(), func() {
-		ui.Dynamic(func() { demoui.NoteLine(g.play.tipBody.Get()) })
+	// The tip's copy comes from the bench; reading it in an inner Dynamic
+	// keeps typing in the bench from rebuilding the page and taking the
+	// inspector's focus with it.
+	ui.Dynamic(func() {
+		vui.TeachingTip(anchor, g.tipOpen, g.teachingTipProps(), func() {
+			ui.Dynamic(func() { demoui.NoteLine(g.play.tipBody.Get()) })
+		})
 	})
 }
 
@@ -321,14 +326,18 @@ func (g *gallery) popoverDemo(open *ui.Signal[bool]) {
 	anchor.OnClick(func() {
 		open.Set(!open.Peek())
 	})
-	vui.Popover(anchor, open, vui.PopoverProps{Label: p.popoverText.Get()}, func() {
-		ui.Column().Style(s.Width(220), s.Gap(8)).Children(func() {
-			ui.Text(func() string { return p.popoverText.Get() }).Style(s.FontSize(vui.TitleSize), s.FixedLineHeight(vui.TitleLine), s.TextColor(tk.TextPrimary))
-			ui.Text(func() string { return p.popoverBody.Get() }).
-				Style(s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine), s.TextColor(s.Palette.TextMuted), s.Wrap(true))
-			ui.Row().Children(func() {
-				vui.GhostButton("关闭").OnClick(func() {
-					open.Set(false)
+	// The panel's label is the bench's copy; an inner Dynamic keeps an edit
+	// in the inspector from rebuilding the page that holds the field.
+	ui.Dynamic(func() {
+		vui.Popover(anchor, open, vui.PopoverProps{Label: p.popoverText.Get()}, func() {
+			ui.Column().Style(s.Width(220), s.Gap(8)).Children(func() {
+				ui.Text(func() string { return p.popoverText.Get() }).Style(s.FontSize(vui.TitleSize), s.FixedLineHeight(vui.TitleLine), s.TextColor(tk.TextPrimary))
+				ui.Text(func() string { return p.popoverBody.Get() }).
+					Style(s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine), s.TextColor(s.Palette.TextMuted), s.Wrap(true))
+				ui.Row().Children(func() {
+					vui.GhostButton("关闭").OnClick(func() {
+						open.Set(false)
+					})
 				})
 			})
 		})

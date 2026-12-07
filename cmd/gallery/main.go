@@ -49,7 +49,7 @@ func main() {
 	// preference in the app's data directory.
 	mygo.App.SetLanguages("zh-Hans")
 	mygo.App.WhenReady(func() {
-		mygo.NewWindow(mygo.WindowOptions{
+		g.window = mygo.NewWindow(mygo.WindowOptions{
 			Title:           "Vleny UI · 组件画廊",
 			Width:           *width,
 			Height:          *height,
