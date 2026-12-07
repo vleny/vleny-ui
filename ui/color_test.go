@@ -16,7 +16,7 @@ func TestHSVARoundTrip(t *testing.T) {
 		style.RGB(0, 0, 0),
 		style.RGB(128, 128, 128),
 		style.RGB(18, 52, 86),
-		{R: 18, G: 52, B: 86, A: 120},
+		style.RGBA(18, 52, 86, 120.0/255),
 	}
 	for _, c := range cases {
 		if got := colorToHSVA(c).color(); got != c {
@@ -51,23 +51,22 @@ func TestHueSurvivesGraysAndBlacks(t *testing.T) {
 
 // The parser reads the notations a person writes or pastes.
 func TestParseColor(t *testing.T) {
-	// TODO(mygo 1.0): style.Color{…} literals are ignored by style attributes in 1.0 (unexported set flag): use s.RGB, s.RGBA or s.Hex
 	cases := []struct {
 		in   string
 		want style.Color
 	}{
 		{"#abc", style.RGB(0xAA, 0xBB, 0xCC)},
-		{"abcd", style.Color{R: 0xAA, G: 0xBB, B: 0xCC, A: 0xDD}},
+		{"abcd", style.RGBA(0xAA, 0xBB, 0xCC, 221.0/255)},
 		{"#123456", style.RGB(0x12, 0x34, 0x56)},
-		{"#12345678", style.Color{R: 0x12, G: 0x34, B: 0x56, A: 0x78}},
+		{"#12345678", style.Hex("#12345678")},
 		{"rgb(255, 0, 0)", style.RGB(255, 0, 0)},
-		{"rgba(255, 0, 0, 0.5)", style.Color{R: 255, A: 128}},
-		{"rgb(100% 0% 0% / 50%)", style.Color{R: 255, A: 128}},
+		{"rgba(255, 0, 0, 0.5)", style.RGBA(255, 0, 0, 0.5)},
+		{"rgb(100% 0% 0% / 50%)", style.RGBA(255, 0, 0, 0.5)},
 		{"hsl(0, 100%, 50%)", style.RGB(255, 0, 0)},
 		{"hsl(0, 100, 50)", style.RGB(255, 0, 0)},
 		{"hsl(120deg 100% 25%)", style.RGB(0, 128, 0)},
 		{"hsl(120 100 25)", style.RGB(0, 128, 0)},
-		{"hsla(240, 100%, 50%, 0.5)", style.Color{B: 255, A: 128}},
+		{"hsla(240, 100%, 50%, 0.5)", style.RGBA(0, 0, 255, 0.5)},
 		{"  #00FF00  ", style.RGB(0, 255, 0)},
 	}
 	for _, tc := range cases {
@@ -91,7 +90,7 @@ func TestParseColor(t *testing.T) {
 func TestFormatColorRoundTrip(t *testing.T) {
 	hexes := []style.Color{
 		style.RGB(18, 52, 86),
-		{R: 18, G: 52, B: 86, A: 0x78},
+		style.Hex("#12345678"),
 		style.RGB(255, 255, 255),
 	}
 	for _, c := range hexes {
@@ -110,8 +109,7 @@ func TestFormatColorRoundTrip(t *testing.T) {
 	if got := formatColor(style.RGB(18, 52, 86), ColorFormatRGB); got != "rgb(18, 52, 86)" {
 		t.Errorf("rgb = %q", got)
 	}
-	// TODO(mygo 1.0): style.Color{…} literals are ignored by style attributes in 1.0 (unexported set flag): use s.RGB, s.RGBA or s.Hex
-	if got := formatColor(style.Color{R: 18, G: 52, B: 86, A: 120}, ColorFormatRGB); got != "rgba(18, 52, 86, 0.471)" {
+	if got := formatColor(style.RGBA(18, 52, 86, 120.0/255), ColorFormatRGB); got != "rgba(18, 52, 86, 0.471)" {
 		t.Errorf("rgba = %q", got)
 	}
 	// HSL rounds to whole percents, so it reads back near the color rather
