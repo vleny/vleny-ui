@@ -17,9 +17,10 @@ selected := ui.NewSignal("overview")
 split := ui.NewSignal(float32(280))
 vui.SplitPane(split, vui.SplitPaneProps{Reset: 280},
 	func() {
-		vui.NavPane(selected, vui.NavPaneProps{}, func() {
-			vui.NavSection("基础", nil, func() {
-				vui.NavItem("overview", "概览", vui.NavItemProps{Selected: selected})
+		tree := vui.NavPane(selected, vui.NavPaneProps{})
+		tree.Root.Children(func() {
+			tree.Section("基础", nil, func() {
+				tree.Item("overview", "概览", vui.NavItemProps{})
 			})
 		})
 	},

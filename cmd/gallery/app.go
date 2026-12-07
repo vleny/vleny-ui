@@ -717,10 +717,11 @@ func (g *gallery) drawPartBar(p pageDef) {
 // show. folded is the effective flag: the user's choice or the narrow window's
 // fold.
 func (g *gallery) drawNav(folded bool) {
-	vui.NavPane(g.page, vui.NavPaneProps{Label: "组件导航", Folded: folded}, func() {
+	nav := vui.NavPane(g.page, vui.NavPaneProps{Label: "组件导航", Folded: folded})
+	nav.Root.Children(func() {
 		if folded {
 			for _, p := range pages {
-				g.navRow(p.id, p.label, p.icon, true)
+				g.navRow(nav, p.id, p.label, p.icon)
 			}
 			return
 		}
@@ -730,18 +731,18 @@ func (g *gallery) drawNav(folded bool) {
 		}).Style(s.Width(s.Fill))
 		ui.Dynamic(func() {
 			if results := searchNav(g.navQuery.Get()); results != nil {
-				g.drawNavResults(results)
+				g.drawNavResults(nav, results)
 				return
 			}
 			g.drawSectionActions()
 			for _, p := range pages {
 				if len(p.parts) == 0 {
-					g.navRow(p.id, p.label, p.icon, false)
+					g.navRow(nav, p.id, p.label, p.icon)
 					continue
 				}
-				vui.NavSection(p.label, g.open[p.id], func() {
+				nav.Section(p.label, g.open[p.id], func() {
 					for _, part := range p.parts {
-						g.navRow(part.id, part.label, part.icon, false)
+						g.navRow(nav, part.id, part.label, part.icon)
 					}
 				})
 			}
@@ -775,7 +776,7 @@ func (g *gallery) drawSectionActions() {
 // drawNavResults draws the ranked matches, each family open without a toggle:
 // a search should not hide its hits behind a section the user has to open. The
 // ranking, the loose matching and the associated words live in search.go.
-func (g *gallery) drawNavResults(results []navResult) {
+func (g *gallery) drawNavResults(nav *vui.NavPaneParts, results []navResult) {
 	if len(results) == 0 {
 		ui.Box().Style(s.Padding(vui.NavPanePadding)).Children(func() {
 			vui.Hint("没有匹配的组件")
@@ -785,27 +786,26 @@ func (g *gallery) drawNavResults(results []navResult) {
 	for _, r := range results {
 		p := pages[r.page]
 		if len(r.parts) == 0 {
-			g.navRow(p.id, p.label, p.icon, false)
+			g.navRow(nav, p.id, p.label, p.icon)
 			continue
 		}
-		vui.NavSection(p.label, nil, func() {
+		nav.Section(p.label, nil, func() {
 			for _, j := range r.parts {
-				g.navRow(p.parts[j].id, p.parts[j].label, p.parts[j].icon, false)
+				g.navRow(nav, p.parts[j].id, p.parts[j].label, p.parts[j].icon)
 			}
 		})
 	}
 }
 
 // navRow is one sidebar row. MyGo's SidebarItem writes the row's ID into the
-// pane's selected signal; NavItem returns that row, so a click handler here
+// pane's selected signal; Item returns that row, so a click handler here
 // replaces that write rather than running beside it. The handler therefore
 // makes the same write itself: a part is chosen directly and scrolled to, and
 // a folded family row is chosen as the family so the rail keeps a highlighted
-// row. Choosing the row already shown still scrolls back to its block.
-func (g *gallery) navRow(id, label, icon string, folded bool) {
-	row := vui.NavItem(id, label, vui.NavItemProps{
-		Icon: vui.Icon(icon), Selected: g.page, Folded: folded,
-	})
+// row. Choosing the row already shown still scrolls back to its block. The
+// pane supplies the selected signal and the folded flag to the row.
+func (g *gallery) navRow(nav *vui.NavPaneParts, id, label, icon string) {
+	row := nav.Item(id, label, vui.NavItemProps{Icon: vui.Icon(icon)})
 	row.OnClick(func() {
 		g.page.Set(id)
 		if _, part := selection(id); part != nil {

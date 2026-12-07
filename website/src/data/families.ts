@@ -79,7 +79,7 @@ export const families: Family[] = [
     name: "导航与展开",
     latin: "Navigation",
     blurb: "侧栏、面包屑、标签页、折叠与树",
-    description: "Vleny UI 导航与展开：NavPane、NavSection、NavItem、BreadcrumbBar、Tabs、Segmented、Collapsible、Accordion 与 Tree 的用法、参数与行为。",
+    description: "Vleny UI 导航与展开：NavPane 的 Item、Section、BreadcrumbBar、Tabs、Segmented、Collapsible、Accordion 与 Tree 的用法、参数与行为。",
     picks: [
       { task: "搭一个可折叠的侧栏", entry: "NavPane" },
       { task: "显示当前位置的路径", entry: "BreadcrumbBar" },

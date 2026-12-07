@@ -91,11 +91,11 @@ MyGo 提供框架、控件行为与无障碍；本库只固定 Vleny 的选择�
 
 ## L-012 导航侧栏只给壳
 
-`NavPane` 固定侧栏的宽度、内边距、间距、表面与高度行为；`NavSection`、`NavItem` 转调 MyGo 的侧栏基座。条目、分组、顺序、图标、徽标和选中模型全部由调用方提供，选择与键盘行为仍由基座负责。
+`NavPane` 固定侧栏的宽度、内边距、间距、表面与高度行为，并返回 parts：`Root` 是侧栏本体，调用方在它下面用 `Item`、`Section` 建条目与分组。条目、分组、顺序、图标、徽标和选中模型全部由调用方提供，选择与键盘行为仍由基座负责；选中信号与折叠标志由 parts 持有并供给每一行，行不再各自重复。选中条要跨过整个侧栏的行定位，行列表因此挂在 parts 上，不再使用按选中信号索引的全局注册表。
 
 可折叠分组的 chevron 由库常显：MyGo 的 `SidebarSection` 只在指针停在标题上时画箭头，静止时分组读起来像普通标签，而 Fluent 2 的导航分组始终显示 chevron。库在标题尾部盖一块容器面色的方块，把基座的悬停箭头挡在下面，再画自己的箭头并随开合转动；点击与展开状态仍归基座，不复制行为。方块假设侧栏表面取令牌的 `Surface`，与 `NavPane` 一致。
 
-折叠态是图标条：`NavPaneProps.Folded` 把宽度切到 `SidebarRailWidth`，`NavItemProps.Folded` 让行只画居中的图标，标签同时作为 tip 与无障碍名；折叠时分组标题由调用方传空。折叠状态、toggle 放在哪、窄窗口是否自动折叠都留在调用方：`NavFoldButton` 只翻转调用方的 `*ui.Signal[bool]`，`NavAutoFolded` 只回答窗口是否窄于 `NavFoldWidth`。库不持有折叠状态，也不决定窄窗口下是隐藏、浮层还是图标化，那仍属于 IA。
+折叠态是图标条：`NavPaneProps.Folded` 把宽度切到 `SidebarRailWidth`，`Item` 让行只画居中的图标，标签同时作为 tip 与无障碍名；折叠时分组标题由调用方传空。折叠状态、toggle 放在哪、窄窗口是否自动折叠都留在调用方：`NavFoldButton` 只翻转调用方的 `*ui.Signal[bool]`，`NavAutoFolded` 只回答窗口是否窄于 `NavFoldWidth`。库不持有折叠状态（只在构建行时读取调用方传入的标志），也不决定窄窗口下是隐藏、浮层还是图标化，那仍属于 IA。
 
 图标按 `SidebarRailWidth` 居中：56 的轨道减两侧 8 的内边距，再减 MyGo 固定画出的 16 图标，余量对半分（`NavRailItemPadX`）。MyGo 的 `SidebarItem` 总会附一个会伸长的空标签文本，所以折叠行去掉行内 gap，让图标独占内容宽度；代价是首字母跳转在折叠态失效，标签已不可见。折叠不做宽度动画：文字在折叠那一帧消失，中间宽度下图标的位置与两端都对不上，动画只会放大这一跳。
 

@@ -1,7 +1,6 @@
 package vlenyui
 
 import (
-	"sync"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -19,9 +18,9 @@ type NavPaneProps struct {
 	// Label names the pane's tree for assistive technology. An empty label
 	// leaves it unnamed.
 	Label string
-	// Folded draws the pane as a rail of icons. The rows follow the flag
-	// through NavItemProps.Folded; the caller keeps the flag, toggles it and
-	// passes it to each row.
+	// Folded draws the pane as a rail of icons. Every row Item makes follows
+	// the flag: it shows the icon alone, centered, with its label as the tip
+	// and accessible name.
 	Folded bool
 	// BeforeSelect decides a choice the pane would otherwise take, given the
 	// ID the user chose by click or by key. Returning false keeps the current
@@ -30,22 +29,50 @@ type NavPaneProps struct {
 	BeforeSelect func(id string) bool
 }
 
-// NavPane is a navigation sidebar of the sections and items body builds, of
-// which selected is the ID of the chosen one. The kit fixes only the frame:
-// the width, an 8 inset, a 2 gap, the container surface and the full height
-// its parent leaves room for. MyGo owns the click and key choices, the
-// first-letter jump, the tree role, the hover fill and the focus ring; the kit
-// owns the chosen row's look: the accent bar the pane draws over the rows, the
-// heavier label and no fill of its own, as Fluent 2's nav marks the active
-// page, with WinUI 3's travel between rows when the choice moves. The caller
-// decides the sections, the items, their icons and their order: the kit keeps
-// no page list, navigation model or ordering.
+// NavPaneParts are the parts of a navigation pane: Root, the sidebar, and the
+// rows Item and Section make in it. The parts hold the pane's selected signal
+// and folded flag, so a row carries neither.
+type NavPaneParts struct {
+	// Root is the navigation sidebar. Build the sections and items under it,
+	// with Section and Item, as MyGo's parts are filled at the call site.
+	Root ui.Element
+	// selected is the ID of the chosen row, as NavPane was given it.
+	selected *ui.Signal[string]
+	// folded draws every Item as a rail row.
+	folded bool
+	// rows are the rows built under this pane, which its choice bar places
+	// itself over.
+	rows *navRows
+}
+
+// NavPane returns a navigation sidebar of the sections and items the caller
+// makes under Root, of which selected is the ID of the chosen one. The kit
+// fixes only the frame: the width, an 8 inset, a 2 gap, the container surface
+// and the full height its parent leaves room for. MyGo owns the click and key
+// choices, the first-letter jump, the tree role, the hover fill and the focus
+// ring; the kit owns the chosen row's look: the accent bar the pane draws over
+// the rows, the heavier label and no fill of its own, as Fluent 2's nav marks
+// the active page, with WinUI 3's travel between rows when the choice moves.
+// The caller decides the sections, the items, their icons and their order: the
+// kit keeps no page list, navigation model or ordering.
+//
+// The parts are made at the view, as MyGo's are: Root attaches to the current
+// parent, and Item and Section attach their rows wherever they are called. The
+// pane owns selected and folded for its rows, so Item takes neither.
+//
+//	tree := vui.NavPane(selected, vui.NavPaneProps{Label: "Main"})
+//	tree.Root.Children(func() {
+//		tree.Item("inbox", "Inbox", vui.NavItemProps{Icon: vui.Icon("inbox")})
+//		tree.Section("Folders", open, func() {
+//			tree.Item("archive", "Archive", vui.NavItemProps{})
+//		})
+//	})
 //
 // A folded pane is a rail: SidebarRailWidth wide, one centered icon per row,
 // with the label as the row's tip and accessible name. A folded pane shows no
-// section heading; pass an empty title to NavSection while it is folded, or
-// leave the sections out. The kit keeps no fold state: the caller owns the
-// flag, draws a toggle with NavFoldButton when it wants one, and may fold on a
+// section heading; pass an empty title to Section while it is folded, or leave
+// the sections out. The kit keeps no fold state: the caller owns the flag,
+// draws a toggle with NavFoldButton when it wants one, and may fold on a
 // narrow window with NavAutoFolded.
 //
 // BeforeSelect can refuse a choice the user made by click or key: the pane
@@ -53,13 +80,10 @@ type NavPaneProps struct {
 // false.
 //
 // A nil selected is a programming error and panics, because a pane always shows
-// a choice. A nil body draws an empty pane.
-func NavPane(selected *ui.Signal[string], p NavPaneProps, body func()) ui.Element {
+// a choice. An empty Root draws an empty pane.
+func NavPane(selected *ui.Signal[string], p NavPaneProps) *NavPaneParts {
 	if selected == nil {
 		panic("vlenyui: NavPane needs a non-nil selected signal")
-	}
-	if body == nil {
-		body = func() {}
 	}
 	width := p.Width
 	if p.Folded {
@@ -67,11 +91,9 @@ func NavPane(selected *ui.Signal[string], p NavPaneProps, body func()) ui.Elemen
 	} else if width <= 0 {
 		width = SidebarWidth
 	}
-	// The rows register themselves as they build, and the pane draws the one
-	// bar over them from where the layout put each.
+	// The rows register with their pane as they build, and the pane draws the
+	// one bar over them from where the layout put each.
 	rows := &navRows{}
-	navRowsRegistry.Store(selected, rows)
-	ui.OnCleanup(func() { navRowsRegistry.Delete(selected) })
 	// MyGo writes a click or key choice while it builds the rows, before the
 	// pane can refuse it, so a guarded pane hands the sidebar a pending choice
 	// of its own and commits that to selected once BeforeSelect allows it.
@@ -103,13 +125,13 @@ func NavPane(selected *ui.Signal[string], p NavPaneProps, body func()) ui.Elemen
 	// FillHeight only resolves against a known parent height, so the pane
 	// fills a sized region and stays content-high where its parent sizes to
 	// the content, which is the "fill when there is room" contract.
-	pane := ui.Sidebar(choice, body).Style(
+	pane := ui.Sidebar(choice, func() {}).Style(
 		s.Width(width), s.Padding(NavPanePadding), s.Gap(navPaneGap),
 		s.Background(theme.Surface),
 		s.Height(s.Fill),
 	).Label(p.Label)
 	navPill(pane, rows, selected)
-	return pane
+	return &NavPaneParts{Root: pane, selected: selected, folded: p.Folded, rows: rows}
 }
 
 // navRow is one row a pane built, by the ID its click writes.
@@ -119,25 +141,9 @@ type navRow struct {
 }
 
 // navRows are the rows a pane built, so the pane can place the one choice bar
-// over them. A row cannot reach its pane, so the two meet at the registry the
-// selected signal keys, the one value they share.
+// over them. The pane owns the list, which Item appends to as the rows build.
 type navRows struct {
 	list []navRow
-}
-
-// navRowsRegistry holds each pane's rows by the selected signal that keys them.
-// A signal lives as long as its pane, so the entry is removed with the pane.
-var navRowsRegistry sync.Map // *ui.Signal[string] -> *navRows
-
-// navRowsFor returns the registry of the pane choosing through selected.
-func navRowsFor(selected *ui.Signal[string]) *navRows {
-	if selected == nil {
-		return nil
-	}
-	if v, ok := navRowsRegistry.Load(selected); ok {
-		return v.(*navRows)
-	}
-	return nil
 }
 
 // find returns the newest live row choosing id, if the pane built it.
@@ -150,14 +156,16 @@ func (r *navRows) find(id string) (ui.Element, bool) {
 	return ui.Element{}, false
 }
 
-// NavSection is a group of items under title, shown while open is true; a nil
-// open keeps the section open. A non-nil open makes the group foldable and
-// gives its heading a chevron that stays visible, turning as the group opens,
-// as Fluent 2's navigation groups show one. A nil body draws an empty group, so
-// a section can appear before its items exist. MyGo owns the heading's toggle,
-// its level for assistive technology and the gap above a section after the
-// first.
-func NavSection(title string, open *ui.Signal[bool], body func()) ui.Element {
+// Section makes a group of items under title in the current parent, shown
+// while open is true; a nil open keeps the section open. A non-nil open makes
+// the group foldable and gives its heading a chevron that stays visible,
+// turning as the group opens, as Fluent 2's navigation groups show one. A nil
+// body draws an empty group, so a section can appear before its items exist.
+// MyGo owns the heading's toggle, its level for assistive technology and the
+// gap above a section after the first.
+//
+// The body makes the items with Item, as the pane's Root does.
+func (n *NavPaneParts) Section(title string, open *ui.Signal[bool], body func()) ui.Element {
 	if body == nil {
 		body = func() {}
 	}
@@ -220,38 +228,25 @@ type NavItemProps struct {
 	// is a visual hint hidden from assistive technology, so a count that
 	// matters belongs in the label.
 	Badge string
-	// Selected is the pane's selected signal, the same one handed to NavPane.
-	// When it points at id the row draws the moving choice indicator; nil
-	// draws none.
-	Selected *ui.Signal[string]
-	// Folded draws the pane's rail row: the icon alone, centered, with label
-	// as its tip and accessible name. A folded row shows no badge and takes
-	// no part in the first-letter jump, since its text is not drawn. Pass the
-	// pane's flag; a row without an icon shows nothing while folded.
-	Folded bool
 }
 
-// navItemChosen reports whether selected marks id as the chosen row.
-func navItemChosen(selected *ui.Signal[string], id string) bool {
-	return selected != nil && selected.Get() == id
-}
-
-// NavItem is one item of a NavPane choosing id, showing label after Icon. The
-// row takes the inline height, the small corner and the 8 gap a row of
-// controls shares. MyGo owns the hover fill and the click that writes id into
-// the pane's selected signal. The kit marks the chosen row as Fluent 2's nav
-// marks the active page: the accent bar at the leading edge and a heavier
-// label, with no fill of its own, so the bar reads against the pane instead of
-// dissolving into an accent fill; the icon stays in the text color, as WinUI
-// 3's NavigationViewItem keeps its selected foreground the same as its resting
-// one. Hovering the row still fills it like any other, and the choice looks the
-// same whether or not the pane has the focus.
+// Item makes one item of the pane choosing id in the current parent, showing
+// label after Icon. The row takes the inline height, the small corner and the
+// 8 gap a row of controls shares. MyGo owns the hover fill and the click that
+// writes id into the pane's selected signal. The kit marks the chosen row as
+// Fluent 2's nav marks the active page: the accent bar at the leading edge and
+// a heavier label, with no fill of its own, so the bar reads against the pane
+// instead of dissolving into an accent fill; the icon stays in the text color,
+// as WinUI 3's NavigationViewItem keeps its selected foreground the same as
+// its resting one. Hovering the row still fills it like any other, and the
+// choice looks the same whether or not the pane has the focus.
 //
-// Pass NavPane's selected signal as Selected to mark the chosen row: the pane
-// finds it through that signal and draws the bar over it.
-func NavItem(id, label string, p NavItemProps) ui.Element {
+// The pane supplies the selected signal and the folded flag to every row it
+// makes, so the caller passes neither: a row whose id is chosen takes the bar,
+// and a folded pane's row shows the icon alone.
+func (n *NavPaneParts) Item(id, label string, p NavItemProps) ui.Element {
 	shown := label
-	if p.Folded {
+	if n.folded {
 		shown = ""
 	}
 	// The row is built under the row theme so MyGo draws its icon and label in
@@ -265,8 +260,8 @@ func NavItem(id, label string, p NavItemProps) ui.Element {
 			Style(s.MinHeight(InlineHeight), s.Radius(theme.RadiusSM), s.Gap(navItemGap),
 				s.Background(s.Transparent))
 	})
-	badged := p.Badge != "" && !p.Folded
-	if p.Folded {
+	badged := p.Badge != "" && !n.folded
+	if n.folded {
 		// SidebarItem always adds its label text, which grows; a folded row
 		// takes no gap and pads the icon into the rail's middle instead, and
 		// the name and the tip carry the label the text no longer shows.
@@ -278,23 +273,18 @@ func NavItem(id, label string, p NavItemProps) ui.Element {
 		// Tree's badged rows do.
 		item.Label(label)
 	}
-	if p.Selected != nil {
-		sel := p.Selected
-		// The chosen row takes no fill of its own: the bar and the heavier label
-		// say it is chosen. Hovering it fills it as MyGo fills any other row.
-		item.Style(s.When(func() bool { return sel.Get() == id }, s.Of(
-			s.TextColor(s.Palette.Text),
-			s.FontWeight(s.Weight(FontWeightSemibold)),
-		)))
-	}
+	// The chosen row takes no fill of its own: the bar and the heavier label
+	// say it is chosen. Hovering it fills it as MyGo fills any other row.
+	item.Style(s.When(func() bool { return n.selected.Get() == id }, s.Of(
+		s.TextColor(s.Palette.Text),
+		s.FontWeight(s.Weight(FontWeightSemibold)),
+	)))
 	if badged {
 		item.Children(func() { rowBadge(p.Badge) })
 	}
-	// Every row of a building pane registers, so the pane can find the row the
+	// Every row registers with its pane, so the pane can find the row the
 	// choice points at and draw the bar over it.
-	if rows := navRowsFor(p.Selected); rows != nil {
-		rows.list = append(rows.list, navRow{id: id, el: item})
-	}
+	n.rows.list = append(n.rows.list, navRow{id: id, el: item})
 	return item
 }
 
