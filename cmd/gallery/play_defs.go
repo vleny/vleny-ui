@@ -307,7 +307,7 @@ var colorPlay = playDef{
 		tuneSwitchRow("对比度", p.colorContrast)
 	},
 	sample: func(g *gallery) {
-		vui.ColorField(&g.play.colorValue, vui.ColorFieldProps{
+		vui.ColorField(g.play.colorValue, vui.ColorFieldProps{
 			Label:  "颜色",
 			Width:  stageWidth(200),
 			Picker: playPicker(g),
@@ -320,7 +320,7 @@ var colorPlay = playDef{
 			formats = append(formats, fmt.Sprintf("{Format: vui.ColorFormat%s, Label: %q}", f, strings.ToUpper(f)))
 		}
 		var b strings.Builder
-		b.WriteString("vui.ColorField(c, &color, vui.ColorFieldProps{\n")
+		b.WriteString("vui.ColorField(c, color, vui.ColorFieldProps{\n")
 		b.WriteString("\tLabel: \"颜色\",\n\tWidth: 200,\n")
 		b.WriteString("\tPicker: vui.ColorPickerProps{\n")
 		fmt.Fprintf(&b, "\t\tFormats: []vui.ColorFormatOption{\n\t\t\t%s,\n\t\t},\n", strings.Join(formats, ",\n\t\t\t"))

@@ -41,9 +41,9 @@ type playState struct {
 	searchWidth                    *ui.Signal[float64]
 	searchDisabled                 *ui.Signal[bool]
 
-	// colorValue stays a plain value: ColorField, ColorWell and ColorPicker
-	// edit through *s.Color rather than a signal.
-	colorValue                 s.Color
+	// colorValue is the color signal all three color controls edit, so a change
+	// in one follows in the others.
+	colorValue                 *ui.Signal[s.Color]
 	colorFormats               *ui.Signal[int]
 	colorAlpha, colorSwatches  *ui.Signal[bool]
 	colorRecent, colorContrast *ui.Signal[bool]
@@ -200,7 +200,7 @@ func newPlayState() playState {
 		searchValue: ui.NewSignal(""), searchPlaceholder: ui.NewSignal("搜索组件"),
 		searchWidth: ui.NewSignal(240.0), searchDisabled: ui.NewSignal(false),
 
-		colorValue:    s.Hex("#4F8CFF"),
+		colorValue:    ui.NewSignal(s.Hex("#4F8CFF")),
 		colorFormats:  ui.NewSignal(0),
 		colorAlpha:    ui.NewSignal(true),
 		colorSwatches: ui.NewSignal(true),
@@ -350,7 +350,7 @@ func (p *playState) resetSearch() {
 }
 
 func (p *playState) resetColor() {
-	p.colorValue = s.Hex("#4F8CFF")
+	p.colorValue.Set(s.Hex("#4F8CFF"))
 	p.colorFormats.Set(0)
 	p.colorAlpha.Set(true)
 	p.colorSwatches.Set(true)

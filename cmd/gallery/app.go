@@ -72,7 +72,7 @@ type gallery struct {
 	nativeNumber, nativeStep            *ui.Signal[float64]
 	opacity, blur                       *ui.Signal[float64]
 	tokens                              *ui.Signal[[]string]
-	color                               s.Color
+	color                               *ui.Signal[s.Color]
 	date, clock, calendar               *ui.Signal[time.Time]
 	shortcut, shortcutChord             *ui.Signal[vui.Shortcut]
 	shortcutRecording, shortcutOverride *ui.Signal[bool]
@@ -181,7 +181,7 @@ func newGallery() *gallery {
 		opacity:       ui.NewSignal(68.0),
 		blur:          ui.NewSignal(4.0),
 		tokens:        ui.NewSignalFunc([]string{"design", "go"}, slices.Equal),
-		color:         s.Hex("#4F8CFF"),
+		color:         ui.NewSignal(s.Hex("#4F8CFF")),
 		shortcut:      ui.NewSignalFunc(vui.Shortcut{{Mods: ui.Ctrl | ui.Shift, Code: ui.CodeKeyP}}, slices.Equal),
 		shortcutChord: ui.NewSignalFunc(vui.Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyK}, {Mods: ui.Ctrl, Code: ui.CodeKeyC}}, slices.Equal),
 		date:          ui.NewSignal(now),

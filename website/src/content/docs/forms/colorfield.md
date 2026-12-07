@@ -22,7 +22,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ColorField"
 
 ```go title="view.go"
 vui.Field(vui.FieldProps{Label: "强调色"}, func() {
-	vui.ColorField(&accent, vui.ColorFieldProps{
+	vui.ColorField(accent, vui.ColorFieldProps{
 		Label:  "强调色",
 		Width:  200,
 		Picker: vui.ColorPickerProps{
@@ -48,7 +48,7 @@ vui.Field(vui.FieldProps{Label: "强调色"}, func() {
 紧凑的取色形态：一个方形色块，点开后在下方的浮层里显示完整取色器。适合工具栏、属性行或色板本身，不占触发器上的文字宽度。色块下垫棋盘格，半透明颜色也能看清。
 
 ```go title="view.go"
-vui.ColorWell(&accent, vui.ColorWellProps{
+vui.ColorWell(accent, vui.ColorWellProps{
 	Label: "强调色",
 	Picker: vui.ColorPickerProps{
 		ShowRecent: true,
@@ -64,13 +64,13 @@ vui.ColorWell(&accent, vui.ColorWellProps{
 ### ColorField
 
 ```go title="func" sig
-func ColorField(color *style.Color, p ColorFieldProps) ui.Element
+func ColorField(color *ui.Signal[style.Color], p ColorFieldProps) ui.Element
 ```
 
 ### ColorWell
 
 ```go title="func" sig
-func ColorWell(color *style.Color, p ColorWellProps) ui.Element
+func ColorWell(color *ui.Signal[style.Color], p ColorWellProps) ui.Element
 ```
 
 ## 参数
@@ -84,7 +84,7 @@ func ColorWell(color *style.Color, p ColorWellProps) ui.Element
 | Disabled | bool | 禁止触发器并关闭取色器；`Picker.Disabled` 同样为真。 |
 | Picker | [ColorPickerProps](/components/forms/colorpicker/) | 浮层里的取色器配置。其 `Label` 默认取本字段的 `Label`。 |
 
-> **变更：**浮层里的取色器已从 MyGo 的 `ColorPicker` 换成本库自绘的实现，外观会随库令牌与主题变化，不再是 MyGo 的方块、滑块与色板。调用方签名不变；需要旧行为的地方应改用 `style.ColorPicker`。
+> **变更：**浮层里的取色器已从 MyGo 的 `ColorPicker` 换成本库自绘的实现，外观会随库令牌与主题变化，不再是 MyGo 的方块、滑块与色板。1.0 起颜色参数改为 `*ui.Signal[style.Color]`；需要 MyGo 原版行为的地方应改用 `style.ColorPicker`。
 
 ### ColorWell
 
