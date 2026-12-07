@@ -52,7 +52,7 @@ func Autocomplete(value *ui.Signal[string], suggestions []string, p Autocomplete
 	el := controlBox(in.Element, tk, m, bg, tk.Border, fg).
 		Style(style.Height(m.height), style.PlaceholderColor(placeholder)).
 		Disabled(p.Disabled)
-	el = fieldEdge(el, tk, false, false)
+	el = fieldEdge(el, tk, false)
 	el = withWidth(el, p.Width)
 
 	// The base reports whether the text is what the user typed; matching is

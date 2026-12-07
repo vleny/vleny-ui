@@ -52,7 +52,7 @@ func Input(value *ui.Signal[string], p InputProps) ui.Element {
 	el := in.Element.Invalid(p.Invalid)
 	el = controlBox(el, tk, m, bg, tk.Border, fg).
 		Style(s.Height(m.height), s.PlaceholderColor(placeholder))
-	return fieldEdge(el, tk, false, p.Invalid)
+	return fieldEdge(el, tk, p.Invalid)
 }
 
 // controlTransition fades a control's border and fill as it goes hovered,
@@ -65,18 +65,28 @@ var controlTransition = &ui.Transition{
 	Colors:    true,
 }
 
-// controlBox applies the kit's control surface to e: the inset, corner, fill,
-// border, type and text tone. Every single-line control builds on this recipe,
-// so an input, a select's trigger and a color field line up. The caller sets
-// the height, or a minimum for a field that grows. The border fades between
-// states, so a control that MyGo brightens on hover or focus does not flash
-// while a button beside it eases.
-func controlBox(e ui.Element, tk *theme.Tokens, m inputMetric, bg, border, fg s.Color) ui.Element {
+// controlShell applies the kit's control surface to e: the corner, fill,
+// border, type and text tone, without its inset. A base that reserves padding
+// for its own parts, as MyGo's search field does for its magnifier and clear
+// button, or lays its content out itself, as its token field does for its
+// chips, keeps the padding it set; every other single-line control builds on
+// controlBox, which adds the shared inset. The border fades between states, so
+// a control that MyGo brightens on hover or focus does not flash while a
+// button beside it eases.
+func controlShell(e ui.Element, tk *theme.Tokens, m inputMetric, bg, border, fg s.Color) ui.Element {
 	return e.Style(
-		s.Padding(m.padY, m.padX), s.Radius(m.radius), s.Background(bg),
+		s.Radius(m.radius), s.Background(bg),
 		s.BorderWidth(1), s.BorderColor(border), s.FontSize(tk.FontSize), s.TextColor(fg),
 		ui.Animate(controlTransition),
 	)
+}
+
+// controlBox applies controlShell's surface and the shared control inset to e.
+// Every single-line control builds on this recipe, so an input, a select's
+// trigger and a color field line up. The caller sets the height, or a minimum
+// for a field that grows.
+func controlBox(e ui.Element, tk *theme.Tokens, m inputMetric, bg, border, fg s.Color) ui.Element {
+	return controlShell(e, tk, m, bg, border, fg).Style(s.Padding(m.padY, m.padX))
 }
 
 // inputLook is the surface, text and placeholder tones of a text control: a
@@ -111,10 +121,9 @@ const fieldEdgeBottom float32 = 2
 // fraction of the field: on a tall text area the accent would climb far up
 // the sides, while WinUI's brush covers a fixed two DIPs. MyGo changes only
 // the border color on hover and focus, which the drawn edge replaces; the
-// field keeps the base's focus ring. The focused argument is kept for callers
-// that read it in the old view loop; the edge reads the focus as it paints, so
+// field keeps the base's focus ring. The edge reads the focus as it paints, so
 // it follows the focus without a rebuild.
-func fieldEdge(e ui.Element, tk *theme.Tokens, focused, invalid bool) ui.Element {
+func fieldEdge(e ui.Element, tk *theme.Tokens, invalid bool) ui.Element {
 	return fieldEdgeOpen(e, tk, nil, invalid)
 }
 
@@ -164,13 +173,6 @@ func fieldEdgeOpen(e ui.Element, tk *theme.Tokens, open *ui.Signal[bool], invali
 	return e
 }
 
-// triggerFill is a dropdown trigger's resting fill. A combo box, a select or a
-// picker lifts to the hover and pressed fills under the pointer through
-// triggerFillStates; the resting draw is the same for all of them.
-func triggerFill(tk *theme.Tokens, _ ui.Element) s.Color {
-	return tk.ControlFill
-}
-
 // triggerFillStates lifts a dropdown trigger to the hover and pressed fills as
 // the pointer reaches it. The states carry constants, so they live outside any
 // Dynamic.
@@ -179,18 +181,6 @@ func triggerFillStates(tk *theme.Tokens) s.Attr {
 		s.Hover(s.Background(tk.ControlFillHover)),
 		s.Pressed(s.Background(tk.ControlFillPressed)),
 	)
-}
-
-// triggerFillAt is triggerFill from states a caller read already. A Draw
-// callback reads them while its element is live, then passes them here.
-func triggerFillAt(tk *theme.Tokens, pressed, hovered bool) s.Color {
-	switch {
-	case pressed:
-		return tk.ControlFillPressed
-	case hovered:
-		return tk.ControlFillHover
-	}
-	return tk.ControlFill
 }
 
 // inputMetrics is the input's box: the inline height, the shared control

@@ -179,17 +179,14 @@ func TestTokenFieldNilTokensPanics(t *testing.T) {
 	}
 }
 
-// tokenFieldMetrics matches an Input's box, except that the height is only a
-// floor: the chips wrap.
+// tokenFieldMetrics gives the field's height floor and corner. The height is
+// only a floor because the chips wrap, and the padding stays the base's, which
+// lays the chips out itself.
 func TestTokenFieldMetrics(t *testing.T) {
 	tk := theme.Dark()
 	m := tokenFieldMetrics(&tk)
 	if m.height != InlineHeight {
 		t.Errorf("min height = %v, want the InlineHeight token %v", m.height, InlineHeight)
-	}
-	if m.padY != controlPadY || m.padX != controlPadX {
-		t.Errorf("padding = %v, %v, want the control padding %v, %v",
-			m.padY, m.padX, controlPadY, controlPadX)
 	}
 	if m.radius != tk.RadiusSM {
 		t.Errorf("radius = %v, want the BorderRadiusSM token %v", m.radius, tk.RadiusSM)

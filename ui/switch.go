@@ -40,9 +40,13 @@ func Switch(on *ui.Signal[bool]) ui.Element {
 	state := choicePointerState(hover, press, switchStateMotion)
 	sw.Draw(func(p *ui.Painter, r ui.Rect) {
 		rtl := ui.Current().Direction() == ui.RightToLeft
-		tr, knob := switchFaceAt(tk, on.Peek(), fill.Peek(), state.Peek())
+		// The painter gates the pointer state: MyGo still tells the switch's
+		// OnHover of the pointer while it is disabled, so the animated state can
+		// be hot, but a disabled switch keeps its rest track and knob.
+		pointer := choicePointerPaint(p, state.Peek())
+		tr, knob := switchFaceAt(tk, on.Peek(), fill.Peek(), pointer)
 		p.Fill(r, tr, r.H/2)
-		handle := switchKnobRect(r, pos.Peek(), state.Peek(), rtl)
+		handle := switchKnobRect(r, pos.Peek(), pointer, rtl)
 		p.Fill(handle, knob, handle.H/2)
 	})
 	// Draw reads the values without following them, so the toggle and the

@@ -24,7 +24,9 @@ var choicePointerMotion = ui.Animation{Duration: MotionFaster, Ease: EaseEnter}
 
 // choicePointerSignals reports a control's pointer state as two signals. MyGo
 // 1.0 does not let a view read hover and press: OnHover and OnPress write the
-// signals as the pointer comes and goes, and an animated value follows them.
+// signals as the pointer comes and goes, and an animated value follows them. A
+// disabled element still hears OnHover, though the base sets no hover state on
+// it, so what draws gates the signals with choicePointerPaint.
 func choicePointerSignals(el ui.Element) (hover, press *ui.Signal[bool]) {
 	hover = ui.NewSignal(false)
 	press = ui.NewSignal(false)
@@ -33,9 +35,22 @@ func choicePointerSignals(el ui.Element) (hover, press *ui.Signal[bool]) {
 	return hover, press
 }
 
+// choicePointerPaint is the pointer state a control paints at: state, unless
+// the painter's element, or an element it is inside, is disabled. The base sets
+// no hover or press state on a disabled element, so the painter, which reads
+// those states, reports neither; a signal the base's OnHover wrote while
+// disabled must not reach the face. Reading the painter also repaints the
+// control as it is disabled or enabled.
+func choicePointerPaint(p *ui.Painter, state float32) float32 {
+	if p.Disabled() {
+		return 0
+	}
+	return state
+}
+
 // choicePointerTarget is the pointer state the two signals describe: 0 at
-// rest, 1 under the pointer, 2 while pressed. The base reports no hover and no
-// press while disabled, so a disabled control keeps the rest look.
+// rest, 1 under the pointer, 2 while pressed. A disabled control paints at
+// rest through choicePointerPaint, whatever the signals still hold.
 func choicePointerTarget(hover, press *ui.Signal[bool]) float32 {
 	if press.Get() {
 		return 2

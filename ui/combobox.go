@@ -62,7 +62,7 @@ func Combobox(text *ui.Signal[string], options []string, p ComboboxProps) ui.Ele
 	el = controlBox(el, tk, m, tk.ControlFill, tk.Border, tk.TextPrimary).
 		Style(s.Height(m.height), s.Padding(controlPadY, right, controlPadY, left), s.PlaceholderColor(tk.TextPlaceholder))
 	el = el.Style(triggerFillStates(tk))
-	el = fieldEdge(el, tk, false, false)
+	el = fieldEdge(el, tk, false)
 	el = withWidth(el, p.Width)
 	chevron := Icon("chevron-down")
 	el.DrawOver(func(pl *ui.Painter, r ui.Rect) {

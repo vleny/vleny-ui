@@ -182,17 +182,37 @@ func TestSearchFieldNilQuery(t *testing.T) {
 	}
 }
 
-// The field's outer box takes the input's recipe, so the two line up.
+// The field's outer box takes the input's height and corner, so the two line
+// up. The padding stays MyGo's: the base reserves room for its magnifier and
+// clear button.
 func TestSearchFieldMetrics(t *testing.T) {
 	tk := theme.Dark()
 	m := searchFieldMetrics(&tk)
 	if m.height != InlineHeight {
 		t.Errorf("field height = %v, want the InlineHeight token %v", m.height, InlineHeight)
 	}
-	if m.padY != controlPadY || m.padX != controlPadX {
-		t.Errorf("field padding = %v,%v, want controlPadY,controlPadX %v,%v", m.padY, m.padX, controlPadY, controlPadX)
-	}
 	if m.radius != tk.RadiusSM {
 		t.Errorf("field radius = %v, want the BorderRadiusSM token %v", m.radius, tk.RadiusSM)
+	}
+}
+
+// The base's padding keeps the text clear of the magnifier: a click just past
+// the magnifier's 22 DIP end lands before the first rune. The kit once applied
+// its own 10 DIP inset over the base's 28, which started the text under the
+// icon.
+func TestSearchFieldTextClearsMagnifier(t *testing.T) {
+	query := ui.NewSignal("iiiiiiii")
+	var field *ui.TextInputElement
+	tt := ui.NewTester(func() {
+		field = SearchField(query, SearchFieldProps{Label: searchFieldName, Width: 240})
+	}, 320, 240)
+	tt.Frame()
+	box := field.Bounds()
+
+	x, y := box.X+25, box.Y+box.H/2
+	tt.ClickAt(ui.Point{X: x, Y: y})
+	start, end := field.TextSelection()
+	if start != 0 || end != 0 {
+		t.Errorf("a click at (%v, %v), past the magnifier and before the text, put the caret at %d..%d, want 0..0", x, y, start, end)
 	}
 }

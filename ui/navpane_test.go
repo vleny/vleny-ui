@@ -164,6 +164,37 @@ func TestNavPaneBeforeSelectRefusesKey(t *testing.T) {
 	}
 }
 
+// An outside write to selected moves the pane without asking BeforeSelect,
+// which decides only the user's own choices: the sidebar's highlight, its
+// accessible selection and the keys' starting row all follow.
+func TestNavPaneFollowsExternalSelected(t *testing.T) {
+	selected := ui.NewSignal("inbox")
+	asked := 0
+	tt := navPaneView(selected, NavPaneProps{
+		Label:        "Mailboxes",
+		BeforeSelect: func(string) bool { asked++; return true },
+	}, navItems(selected, nil, ""), nil)
+
+	selected.Set("sent")
+	tt.Frame()
+	if asked != 0 {
+		t.Errorf("an outside write asked BeforeSelect %d times, want none", asked)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleTreeItem, "Sent"); !ok || !info.Selected {
+		t.Errorf("the row written from outside = (%+v, %v), want it selected", info, ok)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleTreeItem, "Inbox"); !ok || info.Selected {
+		t.Errorf("the row left behind = (%+v, %v), want it unselected", info, ok)
+	}
+
+	// The keys start from the row the outside write chose.
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown)
+	if selected.Get() != "drafts" {
+		t.Errorf("Down after an outside write chose %q, want drafts", selected.Get())
+	}
+}
+
 // An empty pane draws nothing and still names its tree; a section with a nil
 // body draws an empty group rather than panicking.
 func TestNavPaneEmptyBodyAndSection(t *testing.T) {

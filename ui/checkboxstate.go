@@ -35,12 +35,16 @@ func styleCheckboxStateRow(row ui.Element, state *ui.Signal[ui.CheckState], labe
 		box := ui.Box().Style(
 			s.Width(choiceBoxSize), s.Height(choiceBoxSize),
 			s.Radius(theme.Of().RadiusSM), s.NoShrink(true),
-			s.Dynamic(func() s.Attr {
-				tk := theme.Of()
-				bg, border := choiceFaceState(tk, pos.Get(), pointer.Get())
-				return s.Of(s.Background(bg), s.BorderColor(border), s.BorderWidth(1))
-			}),
 		)
+		// The face is painted from the amounts, gated by the painter, so a
+		// disabled box keeps its rest face even though the base still tells
+		// the row's OnHover of the pointer.
+		box.Draw(func(pl *ui.Painter, r ui.Rect) {
+			tk := theme.Of()
+			bg, border := choiceFaceState(tk, pos.Peek(), choicePointerPaint(pl, pointer.Peek()))
+			pl.Fill(r, bg, tk.RadiusSM)
+			pl.Border(r, border, 1, tk.RadiusSM)
+		})
 		// The mark follows the state this pass read with pos, so a box on its
 		// way to mixed or chosen keeps one mark instead of switching mid-way.
 		box.DrawOver(func(p *ui.Painter, r ui.Rect) {
@@ -57,6 +61,13 @@ func styleCheckboxStateRow(row ui.Element, state *ui.Signal[ui.CheckState], labe
 			if live(row) && row.FocusVisible() {
 				p.FocusRing(r, tk.RadiusSM)
 			}
+		})
+		// Draw does not follow the amounts it reads, so the toggle and the
+		// pointer each ask for a repaint as they move.
+		ui.Effect(func() {
+			pos.Get()
+			pointer.Get()
+			box.Repaint()
 		})
 		// The amount does not move between chosen and mixed, so the mark
 		// needs its own repaint as the state changes.

@@ -114,22 +114,25 @@ func radioRow[T comparable](selected *ui.Signal[T], opt RadioOption[T], p RadioG
 		dot := ui.Box().Style(
 			s.Width(choiceBoxSize), s.Height(choiceBoxSize),
 			s.Radius(choiceBoxSize/2), s.NoShrink(true),
-			// The face and the inner dot share one amount, so the ring fills
-			// while the dot grows in the middle instead of appearing after
-			// the fill. The face steps with the pointer on WinUI's faster
-			// beat; the dot takes the normal one, as WinUI's radio sizes its
-			// glyph over 250 ms.
-			s.Dynamic(func() s.Attr {
-				cur := theme.Of()
-				bg, border := choiceFaceState(cur, pos.Get(), state.Get())
-				return s.Of(s.Background(bg), s.BorderColor(border), s.BorderWidth(1))
-			}),
 		)
+		// The face and the inner dot share one amount, so the ring fills
+		// while the dot grows in the middle instead of appearing after the
+		// fill. The face steps with the pointer on WinUI's faster beat; the
+		// dot takes the normal one, as WinUI's radio sizes its glyph over
+		// 250 ms. The painter gates both amounts, so a disabled radio keeps
+		// its rest face and dot even though the base still tells the row's
+		// OnHover of the pointer.
+		dot.Draw(func(pl *ui.Painter, r ui.Rect) {
+			cur := theme.Of()
+			bg, border := choiceFaceState(cur, pos.Peek(), choicePointerPaint(pl, state.Peek()))
+			pl.Fill(r, bg, choiceBoxSize/2)
+			pl.Border(r, border, 1, choiceBoxSize/2)
+		})
 		dot.DrawOver(func(p *ui.Painter, r ui.Rect) {
 			amount := pos.Peek()
 			cur := theme.Of()
 			if amount > choiceGlyphFloor {
-				d := radioDotRectState(choiceBoxSize, amount, point.Peek())
+				d := radioDotRectState(choiceBoxSize, amount, choicePointerPaint(p, point.Peek()))
 				p.Fill(ui.Rect{
 					X: r.X + d.X, Y: r.Y + d.Y,
 					W: d.W, H: d.H,
@@ -139,10 +142,12 @@ func radioRow[T comparable](selected *ui.Signal[T], opt RadioOption[T], p RadioG
 				p.FocusRing(r, r.H/2)
 			}
 		})
-		// The inner dot moves at its own tempo, apart from the face, so it
-		// asks for its own repaint; and a focus change re-draws the ring the
-		// base does not paint here.
+		// The face, the inner dot and the pointer each move at their own
+		// tempo, so each asks for a repaint as it does; a focus change
+		// re-draws the ring the base does not paint here.
 		ui.Effect(func() {
+			pos.Get()
+			state.Get()
 			point.Get()
 			dot.Repaint()
 		})

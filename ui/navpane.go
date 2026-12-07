@@ -81,6 +81,14 @@ func NavPane(selected *ui.Signal[string], p NavPaneProps, body func()) ui.Elemen
 		// follows it after this one build.
 		pending := ui.NewSignal(selected.Peek())
 		choice = pending
+		// A write from outside the pane is not one of the user's choices, so
+		// it moves the pane without asking BeforeSelect; mirror it into the
+		// pending choice the sidebar reads.
+		ui.Watch(func() string { return selected.Get() }, func(v, _ string) {
+			if pending.Peek() != v {
+				pending.Set(v)
+			}
+		})
 		ui.Watch(func() string { return pending.Get() }, func(v, _ string) {
 			if v == selected.Get() {
 				return
