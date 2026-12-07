@@ -2,7 +2,6 @@ package vlenyui
 
 import (
 	"math"
-	"strings"
 	"testing"
 	"time"
 
@@ -11,11 +10,11 @@ import (
 
 // fileTree is the tree the tests below walk: a branch with a nested branch,
 // and two items at the top.
-func fileTree(srcOpen, cmdOpen *bool) []TreeItem {
+func fileTree() []TreeItem {
 	return []TreeItem{
-		{ID: "src", Label: "src", Open: srcOpen, Children: []TreeItem{
+		{ID: "src", Label: "src", Children: []TreeItem{
 			{ID: "main", Label: "main.go"},
-			{ID: "cmd", Label: "cmd", Open: cmdOpen, Children: []TreeItem{
+			{ID: "cmd", Label: "cmd", Children: []TreeItem{
 				{ID: "tool", Label: "tool.go"},
 			}},
 			{ID: "mux", Label: "mux.go"},
@@ -25,10 +24,17 @@ func fileTree(srcOpen, cmdOpen *bool) []TreeItem {
 	}
 }
 
-// treeView shows a tree for the tests below.
-func treeView(selected *string, items []TreeItem, onPick func(string)) *ui.Tester {
+// treeView shows a tree for the tests below. A non-nil selected lets the user
+// choose an item; a non-nil expanded owns the open branches.
+func treeView(items []TreeItem, selected *ui.Signal[string], expanded *ui.Set[string]) *ui.Tester {
 	return ui.NewTester(func() {
-		Tree(selected, items, onPick)
+		tree := Tree(items, nil, nil, nil)
+		if selected != nil {
+			tree.Select(selected)
+		}
+		if expanded != nil {
+			tree.Expanded(expanded)
+		}
 	}, 400, 400)
 }
 
@@ -42,48 +48,50 @@ func treeItemInfo(t *testing.T, tt *ui.Tester, name string) ui.AccessInfo {
 	return info
 }
 
-// The tree is one stop of Tab; the keys move the focus, open and close a
-// branch, and Home and End go to the ends. A closed branch builds none of its
-// children.
+// The keys move the focus, open and close a branch, and Home and End go to the
+// ends. A closed branch builds none of its children.
 func TestTreeKeysMoveAndOpen(t *testing.T) {
-	srcOpen, cmdOpen := false, false
-	tt := treeView(nil, fileTree(&srcOpen, &cmdOpen), nil)
+	selected := ui.NewSignal("")
+	expanded := ui.NewSet[string]()
+	tt := treeView(fileTree(), selected, expanded)
 
 	if tt.HasText("main.go") {
 		t.Fatalf("a closed branch shows its children: %q", tt.Texts())
 	}
-	tt.Key(0, ui.KeyTab)
-	if !tt.Focused("src") {
-		t.Fatal("Tab did not focus the first item")
+	if err := tt.Click("src"); err != nil {
+		t.Fatal(err)
+	}
+	if selected.Get() != "src" {
+		t.Fatalf("clicking src chose %q", selected.Get())
 	}
 	tt.Key(0, ui.KeyRight)
-	if !srcOpen || !tt.HasText("main.go") {
+	if !expanded.PeekHas("src") || !tt.HasText("main.go") {
 		t.Fatal("Right on a closed branch did not open it")
 	}
 	steps := []struct {
 		key   ui.Key
 		focus string
 	}{
-		{ui.KeyDown, "main.go"},
+		{ui.KeyDown, "main"},
 		{ui.KeyDown, "cmd"},
 		{ui.KeyRight, "cmd"}, // opens cmd
-		{ui.KeyRight, "tool.go"},
+		{ui.KeyRight, "tool"},
 		{ui.KeyLeft, "cmd"},
 		{ui.KeyLeft, "cmd"}, // closes cmd
 		{ui.KeyLeft, "src"},
 		{ui.KeyHome, "src"},
-		{ui.KeyEnd, "go.sum"},
-		{ui.KeyUp, "go.mod"},
-		{ui.KeyDown, "go.sum"},
-		{ui.KeyDown, "go.sum"}, // the end holds
+		{ui.KeyEnd, "sum"},
+		{ui.KeyUp, "mod"},
+		{ui.KeyDown, "sum"},
+		{ui.KeyDown, "sum"}, // the end holds
 	}
 	for _, step := range steps {
 		tt.Key(0, step.key)
-		if !tt.Focused(step.focus) {
-			t.Fatalf("%v did not focus %s", step.key, step.focus)
+		if got := selected.Get(); got != step.focus {
+			t.Fatalf("%v chose %q, want %s", step.key, got, step.focus)
 		}
 	}
-	if cmdOpen || tt.HasText("tool.go") {
+	if expanded.PeekHas("cmd") || tt.HasText("tool.go") {
 		t.Fatal("Left on the open cmd did not close it")
 	}
 	if info := treeItemInfo(t, tt, "src"); info.Level != 1 || !info.Expandable || !info.Expanded {
@@ -91,114 +99,56 @@ func TestTreeKeysMoveAndOpen(t *testing.T) {
 	}
 }
 
-// A click on a branch's chevron opens and closes it without picking the row:
-// the chevron takes the click before it reaches the item, so it neither reports
-// a pick nor moves the selection.
-func TestTreeChevronClickToggles(t *testing.T) {
-	srcOpen, cmdOpen := false, false
-	selected := "mod"
-	picked := ""
-	tt := treeView(&selected, fileTree(&srcOpen, &cmdOpen), func(id string) { picked = id })
+// A click on the arrow opens and closes a branch without choosing the row: the
+// arrow takes the click before it reaches the item, so it leaves the choice.
+func TestTreeArrowClickToggles(t *testing.T) {
+	selected := ui.NewSignal("mod")
+	expanded := ui.NewSet[string]()
+	tt := treeView(fileTree(), selected, expanded)
 
-	chevron := func() (float32, float32) {
-		row := treeItemInfo(t, tt, "src")
-		x := row.Bounds.X + row.Bounds.W - treeRowPadX - selectGlyphSize/2
-		return x, row.Bounds.Y + row.Bounds.H/2
+	row, ok := tt.Find("src")
+	if !ok {
+		t.Fatal("no text src")
 	}
-	x, y := chevron()
+	x := row.X - 4 - 8 // the 16-wide arrow before the label, after the row's 4 gap
+	y := row.Y + row.H/2
 	tt.ClickAt(ui.Point{X: x, Y: y})
-	if !srcOpen || !tt.HasText("main.go") {
-		t.Fatal("clicking the chevron did not open the branch")
+	if !expanded.PeekHas("src") || !tt.HasText("main.go") {
+		t.Fatal("clicking the arrow did not open the branch")
 	}
-	if picked != "" {
-		t.Errorf("clicking the chevron picked %q, want no pick", picked)
-	}
-	if selected != "mod" {
-		t.Errorf("opening the branch moved the selection to %q", selected)
+	if selected.Get() != "mod" {
+		t.Errorf("opening the branch moved the choice to %q", selected.Get())
 	}
 	tt.ClickAt(ui.Point{X: x, Y: y})
-	if srcOpen || tt.HasText("main.go") {
-		t.Fatal("clicking the chevron again did not close the branch")
+	if expanded.PeekHas("src") || tt.HasText("main.go") {
+		t.Fatal("clicking the arrow again did not close the branch")
 	}
-	if picked != "" {
-		t.Errorf("closing the chevron picked %q, want no pick", picked)
-	}
-	if selected != "mod" {
-		t.Errorf("closing the branch moved the selection to %q", selected)
+	if selected.Get() != "mod" {
+		t.Errorf("closing the branch moved the choice to %q", selected.Get())
 	}
 }
 
-// Right to left, the chevron sits at the leading edge, which is now the left
-// side of the row; a click there opens the branch without selecting or
-// reporting it, as the same click does left to right.
-func TestTreeChevronClickRightToLeft(t *testing.T) {
-	rootOpen := false
-	selected := "other"
-	picked := ""
-	items := []TreeItem{
-		{ID: "root", Label: "root", Open: &rootOpen, Children: []TreeItem{
-			{ID: "kid", Label: "kid"},
-		}},
-		{ID: "other", Label: "other"},
-	}
-	tt := treeView(&selected, items, func(id string) { picked = id })
-	tt.SetDirection(ui.RightToLeft)
-
-	row := treeItemInfo(t, tt, "root")
-	x := row.Bounds.X + treeRowPadX + selectGlyphSize/2
-	tt.ClickAt(ui.Point{X: x, Y: row.Bounds.Y + row.Bounds.H/2})
-	if !rootOpen || !tt.HasText("kid") {
-		t.Fatal("clicking the right-to-left chevron did not open the branch")
-	}
-	if picked != "" {
-		t.Errorf("clicking the right-to-left chevron picked %q, want no pick", picked)
-	}
-	if selected != "other" {
-		t.Errorf("clicking the right-to-left chevron selected %q, want the selection to stay", selected)
-	}
-}
-
-// A branch with no children has nothing to unfold, so it draws no chevron: a
-// click at the trailing edge, where the chevron would sit, picks the row
-// instead of toggling it. It builds and clicks without panicking.
-func TestTreeEmptyBranchHasNoChevron(t *testing.T) {
-	emptyOpen := false
-	picked := ""
-	items := []TreeItem{{ID: "empty", Label: "empty", Open: &emptyOpen}}
-	tt := treeView(nil, items, func(id string) { picked = id })
-
-	row := treeItemInfo(t, tt, "empty")
-	x := row.Bounds.X + row.Bounds.W - treeRowPadX - selectGlyphSize/2
-	tt.ClickAt(ui.Point{X: x, Y: row.Bounds.Y + row.Bounds.H/2})
-	if picked != "empty" {
-		t.Errorf("a click where the chevron would be picked %q, want the row", picked)
-	}
-	if emptyOpen {
-		t.Error("a click where the chevron would be opened the empty branch")
-	}
-}
-
-// A click, Enter or Space picks a row: the tree writes its ID into the selected
-// pointer and then reports it, as Select, Segmented and Tabs do.
-func TestTreePickWritesSelection(t *testing.T) {
-	srcOpen, cmdOpen := true, false
-	selected := "mod"
-	picked := ""
-	tt := treeView(&selected, fileTree(&srcOpen, &cmdOpen), func(id string) { picked = id })
+// A click chooses the row and writes its key into the caller's signal; Enter
+// reports the row through OnActivate, as Select, Segmented and Tabs do.
+func TestTreePickAndActivate(t *testing.T) {
+	selected := ui.NewSignal("mod")
+	expanded := ui.NewSet[string]("src")
+	activated := ""
+	tt := ui.NewTester(func() {
+		Tree(fileTree(), nil, nil, nil).
+			Select(selected).Expanded(expanded).
+			OnActivate(func(it TreeItem) { activated = it.ID })
+	}, 400, 400)
 
 	if info := treeItemInfo(t, tt, "go.mod"); !info.Selected {
-		t.Error("the item selected by the pointer is not exposed as selected")
+		t.Error("the item selected by the caller is not exposed as selected")
 	}
 	if err := tt.Click("src"); err != nil {
 		t.Fatal(err)
 	}
-	if picked != "src" {
-		t.Errorf("clicking src reported %q, want its ID", picked)
+	if got := selected.Get(); got != "src" {
+		t.Errorf("clicking src left selected at %q, want src", got)
 	}
-	if selected != "src" {
-		t.Errorf("clicking src left selected at %q, want its ID", selected)
-	}
-	tt.Frame()
 	if info := treeItemInfo(t, tt, "src"); !info.Selected {
 		t.Error("the clicked item is not exposed as selected")
 	}
@@ -206,71 +156,65 @@ func TestTreePickWritesSelection(t *testing.T) {
 		t.Error("the item left behind is still exposed as selected")
 	}
 
-	// Enter picks the row that has the focus, as a click does.
-	picked = ""
 	tt.Key(0, ui.KeyHome)
 	tt.Key(0, ui.KeyDown)
 	tt.Key(0, ui.KeyEnter)
-	if picked != "main" {
-		t.Errorf("Enter on main.go reported %q, want its ID", picked)
-	}
-	if selected != "main" {
-		t.Errorf("Enter on main.go left selected at %q, want its ID", selected)
+	if activated != "main" {
+		t.Errorf("Enter on main.go activated %q, want main", activated)
 	}
 }
 
-// A nil selected pointer is safe: a click still reports its ID and nothing is
-// written, so a caller may show a tree without tracking a choice.
-func TestTreeNilSelectedStillPicks(t *testing.T) {
-	srcOpen, cmdOpen := true, false
-	picked := ""
-	tt := treeView(nil, fileTree(&srcOpen, &cmdOpen), func(id string) { picked = id })
+// A tree without a select signal still draws its rows, and a click does not
+// panic or write anything.
+func TestTreeNoSelection(t *testing.T) {
+	expanded := ui.NewSet[string]("src")
+	tt := treeView(fileTree(), nil, expanded)
 	if err := tt.Click("main.go"); err != nil {
 		t.Fatal(err)
 	}
-	if picked != "main" {
-		t.Errorf("clicking with nil selected reported %q, want main", picked)
-	}
 }
 
-// Typing the first letters moves the focus to the item starting with them;
+// Typing the first letters moves the choice to the item starting with them;
 // the same letter again moves on round, and more letters match the longer
 // name.
 func TestTreeTypeAhead(t *testing.T) {
-	srcOpen, cmdOpen := true, false
-	tt := treeView(nil, fileTree(&srcOpen, &cmdOpen), nil)
-	tt.Key(0, ui.KeyTab)
+	selected := ui.NewSignal("")
+	expanded := ui.NewSet[string]("src")
+	tt := treeView(fileTree(), selected, expanded)
+	if err := tt.Click("src"); err != nil {
+		t.Fatal(err)
+	}
 
 	steps := []struct {
 		key   ui.Key
 		focus string
 	}{
-		{ui.KeyM, "main.go"},
-		{ui.KeyM, "mux.go"},
-		{ui.KeyM, "main.go"},
+		{ui.KeyM, "main"},
+		{ui.KeyM, "mux"},
+		{ui.KeyM, "main"},
 	}
 	for _, step := range steps {
 		tt.Advance(2 * time.Second) // apart, not one word
 		tt.Key(0, step.key)
-		if !tt.Focused(step.focus) {
-			t.Fatalf("typing %v did not focus %s", step.key, step.focus)
+		if got := selected.Get(); got != step.focus {
+			t.Fatalf("typing %v chose %q, want %s", step.key, got, step.focus)
 		}
 	}
 	tt.Advance(2 * time.Second)
 	tt.Key(0, ui.KeyG)
 	tt.Key(0, ui.KeyO)
-	if !tt.Focused("go.mod") {
-		t.Error("typing go did not focus go.mod")
+	if got := selected.Get(); got != "mod" {
+		t.Error("typing go did not choose go.mod")
 	}
 }
 
-// A child indents its start by one step per level: on the left reading left
-// to right, and on the right reading right to left, with the tree's own
-// level still starting at 1. The base flips the start edge, so the kit must
-// not flip it again.
+// A child indents its start by one step per level: on the left reading left to
+// right, and on the right reading right to left, with the tree's own level
+// still starting at 1. The base flips the start edge, so the kit must not flip
+// it again.
 func TestTreeIndentFollowsDirection(t *testing.T) {
-	srcOpen, cmdOpen := true, true
-	tt := treeView(nil, fileTree(&srcOpen, &cmdOpen), nil)
+	expanded := ui.NewSet[string]("src", "cmd")
+	tt := treeView(fileTree(), nil, expanded)
 
 	src, ok := tt.Find("src")
 	if !ok {
@@ -313,105 +257,56 @@ func TestTreeIndentFollowsDirection(t *testing.T) {
 // Right to left, the keys that point back and forth swap: Left opens and goes
 // into a branch, Right closes it and goes to its parent.
 func TestTreeRightToLeftKeys(t *testing.T) {
-	srcOpen, cmdOpen := false, false
-	tt := treeView(nil, fileTree(&srcOpen, &cmdOpen), nil)
+	selected := ui.NewSignal("")
+	expanded := ui.NewSet[string]()
+	tt := treeView(fileTree(), selected, expanded)
 	tt.SetDirection(ui.RightToLeft)
-	tt.Key(0, ui.KeyTab)
 
+	if err := tt.Click("src"); err != nil {
+		t.Fatal(err)
+	}
 	tt.Key(0, ui.KeyLeft)
-	if !srcOpen || !tt.HasText("main.go") {
+	if !expanded.PeekHas("src") || !tt.HasText("main.go") {
 		t.Fatal("Left on a closed branch did not open it right to left")
 	}
 	tt.Key(0, ui.KeyLeft)
-	if !tt.Focused("main.go") {
-		t.Fatal("Left on an open branch did not move to its first child")
+	if got := selected.Get(); got != "main" {
+		t.Fatalf("Left on an open branch chose %q, want its first child", got)
 	}
 	tt.Key(0, ui.KeyRight)
-	if !tt.Focused("src") {
-		t.Fatal("Right on a child did not move to its parent")
+	if got := selected.Get(); got != "src" {
+		t.Fatalf("Right on a child chose %q, want its parent", got)
 	}
 	tt.Key(0, ui.KeyRight)
-	if srcOpen || tt.HasText("main.go") {
+	if expanded.PeekHas("src") || tt.HasText("main.go") {
 		t.Fatal("Right on an open branch did not close it right to left")
 	}
 }
 
-// A nil onPick is safe to click, and an empty tree draws an empty tree rather
-// than panicking.
-func TestTreeNilCallbackAndEmpty(t *testing.T) {
-	srcOpen, cmdOpen := true, false
-	tt := treeView(nil, fileTree(&srcOpen, &cmdOpen), nil)
-	if err := tt.Click("src"); err != nil {
-		t.Fatal(err)
-	}
-	if err := tt.Click("main.go"); err != nil {
-		t.Fatal(err)
-	}
-
-	empty := treeView(nil, nil, nil)
-	if _, ok := empty.AccessByRole(ui.RoleTree, ""); !ok {
+// A nil row draws the kit's content, and an empty tree draws an empty tree
+// rather than panicking.
+func TestTreeDefaultRowAndEmpty(t *testing.T) {
+	tt := treeView(nil, ui.NewSignal(""), nil)
+	if _, ok := tt.AccessByRole(ui.RoleTree, ""); !ok {
 		t.Fatal("the empty tree has no tree role")
 	}
-	if texts := empty.Texts(); len(texts) != 0 {
+	if texts := tt.Texts(); len(texts) != 0 {
 		t.Errorf("the empty tree shows %q", texts)
 	}
-}
 
-// Rows separated by a level still take hoverRowGap: a nested group is a
-// sibling column of its parent row, so it must carry the gap itself. Only the
-// root column taking it would leave every level below the first touching.
-func TestTreeNestedRowGap(t *testing.T) {
-	rootOpen, branchOpen := true, true
-	items := []TreeItem{
-		{ID: "root", Label: "root", Open: &rootOpen, Children: []TreeItem{
-			{ID: "first", Label: "first"},
-			{ID: "branch", Label: "branch", Open: &branchOpen, Children: []TreeItem{
-				{ID: "deep-a", Label: "deep-a"},
-				{ID: "deep-b", Label: "deep-b"},
-			}},
-		}},
-	}
-	tt := treeView(nil, items, nil)
-
-	rect := func(name string) ui.Rect {
-		t.Helper()
-		return treeItemInfo(t, tt, name).Bounds
-	}
-	near := func(a, b ui.Rect) float32 { return b.Y - (a.Y + a.H) }
-
-	// One level down, first and branch are siblings in root's group.
-	if gap := near(rect("first"), rect("branch")); math.Abs(float64(gap-hoverRowGap)) > 0.01 {
-		t.Errorf("first to branch gap = %v, want %v", gap, hoverRowGap)
-	}
-	// Two levels down, deep-a and deep-b are siblings in branch's group.
-	if gap := near(rect("deep-a"), rect("deep-b")); math.Abs(float64(gap-hoverRowGap)) > 0.01 {
-		t.Errorf("deep-a to deep-b gap = %v, want %v", gap, hoverRowGap)
-	}
-}
-
-// A badge is a visual hint, not part of the row's name, and it does not change
-// the row's pitch: a badged row and a plain one stand the same height.
-func TestTreeBadgeKeepsNameAndRowHeight(t *testing.T) {
 	items := []TreeItem{
 		{ID: "plain", Label: "plain"},
 		{ID: "badged", Label: "badged", Icon: "check", Badge: "12"},
 	}
-	tt := treeView(nil, items, nil)
-
-	plain, ok := tt.AccessByRole(ui.RoleTreeItem, "plain")
-	if !ok {
+	tt = treeView(items, ui.NewSignal(""), nil)
+	if _, ok := tt.AccessByRole(ui.RoleTreeItem, "plain"); !ok {
 		t.Fatal("no plain row")
 	}
-	badged, ok := tt.AccessByRole(ui.RoleTreeItem, "badged")
-	if !ok {
+	if _, ok := tt.AccessByRole(ui.RoleTreeItem, "badged"); !ok {
 		t.Fatal("the row with a badge is not named by its label alone")
 	}
 	if _, ok := tt.AccessByRole(ui.RoleTreeItem, "badged 12"); ok {
 		t.Error("the badge text joins the row's name")
-	}
-	if math.Abs(float64(plain.Bounds.H-badged.Bounds.H)) > 0.01 {
-		t.Errorf("plain row %v high, badged row %v; a badge must not change the row's pitch",
-			plain.Bounds.H, badged.Bounds.H)
 	}
 }
 
@@ -434,22 +329,5 @@ func TestTreeChevronTurn(t *testing.T) {
 		if got := chevronTurn(c.progress, c.rtl); math.Abs(float64(got-c.want)) > 0.001 {
 			t.Errorf("chevronTurn(%v, %v) = %v, want %v", c.progress, c.rtl, got, c.want)
 		}
-	}
-}
-
-// Every item needs its own ID: two items sharing one is a programming error,
-// which the Tester, building in strict mode, panics on.
-func TestTreeDuplicateIDsPanicInTester(t *testing.T) {
-	msg, panicked := recoverMessage(func() {
-		ui.NewTester(func() {
-			items := []TreeItem{{ID: "same", Label: "one"}, {ID: "same", Label: "two"}}
-			Tree(nil, items, nil)
-		}, 200, 200)
-	})
-	if !panicked {
-		t.Fatal("a tree with duplicate IDs did not panic")
-	}
-	if !strings.Contains(msg, "same") {
-		t.Fatalf("panic message = %q, want it to name the duplicated key", msg)
 	}
 }

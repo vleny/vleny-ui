@@ -17,6 +17,10 @@ func Spinner(size float32) ui.Element {
 	if size <= 0 {
 		size = IconSize
 	}
-	// TODO(mygo 1.0): .TextColor(theme.Of().Icon) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	return ui.Spinner().Size(size, size).Style(s.TextColor(theme.Of().Icon), s.NoShrink(true))
+	return ui.Spinner().Style(
+		s.Width(size),
+		s.Height(size),
+		s.TextColor(func() s.Color { return theme.Of().Icon }),
+		s.NoShrink(true),
+	)
 }

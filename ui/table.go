@@ -16,14 +16,11 @@ import (
 // parts it from the group above, so a long dialog reads in blocks without an
 // outer card around each one.
 func DialogSection(title string, body func()) {
-	tk := theme.Of()
 	ui.Column().Style(s.Width(s.Fill), s.Gap(dialogSectionBodyGap)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(dialogSectionTitleGap), s.Align(s.Center)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(tk.TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text(title).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.FontWeight(s.Weight(
-				FontWeightSemibold)), s.TextColor(tk.TextSecondary), s.SingleLine(true))
-			// TODO(mygo 1.0): .Background(tk.BorderHairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Box().Style(s.Height(ruleHeight), s.Grow(1), s.Background(tk.BorderHairline))
+				FontWeightSemibold)), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
+			ui.Box().Style(s.Height(ruleHeight), s.Grow(1), s.Background(func() s.Color { return theme.Of().BorderHairline }))
 		})
 		body()
 	})
@@ -39,24 +36,20 @@ type TableCol struct {
 
 // TableCaption names a table inside a dialog section.
 func TableCaption(text string) {
-	// TODO(mygo 1.0): .TextColor(theme.Of().TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Text(text).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.FontWeight(s.Weight(
-		FontWeightSemibold)), s.TextColor(theme.Of().TextSecondary), s.SingleLine(true))
+		FontWeightSemibold)), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 }
 
 // TableHeader draws the column titles and the rule below them.
 func TableHeader(cols []TableCol) {
-	tk := theme.Of()
 	ui.Column().Style(s.Width(s.Fill)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Height(dialogTableHeaderHeight), s.Gap(tableRowGap), s.Align(s.Center)).Children(func() {
 			for _, col := range cols {
-				// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .TextAlign(col.Align) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextAlign(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				title := ui.Text(col.Title).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(tk.TextTertiary), s.MaxLines(1), s.TextAlign(col.Align)).TruncateMiddle()
+				title := ui.Text(col.Title).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(func() s.Color { return theme.Of().TextTertiary }), s.MaxLines(1), s.TextAlign(col.Align)).TruncateMiddle()
 				SizeTableColumn(title, col)
 			}
 		})
-		TableRule(tk.Border)
+		TableRule(s.Palette.Border)
 	})
 }
 
@@ -64,7 +57,6 @@ func TableHeader(cols []TableCol) {
 // since a table grows and shrinks with the project; a last row leaves out the
 // closing rule.
 func TableRow(key string, cols []TableCol, last bool, cell func(col int)) {
-	tk := theme.Of()
 	ui.Column().Key(key).Style(s.Width(s.Fill)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.MinHeight(dialogTableRowHeight), s.Gap(tableRowGap), s.Align(s.Center)).Children(func() {
 			for i := range cols {
@@ -72,7 +64,7 @@ func TableRow(key string, cols []TableCol, last bool, cell func(col int)) {
 			}
 		})
 		if !last {
-			TableRule(tk.BorderHairline)
+			TableRule(theme.Of().BorderHairline)
 		}
 	})
 }
@@ -80,7 +72,6 @@ func TableRow(key string, cols []TableCol, last bool, cell func(col int)) {
 // TableCell is one value of a TableRow, sized and aligned to its column. A value
 // that does not fit is truncated; TableCellWrap keeps its text.
 func TableCell(col TableCol, text string, color s.Color) {
-	// TODO(mygo 1.0): .TextAlign(col.Align) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextAlign(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	cell := EllipsisText(text, 0).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.TextColor(color), s.TextAlign(col.Align))
 	SizeTableColumn(cell, col)
 }
@@ -88,7 +79,6 @@ func TableCell(col TableCol, text string, color s.Color) {
 // TableCellWrap is TableCell for a value that may run over more than one line,
 // such as the reason a file failed.
 func TableCellWrap(col TableCol, text string, color s.Color) {
-	// TODO(mygo 1.0): .TextAlign(col.Align) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextAlign(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	cell := ui.Text(text).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.TextColor(color), s.MaxLines(2), s.TextAlign(col.Align))
 	SizeTableColumn(cell, col)
 }
@@ -103,8 +93,8 @@ func TableRule(color s.Color) {
 // columns leave when the width is 0.
 func SizeTableColumn(e ui.Element, col TableCol) {
 	if col.Width > 0 {
-		e.Width(col.Width)
+		e.Style(s.Width(col.Width))
 		return
 	}
-	e.Grow(1).MinWidth(0)
+	e.Style(s.Grow(1), s.MinWidth(0))
 }

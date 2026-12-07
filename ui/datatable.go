@@ -1,21 +1,19 @@
 package vlenyui
 
 import (
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// DataTableProps is a data table's columns, row count and kit choices. The
-// zero value draws a table with no columns and no rows.
+// DataTableProps is a data table's columns, name and kit choices. The zero
+// value draws a table with no columns.
 type DataTableProps struct {
 	// Columns are the table's columns, as MyGo's Table takes them: titles,
 	// widths, alignment and the sortable, fixed and row-header flags. MyGo
 	// owns resizing, moving and the sort clicks.
 	Columns []ui.TableColumn
-	// Rows is the number of rows. A negative count draws none.
-	Rows int
 	// Label names the table for assistive technology. An empty label leaves
 	// it unnamed.
 	Label string
@@ -23,37 +21,39 @@ type DataTableProps struct {
 	RowHeight float32
 }
 
-// TODO(mygo 1.0): ui.ListState is gone: List takes items, a key and a row function; selection is a *ui.Signal[K] or a *ui.Set[K]
 // DataTable is the kit's data table: MyGo's Table with the kit's row height,
 // surface and name. It builds only the rows in view, so a long set scrolls
 // without building all its rows; the user resizes and moves columns, sorts by
-// a sortable header and chooses rows through s, as MyGo's Table does.
+// a sortable header and chooses rows through the returned table, as MyGo's
+// Table does.
 //
-// cell draws one cell and may build any element, such as a Text, an Input or a
-// Button, so a table edits in place; DataText is the kit's one-line text cell.
-// A nil cell draws empty cells. A nil s leaves MyGo's own list state and
-// content-high rows: pass a state to keep a choice, a sort or the kit's row
-// height. The wrapper sets s.RowHeight, since MyGo reads it from there.
-func DataTable(s *ui.ListState, p DataTableProps, cell func(row, col int)) ui.Element {
+// The caller shows and keys the items and owns the choice, the sort and the
+// column layout: chain Select, Sort or Columns on the returned table with a
+// signal. cell draws one cell and may build any element, such as a Text, an
+// Input or a Button, so a table edits in place; DataText is the kit's one-line
+// text cell. A nil cell draws empty cells.
+func DataTable[T any, K comparable](items []T, key func(T) K, p DataTableProps, cell func(item T, col int)) *ui.TableElement[T, K] {
 	if cell == nil {
-		cell = func(int, int) {}
+		cell = func(T, int) {}
 	}
-	rows := max(p.Rows, 0)
-	if s != nil {
-		switch {
-		case p.RowHeight > 0:
-			s.RowHeight = p.RowHeight
-		case s.RowHeight <= 0:
-			s.RowHeight = InlineHeight
-		}
+	height := p.RowHeight
+	if height <= 0 {
+		height = InlineHeight
 	}
-	table := ui.Table(s, p.Columns, rows, cell).Style(style.Grow(1), style.Width(style.Fill))
-	return withLabel(table, p.Label)
+	table := ui.Table(items, key, p.Columns, cell).
+		Style(s.Grow(1), s.Width(s.Fill)).
+		RowHeight(height)
+	if p.Label != "" {
+		table.Label(p.Label)
+	}
+	return table
 }
 
 // DataText is a cell's text: the kit's body step, one line, ellipsized when
 // the column is narrower than the text.
 func DataText(text string) ui.Element {
-	// TODO(mygo 1.0): .FontSize(theme.Of().FontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	return ui.Text(text).Style(style.FontSize(theme.Of().FontSize), style.SingleLine(true))
+	return ui.Text(text).Style(
+		s.FontSize(func() float32 { return theme.Of().FontSize }),
+		s.SingleLine(true),
+	)
 }

@@ -37,36 +37,57 @@ type ChipProps struct {
 // and icon, so an icon-only chip needs its accessible name from somewhere
 // else: pass it through the caller's own label or wrap the chip.
 func Chip(text string, p ChipProps) ui.Element {
-	tk := theme.Of()
-	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-	b := ui.ButtonBase().Style(s.Height(chipHeight), s.Padding(0, chipPadX, 0, chipPadX), s.Gap(chipGap), s.Radius(chipHeight/2), s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true), s.Cursor(s.CursorPointer)).Unselectable().
-		Transition(RowTransition).Checked(p.Selected).Disabled(p.Disabled)
+	b := ui.ButtonBase().Style(
+		s.Height(chipHeight),
+		s.Padding(0, chipPadX, 0, chipPadX),
+		s.Gap(chipGap),
+		s.Radius(chipHeight/2),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.NoShrink(true),
+		s.Cursor(s.CursorPointer),
+		RowTransition,
+		themed(func(tk *theme.Tokens) s.Attr {
+			return chipStyle(tk, p.Selected, p.Disabled)
+		}),
+	).Unselectable().Checked(p.Selected).Disabled(p.Disabled)
 	if text != "" {
 		b.Label(text)
 	}
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	// TODO(mygo 1.0): Pressed() is gone: style the press with s.Pressed(…), or use .OnPointer
-	bg, border, fg := chipColors(tk, p.Selected, b.Hovered(), b.Pressed(), p.Disabled)
-	// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-	b.Background(bg).Border(1, border).TextColor(fg)
 	b.Children(func() {
 		if p.DotColor.A > 0 {
-			colorDot(tk, p.DotColor)
+			colorDot(theme.Of(), p.DotColor)
 		}
 		if p.Icon != nil {
-			leadingGlyph(p.Icon, chipGlyphSize, fg)
+			// The glyph takes its color from the pill, so it steps with the
+			// pointer and the choice as the text does.
+			ui.Icon(p.Icon).Style(s.FontSize(chipGlyphSize), s.NoShrink(true)).AccessHidden(true)
 		}
 		if text != "" {
 			ui.Text(text).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.SingleLine(true))
 		}
 	})
-	// TODO(mygo 1.0): Clicked() is gone: run the code in .OnClick(func() { … })
-	if p.OnClick != nil && b.Clicked() {
-		p.OnClick()
+	if p.OnClick != nil {
+		b.OnClick(p.OnClick)
 	}
 	return b
+}
+
+// chipStyle is the pill's fills, border and text in the resting, hovered and
+// pressed states. The tokens outside the palette need the theme's values, so
+// the whole bundle, states included, is rebuilt in a dynamic binding.
+func chipStyle(tk *theme.Tokens, selected, disabled bool) s.Attr {
+	restBG, restBorder, restFG := chipColors(tk, selected, false, false, disabled)
+	hoverBG, hoverBorder, hoverFG := chipColors(tk, selected, true, false, disabled)
+	pressBG, pressBorder, pressFG := chipColors(tk, selected, false, true, disabled)
+	return s.Of(
+		s.Background(restBG),
+		s.BorderWidth(1),
+		s.BorderColor(restBorder),
+		s.TextColor(restFG),
+		s.Hover(s.Background(hoverBG), s.BorderColor(hoverBorder), s.TextColor(hoverFG)),
+		s.Pressed(s.Background(pressBG), s.BorderColor(pressBorder), s.TextColor(pressFG)),
+	)
 }
 
 // chipColors picks the pill's fill, border and text. Selected keeps the
