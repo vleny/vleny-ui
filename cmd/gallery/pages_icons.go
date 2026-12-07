@@ -26,64 +26,77 @@ const iconBatch = 48
 // copies the code that draws it; the file name is the whole API.
 func drawIcons(g *gallery) {
 	all := vui.IconNames()
-	names := filterIcons(all, g.iconQuery)
-	shown := names
-	if compact() {
-		if g.iconShownQuery != g.iconQuery || g.iconShown == 0 {
-			g.iconShownQuery = g.iconQuery
-			g.iconShown = iconBatch
-		}
-		if g.iconShown < len(names) {
-			shown = names[:g.iconShown]
-		}
+	compactLayout := compact()
+	if compactLayout {
+		// A new search starts the batch over. The apply may write signals; a
+		// view body may not.
+		ui.Watch(func() string { return g.iconQuery.Get() }, func(query, _ string) {
+			if query == g.iconShownQuery.Peek() && g.iconShown.Peek() != 0 {
+				return
+			}
+			g.iconShownQuery.Set(query)
+			g.iconShown.Set(iconBatch)
+		})
+	}
+	count := func() {
+		ui.Text(func() string {
+			return fmt.Sprintf("%d / %d", len(filterIcons(all, g.iconQuery.Get())), len(all))
+		}).Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
 	}
 
 	demoui.Section("图标集", "点击卡片把 vui.Icon(...) 写入剪贴板", func() {
 		ui.Column().Style(s.Gap(12)).Children(func() {
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if compact() {
+			if compactLayout {
 				// A 280-wide field would push the count off the page edge, so
 				// the field fills the column and the count sits below it.
 				ui.Column().Style(s.Gap(8)).Children(func() {
-					vui.SearchField(&g.iconQuery, vui.SearchFieldProps{
+					vui.SearchField(g.iconQuery, vui.SearchFieldProps{
 						Placeholder: "搜索图标名",
 						Label:       "搜索图标",
-					}).FillWidth()
-					vui.Hint(fmt.Sprintf("%d / %d", len(names), len(all)))
+					}).Style(s.Width(s.Fill))
+					count()
 				})
 			} else {
 				ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
-					vui.SearchField(&g.iconQuery, vui.SearchFieldProps{
+					vui.SearchField(g.iconQuery, vui.SearchFieldProps{
 						Placeholder: "搜索图标名",
 						Label:       "搜索图标",
 						Width:       280,
 					})
 					ui.Box().Style(s.Grow(1))
-					vui.Hint(fmt.Sprintf("%d / %d", len(names), len(all)))
+					count()
 				})
 			}
-			if len(names) == 0 {
-				vui.Empty(vui.EmptyProps{
-					Icon:        "search",
-					Title:       "没有匹配的图标",
-					Description: "换个关键字，或清空搜索查看全部。",
-				})
-				return
-			}
-			ui.Row().Style(s.Wrap(true), s.Gap(8)).Children(func() {
-				for _, name := range shown {
-					iconCard(name)
+			ui.Dynamic(func() {
+				names := filterIcons(all, g.iconQuery.Get())
+				if len(names) == 0 {
+					vui.Empty(vui.EmptyProps{
+						Icon:        "search",
+						Title:       "没有匹配的图标",
+						Description: "换个关键字，或清空搜索查看全部。",
+					})
+					return
 				}
-			})
-			// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-			if len(shown) < len(names) {
-				ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center)).Children(func() {
-					more := fmt.Sprintf("显示更多（还有 %d 个）", len(names)-len(shown))
-					if vui.SmallGhostButton(more).Clicked() {
-						g.iconShown += iconBatch
+				shown := names
+				if compactLayout {
+					if n := g.iconShown.Get(); n < len(names) {
+						shown = names[:n]
+					}
+				}
+				ui.Row().Style(s.Wrap(true), s.Gap(8)).Children(func() {
+					for _, name := range shown {
+						iconCard(name)
 					}
 				})
-			}
+				if compactLayout && len(shown) < len(names) {
+					ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center)).Children(func() {
+						more := fmt.Sprintf("显示更多（还有 %d 个）", len(names)-len(shown))
+						vui.SmallGhostButton(more).OnClick(func() {
+							g.iconShown.Update(func(n int) int { return n + iconBatch })
+						})
+					})
+				}
+			})
 		})
 	})
 }
@@ -110,20 +123,15 @@ func iconCard(name string) {
 	tk := theme.Of()
 	code := `vui.Icon("` + name + `")`
 
-	// TODO(mygo 1.0): .Radius(tk.RadiusMD) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(tk.SurfaceRaised) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
-	card := ui.ButtonBase().Key(name).Style(s.Width(iconCardWidth), s.Height(84), s.Direction(s.Vertical), s.Align(s.Center), s.Justify(s.Center), s.Gap(6), s.Radius(tk.RadiusMD), s.Background(tk.SurfaceRaised), s.Cursor(s.CursorPointer)).Transition(vui.RowTransition).
-		Label("复制图标 " + name)
+	card := ui.ButtonBase().Key(name).Style(
+		s.Width(iconCardWidth), s.Height(84), s.Direction(s.Vertical), s.Align(s.Center),
+		s.Justify(s.Center), s.Gap(6), s.Radius(tk.RadiusMD), s.Background(tk.SurfaceRaised),
+		s.Cursor(s.CursorPointer), vui.RowTransition,
+		s.Hover(s.Background(tk.FillStrong)),
+	).Label("复制图标 " + name)
 	vui.Tooltip(card, code)
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	if card.Hovered() {
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		card.Background(tk.FillStrong)
-	}
 	card.Children(func() {
 		vui.Lucide(name, 20, tk.TextPrimary)
-		// TODO(mygo 1.0): .TextColor(tk.TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(name).Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(tk.TextSecondary), s.SingleLine(true))
 	})
 	card.OnClick(func() {

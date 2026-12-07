@@ -59,9 +59,17 @@ func galleryDock() *vui.DockLayout {
 	}
 }
 
+// dockRevision asks the page to draw the dock again after it replaces the
+// tree. The layout itself is an ordinary value the program owns; the view runs
+// once, so a new tree needs a signal to rebuild the dock around it.
+var dockRevision = ui.NewSignal(0)
+
 // drawDock shows the docking layout: splits, tabsets, edge borders and
 // floating panels, all of them driven by the tree the gallery holds.
 func drawDock(g *gallery) {
+	// Follow the reset button: it replaces the plain tree the page hands the
+	// dock.
+	dockRevision.Get()
 	tk := theme.Of()
 	if compact() {
 		// A dock is a three-pane desktop workspace: at phone width it would
@@ -74,13 +82,12 @@ func drawDock(g *gallery) {
 	ui.Column().Style(s.Gap(12)).Children(func() {
 		demoui.NoteLine("拖动标签换位，拖到正文边缘就地分栏，拖出停靠区成为浮窗；标题栏空白处拖动整个分组。")
 		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
-			if vui.SecondaryButton("重置布局").Clicked() {
+			vui.SecondaryButton("重置布局").OnClick(func() {
 				g.dockLayout = galleryDock()
-			}
+				dockRevision.Update(func(n int) int { return n + 1 })
+			})
 			vui.Hint("关闭、浮动与停靠到边缘也可以从标签的右键菜单完成。")
 		})
-		// TODO(mygo 1.0): .Radius(tk.RadiusMD) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Border(tk.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Width(s.Fill), s.Height(500), s.Overflow(s.Clip), s.Radius(tk.RadiusMD), s.BorderWidth(1), s.BorderColor(tk.Border)).Children(func() {
 			vui.Dock(g.dockLayout, vui.DockProps{
 				Content: func(tab vui.DockTab) {
@@ -115,7 +122,6 @@ func drawDock(g *gallery) {
 func drawDockTab(tab vui.DockTab) {
 	tk := theme.Of()
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(16), s.Gap(6)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(tab.Title).Style(s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine), s.TextColor(tk.TextPrimary), s.SingleLine(true))
 		demoui.NoteLine(dockDemoNotes[tab.ID])
 	})
