@@ -166,9 +166,11 @@ export const families: Family[] = [
     name: "主题",
     latin: "Theme",
     blurb: "共享主题、调色板与派生",
-    description: "Vleny UI 主题：theme.Of、Theme、LightTheme、暗色与亮色调色板、主题变体、令牌结构、混合、强调色派生与阴影层级。",
+    description: "Vleny UI 主题：theme.Apply 运行时切换、Theme 与 LightTheme、暗色与亮色调色板、theme.Of / OfTheme / OfPainter 令牌快照、组件颜色角色、主题变体、令牌结构、混合、强调色派生与阴影层级。",
     picks: [
       { task: "在控件里取颜色与圆角", entry: "theme.Of" },
+      { task: "查组件该用的颜色角色", entry: "theme.Surface" },
+      { task: "运行时切换亮暗主题", entry: "theme.Apply" },
       { task: "把主题交给 MyGo 控件", entry: "Theme" },
       { task: "换成自己的品牌色", entry: "theme.WithAccent" },
       { task: "查看全部令牌字段", entry: "theme.Tokens" },

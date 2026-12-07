@@ -19,7 +19,7 @@
 - **不放业务状态**：业务数据、数据库、会话状态一律不进本库。组件只接收信号、参数与回调。
 - **不放页面与 IA**：不提供导航结构、页面清单、菜单项。外壳只给槽位。
 - **不写死产品文案**：用户可见字符串（含无障碍名）由调用方传入；默认不得出现产品名、中文提示。
-- **不写死颜色/尺寸/字号**：颜色、字号基数、圆角取 `theme/tokens.go` 或 `theme.Of()`；DIP 度量与字号阶梯取 `ui/tokens.go`；动效取 `ui/motion.go`。新增令牌按类别进对应文件，并说明为什么需要新的一档。
+- **不写死颜色/尺寸/字号**：颜色取 `theme` 的包级角色（原生角色是 `s.Palette` token，其余在 `theme/roles.go` 是 `s.LightDark` 对）；字号阶梯与圆角取 `theme/scale.go`；DIP 度量取 `ui/tokens.go`；动效取 `ui/motion.go`。只在自定义调色板、颜色计算或 `Draw`/`DrawOver` 里取 `theme.OfTheme`/`OfPainter` 快照，不要用 `theme.Of()` 快照画静态样式。新增令牌按类别进对应文件，并说明为什么需要新的一档。
 - 不重写 MyGo 组件；先确认没有可用件，再加薄封装。
 
 ## API 约定
@@ -27,10 +27,12 @@
 - 视图函数是 `func()`，只在窗口打开时运行一次；之后由信号绑定更新。构造器挂到调用当下的隐式父元素栈，不接收 `*ui.Context`；需要窗口服务（主题、剪贴板、Toast 等）时在视图、handler 或 effect 里取 `ui.Current()`。
 - 构造器不能在 handler、绑定或 goroutine 里调用：那里没有当前父元素。handler 只改信号，让 `Show`/`For`/`Dynamic` 建元素。
 - 可变值用 `*ui.Signal`（切片、map 等不可比较的值用 `ui.NewSignalFunc` 配等值函数）；单选 / 多选集合用 `*ui.Signal[K]` / `*ui.Set[K]`。两个以上字段用 `Props`；可选回调接受 `nil`。
+- 文本与数值参数用 `ui.StringValue` / `ui.FloatValue` 泛型（值、函数、信号、memo、async）；选项列表用 `ui.ListValue[T]`（切片、函数、信号、memo、async），构造器用 `For` 跟随，不要缓存快照。
+- `NavPane` 这类 parts 构造器在视图里返回部件：`nav := NavPane(selected, props)` 后，在 `nav.Root.Children` 里用 `nav.Item` / `nav.Section` 建行；顶层 `NavItem`/`NavSection` 已移除。
 - 样式用 `style` 包的属性（`s.Width`、`s.Padding`、`s.Background`），颜色只用 `s.RGB`/`s.RGBA`/`s.Hex`；`style.Color{...}` 字面量不设置颜色，会被忽略。
 - 零值可用：零宽、零高、空字符串表示「按默认」或「不画」，不要 panic。
 - 只有编程错误（如缺失图标名、nil 的信号）可 panic；用户输入永远不能。
-- 构造器返回 MyGo 的元素类型（`ui.Element`、`*ui.TextInputElement`、`*ui.ListElement[T,K]` 等）；需要报告是否绘制时用 `bool`（见 `TitleBar`）。
+- 构造器返回 MyGo 的类型化元素（`*ui.TextInputElement`、`*ui.ListElement[T,K]`、`*ui.SplitElement` 等），让调用方能取基座方法；静态 helper 返回根 `ui.Element`。需要报告是否绘制时用 `bool`（见 `TitleBar`）。
 
 ## 新增控件
 
@@ -41,8 +43,9 @@
 
 ## 最易错
 
-- MyGo 的基座构造器在调用当下挂到当前父节点；`CollapsibleBase`、`MenuBase` 这类基座必须在 `Children` 闭包里创建。集合改为 `items` + `key` + `row` 数据驱动，不再暴露列表或网格状态对象。
+- MyGo 的基座构造器在调用当下挂到当前父节点；`CollapsibleBase`、`MenuBase` 这类基座必须在 `Children` 闭包里创建。`NavPane` 的 `Root.Children` 也一样，行用 parts 的 `Item`/`Section` 建。集合行走 `items` + `key` + `row` 数据驱动，不暴露列表或网格状态对象。
 - 全屏时 `ui.Current().TitleBar().Get().Height == 0`，`TitleBar` 返回 `false`；依附它的状态要复位。
+- 组件读 `theme/roles.go` 的包级角色；`theme.Of()`/`OfTheme` 是快照，只在自定义调色板、颜色计算和 `Draw`/`DrawOver`（用 `OfPainter`）里用。切换主题用 `theme.Apply`（或 `theme.FollowSystem`），静态角色与 `s.Palette` 在绘制时解析，不需要重建外壳。
 - `Theme()` 返回共享指针，调用方不得修改；需要变体时新建配置并 `theme.Compile`。
 - 视图只运行一次：普通 `if`/`for` 只跑一次，状态分支与列表用 `Show`/`For`/`Dynamic`；视图体里的 `Get` 只读一次，要跟随就放进绑定。
 - 渲染函数里不同步解码或读图；可变长列表每项用 `.Key(...)`；同父重复 Key 会记日志并在 Inspector 报出，不会 panic。

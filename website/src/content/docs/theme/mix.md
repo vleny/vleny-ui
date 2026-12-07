@@ -3,7 +3,7 @@ title: "theme.Mix"
 summary: "按权重把 a 混向 b，权重按 alpha 计算，和库的悬停与按下状态做法一致。"
 entries:
   - "theme.Mix"
-order: 4
+order: 5
 source: "https://github.com/vleny/vleny-ui/blob/main/theme/theme.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Mix"
 ---
