@@ -99,42 +99,45 @@ type nodeEditorLink struct {
 	moved      bool
 }
 
-func (s *NodeEditorState) handleInput(ev ui.InputEvent) bool {
+// pointerEvent dispatches one pointer event to the canvas's gesture state.
+func (s *NodeEditorState) pointerEvent(ev ui.PointerEvent) {
 	s.ensure()
-	// TODO(mygo 1.0): this ui.InputKind is gone: use OnPointer (ui.PointerEvent), OnPointerMove, OnKey (ui.KeyEvent), OnScroll, OnPinch and OnTouch
 	switch ev.Kind {
-	case ui.InputKeyDown:
-		return s.keyDown(ev)
-	case ui.InputKeyUp:
-		return s.keyUp(ev)
-	case ui.InputCommand:
-		return s.command(ev)
-	case ui.InputScroll:
-		return s.scroll(ev)
-	case ui.InputZoom:
-		return s.zoom(ev)
-	case ui.InputPointerDown:
-		return s.pointerDown(ev)
-	case ui.InputPointerMove:
-		return s.pointerMove(ev)
-	case ui.InputPointerUp:
-		return s.pointerUp(ev)
+	case ui.PointerPress:
+		s.pointerDown(ev)
+	case ui.PointerMove:
+		s.pointerMove(ev)
+	case ui.PointerRelease, ui.PointerCancel:
+		s.pointerUp(ev)
 	}
-	return false
 }
 
-func (s *NodeEditorState) local(ev ui.InputEvent) graph.Point {
-	return graph.Point{X: float64(ev.X), Y: float64(ev.Y)}
+// pointerHover follows the pointer over the canvas when nothing is pressed:
+// OnPointer gives a press's moves alone.
+func (s *NodeEditorState) pointerHover(x, y float32) {
+	s.pointerSeen = true
+	s.lastLocal = graph.Point{X: float64(x), Y: float64(y)}
+	s.lastWorld = s.View.ScreenToWorld(s.lastLocal)
+	if s.active == nil {
+		return
+	}
+	if s.mode == modeIdle {
+		s.updateHover(s.lastWorld)
+	}
 }
 
-func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
+func (s *NodeEditorState) localAt(x, y float32) graph.Point {
+	return graph.Point{X: float64(x), Y: float64(y)}
+}
+
+func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 	// A press on the canvas is outside the palette, which is a sibling and
 	// takes its own presses: dismiss it before the canvas gesture starts.
-	if s.addOpen {
+	if s.addOpen.Peek() {
 		s.closeAdd(false)
 	}
 	s.pointerSeen = true
-	s.lastLocal = s.local(ev)
+	s.lastLocal = s.localAt(ev.X, ev.Y)
 	s.lastWorld = s.View.ScreenToWorld(s.lastLocal)
 	if s.active == nil {
 		return false
@@ -150,7 +153,6 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 		return true
 	case 2:
 		s.mode = modePan
-		s.pointer = true
 		s.updateCursor()
 		return true
 	default:
@@ -158,7 +160,6 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 	}
 	if s.space {
 		s.mode = modePan
-		s.pointer = true
 		s.updateCursor()
 		return true
 	}
@@ -194,7 +195,6 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 				World: s.lastWorld, Local: s.lastLocal,
 			}) {
 				s.mode = modeHost
-				s.pointer = true
 				s.updateCursor()
 				return true
 			}
@@ -209,7 +209,6 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 		} else {
 			s.gregion = nodeEditorGroupRegion{armed: true, start: s.lastWorld, local: s.lastLocal}
 			s.mode = modeGroupRegion
-			s.pointer = true
 			s.updateCursor()
 			return true
 		}
@@ -227,7 +226,6 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 		if s.prepareNodeResize(node, handle, additive) {
 			s.disarmLongPress()
 			s.mode = modeResize
-			s.pointer = true
 			s.updateCursor()
 			return true
 		}
@@ -240,7 +238,6 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 			if s.prepareGroupResize(group, handle) {
 				s.disarmLongPress()
 				s.mode = modeGroupResize
-				s.pointer = true
 				s.updateCursor()
 				return true
 			}
@@ -261,14 +258,12 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 		}
 		s.startLink(hit.port)
 		s.mode = modeLink
-		s.pointer = true
 		s.updateCursor()
 		return true
 	case hitNode:
 		s.selectNode(hit.node, additive)
 		s.prepareNodeDrag(hit.node, additive)
 		s.mode = modePressNode
-		s.pointer = true
 		s.updateCursor()
 		return true
 	case hitGroup:
@@ -282,7 +277,6 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 			s.drag.gesture = s.nextGesture("group", uint64(hit.group))
 		}
 		s.mode = modePressGroup
-		s.pointer = true
 		s.updateCursor()
 		return true
 	case hitAnnotation:
@@ -293,7 +287,6 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 		s.drag.additive = additive
 		s.drag.gesture = s.nextGesture("note", uint64(hit.annotation))
 		s.mode = modePressAnnotation
-		s.pointer = true
 		s.updateCursor()
 		return true
 	case hitBundle:
@@ -306,7 +299,6 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 			s.drag.gesture = s.nextGesture("bundle", uint64(hit.bundle))
 		}
 		s.mode = modePressBundle
-		s.pointer = true
 		s.updateCursor()
 		return true
 	case hitEdge:
@@ -314,7 +306,6 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 		s.drag.localStart = s.lastLocal
 		s.drag.start = s.lastWorld
 		s.mode = modePressEdge
-		s.pointer = true
 		s.updateCursor()
 		return true
 	}
@@ -327,7 +318,6 @@ func (s *NodeEditorState) pointerDown(ev ui.InputEvent) bool {
 	s.drag.additive = additive
 	s.drag.panOnEmpty = s.touch
 	s.mode = modePressEmpty
-	s.pointer = true
 	s.updateCursor()
 	return true
 }
@@ -443,9 +433,9 @@ func (s *NodeEditorState) startLink(port graph.PortID) {
 	}
 }
 
-func (s *NodeEditorState) pointerMove(ev ui.InputEvent) bool {
+func (s *NodeEditorState) pointerMove(ev ui.PointerEvent) bool {
 	s.pointerSeen = true
-	s.lastLocal = s.local(ev)
+	s.lastLocal = s.localAt(ev.X, ev.Y)
 	world := s.View.ScreenToWorld(s.lastLocal)
 	s.lastWorld = world
 	if s.active == nil {
@@ -582,10 +572,9 @@ func (s *NodeEditorState) dragDistance() float64 {
 	return s.lastLocal.Distance(s.drag.localStart)
 }
 
-func (s *NodeEditorState) pointerUp(ev ui.InputEvent) bool {
-	s.lastLocal = s.local(ev)
+func (s *NodeEditorState) pointerUp(ev ui.PointerEvent) bool {
+	s.lastLocal = s.localAt(ev.X, ev.Y)
 	s.lastWorld = s.View.ScreenToWorld(s.lastLocal)
-	s.pointer = false
 	if s.active == nil {
 		s.resetInteraction()
 		return false
@@ -595,7 +584,7 @@ func (s *NodeEditorState) pointerUp(ev ui.InputEvent) bool {
 		s.resetInteraction()
 		return true
 	}
-	canceled := ev.Canceled
+	canceled := ev.Kind == ui.PointerCancel
 	was := s.mode
 	switch was {
 	case modeHost:
@@ -1050,7 +1039,9 @@ func (s *NodeEditorState) updateCursor() {
 			}
 		}
 	}
-	s.cursor = cur
+	if s.cursorSig != nil {
+		s.cursorSig.Set(cur)
+	}
 }
 
 // hitTest picks the topmost thing under a world point. Ports win over node
@@ -1232,8 +1223,9 @@ func (s *NodeEditorState) nearestPort(world graph.Point, radius float64, skip gr
 	return port, node, at, port != 0
 }
 
-func (s *NodeEditorState) contextMenu(ev ui.InputEvent) {
-	s.contextMenuAt(s.View.ScreenToWorld(s.local(ev)), s.local(ev))
+func (s *NodeEditorState) contextMenu(ev ui.PointerEvent) {
+	local := s.localAt(ev.X, ev.Y)
+	s.contextMenuAt(s.View.ScreenToWorld(local), local)
 }
 
 // contextMenuAt opens the host's menu at a world point and the screen anchor to

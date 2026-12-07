@@ -56,6 +56,7 @@ func benchmarkNodeEditorPan(b *testing.B, nodes, edges int) {
 	for i := 0; i < b.N; i++ {
 		delta := float64(i%2*2 - 1)
 		st.View = st.View.PanBy(graph.Pt(delta, delta))
+		st.Invalidate()
 		tr.Frame()
 	}
 }
@@ -74,6 +75,7 @@ func BenchmarkNodeEditorZoom5000(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		z := 1 + 0.01*float64(i%20)
 		st.View = st.View.ZoomAt(graph.Pt(400, 300), z/st.View.Normalized().Zoom, float64(nodeZoomMin), float64(nodeZoomMax))
+		st.Invalidate()
 		tr.Frame()
 	}
 }

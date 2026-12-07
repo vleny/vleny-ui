@@ -31,7 +31,6 @@ func knobWidgets(hits *int) map[graph.NodeTypeID]NodeWidgets {
 				Rect: graph.Rect{X: 10, Y: 10, W: 100, H: 32},
 				Build: func(w NodeWidgetView) ui.Element {
 					b := Button("Hit", ButtonProps{})
-					// TODO(mygo 1.0): this handler changes *hits, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 					b.OnClick(func() {
 						*hits++
 					})
@@ -98,6 +97,7 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 	// Zoomed in, the control follows the node and still takes the press.
 	hits = 0
 	st.View = graph.Viewport{Zoom: 2, Pan: graph.Pt(60, 60)}
+	st.Invalidate()
 	tr.Frame()
 	btn := g.Nodes[id].Position.Add(graph.Pt(60, 56))
 	at := st.View.WorldToScreen(btn)

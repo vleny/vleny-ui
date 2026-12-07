@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/egoist/mygo/style"
@@ -28,31 +29,31 @@ func (s *NodeEditorState) openAdd(world, screen graph.Point) bool {
 	if len(s.props.Registry.NodeTypes()) == 0 {
 		return false
 	}
-	s.addOpen = true
-	s.addQuery = ""
-	s.addLast = ""
-	s.addCursor = 0
+	s.addOpen.Set(true)
+	s.addQuery.Set("")
+	s.addCursor.Set(0)
 	s.addWorld = world
 	s.addAnchor = screen
-	s.invalidate()
 	return true
 }
 
 // closeAdd dismisses the palette. focus returns the keyboard to the canvas so
-// the shortcuts work again on the next frame.
+// the shortcuts work again once the input releases the keyboard.
 func (s *NodeEditorState) closeAdd(focus bool) {
-	if s == nil || !s.addOpen {
+	if s == nil || !s.addOpen.Peek() {
 		return
 	}
-	s.addOpen = false
-	s.addQuery = ""
-	s.addLast = ""
-	s.addCursor = 0
-	// Focus moves on the canvas's next build: this may run while the input
-	// owns the keyboard, and the area element from the last pass is gone by
-	// then.
-	s.addReturn = focus
-	s.invalidate()
+	s.addOpen.Set(false)
+	s.addQuery.Set("")
+	s.addCursor.Set(0)
+	if focus && s.ctx != nil && s.area.Valid() {
+		area := s.area
+		s.ctx.Post(func() {
+			if area.Valid() {
+				area.Focus()
+			}
+		})
+	}
 }
 
 // chooseAdd inserts one node of typeID at the palette's world point and
@@ -118,33 +119,22 @@ func addCommands(types []*graph.NodeType) []Command {
 // search field and the rows take their own keys and clicks, and the canvas
 // never interprets them.
 func (s *NodeEditorState) buildAddPalette() {
-	if s == nil || !s.addOpen || s.ctx == nil || s.active == nil {
+	if s == nil || s.ctx == nil || s.active == nil || s.props.Registry == nil {
 		return
 	}
 	types := s.props.Registry.NodeTypes()
 	if len(types) == 0 {
-		s.closeAdd(false)
 		return
 	}
-	c, tk, labels := s.ctx, s.tk, s.props.Labels
-	if tk == nil {
-		tk = theme.Of()
-	}
+	tk, labels := theme.Of(), s.props.Labels
 	commands := addCommands(types)
-	if s.addQuery != s.addLast {
-		// A new query points at another list, so the cursor starts at the top.
-		s.addLast = s.addQuery
-		s.addCursor = 0
-	}
-	matches := commandMatches(commands, s.addQuery, false)
-	s.addCursor = clampMatch(s.addCursor, len(matches))
-
 	// A finger needs a full touch target per row; a mouse keeps the denser
 	// list it is used to.
 	rowH := float32(InlineHeight)
 	if s.coarse {
 		rowH = nodeTouchRowHeight
 	}
+	matches := commandMatches(commands, s.addQuery.Peek(), false)
 	listH := float32(0)
 	switch {
 	case len(matches) == 0 && labels.AddEmpty != "":
@@ -167,18 +157,30 @@ func (s *NodeEditorState) buildAddPalette() {
 	}
 	// Keep the whole panel on the canvas even when it is shorter than the
 	// full list's cap.
-	listH = min(listH, max(availH-chrome, 0))
+	maxList := max(availH-chrome, 0)
+	listH = min(listH, maxList)
 	width := min(nodeAddWidth, availW)
 	x, y := s.addOrigin(width, chrome+listH)
 
-	// TODO(mygo 1.0): .Left(x) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Left(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Top(y) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Top(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Width(width) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Width(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Background(tk.SurfaceRaised) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(tk.BorderHairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Radius(tk.RadiusLG) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	panel := ui.Box(c).Key(nodeAddPanelKey{}).Style(style.Position(style.Absolute), style.Left(x), style.Top(y), style.Width(width), style.Padding(selectPopupPadding), style.Gap(popoverGap), style.Background(tk.SurfaceRaised), style.BorderWidth(1), style.BorderColor(tk.BorderHairline), style.Radius(tk.RadiusLG), style.TextColor(tk.TextPrimary)).
+	panel := ui.Box().Key(nodeAddPanelKey{}).
+		Style(
+			style.Position(style.Absolute),
+			style.Left(x),
+			style.Top(y),
+			style.Width(width),
+			style.Padding(selectPopupPadding),
+			style.Gap(popoverGap),
+			style.Dynamic(func() style.Attr {
+				tk := theme.Of()
+				return style.Of(
+					style.Background(tk.SurfaceRaised),
+					style.BorderWidth(1),
+					style.BorderColor(tk.BorderHairline),
+					style.Radius(tk.RadiusLG),
+					style.TextColor(tk.TextPrimary),
+				)
+			}),
+		).
 		Style(overlayEnter(0, -MotionOverlayY))
 	tk.Elevate(panel, theme.ElevationOverlay)
 	if labels.AddTitle != "" {
@@ -186,32 +188,31 @@ func (s *NodeEditorState) buildAddPalette() {
 	}
 	panel.Children(func() {
 		if labels.AddTitle != "" {
-			// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(c, labels.AddTitle).Style(style.FontSize(MetaSize), style.FixedLineHeight(MetaLine), style.FontWeight(style.Weight(
-				fontWeightMedium)), style.TextColor(tk.TextTertiary), style.SingleLine(true))
+			ui.Text(labels.AddTitle).Style(style.FontSize(MetaSize), style.FixedLineHeight(MetaLine), style.FontWeight(style.Weight(
+				fontWeightMedium)), style.TextColor(func() style.Color { return theme.Of().TextTertiary }), style.SingleLine(true))
 		}
-		in := Input(c, &s.addQuery, InputProps{Placeholder: labels.AddPlaceholder})
+		in := ui.TextInput(s.addQuery).Placeholder(labels.AddPlaceholder)
 		if s.coarse {
-			// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
-			in.Height(rowH)
+			in.Style(style.Height(rowH))
 		}
 		in.AutoFocus()
 		in.OnTextKey(func(k ui.TextKey) bool {
 			// The field may hold text ahead of the bound query, so match the
 			// keys against the text as it comes.
 			found := commandMatches(commands, k.Text(), false)
+			cursor := s.addCursor.Peek()
 			switch k.Key {
 			case ui.KeyDown:
-				s.addCursor = clampMatch(s.addCursor+1, len(found))
+				s.addCursor.Set(clampMatch(cursor+1, len(found)))
 			case ui.KeyUp:
-				s.addCursor = clampMatch(s.addCursor-1, len(found))
+				s.addCursor.Set(clampMatch(cursor-1, len(found)))
 			case ui.KeyHome:
-				s.addCursor = 0
+				s.addCursor.Set(0)
 			case ui.KeyEnd:
-				s.addCursor = max(len(found)-1, 0)
+				s.addCursor.Set(max(len(found)-1, 0))
 			case ui.KeyEnter:
 				if len(found) > 0 {
-					s.chooseAdd(types[found[clampMatch(s.addCursor, len(found))]].ID)
+					s.chooseAdd(types[found[clampMatch(cursor, len(found))]].ID)
 				}
 			case ui.KeyEscape:
 				s.closeAdd(true)
@@ -220,37 +221,58 @@ func (s *NodeEditorState) buildAddPalette() {
 			}
 			return true
 		})
-		Divider(c)
-		s.addList(c, tk, types, commands, matches, labels.AddEmpty, listH, rowH)
+		Divider()
+		s.addList(tk, types, commands, labels.AddEmpty, rowH, maxList)
 	})
 }
+
+// nodeAddMatch is one palette row: the type it adds, its place in the filtered
+// list and that list's length, which clamps the chosen row.
+type nodeAddMatch struct {
+	index int
+	pos   int
+	count int
+	query string
+}
+
+func nodeAddMatchesEqual(a, b []nodeAddMatch) bool { return slices.Equal(a, b) }
 
 // addList draws the matching rows and wires a click to the same insertion path
 // Enter takes.
 func (s *NodeEditorState) addList(
 	tk *theme.Tokens, types []*graph.NodeType, commands []Command,
-	matches []int, emptyText string, height, rowH float32,
+	emptyText string, rowH, maxH float32,
 ) {
-	if len(matches) == 0 {
+	matches := ui.NewMemoFunc(func() []nodeAddMatch {
+		query := s.addQuery.Get()
+		found := commandMatches(commands, query, false)
+		out := make([]nodeAddMatch, len(found))
+		for i, idx := range found {
+			out[i] = nodeAddMatch{index: idx, pos: i, count: len(found), query: query}
+		}
+		return out
+	}, nodeAddMatchesEqual)
+	ui.Show(func() bool { return len(matches.Get()) == 0 }, func() {
 		if emptyText == "" {
 			return
 		}
 		ui.Row().Style(style.Height(commandPaletteEmptyHeight), style.Width(style.Fill), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(emptyText).Style(style.FontSize(MetaSize), style.FixedLineHeight(MetaLine), style.TextColor(tk.TextTertiary))
+			ui.Text(emptyText).Style(style.FontSize(MetaSize), style.FixedLineHeight(MetaLine), style.TextColor(func() style.Color { return theme.Of().TextTertiary }))
 		})
-		return
-	}
-	scroll := ui.ScrollView().Style(style.Height(height), style.Width(style.Fill))
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	last := ui.Local(scroll, "cursor", func() int { return -1 })
-	jumped := *last != s.addCursor
-	*last = s.addCursor
-	scroll.Children(func() {
-		ui.Column().Style(style.Width(style.Fill)).Role(ui.RoleListBox).Label(s.props.Labels.AddTitle).Children(func() {
-			for k, i := range matches {
-				s.addRow(tk, types[i], commands[i], k == s.addCursor, jumped, rowH)
-			}
+	})
+	ui.Show(func() bool { return len(matches.Get()) > 0 }, func() {
+		scroll := ui.ScrollView().Style(style.Height(func() style.Length {
+			h := min(float32(len(matches.Get()))*rowH, nodeAddMaxHeight, maxH)
+			return style.Px(h)
+		}), style.Width(style.Fill))
+		scroll.Children(func() {
+			ui.Column().Style(style.Width(style.Fill)).Role(ui.RoleListBox).Label(s.props.Labels.AddTitle).Children(func() {
+				ui.For(matches, func(m nodeAddMatch) string {
+					return string(types[m.index].ID) + "\x00" + m.query
+				}, func(m nodeAddMatch) {
+					s.addRow(tk, types[m.index], commands[m.index], m, rowH)
+				})
+			})
 		})
 	})
 }
@@ -259,36 +281,43 @@ func (s *NodeEditorState) addList(
 // category, or the ID when it has none, reads as the secondary text.
 func (s *NodeEditorState) addRow(
 	tk *theme.Tokens, t *graph.NodeType, cmd Command,
-	chosen, jumped bool, rowH float32,
+	m nodeAddMatch, rowH float32,
 ) {
-	// TODO(mygo 1.0): .Radius(tk.RadiusSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
+	chosen := func() bool { return clampMatch(s.addCursor.Get(), m.count) == m.pos }
 	row := ui.ButtonBase().Key(nodeAddRowKey(t.ID)).Label(cmd.Label).
-		Style(style.Height(rowH), style.Width(style.Fill), style.Padding(0, SelectItemPadX), style.Radius(tk.RadiusSM), style.Align(style.Center), style.Gap(selectGap)).
-		Role(ui.RoleOption).Checked(chosen).Transition(RowTransition)
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	switch {
-	case chosen:
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		row.Background(tk.FillStrong)
-	case row.Hovered():
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		row.Background(tk.FillSubtle)
-	}
-	if jumped && chosen {
-		// TODO(mygo 1.0): .ScrollIntoView takes ui.ScrollIntoViewOptions{Align: …} in 1.0 (zero: as little as shows it) and returns nothing
-		row.ScrollIntoView()
-	}
+		Style(
+			style.Height(rowH),
+			style.Width(style.Fill),
+			style.Padding(0, SelectItemPadX),
+			style.Align(style.Center),
+			style.Gap(selectGap),
+			style.Dynamic(func() style.Attr {
+				tk := theme.Of()
+				attrs := []style.Attr{style.Radius(tk.RadiusSM)}
+				if chosen() {
+					attrs = append(attrs, style.Background(tk.FillStrong))
+				} else {
+					attrs = append(attrs, style.Hover(style.Background(tk.FillSubtle)))
+				}
+				return style.Of(attrs...)
+			}),
+			RowTransition,
+		).
+		Role(ui.RoleOption).
+		Checked(chosen)
+	ui.Effect(func() {
+		if chosen() {
+			row.ScrollIntoView(ui.ScrollIntoViewOptions{})
+		}
+	})
 	row.Children(func() {
-		commandLabel(tk, cmd, s.addQuery, false, tk.TextPrimary)
+		commandLabel(tk, cmd, m.query, false, tk.TextPrimary)
 		meta := t.Category
 		if meta == "" && string(t.ID) != cmd.Label {
 			meta = string(t.ID)
 		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if meta != "" && meta != cmd.Label {
-			// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(meta).Style(style.FontSize(MetaSize), style.FixedLineHeight(MetaLine), style.TextColor(tk.TextTertiary), style.SingleLine(true))
+			ui.Text(meta).Style(style.FontSize(MetaSize), style.FixedLineHeight(MetaLine), style.TextColor(func() style.Color { return theme.Of().TextTertiary }), style.SingleLine(true))
 		}
 	})
 	row.OnClick(func() {

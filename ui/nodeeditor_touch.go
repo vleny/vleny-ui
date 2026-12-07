@@ -26,16 +26,12 @@ type nodeEditorPinch struct {
 	view   graph.Viewport
 }
 
-// nodeEditorLongPress is a finger held still on the canvas. start is filled in
-// by the first frame the press builds, since a build is the only place the
-// window's clock is readable.
+// nodeEditorLongPress is a finger held still on the canvas.
 type nodeEditorLongPress struct {
-	armed     bool
-	scheduled bool
-	start     time.Time
-	world     graph.Point
-	screen    graph.Point
-	from      graph.Point
+	armed  bool
+	world  graph.Point
+	screen graph.Point
+	from   graph.Point
 }
 
 // touchSized reports whether the pointer wants finger-sized targets: either
@@ -97,10 +93,13 @@ func (s *NodeEditorState) lowDetail() bool {
 	return s.touch && (s.pinch.active || s.mode == modePan || s.mode == modeResize)
 }
 
-// armLongPress starts watching a finger's press. The first frame that sees it
-// records the time and asks for another when the delay is up.
+// armLongPress starts watching a finger's press and asks the window to check
+// it once the delay is up.
 func (s *NodeEditorState) armLongPress(world, screen graph.Point) {
-	if !s.touch {
+	if !s.touch || s.ctx == nil {
+		return
+	}
+	if s.props.Events.OnContextMenu == nil && s.props.Events.OnCreateNodeMenu == nil && !s.props.AddSearch {
 		return
 	}
 	s.longPress = nodeEditorLongPress{
@@ -109,34 +108,18 @@ func (s *NodeEditorState) armLongPress(world, screen graph.Point) {
 		screen: screen,
 		from:   screen,
 	}
+	s.ctx.After(nodeLongPressDelay, s.checkLongPress)
 }
 
 func (s *NodeEditorState) disarmLongPress() {
 	s.longPress = nodeEditorLongPress{}
 }
 
-// pollLongPress opens the context menu once a resting finger outlives the
+// checkLongPress opens the context menu once a resting finger outlives the
 // delay. A press that moved or a host that takes the gesture cancels it.
-func (s *NodeEditorState) pollLongPress() {
+func (s *NodeEditorState) checkLongPress() {
 	lp := &s.longPress
-	if !lp.armed || s.ctx == nil {
-		return
-	}
-	if s.props.Events.OnContextMenu == nil && s.props.Events.OnCreateNodeMenu == nil && !s.props.AddSearch {
-		s.disarmLongPress()
-		return
-	}
-	now := s.ctx.Now()
-	if lp.start.IsZero() {
-		lp.start = now
-	}
-	if !lp.scheduled {
-		lp.scheduled = true
-		if d := nodeLongPressDelay - now.Sub(lp.start); d > 0 {
-			s.ctx.After(d)
-		}
-	}
-	if now.Sub(lp.start) < nodeLongPressDelay {
+	if !lp.armed {
 		return
 	}
 	switch s.mode {
@@ -157,24 +140,39 @@ func (s *NodeEditorState) pollLongPress() {
 	s.contextMenuAt(world, screen)
 }
 
-// touchFrame reads the fingers on the canvas and drives the two-finger pinch.
+// touchEvent follows a finger on the canvas and drives the two-finger pinch.
 // One finger keeps the pointer path, which gives it the same nodes, ports and
 // edges a mouse has; a second finger takes over so a pinch never drags the
 // node under the first one.
-func (s *NodeEditorState) touchFrame(touches []ui.Touch) {
+func (s *NodeEditorState) touchEvent(t ui.Touch) {
+	if s == nil || s.active == nil {
+		return
+	}
+	switch t.Phase {
+	case ui.TouchBegan, ui.TouchMoved:
+		if s.fingers == nil {
+			s.fingers = map[uint64]graph.Point{}
+		}
+		s.fingers[t.ID] = graph.Point{X: float64(t.X), Y: float64(t.Y)}
+	case ui.TouchEnded, ui.TouchCanceled:
+		delete(s.fingers, t.ID)
+	}
+	s.updatePinch()
+}
+
+// updatePinch maps the world under the starting midpoint onto the midpoint of
+// the fingers down now at their span's ratio.
+func (s *NodeEditorState) updatePinch() {
 	if s == nil || s.active == nil {
 		return
 	}
 	var points [2]graph.Point
 	n := 0
-	for _, t := range touches {
-		if t.Phase >= ui.TouchEnded {
-			continue
-		}
+	for _, at := range s.fingers {
 		if n == 2 {
 			break
 		}
-		points[n] = graph.Point{X: float64(t.X), Y: float64(t.Y)}
+		points[n] = at
 		n++
 	}
 	if n < 2 {
