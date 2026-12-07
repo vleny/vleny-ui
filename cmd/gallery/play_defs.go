@@ -532,7 +532,7 @@ var chipPlay = playDef{
 		p := &g.play
 		tk := theme.Of()
 		vui.Chip(p.chipText.Get(), vui.ChipProps{
-			Selected: p.chipSelected.Get(),
+			Selected: p.chipSelected,
 			Disabled: p.chipDisabled.Get(),
 			DotColor: playDot(p.chipDot.Get(), tk.Info),
 			Icon:     playGlyph(p.chipIcon.Get(), "check"),
@@ -543,7 +543,7 @@ var chipPlay = playDef{
 		p := &g.play
 		var fields []string
 		if p.chipSelected.Peek() {
-			fields = append(fields, "Selected: true")
+			fields = append(fields, "Selected: selected")
 		}
 		if p.chipDot.Peek() {
 			fields = append(fields, "DotColor: tk.Info")

@@ -38,20 +38,21 @@ func TestChipColors(t *testing.T) {
 
 // Clicking a chip runs its callback, which owns the toggle.
 func TestChipClickRunsCallback(t *testing.T) {
-	selected, clicks := false, 0
+	selected, clicks := ui.NewSignal(false), 0
 	tr := ui.NewTester(func() {
 		Chip("Filter", ChipProps{
 			Selected: selected,
 			OnClick: func() {
-				selected, clicks = !selected, clicks+1
+				selected.Set(true)
+				clicks++
 			},
 		})
 	}, 240, 80)
 	if err := tr.Click("Filter"); err != nil {
 		t.Fatalf("click: %v", err)
 	}
-	if clicks != 1 || !selected {
-		t.Fatalf("after one click selected=%v clicks=%d, want true and 1", selected, clicks)
+	if clicks != 1 || !selected.Peek() {
+		t.Fatalf("after one click selected=%v clicks=%d, want true and 1", selected.Peek(), clicks)
 	}
 }
 

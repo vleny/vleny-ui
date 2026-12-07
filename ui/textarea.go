@@ -22,8 +22,9 @@ type textAreaMetric struct {
 // states; the kit sets the box, its surface and the placeholder tone. Password
 // has no effect on a text area: MyGo hides the text of a single-line input
 // only. MyGo draws no focus ring on a text input: the accent bottom edge is
-// what shows the focus.
-func TextArea(value *ui.Signal[string], p TextAreaProps) ui.Element {
+// what shows the focus. It returns the text area element, so the caller can
+// reach MyGo's editing methods.
+func TextArea(value *ui.Signal[string], p TextAreaProps) *ui.TextAreaElement {
 	if value == nil {
 		panic("vlenyui: TextArea: nil value")
 	}
@@ -36,10 +37,11 @@ func TextArea(value *ui.Signal[string], p TextAreaProps) ui.Element {
 	if p.Placeholder != "" {
 		ta.Placeholder(p.Placeholder)
 	}
-	el := ta.Element.Invalid(p.Invalid)
-	el = controlBox(el, tk, box, inputSurface(p.ReadOnly)).
+	ta.Element = ta.Element.Invalid(p.Invalid)
+	ta.Element = controlBox(ta.Element, tk, box, inputSurface(p.ReadOnly)).
 		Style(s.MinHeight(m.minHeight), s.PlaceholderColor(placeholderColor))
-	return fieldEdge(el, tk, p.Invalid)
+	ta.Element = fieldEdge(ta.Element, tk, p.Invalid)
+	return ta
 }
 
 // textAreaMetrics is the text area's box: 80 at the least, 6 by 10 of padding

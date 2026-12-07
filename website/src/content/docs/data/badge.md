@@ -21,7 +21,7 @@ vui.Badge("失败", vui.BadgeProps{Tone: vui.ToneError}).Style(style.AlignSelf(s
 ## 签名
 
 ```go title="func" sig
-func Badge(text string, p BadgeProps) ui.Element
+func Badge[V ui.StringValue](text V, p BadgeProps) ui.Element
 ```
 
 ## 参数
@@ -32,6 +32,6 @@ func Badge(text string, p BadgeProps) ui.Element
 
 ## 行为与约束
 
-- 空文字什么都不画。
+- 空文字什么都不画；`text` 可以是字符串、函数、信号、memo 或 async，胶囊随值更新。
 - 胶囊对齐前缘，所以一列徽标不会被拉长；在居中行的行里，对返回元素调用 `.Style(style.AlignSelf(style.Center))`。
 - MyGo 的 Badge 在构建时固定了子文字的字号，包装无法替换；库自己组合胶囊，以采用 12 / 18 的字号阶梯。

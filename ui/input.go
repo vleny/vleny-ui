@@ -32,8 +32,9 @@ type inputMetric struct {
 // input methods, undo, selection and the hover, focus and invalid border
 // states; the kit sets the box, its surface and the placeholder tone. With
 // Password set, the input hides what it holds. MyGo draws no focus ring on a
-// text input: the accent bottom edge is what shows the focus.
-func Input(value *ui.Signal[string], p InputProps) ui.Element {
+// text input: the accent bottom edge is what shows the focus. It returns the
+// input element, so the caller can reach MyGo's editing methods.
+func Input(value *ui.Signal[string], p InputProps) *ui.TextInputElement {
 	if value == nil {
 		panic("vlenyui: Input: nil value")
 	}
@@ -48,10 +49,11 @@ func Input(value *ui.Signal[string], p InputProps) ui.Element {
 	if p.Placeholder != "" {
 		in.Placeholder(p.Placeholder)
 	}
-	el := in.Element.Invalid(p.Invalid)
-	el = controlBox(el, tk, m, inputSurface(p.ReadOnly)).
+	in.Element = in.Element.Invalid(p.Invalid)
+	in.Element = controlBox(in.Element, tk, m, inputSurface(p.ReadOnly)).
 		Style(s.Height(m.height), s.PlaceholderColor(placeholderColor))
-	return fieldEdge(el, tk, p.Invalid)
+	in.Element = fieldEdge(in.Element, tk, p.Invalid)
+	return in
 }
 
 // controlSurface is the fill a single-line control's box takes. Each kind maps

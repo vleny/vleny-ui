@@ -12,7 +12,7 @@ import (
 // mode.
 func TestClampProgress(t *testing.T) {
 	cases := []struct {
-		in   float32
+		in   float64
 		want float64
 	}{
 		{0, 0},
@@ -20,9 +20,9 @@ func TestClampProgress(t *testing.T) {
 		{1, 1},
 		{-0.5, 0},
 		{1.5, 1},
-		{float32(math.NaN()), 0},
-		{float32(math.Inf(1)), 1},
-		{float32(math.Inf(-1)), 0},
+		{math.NaN(), 0},
+		{math.Inf(1), 1},
+		{math.Inf(-1), 0},
 	}
 	for _, tc := range cases {
 		if got := clampProgress(tc.in); got != tc.want {

@@ -124,25 +124,25 @@ vui.TableRow(f.ID, cols, false, func(col int) {
 ### TableHeader
 
 ```go title="func" sig
-func TableHeader(cols []TableCol)
+func TableHeader(cols []TableCol) ui.Element
 ```
 
 ### TableRow
 
 ```go title="func" sig
-func TableRow(key string, cols []TableCol, last bool, cell func(col int))
+func TableRow(key string, cols []TableCol, last bool, cell func(col int)) ui.Element
 ```
 
 ### TableCell
 
 ```go title="func" sig
-func TableCell(col TableCol, text string, color style.Color)
+func TableCell(col TableCol, text string, color style.Color) ui.Element
 ```
 
 ### TableCellWrap
 
 ```go title="func" sig
-func TableCellWrap(col TableCol, text string, color style.Color)
+func TableCellWrap(col TableCol, text string, color style.Color) ui.Element
 ```
 
 ### DataText
@@ -154,13 +154,13 @@ func DataText(text string) ui.Element
 ### TableCaption
 
 ```go title="func" sig
-func TableCaption(text string)
+func TableCaption(text string) ui.Element
 ```
 
 ### TableRule
 
 ```go title="func" sig
-func TableRule(color style.Color)
+func TableRule(color style.Color) ui.Element
 ```
 
 ### SizeTableColumn

@@ -34,9 +34,11 @@ type SplitPaneProps struct {
 // a divider, since the base builds the divider itself and exposes no handle to
 // name it. A caller that needs its own word would have to compose the split
 // from its parts.
-func SplitPane(size *ui.Signal[float32], p SplitPaneProps, first, second func()) ui.Element {
+//
+// It returns MyGo's split element, so the caller can reach its methods.
+func SplitPane(size *ui.Signal[float32], p SplitPaneProps, first, second func()) *ui.SplitElement {
 	if size == nil {
-		panic("vlenyui: SplitPane needs a non-nil size signal")
+		panic("vlenyui: SplitPane: nil size")
 	}
 	if first == nil {
 		first = func() {}
@@ -58,5 +60,5 @@ func SplitPane(size *ui.Signal[float32], p SplitPaneProps, first, second func())
 	if p.Reset > 0 {
 		sp.Reset(p.Reset)
 	}
-	return sp.Element
+	return sp
 }

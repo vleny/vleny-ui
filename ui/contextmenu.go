@@ -16,14 +16,14 @@ import (
 // when it is nil. An empty items list draws an empty panel. A row with a
 // Submenu opens it as in Menu, with the same prediction cone for the pointer.
 //
-// The open state is held on target, so target must already be built in this
-// frame; a zero ui.Element is a programming error.
+// The open state is held on target, so target must be a live element; a zero
+// ui.Element is a programming error.
 //
-//	row := ui.Box(c).Focusable().Children(func() { ui.Text(c, note.title) })
-//	ContextMenu(c, row, items, app.pickNote)
+//	row := ui.Box().Focusable().Children(func() { ui.Text(note.title) })
+//	ContextMenu(row, items, app.pickNote)
 func ContextMenu(target ui.Element, items []MenuItemProps, onPick func(int)) ui.Element {
 	if !target.Valid() {
-		panic("vlenyui: ContextMenu needs a target built in the current frame")
+		panic("vlenyui: ContextMenu: nil target")
 	}
 	open := detachedState(func() bool { return false })
 	tk := theme.Of()
