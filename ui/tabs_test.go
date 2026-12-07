@@ -9,7 +9,7 @@ import (
 )
 
 // tabStrip shows one strip for the behavior tests below.
-func tabStrip(selected *int, labels []string, p TabsProps) *ui.Tester {
+func tabStrip(selected *ui.Signal[int], labels []string, p TabsProps) *ui.Tester {
 	return ui.NewTester(func() {
 		Tabs(selected, labels, p)
 	}, 320, 240)
@@ -18,8 +18,8 @@ func tabStrip(selected *int, labels []string, p TabsProps) *ui.Tester {
 // A click writes the tab's index back into the pointer, and assistive
 // technology sees the strip as a tab list whose chosen tab is selected.
 func TestTabsClickChooses(t *testing.T) {
-	selected := 0
-	tt := tabStrip(&selected, []string{"General", "Appearance", "Advanced"}, TabsProps{})
+	selected := ui.NewSignal(0)
+	tt := tabStrip(selected, []string{"General", "Appearance", "Advanced"}, TabsProps{})
 
 	if _, ok := tt.AccessByRole(ui.RoleTabList, ""); !ok {
 		t.Fatal("the strip has no tab list role")
@@ -27,7 +27,7 @@ func TestTabsClickChooses(t *testing.T) {
 	if err := tt.Click("Advanced"); err != nil {
 		t.Fatal(err)
 	}
-	if selected != 2 {
+	if selected.Get() != 2 {
 		t.Errorf("selected = %d after clicking Advanced, want 2", selected)
 	}
 	chosen, ok := tt.AccessByRole(ui.RoleTab, "Advanced")
@@ -45,8 +45,8 @@ func TestTabsClickChooses(t *testing.T) {
 // The strip is one stop of Tab; the arrows, Home and End choose while it has
 // the focus and write the choice back into the pointer.
 func TestTabsKeysChoose(t *testing.T) {
-	selected := 0
-	tt := tabStrip(&selected, []string{"General", "Appearance", "Advanced"}, TabsProps{})
+	selected := ui.NewSignal(0)
+	tt := tabStrip(selected, []string{"General", "Appearance", "Advanced"}, TabsProps{})
 
 	tt.Key(0, ui.KeyTab)
 	steps := []struct {
@@ -60,8 +60,8 @@ func TestTabsKeysChoose(t *testing.T) {
 	}
 	for _, step := range steps {
 		tt.Key(0, step.key)
-		if selected != step.want {
-			t.Fatalf("after %v selected = %d, want %d", step.key, selected, step.want)
+		if selected.Get() != step.want {
+			t.Fatalf("after %v selected = %d, want %d", step.key, selected.Get(), step.want)
 		}
 	}
 }
@@ -69,9 +69,9 @@ func TestTabsKeysChoose(t *testing.T) {
 // A disabled tab is exposed as disabled and takes neither a click nor a key:
 // the arrows step over it to the next enabled tab.
 func TestTabsSkipDisabled(t *testing.T) {
-	selected := 0
+	selected := ui.NewSignal(0)
 	disabled := TabsProps{Disabled: []bool{false, true, false}}
-	tt := tabStrip(&selected, []string{"General", "Appearance", "Advanced"}, disabled)
+	tt := tabStrip(selected, []string{"General", "Appearance", "Advanced"}, disabled)
 
 	mid, ok := tt.AccessByRole(ui.RoleTab, "Appearance")
 	if !ok || !mid.Disabled {
@@ -80,27 +80,27 @@ func TestTabsSkipDisabled(t *testing.T) {
 	if err := tt.Click("Appearance"); err != nil {
 		t.Fatal(err)
 	}
-	if selected != 0 {
-		t.Errorf("clicking the disabled tab chose %d, want the pointer left at 0", selected)
+	if selected.Get() != 0 {
+		t.Errorf("clicking the disabled tab chose %d, want the pointer left at 0", selected.Get())
 	}
 
-	selected = 0
-	tt = tabStrip(&selected, []string{"General", "Appearance", "Advanced"}, disabled)
+	selected.Set(0)
+	tt = tabStrip(selected, []string{"General", "Appearance", "Advanced"}, disabled)
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyRight)
-	if selected != 2 {
-		t.Errorf("Right from General chose %d, want the enabled Advanced at 2", selected)
+	if selected.Get() != 2 {
+		t.Errorf("Right from General chose %d, want the enabled Advanced at 2", selected.Get())
 	}
 	tt.Key(0, ui.KeyLeft)
-	if selected != 0 {
-		t.Errorf("Left from Advanced chose %d, want the enabled General at 0", selected)
+	if selected.Get() != 0 {
+		t.Errorf("Left from Advanced chose %d, want the enabled General at 0", selected.Get())
 	}
 }
 
 // The strip takes the inline height, and every tab fills it.
 func TestTabsHeight(t *testing.T) {
-	selected := 0
-	tt := tabStrip(&selected, []string{"General", "Appearance"}, TabsProps{})
+	selected := ui.NewSignal(0)
+	tt := tabStrip(selected, []string{"General", "Appearance"}, TabsProps{})
 
 	list, ok := tt.AccessByRole(ui.RoleTabList, "")
 	if !ok {
@@ -124,10 +124,10 @@ func TestTabsHeight(t *testing.T) {
 // a column does by default: it ends at its last tab instead of running to the
 // parent's edge.
 func TestTabsListFitsContent(t *testing.T) {
-	selected := 0
+	selected := ui.NewSignal(0)
 	tt := ui.NewTester(func() {
 		ui.Column().Style(s.Width(s.Fill)).Children(func() {
-			Tabs(&selected, []string{"General", "Appearance"}, TabsProps{})
+			Tabs(selected, []string{"General", "Appearance"}, TabsProps{})
 		})
 	}, 320, 240)
 
@@ -153,7 +153,7 @@ func TestTabsListFitsContent(t *testing.T) {
 // caught before the context is read.
 func TestTabsNilSelectedPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		Tabs(nil, nil, nil, TabsProps{})
+		Tabs(nil, nil, TabsProps{})
 	})
 	if !panicked {
 		t.Fatal("Tabs with a nil selected pointer did not panic")

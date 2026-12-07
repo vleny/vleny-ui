@@ -137,7 +137,7 @@ func TestContextMenuEmptyItems(t *testing.T) {
 // a zero element is a programming error, caught before the context is read.
 func TestContextMenuUnbuiltTargetPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		ContextMenu(nil, ui.Element{}, nil, nil)
+		ContextMenu(ui.Element{}, nil, nil)
 	})
 	if !panicked {
 		t.Fatal("ContextMenu with an unbuilt target did not panic")

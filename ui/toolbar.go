@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -35,15 +36,10 @@ func toolbarBand(label string, padY float32, body func()) ui.Element {
 		body = func() {}
 	}
 	bar := ui.Toolbar(body)
-	// TODO(mygo 1.0): .BorderColor is an attribute now: put s.BorderColor(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .BorderWidth is an attribute now: put s.BorderWidth(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .Gap is an attribute now: put s.Gap(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .PaddingX is an attribute now: put s.PaddingX(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .PaddingY is an attribute now: put s.PaddingY(…) in the element's Style, given a signal or a function of the state
-	// TODO(mygo 1.0): .Height is an attribute now: put s.Height(…) in the element's Style, given a signal or a function of the state
-	bar.Height(toolbarHeight).PaddingY(padY).PaddingX(toolbarPaddingX).
-		Gap(toolbarGap).Background(tk.Canvas).
-		BorderWidth(0, 0, 1, 0).BorderColor(tk.BorderHairline)
+	bar.Style(
+		s.Height(toolbarHeight), s.PaddingY(padY), s.PaddingX(toolbarPaddingX),
+		s.Gap(toolbarGap), s.Background(tk.Canvas),
+		s.BorderWidth(0, 0, 1, 0), s.BorderColor(tk.BorderHairline),
+	)
 	return withLabel(bar, label)
 }

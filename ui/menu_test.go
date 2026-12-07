@@ -21,7 +21,7 @@ func sampleMenuItems() []MenuItemProps {
 
 // menuButtonView shows one Menu with a styled trigger, for the behavior tests
 // below.
-func menuButtonView(open *bool, items []MenuItemProps, onPick func(int)) func() {
+func menuButtonView(open *ui.Signal[bool], items []MenuItemProps, onPick func(int)) func() {
 	return func() {
 		StyleButton(Menu(open, items, onPick), "Actions", ButtonProps{})
 	}
@@ -31,7 +31,7 @@ func menuButtonView(open *bool, items []MenuItemProps, onPick func(int)) func() 
 // caught before the context is read.
 func TestMenuNilOpenPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		Menu(nil, nil, nil, nil)
+		Menu(nil, nil, nil)
 	})
 	if !panicked {
 		t.Fatal("Menu with a nil open pointer did not panic")
@@ -43,13 +43,13 @@ func TestMenuNilOpenPanics(t *testing.T) {
 
 // A click on the trigger opens the menu and builds its rows.
 func TestMenuClickOpens(t *testing.T) {
-	open := false
-	tt := ui.NewTester(menuButtonView(&open, sampleMenuItems(), nil), 320, 240)
+	open := ui.NewSignal(false)
+	tt := ui.NewTester(menuButtonView(open, sampleMenuItems(), nil), 320, 240)
 
 	if err := tt.Click("Actions"); err != nil {
 		t.Fatal(err)
 	}
-	if !open {
+	if !open.Get() {
 		t.Fatal("clicking the trigger did not open the menu")
 	}
 	if !tt.HasText("Open") || !tt.HasText("Delete") {
@@ -60,15 +60,15 @@ func TestMenuClickOpens(t *testing.T) {
 // Enter opens the menu on its first row, Down skips the disabled row, and
 // Enter chooses the next one, reporting its index and closing the menu.
 func TestMenuKeysChoose(t *testing.T) {
-	open := false
+	open := ui.NewSignal(false)
 	picked := -1
-	tt := ui.NewTester(menuButtonView(&open, sampleMenuItems(), func(i int) {
+	tt := ui.NewTester(menuButtonView(open, sampleMenuItems(), func(i int) {
 		picked = i
 	}), 320, 240)
 
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyEnter)
-	if !open {
+	if !open.Get() {
 		t.Fatal("Enter on the trigger did not open the menu")
 	}
 	tt.Key(0, ui.KeyDown) // past Duplicate, disabled
@@ -76,7 +76,7 @@ func TestMenuKeysChoose(t *testing.T) {
 	if picked != 2 {
 		t.Errorf("Enter chose index %d, want 2 (Delete)", picked)
 	}
-	if open {
+	if open.Get() {
 		t.Error("choosing a row left the menu open")
 	}
 	if tt.HasText("Open") {
@@ -87,8 +87,8 @@ func TestMenuKeysChoose(t *testing.T) {
 // A disabled row is out of the keys' way, and assistive technology sees it
 // disabled.
 func TestMenuDisabledRow(t *testing.T) {
-	open := false
-	tt := ui.NewTester(menuButtonView(&open, sampleMenuItems(), nil), 320, 240)
+	open := ui.NewSignal(false)
+	tt := ui.NewTester(menuButtonView(open, sampleMenuItems(), nil), 320, 240)
 
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyEnter)
@@ -100,13 +100,13 @@ func TestMenuDisabledRow(t *testing.T) {
 
 // Escape closes the menu and gives the focus back to the trigger.
 func TestMenuEscapeCloses(t *testing.T) {
-	open := false
-	tt := ui.NewTester(menuButtonView(&open, sampleMenuItems(), nil), 320, 240)
+	open := ui.NewSignal(false)
+	tt := ui.NewTester(menuButtonView(open, sampleMenuItems(), nil), 320, 240)
 
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyEnter)
 	tt.Key(0, ui.KeyEscape)
-	if open {
+	if open.Get() {
 		t.Error("Escape left the menu open")
 	}
 	if !tt.Focused("Actions") {
@@ -120,8 +120,8 @@ func TestMenuEscapeCloses(t *testing.T) {
 // The shortcut text is a hint: it shows, but the row's accessible name is the
 // label alone.
 func TestMenuShortcutIsNotTheName(t *testing.T) {
-	open := true
-	tt := ui.NewTester(menuButtonView(&open, sampleMenuItems(), nil), 320, 240)
+	open := ui.NewSignal(true)
+	tt := ui.NewTester(menuButtonView(open, sampleMenuItems(), nil), 320, 240)
 	tt.Frame()
 
 	row, ok := tt.AccessByRole(ui.RoleMenuItem, "Open")
@@ -144,9 +144,9 @@ func TestMenuSeparatorKeepsIndex(t *testing.T) {
 		{Separator: true},
 		{Label: "Close"},
 	}
-	open := false
+	open := ui.NewSignal(false)
 	picked := -1
-	tt := ui.NewTester(menuButtonView(&open, items, func(i int) {
+	tt := ui.NewTester(menuButtonView(open, items, func(i int) {
 		picked = i
 	}), 320, 240)
 
@@ -167,8 +167,8 @@ func TestMenuCheckboxRows(t *testing.T) {
 		{Label: "Italic", Checkbox: true},
 		{Label: "Wrap", Checked: true},
 	}
-	open := true
-	tt := ui.NewTester(menuButtonView(&open, items, nil), 320, 240)
+	open := ui.NewSignal(true)
+	tt := ui.NewTester(menuButtonView(open, items, nil), 320, 240)
 	tt.Frame()
 
 	bold, ok := tt.AccessByRole(ui.RoleMenuItemCheckBox, "Bold")
@@ -202,9 +202,9 @@ func TestMenuCheckboxRowsKeepKeysAligned(t *testing.T) {
 		{Label: "Bold", Checkbox: true, Checked: true},
 		{Label: "Italic", Checkbox: true},
 	}
-	open := false
+	open := ui.NewSignal(false)
 	picked := -1
-	tt := ui.NewTester(menuButtonView(&open, items, func(i int) { picked = i }), 320, 240)
+	tt := ui.NewTester(menuButtonView(open, items, func(i int) { picked = i }), 320, 240)
 
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyEnter) // opens on Bold
@@ -223,8 +223,8 @@ func TestMenuRadioRows(t *testing.T) {
 		{Label: "Date", Radio: true},
 		{Label: "Size", Checked: true},
 	}
-	open := true
-	tt := ui.NewTester(menuButtonView(&open, items, nil), 320, 240)
+	open := ui.NewSignal(true)
+	tt := ui.NewTester(menuButtonView(open, items, nil), 320, 240)
 	tt.Frame()
 
 	name, ok := tt.AccessByRole(ui.RoleMenuItemRadio, "Name")
@@ -258,9 +258,9 @@ func TestMenuRadioRowsKeepKeysAligned(t *testing.T) {
 		{Label: "Name", Radio: true, Checked: true},
 		{Label: "Date", Radio: true},
 	}
-	open := false
+	open := ui.NewSignal(false)
 	picked := -1
-	tt := ui.NewTester(menuButtonView(&open, items, func(i int) { picked = i }), 320, 240)
+	tt := ui.NewTester(menuButtonView(open, items, func(i int) { picked = i }), 320, 240)
 
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyEnter) // opens on Name
@@ -279,9 +279,9 @@ func TestMenuRadioRowWinsOverSubmenu(t *testing.T) {
 			{Label: "Hidden"},
 		}},
 	}
-	open := false
+	open := ui.NewSignal(false)
 	picked := -1
-	tt := ui.NewTester(menuButtonView(&open, items, func(i int) { picked = i }), 320, 240)
+	tt := ui.NewTester(menuButtonView(open, items, func(i int) { picked = i }), 320, 240)
 
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyEnter) // opens on the radio row
@@ -304,8 +304,8 @@ func TestMenuRadioRowsShareTheMarkColumn(t *testing.T) {
 		{Label: "Name", Radio: true, Checked: true},
 		{Label: "Date", Radio: true},
 	}
-	open := true
-	tt := ui.NewTester(menuButtonView(&open, items, nil), 320, 240)
+	open := ui.NewSignal(true)
+	tt := ui.NewTester(menuButtonView(open, items, nil), 320, 240)
 	tt.Frame()
 
 	bold, ok := tt.AccessByRole(ui.RoleMenuItemCheckBox, "Bold")
@@ -445,7 +445,7 @@ func submenuMenuItems(picked *string) []MenuItemProps {
 }
 
 // submenuView shows one Menu with a submenu, for the behavior tests below.
-func submenuView(open *bool, picked *string) func() {
+func submenuView(open *ui.Signal[bool], picked *string) func() {
 	return func() {
 		StyleButton(Menu(open, submenuMenuItems(picked), func(i int) {
 			*picked = "index " + strconv.Itoa(i)
@@ -481,9 +481,9 @@ func openOnMoveTo(t *testing.T, tt *ui.Tester) {
 // Copy unhighlighted, then Copy takes the highlight once the pointer rests
 // there past the 300 ms grace.
 func TestMenuSubmenuAimsAtPointer(t *testing.T) {
-	open := false
+	open := ui.NewSignal(false)
 	picked := ""
-	tt := ui.NewTester(submenuView(&open, &picked), 600, 400)
+	tt := ui.NewTester(submenuView(open, &picked), 600, 400)
 	openOnMoveTo(t, tt)
 
 	// Copy's trailing edge, inside the triangle toward the submenu.
@@ -500,7 +500,7 @@ func TestMenuSubmenuAimsAtPointer(t *testing.T) {
 	if tt.HasText("Desktop") {
 		t.Fatal("the submenu stayed after the pointer rested past the grace")
 	}
-	if !open {
+	if !open.Get() {
 		t.Error("the menu itself closed")
 	}
 }
@@ -508,9 +508,9 @@ func TestMenuSubmenuAimsAtPointer(t *testing.T) {
 // The pointer moving away from the submenu switches at once, outside the
 // triangle.
 func TestMenuSubmenuLeavesAtOnceAwayFromIt(t *testing.T) {
-	open := false
+	open := ui.NewSignal(false)
 	picked := ""
-	tt := ui.NewTester(submenuView(&open, &picked), 600, 400)
+	tt := ui.NewTester(submenuView(open, &picked), 600, 400)
 	openOnMoveTo(t, tt)
 
 	rename := rowBox(t, tt, "Rename")
@@ -523,9 +523,9 @@ func TestMenuSubmenuLeavesAtOnceAwayFromIt(t *testing.T) {
 // Right opens the submenu and Left closes it; Enter chooses the submenu row
 // through its Action.
 func TestMenuSubmenuKeys(t *testing.T) {
-	open := false
+	open := ui.NewSignal(false)
 	picked := ""
-	tt := ui.NewTester(submenuView(&open, &picked), 600, 400)
+	tt := ui.NewTester(submenuView(open, &picked), 600, 400)
 
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyEnter) // the menu, on Open
@@ -543,7 +543,7 @@ func TestMenuSubmenuKeys(t *testing.T) {
 	if picked != "Desktop" {
 		t.Errorf("Enter chose %q, want Desktop", picked)
 	}
-	if open {
+	if open.Get() {
 		t.Error("choosing a submenu row left the menu open")
 	}
 }
@@ -551,9 +551,9 @@ func TestMenuSubmenuKeys(t *testing.T) {
 // A row opening a submenu tells assistive technology it expands while the
 // submenu shows.
 func TestMenuSubmenuAccess(t *testing.T) {
-	open := false
+	open := ui.NewSignal(false)
 	picked := ""
-	tt := ui.NewTester(submenuView(&open, &picked), 600, 400)
+	tt := ui.NewTester(submenuView(open, &picked), 600, 400)
 	if err := tt.Click("Actions"); err != nil {
 		t.Fatal(err)
 	}
@@ -578,7 +578,7 @@ func TestMenuSubmenuAccess(t *testing.T) {
 // A top-level row's Action takes precedence over the menu's onPick, and a
 // nested row reports through its own Action, which one index cannot name.
 func TestMenuSubmenuActions(t *testing.T) {
-	open := true
+	open := ui.NewSignal(true)
 	picked := ""
 	tt := ui.NewTester(func() {
 		items := []MenuItemProps{
@@ -588,7 +588,7 @@ func TestMenuSubmenuActions(t *testing.T) {
 				{Label: "Child", Action: func() { picked = "child" }},
 			}},
 		}
-		StyleButton(Menu(&open, items, func(i int) {
+		StyleButton(Menu(open, items, func(i int) {
 			picked = "index " + strconv.Itoa(i)
 		}), "Actions", ButtonProps{})
 	}, 600, 400)

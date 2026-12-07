@@ -1,7 +1,7 @@
 package vlenyui
 
 import (
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -25,53 +25,60 @@ type ToggleButtonProps struct {
 	Icon *ui.SVG
 }
 
-// ToggleButton is a button that stays pressed while *on, as Bold in an
-// editor's toolbar: a click, or Space while it has the focus, flips *on and
-// Changed reports the change in the pass it landed. The caller owns *on; the
-// button only edits it through the base, as Checkbox does.
-func ToggleButton(on *bool, label string, p ToggleButtonProps) ui.Element {
+// ToggleButton is a button that stays pressed while on, as Bold in an
+// editor's toolbar: a click, or Space while it has the focus, flips on and
+// OnChange reports the change. The caller owns on; the button only edits it
+// through the base, as Checkbox does.
+func ToggleButton(on *ui.Signal[bool], label string, p ToggleButtonProps) ui.Element {
 	if on == nil {
-		panic("vlenyui: ToggleButton needs a non-nil on pointer")
+		panic("vlenyui: ToggleButton needs a non-nil on signal")
 	}
 	tk := theme.Of()
 	b := StyleButton(ui.ToggleBase(on), "", ButtonProps{Size: p.Size, Variant: p.Variant})
-	if *on {
-		bg, fg := toggleButtonFace(tk, p.On, stateOf(b))
-		// TODO(mygo 1.0): a border's gradient is an attribute in 1.0 (ui.BorderGradient(ui.LinearGradient{…}))
-		// TODO(mygo 1.0): .BorderStyle is an attribute now: put s.BorderStyle(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Border is an attribute now: put s.Border(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .TextColor is an attribute now: put s.TextColor(…) in the element's Style, given a signal or a function of the state
-		// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-		b.Background(bg).TextColor(fg).Border(1, bg).
-			BorderStyle(style.Solid).
-			BorderLinearGradient(edgeGradient(bg, bg, 0, 1))
-	}
+	b.Style(toggleButtonLook(on, p.On))
 	if p.Icon != nil || label != "" {
 		m, _ := buttonSize(tk, p.Size)
 		b.Children(func() {
 			if p.Icon != nil {
 				// The glyph follows the label's step, so an icon and its word
 				// share one size.
-				// TODO(mygo 1.0): .FontSize(m.fontSize) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				ui.Icon(p.Icon).Style(style.FontSize(m.fontSize), style.NoShrink(true)).AccessHidden(true)
+				ui.Icon(p.Icon).Style(s.FontSize(m.fontSize), s.NoShrink(true)).AccessHidden(true)
 			}
 			if label != "" {
-				ui.Text(label).Style(style.SingleLine(true))
+				ui.Text(label).Style(s.SingleLine(true))
 			}
 		})
 	}
 	return b
 }
 
+// toggleButtonLook is the on face: an accent surface, or the primary ramp when
+// On asks for it, stepping with the pointer as buttonColors does. It applies
+// while on holds, over the resting look StyleButton gave.
+func toggleButtonLook(on *ui.Signal[bool], variant ButtonVariant) s.Attr {
+	return themed(func(tk *theme.Tokens) s.Attr {
+		restBG, restFG := toggleButtonFace(tk, variant, buttonRest)
+		hoverBG, _ := toggleButtonFace(tk, variant, buttonHover)
+		activeBG, _ := toggleButtonFace(tk, variant, buttonActive)
+		return s.When(on, s.Of(
+			s.Background(restBG), s.TextColor(restFG), s.BorderColor(restBG),
+			s.BorderWidth(1), s.BorderStyle(s.Solid),
+			ui.BorderGradient(edgeGradient(restBG, restBG, 0, 1)),
+			s.Hover(s.Background(hoverBG), ui.BorderGradient(edgeGradient(hoverBG, hoverBG, 0, 1))),
+			s.Pressed(s.Background(activeBG), ui.BorderGradient(edgeGradient(activeBG, activeBG, 0, 1))),
+		))
+	})
+}
+
 // toggleButtonFace returns the fill and ink a toggle button takes while it is
 // on: an accent surface, or the primary ramp when On asks for it. The pointer
 // steps the colors as buttonColors does.
-func toggleButtonFace(tk *theme.Tokens, on ButtonVariant, s buttonState) (bg, fg style.Color) {
+func toggleButtonFace(tk *theme.Tokens, on ButtonVariant, state buttonState) (bg, fg s.Color) {
 	if on == Primary {
-		bg, _, fg = buttonColors(tk, Primary, s)
+		bg, _, fg = buttonColors(tk, Primary, state)
 		return bg, fg
 	}
-	switch s {
+	switch state {
 	case buttonActive:
 		return tk.AccentActive, tk.AccentForeground
 	case buttonHover:

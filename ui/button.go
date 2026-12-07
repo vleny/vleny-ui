@@ -3,7 +3,7 @@ package vlenyui
 import (
 	"math"
 
-	"github.com/egoist/mygo/style"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -44,15 +44,13 @@ type buttonMetrics struct {
 	height, paddingX, fontSize float32
 }
 
-// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
 // buttonTransition fades a button's fill and border between pointer states.
 // WinUI 3 gives a button's background a brush transition of 83 ms, so the
 // surface answers the pointer faster than a row or a field does.
-var buttonTransition = ui.ElementTransition{
-	Duration: MotionFaster,
-	Ease:     EaseStandard,
-	Colors:   true,
-}
+var buttonTransition = ui.Animate(&ui.Transition{
+	Animation: ui.Animation{Duration: MotionFaster, Ease: EaseStandard},
+	Colors:    true,
+})
 
 // Button is a button showing label. Ask Clicked whether it was clicked; give
 // it other content with Children and an empty label.
@@ -63,33 +61,51 @@ func Button(label string, p ButtonProps) ui.Element {
 // StyleButton gives b, a button of any kind such as a menu trigger, the look
 // of Button with label.
 func StyleButton(b ui.Element, label string, p ButtonProps) ui.Element {
-	tk := theme.Of()
-	m, radius := buttonSize(tk, p.Size)
+	m, radius := buttonSize(theme.Of(), p.Size)
 
-	b.Height(m.height).PaddingX(m.paddingX).Gap(buttonGap).Radius(radius).
-		FontSize(m.fontSize).FontWeight(fontWeightMedium).
-		Cursor(style.CursorPointer).Transition(buttonTransition)
-
-	state := stateOf(b)
-	bg, border, fg := buttonColors(tk, p.Variant, state)
-	b.Background(bg).TextColor(fg)
-	switch p.Variant {
-	case Dashed:
-		b.Border(1, tk.ControlStroke).BorderStyle(style.Dashed)
-	case Default:
-		b.Border(1, tk.ControlStroke)
-		buttonEdge(b, tk, state)
-	default:
-		b.Border(1, border)
-	}
+	b.Style(
+		s.Height(m.height), s.PaddingX(m.paddingX), s.Gap(buttonGap), s.Radius(radius),
+		s.FontSize(m.fontSize), s.FontWeight(fontWeightMedium),
+		s.Cursor(s.CursorPointer), buttonTransition,
+	)
+	b.Style(buttonLook(p.Variant))
 	if p.Variant == Link {
-		b.PaddingX(0)
+		b.Style(s.PaddingX(0))
 	}
 
 	if label != "" {
-		b.Children(func() { ui.Text(label).Style(style.SingleLine(true)) })
+		b.Children(func() { ui.Text(label).Style(s.SingleLine(true)) })
 	}
 	return b
+}
+
+// buttonLook is a button's fill, ink and edge in every pointer state. The
+// colors come from the kit's tokens, which are not all palette roles, so the
+// whole bundle is built again as the theme changes.
+func buttonLook(v ButtonVariant) s.Attr {
+	return themed(func(tk *theme.Tokens) s.Attr {
+		restBG, restBorder, restFG := buttonColors(tk, v, buttonRest)
+		hoverBG, hoverBorder, hoverFG := buttonColors(tk, v, buttonHover)
+		activeBG, activeBorder, activeFG := buttonColors(tk, v, buttonActive)
+		attrs := []s.Attr{
+			s.Background(restBG), s.TextColor(restFG), s.BorderColor(restBorder),
+			s.Hover(s.Background(hoverBG), s.TextColor(hoverFG), s.BorderColor(hoverBorder)),
+			s.Pressed(s.Background(activeBG), s.TextColor(activeFG), s.BorderColor(activeBorder)),
+		}
+		switch v {
+		case Dashed:
+			attrs = append(attrs, s.BorderWidth(1), s.BorderStyle(s.Dashed))
+		case Default:
+			attrs = append(attrs,
+				s.BorderWidth(1),
+				ui.BorderGradient(edgeGradient(tk.ControlStrokeStrong, tk.ControlStroke, 0, buttonEdgeFade)),
+				s.Pressed(ui.BorderGradient(edgeGradient(tk.ControlStroke, tk.ControlStroke, 0, 1))),
+			)
+		default:
+			attrs = append(attrs, s.BorderWidth(1))
+		}
+		return s.Of(attrs...)
+	})
 }
 
 func buttonSize(tk *theme.Tokens, s Size) (buttonMetrics, float32) {
@@ -111,19 +127,9 @@ const (
 	buttonActive
 )
 
-func stateOf(e ui.Element) buttonState {
-	switch {
-	case e.Pressed():
-		return buttonActive
-	case e.Hovered():
-		return buttonHover
-	}
-	return buttonRest
-}
-
-func buttonColors(tk *theme.Tokens, v ButtonVariant, s buttonState) (bg, border, fg style.Color) {
-	pick := func(rest, hover, active style.Color) style.Color {
-		switch s {
+func buttonColors(tk *theme.Tokens, v ButtonVariant, state buttonState) (bg, border, fg s.Color) {
+	pick := func(rest, hover, active s.Color) s.Color {
+		switch state {
 		case buttonActive:
 			return active
 		case buttonHover:
@@ -136,11 +142,11 @@ func buttonColors(tk *theme.Tokens, v ButtonVariant, s buttonState) (bg, border,
 		col := pick(tk.Primary, tk.PrimaryHover, tk.PrimaryActive)
 		return col, col, tk.PrimaryForeground
 	case Filled:
-		return pick(tk.FillSubtle, tk.Fill, tk.FillStrong), style.Transparent, tk.TextPrimary
+		return pick(tk.FillSubtle, tk.Fill, tk.FillStrong), s.Transparent, tk.TextPrimary
 	case Text:
-		return pick(style.Transparent, tk.Fill, tk.FillStrong), style.Transparent, tk.TextPrimary
+		return pick(s.Transparent, tk.Fill, tk.FillStrong), s.Transparent, tk.TextPrimary
 	case Link:
-		return style.Transparent, style.Transparent, pick(tk.Primary, tk.PrimaryHover, tk.PrimaryHover)
+		return s.Transparent, s.Transparent, pick(tk.Primary, tk.PrimaryHover, tk.PrimaryHover)
 	default:
 		return pick(tk.ControlFill, tk.ControlFillHover, tk.ControlFillPressed),
 			tk.ControlStroke, tk.TextPrimary
@@ -152,20 +158,8 @@ func buttonColors(tk *theme.Tokens, v ButtonVariant, s buttonState) (bg, border,
 // span WinUI's ControlElevationBorderBrush paints.
 const buttonEdgeFade float32 = 0.1
 
-// buttonEdge paints the raised control edge WinUI gives a button and a text
-// field: the stronger stroke at the top fades to the default one, so the
-// surface reads as lit without a second outline. A pressed button drops the
-// gradient for the plain stroke.
-func buttonEdge(b ui.Element, tk *theme.Tokens, s buttonState) ui.Element {
-	if s == buttonActive {
-		return b.BorderLinearGradient(edgeGradient(tk.ControlStroke, tk.ControlStroke, 0, 1))
-	}
-	return b.BorderLinearGradient(
-		edgeGradient(tk.ControlStrokeStrong, tk.ControlStroke, 0, buttonEdgeFade))
-}
-
-func layer(base, top style.Color) style.Color {
-	return base.Mix(style.RGB(top.R, top.G, top.B), float32(top.A)/255)
+func layer(base, top s.Color) s.Color {
+	return base.Mix(s.RGB(top.R, top.G, top.B), float32(top.A)/255)
 }
 
 // ActionIconVariant picks an icon button's surface.
@@ -215,25 +209,53 @@ func StyleActionIcon(b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element {
 		box, radius = p.BlockSize, tk.RadiusMD
 	}
 
-	b.Size(box, box).Radius(radius).
-		Cursor(style.CursorPointer).Transition(buttonTransition)
+	b.Style(s.Width(box), s.Height(box), s.Radius(radius),
+		s.Cursor(s.CursorPointer), buttonTransition)
 	if p.Title != "" {
 		b.Label(p.Title)
 		Tooltip(b, p.Title)
 	}
 
-	state := stateOf(b)
-	bg, border, _ := buttonColors(tk, actionIconSurface(p.Variant), state)
-	if p.Active {
-		bg = actionIconActiveFill(tk, state)
-	}
-	b.Background(bg).Border(1, border).TextColor(actionIconGlyphColor(tk, p.Danger, state))
+	b.Style(actionIconLook(p))
 
 	b.Children(func() {
-		// TODO(mygo 1.0): .FontSize(glyph) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Icon(svg).Style(style.FontSize(glyph))
+		ui.Icon(svg).Style(s.FontSize(glyph))
 	})
 	return b
+}
+
+// actionIconLook is the icon button's fill, edge and ink in every pointer
+// state, held or not.
+func actionIconLook(p ActionIconProps) s.Attr {
+	return themed(func(tk *theme.Tokens) s.Attr {
+		surface := actionIconSurface(p.Variant)
+		fill := func(state buttonState) s.Color {
+			bg, _, _ := buttonColors(tk, surface, state)
+			if p.Active {
+				bg = actionIconActiveFill(tk, state)
+			}
+			return bg
+		}
+		border := func(state buttonState) s.Color {
+			_, edge, _ := buttonColors(tk, surface, state)
+			return edge
+		}
+		return s.Of(
+			s.Background(fill(buttonRest)), s.BorderColor(border(buttonRest)),
+			s.TextColor(actionIconGlyphColor(tk, p.Danger, buttonRest)),
+			s.BorderWidth(1),
+			s.Hover(
+				s.Background(fill(buttonHover)),
+				s.BorderColor(border(buttonHover)),
+				s.TextColor(actionIconGlyphColor(tk, p.Danger, buttonHover)),
+			),
+			s.Pressed(
+				s.Background(fill(buttonActive)),
+				s.BorderColor(border(buttonActive)),
+				s.TextColor(actionIconGlyphColor(tk, p.Danger, buttonActive)),
+			),
+		)
+	})
 }
 
 func actionIconSize(tk *theme.Tokens, s Size) (box, radius, glyph float32) {
@@ -259,16 +281,16 @@ func actionIconSurface(v ActionIconVariant) ButtonVariant {
 
 // actionIconActiveFill is the fill of a toggled or open action: it holds the
 // hover step while at rest, and presses one step further.
-func actionIconActiveFill(tk *theme.Tokens, s buttonState) style.Color {
-	if s == buttonActive {
+func actionIconActiveFill(tk *theme.Tokens, state buttonState) s.Color {
+	if state == buttonActive {
 		return tk.FillStrong
 	}
 	return tk.Fill
 }
 
-func actionIconGlyphColor(tk *theme.Tokens, danger bool, s buttonState) style.Color {
+func actionIconGlyphColor(tk *theme.Tokens, danger bool, state buttonState) s.Color {
 	if danger {
-		switch s {
+		switch state {
 		case buttonActive:
 			return tk.ErrorActive
 		case buttonHover:
@@ -276,7 +298,7 @@ func actionIconGlyphColor(tk *theme.Tokens, danger bool, s buttonState) style.Co
 		}
 		return tk.Error.Alpha(dangerGlyphRestAlpha)
 	}
-	switch s {
+	switch state {
 	case buttonActive:
 		return tk.TextPrimary
 	case buttonHover:

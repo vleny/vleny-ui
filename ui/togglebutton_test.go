@@ -12,22 +12,21 @@ import (
 // A click flips *on, and the button reports the change on the pass it landed,
 // once per change. The zero-value look is what this test drives.
 func TestToggleButtonClickToggles(t *testing.T) {
-	on := false
+	on := ui.NewSignal(false)
 	changes := 0
 	tr := ui.NewTester(func() {
-		// TODO(mygo 1.0): Changed() is gone: .OnChange(fn) runs after the user changes the widget's value; ui.Watch or ui.Effect on its signal follow the app's writes too
-		if ToggleButton(&on, "Bold", ToggleButtonProps{}).Changed() {
+		ToggleButton(on, "Bold", ToggleButtonProps{}).OnChange(func() {
 			changes++
-		}
+		})
 	}, 480, 240)
 	tr.Frame()
-	if on || changes != 0 {
-		t.Fatalf("before a click: on=%v changes=%d, want false and 0", on, changes)
+	if on.Get() || changes != 0 {
+		t.Fatalf("before a click: on=%v changes=%d, want false and 0", on.Get(), changes)
 	}
 	if err := tr.Click("Bold"); err != nil {
 		t.Fatalf("click Bold: %v", err)
 	}
-	if !on {
+	if !on.Get() {
 		t.Error("a click left the toggle off, want it on")
 	}
 	if changes != 1 {
@@ -36,7 +35,7 @@ func TestToggleButtonClickToggles(t *testing.T) {
 	if err := tr.Click("Bold"); err != nil {
 		t.Fatalf("click Bold again: %v", err)
 	}
-	if on {
+	if on.Get() {
 		t.Error("a second click left the toggle on, want it off")
 	}
 	if changes != 2 {
@@ -47,20 +46,20 @@ func TestToggleButtonClickToggles(t *testing.T) {
 // Space flips the toggle while it has the focus, and Tab reaches it, as it
 // does a button.
 func TestToggleButtonSpaceToggles(t *testing.T) {
-	on := false
+	on := ui.NewSignal(false)
 	tr := ui.NewTester(func() {
-		ToggleButton(&on, "Bold", ToggleButtonProps{})
+		ToggleButton(on, "Bold", ToggleButtonProps{})
 	}, 480, 240)
 	tr.Key(0, ui.KeyTab)
 	if !tr.Focused("Bold") {
 		t.Fatal("Tab did not focus the toggle button")
 	}
 	tr.Key(0, ui.KeySpace)
-	if !on {
+	if !on.Get() {
 		t.Error("Space left the toggle off, want it on")
 	}
 	tr.Key(0, ui.KeySpace)
-	if on {
+	if on.Get() {
 		t.Error("a second Space left the toggle on, want it off")
 	}
 }
@@ -68,9 +67,9 @@ func TestToggleButtonSpaceToggles(t *testing.T) {
 // Assistive technology sees a toggle button whose pressed state follows *on,
 // so a screen reader says "pressed" exactly when the button looks pressed.
 func TestToggleButtonAccessibleState(t *testing.T) {
-	on := false
+	on := ui.NewSignal(false)
 	tr := ui.NewTester(func() {
-		ToggleButton(&on, "Bold", ToggleButtonProps{})
+		ToggleButton(on, "Bold", ToggleButtonProps{})
 	}, 480, 240)
 	tr.Frame()
 	if info, ok := tr.AccessByRole(ui.RoleToggleButton, "Bold"); !ok || info.Checked {
@@ -97,9 +96,9 @@ func TestToggleButtonSizes(t *testing.T) {
 		{"Large", Large, buttonHeightLarge},
 	}
 	for _, tc := range cases {
-		on := false
+		on := ui.NewSignal(false)
 		tr := ui.NewTester(func() {
-			ToggleButton(&on, tc.name, ToggleButtonProps{Size: tc.size})
+			ToggleButton(on, tc.name, ToggleButtonProps{Size: tc.size})
 		}, 480, 240)
 		tr.Frame()
 		info, ok := tr.AccessByRole(ui.RoleToggleButton, tc.name)
@@ -115,7 +114,7 @@ func TestToggleButtonSizes(t *testing.T) {
 // A nil on pointer is a programming error the message names.
 func TestToggleButtonNeedsOn(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		ToggleButton(nil, nil, "", ToggleButtonProps{})
+		ToggleButton(nil, "", ToggleButtonProps{})
 	})
 	if !panicked {
 		t.Fatal("ToggleButton with a nil on pointer did not panic")

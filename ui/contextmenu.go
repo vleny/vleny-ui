@@ -22,11 +22,10 @@ import (
 //	row := ui.Box(c).Focusable().Children(func() { ui.Text(c, note.title) })
 //	ContextMenu(c, row, items, app.pickNote)
 func ContextMenu(target ui.Element, items []MenuItemProps, onPick func(int)) ui.Element {
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	open := ui.Local(target, contextMenuOpenState{}, func() bool { return false })
-	if open == nil {
+	if !target.Valid() {
 		panic("vlenyui: ContextMenu needs a target built in the current frame")
 	}
+	open := detachedState(contextMenuOpenState{}, func() bool { return false })
 	tk := theme.Of()
 	m := ui.ContextMenuBase(target, open)
 	m.Popup(func(panel ui.Element) {

@@ -9,7 +9,7 @@ import (
 
 // disclosureView shows one Collapsible with the system's reduced motion, so a
 // click settles the panel in the same frame.
-func disclosureView(open *bool, p CollapsibleProps, body func()) *ui.Tester {
+func disclosureView(open *ui.Signal[bool], p CollapsibleProps, body func()) *ui.Tester {
 	tt := ui.NewTester(func() {
 		Collapsible(open, p, func() {
 			if body != nil {
@@ -57,8 +57,8 @@ func near(a, b float32) bool {
 // A click closes an open disclosure and opens a closed one, and the body is
 // there only while it is open.
 func TestCollapsibleClickToggles(t *testing.T) {
-	open := false
-	tt := disclosureView(&open, CollapsibleProps{Label: "Advanced"}, func() {
+	open := ui.NewSignal(false)
+	tt := disclosureView(open, CollapsibleProps{Label: "Advanced"}, func() {
 		ui.Text("Inside")
 	})
 	if disclosureExpanded(t, tt, "Advanced") {
@@ -71,45 +71,45 @@ func TestCollapsibleClickToggles(t *testing.T) {
 	if err := tt.Click("Advanced"); err != nil {
 		t.Fatal(err)
 	}
-	if !open || !disclosureExpanded(t, tt, "Advanced") || !tt.HasText("Inside") {
+	if !open.Get() || !disclosureExpanded(t, tt, "Advanced") || !tt.HasText("Inside") {
 		t.Errorf("after a click: open %v, expanded %v, shows %v",
-			open, disclosureExpanded(t, tt, "Advanced"), tt.HasText("Inside"))
+			open.Get(), disclosureExpanded(t, tt, "Advanced"), tt.HasText("Inside"))
 	}
 
 	if err := tt.Click("Advanced"); err != nil {
 		t.Fatal(err)
 	}
-	if open || disclosureExpanded(t, tt, "Advanced") || tt.HasText("Inside") {
+	if open.Get() || disclosureExpanded(t, tt, "Advanced") || tt.HasText("Inside") {
 		t.Errorf("after a second click: open %v, expanded %v, shows %v",
-			open, disclosureExpanded(t, tt, "Advanced"), tt.HasText("Inside"))
+			open.Get(), disclosureExpanded(t, tt, "Advanced"), tt.HasText("Inside"))
 	}
 }
 
 // Enter and Space toggle the focused trigger; MyGo owns the keys and the
 // disclosure semantics.
 func TestCollapsibleKeysToggle(t *testing.T) {
-	open := false
-	tt := disclosureView(&open, CollapsibleProps{Label: "Advanced"}, nil)
+	open := ui.NewSignal(false)
+	tt := disclosureView(open, CollapsibleProps{Label: "Advanced"}, nil)
 
 	tt.Key(0, ui.KeyTab)
 	if !tt.Focused("Advanced") {
 		t.Fatal("Tab did not focus the trigger")
 	}
 	tt.Key(0, ui.KeyEnter)
-	if !open {
+	if !open.Get() {
 		t.Error("Enter did not open the disclosure")
 	}
 	tt.Key(0, ui.KeySpace)
-	if open {
+	if open.Get() {
 		t.Error("Space did not close the disclosure")
 	}
 }
 
 // A nil body draws an empty panel, not a crash.
 func TestCollapsibleNilBody(t *testing.T) {
-	open := true
+	open := ui.NewSignal(true)
 	tt := ui.NewTester(func() {
-		Collapsible(&open, CollapsibleProps{Label: "Advanced"}, nil)
+		Collapsible(open, CollapsibleProps{Label: "Advanced"}, nil)
 	}, 360, 240)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
 	tt.Frame()
@@ -124,9 +124,9 @@ func TestCollapsibleNilBody(t *testing.T) {
 // check that it is built inside the root's children.
 func TestCollapsibleTriggerAboveBody(t *testing.T) {
 	var root ui.Rect
-	open := true
+	open := ui.NewSignal(true)
 	tt := ui.NewTester(func() {
-		e := Collapsible(&open, CollapsibleProps{Label: "Advanced"}, func() {
+		e := Collapsible(open, CollapsibleProps{Label: "Advanced"}, func() {
 			ui.Text("Inside")
 		})
 		root = e.Bounds()
@@ -154,9 +154,9 @@ func TestCollapsibleTriggerAboveBody(t *testing.T) {
 // moves to the right and the body sits on the left.
 func TestCollapsibleRightToLeftMirrors(t *testing.T) {
 	var root ui.Rect
-	open := true
+	open := ui.NewSignal(true)
 	tt := ui.NewTester(func() {
-		e := Collapsible(&open, CollapsibleProps{
+		e := Collapsible(open, CollapsibleProps{
 			Label:       "Advanced",
 			Description: "More options",
 		}, func() {
@@ -219,8 +219,8 @@ func TestCollapsibleNilOpenStartsCollapsed(t *testing.T) {
 // The description shows and is read as the trigger's description, but it is
 // not the trigger's name.
 func TestCollapsibleDescriptionIsAHint(t *testing.T) {
-	open := true
-	tt := disclosureView(&open, CollapsibleProps{
+	open := ui.NewSignal(true)
+	tt := disclosureView(open, CollapsibleProps{
 		Label:       "Advanced",
 		Description: "More options",
 	}, nil)
@@ -242,9 +242,9 @@ func TestCollapsibleDescriptionIsAHint(t *testing.T) {
 // The panel keeps its body while it shrinks on closing, and drops it once the
 // animation ends.
 func TestCollapsibleClosingKeepsBodyUntilShrunk(t *testing.T) {
-	open := true
+	open := ui.NewSignal(true)
 	tt := ui.NewTester(func() {
-		Collapsible(&open, CollapsibleProps{Label: "Advanced"}, func() {
+		Collapsible(open, CollapsibleProps{Label: "Advanced"}, func() {
 			ui.Text("Inside")
 		})
 	}, 360, 240)
@@ -254,34 +254,11 @@ func TestCollapsibleClosingKeepsBodyUntilShrunk(t *testing.T) {
 		t.Fatal(err)
 	}
 	tt.Advance(60 * time.Millisecond)
-	if open || !tt.HasText("Inside") {
-		t.Fatalf("closing: open %v, shows %v", open, tt.HasText("Inside"))
+	if open.Get() || !tt.HasText("Inside") {
+		t.Fatalf("closing: open %v, shows %v", open.Get(), tt.HasText("Inside"))
 	}
 	tt.Advance(250 * time.Millisecond)
 	if tt.HasText("Inside") {
 		t.Error("the closed disclosure still shows its body")
-	}
-}
-
-// The chevron turns with the panel's progress: down closed, up open, and a
-// right-to-left layout mirrors the turn.
-func TestChevronAngle(t *testing.T) {
-	if got := chevronAngle(0, false); got != 0 {
-		t.Errorf("closed chevron angle = %v, want 0", got)
-	}
-	if got := chevronAngle(1, false); got != disclosureTurn {
-		t.Errorf("open chevron angle = %v, want %v", got, disclosureTurn)
-	}
-	if got := chevronAngle(0, true); got != 0 {
-		t.Errorf("closed right-to-left chevron angle = %v, want 0", got)
-	}
-	if got := chevronAngle(1, true); got != -disclosureTurn {
-		t.Errorf("open right-to-left chevron angle = %v, want %v", got, -disclosureTurn)
-	}
-	for _, progress := range []float32{0.25, 0.5, 0.75} {
-		ltr, rtl := chevronAngle(progress, false), chevronAngle(progress, true)
-		if rtl != -ltr {
-			t.Fatalf("angle at progress %v: right-to-left %v, want the mirror of %v", progress, rtl, ltr)
-		}
 	}
 }

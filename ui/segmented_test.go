@@ -9,7 +9,7 @@ import (
 )
 
 // segmentedControl shows one control for the behavior tests below.
-func segmentedControl(selected *int) *ui.Tester {
+func segmentedControl(selected *ui.Signal[int]) *ui.Tester {
 	return ui.NewTester(func() {
 		Segmented(selected, []string{"List", "Grid", "Board"})
 	}, 320, 240)
@@ -19,8 +19,8 @@ func segmentedControl(selected *int) *ui.Tester {
 // technology sees a radio group whose segments are radio buttons, the chosen
 // one checked.
 func TestSegmentedClickChooses(t *testing.T) {
-	selected := 0
-	tt := segmentedControl(&selected)
+	selected := ui.NewSignal(0)
+	tt := segmentedControl(selected)
 
 	if _, ok := tt.AccessByRole(ui.RoleRadioGroup, ""); !ok {
 		t.Fatal("the control has no radio group role")
@@ -28,8 +28,8 @@ func TestSegmentedClickChooses(t *testing.T) {
 	if err := tt.Click("Grid"); err != nil {
 		t.Fatal(err)
 	}
-	if selected != 1 {
-		t.Errorf("selected = %d after clicking Grid, want 1", selected)
+	if selected.Get() != 1 {
+		t.Errorf("selected = %d after clicking Grid, want 1", selected.Get())
 	}
 	grid, ok := tt.AccessByRole(ui.RoleRadio, "Grid")
 	if !ok {
@@ -46,25 +46,25 @@ func TestSegmentedClickChooses(t *testing.T) {
 // The control is one stop of Tab; the arrows choose and write the choice back
 // into the pointer.
 func TestSegmentedKeysChoose(t *testing.T) {
-	selected := 0
-	tt := segmentedControl(&selected)
+	selected := ui.NewSignal(0)
+	tt := segmentedControl(selected)
 
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyRight)
-	if selected != 1 {
-		t.Errorf("Right chose %d, want 1", selected)
+	if selected.Get() != 1 {
+		t.Errorf("Right chose %d, want 1", selected.Get())
 	}
 	tt.Key(0, ui.KeyLeft)
-	if selected != 0 {
-		t.Errorf("Left chose %d, want 0", selected)
+	if selected.Get() != 0 {
+		t.Errorf("Left chose %d, want 0", selected.Get())
 	}
 }
 
 // The track takes the inline height, and each segment's fill sits inside the
 // track's padding.
 func TestSegmentedHeight(t *testing.T) {
-	selected := 0
-	tt := segmentedControl(&selected)
+	selected := ui.NewSignal(0)
+	tt := segmentedControl(selected)
 
 	track, ok := tt.AccessByRole(ui.RoleRadioGroup, "")
 	if !ok {
@@ -90,13 +90,13 @@ func TestSegmentedHeight(t *testing.T) {
 // last segment instead of running to the parent's edge. FillEqually still
 // takes the parent's width and shares it, which the caller asks for.
 func TestSegmentedTrackFitsContent(t *testing.T) {
-	selected := 0
+	selected := ui.NewSignal(0)
 	build := func(fill bool) *ui.Tester {
 		return ui.NewTester(func() {
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
-				track := Segmented(&selected, []string{"List", "Grid", "Board"})
+				track := Segmented(selected, []string{"List", "Grid", "Board"})
 				if fill {
-					track.FillEqually()
+					track.Style(s.Width(s.Fill))
 				}
 			})
 		}, 320, 240)
@@ -134,7 +134,7 @@ func TestSegmentedTrackFitsContent(t *testing.T) {
 // error, caught before the context is read.
 func TestSegmentedNilSelectedPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		Segmented(nil, nil, nil)
+		Segmented(nil, nil)
 	})
 	if !panicked {
 		t.Fatal("Segmented with a nil selected pointer did not panic")

@@ -38,7 +38,6 @@ func TestToolbarEmptyBand(t *testing.T) {
 func TestToolbarButtonClicks(t *testing.T) {
 	clicked := ""
 	tt := toolbarView(ToolbarProps{Label: "Actions"}, func() {
-		// TODO(mygo 1.0): this handler changes clicked, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 		SecondaryButton("Save").OnClick(func() {
 			clicked = "Save"
 		})
@@ -119,7 +118,6 @@ func TestToolbarOverflowsToMore(t *testing.T) {
 		ui.Column().Style(s.Width(220)).Children(func() {
 			Toolbar(ToolbarProps{Label: "Actions"}, func() {
 				for _, name := range names {
-					// TODO(mygo 1.0): this handler changes clicked, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
 					SecondaryButton(name).OnClick(func() {
 						clicked = name
 					})
