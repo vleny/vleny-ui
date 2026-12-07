@@ -40,10 +40,10 @@ type ComboboxProps struct {
 // The option that matches the typed text first is shown first, and the match
 // ignores case and surrounding spaces.
 func Combobox(text *ui.Signal[string], options []string, p ComboboxProps) ui.Element {
-	c := ui.Current()
 	if text == nil {
 		panic("vlenyui: Combobox needs a non-nil text pointer")
 	}
+	c := ui.Current()
 	tk := theme.Of()
 	cb := ui.ComboboxBase(text)
 	in := cb.Input
@@ -103,14 +103,22 @@ func Combobox(text *ui.Signal[string], options []string, p ComboboxProps) ui.Ele
 		in.SetTextSelection(0, math.MaxInt)
 		cb.Close()
 	})
+	// The options the popup shows: all until the user types, then those the
+	// text matches.
+	shown := comboboxOptions(cb, text, options)
 	cb.Popup(func(panel ui.Element) {
 		// The base attaches the popup flush to the input, as the select's
 		// popup sits against its trigger.
 		applyPanel(panel, text, tk, dropdownMetrics(tk))
+		// The base hides the panel while it has no options yet, before the
+		// rows are made. Follow the options instead: show the panel while
+		// there are some, so the first Down highlights the first option as it
+		// opens, and hide it when the filtered options go.
+		panel.Hidden(func() bool { return len(shown()) == 0 })
 		scroll := ui.ScrollView().Style(s.Shrink(1))
 		scroll.Children(func() {
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
-				ui.For(comboboxOptions(cb, text, options),
+				ui.For(shown,
 					func(opt string) string { return opt },
 					func(opt string) { comboboxItem(tk, cb, opt, choose) })
 			})

@@ -125,46 +125,46 @@ func TestSearchFieldDisabled(t *testing.T) {
 	}
 }
 
-// The whole field focuses the input, not only the line the accessible input
-// covers: the padding above and below that line belongs to MyGo's clickable
-// field row. This records the base's shape (L-010): the visible field is 32
-// high, while the accessible input is one line high.
+// The whole field focuses the input: a click at the field's top or bottom edge,
+// in the padding around the text line, focuses it. The visible field is one
+// InlineHeight box, and MyGo's search input owns that box's padding.
 func TestSearchFieldWholeBoxFocuses(t *testing.T) {
 	tests := []struct {
 		name string
-		// clickY returns the click's y inside the field box, outside the
-		// accessible input line.
-		clickY func(field, line ui.Rect) float32
+		// clickY returns the click's y inside the field box, in the padding
+		// above or below the text line.
+		clickY func(field ui.Rect) float32
 	}{
-		{"above the input line", func(_, line ui.Rect) float32 { return line.Y - 2 }},
-		{"below the input line", func(_, line ui.Rect) float32 { return line.Y + line.H + 2 }},
+		{"top edge padding", func(field ui.Rect) float32 { return field.Y + 2 }},
+		{"bottom edge padding", func(field ui.Rect) float32 { return field.Y + field.H - 2 }},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			query := ui.NewSignal("")
-			var box ui.Rect
+			var field *ui.TextInputElement
 			tt := ui.NewTester(func() {
-				box = SearchField(query, SearchFieldProps{Label: searchFieldName, Width: 240}).Bounds()
+				field = SearchField(query, SearchFieldProps{Label: searchFieldName, Width: 240})
 			}, 320, 240)
 			tt.Frame()
+			box := field.Bounds()
 
-			line := searchFieldInfo(t, tt).Bounds
+			info := searchFieldInfo(t, tt)
 			if !near(box.H, InlineHeight) {
 				t.Fatalf("field height = %v, want the InlineHeight token %v", box.H, InlineHeight)
 			}
-			if line.H >= box.H {
-				t.Fatalf("accessible input line %v is not shorter than the field %v; the click needs the field's padding", line, box)
+			if !near(info.Bounds.H, box.H) {
+				t.Fatalf("accessible input %v does not cover the field %v", info.Bounds, box)
 			}
-			y := tc.clickY(box, line)
+			y := tc.clickY(box)
 			if y < box.Y || y > box.Y+box.H {
 				t.Fatalf("click y %v falls outside the field %v", y, box)
 			}
-			x := line.X + line.W/2
-			t.Logf("field %v, accessible input line %v, click (%v, %v)", box, line, x, y)
+			x := box.X + box.W/2
+			t.Logf("field %v, click (%v, %v)", box, x, y)
 
 			tt.ClickAt(ui.Point{X: x, Y: y})
 			if !searchFieldInfo(t, tt).Focused {
-				t.Errorf("a click at (%v, %v), inside the field but outside its input line, did not focus the input", x, y)
+				t.Errorf("a click at (%v, %v), in the field's padding, did not focus the input", x, y)
 			}
 		})
 	}

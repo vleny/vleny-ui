@@ -11,11 +11,12 @@ import (
 // steps the value by the step's decimals.
 func TestDecimalInputSteps(t *testing.T) {
 	value := ui.NewSignal("1234.50")
-	var row ui.Rect
+	var rowEl ui.Element
 	tr := ui.NewTester(func() {
-		row = DecimalInput(value, DecimalInputProps{Step: "0.01"}).Bounds()
+		rowEl = DecimalInput(value, DecimalInputProps{Step: "0.01"})
 	}, 400, 120)
 	tr.Frame()
+	row := rowEl.Bounds()
 
 	if !near(row.H, InlineHeight) {
 		t.Fatalf("row height = %v, want the InlineHeight token %v", row.H, InlineHeight)

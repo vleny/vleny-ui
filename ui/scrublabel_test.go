@@ -273,16 +273,17 @@ func TestScrubLabelNilPanics(t *testing.T) {
 // content, so a wider caption leaves the value in place instead of clipping.
 func TestScrubLabelWidthFollowsContent(t *testing.T) {
 	value := ui.NewSignal(0.5)
-	var wide, narrow ui.Rect
+	var narrowEl, wideEl ui.Element
 	tt := ui.NewTester(func() {
 		ui.Row().Style(s.Gap(8)).Children(func() {
-			narrow = ScrubLabel(value, 0, 1, 0.1, ScrubLabelProps{Caption: "A"}).
-				Label("narrow").LayoutBounds()
-			wide = ScrubLabel(value, 0, 1, 0.1, ScrubLabelProps{Caption: "Much longer"}).
-				Label("wide").LayoutBounds()
+			narrowEl = ScrubLabel(value, 0, 1, 0.1, ScrubLabelProps{Caption: "A"}).
+				Label("narrow")
+			wideEl = ScrubLabel(value, 0, 1, 0.1, ScrubLabelProps{Caption: "Much longer"}).
+				Label("wide")
 		})
 	}, 480, 200)
 	tt.Frame()
+	narrow, wide := narrowEl.LayoutBounds(), wideEl.LayoutBounds()
 	if wide.W <= narrow.W {
 		t.Fatalf("the longer caption drew %v wide, no more than the shorter's %v", wide.W, narrow.W)
 	}

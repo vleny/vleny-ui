@@ -50,10 +50,10 @@ type TimeFieldProps struct {
 //
 // A nil time pointer is a programming error and panics.
 func TimeField(tm *ui.Signal[time.Time], p TimeFieldProps) ui.Element {
-	c := ui.Current()
 	if tm == nil {
 		panic("vlenyui: TimeField needs a non-nil time pointer")
 	}
+	c := ui.Current()
 	tk := theme.Of()
 	m := inputMetrics(tk)
 	// The touch-first field and the segmented field are different controls;
