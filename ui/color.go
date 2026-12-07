@@ -6,8 +6,20 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/style"
+
+	"github.com/vleny/vleny-ui/theme"
 )
+
+// unsetColor is the color a parse reports on failure: the zero value is the
+// only color that is not set, and style attributes ignore it.
+var unsetColor style.Color
+
+// rgba8 builds a color from bytes. A struct literal would leave the color
+// unset, which a style attribute ignores; style.RGBA marks it set.
+func rgba8(r, g, b, a uint8) style.Color {
+	return style.RGBA(r, g, b, float32(a)/255)
+}
 
 // hsva is a color as its hue in degrees and its saturation, value and alpha
 // from 0 to 1. A picker keeps this form, not the bytes it writes: red, green
@@ -17,7 +29,7 @@ type hsva struct{ h, s, v, a float64 }
 
 // colorToHSVA returns the hue, saturation, value and alpha of c. A gray or
 // black has no hue here; a picker carries its own hue across those colors.
-func colorToHSVA(c ui.Color) hsva {
+func colorToHSVA(c style.Color) hsva {
 	r, g, b := float64(c.R)/255, float64(c.G)/255, float64(c.B)/255
 	hi, lo := math.Max(r, math.Max(g, b)), math.Min(r, math.Min(g, b))
 	d := hi - lo
@@ -42,7 +54,7 @@ func colorToHSVA(c ui.Color) hsva {
 }
 
 // color returns the color x describes.
-func (x hsva) color() ui.Color {
+func (x hsva) color() style.Color {
 	x = clampHSVA(x)
 	c := x.v * x.s
 	h := math.Mod(x.h, 360) / 60
@@ -63,7 +75,7 @@ func (x hsva) color() ui.Color {
 		r, b = c, y
 	}
 	m := x.v - c
-	return ui.Color{R: byte8(r + m), G: byte8(g + m), B: byte8(b + m), A: byte8(x.a)}
+	return rgba8(byte8(r+m), byte8(g+m), byte8(b+m), byte8(x.a))
 }
 
 // clampHSVA keeps a color inside its legal ranges. A hue that reached 360
@@ -87,7 +99,7 @@ const colorHueEnd = 360 - 1e-6
 // hsvFromColor returns c in HSVA, keeping prev's hue when c is gray or black.
 // This is the picker's singularity rule: dropping saturation or brightness to
 // zero and raising it again returns to the same hue instead of jumping to red.
-func hsvFromColor(prev hsva, c ui.Color) hsva {
+func hsvFromColor(prev hsva, c style.Color) hsva {
 	next := colorToHSVA(c)
 	if next.s == 0 || next.v == 0 {
 		next.h = prev.h
@@ -133,7 +145,7 @@ type ColorFormatOption struct {
 // colorHexOf writes a color as the field shows and a person types: #RRGGBB,
 // or #RRGGBBAA when it is not opaque. Uppercase, as the app's own hex fields
 // write it, so the trigger and a typed value read alike.
-func colorHexOf(c ui.Color) string {
+func colorHexOf(c style.Color) string {
 	if c.A == 255 {
 		return fmt.Sprintf("#%02X%02X%02X", c.R, c.G, c.B)
 	}
@@ -143,7 +155,7 @@ func colorHexOf(c ui.Color) string {
 // formatColor writes c in f. The alpha is written only when the color is not
 // opaque, in every notation, so a translucent color survives a round trip even
 // when the opacity bar is hidden.
-func formatColor(c ui.Color, f ColorFormat) string {
+func formatColor(c style.Color, f ColorFormat) string {
 	switch f {
 	case ColorFormatRGB:
 		if c.A == 255 {
@@ -176,7 +188,7 @@ func roundInt(v float64) int {
 
 // colorToHSLA returns the hue in degrees and the saturation and lightness from
 // 0 to 1 of c, the form hsl() writes.
-func colorToHSLA(c ui.Color) (h, s, l float64) {
+func colorToHSLA(c style.Color) (h, s, l float64) {
 	r, g, b := float64(c.R)/255, float64(c.G)/255, float64(c.B)/255
 	hi, lo := math.Max(r, math.Max(g, b)), math.Min(r, math.Min(g, b))
 	d := hi - lo
@@ -201,7 +213,7 @@ func colorToHSLA(c ui.Color) (h, s, l float64) {
 
 // hslColor returns the color of hue h in degrees, saturation s, lightness l
 // and alpha a, all from 0 to 1 but the hue.
-func hslColor(h, s, l, a float64) ui.Color {
+func hslColor(h, s, l, a float64) style.Color {
 	h = math.Mod(h, 360)
 	if h < 0 {
 		h += 360
@@ -225,7 +237,7 @@ func hslColor(h, s, l, a float64) ui.Color {
 	default:
 		r, b = c, x
 	}
-	return ui.Color{R: byte8(r + m), G: byte8(g + m), B: byte8(b + m), A: byte8(clamp01(a))}
+	return rgba8(byte8(r+m), byte8(g+m), byte8(b+m), byte8(clamp01(a)))
 }
 
 // parseColor reads the common color notations a person writes or pastes:
@@ -233,10 +245,10 @@ func hslColor(h, s, l, a float64) ui.Color {
 // comma or space separated components and optional percentages, and
 // hsl()/hsla() with an optional deg on the hue. Case is ignored. An empty or
 // unknown text reports false.
-func parseColor(text string) (ui.Color, bool) {
+func parseColor(text string) (style.Color, bool) {
 	s := strings.ToLower(strings.TrimSpace(text))
 	if s == "" {
-		return ui.Color{}, false
+		return unsetColor, false
 	}
 	if strings.HasPrefix(s, "#") {
 		return parseHexColor(s[1:])
@@ -248,7 +260,7 @@ func parseColor(text string) (ui.Color, bool) {
 		case "hsl", "hsla":
 			return parseHSLColor(args)
 		}
-		return ui.Color{}, false
+		return unsetColor, false
 	}
 	return parseHexColor(s)
 }
@@ -270,44 +282,44 @@ func colorFunction(s string) (string, []string, bool) {
 // parseHexColor reads hex digits with or without the initial hash, in the
 // three, four, six and eight digit forms. The four and eight digit forms carry
 // an alpha.
-func parseHexColor(s string) (ui.Color, bool) {
+func parseHexColor(s string) (style.Color, bool) {
 	if len(s) != 3 && len(s) != 4 && len(s) != 6 && len(s) != 8 {
-		return ui.Color{}, false
+		return unsetColor, false
 	}
 	digits := make([]uint8, 0, len(s))
 	for i := 0; i < len(s); i++ {
 		v, err := strconv.ParseUint(s[i:i+1], 16, 8)
 		if err != nil {
-			return ui.Color{}, false
+			return unsetColor, false
 		}
 		digits = append(digits, uint8(v))
 	}
 	expand := func(v uint8) uint8 { return v*16 + v }
-	c := ui.Color{A: 255}
+	var r, g, b, a uint8 = 0, 0, 0, 255
 	switch len(digits) {
 	case 3:
-		c.R, c.G, c.B = expand(digits[0]), expand(digits[1]), expand(digits[2])
+		r, g, b = expand(digits[0]), expand(digits[1]), expand(digits[2])
 	case 4:
-		c.R, c.G, c.B, c.A = expand(digits[0]), expand(digits[1]), expand(digits[2]), expand(digits[3])
+		r, g, b, a = expand(digits[0]), expand(digits[1]), expand(digits[2]), expand(digits[3])
 	case 6:
-		c.R, c.G, c.B = digits[0]<<4|digits[1], digits[2]<<4|digits[3], digits[4]<<4|digits[5]
+		r, g, b = digits[0]<<4|digits[1], digits[2]<<4|digits[3], digits[4]<<4|digits[5]
 	case 8:
-		c.R, c.G, c.B, c.A = digits[0]<<4|digits[1], digits[2]<<4|digits[3], digits[4]<<4|digits[5], digits[6]<<4|digits[7]
+		r, g, b, a = digits[0]<<4|digits[1], digits[2]<<4|digits[3], digits[4]<<4|digits[5], digits[6]<<4|digits[7]
 	}
-	return c, true
+	return rgba8(r, g, b, a), true
 }
 
 // parseRGBColor reads the three or four arguments of rgb()/rgba(). A channel
 // may be a percentage; the fourth argument may be a percentage or a fraction.
-func parseRGBColor(args []string) (ui.Color, bool) {
+func parseRGBColor(args []string) (style.Color, bool) {
 	if len(args) != 3 && len(args) != 4 {
-		return ui.Color{}, false
+		return unsetColor, false
 	}
 	var channels [3]uint8
 	for i := range channels {
 		v, ok := parseColorChannel(args[i])
 		if !ok {
-			return ui.Color{}, false
+			return unsetColor, false
 		}
 		channels[i] = v
 	}
@@ -315,11 +327,11 @@ func parseRGBColor(args []string) (ui.Color, bool) {
 	if len(args) == 4 {
 		v, ok := parseColorAlpha(args[3])
 		if !ok {
-			return ui.Color{}, false
+			return unsetColor, false
 		}
 		a = v
 	}
-	return ui.Color{R: channels[0], G: channels[1], B: channels[2], A: a}, true
+	return rgba8(channels[0], channels[1], channels[2], a), true
 }
 
 // parseColorChannel reads a 0..255 channel, or a percentage of 255.
@@ -353,28 +365,28 @@ func parseColorAlpha(s string) (uint8, bool) {
 // parseHSLColor reads the three or four arguments of hsl()/hsla(). The hue
 // may end in deg; saturation and lightness are percentages, or plain numbers
 // from 0 to 100.
-func parseHSLColor(args []string) (ui.Color, bool) {
+func parseHSLColor(args []string) (style.Color, bool) {
 	if len(args) != 3 && len(args) != 4 {
-		return ui.Color{}, false
+		return unsetColor, false
 	}
 	hue := strings.TrimSuffix(args[0], "deg")
 	h, err := strconv.ParseFloat(hue, 64)
 	if err != nil || math.IsNaN(h) || math.IsInf(h, 0) {
-		return ui.Color{}, false
+		return unsetColor, false
 	}
 	s, ok := parseColorPercent(args[1])
 	if !ok {
-		return ui.Color{}, false
+		return unsetColor, false
 	}
 	l, ok := parseColorPercent(args[2])
 	if !ok {
-		return ui.Color{}, false
+		return unsetColor, false
 	}
 	a := uint8(255)
 	if len(args) == 4 {
 		v, ok := parseColorAlpha(args[3])
 		if !ok {
-			return ui.Color{}, false
+			return unsetColor, false
 		}
 		a = v
 	}
@@ -402,23 +414,8 @@ func clampRange(v, lo, hi float64) float64 {
 	return v
 }
 
-// contrastRatio returns the WCAG contrast ratio of two opaque colors.
-func contrastRatio(a, b ui.Color) float64 {
-	la, lb := relativeLuminance(a), relativeLuminance(b)
-	if la < lb {
-		la, lb = lb, la
-	}
-	return (la + 0.05) / (lb + 0.05)
-}
-
-// relativeLuminance returns the WCAG relative luminance of an opaque color.
-func relativeLuminance(c ui.Color) float64 {
-	channel := func(v uint8) float64 {
-		s := float64(v) / 255
-		if s <= 0.04045 {
-			return s / 12.92
-		}
-		return math.Pow((s+0.055)/1.055, 2.4)
-	}
-	return 0.2126*channel(c.R) + 0.7152*channel(c.G) + 0.0722*channel(c.B)
+// contrastRatio returns the WCAG contrast ratio of two opaque colors. The
+// math lives in theme, so a palette derivation and the picker cannot drift.
+func contrastRatio(a, b style.Color) float64 {
+	return theme.ContrastRatio(a, b)
 }

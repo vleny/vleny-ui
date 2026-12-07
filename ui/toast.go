@@ -1,39 +1,34 @@
 package vlenyui
 
 import (
-	"slices"
-
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// The shift a toast comes in from and leaves towards: up from a stack at the
-// bottom, and down from one at the top.
-var (
-	toastMotionUp   = ui.Motion{Y: MotionToastY}
-	toastMotionDown = ui.Motion{Y: -MotionToastY}
-)
-
-// toastTransition brings a toast in and takes it out: it comes from four DIPs
-// toward its edge and leaves the same way, up from a bottom stack and down
-// from a top one, while fading. Its parent viewport stays, so a closed toast
-// leaves as a copy. It enters on the enter curve and leaves on the exit one,
-// as every surface of the kit does, and stays short enough not to delay
-// reading the message.
-func toastTransition(pos ToastPosition) ui.ElementTransition {
-	motion := &toastMotionUp
+// toastEnter gives a toast its whole motion: it comes from four DIPs toward
+// its edge and leaves the same way, up from a bottom stack and down from a top
+// one, while fading. Its parent viewport stays, so a closed toast leaves as a
+// copy. It enters on the enter curve and leaves on the exit one, as every
+// surface of the kit does, and stays short enough not to delay reading the
+// message.
+func toastEnter(pos ToastPosition) s.Attr {
+	y := MotionToastY
 	if pos.top() {
-		motion = &toastMotionDown
+		y = -y
 	}
-	return ui.ElementTransition{
-		Duration:     MotionFast,
-		Ease:         EaseEnter,
-		ExitDuration: MotionFast,
-		ExitEase:     EaseExit,
-		Enter:        motion,
-		Exit:         motion,
-	}
+	return s.Of(
+		s.Enter(s.Y(y), s.Opacity(0)),
+		s.Exit(s.Y(y), s.Opacity(0)),
+		ui.Animate(&ui.Transition{
+			Animation:    ui.Animation{Duration: MotionFast, Ease: EaseEnter},
+			Pose:         true,
+			Opacity:      true,
+			ExitDuration: MotionFast,
+			ExitEase:     EaseExit,
+		}),
+	)
 }
 
 // toastKind maps a toast's Type onto the tone whose surface and icon it takes.
@@ -50,8 +45,8 @@ func toastKind(typ string) Tone {
 	return ToneInfo
 }
 
-func toastTone(tk *theme.Tokens, typ string) messageTone {
-	return messageToneOf(tk, toastKind(typ))
+func toastTone(typ string) messageTone {
+	return messageToneOf(toastKind(typ))
 }
 
 // toastMetrics is a toast's frame, shared by every toast in the viewport.
@@ -70,7 +65,7 @@ func toastMetricsOf(tk *theme.Tokens) toastMetrics {
 		padX:            toastPaddingX,
 		iconSize:        toastIconSize,
 		textGap:         toastTextGap,
-		radius:          tk.RadiusLG,
+		radius:          theme.RadiusLG,
 	}
 }
 
@@ -110,15 +105,16 @@ func (pos ToastPosition) right() bool {
 // justification that place a stack at pos. The corners are physical, so a
 // right corner asks for the logical start in a right-to-left context, where
 // MyGo mirrors the ends of the column.
-func toastPlacement(c *ui.Context, pos ToastPosition) (align, justify ui.Align) {
-	align = ui.Start
+func toastPlacement(pos ToastPosition) (align, justify s.Alignment) {
+	c := ui.Current()
+	align = s.Start
 	if pos.right() != (c.Direction() == ui.RightToLeft) {
-		align = ui.End
+		align = s.End
 	}
 	if pos.top() {
-		return align, ui.Start
+		return align, s.Start
 	}
-	return align, ui.End
+	return align, s.End
 }
 
 // ToastViewportProps is a toast viewport's copy.
@@ -144,54 +140,63 @@ type ToastViewportProps struct {
 // word of its own. A toast that never times out and carries no Action
 // therefore stays until Escape when CloseLabel is empty; name the button when
 // the toast must close with the pointer.
-func ToastViewport(c *ui.Context, p ToastViewportProps) ui.Element {
-	tk := theme.Of(c)
+func ToastViewport(p ToastViewportProps) {
+	tk := theme.Of()
 	m := toastMetricsOf(tk)
 	pos := toastPositionOf(p.Position)
-	align, justify := toastPlacement(c, pos)
-	transition := toastTransition(pos)
-	return ui.ToastViewportBase(c, func(viewport ui.Element, toasts []ui.Toast) {
-		viewport.Padding(m.viewportPadding).Gap(m.viewportGap).
-			AlignItems(align).Justify(justify)
+	enter := toastEnter(pos)
+	ui.ToastViewportBase(func(viewport ui.Element) {
+		// Anchor the column to its corner and let it size to the stack it
+		// holds. A layer-wide column follows the pointer over all of the
+		// window, where no toast shows, and so takes the page's clicks.
+		// MyGo keeps the hover on the column itself, which still pauses a
+		// toast's time while the pointer rests on the stack.
+		edge := s.Of(
+			s.Position(s.Absolute),
+			s.Gap(m.viewportGap),
+			// Read the direction where it is laid out, so a window that
+			// switches to a right-to-left language moves the stack.
+			s.Align(func() s.Alignment { align, _ := toastPlacement(pos); return align }),
+			s.Reverse(pos.top()),
+		)
 		if pos.top() {
-			// MyGo gives the toasts oldest first. A stack at the top reads
-			// the other way, newest nearest the corner like the bottom one,
-			// so draw them in reverse without touching the caller's slice.
-			toasts = slices.Clone(toasts)
-			slices.Reverse(toasts)
+			edge = s.Of(edge, s.Top(m.viewportPadding))
+		} else {
+			edge = s.Of(edge, s.Bottom(m.viewportPadding))
 		}
-		for _, t := range toasts {
-			tone := toastTone(tk, t.Type)
-			toast := ui.ToastBase(c, t)
-			toast.Root.Row().Gap(m.gap).Padding(m.padY, m.padX).
-				Radius(m.radius).Background(tk.SurfaceRaised).
-				Border(1, tk.BorderHairline).MaxWidth(m.maxWidth).
-				Transition(transition)
-			tk.Elevate(toast.Root, theme.ElevationOverlay)
-			toast.Root.Children(func() {
-				ui.Icon(c, tone.icon).FontSize(m.iconSize).
-					TextColor(tone.FG).Shrink(0)
-				ui.Column(c).Grow(1).Shrink(1).Gap(m.textGap).Children(func() {
-					ui.Text(c, t.Title).FontSize(tk.FontSize).
-						TextColor(tk.TextLabel)
-					if t.Description != "" {
-						ui.Text(c, t.Description).FontSize(tk.FontSizeSM).
-							TextColor(tk.TextSecondary)
-					}
-				})
-				if t.Action != "" {
-					StyleButton(c, toast.ActionButton(), t.Action, ButtonProps{
-						Variant: Text,
-						Size:    Small,
-					}).Label(t.Action).Shrink(0)
-				}
-				if p.CloseLabel != "" {
-					StyleActionIcon(c, toast.CloseButton(), Icon("x"), ActionIconProps{
-						Size:  Small,
-						Title: p.CloseLabel,
-					}).Shrink(0)
-				}
-			})
+		if pos.right() {
+			edge = s.Of(edge, s.Right(m.viewportPadding))
+		} else {
+			edge = s.Of(edge, s.Left(m.viewportPadding))
+		}
+		viewport.Style(edge)
+	}, func(t ui.ToastParts) {
+		tone := toastTone(t.Type)
+		t.Root.Style(
+			s.Direction(s.Horizontal), s.Gap(m.gap), s.Padding(m.padY, m.padX),
+			s.Radius(m.radius), s.BorderWidth(1), s.MaxWidth(m.maxWidth),
+			s.Background(theme.SurfaceRaised), s.BorderColor(theme.BorderHairline),
+			enter,
+		)
+		theme.Elevate(t.Root, theme.ElevationOverlay)
+		ui.Icon(tone.icon).Style(s.FontSize(m.iconSize), s.TextColor(tone.FG), s.NoShrink(true))
+		ui.Column().Style(s.Grow(1), s.Shrink(1), s.Gap(m.textGap)).Children(func() {
+			ui.Text(t.Title).Style(s.FontSize(theme.BodySize), s.TextColor(theme.TextLabel))
+			if t.Description != "" {
+				ui.Text(t.Description).Style(s.FontSize(theme.MetaSize), s.TextColor(s.Palette.TextMuted))
+			}
+		})
+		if t.Action != "" {
+			StyleButton(t.ActionButton(), t.Action, ButtonProps{
+				Variant: Text,
+				Size:    Small,
+			}).Label(t.Action).Style(s.NoShrink(true))
+		}
+		if p.CloseLabel != "" {
+			StyleActionIcon(t.CloseButton(), Icon("x"), ActionIconProps{
+				Size:  Small,
+				Title: p.CloseLabel,
+			}).Style(s.NoShrink(true))
 		}
 	})
 }

@@ -12,7 +12,7 @@ const settingsEdge float32 = 1
 
 // settingsView shows one settings control with reduced motion, so a click
 // settles its panel in the same frame.
-func settingsView(build func(c *ui.Context)) *ui.Tester {
+func settingsView(build func()) *ui.Tester {
 	tt := ui.NewTester(build, 560, 360)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
 	tt.Frame()
@@ -23,17 +23,18 @@ func settingsView(build func(c *ui.Context)) *ui.Tester {
 // A plain card shows its header, its description and the control in the body;
 // the header column starts past the leading icon.
 func TestSettingsCardShowsTextAndControl(t *testing.T) {
-	var card ui.Rect
-	on := false
-	tt := settingsView(func(c *ui.Context) {
-		card = SettingsCard(c, SettingsCardProps{
+	var cardEl ui.Element
+	on := ui.NewSignal(false)
+	tt := settingsView(func() {
+		cardEl = SettingsCard(SettingsCardProps{
 			Header:      "Sync",
 			Description: "Keep files up to date",
 			Icon:        Icon("settings"),
 		}, func() {
-			Switch(c, &on).Label("Sync now")
-		}).Bounds()
+			Switch(on).Label("Sync now")
+		})
 	})
+	card := cardEl.Bounds()
 
 	if !tt.HasText("Sync") || !tt.HasText("Keep files up to date") {
 		t.Fatalf("the card shows %q", tt.Texts())
@@ -54,7 +55,7 @@ func TestSettingsCardShowsTextAndControl(t *testing.T) {
 	if err := tt.Click("Sync now"); err != nil {
 		t.Fatal(err)
 	}
-	if !on {
+	if !on.Get() {
 		t.Error("clicking the body control did not toggle it")
 	}
 }
@@ -64,8 +65,8 @@ func TestSettingsCardShowsTextAndControl(t *testing.T) {
 func TestSettingsCardClickAndKeys(t *testing.T) {
 	clicks := 0
 	name := linkName("Sync", "Keep files up to date")
-	tt := settingsView(func(c *ui.Context) {
-		SettingsCard(c, SettingsCardProps{
+	tt := settingsView(func() {
+		SettingsCard(SettingsCardProps{
 			Header:      "Sync",
 			Description: "Keep files up to date",
 			OnClick:     func() { clicks++ },
@@ -99,8 +100,8 @@ func TestSettingsCardClickAndKeys(t *testing.T) {
 func TestSettingsCardDisabled(t *testing.T) {
 	clicks := 0
 	name := linkName("Sync", "Keep files up to date")
-	tt := settingsView(func(c *ui.Context) {
-		SettingsCard(c, SettingsCardProps{
+	tt := settingsView(func() {
+		SettingsCard(SettingsCardProps{
 			Header:      "Sync",
 			Description: "Keep files up to date",
 			OnClick:     func() { clicks++ },
@@ -123,15 +124,15 @@ func TestSettingsCardDisabled(t *testing.T) {
 // The chevron opens and closes the expander, and the items are there only
 // while it is open.
 func TestSettingsExpanderToggles(t *testing.T) {
-	open := false
-	on := false
-	tt := settingsView(func(c *ui.Context) {
-		SettingsExpander(c, &open, SettingsExpanderProps{
+	open := ui.NewSignal(false)
+	on := ui.NewSignal(false)
+	tt := settingsView(func() {
+		SettingsExpander(open, SettingsExpanderProps{
 			Header:       "Advanced",
 			ChevronLabel: "Show all settings",
 		}, nil, func() {
-			SettingsItem(c, SettingsCardProps{Header: "Wi-Fi"}, func() {
-				Switch(c, &on).Label("Wi-Fi")
+			SettingsItem(SettingsCardProps{Header: "Wi-Fi"}, func() {
+				Switch(on).Label("Wi-Fi")
 			})
 		})
 	})
@@ -145,27 +146,27 @@ func TestSettingsExpanderToggles(t *testing.T) {
 	if err := tt.Click("Show all settings"); err != nil {
 		t.Fatal(err)
 	}
-	if !open || !disclosureExpanded(t, tt, "Show all settings") || !tt.HasText("Wi-Fi") {
+	if !open.Get() || !disclosureExpanded(t, tt, "Show all settings") || !tt.HasText("Wi-Fi") {
 		t.Errorf("after a click: open %v, expanded %v, shows %v",
-			open, disclosureExpanded(t, tt, "Show all settings"), tt.HasText("Wi-Fi"))
+			open.Get(), disclosureExpanded(t, tt, "Show all settings"), tt.HasText("Wi-Fi"))
 	}
 	if err := tt.Click("Show all settings"); err != nil {
 		t.Fatal(err)
 	}
-	if open || disclosureExpanded(t, tt, "Show all settings") || tt.HasText("Wi-Fi") {
+	if open.Get() || disclosureExpanded(t, tt, "Show all settings") || tt.HasText("Wi-Fi") {
 		t.Errorf("after a second click: open %v, expanded %v, shows %v",
-			open, disclosureExpanded(t, tt, "Show all settings"), tt.HasText("Wi-Fi"))
+			open.Get(), disclosureExpanded(t, tt, "Show all settings"), tt.HasText("Wi-Fi"))
 	}
 }
 
 // A nil open keeps the expander's own state, collapsed at first.
 func TestSettingsExpanderNilOpenStartsCollapsed(t *testing.T) {
-	tt := settingsView(func(c *ui.Context) {
-		SettingsExpander(c, nil, SettingsExpanderProps{
+	tt := settingsView(func() {
+		SettingsExpander(nil, SettingsExpanderProps{
 			Header:       "Advanced",
 			ChevronLabel: "Show all settings",
 		}, nil, func() {
-			SettingsItem(c, SettingsCardProps{Header: "Wi-Fi"}, nil)
+			SettingsItem(SettingsCardProps{Header: "Wi-Fi"}, nil)
 		})
 	})
 
@@ -186,24 +187,24 @@ func TestSettingsExpanderNilOpenStartsCollapsed(t *testing.T) {
 // The control after the header works while the expander is closed, and using
 // it does not toggle the expander.
 func TestSettingsExpanderContentIsReachable(t *testing.T) {
-	open := false
-	on := false
-	tt := settingsView(func(c *ui.Context) {
-		SettingsExpander(c, &open, SettingsExpanderProps{
+	open := ui.NewSignal(false)
+	on := ui.NewSignal(false)
+	tt := settingsView(func() {
+		SettingsExpander(open, SettingsExpanderProps{
 			Header:       "Network",
 			ChevronLabel: "Show network",
 		}, func() {
-			Switch(c, &on).Label("Wi-Fi")
+			Switch(on).Label("Wi-Fi")
 		}, nil)
 	})
 
 	if err := tt.Click("Wi-Fi"); err != nil {
 		t.Fatal(err)
 	}
-	if !on {
+	if !on.Get() {
 		t.Fatal("the header control did not toggle")
 	}
-	if open || disclosureExpanded(t, tt, "Show network") {
+	if open.Get() || disclosureExpanded(t, tt, "Show network") {
 		t.Error("using the header control toggled the expander")
 	}
 }
@@ -212,22 +213,23 @@ func TestSettingsExpanderContentIsReachable(t *testing.T) {
 // at the trailing edge, and a control in an item ends where the header's
 // control ends.
 func TestSettingsExpanderGeometry(t *testing.T) {
-	var root ui.Rect
-	open := true
-	headerOn, itemOn := false, false
-	tt := settingsView(func(c *ui.Context) {
-		root = SettingsExpander(c, &open, SettingsExpanderProps{
+	var rootEl ui.Element
+	open := ui.NewSignal(true)
+	headerOn, itemOn := ui.NewSignal(false), ui.NewSignal(false)
+	tt := settingsView(func() {
+		rootEl = SettingsExpander(open, SettingsExpanderProps{
 			Header:       "Network",
 			Icon:         Icon("settings"),
 			ChevronLabel: "Show network",
 		}, func() {
-			Switch(c, &headerOn).Label("Header switch")
+			Switch(headerOn).Label("Header switch")
 		}, func() {
-			SettingsItem(c, SettingsCardProps{Header: "Wi-Fi"}, func() {
-				Switch(c, &itemOn).Label("Item switch")
+			SettingsItem(SettingsCardProps{Header: "Wi-Fi"}, func() {
+				Switch(itemOn).Label("Item switch")
 			})
-		}).Bounds()
+		})
 	})
+	root := rootEl.Bounds()
 
 	headerText, ok := tt.Find("Network")
 	if !ok {
@@ -278,20 +280,21 @@ func TestSettingsExpanderGeometry(t *testing.T) {
 // A right-to-left expander puts the chevron on the left, indents the items
 // from the right, and lines the item text up with the header text.
 func TestSettingsExpanderRightToLeftMirrors(t *testing.T) {
-	var root ui.Rect
-	open := true
-	tt := settingsView(func(c *ui.Context) {
-		root = SettingsExpander(c, &open, SettingsExpanderProps{
+	var rootEl ui.Element
+	open := ui.NewSignal(true)
+	tt := settingsView(func() {
+		rootEl = SettingsExpander(open, SettingsExpanderProps{
 			Header:       "Network",
 			Icon:         Icon("settings"),
 			ChevronLabel: "Show network",
 		}, nil, func() {
-			SettingsItem(c, SettingsCardProps{Header: "Wi-Fi"}, nil)
-		}).Bounds()
+			SettingsItem(SettingsCardProps{Header: "Wi-Fi"}, nil)
+		})
 	})
 	tt.SetDirection(ui.RightToLeft)
 	tt.Frame()
 	tt.Frame()
+	root := rootEl.Bounds()
 
 	headerText, ok := tt.Find("Network")
 	if !ok {
@@ -319,14 +322,14 @@ func TestSettingsExpanderRightToLeftMirrors(t *testing.T) {
 
 // A clickable item runs its callback, as a clickable card does.
 func TestSettingsItemClick(t *testing.T) {
-	open := true
+	open := ui.NewSignal(true)
 	clicks := 0
-	tt := settingsView(func(c *ui.Context) {
-		SettingsExpander(c, &open, SettingsExpanderProps{
+	tt := settingsView(func() {
+		SettingsExpander(open, SettingsExpanderProps{
 			Header:       "Advanced",
 			ChevronLabel: "Show all settings",
 		}, nil, func() {
-			SettingsItem(c, SettingsCardProps{
+			SettingsItem(SettingsCardProps{
 				Header:      "Wi-Fi",
 				Description: "Join networks",
 				OnClick:     func() { clicks++ },
@@ -345,12 +348,31 @@ func TestSettingsItemClick(t *testing.T) {
 // Without a chevron label the toggle takes the header's name, so an expander
 // is never left unnamed for assistive technology.
 func TestSettingsExpanderChevronFallsBackToHeader(t *testing.T) {
-	open := false
-	tt := settingsView(func(c *ui.Context) {
-		SettingsExpander(c, &open, SettingsExpanderProps{Header: "Advanced"}, nil, nil)
+	open := ui.NewSignal(false)
+	tt := settingsView(func() {
+		SettingsExpander(open, SettingsExpanderProps{Header: "Advanced"}, nil, nil)
 	})
 
 	if _, ok := tt.AccessByRole(ui.RoleDisclosure, "Advanced"); !ok {
 		t.Fatalf("no disclosure named after the header; it has %q", tt.Texts())
+	}
+}
+
+// The expander chevron rests at zero, turns to 180 on the left-to-right open
+// state, and to -180 right to left: icons are not mirrored, so the turn swaps.
+func TestSettingsChevronTurn(t *testing.T) {
+	cases := []struct {
+		open, rtl bool
+		want      float32
+	}{
+		{false, false, 0},
+		{false, true, 0},
+		{true, false, disclosureTurn},
+		{true, true, -disclosureTurn},
+	}
+	for _, c := range cases {
+		if got := settingsChevronTurn(c.open, c.rtl); got != c.want {
+			t.Errorf("settingsChevronTurn(%v, %v) = %v, want %v", c.open, c.rtl, got, c.want)
+		}
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -15,7 +16,7 @@ import (
 // ColorSwatch is one preset color and the name assistive technology reads for
 // it. An empty name leaves the swatch unnamed; the color still draws.
 type ColorSwatch struct {
-	Color ui.Color
+	Color style.Color
 	Label string
 }
 
@@ -92,59 +93,67 @@ type ColorPickerProps struct {
 	Disabled bool
 	// OnChange reports every color change, including each step of a drag.
 	// Nil is fine.
-	OnChange func(ui.Color)
+	OnChange func(style.Color)
 	// OnCommit reports the color once the user is done changing it: the
 	// pointer let go, a key or a swatch chose it, Enter or the text field lost
 	// the focus, or the focus left the picker. Nil is fine.
-	OnCommit func(ui.Color)
+	OnCommit func(style.Color)
 	// Adjust maps each candidate color before it is written, for snapping to a
 	// palette or enforcing a custom rule. Nil keeps the color.
-	Adjust func(ui.Color) ui.Color
+	Adjust func(style.Color) style.Color
 	// Labels name the panel's parts for assistive technology.
 	Labels ColorPickerLabels
 	// Header and Footer draw caller content above and below the picker's own
 	// parts. Nil draws nothing.
-	Header func(c *ui.Context)
-	Footer func(c *ui.Context)
+	Header func()
+	Footer func()
 }
-
-// colorPickerKey keys the picker's state on its panel.
-type colorPickerKey struct{}
 
 // colorPickerState is what a picker keeps between frames: the canonical color,
 // the color it last wrote or read, the text field's draft, the chosen notation
 // and the recent colors. The canonical form is HSVA so the hue survives the
 // grays and blacks the color bytes cannot express.
+//
+// The drafts are signals of their own, so the text fields that edit them follow
+// them: the state is a signal too, and the view runs once, so nothing here is
+// written from the view body.
 type colorPickerState struct {
-	hsv      hsva
-	last     ui.Color
-	text     string
-	invalid  bool
-	editing  bool
-	format   int
-	recent   []ui.Color
-	dirty    bool
-	dragging bool
-	// chanDraft holds the channel boxes' drafts and chanBad marks the ones
-	// whose text is not a number, so each box keeps what the user typed.
-	chanDraft [4]string
-	chanBad   [4]bool
-	// chanFormat is the notation the drafts were written for, so choosing
-	// another one drops them instead of showing the old letters' numbers.
-	chanFormat ColorFormat
+	hsv        hsva
+	last       style.Color
+	text       *ui.Signal[string]
+	invalid    *ui.Signal[bool]
+	editing    bool
+	recent     []style.Color
+	dirty      bool
+	dragging   bool
+	format     *ui.Signal[int]
+	chanFormat *ui.Signal[ColorFormat]
+	// chanDraft holds the channel boxes' drafts, chanBad marks the ones whose
+	// text is not a number, and chanFocus reports the one being typed in, so a
+	// change elsewhere does not rewrite it.
+	chanDraft [4]*ui.Signal[string]
+	chanBad   [4]*ui.Signal[bool]
+	chanFocus [4]*ui.Signal[bool]
+	textFocus *ui.Signal[bool]
 }
 
 // colorFormatsHex is the notation list of a picker that offers no switch.
 var colorFormatsHex = []ColorFormatOption{{Format: ColorFormatHex}}
 
-// ColorPicker draws an inline picker of *color: a saturation and brightness
-// square, a hue bar, an optional opacity bar, a row of notation choices, the
-// chosen notation's own channel boxes, a text field that reads any notation,
-// and optional preset and recent swatches. The pointer sets the square and the
-// bars on press and follows the drag; the arrows step by one percent, Shift
-// with the arrows by ten, Home and End jump the horizontal axis to its ends,
-// and Page Up and Page Down move brightness by ten. Assistive technology sees
-// sliders for the square and the bars.
+// resolvedColor returns c as the theme shows it, so the picker's math reads a
+// palette color's channels instead of the token's empty bytes.
+func resolvedColor(c style.Color) style.Color {
+	return ui.Current().Theme().Resolve(c)
+}
+
+// ColorPicker draws an inline picker of the color signal: a saturation and
+// brightness square, a hue bar, an optional opacity bar, a row of notation
+// choices, the chosen notation's own channel boxes, a text field that reads
+// any notation, and optional preset and recent swatches. The pointer sets the
+// square and the bars on press and follows the drag; the arrows step by one
+// percent, Shift with the arrows by ten, Home and End jump the horizontal
+// axis to its ends, and Page Up and Page Down move brightness by ten.
+// Assistive technology sees sliders for the square and the bars.
 //
 // A notation is chosen with one click, never by stepping through the others;
 // the chosen one then shows its channels as editable numbers, so rgb is the
@@ -153,26 +162,33 @@ var colorFormatsHex = []ColorFormatOption{{Format: ColorFormatHex}}
 // applies as it is.
 //
 // The color is kept as HSVA, so dropping saturation or brightness to zero and
-// raising it again returns to the same hue. OnChange reports each change and
-// OnCommit the end of a gesture or an edit. A nil color pointer is a
-// programming error and panics.
-func ColorPicker(c *ui.Context, color *ui.Color, p ColorPickerProps) ui.Element {
+// raising it again returns to the same hue. A write made elsewhere wakes the
+// parts here. OnChange reports each change and OnCommit the end of a gesture
+// or an edit. A nil color signal is a programming error and panics.
+func ColorPicker(color *ui.Signal[style.Color], p ColorPickerProps) ui.Element {
 	if color == nil {
-		panic("vlenyui: ColorPicker needs a non-nil color pointer")
+		panic("vlenyui: ColorPicker needs a non-nil color signal")
 	}
-	tk := theme.Of(c)
 	w := pickerWidth(p)
-	panel := ui.Column(c).Gap(colorPickerGap).Width(w).
-		Padding(colorPickerPadding).Radius(tk.RadiusLG).
-		Background(tk.SurfaceRaised).Border(colorPickerBorder, tk.BorderHairline).
-		TextColor(tk.TextPrimary).Disabled(p.Disabled)
+	panel := ui.Column().Style(
+		style.Gap(colorPickerGap),
+		style.Width(w),
+		style.Padding(colorPickerPadding),
+		style.Radius(theme.RadiusLG),
+		style.Background(theme.SurfaceRaised),
+		style.BorderWidth(colorPickerBorder),
+		style.BorderColor(theme.BorderHairline),
+		style.TextColor(style.Palette.Text),
+		ui.Animate(&ui.Transition{
+			Animation: ui.Animation{Duration: MotionFast, Ease: EaseStandard},
+			Colors:    true,
+		}),
+	).Disabled(p.Disabled)
 	if p.Label != "" {
 		panel.Label(p.Label)
 	}
-	st := ui.Local(panel, colorPickerKey{}, func() colorPickerState {
-		return newColorPickerState(*color, p)
-	})
-	colorPickerFill(c, panel, color, p, st, pickerInner(w))
+	st := ui.NewSignalFunc(newColorPickerState(color.Peek(), p), nil)
+	colorPickerFill(panel, color, p, st, pickerInner(w))
 	return panel
 }
 
@@ -191,12 +207,60 @@ func pickerInner(w float32) float32 {
 	return w - 2*colorPickerPadding - 2*colorPickerBorder
 }
 
+// colorPickerSnapshot is what the drafts follow: the chosen notation and the
+// canonical color. Both are comparable, so the watch runs only on a change.
+type colorPickerSnapshot struct {
+	format int
+	hsv    hsva
+}
+
 // colorPickerFill builds the picker's parts in panel. inner is the width the
 // parts draw in, already less the panel's padding.
-func colorPickerFill(c *ui.Context, panel ui.Element, color *ui.Color, p ColorPickerProps, st *colorPickerState, inner float32) {
-	tk := theme.Of(c)
-	f := st.formatFor(p)
-	st.sync(*color, p)
+func colorPickerFill(panel ui.Element, color *ui.Signal[style.Color], p ColorPickerProps, st *ui.Signal[colorPickerState], inner float32) {
+	// Adopt a color the picker did not write, keeping the hue a gray or black
+	// cannot express. The picker's own writes land before the watch runs, so an
+	// equal color stops the loop; a write made elsewhere syncs the state here.
+	ui.Watch(func() style.Color { return color.Get() }, func(_, _ style.Color) {
+		c := resolvedColor(color.Peek())
+		if c == st.Peek().last {
+			return
+		}
+		st.Update(func(v colorPickerState) colorPickerState {
+			v.sync(c, p)
+			return v
+		})
+	})
+	// Keep the channel drafts and the free text on the current color and
+	// notation, unless a field is being typed in.
+	ui.Watch(
+		func() colorPickerSnapshot {
+			v := st.Get()
+			return colorPickerSnapshot{format: v.format.Get(), hsv: v.hsv}
+		},
+		func(cur, _ colorPickerSnapshot) {
+			v := st.Peek()
+			f := pickerFormatAt(p, cur.format)
+			c := resolvedColor(color.Peek())
+			if v.chanFormat.Peek() != f {
+				v.chanFormat.Set(f)
+				for i := range v.chanDraft {
+					v.chanBad[i].Set(false)
+					v.chanFocus[i].Set(false)
+				}
+			}
+			for i := range v.chanDraft {
+				if v.chanFocus[i].Peek() {
+					continue
+				}
+				v.chanDraft[i].Set(strconv.Itoa(channelReading(f, i, c).value))
+			}
+			if !v.textFocus.Peek() && !v.editing {
+				v.text.Set(formatColor(c, f))
+				v.invalid.Set(false)
+			}
+		},
+	)
+
 	ratio := p.SquareRatio
 	if ratio == 0 {
 		ratio = colorPickerSquareRatio
@@ -206,55 +270,67 @@ func colorPickerFill(c *ui.Context, panel ui.Element, color *ui.Color, p ColorPi
 
 	panel.Children(func() {
 		if p.Header != nil {
-			p.Header(c)
+			p.Header()
 		}
-		colorPickerArea(c, tk, color, p, st, inner, squareHeight)
-		colorPickerChannel(c, tk, color, p, st, colorChannelHue, inner)
+		colorPickerArea(color, p, st, inner, squareHeight)
+		colorPickerChannel(color, p, st, colorChannelHue, inner)
 		if !p.HideAlpha {
-			colorPickerChannel(c, tk, color, p, st, colorChannelAlpha, inner)
+			colorPickerChannel(color, p, st, colorChannelAlpha, inner)
 		}
-		colorPickerFormatRow(c, p, st)
-		if letters := channelLetters(f); len(letters) > 0 {
-			colorPickerChannels(c, tk, color, p, st, f)
-		}
-		colorPickerFreeText(c, color, p, st, f)
+		colorPickerFormatRow(p, st)
+		ui.DynamicOn(
+			func() ColorFormat { return pickerFormatAt(p, st.Peek().format.Get()) },
+			func(f ColorFormat) { colorPickerChannels(color, p, st, f) },
+		)
+		colorPickerFreeText(color, p, st)
 		if !p.HideSwatches {
-			colorPickerSwatches(c, tk, color, p, st, p.Swatches, p.Labels.Swatches)
-			if p.ShowRecent && len(st.recent) > 0 {
-				colorPickerRecent(c, tk, color, p, st)
-			}
+			colorPickerSwatches(color, p, st, p.Swatches, p.Labels.Swatches)
+			ui.Show(
+				func() bool { return p.ShowRecent && len(st.Get().recent) > 0 },
+				func() { colorPickerRecent(color, p, st) },
+			)
 		}
 		if p.ShowContrast {
-			colorPickerContrast(c, tk, *color)
+			colorPickerContrast(color, p, st)
 		}
 		if p.Footer != nil {
-			p.Footer(c)
+			p.Footer()
 		}
 	})
-	if panel.FocusLeft() {
-		st.commit(color, p)
-	}
+	// The popover takes Escape and the outside press, so the panel itself may
+	// never build as the focus leaves: commit what the user left unfinished.
+	panel.OnFocusLeave(func() {
+		st.Update(func(v colorPickerState) colorPickerState {
+			v.commit(color, p)
+			return v
+		})
+	})
 }
 
 // newColorPickerState starts a picker from c.
-func newColorPickerState(c ui.Color, p ColorPickerProps) colorPickerState {
-	st := colorPickerState{hsv: colorToHSVA(c), last: c}
-	st.text = formatColor(c, st.formatFor(p))
-	return st
-}
-
-// formatIndex clamps the chosen notation to the offered list.
-func (st *colorPickerState) formatIndex(p ColorPickerProps) int {
-	formats := pickerFormats(p)
-	if st.format < 0 || st.format >= len(formats) {
-		st.format = 0
+func newColorPickerState(c style.Color, p ColorPickerProps) colorPickerState {
+	c = resolvedColor(c)
+	f := pickerFormats(p)[0].Format
+	st := colorPickerState{
+		hsv:        colorToHSVA(c),
+		last:       c,
+		text:       ui.NewSignal(formatColor(c, f)),
+		invalid:    ui.NewSignal(false),
+		format:     ui.NewSignal(0),
+		chanFormat: ui.NewSignal(f),
+		textFocus:  ui.NewSignal(false),
 	}
-	return st.format
+	for i := range st.chanDraft {
+		st.chanDraft[i] = ui.NewSignal(strconv.Itoa(channelReading(f, i, c).value))
+		st.chanBad[i] = ui.NewSignal(false)
+		st.chanFocus[i] = ui.NewSignal(false)
+	}
+	return st
 }
 
 // formatFor returns the notation the text field reads and writes.
 func (st *colorPickerState) formatFor(p ColorPickerProps) ColorFormat {
-	return pickerFormats(p)[st.formatIndex(p)].Format
+	return pickerFormatAt(p, st.format.Peek())
 }
 
 // pickerFormats returns the offered notations; an empty list offers hex alone.
@@ -265,41 +341,51 @@ func pickerFormats(p ColorPickerProps) []ColorFormatOption {
 	return p.Formats
 }
 
+// pickerFormatAt returns the notation at i, or the first one for an index the
+// offered list does not hold.
+func pickerFormatAt(p ColorPickerProps, i int) ColorFormat {
+	formats := pickerFormats(p)
+	if i < 0 || i >= len(formats) {
+		i = 0
+	}
+	return formats[i].Format
+}
+
 // sync adopts a color the picker did not write, keeping the hue a gray or
 // black cannot express. A focused text field keeps its draft.
-func (st *colorPickerState) sync(c ui.Color, p ColorPickerProps) {
+func (st *colorPickerState) sync(c style.Color, p ColorPickerProps) {
 	if c == st.last {
 		return
 	}
 	st.hsv = hsvFromColor(st.hsv, c)
 	st.last = c
 	if !st.editing {
-		st.text = formatColor(c, st.formatFor(p))
-		st.invalid = false
+		st.text.Set(formatColor(c, st.formatFor(p)))
+		st.invalid.Set(false)
 	}
 }
 
 // set writes next through Adjust and records it. updateText refreshes the text
 // field's draft, which a typed value leaves alone.
-func (st *colorPickerState) set(color *ui.Color, p ColorPickerProps, next hsva, updateText bool) {
+func (st *colorPickerState) set(color *ui.Signal[style.Color], p ColorPickerProps, next hsva, updateText bool) {
 	next = clampHSVA(next)
 	col := next.color()
 	if p.Adjust != nil {
 		if adjusted := p.Adjust(col); adjusted != col {
-			next = clampHSVA(hsvFromColor(next, adjusted))
+			next = clampHSVA(hsvFromColor(next, resolvedColor(adjusted)))
 			col = next.color()
 		}
 	}
 	st.hsv = next
 	st.last = col
 	if updateText {
-		st.text = formatColor(col, st.formatFor(p))
-		st.invalid = false
+		st.text.Set(formatColor(col, st.formatFor(p)))
+		st.invalid.Set(false)
 	}
-	if *color == col {
+	if color.Peek() == col {
 		return
 	}
-	*color = col
+	color.Set(col)
 	st.dirty = true
 	if p.OnChange != nil {
 		p.OnChange(col)
@@ -308,85 +394,97 @@ func (st *colorPickerState) set(color *ui.Color, p ColorPickerProps, next hsva, 
 
 // commit reports the current color once the user's gesture or edit ends. It
 // adds the color to the recents when they show.
-func (st *colorPickerState) commit(color *ui.Color, p ColorPickerProps) {
+func (st *colorPickerState) commit(color *ui.Signal[style.Color], p ColorPickerProps) {
 	st.editing = false
 	if !st.dirty {
 		return
 	}
 	st.dirty = false
-	st.text = formatColor(*color, st.formatFor(p))
-	st.invalid = false
+	c := resolvedColor(color.Peek())
+	st.text.Set(formatColor(c, st.formatFor(p)))
+	st.invalid.Set(false)
 	if p.ShowRecent && !p.HideSwatches {
-		st.pushRecent(*color)
+		st.pushRecent(c)
 	}
 	if p.OnCommit != nil {
-		p.OnCommit(*color)
+		p.OnCommit(c)
 	}
 }
 
 // pushRecent puts c first in the recent list, without duplicates and up to
-// colorPickerRecentMax entries.
-func (st *colorPickerState) pushRecent(c ui.Color) {
-	for i, old := range st.recent {
+// colorPickerRecentMax entries. It builds a new slice: the recents are a list
+// signal's value, so a change in place would leave the rows reading it
+// unchanged.
+func (st *colorPickerState) pushRecent(c style.Color) {
+	next := make([]style.Color, 0, min(len(st.recent)+1, colorPickerRecentMax))
+	next = append(next, c)
+	for _, old := range st.recent {
 		if old == c {
-			copy(st.recent[1:i+1], st.recent[:i])
-			st.recent[0] = c
-			return
+			continue
+		}
+		next = append(next, old)
+		if len(next) == colorPickerRecentMax {
+			break
 		}
 	}
-	st.recent = append(st.recent, ui.Color{})
-	copy(st.recent[1:], st.recent[:len(st.recent)-1])
-	st.recent[0] = c
-	if len(st.recent) > colorPickerRecentMax {
-		st.recent = st.recent[:colorPickerRecentMax]
-	}
+	st.recent = next
 }
 
 // colorPickerArea is the saturation and brightness square. Saturation runs
 // left to right and brightness from the bottom up; the color axes stay
 // physical in a right-to-left window.
-func colorPickerArea(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState, width, height float32) {
+func colorPickerArea(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.Signal[colorPickerState], width, height float32) {
 	if width <= 0 || height <= 0 {
 		return
 	}
-	x := st.hsv
-	area := ui.ButtonBase(c).Height(height).FocusRing(false).
+	area := ui.ButtonBase().Style(style.Height(height), style.Cursor(style.CursorCrosshair)).FocusRing(false).
 		Role(ui.RoleSlider).Label(p.Labels.Area).
-		Range(0, 100, x.s*100).Step(1).
-		Value(fmt.Sprintf("%d%%, %d%%", roundInt(x.s*100), roundInt(x.v*100))).
-		Cursor(ui.CursorCrosshair)
+		Range(0, 100, func() float64 { return st.Get().hsv.s * 100 }).Step(1).
+		Value(func() string {
+			x := st.Get().hsv
+			return fmt.Sprintf("%d%%, %d%%", roundInt(x.s*100), roundInt(x.v*100))
+		})
+
 	if !p.Disabled {
-		area.HandleInput(func(ev ui.InputEvent) bool {
+		area.OnPointer(func(ev ui.PointerEvent) {
 			switch ev.Kind {
-			case ui.InputPointerDown:
+			case ui.PointerPress:
 				if ev.Button != 0 {
-					return false
+					return
 				}
-				st.dragging = true
-				st.setArea(color, p, ev.X, ev.Y, width, height)
-				return true
-			case ui.InputPointerMove:
-				if !st.dragging || ev.Button != 0 {
-					return false
+				st.Update(func(v colorPickerState) colorPickerState {
+					v.dragging = true
+					v.setArea(color, p, ev.X, ev.Y, width, height)
+					return v
+				})
+			case ui.PointerMove:
+				if !st.Peek().dragging || ev.Button != 0 {
+					return
 				}
-				st.setArea(color, p, ev.X, ev.Y, width, height)
-				return true
-			case ui.InputPointerUp:
-				if !st.dragging || ev.Button != 0 {
-					return false
+				st.Update(func(v colorPickerState) colorPickerState {
+					v.setArea(color, p, ev.X, ev.Y, width, height)
+					return v
+				})
+			case ui.PointerRelease, ui.PointerCancel:
+				if !st.Peek().dragging {
+					return
 				}
-				st.dragging = false
-				if !ev.Canceled {
-					st.commit(color, p)
-				}
-				return true
+				st.Update(func(v colorPickerState) colorPickerState {
+					v.dragging = false
+					if ev.Kind == ui.PointerRelease {
+						v.commit(color, p)
+					}
+					return v
+				})
 			}
-			return false
 		})
 		move := func(ds, dv float64) {
-			x := st.hsv
-			st.set(color, p, hsva{x.h, clamp01(x.s + ds), clamp01(x.v + dv), x.a}, true)
-			st.commit(color, p)
+			st.Update(func(v colorPickerState) colorPickerState {
+				x := v.hsv
+				v.set(color, p, hsva{x.h, clamp01(x.s + ds), clamp01(x.v + dv), x.a}, true)
+				v.commit(color, p)
+				return v
+			})
 		}
 		area.OnShortcut(0, ui.KeyLeft, func() { move(-0.01, 0) })
 		area.OnShortcut(0, ui.KeyRight, func() { move(0.01, 0) })
@@ -399,24 +497,34 @@ func colorPickerArea(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPi
 		area.OnShortcut(0, ui.KeyPageUp, func() { move(0, 0.1) })
 		area.OnShortcut(0, ui.KeyPageDown, func() { move(0, -0.1) })
 		area.OnShortcut(0, ui.KeyHome, func() {
-			x := st.hsv
-			st.set(color, p, hsva{x.h, 0, x.v, x.a}, true)
-			st.commit(color, p)
+			st.Update(func(v colorPickerState) colorPickerState {
+				x := v.hsv
+				v.set(color, p, hsva{x.h, 0, x.v, x.a}, true)
+				v.commit(color, p)
+				return v
+			})
 		})
 		area.OnShortcut(0, ui.KeyEnd, func() {
-			x := st.hsv
-			st.set(color, p, hsva{x.h, 1, x.v, x.a}, true)
-			st.commit(color, p)
+			st.Update(func(v colorPickerState) colorPickerState {
+				x := v.hsv
+				v.set(color, p, hsva{x.h, 1, x.v, x.a}, true)
+				v.commit(color, p)
+				return v
+			})
 		})
 	}
 	area.Draw(func(pl *ui.Painter, r ui.Rect) {
-		drawColorArea(pl, r, tk, st.hsv, live(area) && area.FocusVisible())
+		drawColorArea(pl, r, theme.OfPainter(pl), st.Peek().hsv, live(area) && area.FocusVisible())
+	})
+	ui.Effect(func() {
+		st.Get()
+		area.Repaint()
 	})
 }
 
 // setArea sets saturation and brightness from a pointer at x, y inside a
 // width by height square.
-func (st *colorPickerState) setArea(color *ui.Color, p ColorPickerProps, x, y, width, height float32) {
+func (st *colorPickerState) setArea(color *ui.Signal[style.Color], p ColorPickerProps, x, y, width, height float32) {
 	s := clamp01(float64(x / width))
 	v := 1 - clamp01(float64(y/height))
 	x0 := st.hsv
@@ -435,100 +543,133 @@ const (
 // under the pointer; the arrows step by one, Shift with the arrows by ten, and
 // Home and End jump to the ends. The bar mirrors in a right-to-left window, as
 // the kit's sliders do.
-func colorPickerChannel(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState, kind colorChannelKind, width float32) {
+func colorPickerChannel(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.Signal[colorPickerState], kind colorChannelKind, width float32) {
+	// The window's direction may change after the picker is built, so the bar
+	// reads it where it draws and takes the pointer, not once here.
+	rtl := func() bool { return ui.Current().Direction() == ui.RightToLeft }
 	label, hi, step := p.Labels.Hue, 360.0, 1.0
-	now, text := st.hsv.h, fmt.Sprintf("%d°", roundInt(st.hsv.h))
 	if kind == colorChannelAlpha {
 		label, hi = p.Labels.Alpha, 100
-		now, text = st.hsv.a*100, fmt.Sprintf("%d%%", roundInt(st.hsv.a*100))
 	}
-	bar := ui.ButtonBase(c).Height(colorPickerBarHeight).FocusRing(false).
+	bar := ui.ButtonBase().Style(style.Height(colorPickerBarHeight), style.Cursor(style.CursorPointer)).FocusRing(false).
 		Role(ui.RoleSlider).Label(label).
-		Range(0, hi, now).Step(step).Value(text).
-		Cursor(ui.CursorPointer)
-	rtl := c.Direction() == ui.RightToLeft
-	apply := func(f float64) {
-		x := st.hsv
+		Range(0, hi, func() float64 {
+			x := st.Get().hsv
+			if kind == colorChannelAlpha {
+				return x.a * 100
+			}
+			return x.h
+		}).Step(step).Value(func() string {
+		x := st.Get().hsv
 		if kind == colorChannelAlpha {
-			st.set(color, p, hsva{x.h, x.s, x.v, clamp01(f)}, true)
-		} else {
-			st.set(color, p, hsva{f * 360, x.s, x.v, x.a}, true)
+			return fmt.Sprintf("%d%%", roundInt(x.a*100))
 		}
+		return fmt.Sprintf("%d°", roundInt(x.h))
+	})
+
+	apply := func(f float64) {
+		st.Update(func(v colorPickerState) colorPickerState {
+			x := v.hsv
+			if kind == colorChannelAlpha {
+				v.set(color, p, hsva{x.h, x.s, x.v, clamp01(f)}, true)
+			} else {
+				v.set(color, p, hsva{f * 360, x.s, x.v, x.a}, true)
+			}
+			return v
+		})
 	}
 	if !p.Disabled {
-		bar.HandleInput(func(ev ui.InputEvent) bool {
+		bar.OnPointer(func(ev ui.PointerEvent) {
 			switch ev.Kind {
-			case ui.InputPointerDown:
+			case ui.PointerPress:
 				if ev.Button != 0 {
-					return false
+					return
 				}
-				st.dragging = true
-				apply(channelFraction(ev.X, width, rtl))
-				return true
-			case ui.InputPointerMove:
-				if !st.dragging || ev.Button != 0 {
-					return false
+				st.Update(func(v colorPickerState) colorPickerState {
+					v.dragging = true
+					return v
+				})
+				apply(channelFraction(ev.X, width, rtl()))
+			case ui.PointerMove:
+				if !st.Peek().dragging || ev.Button != 0 {
+					return
 				}
-				apply(channelFraction(ev.X, width, rtl))
-				return true
-			case ui.InputPointerUp:
-				if !st.dragging || ev.Button != 0 {
-					return false
+				apply(channelFraction(ev.X, width, rtl()))
+			case ui.PointerRelease, ui.PointerCancel:
+				if !st.Peek().dragging {
+					return
 				}
-				st.dragging = false
-				if !ev.Canceled {
-					st.commit(color, p)
-				}
-				return true
+				st.Update(func(v colorPickerState) colorPickerState {
+					v.dragging = false
+					if ev.Kind == ui.PointerRelease {
+						v.commit(color, p)
+					}
+					return v
+				})
 			}
-			return false
 		})
-		back, forth := ui.KeyLeft, ui.KeyRight
-		if rtl {
-			back, forth = forth, back
-		}
 		delta := func(d float64) {
-			x := st.hsv
-			if kind == colorChannelAlpha {
-				st.set(color, p, hsva{x.h, x.s, x.v, clamp01(x.a + d)}, true)
-			} else {
-				st.set(color, p, hsva{x.h + d*360, x.s, x.v, x.a}, true)
-			}
-			st.commit(color, p)
+			st.Update(func(v colorPickerState) colorPickerState {
+				x := v.hsv
+				if kind == colorChannelAlpha {
+					v.set(color, p, hsva{x.h, x.s, x.v, clamp01(x.a + d)}, true)
+				} else {
+					v.set(color, p, hsva{x.h + d*360, x.s, x.v, x.a}, true)
+				}
+				v.commit(color, p)
+				return v
+			})
 		}
-		bar.OnShortcut(0, back, func() { delta(-0.01) })
-		bar.OnShortcut(0, forth, func() { delta(0.01) })
+		keyStep := func(d float64) func() {
+			return func() {
+				if rtl() {
+					delta(-d)
+					return
+				}
+				delta(d)
+			}
+		}
+		bar.OnShortcut(0, ui.KeyLeft, keyStep(-0.01))
+		bar.OnShortcut(0, ui.KeyRight, keyStep(0.01))
 		bar.OnShortcut(0, ui.KeyDown, func() { delta(-0.01) })
 		bar.OnShortcut(0, ui.KeyUp, func() { delta(0.01) })
-		bar.OnShortcut(ui.Shift, back, func() { delta(-0.1) })
-		bar.OnShortcut(ui.Shift, forth, func() { delta(0.1) })
+		bar.OnShortcut(ui.Shift, ui.KeyLeft, keyStep(-0.1))
+		bar.OnShortcut(ui.Shift, ui.KeyRight, keyStep(0.1))
 		bar.OnShortcut(ui.Shift, ui.KeyDown, func() { delta(-0.1) })
 		bar.OnShortcut(ui.Shift, ui.KeyUp, func() { delta(0.1) })
 		bar.OnShortcut(0, ui.KeyHome, func() {
-			if kind == colorChannelAlpha {
-				x := st.hsv
-				st.set(color, p, hsva{x.h, x.s, x.v, 0}, true)
-			} else {
-				x := st.hsv
-				st.set(color, p, hsva{0, x.s, x.v, x.a}, true)
-			}
-			st.commit(color, p)
+			st.Update(func(v colorPickerState) colorPickerState {
+				x := v.hsv
+				if kind == colorChannelAlpha {
+					v.set(color, p, hsva{x.h, x.s, x.v, 0}, true)
+				} else {
+					v.set(color, p, hsva{0, x.s, x.v, x.a}, true)
+				}
+				v.commit(color, p)
+				return v
+			})
 		})
 		bar.OnShortcut(0, ui.KeyEnd, func() {
-			if kind == colorChannelAlpha {
-				x := st.hsv
-				st.set(color, p, hsva{x.h, x.s, x.v, 1}, true)
-			} else {
-				// End stops at the ramp's right edge instead of wrapping to its
-				// start: 360 and 0 are one hue, but the thumb must stay put.
-				x := st.hsv
-				st.set(color, p, hsva{colorHueEnd, x.s, x.v, x.a}, true)
-			}
-			st.commit(color, p)
+			st.Update(func(v colorPickerState) colorPickerState {
+				x := v.hsv
+				if kind == colorChannelAlpha {
+					v.set(color, p, hsva{x.h, x.s, x.v, 1}, true)
+				} else {
+					// End stops at the ramp's right edge instead of wrapping to its
+					// start: 360 and 0 are one hue, but the thumb must stay put.
+					v.set(color, p, hsva{colorHueEnd, x.s, x.v, x.a}, true)
+				}
+				v.commit(color, p)
+				return v
+			})
 		})
 	}
 	bar.Draw(func(pl *ui.Painter, r ui.Rect) {
-		drawColorChannel(pl, r, tk, kind, st.hsv, rtl, live(bar) && bar.FocusVisible())
+		drawColorChannel(pl, r, theme.OfPainter(pl), kind, st.Peek().hsv, rtl(), live(bar) && bar.FocusVisible())
+	})
+	ui.Effect(func() {
+		st.Get()
+		bar.Repaint()
 	})
 }
 
@@ -551,7 +692,7 @@ func channelFraction(x, width float32, rtl bool) float64 {
 // colorPickerFormatRow is the row of notations. A click chooses one at once,
 // so the user never steps past the notation they want; one notation draws no
 // row at all.
-func colorPickerFormatRow(c *ui.Context, p ColorPickerProps, st *colorPickerState) {
+func colorPickerFormatRow(p ColorPickerProps, st *ui.Signal[colorPickerState]) {
 	formats := pickerFormats(p)
 	if len(formats) < 2 {
 		return
@@ -560,11 +701,30 @@ func colorPickerFormatRow(c *ui.Context, p ColorPickerProps, st *colorPickerStat
 	for i, f := range formats {
 		labels[i] = f.Label
 	}
-	row := ui.Row(c).FillWidth()
+	row := ui.Row().Style(style.Width(style.Fill))
 	row.Children(func() {
-		track := Segmented(c, &st.format, labels)
+		track := ui.Segmented(st.Peek().format, labels...)
+		track.Style(
+			style.Height(InlineHeight),
+			style.Padding(segmentedPadding),
+			style.Gap(segmentedGap),
+			style.Radius(theme.RadiusSM),
+			style.Background(theme.FillSubtle),
+			style.Align(style.Center),
+			style.AlignSelf(style.Start),
+		)
 		if p.Labels.Format != "" {
 			track.Label(p.Labels.Format)
+		}
+		// The kit's segments fill the track, its padding and corner left.
+		for i := range formats {
+			track.Choice(i).Style(
+				style.Height(InlineHeight-2*segmentedPadding),
+				style.PaddingX(segmentedSegmentPadX),
+				style.Radius(func() float32 {
+					return max(theme.RadiusSM-segmentedPadding, 0)
+				}),
+			)
 		}
 	})
 }
@@ -572,28 +732,57 @@ func colorPickerFormatRow(c *ui.Context, p ColorPickerProps, st *colorPickerStat
 // colorPickerFreeText is the field that reads and writes the color in any
 // notation a person writes or pastes, whatever the chosen one: it parses hex,
 // rgb() and hsl() alike, so a value copied elsewhere applies without switching.
-func colorPickerFreeText(c *ui.Context, color *ui.Color, p ColorPickerProps, st *colorPickerState, f ColorFormat) {
-	in := Input(c, &st.text, InputProps{Invalid: st.invalid})
-	in.Grow(1).Label(p.Labels.Value)
-	if !in.Focused() {
-		st.editing = false
-		st.invalid = false
-		if expected := formatColor(*color, f); st.text != expected {
-			st.text = expected
-		}
+func colorPickerFreeText(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.Signal[colorPickerState]) {
+	v := st.Peek()
+	in := ui.TextInput(v.text)
+	in.Style(
+		style.Height(InlineHeight),
+		style.Padding(controlPadY, controlPadX),
+		style.Radius(theme.RadiusSM),
+		style.Background(theme.SurfaceInput),
+		style.BorderWidth(1),
+		style.BorderColor(style.Palette.Border),
+		style.FontSize(theme.FontSize),
+		style.TextColor(style.Palette.Text),
+		style.PlaceholderColor(theme.TextPlaceholder),
+		style.FocusWithin(style.BorderColor(style.Palette.Accent)),
+		style.Invalid(style.BorderColor(style.Palette.Danger)),
+		style.Grow(1),
+		ui.Animate(&ui.Transition{
+			Animation: ui.Animation{Duration: MotionFast, Ease: EaseStandard},
+			Colors:    true,
+		}),
+	)
+	in.Label(p.Labels.Value)
+	in.OnFocus(v.textFocus.Set)
+	in.OnChange(func() {
+		text := v.text.Peek()
+		st.Update(func(v colorPickerState) colorPickerState {
+			v.editing = true
+			if col, ok := parseColor(text); ok {
+				v.invalid.Set(false)
+				v.set(color, p, hsvFromColor(v.hsv, col), false)
+			} else {
+				v.invalid.Set(true)
+			}
+			return v
+		})
+	})
+	// Leaving the field, by Enter or by the focus going elsewhere, commits
+	// what it holds. A draft that never made a valid color snaps back to the
+	// color's own notation instead of lingering marked.
+	leave := func() {
+		st.Update(func(v colorPickerState) colorPickerState {
+			v.commit(color, p)
+			v.editing = false
+			v.invalid.Set(false)
+			v.text.Set(formatColor(resolvedColor(color.Peek()), v.formatFor(p)))
+			return v
+		})
 	}
-	if in.Changed() {
-		st.editing = true
-		if col, ok := parseColor(st.text); ok {
-			st.invalid = false
-			st.set(color, p, hsvFromColor(st.hsv, col), false)
-		} else {
-			st.invalid = true
-		}
-	}
-	if in.Submitted() || in.FocusLeft() {
-		st.commit(color, p)
-	}
+	in.OnSubmit(leave)
+	in.OnFocusLeave(leave)
+	in.Invalid(func() bool { return v.invalid.Get() })
 }
 
 // channelLetters returns the letters the notation's channel boxes draw, in
@@ -617,7 +806,7 @@ type channelRange struct {
 // channelReading reads channel i of f from the color: a byte of the red, green
 // or blue, hue in degrees, saturation or lightness in percent, or the opacity
 // in percent at the last index of a row that offers it.
-func channelReading(f ColorFormat, i int, c ui.Color) channelRange {
+func channelReading(f ColorFormat, i int, c style.Color) channelRange {
 	switch f {
 	case ColorFormatRGB:
 		values := [3]int{int(c.R), int(c.G), int(c.B)}
@@ -639,7 +828,7 @@ func channelReading(f ColorFormat, i int, c ui.Color) channelRange {
 
 // setChannel writes channel i of f and keeps the hue a gray cannot express.
 // Any change refreshes the free-text field, so the two never disagree.
-func (st *colorPickerState) setChannel(color *ui.Color, p ColorPickerProps, f ColorFormat, i, v int) {
+func (st *colorPickerState) setChannel(color *ui.Signal[style.Color], p ColorPickerProps, f ColorFormat, i, v int) {
 	x := st.hsv
 	switch f {
 	case ColorFormatRGB:
@@ -676,28 +865,18 @@ func (st *colorPickerState) setChannel(color *ui.Color, p ColorPickerProps, f Co
 //
 // The boxes wrap on a panel too narrow for them in one line, rather than
 // squeezing every box past the number it has to show.
-func colorPickerChannels(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState, f ColorFormat) {
+func colorPickerChannels(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.Signal[colorPickerState], f ColorFormat) {
 	letters := channelLetters(f)
 	if len(letters) == 0 {
 		return
 	}
-	if st.chanFormat != f {
-		// Start the new notation's boxes on the color at once, so the frame
-		// the choice lands in never shows empty boxes.
-		st.chanFormat = f
-		st.chanBad = [4]bool{}
-		for i := range st.chanDraft {
-			value := channelReading(f, i, *color).value
-			st.chanDraft[i] = strconv.Itoa(value)
-		}
-	}
 	if !p.HideAlpha {
 		letters = append(slices.Clip(letters), "A")
 	}
-	row := ui.Row(c).FillWidth().Wrap().Gap(colorPickerChannelGap).AlignItems(ui.Center)
+	row := ui.Row().Style(style.Width(style.Fill), style.Wrap(true), style.Gap(colorPickerChannelGap), style.Align(style.Center))
 	row.Children(func() {
 		for i, letter := range letters {
-			colorPickerChannelBox(c, tk, color, p, st, f, i, letter)
+			colorPickerChannelBox(color, p, st, f, i, letter)
 		}
 	})
 }
@@ -705,92 +884,130 @@ func colorPickerChannels(c *ui.Context, tk *theme.Tokens, color *ui.Color, p Col
 // colorPickerChannelBox is one channel: the notation's letter and the number
 // it reads, in the kit's input box. A number outside the channel's bounds is
 // marked, and left unwritten until it is corrected or the box loses the focus.
-func colorPickerChannelBox(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState, f ColorFormat, i int, letter string) {
-	reading := channelReading(f, i, *color)
-	expected := strconv.Itoa(reading.value)
-	draft := &st.chanDraft[i]
+func colorPickerChannelBox(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.Signal[colorPickerState], f ColorFormat, i int, letter string) {
+	v := st.Peek()
+	reading := channelReading(f, i, resolvedColor(color.Peek()))
+	draft := v.chanDraft[i]
+	bad := v.chanBad[i]
+	focus := v.chanFocus[i]
 
-	box := ui.Row(c).Height(InlineHeight).Basis(colorPickerBoxWidth).Grow(1).Shrink(0).MinWidth(0).
-		Gap(colorPickerChannelGap).AlignItems(ui.Center).
-		Padding(controlPadY, colorPickerChannelPadX).Radius(tk.RadiusSM).
-		Background(tk.SurfaceInput).Border(1, tk.Border).FontSize(tk.FontSize).
-		TextColor(tk.TextPrimary).Transition(controlTransition)
+	box := ui.Row().
+		Style(
+			style.Height(InlineHeight),
+			style.Basis(colorPickerBoxWidth),
+			style.Grow(1),
+			style.NoShrink(true),
+			style.MinWidth(0),
+			style.Gap(colorPickerChannelGap),
+			style.Align(style.Center),
+			style.Padding(controlPadY, colorPickerChannelPadX),
+			style.Radius(theme.RadiusSM),
+			style.Background(theme.SurfaceInput),
+			style.BorderWidth(1),
+			style.BorderColor(style.Palette.Border),
+			style.FocusWithin(style.BorderColor(style.Palette.Accent)),
+			style.Invalid(style.BorderColor(style.Palette.Danger)),
+			style.FontSize(theme.FontSize),
+			style.TextColor(style.Palette.Text),
+			ui.Animate(&ui.Transition{
+				Animation: ui.Animation{Duration: MotionFast, Ease: EaseStandard},
+				Colors:    true,
+			}),
+		)
 	name := p.Labels.channelName(f, i)
-	var in ui.Element
 	if name == "" {
 		name = letter
 	}
 	box.Role(ui.RoleNone).Label(name)
+	box.Invalid(bad)
+	var in *ui.TextInputElement
 	box.Children(func() {
 		// The letter is the notation's, as ° and % are: decorative, so the
 		// box's name reads once rather than twice.
-		ui.Text(c, letter).FontSize(tk.FontSizeSM).TextColor(tk.TextSecondary).
-			SingleLine().Shrink(0).AccessHidden(true)
-		in = ui.TextInputBase(c, draft).Grow(1).MinWidth(0).FocusRing(false).
-			PlaceholderColor(tk.TextPlaceholder)
+		ui.Text(letter).
+			Style(
+				style.FontSize(theme.FontSizeSM),
+				style.TextColor(style.Palette.TextMuted),
+				style.SingleLine(true),
+				style.NoShrink(true),
+			).
+			AccessHidden(true)
+		in = ui.TextInputBase(draft)
+		in.Style(
+			style.Grow(1),
+			style.MinWidth(0),
+			style.PlaceholderColor(theme.TextPlaceholder),
+		)
+		in.FocusRing(false)
+		in.OnFocus(focus.Set)
+		in.Invalid(bad)
+		in.OnChange(func() {
+			text := draft.Peek()
+			st.Update(func(v colorPickerState) colorPickerState {
+				if n, err := strconv.Atoi(strings.TrimSpace(text)); err == nil && n >= reading.lo && n <= reading.hi {
+					bad.Set(false)
+					v.setChannel(color, p, f, i, n)
+					draft.Set(strconv.Itoa(channelReading(f, i, resolvedColor(color.Peek())).value))
+				} else {
+					bad.Set(true)
+				}
+				return v
+			})
+		})
+		reset := func() {
+			st.Update(func(v colorPickerState) colorPickerState {
+				// The number as the color now holds it: what was out of range or
+				// unreadable snaps back instead of lingering marked.
+				draft.Set(strconv.Itoa(channelReading(f, i, resolvedColor(color.Peek())).value))
+				bad.Set(false)
+				v.commit(color, p)
+				return v
+			})
+		}
+		in.OnSubmit(reset)
+		in.OnFocusLeave(reset)
 	})
 	// The box captions its number, as a Field's caption does: a click on the
 	// letter or the box's padding focuses the input, so the box reads as one
 	// field rather than a bare input inside a frame.
 	in.LabelledBy(box)
-
-	if !in.Focused() {
-		if *draft != expected {
-			*draft = expected
-		}
-		st.chanBad[i] = false
-	}
-	if in.Changed() {
-		if v, err := strconv.Atoi(strings.TrimSpace(*draft)); err == nil && v >= reading.lo && v <= reading.hi {
-			st.chanBad[i] = false
-			st.setChannel(color, p, f, i, v)
-			*draft = strconv.Itoa(channelReading(f, i, *color).value)
-		} else {
-			st.chanBad[i] = true
-		}
-	}
-	if in.Submitted() || in.FocusLeft() {
-		// The number as the color now holds it: what was out of range or
-		// unreadable snaps back instead of lingering marked.
-		*draft = strconv.Itoa(channelReading(f, i, *color).value)
-		st.chanBad[i] = false
-		st.commit(color, p)
-	}
-	// The box carries the marks, so the number reads as one field rather than
-	// a bare input inside a frame; the input carries the invalid state too, so
-	// assistive technology hears it on the field it reads. They are applied
-	// after the edit above, so a rejected number marks its box in the frame it
-	// was typed.
-	in.Invalid(st.chanBad[i])
-	fieldEdge(box.Invalid(st.chanBad[i]), tk, in.Focused(), st.chanBad[i])
 }
 
 // colorPickerSwatches draws the preset swatches in rows of colorSwatchCols.
-func colorPickerSwatches(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState, swatches []ColorSwatch, groupLabel string) {
+func colorPickerSwatches(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.Signal[colorPickerState], swatches []ColorSwatch, groupLabel string) {
 	if len(swatches) == 0 {
 		return
 	}
-	group := ui.Column(c).Gap(colorPickerSwatchGap)
+	group := ui.Column().Style(style.Gap(colorPickerSwatchGap))
 	if groupLabel != "" {
 		group.Label(groupLabel)
 	}
 	group.Children(func() {
-		colorPickerSwatchRows(c, tk, color, p, st, len(swatches), func(i int) ColorSwatch {
+		colorPickerSwatchRows(color, p, st, len(swatches), func(i int) ColorSwatch {
 			return swatches[i]
 		})
 	})
 }
 
 // colorPickerRecent draws the recently committed colors, named by their hex.
-func colorPickerRecent(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState) {
-	group := ui.Column(c).Gap(colorPickerSwatchGap)
+// The rows follow the state, so a commit shows its color at once.
+func colorPickerRecent(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.Signal[colorPickerState]) {
+	group := ui.Column().Style(style.Gap(colorPickerSwatchGap))
 	if p.Labels.Recent != "" {
 		group.Label(p.Labels.Recent)
 	}
 	group.Children(func() {
-		colorPickerSwatchRows(c, tk, color, p, st, len(st.recent), func(i int) ColorSwatch {
-			return ColorSwatch{Color: st.recent[i], Label: colorHexOf(st.recent[i])}
-		})
+		ui.Row().
+			Style(style.Width(style.Fill), style.Wrap(true), style.Gap(colorPickerSwatchGap), style.Align(style.Center)).
+			Children(func() {
+				ui.For(
+					func() []style.Color { return st.Get().recent },
+					func(c style.Color) style.Color { return c },
+					func(c style.Color) {
+						colorPickerSwatch(color, p, st, ColorSwatch{Color: c, Label: colorHexOf(c)})
+					},
+				)
+			})
 	})
 }
 
@@ -805,14 +1022,14 @@ func colorSwatchCols(p ColorPickerProps) int {
 
 // colorPickerSwatchRows lays n swatches out in rows of colorSwatchCols, each
 // one from swatch.
-func colorPickerSwatchRows(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState, n int, swatch func(i int) ColorSwatch) {
+func colorPickerSwatchRows(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.Signal[colorPickerState], n int, swatch func(i int) ColorSwatch) {
 	cols := colorSwatchCols(p)
 	for start := 0; start < n; start += cols {
 		end := min(start+cols, n)
-		row := ui.Row(c).Gap(colorPickerSwatchGap).AlignItems(ui.Center)
+		row := ui.Row().Style(style.Gap(colorPickerSwatchGap), style.Align(style.Center))
 		row.Children(func() {
 			for i := start; i < end; i++ {
-				colorPickerSwatch(c, tk, color, p, st, swatch(i))
+				colorPickerSwatch(color, p, st, swatch(i))
 			}
 		})
 	}
@@ -820,50 +1037,99 @@ func colorPickerSwatchRows(c *ui.Context, tk *theme.Tokens, color *ui.Color, p C
 
 // colorPickerSwatch is one preset swatch. The chosen color takes an inner
 // accent ring, so it reads even beside a near-identical swatch.
-func colorPickerSwatch(c *ui.Context, tk *theme.Tokens, color *ui.Color, p ColorPickerProps, st *colorPickerState, sw ColorSwatch) {
-	b := ui.ButtonBase(c).Size(colorPickerSwatchSize, colorPickerSwatchSize).Shrink(0).
-		Radius(tk.RadiusXS).Cursor(ui.CursorPointer).FocusRing(false).
-		AccessSelected(sw.Color == *color)
+func colorPickerSwatch(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.Signal[colorPickerState], sw ColorSwatch) {
+	b := ui.ButtonBase().
+		Style(
+			style.Width(colorPickerSwatchSize),
+			style.Height(colorPickerSwatchSize),
+			style.NoShrink(true),
+			style.Radius(theme.RadiusXS),
+			style.Cursor(style.CursorPointer),
+		).
+		FocusRing(false).
+		AccessSelected(func() bool {
+			st.Get()
+			return sw.Color == resolvedColor(color.Get())
+		})
 	if sw.Label != "" {
 		b.Label(sw.Label)
 	}
 	b.Draw(func(pl *ui.Painter, r ui.Rect) {
+		tk := theme.OfPainter(pl)
 		drawColorSwatch(pl, r, tk, sw.Color)
-		if sw.Color == *color {
+		if sw.Color == resolvedColor(color.Peek()) {
 			inner := ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}
-			pl.Stroke(inner, tk.Primary, tk.RadiusXS, 2)
+			pl.Border(inner, tk.Primary, 2, tk.RadiusXS)
 		}
 		if live(b) && b.FocusVisible() {
-			pl.FocusRing(r, [4]float32{tk.RadiusXS, tk.RadiusXS, tk.RadiusXS, tk.RadiusXS})
+			pl.FocusRing(r, tk.RadiusXS)
 		}
 	})
-	if !p.Disabled && b.Clicked() {
-		st.set(color, p, hsvFromColor(st.hsv, sw.Color), true)
-		st.commit(color, p)
+	ui.Effect(func() {
+		st.Get()
+		b.Repaint()
+	})
+	if !p.Disabled {
+		b.OnClick(func() {
+			st.Update(func(v colorPickerState) colorPickerState {
+				v.set(color, p, hsvFromColor(v.hsv, sw.Color), true)
+				v.commit(color, p)
+				return v
+			})
+		})
 	}
 }
 
 // colorPickerContrast draws the contrast of black and white text on the color.
 // The pair is decorative and hidden from assistive technology.
-func colorPickerContrast(c *ui.Context, tk *theme.Tokens, col ui.Color) {
-	bg := col.Over(tk.SurfaceRaised)
-	ratio := math.Max(contrastRatio(bg, ui.RGB(0, 0, 0)), contrastRatio(bg, ui.RGB(255, 255, 255)))
-	row := ui.Row(c).Gap(colorPickerGap).AlignItems(ui.Center).AccessHidden(true)
+func colorPickerContrast(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.Signal[colorPickerState]) {
+	ratio := func() float64 {
+		st.Get()
+		// The surface is a LightDark pair, which carries no channels until a
+		// theme resolves it; compositing a translucent color over the pair
+		// would read as black. Resolve it first, so the readout follows the
+		// window's appearance as well as the color.
+		surface := ui.Current().Theme().Resolve(theme.SurfaceRaised)
+		bg := resolvedColor(color.Get()).Over(surface)
+		return math.Max(contrastRatio(bg, style.RGB(0, 0, 0)), contrastRatio(bg, style.RGB(255, 255, 255)))
+	}
+	row := ui.Row().Style(style.Gap(colorPickerGap), style.Align(style.Center)).AccessHidden(true)
 	row.Children(func() {
-		contrastSample(c, tk, col, ui.RGB(0, 0, 0))
-		contrastSample(c, tk, col, ui.RGB(255, 255, 255))
-		ui.Text(c, fmt.Sprintf("%.2f:1", ratio)).FontSize(tk.FontSizeSM).
-			TextColor(tk.TextSecondary).SingleLine()
+		contrastSample(color, style.RGB(0, 0, 0), st)
+		contrastSample(color, style.RGB(255, 255, 255), st)
+		ui.Text(func() string { return fmt.Sprintf("%.2f:1", ratio()) }).
+			Style(
+				style.FontSize(theme.FontSizeSM),
+				style.TextColor(style.Palette.TextMuted),
+				style.SingleLine(true),
+			)
 	})
 }
 
 // contrastSample draws one sample letter on the color. The letter is a glyph,
 // not copy: black and white are the two extremes the hint compares.
-func contrastSample(c *ui.Context, tk *theme.Tokens, col, ink ui.Color) {
-	chip := ui.Row(c).Size(colorPickerChipWidth, colorPickerChipHeight).Radius(tk.RadiusXS).Shrink(0).
-		AlignItems(ui.Center).Justify(ui.Center).Background(col).AccessHidden(true)
+func contrastSample(color *ui.Signal[style.Color], ink style.Color, st *ui.Signal[colorPickerState]) {
+	chip := ui.Row().
+		Style(
+			style.Width(colorPickerChipWidth),
+			style.Height(colorPickerChipHeight),
+			style.Radius(theme.RadiusXS),
+			style.NoShrink(true),
+			style.Align(style.Center),
+			style.Justify(style.Center),
+			style.Background(func() style.Color {
+				st.Get()
+				return resolvedColor(color.Get())
+			}),
+		).
+		AccessHidden(true)
 	chip.Children(func() {
-		ui.Text(c, "A").FontSize(tk.FontSizeSM).TextColor(ink).SingleLine()
+		ui.Text("A").
+			Style(
+				style.FontSize(theme.FontSizeSM),
+				style.TextColor(ink),
+				style.SingleLine(true),
+			)
 	})
 }
 
@@ -879,19 +1145,19 @@ func drawColorArea(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, x hsva, focused 
 		// axes of HSV. These are the color space's endpoints, not theme
 		// colors, so they stay white and black in both palettes.
 		pl.FillGradient(r, ui.LinearGradient{
-			From: ui.RGB(255, 255, 255), To: hue, Angle: 90,
+			From: style.RGB(255, 255, 255), To: hue, Angle: 90,
 		}, 0)
 		pl.FillGradient(r, ui.LinearGradient{
-			From: ui.RGBA(255, 255, 255, 0), To: ui.RGB(0, 0, 0), Angle: 180,
+			From: style.RGBA(255, 255, 255, 0), To: style.RGB(0, 0, 0), Angle: 180,
 		}, 0)
 	})
-	pl.Stroke(r, tk.Border, radius, 1)
+	pl.Border(r, tk.Border, 1, radius)
 	cx := r.X + r.W*float32(x.s)
 	cy := r.Y + r.H*float32(1-x.v)
 	d := colorPickerMarkerSize
 	drawColorRing(pl, ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}, tk)
 	if focused {
-		pl.FocusRing(r, [4]float32{radius, radius, radius, radius})
+		pl.FocusRing(r, radius)
 	}
 }
 
@@ -915,10 +1181,10 @@ func drawColorChannel(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, kind colorCha
 		// The six hues are the color wheel itself, not palette colors: a hue
 		// bar has to show the whole space whatever the theme. A right-to-left
 		// bar runs the wheel backwards, as its pointer and thumb do.
-		hues := []ui.Color{
-			ui.RGB(255, 0, 0), ui.RGB(255, 255, 0), ui.RGB(0, 255, 0),
-			ui.RGB(0, 255, 255), ui.RGB(0, 0, 255), ui.RGB(255, 0, 255),
-			ui.RGB(255, 0, 0),
+		hues := []style.Color{
+			style.RGB(255, 0, 0), style.RGB(255, 255, 0), style.RGB(0, 255, 0),
+			style.RGB(0, 255, 255), style.RGB(0, 0, 255), style.RGB(255, 0, 255),
+			style.RGB(255, 0, 0),
 		}
 		if rtl {
 			for i, j := 0, len(hues)-1; i < j; i, j = i+1, j-1 {
@@ -950,7 +1216,7 @@ func drawColorChannel(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, kind colorCha
 			}, 0)
 		})
 	}
-	pl.Stroke(track, tk.Border, radius, 1)
+	pl.Border(track, tk.Border, 1, radius)
 
 	f := x.a
 	if kind == colorChannelHue {
@@ -973,8 +1239,7 @@ func drawColorChannel(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, kind colorCha
 	pl.Fill(thumb, fill, colorPickerThumbSize/2)
 	drawColorRing(pl, thumb, tk)
 	if focused {
-		focusRadius := float32(r.H) / 2
-		pl.FocusRing(r, [4]float32{focusRadius, focusRadius, focusRadius, focusRadius})
+		pl.FocusRing(r, float32(r.H)/2)
 	}
 }
 
@@ -986,21 +1251,21 @@ func drawColorRing(pl *ui.Painter, box ui.Rect, tk *theme.Tokens) {
 	if box.W <= 0 || box.H <= 0 {
 		return
 	}
-	pl.Stroke(box, tk.SurfaceRaised, box.W/2, 3)
+	pl.Border(box, tk.SurfaceRaised, 3, box.W/2)
 	inner := ui.Rect{X: box.X + 1, Y: box.Y + 1, W: box.W - 2, H: box.H - 2}
-	pl.Stroke(inner, tk.TextPrimary, inner.W/2, 2)
+	pl.Border(inner, tk.TextPrimary, 2, inner.W/2)
 }
 
 // drawColorSwatch paints a color over the transparency checkerboard and
 // outlines it.
-func drawColorSwatch(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, col ui.Color) {
+func drawColorSwatch(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, col style.Color) {
 	radius := tk.RadiusXS
 	pl.Clip(r, radius, func() {
 		pl.Fill(r, tk.SurfaceRaised, 0)
 		drawColorCheckers(pl, r, tk)
 		pl.Fill(r, col, 0)
 	})
-	pl.Stroke(r, tk.Border, radius, 1)
+	pl.Border(r, tk.Border, 1, radius)
 }
 
 // drawColorCheckers paints the alternate squares of the transparency
@@ -1023,11 +1288,14 @@ func drawColorCheckers(pl *ui.Painter, r ui.Rect, tk *theme.Tokens) {
 }
 
 // colorSwatchBox is the color field's and the color well's trigger swatch: a
-// checkerboard under the color, with the control's hairline edge.
-func colorSwatchBox(c *ui.Context, tk *theme.Tokens, col ui.Color, size, radius float32) ui.Element {
-	b := ui.Box(c).Size(size, size).Shrink(0).Radius(radius).AccessHidden(true)
+// checkerboard under the color, with the control's hairline edge. col is read
+// at paint, so the swatch follows the color the picker writes.
+func colorSwatchBox(col func() style.Color, size, radius float32) ui.Element {
+	b := ui.Box().
+		Style(style.Width(size), style.Height(size), style.NoShrink(true), style.Radius(radius)).
+		AccessHidden(true)
 	b.Draw(func(pl *ui.Painter, r ui.Rect) {
-		drawColorSwatch(pl, r, tk, col)
+		drawColorSwatch(pl, r, theme.OfPainter(pl), col())
 	})
 	return b
 }

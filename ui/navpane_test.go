@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -9,33 +10,37 @@ import (
 
 // navItems is the body the tests below build: an always-open section of three
 // rows and a foldable section, with an optional badge on the last row of the
-// first.
-func navItems(selected *string, fold *bool, badge string) func(c *ui.Context) {
-	return func(c *ui.Context) {
-		NavSection(c, "Mailboxes", nil, func() {
-			NavItem(c, "inbox", "Inbox", NavItemProps{Selected: selected})
-			NavItem(c, "sent", "Sent", NavItemProps{Selected: selected})
-			NavItem(c, "drafts", "Drafts", NavItemProps{Selected: selected, Badge: badge})
+// first. The pane supplies the selected signal and the folded flag to each row.
+func navItems(fold *ui.Signal[bool], badge string) func(*NavPaneParts) {
+	return func(nav *NavPaneParts) {
+		nav.Section("Mailboxes", nil, func() {
+			nav.Item("inbox", "Inbox", NavItemProps{})
+			nav.Item("sent", "Sent", NavItemProps{})
+			nav.Item("drafts", "Drafts", NavItemProps{Badge: badge})
 		})
-		NavSection(c, "Folders", fold, func() {
-			NavItem(c, "archive", "Archive", NavItemProps{Selected: selected})
+		nav.Section("Folders", fold, func() {
+			nav.Item("archive", "Archive", NavItemProps{})
 		})
 	}
 }
 
 // navPaneView shows a pane for the tests below and counts the frames in which
 // it reports a new choice. A nil body draws an empty pane.
-func navPaneView(selected *string, p NavPaneProps, body func(c *ui.Context), changes *int) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		var el ui.Element
-		if body == nil {
-			el = NavPane(c, selected, p, nil)
-		} else {
-			el = NavPane(c, selected, p, func() { body(c) })
+func navPaneView(selected *ui.Signal[string], p NavPaneProps, body func(*NavPaneParts), changes *int) *ui.Tester {
+	return ui.NewTester(func() {
+		if changes != nil {
+			ui.Watch(selected.Get, func(v, prev string) {
+				if prev != "" && v != prev {
+					*changes = *changes + 1
+				}
+			})
 		}
-		if el.Changed() && changes != nil {
-			*changes = *changes + 1
-		}
+		nav := NavPane(selected, p)
+		nav.Root.Children(func() {
+			if body != nil {
+				body(nav)
+			}
+		})
 	}, 360, 400)
 }
 
@@ -52,15 +57,15 @@ func navTree(t *testing.T, tt *ui.Tester, name string) ui.AccessInfo {
 // A click chooses a row: MyGo writes the row's ID into the pointer and reports
 // the change, and assistive technology marks the row selected.
 func TestNavPaneClickWritesSelection(t *testing.T) {
-	selected := "inbox"
+	selected := ui.NewSignal("inbox")
 	changes := 0
-	tt := navPaneView(&selected, NavPaneProps{Label: "Mailboxes"}, navItems(&selected, nil, ""), &changes)
+	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, navItems(nil, ""), &changes)
 
 	if err := tt.Click("Sent"); err != nil {
 		t.Fatal(err)
 	}
-	if selected != "sent" {
-		t.Errorf("clicking Sent left selected at %q, want sent", selected)
+	if selected.Get() != "sent" {
+		t.Errorf("clicking Sent left selected at %q, want sent", selected.Get())
 	}
 	if changes != 1 {
 		t.Errorf("the pane reported %d changes for one click, want 1", changes)
@@ -76,9 +81,9 @@ func TestNavPaneClickWritesSelection(t *testing.T) {
 // The pane is one stop of Tab; Down and Up then move the choice, and the ends
 // hold.
 func TestNavPaneKeysMoveSelection(t *testing.T) {
-	fold := false
-	selected := "inbox"
-	tt := navPaneView(&selected, NavPaneProps{Label: "Mailboxes"}, navItems(&selected, &fold, ""), nil)
+	fold := ui.NewSignal(false)
+	selected := ui.NewSignal("inbox")
+	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, navItems(fold, ""), nil)
 
 	tt.Key(0, ui.KeyTab)
 	steps := []struct {
@@ -96,8 +101,8 @@ func TestNavPaneKeysMoveSelection(t *testing.T) {
 	}
 	for _, step := range steps {
 		tt.Key(0, step.key)
-		if selected != step.id {
-			t.Fatalf("%v chose %q, want %q", step.key, selected, step.id)
+		if selected.Get() != step.id {
+			t.Fatalf("%v chose %q, want %q", step.key, selected.Get(), step.id)
 		}
 	}
 }
@@ -105,21 +110,21 @@ func TestNavPaneKeysMoveSelection(t *testing.T) {
 // BeforeSelect can refuse a click: the pane stays on its row and assistive
 // technology keeps it selected, and a click it allows still moves the choice.
 func TestNavPaneBeforeSelectRefusesClick(t *testing.T) {
-	selected := "inbox"
+	selected := ui.NewSignal("inbox")
 	var asked []string
-	tt := navPaneView(&selected, NavPaneProps{
+	tt := navPaneView(selected, NavPaneProps{
 		Label: "Mailboxes",
 		BeforeSelect: func(id string) bool {
 			asked = append(asked, id)
 			return id != "sent"
 		},
-	}, navItems(&selected, nil, ""), nil)
+	}, navItems(nil, ""), nil)
 
 	if err := tt.Click("Sent"); err != nil {
 		t.Fatal(err)
 	}
-	if selected != "inbox" {
-		t.Errorf("a refused click left selected at %q, want inbox", selected)
+	if selected.Get() != "inbox" {
+		t.Errorf("a refused click left selected at %q, want inbox", selected.Get())
 	}
 	if len(asked) != 1 || asked[0] != "sent" {
 		t.Errorf("BeforeSelect was asked %v, want [sent]", asked)
@@ -134,45 +139,76 @@ func TestNavPaneBeforeSelectRefusesClick(t *testing.T) {
 	if err := tt.Click("Drafts"); err != nil {
 		t.Fatal(err)
 	}
-	if selected != "drafts" {
-		t.Errorf("an allowed click left selected at %q, want drafts", selected)
+	if selected.Get() != "drafts" {
+		t.Errorf("an allowed click left selected at %q, want drafts", selected.Get())
 	}
 }
 
 // BeforeSelect also decides the choices the keys make.
 func TestNavPaneBeforeSelectRefusesKey(t *testing.T) {
-	selected := "inbox"
+	selected := ui.NewSignal("inbox")
 	refuse := true
-	tt := navPaneView(&selected, NavPaneProps{
+	tt := navPaneView(selected, NavPaneProps{
 		Label:        "Mailboxes",
 		BeforeSelect: func(string) bool { return !refuse },
-	}, navItems(&selected, nil, ""), nil)
+	}, navItems(nil, ""), nil)
 
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyDown)
-	if selected != "inbox" {
-		t.Errorf("a refused key left selected at %q, want inbox", selected)
+	if selected.Get() != "inbox" {
+		t.Errorf("a refused key left selected at %q, want inbox", selected.Get())
 	}
 
 	refuse = false
 	tt.Key(0, ui.KeyDown)
-	if selected != "sent" {
-		t.Errorf("an allowed key left selected at %q, want sent", selected)
+	if selected.Get() != "sent" {
+		t.Errorf("an allowed key left selected at %q, want sent", selected.Get())
+	}
+}
+
+// An outside write to selected moves the pane without asking BeforeSelect,
+// which decides only the user's own choices: the sidebar's highlight, its
+// accessible selection and the keys' starting row all follow.
+func TestNavPaneFollowsExternalSelected(t *testing.T) {
+	selected := ui.NewSignal("inbox")
+	asked := 0
+	tt := navPaneView(selected, NavPaneProps{
+		Label:        "Mailboxes",
+		BeforeSelect: func(string) bool { asked++; return true },
+	}, navItems(nil, ""), nil)
+
+	selected.Set("sent")
+	tt.Frame()
+	if asked != 0 {
+		t.Errorf("an outside write asked BeforeSelect %d times, want none", asked)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleTreeItem, "Sent"); !ok || !info.Selected {
+		t.Errorf("the row written from outside = (%+v, %v), want it selected", info, ok)
+	}
+	if info, ok := tt.AccessByRole(ui.RoleTreeItem, "Inbox"); !ok || info.Selected {
+		t.Errorf("the row left behind = (%+v, %v), want it unselected", info, ok)
+	}
+
+	// The keys start from the row the outside write chose.
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown)
+	if selected.Get() != "drafts" {
+		t.Errorf("Down after an outside write chose %q, want drafts", selected.Get())
 	}
 }
 
 // An empty pane draws nothing and still names its tree; a section with a nil
 // body draws an empty group rather than panicking.
 func TestNavPaneEmptyBodyAndSection(t *testing.T) {
-	selected := ""
-	tt := navPaneView(&selected, NavPaneProps{Label: "Mailboxes"}, nil, nil)
+	selected := ui.NewSignal("")
+	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, nil, nil)
 	navTree(t, tt, "Mailboxes")
 	if _, ok := tt.AccessByRole(ui.RoleTreeItem, ""); ok {
 		t.Error("the empty pane draws a row")
 	}
 
-	tt = navPaneView(&selected, NavPaneProps{Label: "Mailboxes"}, func(c *ui.Context) {
-		NavSection(c, "Empty", nil, nil)
+	tt = navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, func(nav *NavPaneParts) {
+		nav.Section("Empty", nil, nil)
 	}, nil)
 	if !tt.HasText("Empty") {
 		t.Error("a section with a nil body did not draw its title")
@@ -182,8 +218,8 @@ func TestNavPaneEmptyBodyAndSection(t *testing.T) {
 // The pane takes the kit's sidebar width when none is given and fills the
 // height its parent leaves room for.
 func TestNavPaneWidthAndHeight(t *testing.T) {
-	selected := "inbox"
-	tt := navPaneView(&selected, NavPaneProps{Label: "Mailboxes"}, navItems(&selected, nil, ""), nil)
+	selected := ui.NewSignal("inbox")
+	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, navItems(nil, ""), nil)
 	tree := navTree(t, tt, "Mailboxes")
 	if !near(tree.Bounds.W, SidebarWidth) {
 		t.Errorf("pane width = %v, want the SidebarWidth token %v", tree.Bounds.W, SidebarWidth)
@@ -192,7 +228,7 @@ func TestNavPaneWidthAndHeight(t *testing.T) {
 		t.Errorf("pane height = %v, want the tester's 400", tree.Bounds.H)
 	}
 
-	tt = navPaneView(&selected, NavPaneProps{Width: 320, Label: "Mailboxes"}, navItems(&selected, nil, ""), nil)
+	tt = navPaneView(selected, NavPaneProps{Width: 320, Label: "Mailboxes"}, navItems(nil, ""), nil)
 	if tree := navTree(t, tt, "Mailboxes"); !near(tree.Bounds.W, 320) {
 		t.Errorf("pane width = %v, want the given 320", tree.Bounds.W)
 	}
@@ -202,8 +238,8 @@ func TestNavPaneWidthAndHeight(t *testing.T) {
 // and panics with the kit's prefix.
 func TestNavPaneNilSelectedPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		ui.NewTester(func(c *ui.Context) {
-			NavPane(c, nil, NavPaneProps{}, nil)
+		ui.NewTester(func() {
+			NavPane(nil, NavPaneProps{})
 		}, 200, 200)
 	})
 	if !panicked {
@@ -214,26 +250,24 @@ func TestNavPaneNilSelectedPanics(t *testing.T) {
 	}
 }
 
-// A row draws the indicator only when its pane's selected pointer reaches it:
-// a nil pointer marks nothing, and another row's ID is not a match.
-func TestNavItemChosen(t *testing.T) {
-	inbox := "inbox"
-	if navItemChosen(nil, "inbox") {
-		t.Error("a nil selected pointer chose a row")
+// The pane marks the row its selected signal points at, and only that row,
+// without waiting for a click.
+func TestNavPaneMarksSelectedRow(t *testing.T) {
+	selected := ui.NewSignal("inbox")
+	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, navItems(nil, ""), nil)
+	if info, ok := tt.AccessByRole(ui.RoleTreeItem, "Inbox"); !ok || !info.Selected {
+		t.Errorf("the selected row = (%+v, %v), want it marked selected", info, ok)
 	}
-	if !navItemChosen(&inbox, "inbox") {
-		t.Error("the selected row is not chosen")
-	}
-	if navItemChosen(&inbox, "sent") {
-		t.Error("a row that is not selected is chosen")
+	if info, ok := tt.AccessByRole(ui.RoleTreeItem, "Sent"); !ok || info.Selected {
+		t.Errorf("a row the choice left = (%+v, %v), want it unselected", info, ok)
 	}
 }
 
 // A badge is a visual hint: it does not join the row's accessible name and does
 // not change the row's pitch.
 func TestNavItemBadgeKeepsNameAndRowHeight(t *testing.T) {
-	selected := "inbox"
-	tt := navPaneView(&selected, NavPaneProps{Label: "Mailboxes"}, navItems(&selected, nil, "3"), nil)
+	selected := ui.NewSignal("inbox")
+	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, navItems(nil, "3"), nil)
 
 	badged, ok := tt.AccessByRole(ui.RoleTreeItem, "Drafts")
 	if !ok {
@@ -262,16 +296,12 @@ func TestNavItemBadgeKeepsNameAndRowHeight(t *testing.T) {
 // A folded pane is a rail: the kit's rail width, one centered icon row per
 // item, no label text, and the label as the row's name, tip and title.
 func TestNavFoldedRail(t *testing.T) {
-	selected := "inbox"
-	body := func(c *ui.Context) {
-		NavItem(c, "inbox", "Inbox", NavItemProps{
-			Icon: Icon("check"), Selected: &selected, Folded: true,
-		})
-		NavItem(c, "sent", "Sent", NavItemProps{
-			Icon: Icon("x"), Selected: &selected, Folded: true, Badge: "3",
-		})
+	selected := ui.NewSignal("inbox")
+	body := func(nav *NavPaneParts) {
+		nav.Item("inbox", "Inbox", NavItemProps{Icon: Icon("check")})
+		nav.Item("sent", "Sent", NavItemProps{Icon: Icon("x"), Badge: "3"})
 	}
-	tt := navPaneView(&selected, NavPaneProps{Label: "Mailboxes", Folded: true}, body, nil)
+	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes", Folded: true}, body, nil)
 
 	tree := navTree(t, tt, "Mailboxes")
 	if !near(tree.Bounds.W, SidebarRailWidth) {
@@ -294,30 +324,56 @@ func TestNavFoldedRail(t *testing.T) {
 	if err := tt.Click("Sent"); err != nil {
 		t.Fatal(err)
 	}
-	if selected != "sent" {
-		t.Errorf("clicking the rail row left selected at %q, want sent", selected)
+	if selected.Get() != "sent" {
+		t.Errorf("clicking the rail row left selected at %q, want sent", selected.Get())
 	}
 }
 
 // The fold button flips the caller's flag and takes the name of the action it
 // offers: fold while open, unfold while folded.
 func TestNavFoldButtonTogglesFlag(t *testing.T) {
-	folded := false
-	tt := ui.NewTester(func(c *ui.Context) {
-		NavFoldButton(c, &folded, "Collapse", "Expand")
+	folded := ui.NewSignal(false)
+	tt := ui.NewTester(func() {
+		NavFoldButton(folded, "Collapse", "Expand")
 	}, 200, 100)
 
 	if err := tt.Click("Collapse"); err != nil {
 		t.Fatal(err)
 	}
-	if !folded {
+	if !folded.Get() {
 		t.Fatal("the fold button did not fold the pane")
 	}
 	if err := tt.Click("Expand"); err != nil {
 		t.Fatal(err)
 	}
-	if folded {
+	if folded.Get() {
 		t.Fatal("the unfold button did not unfold the pane")
+	}
+}
+
+// A keyboard toggle swaps the button's icon and name, and the focus stays on
+// the new button so Enter folds and unfolds without a trip through Tab.
+func TestNavFoldButtonKeepsFocus(t *testing.T) {
+	folded := ui.NewSignal(false)
+	tt := ui.NewTester(func() {
+		NavFoldButton(folded, "Collapse", "Expand")
+	}, 200, 100)
+	if err := tt.Focus("Collapse"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(0, ui.KeyEnter)
+	if !folded.Get() {
+		t.Fatal("Enter did not fold the pane")
+	}
+	if !tt.Focused("Expand") {
+		t.Error("the folded button lost the focus")
+	}
+	tt.Key(0, ui.KeyEnter)
+	if folded.Get() {
+		t.Fatal("Enter did not unfold the pane")
+	}
+	if !tt.Focused("Collapse") {
+		t.Error("the unfolded button lost the focus")
 	}
 }
 
@@ -328,8 +384,8 @@ func TestNavFoldButtonNilPanics(t *testing.T) {
 			t.Fatal("a nil folded pointer did not panic")
 		}
 	}()
-	tt := ui.NewTester(func(c *ui.Context) {
-		NavFoldButton(c, nil, "Collapse", "Expand")
+	tt := ui.NewTester(func() {
+		NavFoldButton(nil, "Collapse", "Expand")
 	}, 200, 100)
 	tt.Frame()
 }
@@ -337,16 +393,52 @@ func TestNavFoldButtonNilPanics(t *testing.T) {
 // A narrow window folds on its own and a wide one does not.
 func TestNavAutoFolded(t *testing.T) {
 	var auto bool
-	tt := ui.NewTester(func(c *ui.Context) {
-		auto = NavAutoFolded(c)
+	tt := ui.NewTester(func() {
+		ui.Dynamic(func() { auto = NavAutoFolded() })
 	}, 360, 400)
 	tt.Frame()
 	if !auto {
 		t.Errorf("a 360 window did not auto-fold under the %v token", NavFoldWidth)
 	}
-	tt.SetSize(int(NavFoldWidth)+100, 400)
+	tt.Resize(NavFoldWidth+100, 400)
 	tt.Frame()
 	if auto {
 		t.Errorf("a window past the %v token folded on its own", NavFoldWidth)
+	}
+}
+
+// A pane whose rows live in a dynamic part is rebuilt whenever that part
+// changes. The row list drops the rows the previous build left behind, so it
+// stays bounded instead of growing for the life of the window.
+func TestNavPaneRowListPrunesDeadRows(t *testing.T) {
+	selected := ui.NewSignal("row0")
+	query := ui.NewSignal("")
+	var nav *NavPaneParts
+	tr := ui.NewTester(func() {
+		n := NavPane(selected, NavPaneProps{Label: "Mailboxes"})
+		nav = n
+		n.Root.Children(func() {
+			ui.Dynamic(func() {
+				query.Get()
+				for i := 0; i < 5; i++ {
+					id := fmt.Sprintf("row%d", i)
+					n.Item(id, id, NavItemProps{})
+				}
+			})
+		})
+	}, 300, 400)
+	const rowsPerBuild = 5
+	for i := 0; i < 32; i++ {
+		query.Set(fmt.Sprintf("q%d", i))
+		tr.Frame()
+	}
+	// The previous and current generations can be live while a dynamic part
+	// is replaced, so two builds is the bound; without compaction the list
+	// would hold all 32 builds' rows.
+	if got := len(nav.rows.list); got > navRowCompactThreshold+rowsPerBuild {
+		t.Errorf("row list holds %d entries after 32 rebuilds, want at most %d", got, navRowCompactThreshold+rowsPerBuild)
+	}
+	if row, ok := nav.rows.find("row3"); !ok || !live(row) {
+		t.Error("the newest row is missing after compaction")
 	}
 }

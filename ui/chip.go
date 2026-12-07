@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -10,13 +11,14 @@ import (
 // an unpressed phone-shaped toggle with no dot and no icon.
 type ChipProps struct {
 	// Selected keeps the pressed fill and reports the state to assistive
-	// technology.
-	Selected bool
+	// technology while it is true. A nil signal reads as false. The chip
+	// follows the signal; the caller owns it and sets it in OnClick.
+	Selected *ui.Signal[bool]
 	// Disabled blocks the pointer and the keys. Explain it with DisabledTip.
 	Disabled bool
 	// DotColor draws a small dot before the text, tying the chip to a color
 	// used elsewhere, as a class color on a card. The zero color draws none.
-	DotColor ui.Color
+	DotColor s.Color
 	// Icon draws a glyph before the text, after the dot. A nil icon draws
 	// none.
 	Icon *ui.SVG
@@ -28,60 +30,85 @@ type ChipProps struct {
 // Chip is a toggle drawn as a pill: the class filter above a picture wall, a
 // tag picker, a set of quick filters. The base owns the button role, Space and
 // Enter, the focus and the checked state; the kit owns the pill, its dot and
-// its colors. The caller owns Selected and toggles it in OnClick, so a set of
-// chips can be driven from one slice.
+// its colors. The caller owns Selected and sets it in OnClick, so a set of
+// chips can be driven from one source.
 //
 // A selected chip takes the spotlight fill, a resting one only an outline, and
 // the pointer steps it up. Empty text draws no text but still leaves the dot
 // and icon, so an icon-only chip needs its accessible name from somewhere
-// else: pass it through the caller's own label or wrap the chip.
-func Chip(c *ui.Context, text string, p ChipProps) ui.Element {
-	tk := theme.Of(c)
-	b := ui.ButtonBase(c).Height(chipHeight).PaddingX(chipPadX).Gap(chipGap).
-		Radius(chipHeight / 2).AlignItems(ui.Center).Justify(ui.Center).
-		Shrink(0).Cursor(ui.CursorPointer).Unselectable().
-		Transition(RowTransition).Checked(p.Selected).Disabled(p.Disabled)
-	if text != "" {
+// else: pass it through the caller's own label or wrap the chip. text may be a
+// string, a function, a signal, a memo or an async: the label follows it.
+func Chip[V ui.StringValue](text V, p ChipProps) ui.Element {
+	isSelected := func() bool { return p.Selected != nil && p.Selected.Get() }
+	b := ui.ButtonBase().Style(
+		s.Height(chipHeight),
+		s.Padding(0, chipPadX, 0, chipPadX),
+		s.Gap(chipGap),
+		s.Radius(chipHeight/2),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.NoShrink(true),
+		s.Cursor(s.CursorPointer),
+		RowTransition,
+		s.Dynamic(func() s.Attr { return chipStyle(isSelected(), p.Disabled) }),
+	).Unselectable().Checked(isSelected).Disabled(p.Disabled)
+	if !stringIsEmpty(text) {
 		b.Label(text)
 	}
-	bg, border, fg := chipColors(tk, p.Selected, b.Hovered(), b.Pressed(), p.Disabled)
-	b.Background(bg).Border(1, border).TextColor(fg)
 	b.Children(func() {
 		if p.DotColor.A > 0 {
-			colorDot(c, tk, p.DotColor)
+			colorDot(p.DotColor)
 		}
 		if p.Icon != nil {
-			leadingGlyph(c, p.Icon, chipGlyphSize, fg)
+			// The glyph takes its color from the pill, so it steps with the
+			// pointer and the choice as the text does.
+			ui.Icon(p.Icon).Style(s.FontSize(chipGlyphSize), s.NoShrink(true)).AccessHidden(true)
 		}
-		if text != "" {
-			ui.Text(c, text).FontSize(ControlTextSize).
-				FixedLineHeight(ControlTextLine).SingleLine()
+		if !stringIsEmpty(text) {
+			ui.Text(text).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.SingleLine(true))
 		}
 	})
-	if p.OnClick != nil && b.Clicked() {
-		p.OnClick()
+	if p.OnClick != nil {
+		b.OnClick(p.OnClick)
 	}
 	return b
+}
+
+// chipStyle is the pill's fills, border and text in the resting, hovered and
+// pressed states. The roles resolve as the theme paints, so the whole bundle,
+// states included, stays constant.
+func chipStyle(selected, disabled bool) s.Attr {
+	restBG, restBorder, restFG := chipColors(selected, false, false, disabled)
+	hoverBG, hoverBorder, hoverFG := chipColors(selected, true, false, disabled)
+	pressBG, pressBorder, pressFG := chipColors(selected, false, true, disabled)
+	return s.Of(
+		s.Background(restBG),
+		s.BorderWidth(1),
+		s.BorderColor(restBorder),
+		s.TextColor(restFG),
+		s.Hover(s.Background(hoverBG), s.BorderColor(hoverBorder), s.TextColor(hoverFG)),
+		s.Pressed(s.Background(pressBG), s.BorderColor(pressBorder), s.TextColor(pressFG)),
+	)
 }
 
 // chipColors picks the pill's fill, border and text. Selected keeps the
 // spotlight fill under the pointer; a disabled chip drops its outline and text
 // instead of keeping a bright state the pointer cannot reach.
-func chipColors(tk *theme.Tokens, selected, hovered, pressed, disabled bool) (bg, border, fg ui.Color) {
+func chipColors(selected, hovered, pressed, disabled bool) (bg, border, fg s.Color) {
 	if disabled {
-		return ui.Transparent, tk.BorderHairline, tk.TextDisabled
+		return s.Transparent, theme.BorderHairline, theme.TextDisabled
 	}
 	switch {
 	case selected && pressed:
-		return tk.FillStrong, tk.Border, tk.TextPrimary
+		return theme.FillStrong, theme.Border, theme.TextPrimary
 	case selected && hovered:
-		return tk.FillStrong, tk.Border, tk.TextPrimary
+		return theme.FillStrong, theme.Border, theme.TextPrimary
 	case selected:
-		return tk.SurfaceOverlay, tk.Border, tk.TextPrimary
+		return theme.SurfaceOverlay, theme.Border, theme.TextPrimary
 	case pressed:
-		return tk.FillStrong, tk.Border, tk.TextPrimary
+		return theme.FillStrong, theme.Border, theme.TextPrimary
 	case hovered:
-		return tk.FillStrong, tk.Border, tk.TextPrimary
+		return theme.FillStrong, theme.Border, theme.TextPrimary
 	}
-	return ui.Transparent, tk.Border, tk.TextSecondary
+	return s.Transparent, theme.Border, theme.TextSecondary
 }

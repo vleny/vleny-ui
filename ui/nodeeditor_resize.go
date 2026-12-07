@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"math"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/ui/graph"
@@ -357,16 +358,16 @@ func (s *NodeEditorState) commitNodeResize() {
 	s.invalidate()
 }
 
-func nodeResizeCursor(h nodeEditorResizeHandle) ui.Cursor {
+func nodeResizeCursor(h nodeEditorResizeHandle) style.CursorShape {
 	switch h {
 	case nodeResizeN, nodeResizeS:
-		return ui.CursorResizeNS
+		return style.CursorResizeNS
 	case nodeResizeNE, nodeResizeSW:
-		return ui.CursorResizeNESW
+		return style.CursorResizeNESW
 	case nodeResizeNW, nodeResizeSE:
-		return ui.CursorResizeNWSE
+		return style.CursorResizeNWSE
 	}
-	return ui.CursorDefault
+	return style.CursorDefault
 }
 
 // resizeHandleNodes picks whose handles a frame draws: the node being resized,
@@ -424,7 +425,7 @@ func (s *NodeEditorState) drawResizeHandles(p *ui.Painter, ox, oy float32) {
 				border = s.tk.Accent
 			}
 			p.Fill(box, fill, radius)
-			p.Stroke(box, border, radius, 1)
+			p.Border(box, border, 1, radius)
 		}
 	}
 }

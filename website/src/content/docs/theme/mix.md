@@ -3,7 +3,7 @@ title: "theme.Mix"
 summary: "按权重把 a 混向 b，权重按 alpha 计算，和库的悬停与按下状态做法一致。"
 entries:
   - "theme.Mix"
-order: 4
+order: 5
 source: "https://github.com/vleny/vleny-ui/blob/main/theme/theme.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Mix"
 ---
@@ -13,14 +13,14 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Mix"
 按权重把 `a` 混向 `b`，权重按 alpha 计算，和库的悬停与按下状态做法一致。`t` 被夹在 `[0,1]`；两者都透明时返回透明。
 
 ```go title="view.go"
-tk := theme.Of(c)
+tk := theme.Of()
 edge := theme.Mix(tk.Border, tk.TextPrimary, 0.2)
 ```
 
 ## 签名
 
 ```go title="func" sig
-func Mix(a, b ui.Color, t float32) ui.Color
+func Mix(a, b style.Color, t float32) style.Color
 ```
 
 ## 行为与约束

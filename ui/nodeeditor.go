@@ -5,6 +5,7 @@ import (
 	"math"
 	"sort"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -96,7 +97,7 @@ type EdgeView struct {
 	Hovered  bool
 	Active   bool
 	Disabled bool
-	Color    ui.Color
+	Color    style.Color
 	// Width is the stroke width in DIPs. The painter is in world units, so
 	// divide by Zoom for a screen-constant stroke.
 	Width float32
@@ -145,7 +146,7 @@ type EdgeDashResolver func(view EdgeView) EdgeDash
 type NodeWidget struct {
 	Key   string
 	Rect  graph.Rect
-	Build func(c *ui.Context, w NodeWidgetView) ui.Element
+	Build func(w NodeWidgetView) ui.Element
 }
 
 // NodeWidgets returns a node's inline controls in paint order. It runs for
@@ -342,11 +343,11 @@ type NodeEditorProps struct {
 	Dash EdgeDashResolver
 
 	// TypeColors override the port colors keyed by data type.
-	TypeColors map[graph.DataTypeID]ui.Color
+	TypeColors map[graph.DataTypeID]style.Color
 	// GroupColors maps a group's Color key to the tint of its frame and title
 	// bar. A group whose key is missing keeps the editor's default chrome.
 	// The editor never interprets the key itself.
-	GroupColors map[string]ui.Color
+	GroupColors map[string]style.Color
 
 	Labels NodeEditorLabels
 	Events NodeEditorEvents
@@ -371,6 +372,18 @@ type NodeEditorState struct {
 	tk      *theme.Tokens
 	focused bool
 	size    graph.Size
+
+	// rev wakes the bindings that lay the canvas out: the inline controls
+	// rebuild and the canvas repaints whenever the editor's state changes.
+	// cursorSig is the pointer shape the canvas asks for. addOpen, addQuery
+	// and addCursor drive the add-node palette.
+	rev       *ui.Signal[uint64]
+	cursorSig *ui.Signal[style.CursorShape]
+	addOpen   *ui.Signal[bool]
+	addQuery  *ui.Signal[string]
+	addCursor *ui.Signal[int]
+
+	refreshing bool
 
 	root    *graph.Graph
 	active  *graph.Graph
@@ -424,29 +437,24 @@ type NodeEditorState struct {
 	marquee     graph.Rect
 	guides      []nodeEditorGuide
 	space       bool
-	pointer     bool
 	miniDrag    bool
 	double      bool
 	gestureSeq  uint64
 	doubleHit   nodeEditorHit
-	cursor      ui.Cursor
 
 	// touch is the last primary press a finger's, and coarse the window's
 	// primary pointer a touch screen's. Both widen hit targets and let an
 	// empty-canvas drag pan instead of marquee. pinch and longPress carry the
-	// two touch-only gestures; their zero values are idle.
+	// two touch-only gestures; their zero values are idle. fingers are the
+	// touches down now, which drive the pinch.
 	touch     bool
 	coarse    bool
 	pinch     nodeEditorPinch
 	longPress nodeEditorLongPress
+	fingers   map[uint64]graph.Point
 
-	addOpen   bool
-	addQuery  string
-	addLast   string
-	addCursor int
 	addWorld  graph.Point
 	addAnchor graph.Point
-	addReturn bool
 
 	textWidths map[nodeEditorTextKey]float32
 	dashBuf    []float32
@@ -462,51 +470,113 @@ type nodeEditorFrame struct {
 func NewNodeEditorState() *NodeEditorState {
 	s := &NodeEditorState{View: graph.Viewport{Zoom: 1}}
 	s.ensure()
+	// The first flush reports a change only; the initial view is the base a
+	// later direct write is measured against.
+	s.viewSent = s.View
 	return s
 }
-
-type nodeEditorStateKey struct{}
 
 // NodeEditor draws and edits a graph. The graph model lives in ui/graph and is
 // presentation-free; this element projects it, decides hit targets, and turns
 // pointer and keyboard input into commands on the graph's history.
-func NodeEditor(c *ui.Context, p NodeEditorProps) ui.Element {
-	// The canvas and the node widgets are siblings: a press on a widget
-	// never enters the canvas's input handler, so a real control keeps its
-	// own click, drag and keyboard handling.
-	root := ui.Box(c).Fill().Clip().Role(ui.RoleGroup)
+func NodeEditor(p NodeEditorProps) ui.Element {
+	root := ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill), style.Overflow(style.Clip)).Role(ui.RoleGroup)
 	if p.Label != "" {
 		root.Label(p.Label)
 	}
-	var area ui.Element
-	root.Children(func() { area = ui.Box(c).Fill().Clip().Focusable() })
 	st := p.State
 	if st == nil {
-		st = *ui.Local(root, nodeEditorStateKey{}, NewNodeEditorState)
+		st = NewNodeEditorState()
 	}
 	st.ensure()
-	if st.pointer {
-		// Following the pointer keeps a finger's press with the canvas: without
-		// it MyGo reads a finger drag as the window's scroll and cancels the
-		// press before the first move reaches the editor. Asking only during a
-		// press keeps hovering from rebuilding the canvas.
-		area.PointerPosition()
-	}
-	st.bind(c, &p, area)
-	st.pollLongPress()
-	st.touchFrame(area.Touches())
-	st.sync()
-	area.Cursor(st.cursor)
-	area.HandleInput(func(ev ui.InputEvent) bool { return st.handleInput(ev) })
-	area.Draw(func(pl *ui.Painter, r ui.Rect) { st.draw(pl, r) })
-	root.Children(func() { st.buildWidgets() })
+	var area ui.Element
+	root.Children(func() {
+		// The canvas and the node widgets are siblings: a press on a widget
+		// never enters the canvas's input handler, so a real control keeps its
+		// own click, drag and keyboard handling.
+		area = ui.Box().
+			Style(style.Width(style.Fill), style.Height(style.Fill), style.Overflow(style.Clip), style.Cursor(st.cursorSig)).
+			Focusable()
+		st.bind(&p, area)
+		area.OnFocus(func(on bool) {
+			st.focused = on && area.FocusVisible()
+			// A held Space pans; focus can leave while it is down, as when
+			// the pointer presses an inline control, and its key-up then
+			// goes elsewhere. Reset it so the next drag is not a pan.
+			if !on && st.space {
+				st.space = false
+				st.updateCursor()
+			}
+			// The focus ring is drawn by the canvas itself, so a repaint is
+			// enough. Invalidating here would rebuild the inline widgets in
+			// the middle of the press that moved the focus, which drops the
+			// click that press would have made.
+			area.Repaint()
+		})
+		area.OnPointer(st.pointerEvent).
+			OnPointerMove(st.pointerHover).
+			OnKey(st.keyDown).
+			OnKeyUp(st.keyUp).
+			OnScroll(st.scroll).
+			OnPinch(st.zoom).
+			OnTouch(st.touchEvent).
+			ObserveInput(func(ev ui.InputEvent) {
+				if ev.Kind == ui.InputCommand {
+					st.command(ev.Text)
+				}
+			}).
+			Draw(func(pl *ui.Painter, r ui.Rect) { st.draw(pl, r) })
+		ui.Effect(func() {
+			st.rev.Get()
+			area.Repaint()
+		})
+	})
+	// The inline controls follow the projected geometry, so they are rebuilt
+	// only when that geometry, the viewport or the canvas size changes. Hover
+	// and selection repaint the canvas without remaking the controls, which
+	// would drop the focus and local state of one the caller is using.
+	root.Children(func() {
+		ui.DynamicOn(func() nodeWidgetLayoutKey {
+			st.rev.Get()
+			return st.widgetLayoutKey()
+		}, func(nodeWidgetLayoutKey) {
+			st.buildWidgets()
+		})
+	})
 	root.Children(func() { st.buildMinimap() })
-	root.Children(func() { st.buildAddPalette() })
+	root.Children(func() {
+		ui.Show(st.addOpen, func() { st.buildAddPalette() })
+	})
 	st.flush()
 	return root
 }
 
+// Invalidate asks the editor to repaint and to rebuild its inline controls,
+// as after the host changed the graph or the view directly. A View that
+// differs from the last reported one is sent through OnViewportChange. Call it
+// from a handler, not from a goroutine.
+func (s *NodeEditorState) Invalidate() {
+	if s != nil {
+		s.invalidate()
+	}
+}
+
 func (s *NodeEditorState) ensure() {
+	if s.rev == nil {
+		s.rev = ui.NewSignal[uint64](0)
+	}
+	if s.cursorSig == nil {
+		s.cursorSig = ui.NewSignal[style.CursorShape](style.CursorDefault)
+	}
+	if s.addOpen == nil {
+		s.addOpen = ui.NewSignal(false)
+	}
+	if s.addQuery == nil {
+		s.addQuery = ui.NewSignal("")
+	}
+	if s.addCursor == nil {
+		s.addCursor = ui.NewSignal(0)
+	}
 	if s.nodeGrid.Cell() == 0 {
 		s.nodeGrid = *graph.NewGrid[graph.NodeID](float64(nodeGridSize))
 	}
@@ -539,19 +609,15 @@ func (s *NodeEditorState) ensure() {
 	}
 }
 
-func (s *NodeEditorState) bind(c *ui.Context, p *NodeEditorProps, area ui.Element) {
+func (s *NodeEditorState) bind(p *NodeEditorProps, area ui.Element) {
+	c := ui.Current()
 	s.ctx = c
 	s.props = *p
-	s.tk = theme.Of(c)
-	s.coarse = c.Preferences().Pointer == ui.PointerCoarse
+	s.tk = theme.Of()
+	// The pointer type is read once, at build; a hybrid device that switches
+	// between mouse and touch reaches the editor as a new view.
+	s.coarse = ui.Untrack(c.Preferences).Pointer == ui.PointerCoarse
 	s.area = area
-	if s.addReturn {
-		// The palette closed outside a frame; give the canvas the focus it
-		// holds once it is rebuilt in this pass.
-		s.addReturn = false
-		area.Focus()
-	}
-	s.focused = area.FocusVisible()
 	if s.size.W <= 0 || s.size.H <= 0 {
 		// draw records the viewport size after the first paint; the layout
 		// from the previous frame lets the first build place widgets too.
@@ -571,10 +637,7 @@ func (s *NodeEditorState) bind(c *ui.Context, p *NodeEditorProps, area ui.Elemen
 	} else if s.active == nil {
 		s.active = s.ActiveGraph(p.Graph)
 	}
-	if s.wantFit && s.size.W > 0 {
-		s.fitActive()
-		s.wantFit = false
-	}
+	s.sync()
 }
 
 // ActiveGraph returns the graph the editor is showing. With no subgraph open it
@@ -944,10 +1007,33 @@ func (s *NodeEditorState) gridSize() float64 {
 	return float64(nodeGridSize)
 }
 
+// invalidate brings the projected state up to date and wakes everything that
+// follows it: the canvas repaints and the inline controls rebuild.
 func (s *NodeEditorState) invalidate() {
-	if s.ctx != nil {
-		s.ctx.Invalidate()
+	if s == nil {
+		return
 	}
+	s.refresh()
+	if s.rev != nil {
+		s.rev.Set(s.rev.Peek() + 1)
+	}
+}
+
+// refresh folds a requested fit and the graph's new geometry and diagnostics
+// in before the state is shown. It is reentrant-safe: a fit notifying the view
+// does not refresh again.
+func (s *NodeEditorState) refresh() {
+	if s == nil || s.refreshing {
+		return
+	}
+	s.refreshing = true
+	defer func() { s.refreshing = false }()
+	if s.wantFit && s.size.W > 0 {
+		s.wantFit = false
+		s.fitActive()
+	}
+	s.sync()
+	s.flush()
 }
 
 func (s *NodeEditorState) fitActive() {
@@ -978,10 +1064,6 @@ func (s *NodeEditorState) sync() {
 		s.portSev = nil
 		s.geomRev = 0
 		return
-	}
-	if s.wantFit && s.size.W > 0 {
-		s.fitActive()
-		s.wantFit = false
 	}
 	if s.geomRev != active.Revision() || s.regSeen != s.props.Registry {
 		s.rebuildGeometry()
@@ -1107,10 +1189,14 @@ func (s *NodeEditorState) flush() {
 			cb(append([]graph.Diagnostic(nil), s.diag...))
 		}
 	}
-	if cb := s.props.Events.OnViewportChange; cb != nil && s.viewDirty {
-		s.viewDirty = false
-		s.viewSent = s.View
-		cb(s.View)
+	if cb := s.props.Events.OnViewportChange; cb != nil {
+		// A host that writes View directly reports it through Invalidate, so
+		// compare the view rather than trusting only notifyView's flag.
+		if s.viewDirty || s.View != s.viewSent {
+			s.viewDirty = false
+			s.viewSent = s.View
+			cb(s.View)
+		}
 	}
 }
 

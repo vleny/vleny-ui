@@ -20,23 +20,25 @@ type SplitPaneProps struct {
 }
 
 // SplitPane lays first and second side by side, or one above the other when
-// Vertical, with a divider the user drags or moves with the arrows. *size is
+// Vertical, with a divider the user drags or moves with the arrows. size is
 // the first pane's width (or height), in DIPs or percent; the base keeps the
 // divider at least 10 DIPs from either pane and remembers a size the window is
 // too small to show.
 //
 // MyGo owns the drag, the keys, the focus, the divider's accessible role and
 // range, and the theme colors; the kit only chooses the orientation and unit
-// and applies Reset. A nil size pointer is a programming error and panics; a
+// and applies Reset. A nil size signal is a programming error and panics; a
 // nil pane draws nothing.
 //
 // Known limitation: the divider's accessible name is MyGo's localized word for
 // a divider, since the base builds the divider itself and exposes no handle to
 // name it. A caller that needs its own word would have to compose the split
 // from its parts.
-func SplitPane(c *ui.Context, size *float32, p SplitPaneProps, first, second func()) ui.Element {
+//
+// It returns MyGo's split element, so the caller can reach its methods.
+func SplitPane(size *ui.Signal[float32], p SplitPaneProps, first, second func()) *ui.SplitElement {
 	if size == nil {
-		panic("vlenyui: SplitPane needs a non-nil size pointer")
+		panic("vlenyui: SplitPane: nil size")
 	}
 	if first == nil {
 		first = func() {}
@@ -44,19 +46,19 @@ func SplitPane(c *ui.Context, size *float32, p SplitPaneProps, first, second fun
 	if second == nil {
 		second = func() {}
 	}
-	var e ui.Element
+	var sp *ui.SplitElement
 	switch {
 	case p.Vertical && p.Percent:
-		e = ui.SplitVerticalPercent(c, size, first, second)
+		sp = ui.SplitVerticalPercent(size, first, second)
 	case p.Vertical:
-		e = ui.SplitVertical(c, size, first, second)
+		sp = ui.SplitVertical(size, first, second)
 	case p.Percent:
-		e = ui.SplitPercent(c, size, first, second)
+		sp = ui.SplitPercent(size, first, second)
 	default:
-		e = ui.Split(c, size, first, second)
+		sp = ui.Split(size, first, second)
 	}
 	if p.Reset > 0 {
-		e.SplitReset(p.Reset)
+		sp.Reset(p.Reset)
 	}
-	return e
+	return sp
 }

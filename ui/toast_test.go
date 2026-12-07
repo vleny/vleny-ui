@@ -2,17 +2,16 @@ package vlenyui
 
 import (
 	"testing"
+	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-
-	"github.com/vleny/vleny-ui/theme"
 )
 
 // A toast's Type selects the tone, and so the icon, it shares with the message
 // surface. An unknown or empty type falls back to information rather than
 // drawing nothing.
 func TestToastTypeMapping(t *testing.T) {
-	tk := theme.Dark()
 	cases := []struct {
 		typ      string
 		tone     Tone
@@ -30,7 +29,7 @@ func TestToastTypeMapping(t *testing.T) {
 			t.Errorf("type %q chose tone %v, want %v", tc.typ, got, tc.tone)
 			continue
 		}
-		if got := toastTone(&tk, tc.typ).icon; got != Icon(tc.iconName) {
+		if got := toastTone(tc.typ).icon; got != Icon(tc.iconName) {
 			t.Errorf("type %q icon is not %q", tc.typ, tc.iconName)
 		}
 	}
@@ -41,6 +40,108 @@ func TestToastTypeMapping(t *testing.T) {
 func TestToastCloseIcon(t *testing.T) {
 	if Icon("x") == nil {
 		t.Fatal("the x icon is missing from icons/")
+	}
+}
+
+// The viewport takes no pointer while no toast shows: the page under it, in
+// the corner where a toast would sit, keeps its clicks. A full-window
+// viewport would swallow every click of the window, because the column
+// holding the toasts follows the pointer over all of it.
+func TestToastEmptyViewportLetsClicksThrough(t *testing.T) {
+	var clicks int
+	tr := ui.NewTester(func() {
+		ui.Button("Under").Style(
+			s.Position(s.Absolute), s.Bottom(0), s.Right(0),
+			s.Width(320), s.Height(200),
+		).OnClick(func() { clicks++ })
+		ToastViewport(ToastViewportProps{})
+	}, 800, 600)
+	tr.Frame()
+	r, found := tr.Find("Under")
+	if !found {
+		t.Fatal("the button under the viewport is missing")
+	}
+	tr.ClickAt(r.Center())
+	if clicks != 1 {
+		t.Fatalf("the empty viewport took the click: button clicked %d times", clicks)
+	}
+}
+
+// A toast takes its own pointer: its action runs while it shows. The viewport
+// column still wraps the stack, so the pointer resting on a toast still
+// reaches MyGo's hover there.
+func TestToastButtonsStayClickable(t *testing.T) {
+	var actions int
+	added := false
+	tr := ui.NewTester(func() {
+		c := ui.Current()
+		if !added {
+			added = true
+			c.AddToast(ui.Toast{
+				ID:       "toast-action",
+				Title:    "Deleted",
+				Action:   "Undo",
+				OnAction: func() { actions++ },
+				Timeout:  -1,
+			})
+		}
+		ToastViewport(ToastViewportProps{CloseLabel: "Dismiss"})
+	}, 800, 600)
+	tr.Frame()
+	if err := tr.Click("Undo"); err != nil {
+		t.Fatalf("the toast's action is not clickable: %v", err)
+	}
+	if actions != 1 {
+		t.Fatalf("the action ran %d times, want 1", actions)
+	}
+	if tr.HasText("Deleted") {
+		t.Fatal("the toast stays after its action")
+	}
+}
+
+// A toast leaving returns the pointer to the page under it: while it shows it
+// takes the pointer where it sits, and once it is gone the button behind it
+// takes clicks again. The count of toasts changes what shows, not what takes
+// the pointer.
+func TestToastViewportHitAcrossClose(t *testing.T) {
+	const label = "Dismiss"
+	var clicks int
+	added := false
+	tr := ui.NewTester(func() {
+		c := ui.Current()
+		ui.Button("Under").Style(
+			s.Position(s.Absolute), s.Bottom(0), s.Right(0),
+			s.Width(400), s.Height(300),
+		).OnClick(func() { clicks++ })
+		if !added {
+			added = true
+			c.AddToast(ui.Toast{ID: "toast-close", Title: "Saved", Timeout: -1})
+		}
+		ToastViewport(ToastViewportProps{CloseLabel: label})
+	}, 800, 600)
+	tr.Frame()
+	toast, found := tr.Find("Saved")
+	if !found {
+		t.Fatal("the toast is missing")
+	}
+	// The showing toast takes the pointer over the page.
+	tr.ClickAt(toast.Center())
+	if clicks != 0 {
+		t.Fatalf("the toast let its click through: button clicked %d times", clicks)
+	}
+	// Its close button takes its own click.
+	if err := tr.Click(label); err != nil {
+		t.Fatalf("the toast's close is not clickable: %v", err)
+	}
+	tr.Advance(MotionFast + time.Millisecond)
+	tr.Frame()
+	if tr.HasText("Saved") {
+		t.Fatal("the toast stays after its close")
+	}
+	// Where the toast sat, the page takes the pointer again.
+	tr.ClickAt(toast.Center())
+	if clicks != 1 {
+		t.Fatalf("the emptied viewport took the click: button clicked %d times", clicks)
 	}
 }
 
@@ -61,12 +162,13 @@ func TestToastPosition(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			added := false
-			tr := ui.NewTester(func(c *ui.Context) {
+			tr := ui.NewTester(func() {
+				c := ui.Current()
 				if !added {
 					added = true
 					c.AddToast(ui.Toast{ID: "toast-position", Title: "Saved", Timeout: -1})
 				}
-				ToastViewport(c, ToastViewportProps{Position: tc.pos})
+				ToastViewport(ToastViewportProps{Position: tc.pos})
 			}, w, h)
 			tr.Frame()
 			info, found := tr.AccessByRole(ui.RoleStatus, "")
@@ -98,12 +200,13 @@ func TestToastPosition(t *testing.T) {
 func TestToastPositionRightToLeft(t *testing.T) {
 	const w = 800
 	added := false
-	tr := ui.NewTester(func(c *ui.Context) {
+	tr := ui.NewTester(func() {
+		c := ui.Current()
 		if !added {
 			added = true
 			c.AddToast(ui.Toast{ID: "toast-rtl", Title: "Saved", Timeout: -1})
 		}
-		ToastViewport(c, ToastViewportProps{})
+		ToastViewport(ToastViewportProps{})
 	}, w, 600)
 	tr.SetDirection(ui.RightToLeft)
 	info, found := tr.AccessByRole(ui.RoleStatus, "")
@@ -129,13 +232,14 @@ func TestToastStackOrder(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			added := false
-			tr := ui.NewTester(func(c *ui.Context) {
+			tr := ui.NewTester(func() {
+				c := ui.Current()
 				if !added {
 					added = true
 					c.AddToast(ui.Toast{ID: "first", Title: "First", Timeout: -1})
 					c.AddToast(ui.Toast{ID: "second", Title: "Second", Timeout: -1})
 				}
-				ToastViewport(c, ToastViewportProps{Position: tc.pos})
+				ToastViewport(ToastViewportProps{Position: tc.pos})
 			}, 800, 600)
 			tr.Frame()
 			first, ok := tr.Find("First")
@@ -169,12 +273,13 @@ func TestToastCloseButton(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			added := false
-			tr := ui.NewTester(func(c *ui.Context) {
+			tr := ui.NewTester(func() {
+				c := ui.Current()
 				if !added {
 					added = true
 					c.AddToast(ui.Toast{ID: "toast-test", Title: "Saved", Timeout: -1})
 				}
-				ToastViewport(c, ToastViewportProps{CloseLabel: tc.closeLabel})
+				ToastViewport(ToastViewportProps{CloseLabel: tc.closeLabel})
 			}, 800, 600)
 			tr.Frame()
 			info, found := tr.AccessByRole(ui.RoleButton, tc.closeLabel)

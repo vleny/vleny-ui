@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -14,24 +15,24 @@ type PopoverProps struct {
 	Label string
 }
 
-// Popover shows body in a panel below anchor while *open is true. MyGo owns
+// Popover shows body in a panel below anchor while open is true. MyGo owns
 // the placement, the flip above the anchor when the window's bottom is close,
 // Escape, the press outside and the accessible popup role; the kit owns the
 // panel's raised surface and its gap to the anchor. A nil body draws an empty
 // panel.
-func Popover(c *ui.Context, anchor ui.Element, open *bool, p PopoverProps, body func()) ui.Element {
+func Popover(anchor ui.Element, open *ui.Signal[bool], p PopoverProps, body func()) {
 	if open == nil {
-		panic("vlenyui: Popover needs a non-nil open pointer")
+		panic("vlenyui: Popover needs a non-nil open signal")
 	}
 	if body == nil {
 		body = func() {}
 	}
-	tk := theme.Of(c)
-	return ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
-		applyPanel(c, panel, open, tk, popoverMetrics(tk))
+	tk := theme.Of()
+	ui.PopoverBase(anchor, open, func(panel ui.Element) {
+		applyPanel(panel, popoverMetrics(tk))
 		// The panel hangs below the anchor by default; the layout reads the
 		// same margin as the gap above it when it flips.
-		panel.Margin(popoverGap, 0, 0, 0)
+		panel.Style(s.Margin(popoverGap, 0, 0, 0))
 		if p.Label != "" {
 			panel.Label(p.Label)
 		}
@@ -40,27 +41,39 @@ func Popover(c *ui.Context, anchor ui.Element, open *bool, p PopoverProps, body 
 }
 
 // popupRowProps is what one popup row varies: the gap before its trailing
-// mark, its text tone and whether the pointer or the keys are on it. The box,
-// inset, corner and type are the shared popup recipe.
+// mark, its text tone and the states that fill it. The box, inset, corner and
+// type are the shared popup recipe.
 type popupRowProps struct {
-	gap         float32
-	fg          ui.Color
-	highlighted bool
+	gap     float32
+	fg      s.Color
+	hover   bool
+	focused bool
+	checked bool
 }
 
 // stylePopupRow gives row the kit's popup row surface. The select popup, the
 // combobox list and the menu draw the same row, so a change to the recipe
-// cannot reach one surface and miss another. The highlight fades in and out
-// as the pointer or the keys move, on the same transition as the kit's other
-// rows.
-func stylePopupRow(row ui.Element, tk *theme.Tokens, p popupRowProps) ui.Element {
-	bg := ui.Transparent
-	if p.highlighted {
-		bg = tk.FillSubtle
+// cannot reach one surface and miss another. Each surface passes the states
+// its base reports: the select options take the focus, the combobox options
+// are checked while highlighted, and the menu rows take the pointer and the
+// focus. The highlight fades in and out as the pointer or the keys move, on
+// the same transition as the kit's other rows.
+func stylePopupRow(row ui.Element, p popupRowProps) ui.Element {
+	attrs := []s.Attr{
+		s.Padding(SelectItemPadY, SelectItemPadX), s.Radius(theme.RadiusSM),
+		s.Gap(p.gap), s.Align(s.Center), s.FontSize(theme.BodySize),
+		s.Background(s.Transparent), s.TextColor(p.fg), RowTransition,
 	}
-	return row.Padding(SelectItemPadY, SelectItemPadX).Radius(tk.RadiusSM).
-		Gap(p.gap).AlignItems(ui.Center).FontSize(tk.FontSize).
-		Background(bg).TextColor(p.fg).Transition(RowTransition)
+	if p.hover {
+		attrs = append(attrs, s.Hover(s.Background(theme.FillSubtle)))
+	}
+	if p.focused {
+		attrs = append(attrs, s.Focused(s.Background(theme.FillSubtle)))
+	}
+	if p.checked {
+		attrs = append(attrs, s.Checked(s.Background(theme.FillSubtle)))
+	}
+	return row.Style(attrs...)
 }
 
 // panelMetrics is a floating panel's box: its inset, the bounds a short panel
@@ -108,34 +121,22 @@ func dropdownMetrics(tk *theme.Tokens) panelMetrics {
 // hairline edge Win11 draws around a flyout, and the overlay shadow. The text
 // color cascades to the caller's plain text: a body drawn on the elevated
 // surface would otherwise keep the window's text color and go dim.
-//
-// key identifies the panel across frames: MyGo names an unkeyed overlay child
-// by its place among the siblings built in the frame, so a toast, a tooltip or
-// another popover appearing before it would give it another identity and
-// replay its entry. Pass the caller's open or value pointer, the same every
-// frame and different from every other overlay shown at once. A nil key leaves
-// the panel unkeyed, for a base that keys the panel itself.
-func applyPanel(c *ui.Context, panel ui.Element, key any, tk *theme.Tokens, m panelMetrics) {
-	if key != nil {
-		panel.Key(key)
-	}
-	panel.Padding(m.padding).Background(tk.SurfaceRaised).Radius(m.radius).
-		Border(1, tk.BorderHairline).TextColor(tk.TextPrimary)
+func applyPanel(panel ui.Element, m panelMetrics) {
+	panel.Style(s.Padding(m.padding), s.Radius(m.radius),
+		s.BorderWidth(1), s.TextColor(s.Palette.Text),
+		s.Background(theme.SurfaceRaised), s.BorderColor(theme.BorderHairline))
 	if m.minWidth > 0 {
-		panel.MinWidth(m.minWidth)
+		panel.Style(s.MinWidth(m.minWidth))
 	}
 	if m.maxWidth > 0 {
-		panel.MaxWidth(m.maxWidth)
+		panel.Style(s.MaxWidth(m.maxWidth))
 	}
 	if m.maxHeight > 0 {
-		panel.MaxHeight(m.maxHeight)
+		panel.Style(s.MaxHeight(m.maxHeight))
 	}
-	tk.Elevate(panel, m.elevation)
+	theme.Elevate(panel, m.elevation)
 	// Every floating panel built through applyPanel enters and leaves the
 	// same way: popover, menu, select and combobox share one surface and one
-	// motion. It grows from the edge it shares with its trigger and slides in
-	// from that side, so it reads as coming out of the control that opened it.
-	panel.AttachedOrigin()
-	x, y := anchoredEntry(c, panel)
-	panel.Transition(overlayEnter(x, y))
+	// motion. MyGo scales it from the edge it shares with its trigger.
+	panel.Style(overlayEnter(0, -MotionOverlayY))
 }

@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"fmt"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -143,6 +144,15 @@ const (
 	DockBottom DockEdge = "bottom"
 )
 
+const (
+	// DockBorderSize is an open edge border's default width or height in
+	// DIPs, used when DockBorder.Size is zero.
+	DockBorderSize float32 = 240
+	// DockSplitFixedSize is a fixed pane's default size in DIPs, used when a
+	// split with DockSplitFirst or DockSplitSecond leaves Ratio zero.
+	DockSplitFixedSize float32 = 240
+)
+
 // DockBorder is a tabset along one edge of the layout. The rail of tab
 // buttons stays in view; the open tab's body takes Size when Open, and
 // shrinks the layout, or overlays it when Overlay is set. AutoHide puts the
@@ -184,7 +194,7 @@ type DockFloat struct {
 // DockGroup is a tab group's look. The kit draws a dot of Color ahead of a
 // grouped tab's title.
 type DockGroup struct {
-	Color ui.Color
+	Color style.Color
 }
 
 // DockLayout is a whole docking layout: the tree of splits and tabsets, the
@@ -263,12 +273,12 @@ type DockDropTarget struct {
 // may observe.
 type DockProps struct {
 	// Content draws a tab's body. A nil Content draws empty bodies.
-	Content func(c *ui.Context, tab DockTab)
+	Content func(tab DockTab)
 	// Empty draws a tabset with no tabs, as one whose last tab was closed,
 	// and the room of a layout with no tree. It may add a tab to the tabset;
 	// one added to the empty layout's tabset starts the tree there. The kit
 	// redraws when tabs were added. nil draws nothing.
-	Empty func(c *ui.Context, tabset *DockNode)
+	Empty func(tabset *DockNode)
 	// OnClose runs when a tab's close button is chosen. The kit calls it
 	// and leaves the model alone: removing the tab, asking to save, and
 	// refusing when the tab is dirty are the program's decisions. No close
@@ -342,47 +352,240 @@ type DockProps struct {
 // reported instead, since both may depend on unsaved state; DockRemoveTab
 // applies a close the program accepts.
 //
+// The dock redraws after the changes it makes itself, and after a handler
+// it calls changes the layout, as an OnClose that calls DockRemoveTab. A
+// program that changes the model outside such a handler, as one loading a
+// saved layout or editing the tree in place, must rebuild the view that
+// calls Dock; drawing the dock inside ui.Dynamic over a signal is the usual
+// way. Writing to the layout alone does not redraw the dock.
+//
 // Only the chosen tab's body is built. Switching tabs, moving one to another
 // tabset, or maximizing rebuilds the bodies around it, so widget state kept
-// inside a body (scroll, focus, ui.Local) is lost when its tab is not
-// chosen; state that must survive belongs in the caller's own structures.
+// inside a body (scroll, focus, a component's own signals) is lost when its
+// tab is not chosen; state that must survive belongs in the caller's own
+// structures.
 //
 // A nil layout, two tabs sharing a non-empty ID, two borders on one edge, or a
 // tree deeper than the kit walks are programming errors and panic.
-func Dock(c *ui.Context, layout *DockLayout, p DockProps) ui.Element {
+func Dock(layout *DockLayout, p DockProps) ui.Element {
+	c := ui.Current()
 	if layout == nil {
 		panic("vlenyui: Dock needs a non-nil layout")
 	}
 	dockCheckDepth(layout.Root)
-	tk := theme.Of(c)
+	// Repair and check the model before the build, which a Dynamic runs: a
+	// programming error must panic here, not be caught as a failed build.
 	dockNormalize(layout)
-	dock := ui.Column(c).Fill().Clip().Background(tk.Canvas)
-	state := &dockRenderState{c: c, tk: tk, layout: layout, props: p, dock: dock}
-	state.pending = ui.Local(dock, dockPendingKey{}, func() dockPending {
-		return dockPending{}
-	})
-	state.track = ui.Local(dock, dockTrackKey{}, newDockTrack)
-	state.built = map[string]DockTab{}
-	state.selectedNow = map[string]dockSelection{}
-	state.draggingNow = map[string]DockTab{}
-	state.sizesNow = map[string]ui.Point{}
-	dock.Children(func() {
-		state.frame()
-		// Floating panels sit above the split tree, as their own children of
-		// the dock, so they stay inside its box instead of the window's.
-		state.floats()
-	})
-	// Moves found while building land now, when no frame is reading the
-	// tree, and ask for the frame that shows them.
-	state.flush()
-	// The frame's bodies and the layout they left behind become the events
-	// after it, when no build is reading either.
-	state.settle()
-	if state.changed && p.OnChange != nil {
-		p.OnChange(layout)
+	// The dock fills the box its parent gives it, and rebuilds as the layout
+	// or the theme changes. The build is one view body, so it runs once per
+	// change rather than once per frame.
+	dock := ui.Column().Style(
+		style.Width(style.Fill), style.Height(style.Fill),
+		style.Overflow(style.Clip), style.Background(theme.Canvas),
+	)
+	state := &dockRenderState{
+		c:           c,
+		layout:      layout,
+		props:       p,
+		dock:        dock,
+		rev:         ui.NewSignal(uint64(0)),
+		dockSize:    dock.Size(),
+		track:       newDockTrack(),
+		splits:      map[*DockNode]*ui.Signal[float32]{},
+		menus:       map[string]*ui.Signal[bool]{},
+		bodies:      map[string]*dockOverState{},
+		strips:      map[string]*dockStripOverState{},
+		borderOvers: map[string]*dockOverState{},
+		floatStates: map[string]*dockFloatSignals{},
+		dragDropped: map[string]bool{},
 	}
-	state.fire()
+	dock.Children(func() {
+		ui.Dynamic(state.build)
+	})
 	return dock
+}
+
+// build draws one version of the layout: the borders, the split tree, the
+// maximized tabset and the floating panels, then settles what changed since
+// the build before and reports it.
+func (s *dockRenderState) build() {
+	s.gen++
+	// Reading the revision here subscribes this Dynamic to the handler side
+	// changes that ask for a new build.
+	s.rev.Get()
+	s.tk = theme.Of()
+	dockCheckDepth(s.layout.Root)
+	dockNormalize(s.layout)
+	// What this build made and chose, compared with what the build before
+	// left, for the lifecycle and drag events.
+	s.built = map[string]DockTab{}
+	s.selectedNow = map[string]dockSelection{}
+	s.events = dockEvents{}
+	s.frame()
+	// Floating panels sit above the split tree, as their own children of
+	// the dock, so they stay inside its box instead of the window's.
+	s.floats()
+	s.settle()
+	// The model is the caller's and may have moved a panel, and floats
+	// clamps a panel into the dock; the panel styles read these signals, so
+	// take the settled boxes into them from a Watch's apply, where writes
+	// are allowed.
+	ui.Watch(s.rev.Get, func(_, _ uint64) { s.syncFloatBounds() })
+	// The frame's bodies and the layout they left behind become the events
+	// after it. A Watch applies outside the tracked build, so the callbacks
+	// it runs may change the caller's state as a handler does.
+	gen := s.gen
+	ui.Watch(s.rev.Get, func(_, _ uint64) {
+		if s.gen != gen || s.fired == gen {
+			return
+		}
+		s.fired = gen
+		s.finish()
+	})
+}
+
+// finish reports the events of the build just made and the change the
+// caller marks.
+func (s *dockRenderState) finish() {
+	s.fire()
+	if s.endingDrag != nil {
+		dropped := false
+		for _, id := range s.endingDrag.ids {
+			if s.dragDropped[id] {
+				dropped = true
+				break
+			}
+		}
+		if s.props.OnDragEnd != nil {
+			for _, t := range s.endingDrag.tabs {
+				s.props.OnDragEnd(t, dropped)
+			}
+		}
+		s.endingDrag = nil
+		clear(s.dragDropped)
+	} else if len(s.dragDropped) > 0 {
+		// A move from a menu or the keyboard leaves a mark but no drag; it
+		// must not report as a later drag's drop.
+		clear(s.dragDropped)
+	}
+	if s.changed && s.props.OnChange != nil {
+		s.props.OnChange(s.layout)
+	}
+	s.changed = false
+}
+
+// bump asks for a build of the new layout. Handlers call it after changing
+// the model; it is never called while the pointer drags a tab or a panel,
+// which would rebuild what the drag is following.
+func (s *dockRenderState) bump() {
+	s.rev.Update(func(v uint64) uint64 { return v + 1 })
+}
+
+// splitSize returns the signal a split's size lives in across builds,
+// seeded with the ratio the model carries and written back to it as the
+// user drags the divider.
+func (s *dockRenderState) splitSize(n *DockNode) *ui.Signal[float32] {
+	sig := s.splits[n]
+	if sig == nil {
+		sig = ui.NewSignal(n.Ratio).OwnedWrite()
+		s.splits[n] = sig
+	} else if sig.Peek() != n.Ratio {
+		sig.OwnedWrite().Set(n.Ratio)
+	}
+	ui.Watch(sig.Get, func(v, _ float32) {
+		if v == n.Ratio {
+			return
+		}
+		n.Ratio = v
+		if s.props.OnChange != nil {
+			s.props.OnChange(s.layout)
+		}
+	})
+	return sig
+}
+
+// menuOpen returns the open signal of host's overflow menu.
+func (s *dockRenderState) menuOpen(host dockHost) *ui.Signal[bool] {
+	key := "menu:" + dockHostKey(host)
+	sig := s.menus[key]
+	if sig == nil {
+		sig = ui.NewSignal(false)
+		s.menus[key] = sig
+	}
+	return sig
+}
+
+// bodyOver returns the drag-over state of host's body.
+func (s *dockRenderState) bodyOver(host dockHost) *dockOverState {
+	key := dockHostKey(host)
+	ov := s.bodies[key]
+	if ov == nil {
+		ov = &dockOverState{
+			over: ui.NewSignal(false),
+			zone: ui.NewSignal(dockZoneCenter),
+		}
+		s.bodies[key] = ov
+	}
+	return ov
+}
+
+// stripOver returns the drag-over state of host's tab strip.
+func (s *dockRenderState) stripOver(host dockHost) *dockStripOverState {
+	key := dockHostKey(host)
+	ov := s.strips[key]
+	if ov == nil {
+		ov = &dockStripOverState{
+			over: ui.NewSignal(false),
+			at:   ui.NewSignal(float32(dockTabStripInset)),
+		}
+		s.strips[key] = ov
+	}
+	return ov
+}
+
+// borderOver returns the drag-over state of host's border rail or panel.
+func (s *dockRenderState) borderOver(host dockHost) *dockOverState {
+	key := dockHostKey(host)
+	ov := s.borderOvers[key]
+	if ov == nil {
+		ov = &dockOverState{
+			over: ui.NewSignal(false),
+			zone: ui.NewSignal(dockZoneCenter),
+		}
+		s.borderOvers[key] = ov
+	}
+	return ov
+}
+
+// emptyOverState returns the drag-over state of the room of an empty
+// layout.
+func (s *dockRenderState) emptyOverState() *dockOverState {
+	if s.emptyOver == nil {
+		s.emptyOver = &dockOverState{
+			over: ui.NewSignal(false),
+			zone: ui.NewSignal(dockZoneCenter),
+		}
+	}
+	return s.emptyOver
+}
+
+// floatSignals returns the live position, size and stacking of a floating
+// panel, seeded from the model.
+func (s *dockRenderState) floatSignals(f *DockFloat, tier, order int) *dockFloatSignals {
+	fs := s.floatStates[f.ID]
+	if fs != nil {
+		return fs
+	}
+	base := dockFloatZBase + tier*dockFloatZTop
+	fs = &dockFloatSignals{
+		x: ui.NewSignal(f.X).OwnedWrite(),
+		y: ui.NewSignal(f.Y).OwnedWrite(),
+		w: ui.NewSignal(f.W).OwnedWrite(),
+		h: ui.NewSignal(f.H).OwnedWrite(),
+		z: ui.NewSignal(base + order).OwnedWrite(),
+	}
+	s.floatStates[f.ID] = fs
+	return fs
 }
 
 // dockMaxDepth bounds a layout tree. A model deeper than this is a bug in the
@@ -638,7 +841,7 @@ func DockRemoveTab(l *DockLayout, id string) bool {
 	floats := l.Floating[:0]
 	for i := range l.Floating {
 		f := &l.Floating[i]
-		if !removed && dockRemoveTabFrom(dockHostOfFloat(f), id) {
+		if !removed && dockRemoveTabFrom(dockHostOfFloat(f, l), id) {
 			removed = true
 		}
 		if len(f.Tabs) > 0 {
@@ -746,12 +949,15 @@ func dockNextID(l *DockLayout, prefix string) string {
 }
 
 // dockHost names the tabset a tab lives in: a tree node, an edge border or
-// a floating panel. The pointers are the caller's model.
+// a floating panel. The pointers are the caller's model. A floating panel's
+// pointer is only a name: raising a panel reorders Floating, so a host the
+// build captured before then resolves through layout and the panel's ID.
 type dockHost struct {
 	kind   dockHostKind
 	node   *DockNode
 	border *DockBorder
 	float  *DockFloat
+	layout *DockLayout
 }
 
 type dockHostKind uint8
@@ -764,9 +970,34 @@ const (
 
 func dockHostOfNode(n *DockNode) dockHost     { return dockHost{kind: dockHostNode, node: n} }
 func dockHostOfBorder(b *DockBorder) dockHost { return dockHost{kind: dockHostBorder, border: b} }
-func dockHostOfFloat(f *DockFloat) dockHost   { return dockHost{kind: dockHostFloat, float: f} }
+func dockHostOfFloat(f *DockFloat, l *DockLayout) dockHost {
+	return dockHost{kind: dockHostFloat, float: f, layout: l}
+}
+
+// live re-finds a floating host's panel in the model. A press raises a panel
+// by reordering Floating, which moves every panel's address; a host captured
+// by the build before then still names the same panel by ID, so its reads
+// and writes must follow the panel to its new address. Tree and border hosts
+// are never reordered and need no lookup.
+func (h dockHost) live() dockHost {
+	if h.kind != dockHostFloat || h.layout == nil || h.float == nil {
+		return h
+	}
+	id := h.float.ID
+	if id == "" {
+		return h
+	}
+	for i := range h.layout.Floating {
+		if h.layout.Floating[i].ID == id {
+			h.float = &h.layout.Floating[i]
+			break
+		}
+	}
+	return h
+}
 
 func (h dockHost) tabs() []DockTab {
+	h = h.live()
 	switch h.kind {
 	case dockHostBorder:
 		return h.border.Tabs
@@ -778,6 +1009,7 @@ func (h dockHost) tabs() []DockTab {
 }
 
 func (h dockHost) setTabs(tabs []DockTab) {
+	h = h.live()
 	switch h.kind {
 	case dockHostBorder:
 		h.border.Tabs = tabs
@@ -792,6 +1024,7 @@ func (h dockHost) setTabs(tabs []DockTab) {
 }
 
 func (h dockHost) selectedPtr() *int {
+	h = h.live()
 	switch h.kind {
 	case dockHostBorder:
 		return &h.border.Selected
@@ -802,25 +1035,88 @@ func (h dockHost) selectedPtr() *int {
 	}
 }
 
-// dockRenderState is one frame's view of a dock: the model, the caller's
-// props and the theme.
-type dockRenderState struct {
-	c       *ui.Context
-	tk      *theme.Tokens
-	layout  *DockLayout
-	props   DockProps
-	dock    ui.Element
-	pending *dockPending
-	changed bool
+// dockFloatZBase puts floating panels above the split tree, and
+// dockFloatZTop separates the tier kept always on top from the ordinary one.
+const (
+	dockFloatZBase = 10
+	dockFloatZTop  = 1 << 20
+)
 
-	// What this frame built and chose, and what the frame before left, for
-	// the lifecycle and drag events fired after the build.
+// dockRenderState is one build's view of a dock: the model, the caller's
+// props and the theme, and the signals the build binds and the state it
+// keeps between builds.
+type dockRenderState struct {
+	c        *ui.Context
+	tk       *theme.Tokens
+	layout   *DockLayout
+	props    DockProps
+	dock     ui.Element
+	rev      *ui.Signal[uint64]
+	dockSize ui.Reader[ui.Size]
+	changed  bool
+
+	// What this build built and chose, and what the build before left, for
+	// the lifecycle events fired after the build.
 	track       *dockTrack
 	built       map[string]DockTab
 	selectedNow map[string]dockSelection
-	draggingNow map[string]DockTab
-	sizesNow    map[string]ui.Point
 	events      dockEvents
+
+	// Requests the next build satisfies: the tab to take the focus and the
+	// one to scroll into view, by host key. The key names a floating panel
+	// by ID, since raising one reorders Floating and moves its address.
+	focus  map[string]int
+	scroll map[string]int
+
+	// Split sizes, kept across builds so a drag survives them.
+	splits map[*DockNode]*ui.Signal[float32]
+
+	// Open overflow menus and the drag-over decorations, kept across builds
+	// so a pointer or a drag that changes them does not remake the dock.
+	menus       map[string]*ui.Signal[bool]
+	bodies      map[string]*dockOverState
+	strips      map[string]*dockStripOverState
+	borderOvers map[string]*dockOverState
+	emptyOver   *dockOverState
+
+	// Auto-hide borders' hover state, shared by the rail and an overlay
+	// panel, and the generation of the last leave.
+	borderHovered map[string]bool
+	borderLeaves  map[string]uint64
+
+	// Floating panels' position, size and stacking, bound by their styles so
+	// a move or a resize repaints them without a rebuild.
+	floatStates map[string]*dockFloatSignals
+
+	// Drag bookkeeping: the drag running, the one whose end awaits the drop,
+	// and the identities the drop took.
+	dragSession *dockDragSession
+	endingDrag  *dockDragSession
+	dragDropped map[string]bool
+
+	gen   uint64
+	fired uint64
+}
+
+// dockOverState is a drop host's decoration: whether a dragged tab is over
+// it, and the zone of its body it would take.
+type dockOverState struct {
+	over *ui.Signal[bool]
+	zone *ui.Signal[dockZone]
+}
+
+// dockStripOverState is a tab strip's insertion decoration: whether a
+// dragged tab is over it, and the x of the place it would take.
+type dockStripOverState struct {
+	over *ui.Signal[bool]
+	at   *ui.Signal[float32]
+}
+
+// dockFloatSignals are a floating panel's bounds and stacking as its
+// styles bind them.
+type dockFloatSignals struct {
+	x, y, w, h *ui.Signal[float32]
+	z          *ui.Signal[int]
 }
 
 // frame draws the borders, the split tree and, when a tabset is maximized,
@@ -829,11 +1125,11 @@ func (s *dockRenderState) frame() {
 	top, bottom := s.borderAt(DockTop), s.borderAt(DockBottom)
 	left, right := s.borderAt(DockLeft), s.borderAt(DockRight)
 	center := func() {
-		ui.Column(s.c).Grow(1).FillWidth().AlignItems(ui.Stretch).Children(func() {
+		ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Align(style.Stretch)).Children(func() {
 			if top != nil {
 				s.border(top, false)
 			}
-			ui.Column(s.c).Grow(1).FillWidth().Clip().Children(func() {
+			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Overflow(style.Clip)).Children(func() {
 				s.tree()
 				if top != nil && top.Overlay {
 					s.borderPanel(top)
@@ -857,7 +1153,7 @@ func (s *dockRenderState) frame() {
 		center()
 		return
 	}
-	ui.Row(s.c).Fill().AlignItems(ui.Stretch).Children(func() {
+	ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch)).Children(func() {
 		if left != nil {
 			s.border(left, true)
 		}
@@ -913,23 +1209,23 @@ func (s *dockRenderState) split(n *DockNode) {
 	first := func() { s.node(n.First) }
 	second := func() { s.node(n.Second) }
 	fixed := n.SplitUnit == DockSplitFirst || n.SplitUnit == DockSplitSecond
-	var e ui.Element
+	size := s.splitSize(n)
+	var sp *ui.SplitElement
 	switch {
 	case n.Vertical && !fixed:
-		e = ui.SplitVerticalPercent(s.c, &n.Ratio, first, second)
+		sp = ui.SplitVerticalPercent(size, first, second)
 	case n.Vertical:
-		e = ui.SplitVertical(s.c, &n.Ratio, first, second)
+		sp = ui.SplitVertical(size, first, second)
 	case !fixed:
-		e = ui.SplitPercent(s.c, &n.Ratio, first, second)
+		sp = ui.SplitPercent(size, first, second)
 	default:
-		e = ui.Split(s.c, &n.Ratio, first, second)
+		sp = ui.Split(size, first, second)
 	}
-	e.Fill()
 	if n.SplitUnit == DockSplitSecond {
-		e = e.SplitSecond()
+		sp = sp.Second()
 	}
 	if l := n.Limits; l != (DockLimits{}) {
-		e = e.SplitLimits(ui.SplitLimits{
+		sp = sp.Limits(ui.SplitLimits{
 			FirstMin: l.FirstMin, FirstMax: l.FirstMax,
 			SecondMin: l.SecondMin, SecondMax: l.SecondMax,
 		})
@@ -938,7 +1234,8 @@ func (s *dockRenderState) split(n *DockNode) {
 	if fixed {
 		reset = DockSplitFixedSize
 	}
-	e.SplitReset(reset)
+	sp.Reset(reset)
+	sp.Style(style.Width(style.Fill), style.Height(style.Fill))
 }
 
 // splitLocked lays a split's panes out at their stored sizes without the
@@ -946,14 +1243,14 @@ func (s *dockRenderState) split(n *DockNode) {
 // proportional and the panes scale with the room.
 func (s *dockRenderState) splitLocked(n *DockNode) {
 	if n.Vertical {
-		col := ui.Column(s.c).Fill().AlignItems(ui.Stretch)
+		col := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch))
 		col.Children(func() {
 			s.lockedPane(n, true, true)
 			s.lockedPane(n, false, true)
 		})
 		return
 	}
-	row := ui.Row(s.c).Fill().AlignItems(ui.Stretch)
+	row := ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch))
 	row.Children(func() {
 		s.lockedPane(n, true, false)
 		s.lockedPane(n, false, false)
@@ -961,23 +1258,23 @@ func (s *dockRenderState) splitLocked(n *DockNode) {
 }
 
 func (s *dockRenderState) lockedPane(n *DockNode, first, vertical bool) {
-	e := ui.Column(s.c)
+	e := ui.Column()
 	percent := n.SplitUnit != DockSplitFirst && n.SplitUnit != DockSplitSecond
 	fixed := first && n.SplitUnit == DockSplitFirst ||
 		!first && n.SplitUnit == DockSplitSecond
 	switch {
 	case fixed && vertical:
-		e.Height(n.Ratio).FillWidth()
+		e.Style(style.Height(style.Px(n.Ratio)), style.Width(style.Fill))
 	case fixed:
-		e.Width(n.Ratio).FillHeight()
+		e.Style(style.Width(style.Px(n.Ratio)), style.Height(style.Fill))
 	case first && percent && vertical:
-		e.HeightPercent(n.Ratio).FillWidth()
+		e.Style(style.Height(style.Percent(n.Ratio)), style.Width(style.Fill))
 	case first && percent:
-		e.WidthPercent(n.Ratio).FillHeight()
+		e.Style(style.Width(style.Percent(n.Ratio)), style.Height(style.Fill))
 	case vertical:
-		e.Grow(1).FillWidth()
+		e.Style(style.Grow(1), style.Width(style.Fill))
 	default:
-		e.Grow(1).FillHeight()
+		e.Style(style.Grow(1), style.Height(style.Fill))
 	}
 	e.Children(func() {
 		if first {

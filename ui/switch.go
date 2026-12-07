@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -20,28 +21,42 @@ var switchFillMotion = ui.Animation{Duration: MotionFaster, Ease: ui.Linear}
 // resizes its handle over the control-faster step.
 var switchStateMotion = ui.Animation{Duration: MotionFaster, Ease: EaseEnter}
 
-// Switch is a switch toggling *on. It carries no visible label; name it with
+// Switch is a switch toggling on. It carries no visible label; name it with
 // Label or from the field that surrounds it. The base owns the pointer, Space,
 // the focus and the accessible switch state. The track steps its fill and the
 // handle grows and stretches as the pointer arrives and the press lands, so
 // the control answers before the toggle starts moving.
-func Switch(c *ui.Context, on *bool) ui.Element {
+func Switch(on *ui.Signal[bool]) ui.Element {
 	if on == nil {
-		panic("vlenyui: Switch needs a non-nil on pointer")
+		panic("vlenyui: Switch needs a non-nil on signal")
 	}
-	tk := theme.Of(c)
-	sw := ui.SwitchBase(c, on).Size(switchWidth, switchHeight).
-		Radius(switchHeight / 2)
-	pos := sw.AnimateTo("knob", onAmount(*on), switchKnobMotion)
-	fill := sw.AnimateTo("fill", onAmount(*on), switchFillMotion)
-	state := sw.AnimateTo("state", pointerStateOf(sw), switchStateMotion)
-	track, knob := switchFaceAt(tk, *on, fill, state)
-	sw.Background(track)
-
-	rtl := c.Direction() == ui.RightToLeft
+	sw := ui.SwitchBase(on).Style(
+		s.Width(switchWidth), s.Height(switchHeight), s.Radius(switchHeight/2),
+	)
+	hover, press := choicePointerSignals(sw)
+	pos := ui.AnimateTo(func() float32 { return onAmount(on.Get()) }, switchKnobMotion)
+	fill := ui.AnimateTo(func() float32 { return onAmount(on.Get()) }, switchFillMotion)
+	state := choicePointerState(hover, press, switchStateMotion)
 	sw.Draw(func(p *ui.Painter, r ui.Rect) {
-		handle := switchKnobRect(r, pos, state, rtl)
+		tk := theme.OfPainter(p)
+		rtl := ui.Current().Direction() == ui.RightToLeft
+		// The painter gates the pointer state: MyGo still tells the switch's
+		// OnHover of the pointer while it is disabled, so the animated state can
+		// be hot, but a disabled switch keeps its rest track and knob.
+		pointer := choicePointerPaint(p, state.Peek())
+		tr, knob := switchFaceAt(tk, on.Peek(), fill.Peek(), pointer)
+		p.Fill(r, tr, r.H/2)
+		handle := switchKnobRect(r, pos.Peek(), pointer, rtl)
 		p.Fill(handle, knob, handle.H/2)
+	})
+	// Draw reads the values without following them, so the toggle and the
+	// pointer each ask for a repaint as they move.
+	ui.Effect(func() {
+		on.Get()
+		pos.Get()
+		fill.Get()
+		state.Get()
+		sw.Repaint()
 	})
 	return sw
 }
@@ -52,11 +67,11 @@ func Switch(c *ui.Context, on *bool) ui.Element {
 // amount, so the track crosses before the knob arrives. Each end steps one
 // fill as the pointer comes in, as WinUI's toggle switch does; the knob keeps
 // the on or off ink, so the two ends still read apart at every state.
-func switchFaceAt(tk *theme.Tokens, on bool, fill, state float32) (track, knob ui.Color) {
-	hot, press := pointerAmounts(state)
+func switchFaceAt(tk *theme.Tokens, on bool, fill, state float32) (track, knob s.Color) {
+	hot, press := choicePointerAmounts(state)
 	off := pointerStep(tk.SurfaceOverlay,
-		layer(tk.SurfaceOverlay, tk.FillSubtle),
-		layer(tk.SurfaceOverlay, tk.Fill), hot, press)
+		theme.Layer(tk.SurfaceOverlay, tk.FillSubtle),
+		theme.Layer(tk.SurfaceOverlay, tk.Fill), hot, press)
 	lit := pointerStep(tk.Accent, tk.AccentHover, tk.AccentActive, hot, press)
 	track = theme.Mix(off, lit, fill)
 	if on {
@@ -72,7 +87,7 @@ func switchFaceAt(tk *theme.Tokens, on bool, fill, state float32) (track, knob u
 // the handle leans the way a toggle would carry it and the off and on ends
 // both stay inside the track.
 func switchKnobRect(r ui.Rect, pos, state float32, rtl bool) ui.Rect {
-	hot, press := pointerAmounts(state)
+	hot, press := choicePointerAmounts(state)
 	size := float32(switchKnobSize) +
 		(switchKnobHoverSize-switchKnobSize)*hot
 	width := size + (switchKnobPressWidth-size)*press

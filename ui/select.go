@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -70,9 +71,10 @@ func selectText[T comparable](options []SelectOption[T], value T, placeholder st
 }
 
 // selectChevron is the trailing mark that says a control opens a list.
-func selectChevron(c *ui.Context, tk *theme.Tokens, size float32) ui.Element {
-	return ui.Icon(c, Icon("chevron-down")).Size(size, size).
-		TextColor(tk.Icon).Shrink(0).AccessHidden(true)
+func selectChevron(size float32) ui.Element {
+	return ui.Icon(Icon("chevron-down")).
+		Style(s.Width(size), s.Height(size), s.TextColor(theme.Icon), s.NoShrink(true)).
+		AccessHidden(true)
 }
 
 // controlBorder is the edge of a control that opens something: the resting
@@ -80,7 +82,7 @@ func selectChevron(c *ui.Context, tk *theme.Tokens, size float32) ui.Element {
 // is the kit's bright control edge — the check box and radio use it on hover —
 // so a trigger brightens with the other controls instead of inventing a
 // border-hover role.
-func controlBorder(tk *theme.Tokens, active bool) ui.Color {
+func controlBorder(tk *theme.Tokens, active bool) s.Color {
 	if active {
 		return tk.Primary
 	}
@@ -92,82 +94,116 @@ func controlBorder(tk *theme.Tokens, active bool) ui.Color {
 // the arrows, Home and End, Enter and Space, Escape, the press outside and the
 // accessible popup button; the kit owns the trigger's box and the popup's
 // surface. An empty options list draws an empty popup.
-func Select[T comparable](c *ui.Context, selected *T, options []SelectOption[T], p SelectProps) ui.Element {
+//
+// options is a slice, or a function, signal, memo or async list giving one,
+// and the popup follows it as it changes.
+func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T], options L, p SelectProps) ui.Element {
 	if selected == nil {
 		panic("vlenyui: Select needs a non-nil selected pointer")
 	}
-	tk := theme.Of(c)
+	tk := theme.Of()
 	m := selectMetrics(tk)
-	sel := ui.SelectBase(c, selected)
+	open := ui.NewSignal(false)
+	sel := ui.SelectBaseOpen(selected, open)
 	trig := sel.Trigger
 
-	text, chosenIndex := selectText(options, *selected, p.Placeholder)
-	fg := tk.TextPrimary
-	if chosenIndex < 0 {
-		fg = tk.TextPlaceholder
-	}
-	active := sel.Open() || trig.FocusVisible() || trig.Hovered()
-	trig.Height(m.height).Gap(m.gap).AlignItems(ui.Center).Cursor(ui.CursorPointer).
+	read := listReader[SelectOption[T]](options)
+	rows := listRows(read, func(opt SelectOption[T]) string { return opt.Label })
+	text := ui.NewMemo(func() string {
+		label, _ := selectText(read(), selected.Get(), p.Placeholder)
+		return label
+	})
+	// chosen names the first option holding the selected value, as the trigger
+	// shows the first label; the row key that is not ours is not marked, even
+	// when a later option holds the same value.
+	chosen := ui.NewMemo(func() selectChoice {
+		list := read()
+		_, index := selectText(list, selected.Get(), p.Placeholder)
+		if index < 0 {
+			return selectChoice{}
+		}
+		return selectChoice{key: rows()[index].key, ok: true}
+	})
+	trig.Style(s.Height(m.height), s.Gap(m.gap), s.Align(s.Center), s.Cursor(s.CursorPointer)).
 		Disabled(p.Disabled).
 		// The base reads the raw value; the visible text is what a screen
 		// reader should hear, whether it is an option's label or the
 		// placeholder.
 		Value(text)
 	box := inputMetric{padY: m.triggerPadY, padX: m.triggerPadX, radius: m.radius}
-	controlBox(trig, tk, box, triggerFill(tk, trig), controlBorder(tk, active), fg)
-	fieldEdge(trig, tk, sel.Open() || trig.FocusVisible(), false)
-	withWidth(trig, p.Width)
+	controlBox(trig, tk, box, controlSurfaceRaised)
+	trig.Style(
+		s.TextColor(func() s.Color {
+			if chosen.Get().ok {
+				return theme.TextPrimary
+			}
+			return theme.TextPlaceholder
+		}),
+		triggerFillStates(),
+	)
+	fieldEdgeOpen(trig, tk, open, false)
+	trig = withWidth(trig, p.Width)
 	trig.Children(func() {
 		// An empty text still takes the free space, so the chevron stays at
 		// the trigger's end.
-		ui.Text(c, text).SingleLine().Grow(1)
-		selectChevron(c, tk, m.glyph)
+		ui.Text(text).Style(s.SingleLine(true), s.Grow(1))
+		selectChevron(m.glyph)
 	})
 
 	sel.Popup(func(panel ui.Element) {
 		// The base attaches the popup flush to the trigger, as WinUI's
-		// drop-down does; no margin keeps it there. The layout reads the
-		// margin as the gap above the popup when it flips, and a flush popup
-		// stays flush either way.
-		applyPanel(c, panel, selected, tk, dropdownMetrics(tk))
+		// drop-down does; no offset keeps it there. The layout reads the
+		// placement as the gap above the popup when it flips, and a flush
+		// popup stays flush either way.
+		applyPanel(panel, dropdownMetrics(tk))
 		// The panel stops at the dropdown height; the list scrolls inside
 		// it, so a long option list never draws past the window.
-		scroll := ui.Scroll(c).Shrink(1)
+		scroll := ui.ScrollView().Style(s.Shrink(1))
 		scroll.Children(func() {
-			ui.Column(c).FillWidth().Children(func() {
-				for i, opt := range options {
-					selectItem(c, tk, sel, opt, i == chosenIndex, m)
-				}
+			ui.Column().Style(s.Width(s.Fill)).Children(func() {
+				ui.For(rows, func(r listRow[SelectOption[T]]) optionKey { return r.key },
+					func(r listRow[SelectOption[T]]) {
+						selectItem(tk, sel, r.item, func() bool {
+							return chosen.Get() == selectChoice{key: r.key, ok: true}
+						}, m)
+					})
 			})
 		})
-	})
+	}, ui.Placement{})
 	return trig
+}
+
+// selectChoice is the option the trigger marks: the key of the first option
+// holding the selected value, or ok false for the placeholder.
+type selectChoice struct {
+	key optionKey
+	ok  bool
 }
 
 // selectPill is the bar that marks the chosen option at its leading edge.
 // Every row draws it, clear unless chosen, so the labels stay in one column
 // whether or not a row is chosen.
-func selectPill(c *ui.Context, tk *theme.Tokens, chosen bool) ui.Element {
-	fill := ui.Transparent
-	if chosen {
-		fill = tk.Accent
-	}
-	return ui.Box(c).Size(selectPillWidth, selectPillHeight).
-		Radius(selectPillRadius).Background(fill).Shrink(0).AccessHidden(true)
+func selectPill(chosen func() bool) ui.Element {
+	return ui.Box().Style(
+		s.Width(selectPillWidth), s.Height(selectPillHeight),
+		s.Radius(selectPillRadius), s.NoShrink(true),
+		s.Background(s.Transparent),
+		s.When(chosen, s.Background(s.Palette.Accent)),
+	).AccessHidden(true)
 }
 
-// selectItem builds one option. The option the pointer or the arrows are on
+// selectItem builds one option. The option the pointer or the keys are on
 // takes the tertiary fill; the chosen one marks its leading edge with the
 // accent bar and tells assistive technology it is selected.
-func selectItem[T comparable](c *ui.Context, tk *theme.Tokens, sel ui.SelectParts[T], opt SelectOption[T], chosen bool, m selectMetric) {
+func selectItem[T comparable](tk *theme.Tokens, sel *ui.SelectParts[T], opt SelectOption[T], chosen func() bool, m selectMetric) {
 	item := sel.Item(opt.Value)
-	stylePopupRow(item, tk, popupRowProps{
-		gap:         m.gap,
-		fg:          tk.TextPrimary,
-		highlighted: item.Highlighted(),
+	item = stylePopupRow(item, popupRowProps{
+		gap:     m.gap,
+		fg:      s.Palette.Text,
+		focused: true,
 	}).Label(opt.Label).Disabled(opt.Disabled).AccessSelected(chosen)
 	item.Children(func() {
-		selectPill(c, tk, chosen)
-		ui.Text(c, opt.Label).SingleLine().Grow(1)
+		selectPill(chosen)
+		ui.Text(opt.Label).Style(s.SingleLine(true), s.Grow(1))
 	})
 }

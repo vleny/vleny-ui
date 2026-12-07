@@ -1,76 +1,93 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// Divider draws a one pixel rule across the available width.
-func Divider(c *ui.Context) {
-	ui.Box(c).Height(ruleHeight).Shrink(0).FillWidth().Background(theme.Of(c).Border)
+// Divider draws a one pixel rule across the available width, carrying the
+// separator role so assistive technology reads it as one.
+func Divider() ui.Element {
+	return ui.Divider().Style(s.Height(ruleHeight), s.NoShrink(true), s.Width(s.Fill), s.Background(s.Palette.Border))
 }
 
 // ColumnRule separates two groups of actions in a row: a short vertical rule
 // with 12px of air on each side, so the groups read as blocks without adding a
-// second gap.
-func ColumnRule(c *ui.Context) {
-	ui.Box(c).Width(columnRuleWidth).Height(ColumnRuleHeight).Shrink(0).
-		Margin(0, columnRuleGap, 0, columnRuleGap).Background(theme.Of(c).Border)
-}
-
-// rowTone is the fill of a row a pointer or a choice can mark: the chosen row
-// takes the stronger fill, so it always reads above the hovered one.
-func rowTone(tk *theme.Tokens, selected, hovered bool) ui.Color {
-	switch {
-	case selected:
-		return tk.AccentSubtle
-	case hovered:
-		return tk.FillSubtle
-	}
-	return ui.Transparent
+// second gap. It returns the rule.
+func ColumnRule() ui.Element {
+	return ui.Box().Style(s.Width(columnRuleWidth), s.Height(ColumnRuleHeight), s.NoShrink(true), s.Margin(0, columnRuleGap, 0, columnRuleGap), s.Background(s.Palette.Border))
 }
 
 // RowTransition fades a row's fill as the pointer moves or the choice changes:
-// quick enough to read at once, slow enough not to flash.
-var RowTransition = ui.ElementTransition{
-	Duration: MotionFast,
-	Ease:     EaseOut,
-	Colors:   true,
-}
+// quick enough to read at once, slow enough not to flash. Give it to a row
+// with .Style(RowTransition): a transition is a style attribute in 1.0.
+var RowTransition = ui.Animate(&ui.Transition{
+	Animation: ui.Animation{Duration: MotionFast, Ease: EaseOut},
+	Colors:    true,
+})
 
 // DisabledTip puts a disabled control's explanation on a shrink-wrapped row
 // around it. The kit draws no tooltip for a disabled element itself, and the
 // wrapper keeps the control's size and place.
-func DisabledTip(c *ui.Context, tip string, control func() ui.Element) ui.Element {
+func DisabledTip(tip string, control func() ui.Element) ui.Element {
 	if tip == "" {
 		return control()
 	}
-	wrap := ui.Row(c).Shrink(0)
+	wrap := ui.Row().Style(s.NoShrink(true))
 	var el ui.Element
 	wrap.Children(func() { el = control() })
-	Tooltip(c, wrap, tip)
+	Tooltip(wrap, tip)
 	return el
 }
 
 // messageTone is the look of one tone on a message surface.
 type messageTone struct {
-	BG, FG, Edge ui.Color
+	BG, FG, Edge s.Color
 	icon         *ui.SVG
 }
 
-// messageToneOf reads a tone's message surface from the tokens. A bar always
-// carries a message, so the neutral tone draws as information.
-func messageToneOf(tk *theme.Tokens, tone Tone) messageTone {
+// messageToneOf reads a tone's message surface from the package roles: the
+// tinted fill and edge resolve as the theme paints. A bar always carries a
+// message, so the neutral tone draws as information.
+func messageToneOf(tone Tone) messageTone {
+	fg, icon := messageToneMark(tone)
 	switch tone {
 	case ToneSuccess:
-		return messageTone{tk.SuccessSubtle, tk.Success, tk.SuccessBorder, Icon("circle-check")}
+		return messageTone{theme.SuccessSubtle, fg, theme.SuccessBorder, icon}
 	case ToneWarning:
-		return messageTone{tk.WarningSubtle, tk.Warning, tk.WarningBorder, Icon("triangle-alert")}
+		return messageTone{theme.WarningSubtle, fg, theme.WarningBorder, icon}
 	case ToneError:
-		return messageTone{tk.ErrorSubtle, tk.Error, tk.ErrorBorder, Icon("circle-alert")}
+		return messageTone{theme.ErrorSubtle, fg, theme.ErrorBorder, icon}
 	}
-	return messageTone{tk.InfoSubtle, tk.Info, tk.InfoBorder, Icon("info")}
+	return messageTone{theme.InfoSubtle, fg, theme.InfoBorder, icon}
+}
+
+// messageToneMark is the part of a tone that does not need the theme's values:
+// its text color is a palette role, resolved as it paints, and its icon is the
+// same in every theme.
+func messageToneMark(tone Tone) (s.Color, *ui.SVG) {
+	switch tone {
+	case ToneSuccess:
+		return s.Palette.Success, Icon("circle-check")
+	case ToneWarning:
+		return s.Palette.Warning, Icon("triangle-alert")
+	case ToneError:
+		return s.Palette.Danger, Icon("circle-alert")
+	}
+	return s.Palette.Accent, Icon("info")
+}
+
+// messageBarSurface is a bar's tinted fill, same-tone edge and corner. The
+// roles resolve as the theme paints, so the bundle stays constant.
+func messageBarSurface(p MessageBarProps) s.Attr {
+	tone := messageToneOf(p.Tone)
+	radius := p.Radius
+	if radius <= 0 {
+		radius = theme.RadiusSM
+	}
+	return s.Of(s.Background(tone.BG), s.BorderColor(tone.Edge), s.Radius(radius))
 }
 
 // MessageBarProps is one message bar's geometry. Zero padding and height let the
@@ -95,50 +112,43 @@ type MessageBarProps struct {
 // list's issue line and the export status all use it, so a severity never picks
 // a different color on another page. It owns no open state; a bar the user can
 // close, whose height animates, is InfoBar.
-func MessageBar(c *ui.Context, p MessageBarProps, body func(fg ui.Color)) ui.Element {
-	return messageBar(c, p, body, nil)
+func MessageBar(p MessageBarProps, body func(fg s.Color)) ui.Element {
+	return messageBar(p, body, nil)
 }
 
 // messageBar is MessageBar with trailing drawn after body in the same row, for
 // a control that puts an action of its own at the bar's edge.
-func messageBar(c *ui.Context, p MessageBarProps, body, trailing func(fg ui.Color)) ui.Element {
-	tk := theme.Of(c)
-	tone := messageToneOf(tk, p.Tone)
+func messageBar(p MessageBarProps, body, trailing func(fg s.Color)) ui.Element {
+	fg, toneIcon := messageToneMark(p.Tone)
 	// Win11's InfoBar: a tinted fill inside a one-pixel edge of the same tone,
 	// with the small control corner. The edge is what keeps a tinted strip
 	// from dissolving into a card of a similar tone.
-	bar := ui.Row(c).Shrink(0).FillWidth().Gap(messageBarGap).
-		Padding(p.PadY, p.PadX).Background(tone.BG).Border(1, tone.Edge)
-	if p.Height > 0 {
-		bar.Height(p.Height)
-	}
-	radius := p.Radius
-	if radius <= 0 {
-		radius = tk.RadiusSM
-	}
-	bar.Radius(radius)
+	align := s.Start
 	if p.Center {
-		bar.AlignItems(ui.Center)
-	} else {
-		bar.AlignItems(ui.Start)
+		align = s.Center
+	}
+	bar := ui.Row().Style(s.NoShrink(true), s.Width(s.Fill), s.Gap(messageBarGap), s.Padding(p.PadY, p.PadX), s.BorderWidth(1), s.Align(align),
+		messageBarSurface(p))
+	if p.Height > 0 {
+		bar.Style(s.Height(p.Height))
 	}
 	bar.Children(func() {
 		if !p.NoIcon {
 			icon := p.Icon
 			if icon == nil {
-				icon = tone.icon
+				icon = toneIcon
 			}
 			size := p.IconSize
 			if size == 0 {
 				size = messageIconSize
 			}
-			ui.Icon(c, icon).FontSize(size).TextColor(tone.FG).Shrink(0)
+			ui.Icon(icon).Style(s.FontSize(size), s.TextColor(fg), s.NoShrink(true))
 		}
 		if body != nil {
-			body(tone.FG)
+			body(fg)
 		}
 		if trailing != nil {
-			trailing(tone.FG)
+			trailing(fg)
 		}
 	})
 	return bar
@@ -147,26 +157,45 @@ func messageBar(c *ui.Context, p MessageBarProps, body, trailing func(fg ui.Colo
 // EllipsisText is one line of text that keeps its whole value in a tooltip when
 // the line is narrower than the text. A zero width leaves the cap to the
 // layout, for a field that grows with its row.
-func EllipsisText(c *ui.Context, text string, width float32) ui.Element {
-	e := ui.Text(c, text).MaxLines(1).TruncateMiddle()
-	Tooltip(c, e, text)
+func EllipsisText(text string, width float32) ui.Element {
+	e := ui.Text(text).Style(s.MaxLines(1)).TruncateMiddle()
+	Tooltip(e, text)
 	if width > 0 {
-		e.MaxWidth(width)
+		e.Style(s.MaxWidth(width))
 	}
 	return e
 }
 
+// stringIsEmpty reports whether v, a string property, is the empty string. A
+// function, signal, memo or async is never treated as empty: it may carry text
+// later.
+func stringIsEmpty[V ui.StringValue](v V) bool {
+	text, ok := any(v).(string)
+	return ok && text == ""
+}
+
+// hideWhenEmpty hides e while v's text reads empty, for a value that may
+// change. A plain string already took the caller's zero-element fast path, so
+// this adds a binding only to a function, signal, memo or async.
+func hideWhenEmpty[V ui.StringValue](e ui.Element, v V) ui.Element {
+	if _, ok := any(v).(string); ok {
+		return e
+	}
+	read := stringReader(v)
+	return e.Hidden(func() bool { return read() == "" })
+}
+
 // PrimaryButton is the single main action of a region.
-func PrimaryButton(c *ui.Context, label string) ui.Element {
-	return Button(c, label, ButtonProps{
+func PrimaryButton[V ui.StringValue](label V) ui.Element {
+	return Button(label, ButtonProps{
 		Variant: Primary,
 		Size:    Middle,
 	})
 }
 
 // SecondaryButton is a normal action.
-func SecondaryButton(c *ui.Context, label string) ui.Element {
-	return Button(c, label, ButtonProps{
+func SecondaryButton[V ui.StringValue](label V) ui.Element {
+	return Button(label, ButtonProps{
 		Variant: Default,
 		Size:    Middle,
 	})
@@ -174,44 +203,49 @@ func SecondaryButton(c *ui.Context, label string) ui.Element {
 
 // PickerButton opens a list of choices. It carries a chevron so the button
 // reads as a menu, not as an action that does something on its own.
-func PickerButton(c *ui.Context, label string) ui.Element {
-	return PickerButtonMarked(c, label, false, "")
+func PickerButton[V ui.StringValue](label V) ui.Element {
+	return PickerButtonMarked(label, false, "")
 }
 
 // PickerButtonMarked is PickerButton with a small dot when the choice behind it
 // changes what the page shows. The dot survives at a glance; markedName carries
 // the same fact for a reader, in the program's own words, and is appended to
 // the accessible name only when marked.
-func PickerButtonMarked(c *ui.Context, label string, marked bool, markedName string) ui.Element {
-	tk := theme.Of(c)
-	name := label
-	if marked && markedName != "" {
-		name += markedName
+func PickerButtonMarked[V ui.StringValue](label V, marked bool, markedName string) ui.Element {
+	b := ui.ButtonBase().Style(s.NoShrink(true))
+	if text, ok := any(label).(string); ok && marked && markedName != "" {
+		b.Label(text + markedName)
+	} else {
+		b.Label(label)
 	}
-	b := ui.ButtonBase(c).Shrink(0).Label(name)
 	b.Children(func() {
-		ui.Text(c, label).SingleLine()
+		ui.Text(label).Style(s.SingleLine(true))
 		if marked {
-			ui.Box(c).Size(pickerMarkSize, pickerMarkSize).Radius(pickerMarkSize / 2).
-				Background(tk.Warning)
+			ui.Box().Style(s.Width(pickerMarkSize), s.Height(pickerMarkSize), s.Radius(pickerMarkSize/2), s.Background(s.Palette.Warning))
 		}
-		Lucide(c, "chevron-down", pickerGlyphSize, tk.TextTertiary)
+		// The tertiary text role has no palette entry; the package role
+		// resolves it by appearance as it paints.
+		ui.Icon(Icon("chevron-down")).Style(
+			s.Width(pickerGlyphSize),
+			s.Height(pickerGlyphSize),
+			s.TextColor(theme.TextTertiary),
+		)
 	})
-	return StyleButton(c, b, "", ButtonProps{
+	return StyleButton(b, "", ButtonProps{
 		Variant: Default,
 		Size:    Middle,
 	})
 }
 
 // GhostButton is a borderless action; only the pointer fill marks it.
-func GhostButton(c *ui.Context, label string) ui.Element {
-	return GhostButtonColor(c, label, theme.Of(c).TextPrimary)
+func GhostButton[V ui.StringValue](label V) ui.Element {
+	return GhostButtonColor(label, s.Palette.Text)
 }
 
 // SmallGhostButton is GhostButton at the small size, so it sits on a section
 // title's line without making the header taller.
-func SmallGhostButton(c *ui.Context, label string) ui.Element {
-	return Button(c, label, ButtonProps{
+func SmallGhostButton[V ui.StringValue](label V) ui.Element {
+	return Button(label, ButtonProps{
 		Variant: Text,
 		Size:    Small,
 	})
@@ -219,70 +253,76 @@ func SmallGhostButton(c *ui.Context, label string) ui.Element {
 
 // GhostButtonColor is GhostButton in a given text color, for destructive or
 // warning actions that stay quiet until used.
-func GhostButtonColor(c *ui.Context, label string, col ui.Color) ui.Element {
-	return Button(c, label, ButtonProps{
+func GhostButtonColor[V ui.StringValue](label V, col s.Color) ui.Element {
+	return Button(label, ButtonProps{
 		Variant: Text,
 		Size:    Middle,
-	}).TextColor(col)
+	}).Style(s.TextColor(col))
 }
 
 // DangerButton is a destructive action that is not yet confirmed.
-func DangerButton(c *ui.Context, label string) ui.Element {
-	return GhostButtonColor(c, label, theme.Of(c).Error)
+func DangerButton[V ui.StringValue](label V) ui.Element {
+	return GhostButtonColor(label, s.Palette.Danger)
 }
 
 // DangerConfirmButton commits the destructive action itself. The red keeps its
 // three states: the kit's primary hover would otherwise stop at one red and
 // leave its light border on the dark fill.
-func DangerConfirmButton(c *ui.Context, label string) ui.Element {
-	tk := theme.Of(c)
-	b := Button(c, label, ButtonProps{
+func DangerConfirmButton[V ui.StringValue](label V) ui.Element {
+	return Button(label, ButtonProps{
 		Variant: Primary,
 		Size:    Middle,
-	}).MinWidth(dangerButtonMinWidth)
-	col := tk.ErrorFill
-	switch {
-	case b.Pressed():
-		col = tk.ErrorFillActive
-	case b.Hovered():
-		col = tk.ErrorFillHover
-	}
-	return b.Background(col).Border(1, col).TextColor(tk.ErrorOnFill)
+	}).Style(
+		s.MinWidth(dangerButtonMinWidth),
+		s.BorderWidth(1),
+		// The destructive fill and its pointer states are package roles, so
+		// they resolve as the theme paints with no binding.
+		s.Of(
+			s.Background(theme.ErrorFill),
+			s.BorderColor(theme.ErrorFill),
+			s.TextColor(theme.ErrorOnFill),
+			s.Hover(s.Background(theme.ErrorFillHover), s.BorderColor(theme.ErrorFillHover)),
+			s.Pressed(s.Background(theme.ErrorFillActive), s.BorderColor(theme.ErrorFillActive)),
+		),
+	)
 }
 
 // IconButton is one icon action of a page head: a 32 box, a 16 glyph and the
 // control corner. The kit rounds a block icon to 6, the card corner, and a head
 // icon sits beside 32-high controls, so its corner follows them instead.
-func IconButton(c *ui.Context, b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element {
+func IconButton(b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element {
 	p.BlockSize = iconButtonSize
 	p.GlyphSize = iconButtonGlyphSize
-	return StyleActionIcon(c, b, svg, p).Radius(theme.Of(c).RadiusSM)
+	return StyleActionIcon(b, svg, p).Style(s.Radius(theme.RadiusSM))
 }
 
 // mutedText is the kit's secondary copy at one type step, wrapping when wrap
 // is set.
-func mutedText(c *ui.Context, text string, size, line float32, wrap bool) ui.Element {
-	e := ui.Text(c, text).FontSize(size).FixedLineHeight(line).
-		TextColor(theme.Of(c).TextSecondary)
+func mutedText(text string, size, line float32, wrap bool) ui.Element {
+	e := ui.Text(text).Style(s.FontSize(size), s.FixedLineHeight(line), s.TextColor(s.Palette.TextMuted))
 	if wrap {
-		e.Wrap()
+		e.Style(s.Wrap(true))
 	}
 	return e
 }
 
 // Hint is secondary explanatory text.
-func Hint(c *ui.Context, text string) ui.Element {
-	return mutedText(c, text, MetaSize, MetaLine, false)
+func Hint(text string) ui.Element {
+	return mutedText(text, MetaSize, MetaLine, false)
 }
 
 // Keycap renders a keyboard key without relying on the system font's symbol
 // coverage.
-func Keycap(c *ui.Context, text string) ui.Element {
-	tk := theme.Of(c)
-	return ui.Text(c, text).FontSize(keycapSize).
-		FontWeight(fontWeightMedium).FixedLineHeight(keycapHeight).
-		TextColor(tk.TextSecondary).Background(tk.FillSubtle).
-		Radius(tk.RadiusSM).
-		Padding(0, keycapPadX).MinWidth(keycapMinWidth).Height(keycapHeight).
-		TextAlign(ui.Center)
+func Keycap(text string) ui.Element {
+	return ui.Text(text).Style(
+		s.FontSize(keycapSize),
+		s.FontWeight(s.Weight(fontWeightMedium)),
+		s.FixedLineHeight(keycapHeight),
+		s.TextColor(s.Palette.TextMuted),
+		s.Padding(0, keycapPadX),
+		s.MinWidth(keycapMinWidth),
+		s.Height(keycapHeight),
+		s.TextAlign(s.Center),
+		s.Background(theme.FillSubtle), s.Radius(theme.RadiusSM),
+	)
 }

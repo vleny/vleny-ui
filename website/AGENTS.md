@@ -1,6 +1,6 @@
 # AGENTS.md — website
 
-本目录是 Vleny UI 的文档站：Astro + Bun，构建为纯静态 HTML，部署在 Cloudflare Pages。任务开始前先读根目录的 `AGENTS.md`。frontmatter、分节顺序、家族与预览、令牌镜像、版本号已由根包 `docsync_test.go` 校验，这里只写它管不到的规则。
+本目录是 Vleny UI 的文档站：Astro + Bun，构建为纯静态 HTML，部署在 Cloudflare Pages。任务开始前先读根目录的 `AGENTS.md`。frontmatter、分节顺序、家族与预览、令牌镜像、版本号已由 `internal/repo` 校验，这里只写它管不到的规则。
 
 ## 规则
 

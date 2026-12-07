@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -77,10 +78,10 @@ func TestRadioGap(t *testing.T) {
 // vertically even when Horizontal is set. A click in the row's own inset, away
 // from the dot and the label, still chooses it.
 func TestRadioGroupRowIsClickable(t *testing.T) {
-	selected := "a"
-	tr := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Width(240).Children(func() {
-			RadioGroup(c, &selected, []RadioOption[string]{
+	selected := ui.NewSignal("a")
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Width(240)).Children(func() {
+			RadioGroup(selected, []RadioOption[string]{
 				{Value: "a", Label: "Alpha"},
 				{Value: "b", Label: "Beta"},
 			}, RadioGroupProps{Label: "Pick", Horizontal: true, Row: true, RowHeight: 44})
@@ -106,19 +107,19 @@ func TestRadioGroupRowIsClickable(t *testing.T) {
 		t.Errorf("Beta row starts at %v, want it below Alpha's %v", beta.Bounds.Y, alpha.Bounds.Y+alpha.Bounds.H)
 	}
 	// The inset before the dot is part of the row.
-	tr.ClickAt(beta.Bounds.X+2, beta.Bounds.Y+beta.Bounds.H/2)
-	if selected != "b" {
-		t.Errorf("a click in Beta's inset selected %q, want b", selected)
+	tr.ClickAt(ui.Point{X: beta.Bounds.X + 2, Y: beta.Bounds.Y + beta.Bounds.H/2})
+	if got := selected.Get(); got != "b" {
+		t.Errorf("a click in Beta's inset selected %q, want b", got)
 	}
 }
 
 // A description sits under the label, keeps the choice's accessible name the
 // label alone, and lets the row grow past its minimum height.
 func TestRadioGroupDescription(t *testing.T) {
-	selected := "a"
-	tr := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Width(240).Children(func() {
-			RadioGroup(c, &selected, []RadioOption[string]{
+	selected := ui.NewSignal("a")
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Width(240)).Children(func() {
+			RadioGroup(selected, []RadioOption[string]{
 				{Value: "a", Label: "Alpha", Description: "First choice"},
 			}, RadioGroupProps{Row: true, RowHeight: 32})
 		})

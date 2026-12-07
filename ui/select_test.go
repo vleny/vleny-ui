@@ -96,7 +96,7 @@ func TestControlBorder(t *testing.T) {
 // caught before the context is read.
 func TestSelectNilSelectedPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		Select[int](nil, nil, nil, SelectProps{})
+		Select[int, []SelectOption[int]](nil, nil, SelectProps{})
 	})
 	if !panicked {
 		t.Fatal("Select with a nil selected pointer did not panic")
@@ -109,8 +109,8 @@ func TestSelectNilSelectedPanics(t *testing.T) {
 // Select and SelectOption must instantiate for every comparable type the
 // callers use; the compiler checks each one here.
 func TestSelectInstantiates(t *testing.T) {
-	var _ = Select[int]
-	var _ = Select[string]
+	var _ = Select[int, []SelectOption[int]]
+	var _ = Select[string, []SelectOption[string]]
 	var _ = SelectOption[int]{Value: 1}
 	var _ = SelectOption[string]{Value: "a"}
 }
@@ -124,9 +124,9 @@ func TestSelectIconsAreEmbedded(t *testing.T) {
 
 // keyboardSelect is a tester showing one select with the given options and
 // value, for the behavior tests below.
-func keyboardSelect(value *string, options []SelectOption[string], p SelectProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		Select(c, value, options, p)
+func keyboardSelect(value *ui.Signal[string], options []SelectOption[string], p SelectProps) *ui.Tester {
+	return ui.NewTester(func() {
+		Select(value, options, p)
 	}, 320, 240)
 }
 
@@ -134,13 +134,13 @@ func keyboardSelect(value *string, options []SelectOption[string], p SelectProps
 // choice back into the pointer, and the trigger's accessible name and value
 // follow the visible label.
 func TestSelectKeyboardChooses(t *testing.T) {
-	value := "m"
+	value := ui.NewSignal("m")
 	options := []SelectOption[string]{
 		{Value: "s", Label: "Small"},
 		{Value: "m", Label: "Medium"},
 		{Value: "l", Label: "Large"},
 	}
-	tt := keyboardSelect(&value, options, SelectProps{})
+	tt := keyboardSelect(value, options, SelectProps{})
 
 	trig, ok := tt.AccessByRole(ui.RolePopUpButton, "Medium")
 	if !ok {
@@ -152,15 +152,15 @@ func TestSelectKeyboardChooses(t *testing.T) {
 
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyDown) // open, the highlight on Medium
-	if _, ok := tt.AccessByRole(ui.RoleListBox, ""); !ok {
+	if _, ok := tt.AccessByRole(ui.RoleList, ""); !ok {
 		t.Fatal("Down did not open the popup")
 	}
 	tt.Key(0, ui.KeyDown) // Large
 	tt.Key(0, ui.KeyEnter)
-	if value != "l" {
-		t.Errorf("Enter chose %q, want %q", value, "l")
+	if got := value.Get(); got != "l" {
+		t.Errorf("Enter chose %q, want %q", got, "l")
 	}
-	if _, ok := tt.AccessByRole(ui.RoleListBox, ""); ok {
+	if _, ok := tt.AccessByRole(ui.RoleList, ""); ok {
 		t.Error("Enter left the popup open")
 	}
 	trig, ok = tt.AccessByRole(ui.RolePopUpButton, "Large")
@@ -178,9 +178,9 @@ func TestSelectKeyboardChooses(t *testing.T) {
 // A value with no option shows the placeholder, and the trigger reads the
 // placeholder as both name and value.
 func TestSelectPlaceholder(t *testing.T) {
-	value := "z"
+	value := ui.NewSignal("z")
 	options := []SelectOption[string]{{Value: "s", Label: "Small"}}
-	tt := keyboardSelect(&value, options, SelectProps{Placeholder: "Pick one"})
+	tt := keyboardSelect(value, options, SelectProps{Placeholder: "Pick one"})
 
 	trig, ok := tt.AccessByRole(ui.RolePopUpButton, "Pick one")
 	if !ok {
@@ -192,30 +192,30 @@ func TestSelectPlaceholder(t *testing.T) {
 	if !tt.HasText("Pick one") {
 		t.Error("the trigger does not show the placeholder")
 	}
-	if value != "z" {
-		t.Errorf("showing the placeholder changed the value to %q", value)
+	if got := value.Get(); got != "z" {
+		t.Errorf("showing the placeholder changed the value to %q", got)
 	}
 }
 
 // A value shared by several options marks only the first, matching the label
 // the trigger shows.
 func TestSelectDuplicateValueMarksFirst(t *testing.T) {
-	value := 2
+	value := ui.NewSignal(2)
 	options := []SelectOption[int]{
 		{Value: 2, Label: "First"},
 		{Value: 2, Label: "Second"},
 	}
-	tt := ui.NewTester(func(c *ui.Context) {
-		Select(c, &value, options, SelectProps{})
+	tt := ui.NewTester(func() {
+		Select(value, options, SelectProps{})
 	}, 320, 240)
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyDown)
 
-	first, ok := tt.AccessByRole(ui.RoleOption, "First")
+	first, ok := tt.AccessByRole(ui.RoleListItem, "First")
 	if !ok {
 		t.Fatal("the popup has no option named First")
 	}
-	second, ok := tt.AccessByRole(ui.RoleOption, "Second")
+	second, ok := tt.AccessByRole(ui.RoleListItem, "Second")
 	if !ok {
 		t.Fatal("the popup has no option named Second")
 	}
@@ -233,10 +233,10 @@ func TestSelectDuplicateValueMarksFirst(t *testing.T) {
 
 // The popup sits flush against the trigger, as WinUI's drop-down does.
 func TestSelectPopupGap(t *testing.T) {
-	value := 0
+	value := ui.NewSignal(0)
 	options := []SelectOption[int]{{Value: 0, Label: "Zero"}, {Value: 1, Label: "One"}}
-	tt := ui.NewTester(func(c *ui.Context) {
-		Select(c, &value, options, SelectProps{})
+	tt := ui.NewTester(func() {
+		Select(value, options, SelectProps{})
 	}, 320, 240)
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyDown)
@@ -248,7 +248,7 @@ func TestSelectPopupGap(t *testing.T) {
 	if !ok {
 		t.Fatal("the trigger is not named Zero")
 	}
-	popup, ok := tt.AccessByRole(ui.RoleListBox, "")
+	popup, ok := tt.AccessByRole(ui.RoleList, "")
 	if !ok {
 		t.Fatal("the popup is not open")
 	}
@@ -259,22 +259,22 @@ func TestSelectPopupGap(t *testing.T) {
 
 // A disabled option takes no highlight and cannot be chosen with the keys.
 func TestSelectSkipsDisabled(t *testing.T) {
-	value := "s"
+	value := ui.NewSignal("s")
 	options := []SelectOption[string]{
 		{Value: "s", Label: "Small"},
 		{Value: "m", Label: "Medium", Disabled: true},
 		{Value: "l", Label: "Large"},
 	}
-	tt := keyboardSelect(&value, options, SelectProps{})
+	tt := keyboardSelect(value, options, SelectProps{})
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyDown) // open, the highlight on Small
-	medium, ok := tt.AccessByRole(ui.RoleOption, "Medium")
+	medium, ok := tt.AccessByRole(ui.RoleListItem, "Medium")
 	if !ok || !medium.Disabled {
 		t.Fatalf("the disabled option = (%+v, %v), want it disabled", medium, ok)
 	}
 	tt.Key(0, ui.KeyDown) // past the disabled Medium
 	tt.Key(0, ui.KeyEnter)
-	if value != "l" {
-		t.Errorf("Enter chose %q, want Large past the disabled option", value)
+	if got := value.Get(); got != "l" {
+		t.Errorf("Enter chose %q, want Large past the disabled option", got)
 	}
 }

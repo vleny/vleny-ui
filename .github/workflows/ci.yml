@@ -9,6 +9,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The site-version test compares against the latest tag; a shallow
+          # checkout has none and would skip the gate.
+          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
@@ -17,6 +21,7 @@ jobs:
         run: test -z "$(git ls-files -z -- '*.go' | xargs -0 gofmt -l)"
       - run: go build ./...
       - run: go vet ./...
+      - run: go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.5 vet .
       - run: go test ./...
       - uses: oven-sh/setup-bun@v2
         with:

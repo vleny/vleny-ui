@@ -1,9 +1,8 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-
-	"github.com/vleny/vleny-ui/theme"
 )
 
 // AccordionItem is one section of an Accordion. The zero value is a collapsed
@@ -13,12 +12,11 @@ type AccordionItem struct {
 	// technology; an empty label leaves the section unnamed.
 	Label string
 	// Open is the section's state. A nil pointer keeps the section's own state,
-	// collapsed at first.
-	Open *bool
-	// Key identifies the section among its siblings, as ui.Element.Key does. A
-	// section without a key keeps its state by position, so a caller whose list
-	// reorders should set one: the kit-held open state of a nil Open otherwise
-	// follows the position rather than the section.
+	// collapsed at first. That state lives as long as the view that builds the
+	// accordion: a rebuild starts it collapsed again. Pass a signal to keep it
+	// across rebuilds.
+	Open *ui.Signal[bool]
+	// Key identifies the section among its siblings, as ui.Element.Key does.
 	Key any
 	// Body builds what shows below the header while the section is open. A nil
 	// body draws an empty panel.
@@ -32,29 +30,30 @@ type AccordionItem struct {
 // the panel, shared with Collapsible so the two families cannot drift.
 //
 // An empty items list draws an empty stack. A nil Open keeps that section's own
-// state, collapsed at first: MyGo's CollapsibleBase dereferences Open, so the
-// kit supplies the state there rather than panicking.
-func Accordion(c *ui.Context, items []AccordionItem) ui.Element {
-	tk := theme.Of(c)
-	acc := ui.AccordionBase(c)
-	acc.Root.FillWidth().Shrink(0).Gap(accordionGap)
+// state, collapsed at first, for as long as the view that builds the accordion:
+// MyGo's CollapsibleBase dereferences Open, so the kit supplies the state there
+// rather than panicking, and a rebuild starts it collapsed again. Pass a signal
+// to keep it across rebuilds.
+func Accordion(items []AccordionItem) ui.Element {
+	acc := ui.AccordionBase()
+	acc.Root.Style(s.Width(s.Fill), s.NoShrink(true), s.Gap(accordionGap))
 	acc.Root.Children(func() {
 		for _, it := range items {
-			item := ui.Column(c).FillWidth().Shrink(0).Gap(collapsiblePanelGap)
+			item := ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Gap(collapsiblePanelGap))
 			if it.Key != nil {
 				item.Key(it.Key)
 			}
 			item.Children(func() {
 				open := it.Open
 				if open == nil {
-					open = ui.Local(item, collapsibleOpenState{}, func() bool { return false })
+					open = ui.NewSignal(false)
 				}
 				// The base attaches its header to the current parent as it is
 				// created, so it has to be built here: only then are the header
 				// and the panel it opens both children of item, in that order.
 				parts := acc.Item(open)
-				disclosureTrigger(c, tk, parts, it.Label, "")
-				disclosurePanel(c, tk, parts, false, it.Body)
+				disclosureTrigger(parts, open, it.Label, "")
+				disclosurePanel(parts, false, it.Body)
 			})
 		}
 	})

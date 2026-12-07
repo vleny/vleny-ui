@@ -27,7 +27,7 @@ export const GET: APIRoute = async () => {
 
 > Vleny UI 是基于 MyGo 的 Go 桌面界面库：暗色与亮色设计令牌、窗口骨架、常用控件与内嵌 Lucide 图标。页面、导航结构与业务状态由调用方管理，模块的直接依赖只有 MyGo。站内文档覆盖每个导出的用途、签名、Go 示例、零值含义、键盘与无障碍行为及已知限制。
 
-模块 \`github.com/vleny/vleny-ui\`；控件包 \`github.com/vleny/vleny-ui/ui\`（包名 \`vlenyui\`）；主题包 \`github.com/vleny/vleny-ui/theme\`。当前版本 \`v${pkg.version}\`，需要 Go 1.27.3+ 与 MyGo v0.11.1。
+模块 \`github.com/vleny/vleny-ui\`；控件包 \`github.com/vleny/vleny-ui/ui\`（包名 \`vlenyui\`）；主题包 \`github.com/vleny/vleny-ui/theme\`。当前版本 \`v${pkg.version}\`，需要 Go 1.27.3+ 与 MyGo v1.0.0-beta.5。
 
 ## 组件文档
 
@@ -37,11 +37,12 @@ ${components}
 
 ## API 约定
 
-- 首参固定 \`*ui.Context\`；两个以上字段用 \`Props\`；可选回调接受 \`nil\`。
+- 视图函数是 \`func()\`，只在窗口打开时运行一次；之后由信号绑定更新。构造器挂到调用当下的隐式父元素栈，不接收 \`*ui.Context\`；窗口服务用 \`ui.Current()\`。
+- 可变值用 \`*ui.Signal\`，切片与 map 用 \`ui.NewSignalFunc\`；单选 / 多选集合用 \`*ui.Signal[K]\` / \`*ui.Set[K]\`。两个以上字段用 \`Props\`；可选回调接受 \`nil\`。
 - 零值可用：零宽、零高、空字符串表示「按默认」或「不画」。
-- 只有编程错误（缺失图标名、重复 Key、nil 的分栏尺寸指针等）会 panic；用户输入不会。
-- 组件返回 \`ui.Element\`；是否需要报告「是否绘制」时用 \`bool\`。
-- 取色与圆角用 \`theme.Of(c)\`；DIP 度量与字号阶梯用 \`ui\` 包令牌；不要写裸值。
+- 只有编程错误（缺失图标名、nil 的信号、nil 的分栏尺寸指针等）会 panic；用户输入不会。
+- 构造器返回 MyGo 的元素类型（\`ui.Element\`、\`*ui.TextInputElement\`、\`*ui.ListElement[T,K]\` 等）；是否需要报告「是否绘制」时用 \`bool\`。
+- 取色与圆角用 \`theme.Of()\`；DIP 度量与字号阶梯用 \`ui\` 包令牌；样式用 \`style\` 包属性，颜色只用 \`style.RGB\`/\`RGBA\`/\`Hex\`，不要写裸值。
 - MyGo 负责行为、键盘与无障碍；本库负责皮肤与令牌。
 
 ## 页面
@@ -56,7 +57,7 @@ ${components}
 - 令牌唯一来源：\`theme.Tokens\` 管颜色、字号基数与圆角；\`ui\` 包常量管 DIP 度量与字号阶梯；动效时长与曲线也是库里的常量。
 - 外壳不提供页面、信息架构、导航结构、菜单项、业务状态或产品文案。
 - 图标：217 个内嵌 Lucide SVG；\`Icon("name")\` 按去扩展名的文件名取用，缺失即 panic；\`IconNames()\` 列出全集。
-- 主题：\`c.SetTheme(vui.Theme())\` 用暗色，\`vui.LightTheme()\` 用亮色；两个返回值都是共享指针，不得修改。
+- 主题：\`ui.Current().SetTheme(vui.Theme())\` 用暗色，\`vui.LightTheme()\` 用亮色；两个返回值都是共享指针，不得修改。
 
 ## 文档
 

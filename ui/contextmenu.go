@@ -16,28 +16,23 @@ import (
 // when it is nil. An empty items list draws an empty panel. A row with a
 // Submenu opens it as in Menu, with the same prediction cone for the pointer.
 //
-// The open state is held on target, so target must already be built in this
-// frame; a zero ui.Element is a programming error.
+// The open state is held on target, so target must be a live element; a zero
+// ui.Element is a programming error.
 //
-//	row := ui.Box(c).Focusable().Children(func() { ui.Text(c, note.title) })
-//	ContextMenu(c, row, items, app.pickNote)
-func ContextMenu(c *ui.Context, target ui.Element, items []MenuItemProps, onPick func(int)) ui.Element {
-	open := ui.Local(target, contextMenuOpenState{}, func() bool { return false })
-	if open == nil {
-		panic("vlenyui: ContextMenu needs a target built in the current frame")
+//	row := ui.Box().Focusable().Children(func() { ui.Text(note.title) })
+//	ContextMenu(row, items, app.pickNote)
+func ContextMenu(target ui.Element, items []MenuItemProps, onPick func(int)) ui.Element {
+	if !target.Valid() {
+		panic("vlenyui: ContextMenu: nil target")
 	}
-	tk := theme.Of(c)
-	m := ui.ContextMenuBase(c, target, open)
+	open := detachedState(func() bool { return false })
+	tk := theme.Of()
+	m := ui.ContextMenuBase(target, open)
 	m.Popup(func(panel ui.Element) {
 		// No top margin here: a context menu opens at the pointer, so the
 		// popover's gap would push the rows off where it was asked for.
-		// MyGo keys the menu's panel on the target, and refuses another key on
-		// a panel it initialized as a menu.
-		applyPanel(c, panel, nil, tk, popupMetrics(tk))
-		menuRows(c, tk, m, items, onPick)
+		applyPanel(panel, popupMetrics(tk))
+		menuRows(tk, m, items, onPick)
 	})
 	return target
 }
-
-// contextMenuOpenState keys a context menu's open state on its target.
-type contextMenuOpenState struct{}

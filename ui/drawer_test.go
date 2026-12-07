@@ -46,9 +46,9 @@ func TestDrawerDocksToEdge(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			open := true
-			tr := ui.NewTester(func(c *ui.Context) {
-				Drawer(c, &open, DrawerProps{Side: tc.side, Size: size, Title: "Panel"}, nil)
+			open := ui.NewSignal(true)
+			tr := ui.NewTester(func() {
+				Drawer(open, DrawerProps{Side: tc.side, Size: size, Title: "Panel"}, nil)
 			}, windowW, windowH)
 			tr.Frame()
 			tr.Advance(2 * MotionFast)
@@ -67,9 +67,9 @@ func TestDrawerDocksToEdge(t *testing.T) {
 // edge.
 func TestDrawerFitsNarrowWindow(t *testing.T) {
 	const windowW = 300
-	open := true
-	tr := ui.NewTester(func(c *ui.Context) {
-		Drawer(c, &open, DrawerProps{Size: 400, Title: "Wide"}, nil)
+	open := ui.NewSignal(true)
+	tr := ui.NewTester(func() {
+		Drawer(open, DrawerProps{Size: 400, Title: "Wide"}, nil)
 	}, windowW, 300)
 	tr.Frame()
 	tr.Advance(2 * MotionFast)
@@ -84,9 +84,9 @@ func TestDrawerFitsNarrowWindow(t *testing.T) {
 
 // A closed drawer draws nothing and takes no name.
 func TestDrawerClosedDrawsNothing(t *testing.T) {
-	open := false
-	tr := ui.NewTester(func(c *ui.Context) {
-		Drawer(c, &open, DrawerProps{Title: "Hidden"}, nil)
+	open := ui.NewSignal(false)
+	tr := ui.NewTester(func() {
+		Drawer(open, DrawerProps{Title: "Hidden"}, nil)
 	}, 800, 600)
 	tr.Frame()
 	if _, ok := tr.AccessByRole(ui.RoleDialog, "Hidden"); ok {
@@ -111,16 +111,16 @@ func abs32(v float32) float32 {
 // Escape closes a drawer as it closes a dialog: the caller's flag turns false
 // and the panel slides out instead of staying.
 func TestDrawerEscapeCloses(t *testing.T) {
-	open := true
-	tr := ui.NewTester(func(c *ui.Context) {
-		Drawer(c, &open, DrawerProps{Title: "Panel"}, nil)
+	open := ui.NewSignal(true)
+	tr := ui.NewTester(func() {
+		Drawer(open, DrawerProps{Title: "Panel"}, nil)
 	}, 800, 600)
 	tr.Frame()
 	tr.Advance(2 * MotionFast)
 
 	tr.Key(0, ui.KeyEscape)
 	tr.Frame()
-	if open {
+	if open.Get() {
 		t.Fatal("Escape left the drawer open")
 	}
 	tr.Advance(2 * MotionFast)

@@ -14,12 +14,12 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#BreadcrumbBar"
 
 ```go title="view.go"
 path := []string{"项目", "vleny-ui", "ui", "breadcrumb.go"}
-vui.BreadcrumbBar(c, path, func(i int) {
+vui.BreadcrumbBar(path, func(i int) {
 	app.open(path[:i+1])
 }, vui.BreadcrumbBarProps{Label: "文件路径"})
 
 // 窄容器里限制宽度，前几层折进省略号。
-vui.BreadcrumbBar(c, path, nil, vui.BreadcrumbBarProps{
+vui.BreadcrumbBar(path, nil, vui.BreadcrumbBarProps{
 	Label:    "文件路径",
 	Width:    320,
 	Overflow: "显示上层",
@@ -29,7 +29,7 @@ vui.BreadcrumbBar(c, path, nil, vui.BreadcrumbBarProps{
 ## 签名
 
 ```go title="func" sig
-func BreadcrumbBar(c *ui.Context, items []string, onPick func(i int), p BreadcrumbBarProps) ui.Element
+func BreadcrumbBar(items []string, onPick func(i int), p BreadcrumbBarProps) ui.Element
 ```
 
 ## 参数
@@ -45,7 +45,7 @@ func BreadcrumbBar(c *ui.Context, items []string, onPick func(i int), p Breadcru
 
 - 最后一层是当前页（`RoleText` + `aria-current="page"`），不可点击、不接收焦点；`onPick` 永远不会收到它的下标。
 - 每个上层链接都是独立的 Tab 停靠点，Enter 触发链接，Space 不触发（与网页链接一致）。WinUI 的 BreadcrumbBar 是单一停靠点并用左右键移动；本库跟随 MyGo 链接的逐项聚焦做法，没有方向键漫游。
-- `Width` 是构建时按量出的标签宽计算的预算，不是布局回读；条带保持内容宽度，不拉满父容器，所以实际通常窄于预算。
+- `Width` 是构建时按量出的标签宽计算的预算，不是布局回读；条带保持内容宽度，不拉满父容器，所以实际通常窄于预算。宽度变化不会自动重算折叠：在 `ui.Dynamic` 里用新的 `Width` 重建，或重新挂载条带。
 - 省略号自己也占宽度，折起很窄的几层可能让路径反而更宽；这种情形不折，改为截断当前页的标签。宽度小到截断也放不下时，路径按自然宽度画出。
 - 折叠后省略号菜单按原顺序列出被折起的层级；选择某一项报告它在完整路径里的下标，与直接点击该链接得到的下标一致。
 - 空 `items` 只画一个零高度的导航地标；不会 panic。

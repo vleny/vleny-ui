@@ -9,21 +9,21 @@ import (
 )
 
 // comboboxTester shows one labeled combobox, wide enough to open and filter.
-func comboboxTester(text *string, options []string, p ComboboxProps) *ui.Tester {
+func comboboxTester(text *ui.Signal[string], options []string, p ComboboxProps) *ui.Tester {
 	if p.Width == 0 {
 		p.Width = 200
 	}
-	return ui.NewTester(func(c *ui.Context) {
-		Combobox(c, text, options, p).Label("Font")
+	return ui.NewTester(func() {
+		Combobox(text, options, p).Label("Font")
 	}, 320, 240)
 }
 
 // Down opens the popup and shows every option, the arrows move the highlight,
 // and Enter writes the choice into both the text and the accessible value.
 func TestComboboxOpensChoosesAndCloses(t *testing.T) {
-	text := ""
+	text := ui.NewSignal("")
 	options := []string{"Alpha", "Beta", "Gamma"}
-	tt := comboboxTester(&text, options, ComboboxProps{})
+	tt := comboboxTester(text, options, ComboboxProps{})
 	tt.Frame()
 
 	tt.Key(0, ui.KeyTab)
@@ -39,8 +39,8 @@ func TestComboboxOpensChoosesAndCloses(t *testing.T) {
 
 	tt.Key(0, ui.KeyDown) // the highlight moves to Beta
 	tt.Key(0, ui.KeyEnter)
-	if text != "Beta" {
-		t.Errorf("Enter chose %q, want %q", text, "Beta")
+	if got := text.Get(); got != "Beta" {
+		t.Errorf("Enter chose %q, want %q", got, "Beta")
 	}
 	if _, ok := tt.AccessByRole(ui.RoleList, ""); ok {
 		t.Error("Enter left the popup open")
@@ -57,15 +57,15 @@ func TestComboboxOpensChoosesAndCloses(t *testing.T) {
 // Typing filters the popup to the matching options, ignoring case, and the
 // text keeps what was typed.
 func TestComboboxFiltersAsTyped(t *testing.T) {
-	text := ""
+	text := ui.NewSignal("")
 	options := []string{"Alpha", "Beta", "Gamma"}
-	tt := comboboxTester(&text, options, ComboboxProps{})
+	tt := comboboxTester(text, options, ComboboxProps{})
 	tt.Frame()
 
 	tt.Key(0, ui.KeyTab)
 	tt.Type("be")
-	if text != "be" {
-		t.Fatalf("typed text = %q, want %q", text, "be")
+	if got := text.Get(); got != "be" {
+		t.Fatalf("typed text = %q, want %q", got, "be")
 	}
 	if _, ok := tt.AccessByRole(ui.RoleListItem, "Beta"); !ok {
 		t.Fatal("the filtered popup does not show Beta")
@@ -77,11 +77,31 @@ func TestComboboxFiltersAsTyped(t *testing.T) {
 	}
 }
 
+// Two equal options keep their own rows: the popup shows both instead of
+// collapsing them into one shared key.
+func TestComboboxDuplicateOptionsStaySeparate(t *testing.T) {
+	text := ui.NewSignal("")
+	tt := comboboxTester(text, []string{"Alpha", "Beta", "Alpha"}, ComboboxProps{})
+	tt.Frame()
+
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown)
+	count := 0
+	for _, node := range tt.AccessAll() {
+		if node.Role == ui.RoleListItem && node.Name == "Alpha" {
+			count++
+		}
+	}
+	if count != 2 {
+		t.Errorf("the popup shows %d Alpha rows, want 2", count)
+	}
+}
+
 // The placeholder shows in the empty input and is what assistive technology
 // reads in its place.
 func TestComboboxPlaceholder(t *testing.T) {
-	text := ""
-	tt := comboboxTester(&text, []string{"Alpha"}, ComboboxProps{Placeholder: "Pick one"})
+	text := ui.NewSignal("")
+	tt := comboboxTester(text, []string{"Alpha"}, ComboboxProps{Placeholder: "Pick one"})
 	tt.Frame()
 
 	info, ok := tt.AccessByRole(ui.RoleComboBox, "Font")
@@ -94,18 +114,21 @@ func TestComboboxPlaceholder(t *testing.T) {
 	if info.Value != "" {
 		t.Errorf("value = %q, want an empty input", info.Value)
 	}
-	if text != "" {
-		t.Errorf("showing the placeholder changed the text to %q", text)
+	if got := text.Get(); got != "" {
+		t.Errorf("showing the placeholder changed the text to %q", got)
 	}
 }
 
-// An empty placeholder clears the one set before, so the prop follows the
-// caller's state.
-func TestComboboxPlaceholderUpdates(t *testing.T) {
-	text := ""
-	placeholder := "Pick one"
-	tt := ui.NewTester(func(c *ui.Context) {
-		Combobox(c, &text, []string{"Alpha"}, ComboboxProps{Placeholder: placeholder}).Label("Font")
+// An empty placeholder clears the base's localized one, so the kit never shows
+// product copy of its own. In 1.0 a view runs once and ComboboxProps is read as
+// the control is built, so a plain variable changed later cannot rebuild the
+// placeholder; the caller re-mounts the combobox, or reads its own signal while
+// building. The old "placeholder updates" probe has no in-place 1.0 equivalent,
+// so this test pins the empty value's behavior instead.
+func TestComboboxEmptyPlaceholder(t *testing.T) {
+	text := ui.NewSignal("")
+	tt := ui.NewTester(func() {
+		Combobox(text, []string{"Alpha"}, ComboboxProps{}).Label("Font")
 	}, 320, 240)
 	tt.Frame()
 
@@ -113,17 +136,8 @@ func TestComboboxPlaceholderUpdates(t *testing.T) {
 	if !ok {
 		t.Fatal("the combobox is not named Font")
 	}
-	if info.Placeholder != "Pick one" {
-		t.Fatalf("placeholder = %q, want %q", info.Placeholder, "Pick one")
-	}
-	placeholder = ""
-	tt.Frame()
-	info, ok = tt.AccessByRole(ui.RoleComboBox, "Font")
-	if !ok {
-		t.Fatal("the combobox is not named Font after the rebuild")
-	}
 	if info.Placeholder != "" {
-		t.Errorf("cleared placeholder = %q, want none", info.Placeholder)
+		t.Errorf("placeholder = %q, want none", info.Placeholder)
 	}
 }
 
@@ -153,27 +167,27 @@ func TestComboboxMatching(t *testing.T) {
 // After a choice the whole text is selected, so the next keystroke replaces it
 // instead of appending or splitting it.
 func TestComboboxTypingAfterChoiceReplaces(t *testing.T) {
-	text := ""
-	tt := comboboxTester(&text, []string{"Alpha", "Beta", "Gamma"}, ComboboxProps{})
+	text := ui.NewSignal("")
+	tt := comboboxTester(text, []string{"Alpha", "Beta", "Gamma"}, ComboboxProps{})
 	tt.Frame()
 
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyDown) // open, the highlight on Alpha
 	tt.Key(0, ui.KeyDown) // Beta
 	tt.Key(0, ui.KeyEnter)
-	if text != "Beta" {
-		t.Fatalf("Enter chose %q, want %q", text, "Beta")
+	if got := text.Get(); got != "Beta" {
+		t.Fatalf("Enter chose %q, want %q", got, "Beta")
 	}
 	tt.Type("x")
-	if text != "x" {
-		t.Errorf("typing after a choice = %q, want %q, the choice replaced", text, "x")
+	if got := text.Get(); got != "x" {
+		t.Errorf("typing after a choice = %q, want %q, the choice replaced", got, "x")
 	}
 }
 
 // A disabled combobox takes no focus, opens no popup and keeps its text.
 func TestComboboxDisabled(t *testing.T) {
-	text := ""
-	tt := comboboxTester(&text, []string{"Alpha"}, ComboboxProps{Disabled: true})
+	text := ui.NewSignal("")
+	tt := comboboxTester(text, []string{"Alpha"}, ComboboxProps{Disabled: true})
 	tt.Frame()
 
 	info, ok := tt.AccessByRole(ui.RoleComboBox, "Font")
@@ -189,15 +203,15 @@ func TestComboboxDisabled(t *testing.T) {
 		t.Error("a disabled combobox opened its popup")
 	}
 	tt.Type("a")
-	if text != "" {
-		t.Errorf("typing into a disabled combobox changed the text to %q", text)
+	if got := text.Get(); got != "" {
+		t.Errorf("typing into a disabled combobox changed the text to %q", got)
 	}
 }
 
 // A click on an option chooses it, as Enter does.
 func TestComboboxClickChooses(t *testing.T) {
-	text := ""
-	tt := comboboxTester(&text, []string{"Alpha", "Beta", "Gamma"}, ComboboxProps{})
+	text := ui.NewSignal("")
+	tt := comboboxTester(text, []string{"Alpha", "Beta", "Gamma"}, ComboboxProps{})
 	tt.Frame()
 
 	tt.Key(0, ui.KeyTab)
@@ -207,9 +221,9 @@ func TestComboboxClickChooses(t *testing.T) {
 		t.Fatal("the open popup does not show Gamma")
 	}
 	r := item.Bounds
-	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
-	if text != "Gamma" {
-		t.Errorf("clicking Gamma = %q, want %q", text, "Gamma")
+	tt.ClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
+	if got := text.Get(); got != "Gamma" {
+		t.Errorf("clicking Gamma = %q, want %q", got, "Gamma")
 	}
 	if _, ok := tt.AccessByRole(ui.RoleList, ""); ok {
 		t.Error("choosing an option left the popup open")
@@ -218,8 +232,8 @@ func TestComboboxClickChooses(t *testing.T) {
 
 // Escape closes an open popup.
 func TestComboboxEscapeCloses(t *testing.T) {
-	text := ""
-	tt := comboboxTester(&text, []string{"Alpha", "Beta"}, ComboboxProps{})
+	text := ui.NewSignal("")
+	tt := comboboxTester(text, []string{"Alpha", "Beta"}, ComboboxProps{})
 	tt.Frame()
 
 	tt.Key(0, ui.KeyTab)
@@ -236,8 +250,8 @@ func TestComboboxEscapeCloses(t *testing.T) {
 // Right to left keeps the filtering and the choice: the direction moves where
 // the parts sit, not what typing and Enter do.
 func TestComboboxRTLFiltersAndChooses(t *testing.T) {
-	text := ""
-	tt := comboboxTester(&text, []string{"Alpha", "Beta", "Gamma"}, ComboboxProps{})
+	text := ui.NewSignal("")
+	tt := comboboxTester(text, []string{"Alpha", "Beta", "Gamma"}, ComboboxProps{})
 	tt.SetDirection(ui.RightToLeft)
 
 	tt.Key(0, ui.KeyTab)
@@ -249,8 +263,8 @@ func TestComboboxRTLFiltersAndChooses(t *testing.T) {
 		t.Error("the filtered popup right to left still shows Alpha")
 	}
 	tt.Key(0, ui.KeyEnter)
-	if text != "Beta" {
-		t.Errorf("Enter right to left chose %q, want %q", text, "Beta")
+	if got := text.Get(); got != "Beta" {
+		t.Errorf("Enter right to left chose %q, want %q", got, "Beta")
 	}
 }
 
@@ -273,7 +287,7 @@ func TestComboboxPads(t *testing.T) {
 // before the context is read.
 func TestComboboxNilTextPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		Combobox(nil, nil, nil, ComboboxProps{})
+		Combobox[[]string](nil, nil, ComboboxProps{})
 	})
 	if !panicked {
 		t.Fatal("Combobox with a nil text pointer did not panic")

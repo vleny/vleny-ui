@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -26,34 +27,40 @@ type TitleBarProps struct {
 }
 
 // TitleBar draws the window band the program owns while the system keeps its
-// own window controls. It reports whether the band was drawn: a full screen
-// window has no controls and no bar, and a caller with state tied to the bar
-// (an open menu, for instance) must reset it when this returns false.
-func TitleBar(c *ui.Context, p TitleBarProps) bool {
+// own window controls. It reports whether the band was drawn when the view was
+// built: a full screen window has no controls and no bar, and a caller with
+// state tied to the bar (an open menu, for instance) resets it when this
+// returns false. The bar's height follows the window after that, so a caller
+// that must reset state as the window goes full screen reads c.TitleBar() in
+// an Effect (or a Dynamic binding) instead of relying on this return value.
+func TitleBar(p TitleBarProps) bool {
+	c := ui.Current()
 	bar := c.TitleBar()
-	if bar.Height == 0 {
+	if bar.Peek().Height == 0 {
 		return false
 	}
-	tk := theme.Of(c)
-	ui.Row(c).Height(TitleBarRoom(c)).Shrink(0).FillWidth().
-		Padding(0, bar.Right+titleBarEndInset, 0, bar.Left+titleBarStartInset).
-		AlignItems(ui.Center).Gap(titleBarGap).Background(tk.Canvas).
+	ui.Row().Style(s.NoShrink(true), s.Width(s.Fill), s.Align(s.Center), s.Gap(titleBarGap), s.Background(s.Palette.Background),
+		s.Dynamic(func() s.Attr {
+			b := bar.Get()
+			return s.Of(
+				s.Height(max(b.Height, titleBarHeight)),
+				s.Padding(0, b.Right+titleBarEndInset, 0, b.Left+titleBarStartInset),
+			)
+		})).
 		DragWindow().Children(func() {
 		if p.Mark != nil {
-			ui.Image(c, p.Mark).Size(IconSize, IconSize)
+			ui.Image(p.Mark).Style(s.Width(IconSize), s.Height(IconSize))
 		}
-		ui.Text(c, p.Title).FontSize(ControlTextSize).
-			FixedLineHeight(ControlTextLine).TextColor(tk.TextPrimary)
+		ui.Text(p.Title).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.TextColor(s.Palette.Text))
 		if p.Context != "" {
-			ui.Text(c, "·").FontSize(ControlTextSize).TextColor(tk.TextTertiary)
+			ui.Text("·").Style(s.FontSize(ControlTextSize), s.TextColor(theme.TextTertiary))
 			width := p.ContextWidth
 			if width == 0 {
 				width = titleBarContextWidth
 			}
-			EllipsisText(c, p.Context, width).FontSize(ControlTextSize).
-				FixedLineHeight(ControlTextLine).TextColor(tk.TextSecondary)
+			EllipsisText(p.Context, width).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.TextColor(s.Palette.TextMuted))
 		}
-		ui.Box(c).Grow(1)
+		ui.Box().Style(s.Grow(1))
 		if p.Actions != nil {
 			p.Actions()
 		}
@@ -66,8 +73,9 @@ func TitleBar(c *ui.Context, p TitleBarProps) bool {
 // titleBarHeight when they take less. Zero in full screen, where the controls
 // hide and no bar is drawn. Overlays that keep clear of the controls use it to
 // start below them.
-func TitleBarRoom(c *ui.Context) float32 {
-	bar := c.TitleBar()
+func TitleBarRoom() float32 {
+	c := ui.Current()
+	bar := c.TitleBar().Peek()
 	if bar.Height == 0 {
 		return 0
 	}
@@ -76,46 +84,47 @@ func TitleBarRoom(c *ui.Context) float32 {
 
 // StatusBar draws the quiet band at the bottom edge; body fills it with the
 // program's entries. The band is a frame, not a tally: what it says is the
-// program's business.
-func StatusBar(c *ui.Context, body func()) {
-	tk := theme.Of(c)
-	ui.Row(c).Height(StatusBarHeight).Shrink(0).FillWidth().PaddingX(statusBarPaddingX).
-		Gap(statusBarGap).AlignItems(ui.Center).Background(tk.Canvas).Children(body)
+// program's business. It returns the band.
+func StatusBar(body func()) ui.Element {
+	return ui.Row().Style(s.Height(StatusBarHeight), s.NoShrink(true), s.Width(s.Fill), s.Padding(0, statusBarPaddingX, 0, statusBarPaddingX), s.Gap(statusBarGap), s.Align(s.Center), s.Background(s.Palette.Background)).Children(body)
 }
 
 // StatusItem is one clickable entry of the status bar in the quiet text color.
-// A nil action keeps it as plain text.
-func StatusItem(c *ui.Context, label, tooltip string, onClick func()) {
-	StatusItemColor(c, label, tooltip, theme.Of(c).TextTertiary, onClick)
+// A nil action keeps it as plain text. It returns the entry.
+func StatusItem(label, tooltip string, onClick func()) ui.Element {
+	return statusItem(label, tooltip, theme.TextTertiary, onClick)
 }
 
 // StatusItemColor is StatusItem in a given text color, for an entry that
-// carries a problem or a success.
-func StatusItemColor(c *ui.Context, label, tooltip string, col ui.Color, onClick func()) {
-	tk := theme.Of(c)
-	b := ui.ButtonBase(c).Height(statusBarItemHeight).Padding(0, statusItemPaddingX).Radius(tk.RadiusSM).
-		AlignItems(ui.Center).Shrink(0).Transition(RowTransition)
+// carries a problem or a success. It returns the entry.
+func StatusItemColor(label, tooltip string, col s.Color, onClick func()) ui.Element {
+	return statusItem(label, tooltip, col, onClick)
+}
+
+// statusItem draws a status entry in col. A palette token or a LightDark pair
+// resolves as the theme paints, so the entry follows a runtime switch.
+func statusItem(label, tooltip string, col s.Color, onClick func()) ui.Element {
+	b := ui.ButtonBase().Style(s.Height(statusBarItemHeight), s.Padding(0, statusItemPaddingX), s.Radius(theme.RadiusSM), s.Align(s.Center), s.NoShrink(true), RowTransition)
 	b.Label(label)
 	if tooltip != "" {
-		Tooltip(c, b, tooltip)
+		Tooltip(b, tooltip)
 	}
 	if onClick == nil {
 		b.Disabled(true)
-	} else if b.Hovered() {
-		b.Background(tk.FillStrong)
+	} else {
+		b.Style(s.Hover(s.Background(s.Palette.SurfacePressed)))
+		b.OnClick(onClick)
 	}
 	b.Children(func() {
-		ui.Text(c, label).FontSize(MetaSize).FixedLineHeight(MetaLine).
-			FontFeatures("tnum").TextColor(col).SingleLine()
+		ui.Text(label).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.FontFeatures("tnum"), s.TextColor(col), s.SingleLine(true))
 	})
-	if onClick != nil && b.Clicked() {
-		onClick()
-	}
+	return b
 }
 
-// StatusSpacer is the expandable gap between groups of status entries.
-func StatusSpacer(c *ui.Context) {
-	ui.Box(c).Grow(1)
+// StatusSpacer is the expandable gap between groups of status entries. It
+// returns the spacer.
+func StatusSpacer() ui.Element {
+	return ui.Box().Style(s.Grow(1))
 }
 
 // ShellProps is the frame a program puts around its pages. Every slot is
@@ -143,26 +152,26 @@ type ShellProps struct {
 // It reports whether the title bar was drawn, as TitleBar does: a full screen
 // window has no band, and a caller with state tied to the band resets it when
 // this returns false.
-func Shell(c *ui.Context, p ShellProps, body func()) bool {
+func Shell(p ShellProps, body func()) bool {
 	if body == nil {
 		body = func() {}
 	}
 	drawn := false
-	ui.Column(c).Fill().Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		if p.TitleBar != nil {
-			drawn = TitleBar(c, *p.TitleBar)
+			drawn = TitleBar(*p.TitleBar)
 		}
-		ui.Row(c).Grow(1).FillWidth().AlignItems(ui.Stretch).Children(func() {
+		ui.Row().Style(s.Grow(1), s.Width(s.Fill), s.Align(s.Stretch)).Children(func() {
 			if p.Nav != nil {
 				p.Nav()
 			}
 			// The content column clips, so a body that outgrows its room
 			// cannot paint over the status bar or the command band.
-			ui.Column(c).Grow(1).FillHeight().Clip().Children(func() {
+			ui.Column().Style(s.Grow(1), s.Height(s.Fill), s.Overflow(s.Clip)).Children(func() {
 				if p.Toolbar != nil {
 					p.Toolbar()
 				}
-				ui.Column(c).Grow(1).FillWidth().Children(body)
+				ui.Column().Style(s.Grow(1), s.Width(s.Fill)).Children(body)
 			})
 		})
 		if p.Status != nil {

@@ -4,16 +4,17 @@ import (
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // contextMenuView is a focusable row carrying a context menu, for the
 // behavior tests below.
-func contextMenuView(items []MenuItemProps, onPick func(int)) func(c *ui.Context) {
-	return func(c *ui.Context) {
-		row := ui.Box(c).Focusable()
-		row.Children(func() { ui.Text(c, "Row") })
-		ContextMenu(c, row, items, onPick)
+func contextMenuView(items []MenuItemProps, onPick func(int)) func() {
+	return func() {
+		row := ui.Box().Focusable()
+		row.Children(func() { ui.Text("Row") })
+		ContextMenu(row, items, onPick)
 	}
 }
 
@@ -46,15 +47,15 @@ func TestContextMenuRightClickOpens(t *testing.T) {
 // A secondary click opens the menu at the point pressed, not at the target's
 // corner.
 func TestContextMenuOpensAtPointer(t *testing.T) {
-	tt := ui.NewTester(func(c *ui.Context) {
-		row := ui.Box(c).Size(240, 120).Focusable()
-		row.Children(func() { ui.Text(c, "Row") })
-		ContextMenu(c, row, sampleMenuItems(), nil)
+	tt := ui.NewTester(func() {
+		row := ui.Box().Style(s.Width(240), s.Height(120)).Focusable()
+		row.Children(func() { ui.Text("Row") })
+		ContextMenu(row, sampleMenuItems(), nil)
 	}, 320, 240)
 	tt.Frame()
 
 	const x, y = 60, 40
-	tt.RightClickAt(x, y)
+	tt.RightClickAt(ui.Point{X: x, Y: y})
 	// Let the entry motion settle, so the bounds are where the panel rests.
 	tt.Advance(MotionNormal)
 	menu, ok := tt.AccessByRole(ui.RoleMenu, "")
@@ -105,7 +106,7 @@ func TestContextMenuDisabledRowDoesNotReport(t *testing.T) {
 	if !ok {
 		t.Fatal("the open menu shows no Duplicate row")
 	}
-	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.ClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 	if picked != -1 {
 		t.Errorf("a disabled row reported index %d", picked)
 	}
@@ -133,11 +134,11 @@ func TestContextMenuEmptyItems(t *testing.T) {
 	}
 }
 
-// A target that is not built in this frame has nowhere to hold the open state;
-// a zero element is a programming error, caught before the context is read.
+// A target that is not live has nowhere to hold the open state; a zero
+// element is a programming error, caught before the context is read.
 func TestContextMenuUnbuiltTargetPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		ContextMenu(nil, ui.Element{}, nil, nil)
+		ContextMenu(ui.Element{}, nil, nil)
 	})
 	if !panicked {
 		t.Fatal("ContextMenu with an unbuilt target did not panic")

@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -24,81 +25,38 @@ func defaultModalFrame() modalFrame {
 	}
 }
 
-// modalPresence keeps a modal panel built through its exit. The flag MyGo
-// watches stays true until the panel has left, so the overlay does not drop
-// under the animation (L-014).
-type modalPresence struct {
-	shown, closing, exiting bool
-}
-
 // modalOverlay builds the keyed, dimmed overlay every modal panel shares. The
-// backdrop and the panel are keyed to open before MyGo reads their state
-// (L-014). build draws the panel on the elevated surface. The scrim and the
-// panel's opacity are one amount: the backdrop is born in the same frame as
-// the panel, so a Transition would never enter, and the keyed panel carries it
-// for both.
+// backdrop and the panel are keyed before MyGo reads their state (L-014).
+// build draws the panel on the elevated surface. The panel's Transition plays
+// the entry and the exit, and DialogBase fades the backdrop with it, so the
+// overlay needs no presence of its own: MyGo keeps the layer built until the
+// panel has left.
 //
-// MyGo drops the overlay the frame the flag turns false (L-014), so the overlay
-// keeps its own presence: a closed panel grows back to the size it entered at
-// over the fast tempo, taking no input, and stays built until it has settled.
-// A backdrop click or Escape, which MyGo reports by turning its flag false,
-// closes the caller's flag the same frame.
+// A backdrop click or Escape turns open false, as clicking an action does; the
+// signal is the caller's own, so no extra binding has to carry the change back.
 //
 // MyGo centers the panel in the backdrop. build gets the backdrop too, so a
 // modal that hangs its panel elsewhere, as the command palette does, can
 // place it; one that keeps the centre leaves the backdrop alone.
-func modalOverlay(c *ui.Context, open *bool, build func(backdrop, panel ui.Element, tk *theme.Tokens)) ui.Element {
-	st := detachedState(c, open, func() modalPresence { return modalPresence{} })
-	if *open {
-		st.shown, st.closing, st.exiting = true, false, false
-	} else if st.shown {
-		st.closing = true
+func modalOverlay(open *ui.Signal[bool], build func(backdrop, panel ui.Element, tk *theme.Tokens)) {
+	if open == nil {
+		return
 	}
-	if !st.shown {
-		return ui.Element{}
-	}
-	// MyGo turns the flag it is given off when the backdrop is clicked or
-	// Escape is pressed; the caller's flag follows below.
-	watched := st.shown
-	gone := false
-	c.Key(open)
-	panel := ui.DialogBase(c, &watched, func(backdrop, panel ui.Element) {
-		panel.Key(open)
-		tk := theme.Of(c)
-		// A dialog comes in larger and contracts, as WinUI 3's ContentDialog
-		// does, and leaves the way it came: at 1.05, over the fast tempo. It
-		// cannot use overlayEnter: the backdrop it sits in is built in the
-		// same frame, so the Transition would never enter (L-014). The scrim
-		// is painted with the panel's own opacity, so the dimming arrives with
-		// the surface instead of ahead of it.
-		var dim float32
-		if st.closing {
-			panel.IgnoreInput(true)
-			dim, gone = panelExit(panel, st, MotionDialogScale)
-			panel.Opacity(dim)
-		} else {
-			dim = panelEnter(c, panel, MotionDialogScale)
-			panel.Opacity(dim)
-		}
-		backdrop.Background(tk.Canvas.Alpha(DialogScrimAlpha * dim))
+	ui.DialogBase(open, func(backdrop, panel ui.Element) {
+		tk := theme.Of()
+		panelEnter(panel, MotionDialogScale)
+		backdrop.Style(s.Background(theme.DialogScrim))
 		build(backdrop, panel, tk)
 	})
-	if !watched {
-		*open = false
-	}
-	if gone {
-		st.shown, st.closing, st.exiting = false, false, false
-		c.Invalidate()
-	}
-	return panel
 }
 
 // modalSurface gives panel the elevated surface every modal shares: the raised
 // fill, the secondary edge and the dialog shadow tier. A modal sets its own
 // inset, corner and placement.
 func modalSurface(panel ui.Element, tk *theme.Tokens) {
-	panel.Background(tk.SurfaceRaised).Border(1, tk.BorderHairline)
-	tk.Elevate(panel, theme.ElevationDialog)
+	panel.Style(s.BorderWidth(1),
+		s.Background(theme.SurfaceRaised), s.BorderColor(theme.BorderHairline))
+	theme.Elevate(panel, theme.ElevationDialog)
 }
 
 // modalName names the panel after its heading. RoleDialog does not take its
@@ -120,34 +78,32 @@ func modalName(panel ui.Element, title, description string) {
 // the footer leave. Only a panel with a height cap needs it: without the cap
 // the panel is as tall as its body, the scroll view never overflows, and the
 // wheel would be captured for nothing.
-func modalContent(c *ui.Context, panel ui.Element, tk *theme.Tokens, m modalFrame, title, description string, body, footer func(), scrollBody bool) {
+func modalContent(panel ui.Element, tk *theme.Tokens, m modalFrame, title, description string, body, footer func(), scrollBody bool) {
 	panel.Children(func() {
 		if title != "" || description != "" {
-			ui.Column(c).Gap(m.headerGap).Children(func() {
+			ui.Column().Style(s.Gap(m.headerGap)).Children(func() {
 				if title != "" {
 					// Two lines is the whole heading: a title that wrapped
 					// freely would push the body down a line at a time until
 					// the dialog said nothing at all. Two lines of TitleLine
 					// come to 56, the height WinUI caps its own title at.
-					ui.Text(c, title).FontSize(TitleSize).FixedLineHeight(TitleLine).
-						FontWeight(FontWeightSemibold).TextColor(tk.TextPrimary).
-						MaxLines(2)
+					ui.Text(title).Style(s.FontSize(TitleSize), s.FixedLineHeight(TitleLine), s.FontWeight(s.Weight(
+						FontWeightSemibold)), s.TextColor(s.Palette.Text), s.MaxLines(2))
 				}
 				if description != "" {
-					ui.Text(c, description).FontSize(tk.FontSizeSM).
-						FixedLineHeight(MetaLine).TextColor(tk.TextDescription)
+					ui.Text(description).Style(s.FontSize(tk.FontSizeSM), s.FixedLineHeight(MetaLine), s.TextColor(theme.TextDescription))
 				}
 			})
 		}
 		switch {
 		case body == nil:
 		case scrollBody:
-			ui.Scroll(c).FillWidth().Grow(1).MinHeight(0).Children(body)
+			ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.MinHeight(0)).Children(body)
 		default:
 			body()
 		}
 		if footer != nil {
-			ui.Row(c).FillWidth().Gap(m.footerGap).Justify(ui.End).Children(footer)
+			ui.Row().Style(s.Width(s.Fill), s.Gap(m.footerGap), s.Justify(s.End)).Children(footer)
 		}
 	})
 }

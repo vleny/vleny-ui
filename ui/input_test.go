@@ -4,32 +4,32 @@ import (
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
 )
 
 func TestInputLook(t *testing.T) {
-	tk := theme.Dark()
 	tests := []struct {
 		name                string
 		readOnly            bool
-		bg, fg, placeholder ui.Color
+		bg, fg, placeholder s.Color
 	}{
 		{
 			"editable",
 			false,
-			tk.SurfaceInput, tk.TextPrimary, tk.TextPlaceholder,
+			theme.SurfaceInput, theme.TextPrimary, theme.TextPlaceholder,
 		},
 		{
 			"read only",
 			true,
-			tk.Surface, tk.TextSecondary, tk.TextPlaceholder,
+			theme.Surface, theme.TextSecondary, theme.TextPlaceholder,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			bg, fg, placeholder := inputLook(&tk, tt.readOnly)
+			bg, fg, placeholder := inputLook(tt.readOnly)
 			if bg != tt.bg || fg != tt.fg || placeholder != tt.placeholder {
 				t.Fatalf("inputLook(%v) = (%v, %v, %v), want (%v, %v, %v)",
 					tt.readOnly, bg, fg, placeholder, tt.bg, tt.fg, tt.placeholder)
@@ -51,7 +51,7 @@ func TestInputMetrics(t *testing.T) {
 
 func TestInputNilValue(t *testing.T) {
 	// Input checks value before it reads c, so the nil context never matters.
-	msg, panicked := recoverMessage(func() { Input(nil, nil, InputProps{}) })
+	msg, panicked := recoverMessage(func() { Input(nil, InputProps{}) })
 	if !panicked {
 		t.Fatal("Input with a nil value did not panic")
 	}
@@ -65,28 +65,28 @@ func TestInputNilValue(t *testing.T) {
 // focuses.
 func TestControlTransition(t *testing.T) {
 	tr := controlTransition
-	if tr.Duration != MotionFast {
-		t.Errorf("duration = %v, want %v", tr.Duration, MotionFast)
+	if tr.Animation.Duration != MotionFast {
+		t.Errorf("duration = %v, want %v", tr.Animation.Duration, MotionFast)
 	}
-	if tr.Ease == nil {
+	if tr.Animation.Ease == nil {
 		t.Error("ease is nil, want the standard curve")
 	}
 	if !tr.Colors {
 		t.Error("Colors is off: the border would snap")
 	}
-	if tr.Position || tr.Size || tr.Shadows {
-		t.Errorf("Position %v, Size %v, Shadows %v; want colors only",
-			tr.Position, tr.Size, tr.Shadows)
+	if tr.Position || tr.Size || tr.Shadow {
+		t.Errorf("Position %v, Size %v, Shadow %v; want colors only",
+			tr.Position, tr.Size, tr.Shadow)
 	}
 }
 
 // Password marks the field as a password to assistive technology and keeps the
-// text out of its accessible value; typing still writes *value. Without the
-// flag the input reports itself as plain and shows its text.
+// text out of its accessible value; typing still writes value. Without the flag
+// the input reports itself as plain and shows its text.
 func TestInputPasswordHidesText(t *testing.T) {
-	value := ""
-	tt := ui.NewTester(func(c *ui.Context) {
-		Input(c, &value, InputProps{Password: true}).Label("Password")
+	value := ui.NewSignal("")
+	tt := ui.NewTester(func() {
+		Input(value, InputProps{Password: true}).Label("Password")
 	}, 320, 240)
 	tt.Frame()
 
@@ -101,16 +101,16 @@ func TestInputPasswordHidesText(t *testing.T) {
 	tt.Key(0, ui.KeyTab)
 	tt.Type("s3cret")
 	tt.Frame()
-	if value != "s3cret" {
-		t.Errorf("typed value = %q, want s3cret", value)
+	if got := value.Get(); got != "s3cret" {
+		t.Errorf("typed value = %q, want s3cret", got)
 	}
 	if info, ok := tt.AccessByRole(ui.RoleTextField, "Password"); !ok || info.Value != "" {
 		t.Errorf("password field accessible value = %q, want it empty", info.Value)
 	}
 
-	plain := ""
-	pt := ui.NewTester(func(c *ui.Context) {
-		Input(c, &plain, InputProps{}).Label("Name")
+	plain := ui.NewSignal("")
+	pt := ui.NewTester(func() {
+		Input(plain, InputProps{}).Label("Name")
 	}, 320, 240)
 	pt.Frame()
 	if info, ok := pt.AccessByRole(ui.RoleTextField, "Name"); !ok || info.Password {
@@ -122,13 +122,13 @@ func TestInputPasswordHidesText(t *testing.T) {
 // hides text only in a single-line input: the area stays a plain multi-line
 // field.
 func TestTextAreaPasswordDoesNothing(t *testing.T) {
-	value := ""
-	tt := ui.NewTester(func(c *ui.Context) {
-		TextArea(c, &value, TextAreaProps{Password: true}).Label("Notes")
+	value := ui.NewSignal("")
+	tt := ui.NewTester(func() {
+		TextArea(value, TextAreaProps{Password: true}).Label("Notes")
 	}, 320, 240)
 	tt.Frame()
 
-	info, ok := tt.Access("Notes")
+	info, ok := tt.AccessNamed("Notes")
 	if !ok {
 		t.Fatal("the text area is not named Notes")
 	}

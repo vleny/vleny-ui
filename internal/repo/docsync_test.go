@@ -1,4 +1,4 @@
-package vlenyui
+package repo
 
 import (
 	"fmt"
@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/egoist/mygo/ui"
+	"github.com/egoist/mygo/style"
 
 	"github.com/vleny/vleny-ui/theme"
 	vlenyui "github.com/vleny/vleny-ui/ui"
@@ -38,7 +38,7 @@ type docPage struct {
 
 func sitePages(t *testing.T) []docPage {
 	t.Helper()
-	root := filepath.Join("website", "src", "content", "docs")
+	root := filepath.Join(repoRoot(t), "website", "src", "content", "docs")
 	var pages []docPage
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -123,15 +123,17 @@ type goSymbols struct {
 
 // loadGoSymbols reads the exported API per package directory, because a page's
 // entry names a symbol in the package its source link points at: two packages
-// can export the same short name.
+// can export the same short name. Directory keys stay relative to the module
+// root; only the reads are joined to it.
 func loadGoSymbols(t *testing.T) map[string]goSymbols {
 	t.Helper()
+	root := repoRoot(t)
 	out := map[string]goSymbols{}
 	dirs := []string{"ui", "theme", filepath.Join("ui", "graph")}
 	fset := token.NewFileSet()
 	for _, dir := range dirs {
 		s := goSymbols{top: map[string]bool{}, methods: map[string]bool{}}
-		entries, err := os.ReadDir(dir)
+		entries, err := os.ReadDir(filepath.Join(root, dir))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -140,7 +142,7 @@ func loadGoSymbols(t *testing.T) map[string]goSymbols {
 			if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 				continue
 			}
-			file, err := parser.ParseFile(fset, filepath.Join(dir, name), nil, 0)
+			file, err := parser.ParseFile(fset, filepath.Join(root, dir, name), nil, 0)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -269,7 +271,9 @@ func TestDocsNameRealSymbols(t *testing.T) {
 }
 
 // Every exported constructor is a page entry. A new control without docs, or a
-// page whose entry was dropped during an edit, fails here.
+// page whose entry was dropped during an edit, fails here. A constructor is any
+// exported top-level function returning a MyGo element; MyGo 1.0 constructors
+// take no *ui.Context, so the return type is what identifies one now.
 func TestEveryConstructorIsDocumented(t *testing.T) {
 	pages := sitePages(t)
 	documented := map[string]bool{}
@@ -280,9 +284,10 @@ func TestEveryConstructorIsDocumented(t *testing.T) {
 			}
 		}
 	}
+	root := repoRoot(t)
 	fset := token.NewFileSet()
 	for _, dir := range []string{"ui"} {
-		entries, err := os.ReadDir(dir)
+		entries, err := os.ReadDir(filepath.Join(root, dir))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -291,7 +296,7 @@ func TestEveryConstructorIsDocumented(t *testing.T) {
 			if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
 				continue
 			}
-			file, err := parser.ParseFile(fset, filepath.Join(dir, name), nil, 0)
+			file, err := parser.ParseFile(fset, filepath.Join(root, dir, name), nil, 0)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -300,7 +305,7 @@ func TestEveryConstructorIsDocumented(t *testing.T) {
 				if !ok || fn.Recv != nil || !fn.Name.IsExported() {
 					continue
 				}
-				if !startsWithContext(fn.Type.Params) {
+				if !returnsElement(fn.Type.Results) {
 					continue
 				}
 				if !documented[fn.Name.Name] {
@@ -311,21 +316,10 @@ func TestEveryConstructorIsDocumented(t *testing.T) {
 	}
 }
 
-func startsWithContext(params *ast.FieldList) bool {
-	if params == nil || len(params.List) == 0 {
-		return false
-	}
-	star, ok := params.List[0].Type.(*ast.StarExpr)
-	if !ok {
-		return false
-	}
-	sel, ok := star.X.(*ast.SelectorExpr)
-	return ok && sel.Sel.Name == "Context"
-}
-
 func TestDocsFrontmatterAndFamilies(t *testing.T) {
+	root := repoRoot(t)
 	pages := sitePages(t)
-	familyFile, err := os.ReadFile(filepath.Join("website", "src", "data", "families.ts"))
+	familyFile, err := os.ReadFile(filepath.Join(root, "website", "src", "data", "families.ts"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -361,7 +355,7 @@ func TestDocsFrontmatterAndFamilies(t *testing.T) {
 			const blob = "/blob/main/"
 			if i := strings.Index(page.source, blob); i >= 0 {
 				path := page.source[i+len(blob):]
-				if _, err := os.Stat(path); err != nil {
+				if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(path))); err != nil {
 					t.Errorf("%s: source %q does not exist", page.path, path)
 				}
 			}
@@ -392,7 +386,7 @@ func TestDocsFrontmatterAndFamilies(t *testing.T) {
 		}
 	}
 	for slug := range slugs {
-		if _, err := os.Stat(filepath.Join("website", "src", "content", "families", slug+".md")); err != nil {
+		if _, err := os.Stat(filepath.Join(root, "website", "src", "content", "families", slug+".md")); err != nil {
 			t.Errorf("families.ts names %q but content/families/%s.md is missing", slug, slug)
 		}
 	}
@@ -442,7 +436,8 @@ func checkSectionOrder(t *testing.T, page docPage) {
 }
 
 func TestSiteTokensMirrorTheKit(t *testing.T) {
-	body, err := os.ReadFile(filepath.Join("website", "src", "styles", "tokens.css"))
+	root := repoRoot(t)
+	body, err := os.ReadFile(filepath.Join(root, "website", "src", "styles", "tokens.css"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -493,7 +488,7 @@ func TestSiteTokensMirrorTheKit(t *testing.T) {
 	light, dark := theme.Light(), theme.Dark()
 	colors := []struct {
 		css         string
-		light, dark ui.Color
+		light, dark style.Color
 	}{
 		{"--canvas", light.Canvas, dark.Canvas},
 		{"--surface", light.Surface, dark.Surface},
@@ -573,7 +568,7 @@ func parseCSSVariables(css string) map[string]string {
 }
 
 // parseCSSColorPair reads either a plain color or light-dark(light, dark).
-func parseCSSColorPair(raw string) (ui.Color, ui.Color, error) {
+func parseCSSColorPair(raw string) (style.Color, style.Color, error) {
 	raw = strings.TrimSpace(raw)
 	if !strings.HasPrefix(raw, "light-dark(") {
 		c, err := parseCSSColor(raw)
@@ -582,11 +577,11 @@ func parseCSSColorPair(raw string) (ui.Color, ui.Color, error) {
 	inner := strings.TrimSuffix(strings.TrimPrefix(raw, "light-dark("), ")")
 	parts := splitTopLevel(inner)
 	if len(parts) != 2 {
-		return ui.Color{}, ui.Color{}, fmt.Errorf("light-dark needs two colors")
+		return style.Color{}, style.Color{}, fmt.Errorf("light-dark needs two colors")
 	}
 	light, err := parseCSSColor(parts[0])
 	if err != nil {
-		return ui.Color{}, ui.Color{}, err
+		return style.Color{}, style.Color{}, err
 	}
 	dark, err := parseCSSColor(parts[1])
 	return light, dark, err
@@ -612,40 +607,40 @@ func splitTopLevel(s string) []string {
 	return parts
 }
 
-func parseCSSColor(s string) (ui.Color, error) {
+func parseCSSColor(s string) (style.Color, error) {
 	s = strings.TrimSpace(s)
 	if strings.HasPrefix(s, "#") {
 		hex := strings.TrimPrefix(s, "#")
 		if len(hex) != 6 {
-			return ui.Color{}, fmt.Errorf("unsupported hex %q", s)
+			return style.Color{}, fmt.Errorf("unsupported hex %q", s)
 		}
 		v, err := strconv.ParseUint(hex, 16, 32)
 		if err != nil {
-			return ui.Color{}, err
+			return style.Color{}, err
 		}
-		return ui.RGB(uint8(v>>16), uint8(v>>8), uint8(v)), nil
+		return style.RGB(uint8(v>>16), uint8(v>>8), uint8(v)), nil
 	}
 	if strings.HasPrefix(s, "rgba(") {
 		inner := strings.TrimSuffix(strings.TrimPrefix(s, "rgba("), ")")
 		parts := strings.Split(inner, ",")
 		if len(parts) != 4 {
-			return ui.Color{}, fmt.Errorf("rgba needs four values")
+			return style.Color{}, fmt.Errorf("rgba needs four values")
 		}
 		var values [3]uint8
 		for i := range 3 {
 			v, err := strconv.Atoi(strings.TrimSpace(parts[i]))
 			if err != nil {
-				return ui.Color{}, err
+				return style.Color{}, err
 			}
 			values[i] = uint8(v)
 		}
 		alpha, err := strconv.ParseFloat(strings.TrimSpace(parts[3]), 32)
 		if err != nil {
-			return ui.Color{}, err
+			return style.Color{}, err
 		}
-		return ui.RGBA(values[0], values[1], values[2], float32(alpha)), nil
+		return style.RGBA(values[0], values[1], values[2], float32(alpha)), nil
 	}
-	return ui.Color{}, fmt.Errorf("unsupported color %q", s)
+	return style.Color{}, fmt.Errorf("unsupported color %q", s)
 }
 
 // findOnly takes exactly one path from a glob. A pattern matching nothing or
@@ -662,10 +657,32 @@ func findOnly(t *testing.T, glob string) string {
 	return matches[0]
 }
 
-// The CLI, CI and the justfile all pin the same toolchain; a bump in one
-// without the others is a silent mismatch.
+// requireVersionRefs fails when path has no reference matching pattern, or
+// when any reference captures something other than want. It is how the
+// toolchain test catches one prose or workflow file drifting from go.mod.
+func requireVersionRefs(t *testing.T, path, pattern, want, what string) {
+	t.Helper()
+	body, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	matches := regexp.MustCompile(pattern).FindAllStringSubmatch(string(body), -1)
+	if len(matches) == 0 {
+		t.Errorf("%s: no %s reference matching %q", path, what, pattern)
+		return
+	}
+	for _, m := range matches {
+		if m[1] != want {
+			t.Errorf("%s: %s = %s, want %s", path, what, m[1], want)
+		}
+	}
+}
+
+// The CLI, CI, the justfile and the public descriptions all pin the same
+// toolchain; a bump in one without the others is a silent mismatch.
 func TestToolchainVersionsAgree(t *testing.T) {
-	gomod, err := os.ReadFile("go.mod")
+	root := repoRoot(t)
+	gomod, err := os.ReadFile(filepath.Join(root, "go.mod"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -680,28 +697,43 @@ func TestToolchainVersionsAgree(t *testing.T) {
 	if mygo == nil {
 		t.Fatal("go.mod has no MyGo requirement")
 	}
-	justfile, err := os.ReadFile("justfile")
+	goWant, mygoWant := goVersion[1], mygo[1]
+
+	justfile, err := os.ReadFile(filepath.Join(root, "justfile"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	just := regexp.MustCompile(`(?m)^mygo_version := "(\S+)"`).FindStringSubmatch(string(justfile))
-	if just == nil || just[1] != mygo[1] {
-		t.Errorf("justfile mygo_version = %v, go.mod requires %s", just, mygo[1])
+	if just == nil || just[1] != mygoWant {
+		t.Errorf("justfile mygo_version = %v, go.mod requires %s", just, mygoWant)
 	}
-	workflow := findOnly(t, filepath.Join(".github", "workflows", "ci.yml"))
-	ci, err := os.ReadFile(workflow)
+
+	ciPath := findOnly(t, filepath.Join(root, ".github", "workflows", "ci.yml"))
+	ci, err := os.ReadFile(ciPath)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(string(ci), "go-version-file: go.mod") {
 		t.Error("ci.yml does not read the Go version from go.mod")
 	}
+	requireVersionRefs(t, ciPath, `mygo@(\S+)`, mygoWant, "MyGo tool")
+	pages := findOnly(t, filepath.Join(root, ".github", "workflows", "pages.yml"))
+	requireVersionRefs(t, pages, `mygo@(\S+)`, mygoWant, "MyGo tool")
+
+	// The versions a reader is told to install, and the version the site's
+	// front page advertises, must match the module they are installing.
+	requireVersionRefs(t, filepath.Join(root, "README.md"), `Go ([0-9]+\.[0-9]+\.[0-9]+)\+`, goWant, "Go version")
+	requireVersionRefs(t, filepath.Join(root, "README.md"), `MyGo (v[0-9][0-9A-Za-z.\-]*)`, mygoWant, "MyGo version")
+	requireVersionRefs(t, filepath.Join(root, "website", "src", "pages", "index.astro"), `MyGo (v[0-9][0-9A-Za-z.\-]*)`, mygoWant, "MyGo version")
+	requireVersionRefs(t, filepath.Join(root, "website", "src", "pages", "llms.txt.ts"), `Go ([0-9]+\.[0-9]+\.[0-9]+)\+`, goWant, "Go version")
+	requireVersionRefs(t, filepath.Join(root, "website", "src", "pages", "llms.txt.ts"), `MyGo (v[0-9][0-9A-Za-z.\-]*)`, mygoWant, "MyGo version")
 }
 
 // The site's package version is the tag the docs describe. A release bump that
 // skips package.json leaves the site footer and llms.txt on the old number.
 func TestSiteVersionMatchesLatestTag(t *testing.T) {
-	pkg, err := os.ReadFile(filepath.Join("website", "package.json"))
+	root := repoRoot(t)
+	pkg, err := os.ReadFile(filepath.Join(root, "website", "package.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -717,8 +749,16 @@ func TestSiteVersionMatchesLatestTag(t *testing.T) {
 
 func latestTag(t *testing.T) string {
 	t.Helper()
-	out, err := exec.Command("git", "describe", "--tags", "--abbrev=0").Output()
+	cmd := exec.Command("git", "describe", "--tags", "--abbrev=0")
+	cmd.Dir = repoRoot(t)
+	out, err := cmd.Output()
 	if err != nil {
+		// CI checks out the repo; a checkout without tags would turn the site
+		// version gate into a permanent no-op, so fail there instead of
+		// skipping. Locally a fresh clone may legitimately have no tags.
+		if os.Getenv("CI") != "" {
+			t.Fatalf("no tags in CI; the checkout must fetch tags: %v", err)
+		}
 		t.Skipf("no tags: %v", err)
 	}
 	return strings.TrimSpace(string(out))
@@ -728,7 +768,8 @@ func latestTag(t *testing.T) string {
 // renamed or added page without a preview leaves the catalog with a hole; the
 // built-in walk keeps the check close to the thing it guards.
 func TestEveryFamilyHasAPreview(t *testing.T) {
-	families, err := os.ReadDir(filepath.Join("website", "src", "content", "families"))
+	root := repoRoot(t)
+	families, err := os.ReadDir(filepath.Join(root, "website", "src", "content", "families"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -736,7 +777,7 @@ func TestEveryFamilyHasAPreview(t *testing.T) {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".md") {
 			continue
 		}
-		path := filepath.Join("website", "src", "content", "families", entry.Name())
+		path := filepath.Join(root, "website", "src", "content", "families", entry.Name())
 		body, err := os.ReadFile(path)
 		if err != nil {
 			t.Fatal(err)
@@ -757,7 +798,8 @@ func TestEveryFamilyHasAPreview(t *testing.T) {
 // directory must be the one the site reads: a stale path here writes the PNGs
 // where Astro never looks, and the catalog silently shows no previews.
 func TestPreviewRecipeTargetsTheSite(t *testing.T) {
-	justfile, err := os.ReadFile("justfile")
+	root := repoRoot(t)
+	justfile, err := os.ReadFile(filepath.Join(root, "justfile"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -776,7 +818,7 @@ func TestPreviewRecipeTargetsTheSite(t *testing.T) {
 		t.Fatal("the previews recipe names no pages")
 	}
 
-	all, err := os.ReadFile(filepath.Join("cmd", "gallery", "pages.go"))
+	all, err := os.ReadFile(filepath.Join(root, "cmd", "gallery", "pages.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -794,7 +836,7 @@ func TestPreviewRecipeTargetsTheSite(t *testing.T) {
 	if pngLine == nil {
 		t.Fatal("could not find the preview output path")
 	}
-	outDir := filepath.Dir(filepath.FromSlash(pngLine[1]))
+	outDir := filepath.Join(root, filepath.Dir(filepath.FromSlash(pngLine[1])))
 	if _, err := os.Stat(outDir); err != nil {
 		t.Errorf("just previews writes to %s, which is not the site's asset directory", outDir)
 	}

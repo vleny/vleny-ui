@@ -3,14 +3,15 @@ package vlenyui
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // The leading segment runs its action, and the arrow opens the menu.
 func TestSplitButtonActionAndMenu(t *testing.T) {
 	clicked, picked := 0, -1
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitButton(c, "Save", SplitButtonProps{
+	tr := ui.NewTester(func() {
+		SplitButton("Save", SplitButtonProps{
 			Items: []MenuItemProps{
 				{Label: "Save as"},
 				{Label: "Export"},
@@ -40,8 +41,8 @@ func TestSplitButtonActionAndMenu(t *testing.T) {
 // A separator keeps its place, so the row after it reports its own index.
 func TestSplitButtonSeparatorKeepsIndex(t *testing.T) {
 	picked := -1
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitButton(c, "Run", SplitButtonProps{
+	tr := ui.NewTester(func() {
+		SplitButton("Run", SplitButtonProps{
 			Items: []MenuItemProps{
 				{Label: "Run"},
 				{Separator: true},
@@ -65,8 +66,8 @@ func TestSplitButtonSeparatorKeepsIndex(t *testing.T) {
 // A row's own Action wins over the menu's onPick.
 func TestSplitButtonActionWinsOverOnPick(t *testing.T) {
 	ran, picked := false, -1
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitButton(c, "Send", SplitButtonProps{
+	tr := ui.NewTester(func() {
+		SplitButton("Send", SplitButtonProps{
 			Items: []MenuItemProps{
 				{Label: "Later", Action: func() { ran = true }},
 			},
@@ -88,25 +89,26 @@ func TestSplitButtonActionWinsOverOnPick(t *testing.T) {
 // Both variants stand on the kit's height ladder, so a split button lines up
 // with the buttons beside it, primary included.
 func TestSplitButtonMatchesButtonHeight(t *testing.T) {
-	var plain, primary, split, splitPrimary ui.Rect
-	tr := ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Gap(8).Children(func() {
-			plain = Button(c, "Plain", ButtonProps{}).Bounds()
-			primary = Button(c, "Primary", ButtonProps{Variant: Primary}).Bounds()
-			split = SplitButton(c, "Split", SplitButtonProps{}).Bounds()
-			splitPrimary = SplitButton(c, "Split primary", SplitButtonProps{Primary: true}).Bounds()
+	var plain, primary, split, splitPrimary ui.Element
+	tr := ui.NewTester(func() {
+		ui.Row().Style(s.Gap(8)).Children(func() {
+			plain = Button("Plain", ButtonProps{})
+			primary = Button("Primary", ButtonProps{Variant: Primary})
+			split = SplitButton("Split", SplitButtonProps{})
+			splitPrimary = SplitButton("Split primary", SplitButtonProps{Primary: true})
 		})
 	}, 480, 300)
 	tr.Frame()
 	tr.Frame()
+	// A frame's bounds are the last frame's, so read them after the frames.
 	for _, tc := range []struct {
 		name string
 		box  ui.Rect
 	}{
-		{"plain button", plain},
-		{"primary button", primary},
-		{"split button", split},
-		{"primary split button", splitPrimary},
+		{"plain button", plain.Bounds()},
+		{"primary button", primary.Bounds()},
+		{"split button", split.Bounds()},
+		{"primary split button", splitPrimary.Bounds()},
 	} {
 		if !near(tc.box.H, buttonHeightMiddle) {
 			t.Errorf("%s is %v high, want the buttonHeightMiddle token %v", tc.name, tc.box.H, buttonHeightMiddle)
@@ -119,7 +121,7 @@ func TestSplitButtonMatchesButtonHeight(t *testing.T) {
 // MyGo's panel with the kit's surface on it.
 func TestSplitButtonMenuTakesTheKitPanel(t *testing.T) {
 	items := []MenuItemProps{{Label: "Save as"}, {Label: "Export"}}
-	open := false
+	open := ui.NewSignal(false)
 	inset := func(tt *ui.Tester) float32 {
 		t.Helper()
 		menu, ok := tt.AccessByRole(ui.RoleMenu, "")
@@ -133,7 +135,7 @@ func TestSplitButtonMenuTakesTheKitPanel(t *testing.T) {
 		return row.Bounds.X - menu.Bounds.X
 	}
 
-	own := ui.NewTester(menuButtonView(&open, items, nil), 480, 300)
+	own := ui.NewTester(menuButtonView(open, items, nil), 480, 300)
 	if err := own.Click("Actions"); err != nil {
 		t.Fatalf("click the kit menu's trigger: %v", err)
 	}
@@ -141,8 +143,8 @@ func TestSplitButtonMenuTakesTheKitPanel(t *testing.T) {
 	own.Advance(2 * MotionNormal)
 	want := inset(own)
 
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitButton(c, "Save", SplitButtonProps{Items: items})
+	tr := ui.NewTester(func() {
+		SplitButton("Save", SplitButtonProps{Items: items})
 	}, 480, 300)
 	if err := tr.Click("More options"); err != nil {
 		t.Fatalf("click arrow: %v", err)
@@ -157,8 +159,8 @@ func TestSplitButtonMenuTakesTheKitPanel(t *testing.T) {
 // reports its index.
 func TestSplitButtonRadioRows(t *testing.T) {
 	picked := -1
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitButton(c, "Sort", SplitButtonProps{
+	tr := ui.NewTester(func() {
+		SplitButton("Sort", SplitButtonProps{
 			Items: []MenuItemProps{
 				{Label: "Name", Radio: true, Checked: true},
 				{Label: "Date", Radio: true},
@@ -185,13 +187,50 @@ func TestSplitButtonRadioRows(t *testing.T) {
 
 // The arrow takes the caller's name when one is given.
 func TestSplitButtonNamesArrow(t *testing.T) {
-	tr := ui.NewTester(func(c *ui.Context) {
-		SplitButton(c, "Save", SplitButtonProps{
+	tr := ui.NewTester(func() {
+		SplitButton("Save", SplitButtonProps{
 			MoreLabel: "More save actions",
 			Items:     []MenuItemProps{{Label: "Save as"}},
 		})
 	}, 480, 300)
-	if _, ok := tr.Access("More save actions"); !ok {
+	if _, ok := tr.AccessNamed("More save actions"); !ok {
 		t.Fatal("the arrow did not take MoreLabel")
+	}
+}
+
+// A row's glyph reaches MyGo's drawn menu as an icon, made once per SVG, so a
+// split button's menu shows the same icon the kit's own Menu would. The rows
+// stay choosable with it.
+func TestSplitButtonMenuCarriesIcons(t *testing.T) {
+	if ic := menuIcon(nil); ic != nil {
+		t.Fatal("a nil glyph made a menu icon")
+	}
+	first := menuIcon(Icon("copy"))
+	if first == nil {
+		t.Fatal("the copy glyph did not become a menu icon")
+	}
+	if again := menuIcon(Icon("copy")); again != first {
+		t.Fatal("the same glyph made a second menu icon")
+	}
+
+	picked := -1
+	tr := ui.NewTester(func() {
+		SplitButton("Copy", SplitButtonProps{
+			Items: []MenuItemProps{
+				{Label: "Copy", Icon: Icon("copy")},
+				{Label: "Save", Icon: Icon("save")},
+			},
+			OnPick: func(i int) { picked = i },
+		})
+	}, 480, 300)
+	if err := tr.Click("More options"); err != nil {
+		t.Fatalf("click arrow: %v", err)
+	}
+	tr.Frame()
+	if err := tr.Click("Save"); err != nil {
+		t.Fatalf("click Save: %v", err)
+	}
+	if picked != 1 {
+		t.Fatalf("picked %d, want 1 (Save)", picked)
 	}
 }

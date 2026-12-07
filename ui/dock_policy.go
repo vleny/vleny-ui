@@ -72,6 +72,7 @@ func dockZoneEdge(z dockZone) DockEdge {
 // dockTargetFor names the drop a host and a zone would take. at is the strip
 // insertion place, or -1 for a body drop.
 func dockTargetFor(h dockHost, zone dockZone, at int) DockDropTarget {
+	h = h.live()
 	t := DockDropTarget{Edge: dockZoneEdge(zone)}
 	switch h.kind {
 	case dockHostBorder:

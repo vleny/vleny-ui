@@ -4,7 +4,7 @@
 # Script recipes use sh. On Windows, keep an sh on PATH (Git Bash ships one).
 # Recipe groups need just 1.27+.
 
-mygo_version := "v0.11.1"
+mygo_version := "v1.0.0-beta.5"
 
 # List recipes.
 default:
@@ -19,6 +19,11 @@ build:
 [group('check')]
 vet:
     go vet ./...
+
+# Report suspicious constructs with MyGo's own vet pass.
+[group('check')]
+mygo-vet:
+    go run github.com/egoist/mygo/cmd/mygo@{{mygo_version}} vet .
 
 # Run the tests.
 [group('check')]
@@ -44,7 +49,7 @@ fmt-check:
 
 # Everything CI checks, plus the gofmt gate. Fails fast on formatting.
 [group('check')]
-check: fmt-check build vet test
+check: fmt-check build vet mygo-vet test
 
 # Open the component gallery.
 [group('run')]

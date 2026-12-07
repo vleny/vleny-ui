@@ -34,7 +34,7 @@
 | L-029 | 拖动标签自绘拖动，不借滑块基座 | 有效 |
 | L-030 | Draw 回调只画，不查构建期元素 | 有效 |
 | L-031 | 展开器的箭头是唯一触发器 | 有效 |
-| L-032 | 列表只固定行节奏，选择与重排仍归 ListState | 有效 |
+| L-032 | 列表只固定行节奏，数据与选择归调用方 | 有效 |
 | L-033 | 几何令牌只为调用方对齐而导出 | 有效 |
 | L-034 | 节点图模型独立成包，画布只做投影 | 有效 |
 | L-035 | 渲染器数据走不透明的 Extra | 有效 |
@@ -44,6 +44,12 @@
 | L-039 | 类型目录是声明式导出，迁移仍归代码 | 有效 |
 | L-040 | CommandBar 是 Toolbar 上的命令模型 | 有效 |
 | L-041 | 编译主题按 WinUI 角色映射 | 有效 |
+| L-042 | 单一令牌源与三层颜色 | 有效（细化 L-003、L-015） |
+| L-043 | Apply/FollowSystem 与自定义调色板契约 | 有效 |
+| L-044 | 值类型公开 API | 有效 |
+| L-045 | NavPane 采用 parts 模型 | 有效 |
+| L-046 | 选项列表用 ListValue 数据驱动 | 有效 |
+| L-047 | 扁平包结构与 internal/repo 门禁 | 有效 |
 
 ## L-001 独立库在上游，软件跟随库
 
@@ -55,7 +61,7 @@ MyGo 提供框架、控件行为与无障碍；本库只固定 Vleny 的选择�
 
 ## L-003 令牌是唯一来源
 
-颜色、字号基数、圆角只来自 `theme/tokens.go` 与 `theme.Of(c)`；DIP 度量与字号/行高阶梯只来自 `ui/tokens.go`；组件内不写裸值。`Of` 与 `Theme()` 返回共享值，调用方不得修改；需要变体时新建调色板并 `theme.Compile`。新增一档要先说明为什么现有档位不够。
+颜色、字号基数与圆角只来自 `theme/`；DIP 度量只来自 `ui/tokens.go`，字号/行高阶梯在 `theme/scale.go`（`ui/tokens.go` 保留对外别名）；组件内不写裸值。颜色分三层读取（细节见 L-042）：调色板值是 `theme/tokens.go` 的 `Tokens` 与 `Dark()` / `Light()`，组件样式读 `theme/roles.go` 的包级角色，只有自定义调色板与颜色计算才取 `Of` / `OfTheme` / `OfPainter` 快照；字号与圆角阶梯在 `theme/scale.go`。`Theme()` 与 `Of*` 返回共享值，调用方不得修改；需要变体时新建调色板并 `theme.Compile`。新增一档要先说明为什么现有档位不够。
 
 ## L-004 外壳给槽位，不给信息架构
 
@@ -67,7 +73,7 @@ MyGo 提供框架、控件行为与无障碍；本库只固定 Vleny 的选择�
 
 ## L-006 依赖边界由测试守护
 
-只允许标准库、`github.com/egoist/mygo` 与本模块自身。应用或领域包会把库绑到一款软件的数据模型；`dependency_test.go` 遍历所有子包，让这条规则变成会失败的测试。新增第三方基座先写决策。
+只允许标准库、`github.com/egoist/mygo` 与本模块自身。应用或领域包会把库绑到一款软件的数据模型；`internal/repo` 遍历所有子包，让这条规则变成会失败的测试。新增第三方基座先写决策。
 
 ## L-007 图标内嵌，缺失即 panic
 
@@ -87,15 +93,15 @@ MyGo 提供框架、控件行为与无障碍；本库只固定 Vleny 的选择�
 
 ## L-011 折叠与树的状态归属
 
-`Collapsible`、`Accordion` 的 nil `Open` 由库自持，初始收起；`AccordionItem.Key` 让自持状态跟随条目而不是位置。`Tree` 把选中的 ID 写回 `*selected` 再回调，与 `Select`、`Tabs`、`Segmented` 一致；树仍不保存业务数据。展开箭头放在行尾，与 `Collapsible` 的披露标记同一位置。`Tree` 的箭头与行底色有过渡，子行随 `open` 同帧出现或消失；`Collapsible`/`Accordion` 的面板高度由基座动画。
+`Collapsible`、`Accordion` 的 nil `Open` 由库自持，初始收起；`AccordionItem.Key` 让自持状态跟随条目而不是位置。`Tree` 把选中的 ID 写回调用方的 `*ui.Signal[string]`，展开的分支写回 `*ui.Set[string]`，与 `Select`、`Tabs`、`Segmented` 一致；树仍不保存业务数据。展开箭头放在行尾，与 `Collapsible` 的披露标记同一位置。`Tree` 的箭头与行底色有过渡，子行随展开集合同帧出现或消失；`Collapsible`/`Accordion` 的面板高度由基座动画。
 
 ## L-012 导航侧栏只给壳
 
-`NavPane` 固定侧栏的宽度、内边距、间距、表面与高度行为；`NavSection`、`NavItem` 转调 MyGo 的侧栏基座。条目、分组、顺序、图标、徽标和选中模型全部由调用方提供，选择与键盘行为仍由基座负责。
+`NavPane` 固定侧栏的宽度、内边距、间距、表面与高度行为，并返回 parts：`Root` 是侧栏本体，调用方在它下面用 `Item`、`Section` 建条目与分组。条目、分组、顺序、图标、徽标和选中模型全部由调用方提供，选择与键盘行为仍由基座负责；选中信号与折叠标志由 parts 持有并供给每一行，行不再各自重复。选中条要跨过整个侧栏的行定位，行列表因此挂在 parts 上，不再使用按选中信号索引的全局注册表。
 
 可折叠分组的 chevron 由库常显：MyGo 的 `SidebarSection` 只在指针停在标题上时画箭头，静止时分组读起来像普通标签，而 Fluent 2 的导航分组始终显示 chevron。库在标题尾部盖一块容器面色的方块，把基座的悬停箭头挡在下面，再画自己的箭头并随开合转动；点击与展开状态仍归基座，不复制行为。方块假设侧栏表面取令牌的 `Surface`，与 `NavPane` 一致。
 
-折叠态是图标条：`NavPaneProps.Folded` 把宽度切到 `SidebarRailWidth`，`NavItemProps.Folded` 让行只画居中的图标，标签同时作为 tip 与无障碍名；折叠时分组标题由调用方传空。折叠状态、toggle 放在哪、窄窗口是否自动折叠都留在调用方：`NavFoldButton` 只翻转调用方的 `*bool`，`NavAutoFolded` 只回答窗口是否窄于 `NavFoldWidth`。库不持有折叠状态，也不决定窄窗口下是隐藏、浮层还是图标化，那仍属于 IA。
+折叠态是图标条：`NavPaneProps.Folded` 把宽度切到 `SidebarRailWidth`，`Item` 让行只画居中的图标，标签同时作为 tip 与无障碍名；折叠时分组标题由调用方传空。折叠状态、toggle 放在哪、窄窗口是否自动折叠都留在调用方：`NavFoldButton` 只翻转调用方的 `*ui.Signal[bool]`，`NavAutoFolded` 只回答窗口是否窄于 `NavFoldWidth`。库不持有折叠状态（只在构建行时读取调用方传入的标志），也不决定窄窗口下是隐藏、浮层还是图标化，那仍属于 IA。
 
 图标按 `SidebarRailWidth` 居中：56 的轨道减两侧 8 的内边距，再减 MyGo 固定画出的 16 图标，余量对半分（`NavRailItemPadX`）。MyGo 的 `SidebarItem` 总会附一个会伸长的空标签文本，所以折叠行去掉行内 gap，让图标独占内容宽度；代价是首字母跳转在折叠态失效，标签已不可见。折叠不做宽度动画：文字在折叠那一帧消失，中间宽度下图标的位置与两端都对不上，动画只会放大这一跳。
 
@@ -105,13 +111,13 @@ MyGo 提供框架、控件行为与无障碍；本库只固定 Vleny 的选择�
 
 ## L-014 动效只借 WinUI 3 的节奏
 
-83/167/250ms 三档（`MotionFaster`/`MotionFast`/`MotionNormal`），进入用 `EaseEnter`，离开用 `EaseExit`。只给改变含义的变化加动效：选中指示器移动、浮层进入、选择控件状态切换。循环动画只保留 MyGo 的 `Spinner`；`Skeleton` 不做脉冲。经 `applyPanel` 的浮层进入用 250ms，退出用 167ms 原地淡出：MyGo 会把离开 overlay 的元素复制成惰性 ghost，退出动画在 ghost 上播放。浮层从触发点一侧进入：先沿开合轴朝触发点偏移 4 DIP（`MotionOverlayY`），再由 0.9 倍（`MotionOverlayScale`）在贴近触发点的边（`AttachedOrigin`）放大到原尺寸；`Motion.Flip` 在布局把面板翻到另一侧时镜像位移，所以面板从哪一侧打开就从哪一侧出现。`TeachingTip` 与 `Menu` 的侧放、子菜单的横向展开都读同一份锚点。对话框与抽屉的父层和面板同帧建立，Transition 无法入场，改用 `panelEnter` 按姿态进场；MyGo 在标志变 false 的同一帧就丢弃 overlay，所以这两类自己维持 presence（`modalPresence`），关闭时面板按进场姿态退回、遮罩按同一档同步淡出，播完才放掉。模态面板的进场照 WinUI 3 `ContentDialog` 的 `DialogShowingStates`：1.05 倍收到原尺寸用 250ms（`MotionNormal`），不透明度另走 83ms（`MotionFaster`）线性，所以表面先实、缩放后停；退场放大回 1.05 倍用 167ms，不透明度同 83ms 清掉，遮罩与面板共用这一个不透明度。WinUI 的对话框只缩放、不位移，本库跟随；它的进出都走同一条 `0,0,0,1` 曲线，所以对话框退场用 `EaseEnter` 而非 `EaseExit`。抽屉仍是升起的姿态。位移、尺寸与缩放交给 MyGo 的 `AnimateTo`/`AnimatePose`；减少动态时 MyGo 直接落位，姿态退场只留淡出。
+83/167/250ms 三档（`MotionFaster`/`MotionFast`/`MotionNormal`），进入用 `EaseEnter`，离开用 `EaseExit`。只给改变含义的变化加动效：选中指示器移动、浮层进入、选择控件状态切换。循环动画只保留 MyGo 的 `Spinner`；`Skeleton` 不做脉冲。经 `applyPanel` 的浮层进入用 250ms，退出用 167ms 原地淡出：MyGo 会把离开 overlay 的元素复制成惰性 ghost，退出动画在 ghost 上播放。浮层从触发点一侧进入：先沿开合轴朝触发点偏移 4 DIP（`MotionOverlayY`），再由 0.9 倍（`MotionOverlayScale`）在贴近触发点的边（`AttachedOrigin`）放大到原尺寸；`Motion.Flip` 在布局把面板翻到另一侧时镜像位移，所以面板从哪一侧打开就从哪一侧出现。`TeachingTip` 与 `Menu` 的侧放、子菜单的横向展开都读同一份锚点。对话框与抽屉的父层和面板同帧建立，Transition 无法入场，改用 `panelEnter` 按姿态进场；MyGo 在标志变 false 后仍保留这一层，节点不可交互并移出无障碍树，关闭时面板按进场姿态退回、遮罩按同一档同步淡出，退场播完才放掉。模态面板的进场照 WinUI 3 `ContentDialog` 的 `DialogShowingStates`：1.05 倍收到原尺寸用 250ms（`MotionNormal`），不透明度另走 83ms（`MotionFaster`）线性，所以表面先实、缩放后停；退场放大回 1.05 倍用 167ms，不透明度同 83ms 清掉，遮罩与面板共用这一个不透明度。WinUI 的对话框只缩放、不位移，本库跟随；它的进出都走同一条 `0,0,0,1` 曲线，所以对话框退场用 `EaseEnter` 而非 `EaseExit`。抽屉仍是升起的姿态。位移、尺寸与缩放交给 MyGo 的 `AnimateTo`/`AnimatePose`；减少动态时 MyGo 直接落位，姿态退场只留淡出。
 
 每个控件再按 WinUI 3 自己的资源取档：按钮与图标按钮的底色、描边走 `BrushTransition` 的 83ms（`MotionFaster`）；文本域没有对应的 brush transition，仍用本库的 167ms 淡入。单选点随指针走 WinUI 的 250ms（`MotionNormal`）放大、按下缩小，面板与复选格的颜色仍走 83ms。开关旋钮按 WinUI 的 `RepositionThemeAnimation` 定时平移、不回弹，轨道底色另走 83ms 线性，先于旋钮到位。滑块在指针进入或按下时用 250ms，回到静止用 167ms；形状不动，只动颜色，因为滑块只有一颗旋钮高。`ToolTip` 只淡入淡出（`FadeInThemeAnimation`/`FadeOutThemeAnimation`），不缩放、不位移、不弹跳；提示随锚点重建而跳位，所以不再另设内容淡入。Toast 的进出分别用 `EaseEnter` 与 `EaseExit`。
 
 ## L-015 度量归属（补充 L-003）
 
-决定控件盒子与页面节奏的 DIP 度量进 `ui/tokens.go`，按家族分块注释；颜色、字号基数、圆角进 `theme/tokens.go`；时长、曲线与入场位移进 `ui/motion.go`。组件内只留以调用方给定尺寸为基准的比例与插值，它们不是独立的一档；出现第二个消费方的度量再进令牌。
+决定控件盒子与页面节奏的 DIP 度量进 `ui/tokens.go`，按家族分块注释；颜色进 `theme/tokens.go`，由 `theme/roles.go` 命名后供组件读取；字号、行高与圆角阶梯进 `theme/scale.go`；时长、曲线与入场位移进 `ui/motion.go`。组件内只留以调用方给定尺寸为基准的比例与插值，它们不是独立的一档；出现第二个消费方的度量再进令牌。
 
 ## L-016 子菜单交给基座
 
@@ -127,11 +133,11 @@ MyGo 提供框架、控件行为与无障碍；本库只固定 Vleny 的选择�
 
 ## L-019 颜色字段自绘取色器并复用本库浮层
 
-`ColorField`、`ColorWell` 与内嵌 `ColorPicker` 共用一套自绘取色器。MyGo 的 `ColorPicker` 没有换外观或读取色相的把手，而本库需要令牌化的方块、色相与透明度条、格式输入和色板，并且在饱和度或明度归零时保留色相；基座仍负责触发器的焦点、浮层定位、Escape 与点外关闭，浮层表面走 `applyPanel`。取色器只维护一份 HSVA 状态，解析与格式化文本，区分 `OnChange` 与 `OnCommit`，并记录最近色。吸管需要屏幕像素 API，MyGo 不提供、依赖边界也不允许引入第三方，因此不做。代价是取色器内部由本库维护；nil 颜色指针 panic。
+`ColorField`、`ColorWell` 与内嵌 `ColorPicker` 共用一套自绘取色器。MyGo 的 `ColorPicker` 没有换外观或读取色相的把手，而本库需要令牌化的方块、色相与透明度条、格式输入和色板，并且在饱和度或明度归零时保留色相；基座仍负责触发器的焦点、浮层定位、Escape 与点外关闭，浮层表面走 `applyPanel`。取色器只维护一份 HSVA 状态，解析与格式化文本，区分 `OnChange` 与 `OnCommit`，并记录最近色。吸管需要屏幕像素 API，MyGo 不提供、依赖边界也不允许引入第三方，因此不做。代价是取色器内部由本库维护；nil 颜色信号 panic。
 
 ## L-020 复选组不借基座的分组头
 
-MyGo 的 `CheckboxGroup` 头是一个三态「全选」复选框；本库的 `Label` 只给无障碍、不绘制，两者叠加会凭空多出可见标题和全选行为。`CheckboxGroup` 因此用普通列 + `RoleGroup` 组合，每个 `CheckboxBase` 各自一个 Tab 停靠点；需要全选的调用方用 `CheckboxStateBase` 自画头。选项的 bool 存在行前的零尺寸状态盒里，用 `ui.Local` 区分基座编辑值与切片上次读到的值，避免点击同帧被追回覆盖；按位置 key，列表重排时状态跟位置走。
+MyGo 的 `CheckboxGroup` 头是一个三态「全选」复选框；本库的 `Label` 只给无障碍、不绘制，两者叠加会凭空多出可见标题和全选行为。`CheckboxGroup` 因此用普通列 + `RoleGroup` 组合，每个 `CheckboxBase` 各自一个 Tab 停靠点；需要全选的调用方用 `CheckboxStateBase` 自画头。选项的 bool 存在每行自己的 `ui.Signal[bool]` 里：基座写它，切片通过 `OnChange` 跟上，外部改切片时 `ui.WatchFunc` 把盒子拨回，点击同帧不会被追回覆盖；按位置 key，列表重排时状态跟位置走。
 
 ## L-021 数值输入只对齐高度
 
@@ -163,7 +169,7 @@ MyGo 的 `Calendar` 只画网格与月份按钮，本身透明；`Calendar` 因�
 
 ## L-028 停靠布局持有调用方的树
 
-`Dock` 改调用方传入的 `*DockLayout`：拖动、停靠、选中与最大化都写回它，库自己不保存布局。这样布局可以直接 `encoding/json` 存档，也与 `SplitPane` 的 `*float32`、`Tabs` 的 `*int` 同一套归属；代价是调用方要按库的约定读回。库在改过模型的帧末调用 `OnChange`，调用方据此标脏存档，不必每帧比较整棵树。树只有两种节点：分栏与标签集。分栏固定二叉，默认 `Ratio` 是第一个子节点的百分比，复用 `ui.SplitPercent`/`ui.SplitVerticalPercent`；`SplitUnit` 可把 `Ratio` 改成一侧的 DIP，改用 `ui.Split`/`ui.SplitVertical` 加 `SplitSecond`，固定侧栏不必随窗口缩放。两侧的 min/max 交给 `SplitLimits`（DIP），拖动、键盘、焦点、无障碍与双击复位仍归 MyGo。锁定布局时不画分隔线，改用 `WidthPercent`/`Grow` 自行排两侧：MyGo 的 Split 没有禁用拖动的入口，而锁定的语义是「布局不能再变」，保留可拖分隔线会自相矛盾。
+`Dock` 改调用方传入的 `*DockLayout`：拖动、停靠、选中与最大化都写回它，库自己不保存布局。这样布局可以直接 `encoding/json` 存档，也与 `SplitPane` 的 `*ui.Signal[float32]`、`Tabs` 的 `*ui.Signal[int]` 同一套归属；代价是调用方要按库的约定读回。库在改过模型的帧末调用 `OnChange`，调用方据此标脏存档，不必每帧比较整棵树。树只有两种节点：分栏与标签集。分栏固定二叉，默认 `Ratio` 是第一个子节点的百分比，复用 `ui.SplitPercent`/`ui.SplitVerticalPercent`；`SplitUnit` 可把 `Ratio` 改成一侧的 DIP，改用 `ui.Split`/`ui.SplitVertical` 加 `SplitSecond`，固定侧栏不必随窗口缩放。两侧的 min/max 交给 `SplitLimits`（DIP），拖动、键盘、焦点、无障碍与双击复位仍归 MyGo。锁定布局时不画分隔线，改用 `WidthPercent`/`Grow` 自行排两侧：MyGo 的 Split 没有禁用拖动的入口，而锁定的语义是「布局不能再变」，保留可拖分隔线会自相矛盾。
 
 存档有版本与迁移：`DockEncode` 写 `DockSchemaVersion`，`DockDecode` 在解码成 Go 结构之前按源版本运行 `DockMigrations`，再校验重复 ID、重复边等无法绘制的错误。迁移作用在 JSON 对象上而不是新结构上，新版本删掉的字段才仍可读到。
 
@@ -171,11 +177,11 @@ MyGo 的 `Calendar` 只画网格与月份按钮，本身透明；`Calendar` 因�
 
 边栏与浮窗都在停靠区盒子内：边栏是贴边的 `RoleTab` 轨道加可选面板，可以占位、浮层或自动收起；浮窗是盒子里的绝对定位面板，不创建窗口——真正的新窗口留给调用方的 `OnPopout`。拖动落点用 MyGo 的值拖放：标签条、正文中心与四边、边栏、浮窗和空树都是接收者，落在别处则成为浮窗。改树意味着重排指针，而这一帧仍在读树，所以移动先进队列，帧建完再统一应用，并请求下一帧重画；代价是落点晚一帧出现。标签条按帧首的快照构建，调用方在 `OnClose` 里同步删标签不会让同一帧读到错位的数据。浮窗位置夹回盒子内，但尺寸只按盒子裁剪绘制、不改写调用方的 `W`/`H`，窄窗口不会永久压扁存档；没有 `ID` 的浮窗由库补一个，便于重排后仍有身份。
 
-正文默认只构建选中的那个；`DockTab.KeepAlive` 让未选中的正文继续构建、用 `Hidden` 隐藏，从而保住滚动、焦点与 `ui.Local`。跨标签组移动与最大化仍会重建：前者换了父路径，后者不构建其他标签组。挂载与卸载的口径是「正文被构建/丢弃」，不是「标签存在/不存在」，`OnMount`/`OnUnmount` 据此报告，调用方能在正文真正销毁前保存状态。`OnFocus`/`OnDragEnd`/`OnResize`/`OnDockStateChange` 与 `OnChange` 一样只在帧末报告，回调拿到的是已经落地的模型，不会在构建中途打乱。锁定（`DockProps.Locked`）与保护（`DockNode.Protected`）只约束库能做的指针与键盘操作：不拖、不关、不拆、不改尺寸；调用方仍可直接改树。把「谁能改布局」留在应用层，库不替它做权限判断。
+正文默认只构建选中的那个；`DockTab.KeepAlive` 让未选中的正文继续构建、用 `Hidden` 隐藏，从而保住滚动、焦点与组件内的信号状态。跨标签组移动与最大化仍会重建：前者换了父路径，后者不构建其他标签组。挂载与卸载的口径是「正文被构建/丢弃」，不是「标签存在/不存在」，`OnMount`/`OnUnmount` 据此报告，调用方能在正文真正销毁前保存状态。`OnFocus`/`OnDragEnd`/`OnResize`/`OnDockStateChange` 与 `OnChange` 一样只在帧末报告，回调拿到的是已经落地的模型，不会在构建中途打乱。锁定（`DockProps.Locked`）与保护（`DockNode.Protected`）只约束库能做的指针与键盘操作：不拖、不关、不拆、不改尺寸；调用方仍可直接改树。把「谁能改布局」留在应用层，库不替它做权限判断。
 
 ## L-029 拖动标签自绘拖动，不借滑块基座
 
-设计软件式的数值微调（PS、Blender、Figma）要求「按住读出的数字左右拖动」，MyGo 没有这一件：`Slider` 的拖动把指针映射到轨道上的位置，而这里要的是相对位移，按下点在哪都一样，且 Shift 要能中途改变比例。因此 `ScrubLabel` 用 `ButtonBase` 拿焦点、按下与拖动增量（`Dragged`），自管位移累加、吸附、区间钳制与取消回滚。
+设计软件式的数值微调（PS、Blender、Figma）要求「按住读出的数字左右拖动」，MyGo 没有这一件：`Slider` 的拖动把指针映射到轨道上的位置，而这里要的是相对位移，按下点在哪都一样，且 Shift 要能中途改变比例。因此 `ScrubLabel` 用 `ButtonBase` 拿焦点、按下与指针位移（`OnPress`/`OnPointer`），自管位移累加、吸附、区间钳制与取消回滚。
 
 位移只累加、不夹取：值在端点停住后，指针往回走时值立刻回来，不必先吃掉越界的那段，这点与 `SplitPane` 的越界记忆相反，因为拖动标签没有可见的位置可以对照。按下瞬间的数值作为基准，整段位移都从它算起。
 
@@ -193,17 +199,17 @@ MyGo 的 `Calendar` 只画网格与月份按钮，本身透明；`Calendar` 因�
 
 展开器的正文行（`SettingsItem`）也按这条边界组织：静态行右内边距 44，与头部内容右对齐；可点击行右内边距 16，由 14 的动作图标和 14 的间距补上另外 28。行自己画顶线，第一行与头部分开，后面彼此分开；面板底部留 8，使最后一行的全宽悬停填充不盖住卡片圆角——子元素的全宽填充是方的，不会跟着父级的 8 圆角收边。
 
-## L-032 列表只固定行节奏，选择与重排仍归 ListState
+## L-032 列表只固定行节奏，数据与选择归调用方
 
-`ListView` 薄封装 MyGo 的 `List`：虚拟滚动、键盘、首字母跳转、单选、多选、按 Key 保持位置与拖动重排都由基座负责，本库只给列表命名、行内边距与最小行高。行内边距取 `SelectItemPadY`/`SelectItemPadX`，与下拉选项和树行同源，列表、弹层与树因此共用一套行节奏。
+`ListView` 薄封装 MyGo 的 `List`：虚拟滚动、键盘、首字母跳转、单选、多选与拖动重排都由基座负责，本库只给列表命名、行内边距与最小行高。条目以 `items` + `key` 数据驱动，行内边距取 `SelectItemPadY`/`SelectItemPadX`，与下拉选项和树行同源，列表、弹层与树因此共用一套行节奏。
 
-`RowHeight` 是最小值而不是固定值：两行内容可以自然长高；固定高度会裁掉内容，也会逼调用方按行类型传两个值。每行还由本库加一层 `Box` 来承载这个最小值，行内容由调用方用 `row.Context` 构建。`ListRow` 的 `Selected`/`Hovered`/`Pressed` 只读状态、不接管点击，所以点击仍然选行。
+`RowHeight` 是最小值而不是固定值：两行内容可以自然长高；固定高度会裁掉内容，也会逼调用方按行类型传两个值。每行还由本库加一层 `Box` 来承载这个最小值，行内容由调用方的 `row` 回调直接构建；构造器挂到调用当下的父元素，不再需要行上下文。`ListRow.Index()`/`Selected()` 只读状态、不接管点击，在绑定里读才跟随，所以点击仍然选行。
 
-状态是调用方的 `*ui.ListState`，与 `DataTable` 同一条归属；`nil` 让基座自持状态，滚动位置会保留，但调用方拿不到选择、多选或重排的回调。库不保存行数据，也不提供列表项模型：条目的字段、图标、分组和排序都留在调用方（L-004）。
+状态是调用方的 `*ui.Signal[K]`（单选）或 `*ui.Set[K]`（多选），与 `DataTable`、`Tree` 同一条归属；不传给 `.Select`/`.SelectMany` 时基座自持状态，滚动位置会保留，但调用方拿不到选择。库不保存行数据，也不提供列表项模型：条目的字段、图标、分组和排序都留在调用方（L-004）。
 
 ## L-033 几何令牌只为调用方对齐而导出
 
-`ui/tokens.go` 里绝大多数 DIP 度量是控件内部几何，只有调用方必须对齐的那一小撮导出：字号阶梯、页面列宽、对话框宽度，以及少数槽位尺寸。其余保持小写，随组件一起演进。
+`ui/tokens.go` 里绝大多数 DIP 度量是控件内部几何，只有调用方必须对齐的那一小撮导出：字号阶梯别名、页面列宽、对话框宽度，以及少数槽位尺寸。其余保持小写，随组件一起演进。
 
 原因是公开即承诺：删除一个导出的令牌是破坏性更改，而这类值恰恰最常随着视觉调整。导出集合的判据不是“控件用到了它”，而是“调用方自己排版时必须和它对齐”；只是文档里提了一句默认值的，不构成导出理由。新增令牌先按小写写，确有外部对齐需求再导出，并在同一提交里补文档。
 
@@ -262,3 +268,54 @@ secondary 的「…」是 body 的最后一个子项，因此窄窗口会先被�
 焦点环取文字色、宽 2、偏移 1：WinUI 的外环紧贴控件外缘，不跟 accent，所以焦点环不再占 accent 预算。基座只画单笔，WinUI 的 1 DIP 内衬带画不出，环与控件之间的 1 DIP 透出的是控件背后的底色。基座也不给文本输入画焦点环（`kindInput` 被排除），文本控件的焦点提示仍是本库的 accent 底边；「焦点环不跟 accent」因此只覆盖按钮、选择控件、标签页、行、步进器与滑块。
 
 调用方若用 MyGo 的 `Theme.WithAccent` 改主题，`Selection` 与 `Focus` 会被它一并改回 accent 派生色；需要保持本库映射时用 `theme.Compile` 编译新调色板，不要改编译好的主题。
+
+## L-042 单一令牌源与三层颜色
+
+`theme/tokens.go` 的 `Tokens` 与 `Dark()` / `Light()` 是颜色的唯一数值来源；`theme/scale.go` 是字号与圆角的唯一阶梯。组件读取颜色分三层：
+
+1. 原生角色：`theme/roles.go` 直接别名 `s.Palette` 的二十个 token。它们按窗口或 `Themed` 子树的主题在绘制时解析。
+2. 组件角色：同样是包级变量，但用 `s.LightDark` 对把亮/暗两套中性色与状态色固定下来；两侧还可以是 `Palette` token，让 accent 派生色跟随自定义 accent。静态样式因此不需要绑定，主题切换时同一份样式重画即可。
+3. 动态出口：静态角色表达不了、且自定义调色板必须改变的角色才用 `theme.Dynamic`。
+
+组件样式读角色，不读 `theme.Of()`。`Of` 返回当前主题的令牌快照，适合颜色数学、自定义调色板和少数构建期计算；`Draw` / `DrawOver` 用 `OfPainter`，因为画笔的实际主题可能是 `Themed` 子树或非活动窗口的弱化副本。把 `Of()` 的值存进长期变量会冻结外观。
+
+`theme.Compile` 把 `Tokens` 映射成 MyGo 主题并登记调色板；同一份调色板编译一次、共享结果。`theme.Apply` 在应用时把编译主题与令牌一起更新。
+
+## L-043 Apply/FollowSystem 与自定义调色板契约
+
+`theme.Apply(tokens)` 给当前窗口应用一份令牌主题，并返回编译后的 `*ui.Theme`。随库的两套调色板复用包初始化时编译的共享主题；自定义 `Tokens` 在调用时编译并登记，之后 `OfTheme` 能按主题找回它。频繁切换同一份自定义调色板时，先用 `Compile` 编译一次并保留结果。调用点在视图、handler 或 effect，`ui.Current()` 可用的地方。
+
+`theme.FollowSystem()` 用亮、暗两套共享主题让窗口跟随系统外观。窗口一旦调用 `Apply` 就不再跟随系统，直到再次 `FollowSystem()` 或 `Context.SetTheme(nil)`。
+
+切换不需要重建外壳：角色是 `Palette` token 或 `LightDark` 对，在绘制时解析；`Apply` 换掉编译主题后，同一份静态样式直接按新外观重画。画廊的明暗切换是这条路径的样例。自定义调色板若改变静态角色无法表达的颜色，用 `theme.Dynamic` 按主题重建那一个属性。
+
+`OfTheme` 的回落契约：`Compile` 生成的主题返回原调色板；其他主题（外部主题、`Themed` 变体、非活动窗口的弱化副本、`WithPreferences` 生成的主题）以同外观的库调色板为底，把二十个原生角色从该主题读回。这样亮色原生主题不会配上暗色组件角色，非活动或高对比主题也能把原生状态传进组件颜色；没有已编译主题时取暗色调色板，不 panic。
+
+## L-044 值类型公开 API
+
+公开构造器用 MyGo 1.0 的值参数，不再要求调用方先建状态对象：
+
+- 文本与标签参数用 `ui.StringValue`（`string`、`func() string`、`*ui.Signal[string]`、`*ui.Memo[string]`、`*ui.Async[string]`）；`Button`、`StyleButton` 与预设按钮、`Badge`、`Tag`、`Chip`、`Avatar` 都如此。
+- 数值进度用 `ui.FloatValue`（数值、函数、信号、memo、async），`Progress` 如此。
+- 开关与选中状态用 `*ui.Signal[bool]` / `*ui.Signal[K]`；多选集合用 `*ui.Set[K]`，如 `CheckboxGroup`。
+- 需要调用基座方法的控件返回类型化元素（`*ui.TextInputElement`、`*ui.TextAreaElement`、`*ui.SplitElement`、`*ui.ListElement[T,K]`）；纯静态 helper 返回根 `ui.Element`，调用方可以继续 `Style` 或交给布局。
+
+值参数由绑定或 `For` 跟随；零值保持「按默认 / 不画」，不 panic。只有 nil 状态信号等编程错误 panic。这样调用方既不丢基座能力，也不必为每种变化写一遍适配。
+
+## L-045 NavPane 采用 parts 模型
+
+`NavPane(selected, props)` 返回 `*NavPaneParts`：`Root` 是侧栏本体，调用方在 `nav.Root.Children` 里用 `nav.Item` / `nav.Section` 建条目与分组。选中信号与折叠标志由 parts 持有，行不再各带一份；选中条由侧栏统一画在行之上，换选时跨行移动。顶层 `NavItem` / `NavSection` 函数已移除。
+
+parts 在视图里创建，行为与 MyGo 的 parts 构造器一致：`Root` 挂到调用当下的父元素，`Item` / `Section` 挂到调用它们的位置。条目、分组、顺序、图标、徽标与选中模型仍归调用方，库只固定侧栏宽度、内边距、间距、表面与高度行为（L-012）。
+
+## L-046 选项列表用 ListValue 数据驱动
+
+`Select`、`Combobox`、`Autocomplete`、`TokenField` 接受 `ui.ListValue[T]`：切片、函数、信号、memo 或 async 列表。构造器用 `For` 建行并跟随列表变化，调用方不再传预先展开的快照，也不需要为动态选项重建整个控件。`TokenField` 的候选同样由 `ListValue` 跟随。行 key 由文本与同名出现序号组成，相同文本的选项各自成行，调用方不需要去重（L-032 的列表行规则同样适用）。
+
+## L-047 扁平包结构与 internal/repo 门禁
+
+`ui` 是单个扁平包 `vlenyui`：页面骨架、控件、布局、停靠与节点编辑器都在同一包作用域。`ui/graph` 是唯一子包，只依赖标准库；它拥有图模型，不导入 `ui`，因此图可以在无窗口程序里校验、迁移与执行。`theme` 不导入 `vlenyui`。
+
+这样做是为了 MyGo 1.0 的隐式父元素模型：构造器在调用当下挂到当前父节点，控件层不需要传递 `*ui.Context`；扁平包让薄封装与协助函数共享同一套未导出工具，不制造包装层。代价是包较大，用文件与家族分块控制。
+
+`internal/repo` 把这些边界变成测试：依赖边界、英文注释、颜色构造、构造器不接收 `*ui.Context`、决策编号可解析、文档 frontmatter 与 `entries` 和 Go 符号同步、站点令牌 / 家族 / 预览与版本一致。新增包或新符号时先跑 `go test ./internal/repo`。

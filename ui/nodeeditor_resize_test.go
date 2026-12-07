@@ -12,8 +12,8 @@ func nodeEditorResizeTester(t *testing.T, g *graph.Graph, r *graph.Registry, st 
 	t.Helper()
 	p.Graph, p.Registry, p.State, p.Label = g, r, st, "Graph"
 	p.Resizable = true
-	return ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, p)
+	return ui.NewTester(func() {
+		NodeEditor(p)
 	}, 600, 400)
 }
 
@@ -26,9 +26,9 @@ func TestNodeEditorResizeCorner(t *testing.T) {
 	})
 
 	// The source node spans (80,80)-(260,160); its bottom-right corner grows it.
-	tr.Press(260, 160)
-	tr.Move(300, 190)
-	tr.Release(300, 190)
+	tr.Press(ui.Point{X: 260, Y: 160}, 0)
+	tr.MoveTo(ui.Point{X: 300, Y: 190})
+	tr.Release(ui.Point{X: 300, Y: 190})
 	tr.Frame()
 
 	n := g.Nodes[1]
@@ -64,9 +64,9 @@ func TestNodeEditorResizeEdgeHandle(t *testing.T) {
 	tr := nodeEditorResizeTester(t, g, r, st, NodeEditorProps{})
 
 	// The top edge's midpoint pulls the top upward; the bottom edge stays.
-	tr.Press(170, 80)
-	tr.Move(170, 50)
-	tr.Release(170, 50)
+	tr.Press(ui.Point{X: 170, Y: 80}, 0)
+	tr.MoveTo(ui.Point{X: 170, Y: 50})
+	tr.Release(ui.Point{X: 170, Y: 50})
 	tr.Frame()
 
 	n := g.Nodes[1]
@@ -88,9 +88,9 @@ func TestNodeEditorResizeMinimumAndAnchor(t *testing.T) {
 
 	// Pull the top-left handle past the minimum: the node floors at the
 	// default minimum and keeps its bottom-right corner in place.
-	tr.Press(80, 80)
-	tr.Move(240, 160)
-	tr.Release(240, 160)
+	tr.Press(ui.Point{X: 80, Y: 80}, 0)
+	tr.MoveTo(ui.Point{X: 240, Y: 160})
+	tr.Release(ui.Point{X: 240, Y: 160})
 	tr.Frame()
 
 	n := g.Nodes[1]
@@ -121,8 +121,10 @@ func TestNodeEditorResizeMultiSelect(t *testing.T) {
 	st := NewNodeEditorState()
 	tr := nodeEditorResizeTester(t, g, r, st, NodeEditorProps{})
 
-	tr.ClickAt(150, 95)
-	tr.ClickAtWith(ui.Shift, 450, 95)
+	tr.ClickAt(ui.Point{X: 150, Y: 95})
+	tr.HoldModifiers(ui.Shift)
+	tr.ClickAt(ui.Point{X: 450, Y: 95})
+	tr.HoldModifiers(0)
 	tr.Frame()
 	if st.Selection.Count() != 2 {
 		t.Fatalf("selection has %d nodes, want 2", st.Selection.Count())
@@ -130,9 +132,9 @@ func TestNodeEditorResizeMultiSelect(t *testing.T) {
 
 	// The drag's start is the source's bottom-right corner; the sink grows by
 	// the same delta and stays where it is.
-	tr.Press(260, 160)
-	tr.Move(280, 180)
-	tr.Release(280, 180)
+	tr.Press(ui.Point{X: 260, Y: 160}, 0)
+	tr.MoveTo(ui.Point{X: 280, Y: 180})
+	tr.Release(ui.Point{X: 280, Y: 180})
 	tr.Frame()
 
 	for _, n := range []*graph.Node{source, sink} {
@@ -154,9 +156,9 @@ func TestNodeEditorResizeSnapsToGrid(t *testing.T) {
 	tr := nodeEditorResizeTester(t, g, r, st, NodeEditorProps{SnapToGrid: true})
 
 	// The right edge lands at 297, which snaps to the 20 unit grid at 300.
-	tr.Press(260, 160)
-	tr.Move(297, 160)
-	tr.Release(297, 160)
+	tr.Press(ui.Point{X: 260, Y: 160}, 0)
+	tr.MoveTo(ui.Point{X: 297, Y: 160})
+	tr.Release(ui.Point{X: 297, Y: 160})
 	tr.Frame()
 
 	if got := g.NodeSize(g.Nodes[1], r); got != graph.Sz(220, 80) {
@@ -171,9 +173,9 @@ func TestNodeEditorResizeAspect(t *testing.T) {
 
 	// Shift on a corner keeps 180:80 = 9:4 while the wider axis leads.
 	tr.HoldModifiers(ui.Shift)
-	tr.Press(260, 160)
-	tr.Move(300, 160)
-	tr.Release(300, 160)
+	tr.Press(ui.Point{X: 260, Y: 160}, 0)
+	tr.MoveTo(ui.Point{X: 300, Y: 160})
+	tr.Release(ui.Point{X: 300, Y: 160})
 	tr.HoldModifiers(0)
 	tr.Frame()
 
@@ -194,10 +196,10 @@ func TestNodeEditorResizeEscape(t *testing.T) {
 		Events: NodeEditorEvents{OnChange: func(NodeEditorChange) { changes++ }},
 	})
 
-	tr.Press(260, 160)
-	tr.Move(300, 190)
+	tr.Press(ui.Point{X: 260, Y: 160}, 0)
+	tr.MoveTo(ui.Point{X: 300, Y: 190})
 	tr.Key(0, ui.KeyEscape)
-	tr.Release(300, 190)
+	tr.Release(ui.Point{X: 300, Y: 190})
 	tr.Frame()
 
 	if got := g.NodeSize(g.Nodes[1], r); got != graph.Sz(180, 80) {
@@ -224,9 +226,9 @@ func TestNodeEditorResizeRefusals(t *testing.T) {
 	st := NewNodeEditorState()
 	tr := nodeEditorResizeTester(t, g, r, st, NodeEditorProps{ReadOnly: true})
 
-	tr.Press(260, 160)
-	tr.Move(300, 190)
-	tr.Release(300, 190)
+	tr.Press(ui.Point{X: 260, Y: 160}, 0)
+	tr.MoveTo(ui.Point{X: 300, Y: 190})
+	tr.Release(ui.Point{X: 300, Y: 190})
 	tr.Frame()
 	if got := g.NodeSize(g.Nodes[1], r); got != graph.Sz(180, 80) {
 		t.Fatalf("ReadOnly resized the node to %v", got)
@@ -237,9 +239,9 @@ func TestNodeEditorResizeRefusals(t *testing.T) {
 	g2, r2 := nodeEditorSample(t)
 	g2.SetNodeCollapsed(1, true)
 	tr2 := nodeEditorResizeTester(t, g2, r2, relaxed, NodeEditorProps{})
-	tr2.Press(255, 105)
-	tr2.Move(295, 135)
-	tr2.Release(295, 135)
+	tr2.Press(ui.Point{X: 255, Y: 105}, 0)
+	tr2.MoveTo(ui.Point{X: 295, Y: 135})
+	tr2.Release(ui.Point{X: 295, Y: 135})
 	tr2.Frame()
 	if got := g2.NodeSize(g2.Nodes[1], r2); got != graph.Sz(180, 30) {
 		t.Fatalf("collapsed node resized to %v, want (180,30)", got)
@@ -249,12 +251,12 @@ func TestNodeEditorResizeRefusals(t *testing.T) {
 	// resizes, so existing editors keep their behaviour.
 	st3 := NewNodeEditorState()
 	g3, r3 := nodeEditorSample(t)
-	tr3 := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{Graph: g3, Registry: r3, State: st3, Label: "Graph"})
+	tr3 := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{Graph: g3, Registry: r3, State: st3, Label: "Graph"})
 	}, 600, 400)
-	tr3.Press(250, 150)
-	tr3.Move(290, 180)
-	tr3.Release(290, 180)
+	tr3.Press(ui.Point{X: 250, Y: 150}, 0)
+	tr3.MoveTo(ui.Point{X: 290, Y: 180})
+	tr3.Release(ui.Point{X: 290, Y: 180})
 	tr3.Frame()
 	if got := g3.NodeSize(g3.Nodes[1], r3); got != graph.Sz(180, 80) {
 		t.Fatalf("non-resizable editor changed the size to %v", got)
@@ -273,9 +275,9 @@ func TestNodeEditorResizeMovesPorts(t *testing.T) {
 
 	port := g.Nodes[1].Ports[0]
 	before := st.geom[1].ports[port]
-	tr.Press(260, 160)
-	tr.Move(310, 160)
-	tr.Release(310, 160)
+	tr.Press(ui.Point{X: 260, Y: 160}, 0)
+	tr.MoveTo(ui.Point{X: 310, Y: 160})
+	tr.Release(ui.Point{X: 310, Y: 160})
 	tr.Frame()
 
 	after := st.geom[1].ports[port]

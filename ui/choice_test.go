@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -26,7 +27,7 @@ func TestChoiceFace(t *testing.T) {
 	cases := []struct {
 		name      string
 		on, hover bool
-		bg, edge  ui.Color
+		bg, edge  s.Color
 	}{
 		{"off", false, false, tk.ControlFill, offBorder},
 		{"off hover", false, true, tk.ControlFillHover, tk.Primary},
@@ -88,6 +89,46 @@ func TestChoiceFaceAtClamps(t *testing.T) {
 	bg, border = choiceFaceState(&tk, 2, 0)
 	if bg != onBg || border != onBorder {
 		t.Errorf("face above 1 = %v/%v, want the on face %v/%v", bg, border, onBg, onBorder)
+	}
+}
+
+// A disabled choice paints at rest: MyGo still tells its OnHover of the
+// pointer, so the row's signal can run hot, but the painter reports no hover or
+// press for a disabled element and the kit's gate drops the amount. A moving
+// pointer and a press leave it at 0; enabling it releases the gate.
+func TestDisabledChoicePaintsAtRest(t *testing.T) {
+	checked := ui.NewSignal(false)
+	disabled := ui.NewSignal(true)
+	var amounts []float32
+	tt := ui.NewTester(func() {
+		row := Checkbox(checked, "Off")
+		row.Disabled(disabled)
+		row.Draw(func(p *ui.Painter, _ ui.Rect) {
+			amounts = append(amounts, choicePointerPaint(p, 1))
+		})
+	}, 200, 80)
+	tt.Frame()
+
+	box, ok := tt.Find("Off")
+	if !ok {
+		t.Fatal("no check box labeled Off")
+	}
+	at := box.Center()
+	tt.MoveTo(at)
+	if got := amounts[len(amounts)-1]; got != 0 {
+		t.Fatalf("a disabled check box under the pointer paints at %v, want 0", got)
+	}
+
+	tt.PressButton(at, 0, 1)
+	if got := amounts[len(amounts)-1]; got != 0 {
+		t.Fatalf("a disabled check box pressed paints at %v, want 0", got)
+	}
+	tt.ReleaseButton(at, 0)
+
+	disabled.Set(false)
+	tt.Frame()
+	if got := amounts[len(amounts)-1]; got != 1 {
+		t.Fatalf("an enabled check box under the pointer paints at %v, want 1", got)
 	}
 }
 

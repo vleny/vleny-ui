@@ -29,11 +29,13 @@ func nameExistingNodes(g *graph.Graph) {
 	}
 }
 
-// nodeAddDoubleClick sends the two presses the tester's click counter reads as
-// one double click.
+// nodeAddDoubleClick sends two presses a double click: the tester counts
+// clicks itself no longer, so the second press says it is the second.
 func nodeAddDoubleClick(tr *ui.Tester, x, y float32) {
-	tr.ClickAt(x, y)
-	tr.ClickAt(x, y)
+	p := ui.Point{X: x, Y: y}
+	tr.ClickAt(p)
+	tr.PressButton(p, 0, 2)
+	tr.ReleaseButton(p, 0)
 }
 
 // nodeAddTester builds an editor with the add-node palette and labels on.
@@ -43,7 +45,7 @@ func nodeAddTester(t *testing.T, g *graph.Graph, r *graph.Registry, st *NodeEdit
 	p.AddSearch = true
 	p.Labels = nodeAddLabels()
 	p.HideTypeNames = true
-	return ui.NewTester(func(c *ui.Context) { NodeEditor(c, p) }, 600, 400)
+	return ui.NewTester(func() { NodeEditor(p) }, 600, 400)
 }
 
 // A double click on empty canvas opens the palette only when the editor opted
@@ -53,13 +55,13 @@ func TestNodeEditorAddSearchOptIn(t *testing.T) {
 	nameExistingNodes(g)
 
 	off := NewNodeEditorState()
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{Graph: g, Registry: r, State: off, HideTypeNames: true})
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: off, HideTypeNames: true})
 	}, 600, 400)
 	tr.Frame()
 	nodeAddDoubleClick(tr, 420, 300)
 	tr.Frame()
-	if off.addOpen || tr.HasText("Add node") {
+	if off.addOpen.Peek() || tr.HasText("Add node") {
 		t.Fatal("the palette opened without AddSearch")
 	}
 	if len(g.Nodes) != 2 {
@@ -71,7 +73,7 @@ func TestNodeEditorAddSearchOptIn(t *testing.T) {
 	tr.Frame()
 	nodeAddDoubleClick(tr, 120, 100) // over the first node
 	tr.Frame()
-	if on.addOpen {
+	if on.addOpen.Peek() {
 		t.Fatal("a double click on a node opened the palette")
 	}
 }
@@ -87,7 +89,7 @@ func TestNodeEditorAddSearchInserts(t *testing.T) {
 
 	nodeAddDoubleClick(tr, 420, 300)
 	tr.Frame()
-	if !st.addOpen {
+	if !st.addOpen.Peek() {
 		t.Fatal("the palette did not open")
 	}
 	want := st.View.ScreenToWorld(graph.Pt(420, 300))
@@ -106,7 +108,7 @@ func TestNodeEditorAddSearchInserts(t *testing.T) {
 	tr.Key(0, ui.KeyEnter)
 	tr.Frame()
 
-	if st.addOpen {
+	if st.addOpen.Peek() {
 		t.Fatal("Enter left the palette open")
 	}
 	if len(g.Nodes) != 3 {
@@ -153,7 +155,7 @@ func TestNodeEditorAddSearchEscape(t *testing.T) {
 	tr.Key(0, ui.KeyEscape)
 	tr.Frame()
 
-	if st.addOpen {
+	if st.addOpen.Peek() {
 		t.Fatal("Escape left the palette open")
 	}
 	if len(g.Nodes) != 2 || st.History.CanUndo() {
@@ -170,7 +172,7 @@ func TestNodeEditorAddSearchReadOnly(t *testing.T) {
 
 	nodeAddDoubleClick(tr, 420, 300)
 	tr.Frame()
-	if st.addOpen {
+	if st.addOpen.Peek() {
 		t.Fatal("ReadOnly opened the palette")
 	}
 	if len(g.Nodes) != 2 {
@@ -187,7 +189,7 @@ func TestNodeEditorAddSearchEmptyRegistry(t *testing.T) {
 		tr.Frame()
 		nodeAddDoubleClick(tr, 300, 200)
 		tr.Frame()
-		if st.addOpen {
+		if st.addOpen.Peek() {
 			t.Fatal("the palette opened with no registered types")
 		}
 		found, _ := tr.Find("Add node")
@@ -218,7 +220,7 @@ func TestNodeEditorAddSearchClickAndEmptyText(t *testing.T) {
 		t.Fatal(err)
 	}
 	tr.Frame()
-	if st.addOpen {
+	if st.addOpen.Peek() {
 		t.Fatal("clicking a row left the palette open")
 	}
 	if len(g.Nodes) != 1 {
@@ -254,7 +256,7 @@ func TestNodeEditorAddSearchClampsToCanvas(t *testing.T) {
 
 	nodeAddDoubleClick(tr, 590, 390)
 	tr.Frame()
-	if !st.addOpen {
+	if !st.addOpen.Peek() {
 		t.Fatal("the palette did not open")
 	}
 	r1, ok := tr.Find("Add node")

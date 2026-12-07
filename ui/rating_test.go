@@ -10,9 +10,9 @@ import (
 )
 
 // ratingTester frames a rating of max stars labelled name in 300 by 100 DIPs.
-func ratingTester(stars *int, max int, name string) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		Rating(c, stars, max, RatingProps{Label: name})
+func ratingTester(stars *ui.Signal[int], max int, name string) *ui.Tester {
+	return ui.NewTester(func() {
+		Rating(stars, max, RatingProps{Label: name})
 	}, 300, 100)
 }
 
@@ -32,8 +32,8 @@ func starPoint(box ui.Rect, i int) (x, y float32) {
 // that carries the theme variant, so the test reads the value the click writes
 // rather than the wrapper's Changed, which is always false.
 func TestRatingClickSetsAndClears(t *testing.T) {
-	stars := 0
-	tr := ratingTester(&stars, 5, "Stars")
+	stars := ui.NewSignal(0)
+	tr := ratingTester(stars, 5, "Stars")
 	tr.Frame()
 
 	box, ok := tr.AccessByRole(ui.RoleSlider, "Stars")
@@ -41,13 +41,13 @@ func TestRatingClickSetsAndClears(t *testing.T) {
 		t.Fatal("the rating is not a slider named Stars")
 	}
 	x, y := starPoint(box.Bounds, 0)
-	tr.ClickAt(x, y)
-	if stars != 1 {
-		t.Fatalf("a click on the first star gave %d, want 1", stars)
+	tr.ClickAt(ui.Point{X: x, Y: y})
+	if got := stars.Get(); got != 1 {
+		t.Fatalf("a click on the first star gave %d, want 1", got)
 	}
-	tr.ClickAt(x, y)
-	if stars != 0 {
-		t.Fatalf("a second click on the same star gave %d, want 0", stars)
+	tr.ClickAt(ui.Point{X: x, Y: y})
+	if got := stars.Get(); got != 0 {
+		t.Fatalf("a second click on the same star gave %d, want 0", got)
 	}
 }
 
@@ -55,29 +55,29 @@ func TestRatingClickSetsAndClears(t *testing.T) {
 // one and Home and End take it to the ends; assistive technology reads the
 // same value as a slider from 0 to max.
 func TestRatingKeysMoveTheValue(t *testing.T) {
-	stars := 0
-	tr := ratingTester(&stars, 5, "Stars")
+	stars := ui.NewSignal(0)
+	tr := ratingTester(stars, 5, "Stars")
 	tr.Frame()
 
 	box, _ := tr.AccessByRole(ui.RoleSlider, "Stars")
 	x, y := starPoint(box.Bounds, 0)
-	tr.ClickAt(x, y) // fills one star and takes the focus
+	tr.ClickAt(ui.Point{X: x, Y: y}) // fills one star and takes the focus
 
 	tr.Key(0, ui.KeyRight)
-	if stars != 2 {
-		t.Errorf("Right gave %d, want 2", stars)
+	if got := stars.Get(); got != 2 {
+		t.Errorf("Right gave %d, want 2", got)
 	}
 	tr.Key(0, ui.KeyLeft)
-	if stars != 1 {
-		t.Errorf("Left gave %d, want 1", stars)
+	if got := stars.Get(); got != 1 {
+		t.Errorf("Left gave %d, want 1", got)
 	}
 	tr.Key(0, ui.KeyHome)
-	if stars != 0 {
-		t.Errorf("Home gave %d, want 0", stars)
+	if got := stars.Get(); got != 0 {
+		t.Errorf("Home gave %d, want 0", got)
 	}
 	tr.Key(0, ui.KeyEnd)
-	if stars != 5 {
-		t.Errorf("End gave %d, want the max 5", stars)
+	if got := stars.Get(); got != 5 {
+		t.Errorf("End gave %d, want the max 5", got)
 	}
 	info, ok := tr.AccessByRole(ui.RoleSlider, "Stars")
 	if !ok {
@@ -94,20 +94,19 @@ func TestRatingKeysMoveTheValue(t *testing.T) {
 // other stars. Each palette is a separate compiled base, as the kit's own
 // Theme and LightTheme are, so the cache compiles one variant per base.
 func TestRatingTheme(t *testing.T) {
-	dark, light := theme.Dark(), theme.Light()
 	for _, test := range []struct {
 		name string
 		base *ui.Theme
-		tk   *theme.Tokens
 	}{
-		{"dark", Theme(), &dark},
-		{"light", LightTheme(), &light},
+		{"dark", Theme()},
+		{"light", LightTheme()},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var got *ui.Theme
-			tr := ui.NewTester(func(c *ui.Context) {
+			tr := ui.NewTester(func() {
+				c := ui.Current()
 				c.SetTheme(test.base)
-				got = ratingTheme(c, test.tk)
+				got = theme.RatingTheme()
 			}, 100, 50)
 			tr.Frame()
 
@@ -119,9 +118,9 @@ func TestRatingTheme(t *testing.T) {
 	}
 }
 
-// A nil value pointer is a programming error named for the caller.
+// A nil value signal is a programming error named for the caller.
 func TestRatingNilValue(t *testing.T) {
-	msg, panicked := recoverMessage(func() { Rating(nil, nil, 5, RatingProps{}) })
+	msg, panicked := recoverMessage(func() { Rating(nil, 5, RatingProps{}) })
 	if !panicked {
 		t.Fatal("Rating with a nil value did not panic")
 	}
@@ -133,17 +132,17 @@ func TestRatingNilValue(t *testing.T) {
 // A rating of no stars draws an empty row instead of panicking, and offers no
 // slider to assistive technology.
 func TestRatingNoStars(t *testing.T) {
-	stars := 3
-	tr := ui.NewTester(func(c *ui.Context) {
-		Rating(c, &stars, 0, RatingProps{Label: "Stars"})
-		Rating(c, &stars, -2, RatingProps{})
+	stars := ui.NewSignal(3)
+	tr := ui.NewTester(func() {
+		Rating(stars, 0, RatingProps{Label: "Stars"})
+		Rating(stars, -2, RatingProps{})
 	}, 200, 50)
 	tr.Frame()
 
 	if _, ok := tr.AccessByRole(ui.RoleSlider, ""); ok {
 		t.Error("a rating without stars is still a slider")
 	}
-	if stars != 3 {
-		t.Errorf("drawing an empty rating changed the value to %d", stars)
+	if got := stars.Get(); got != 3 {
+		t.Errorf("drawing an empty rating changed the value to %d", got)
 	}
 }

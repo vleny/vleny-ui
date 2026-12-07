@@ -48,8 +48,8 @@ func TestAvatarInitials(t *testing.T) {
 // The avatar is an image named after the person, drawn at the requested size,
 // with the initials readable inside it.
 func TestAvatarAccessible(t *testing.T) {
-	tr := ui.NewTester(func(c *ui.Context) {
-		Avatar(c, "Ada Lovelace", nil, AvatarProps{Size: 48})
+	tr := ui.NewTester(func() {
+		Avatar("Ada Lovelace", nil, AvatarProps{Size: 48})
 	}, 200, 200)
 	tr.Frame()
 	info, ok := tr.AccessByRole(ui.RoleImage, "Ada Lovelace")
@@ -67,8 +67,8 @@ func TestAvatarAccessible(t *testing.T) {
 // A blank name with no image draws nothing, rather than an unnamed image node.
 func TestAvatarEmptyDrawsNothing(t *testing.T) {
 	var avatar ui.Element
-	tr := ui.NewTester(func(c *ui.Context) {
-		avatar = Avatar(c, "", nil, AvatarProps{})
+	tr := ui.NewTester(func() {
+		avatar = Avatar("", nil, AvatarProps{})
 	}, 200, 200)
 	tr.Frame()
 	if avatar.Valid() {
@@ -76,5 +76,28 @@ func TestAvatarEmptyDrawsNothing(t *testing.T) {
 	}
 	if _, ok := tr.AccessByRole(ui.RoleImage, ""); ok {
 		t.Error("an empty avatar left an unnamed image node")
+	}
+}
+
+// A name signal that becomes empty hides the initials circle, leaving no
+// unnamed image node, as an empty static name draws nothing.
+func TestAvatarDynamicEmptyHides(t *testing.T) {
+	name := ui.NewSignal("Ada")
+	tr := ui.NewTester(func() {
+		Avatar(name, nil, AvatarProps{Size: 48})
+	}, 200, 200)
+	tr.Frame()
+	if _, ok := tr.AccessByRole(ui.RoleImage, "Ada"); !ok {
+		t.Fatal("the avatar did not draw its image node")
+	}
+	name.Set("")
+	tr.Frame()
+	if _, ok := tr.AccessByRole(ui.RoleImage, ""); ok {
+		t.Error("an empty dynamic avatar left an unnamed image node")
+	}
+	name.Set("Bo")
+	tr.Frame()
+	if _, ok := tr.AccessByRole(ui.RoleImage, "Bo"); !ok {
+		t.Error("the avatar did not return when its name came back")
 	}
 }

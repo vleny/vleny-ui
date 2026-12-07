@@ -1,8 +1,7 @@
 package vlenyui
 
 import (
-	"sync"
-
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -15,31 +14,7 @@ type RatingProps struct {
 	Label string
 }
 
-// ratingThemes caches the theme variant the stars draw with, so a frame reuses
-// one compile per palette.
-var ratingThemes sync.Map // *ui.Theme -> *ui.Theme
-
-// ratingTheme is the theme a rating's stars draw with: the window's, with the
-// warning tone set to the accent for the filled stars. MyGo paints the stars
-// itself, in the compiled theme's Warning and TextMuted, and offers no hook to
-// change them; WinUI's RatingControl fills the chosen stars with
-// AccentFillColorDefault and strokes the others with TextFillColorSecondary.
-// Compile already maps TextSecondary to the base's TextMuted, so the empty
-// stars keep WinUI's secondary tone; the accent also carries the hover tint
-// the base draws as Warning.Alpha(0.6).
-func ratingTheme(c *ui.Context, tk *theme.Tokens) *ui.Theme {
-	base := c.Theme()
-	if v, ok := ratingThemes.Load(base); ok {
-		return v.(*ui.Theme)
-	}
-	variant := *tk
-	variant.Warning = tk.Accent
-	v := theme.Compile(variant)
-	ratingThemes.Store(base, v)
-	return v
-}
-
-// Rating shows max stars with *value of them filled. MyGo owns the stars, the
+// Rating shows max stars with value of them filled. MyGo owns the stars, the
 // click that sets one, the arrows, Home and End, the focus and the accessible
 // slider range; the kit re-tints the stars to WinUI's roles through a theme
 // variant, because the base paints them with the compiled theme and offers no
@@ -47,19 +22,18 @@ func ratingTheme(c *ui.Context, tk *theme.Tokens) *ui.Theme {
 //
 // A click on the star already set clears the rating and a click on another
 // fills up to it. max at or below zero draws an empty row. Name the rating
-// with Label; the kit supplies no word of its own. A nil value pointer is a
+// with Label; the kit supplies no word of its own. A nil value signal is a
 // programming error.
-func Rating(c *ui.Context, value *int, max int, p RatingProps) ui.Element {
+func Rating(value *ui.Signal[int], max int, p RatingProps) ui.Element {
 	if value == nil {
-		panic("vlenyui: Rating needs a non-nil value pointer")
+		panic("vlenyui: Rating needs a non-nil value signal")
 	}
 	if max <= 0 {
-		return ui.Row(c).Shrink(0)
+		return ui.Row().Style(s.NoShrink(true))
 	}
-	tk := theme.Of(c)
-	wrap := ui.Themed(c, ratingTheme(c, tk)).Shrink(0).Background(ui.Transparent)
+	wrap := ui.Themed(func() *ui.Theme { return theme.RatingTheme() }).Style(s.NoShrink(true), s.Background(s.Transparent))
 	wrap.Children(func() {
-		r := ui.Rating(c, value, max)
+		r := ui.Rating(value, max)
 		if p.Label != "" {
 			r.Label(p.Label)
 		}

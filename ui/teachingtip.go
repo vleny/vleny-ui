@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -41,34 +42,6 @@ func placementKnown(p TeachingTipPlacement) TeachingTipPlacement {
 		return TeachingTipAuto
 	}
 	return p
-}
-
-// belowSide reports whether the placement puts the tip below its target.
-func (p TeachingTipPlacement) belowSide() bool {
-	switch p {
-	case TeachingTipBottom, TeachingTipBottomLeft, TeachingTipBottomRight:
-		return true
-	}
-	return false
-}
-
-// onLeft reports a placement on the target's left, whichever corner of the tip
-// meets it.
-func (p TeachingTipPlacement) onLeft() bool {
-	switch p {
-	case TeachingTipLeft, TeachingTipLeftTop, TeachingTipLeftBottom:
-		return true
-	}
-	return false
-}
-
-// onRight reports a placement on the target's right.
-func (p TeachingTipPlacement) onRight() bool {
-	switch p {
-	case TeachingTipRight, TeachingTipRightTop, TeachingTipRightBottom:
-		return true
-	}
-	return false
 }
 
 // TeachingTipProps is a teaching tip's copy, frame and placement. The zero
@@ -152,137 +125,98 @@ func teachingTipMetricsOf(tk *theme.Tokens, width float32) teachingTipMetrics {
 // from just inside that edge, reaches it.
 func (m teachingTipMetrics) tailGap() float32 { return m.tailShort - m.tailOverlap }
 
-// TeachingTip shows a teaching tip while *open is true: a raised panel with a
+// TeachingTip shows a teaching tip while open is true: a raised panel with a
 // heading, a subtitle and the caller's body, its tail pointing at target, and
 // the header X or the footer buttons WinUI 3 picks.
 //
-// MyGo owns the overlay: a press outside the tip or on Escape sets *open to
-// false, which Dismissed reports, as with ui.PopoverBase. A nil target draws
-// the tip untargeted, centred above the window's bottom edge and without a
-// tail. A nil open pointer panics.
-func TeachingTip(c *ui.Context, target ui.Element, open *bool, p TeachingTipProps, body func()) ui.Element {
+// MyGo owns the overlay: a press outside the tip or on Escape sets open to
+// false. A nil target draws the tip untargeted, centred above the window's
+// bottom edge and without a tail. A nil open signal panics.
+func TeachingTip(target ui.Element, open *ui.Signal[bool], p TeachingTipProps, body func()) {
 	if open == nil {
-		panic("vlenyui: TeachingTip needs a non-nil open pointer")
+		panic("vlenyui: TeachingTip needs a non-nil open signal")
 	}
-	tk := theme.Of(c)
+	tk := theme.Of()
 	m := teachingTipMetricsOf(tk, p.Width)
 	if !target.Valid() {
-		return untargetedTeachingTip(c, open, p, m, tk, body)
+		untargetedTeachingTip(open, p, m, tk, body)
+		return
 	}
-	return targetedTeachingTip(c, target, open, p, m, tk, body)
+	targetedTeachingTip(target, open, p, m, tk, body)
 }
 
 // targetedTeachingTip builds the tip MyGo hangs off target and draws the tail
 // inside the panel, so the tail turns with the panel's own flip.
-func targetedTeachingTip(c *ui.Context, target ui.Element, open *bool, p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, body func()) ui.Element {
+func targetedTeachingTip(target ui.Element, open *ui.Signal[bool], p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, body func()) {
 	placement := placementKnown(p.Placement)
-	at, self, offX, offY := tipAttach(placement, m)
-	panel := ui.PopoverBase(c, target, open, func(panel ui.Element) {
-		panel.AttachTo(target, at, self).AttachedOrigin()
-		if offX != 0 {
-			panel.Left(offX)
-		}
-		if offY != 0 {
-			panel.Top(offY)
-		}
-		panel.Margin(tipGapMargin(placement, m))
-		styleTeachingTip(c, panel, open, p, m, tk)
+	ui.PopoverBase(target, open, func(panel ui.Element) {
+		styleTeachingTip(panel, p, m, tk)
 		if !p.HideTail {
-			drawTail(panel, target, tk, m)
+			drawTail(panel, target, m)
 		}
-		teachingTipContent(c, panel, open, p, m, tk, body)
-	})
-	return panel
+		teachingTipContent(panel, open, p, m, tk, body)
+	}, tipPlacement(placement, m))
 }
 
 // untargetedTeachingTip builds the tip with no target: WinUI 3 centres such a
 // tip above the window's bottom edge. It hangs from an invisible point there,
 // so MyGo still places it and still closes it, and it draws no tail.
-func untargetedTeachingTip(c *ui.Context, open *bool, p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, body func()) ui.Element {
-	if !*open {
-		return ui.Element{}
-	}
-	var panel ui.Element
-	ui.Overlay(c, func() {
-		anchor := ui.Box(c).Absolute().LeftPercent(50).TopPercent(100)
-		panel = ui.PopoverBase(c, anchor, open, func(panel ui.Element) {
-			panel.AttachTo(anchor, ui.AnchorBottom, ui.AnchorTop).AttachedOrigin().
-				Margin(m.untargetedMargin, 0, 0, 0)
-			styleTeachingTip(c, panel, open, p, m, tk)
-			teachingTipContent(c, panel, open, p, m, tk, body)
-		})
+func untargetedTeachingTip(open *ui.Signal[bool], p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, body func()) {
+	ui.Overlay(func() {
+		anchor := ui.Box().Style(s.Position(s.Absolute), s.Left(s.Percent(50)), s.Top(s.Percent(100)))
+		ui.PopoverBase(anchor, open, func(panel ui.Element) {
+			styleTeachingTip(panel, p, m, tk)
+			teachingTipContent(panel, open, p, m, tk, body)
+		}, ui.Placement{Side: ui.SideTop, Align: s.Center, Offset: m.untargetedMargin})
 	})
-	return panel
 }
 
-// tipAttach maps a placement onto the anchors AttachTo puts together, with the
-// slide the corner placements need to keep their tail at the target's centre.
-// Corner offsets along the panel's width are known here; along its height they
-// are anchored through the panel's own corner instead, so no measurement of
-// the content is needed.
-func tipAttach(p TeachingTipPlacement, m teachingTipMetrics) (at, self ui.Anchor, offX, offY float32) {
-	slide := m.width/2 - m.tailCorner
+// tipPlacement maps the kit's placement onto MyGo's: the side of the target,
+// how the tip lines up along it, and the tail's depth as the gap. The corners
+// line the tip up with a target edge, which keeps the tail near the target's
+// middle; Center overlaps as far as the layout permits, below the target.
+func tipPlacement(p TeachingTipPlacement, m teachingTipMetrics) ui.Placement {
+	gap := m.tailGap()
 	switch p {
 	case TeachingTipBottom:
-		return ui.AnchorBottom, ui.AnchorTop, 0, 0
+		return ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: gap}
 	case TeachingTipLeft:
-		return ui.AnchorLeft, ui.AnchorRight, 0, 0
+		return ui.Placement{Side: ui.SideLeft, Align: s.Center, Offset: gap}
 	case TeachingTipRight:
-		return ui.AnchorRight, ui.AnchorLeft, 0, 0
+		return ui.Placement{Side: ui.SideRight, Align: s.Center, Offset: gap}
 	case TeachingTipTopRight:
-		return ui.AnchorTop, ui.AnchorBottom, slide, 0
+		return ui.Placement{Side: ui.SideTop, Align: s.Start, Offset: gap}
 	case TeachingTipTopLeft:
-		return ui.AnchorTop, ui.AnchorBottom, -slide, 0
+		return ui.Placement{Side: ui.SideTop, Align: s.End, Offset: gap}
 	case TeachingTipBottomRight:
-		return ui.AnchorBottom, ui.AnchorTop, slide, 0
+		return ui.Placement{Side: ui.SideBottom, Align: s.Start, Offset: gap}
 	case TeachingTipBottomLeft:
-		return ui.AnchorBottom, ui.AnchorTop, -slide, 0
+		return ui.Placement{Side: ui.SideBottom, Align: s.End, Offset: gap}
 	case TeachingTipLeftTop:
-		return ui.AnchorLeft, ui.AnchorBottomRight, 0, m.tailCorner
+		return ui.Placement{Side: ui.SideLeft, Align: s.Start, Offset: gap}
 	case TeachingTipLeftBottom:
-		return ui.AnchorLeft, ui.AnchorTopRight, 0, -m.tailCorner
+		return ui.Placement{Side: ui.SideLeft, Align: s.End, Offset: gap}
 	case TeachingTipRightTop:
-		return ui.AnchorRight, ui.AnchorBottomLeft, 0, m.tailCorner
+		return ui.Placement{Side: ui.SideRight, Align: s.Start, Offset: gap}
 	case TeachingTipRightBottom:
-		return ui.AnchorRight, ui.AnchorTopLeft, 0, -m.tailCorner
+		return ui.Placement{Side: ui.SideRight, Align: s.End, Offset: gap}
 	case TeachingTipCenter:
-		return ui.AnchorCenter, ui.AnchorBottom, 0, 0
+		return ui.Placement{Side: ui.SideBottom, Align: s.Center, Offset: 0}
 	}
-	return ui.AnchorTop, ui.AnchorBottom, 0, 0
-}
-
-// tipGapMargin is the room the tail spans between the panel and the target,
-// on the side the placement leaves towards it. Center keeps none: its tail
-// points at the target's middle.
-func tipGapMargin(p TeachingTipPlacement, m teachingTipMetrics) (top, right, bottom, left float32) {
-	gap := m.tailGap()
-	switch {
-	case p == TeachingTipCenter:
-		return 0, 0, 0, 0
-	case p.belowSide():
-		return gap, 0, 0, 0
-	case p.onLeft():
-		return 0, gap, 0, 0
-	case p.onRight():
-		return 0, 0, 0, gap
-	}
-	return 0, 0, gap, 0
+	return ui.Placement{Side: ui.SideTop, Align: s.Center, Offset: gap}
 }
 
 // styleTeachingTip gives the panel the raised surface of the kit's overlays.
 // The entry reads the panel's attachment, so a tip enters from the side of
 // its target whichever placement or flip it lands on.
-func styleTeachingTip(c *ui.Context, panel ui.Element, open *bool, p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens) {
-	// The key keeps the panel's identity across frames. Set after
-	// PopoverBase returns it is too late: the press outside reads the
-	// state the build made, and without a stable one the tip would never
-	// close on a press outside it.
-	panel.Key(open).Width(m.width).MaxWidth(m.maxWidth).MaxHeight(m.maxHeight).MinHeight(m.minHeight).
-		Radius(m.radius).Background(tk.SurfaceRaised).Border(1, tk.BorderHairline).
-		TextColor(tk.TextPrimary).Column()
-	tk.Elevate(panel, theme.ElevationOverlay)
-	x, y := anchoredEntry(c, panel)
-	panel.Transition(overlayEnter(x, y))
+func styleTeachingTip(panel ui.Element, p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens) {
+	panel.Style(
+		s.Width(m.width), s.MaxWidth(m.maxWidth), s.MaxHeight(m.maxHeight), s.MinHeight(m.minHeight),
+		s.Radius(m.radius), s.BorderWidth(1),
+		s.TextColor(s.Palette.Text), s.Direction(s.Vertical),
+		s.Background(theme.SurfaceRaised), s.BorderColor(theme.BorderHairline))
+	theme.Elevate(panel, theme.ElevationOverlay)
+	panel.Style(overlayEnter(0, -MotionOverlayY))
 	tipName(panel, p)
 }
 
@@ -305,48 +239,48 @@ func tipName(panel ui.Element, p TeachingTipProps) {
 // teachingTipContent lays the tip out: the icon and titles, the caller's body
 // and the buttons WinUI 3 picks for the caller's labels. The panel is already
 // a column with its surface, its corner and its shadow.
-func teachingTipContent(c *ui.Context, panel ui.Element, open *bool, p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, body func()) {
+func teachingTipContent(panel ui.Element, open *ui.Signal[bool], p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, body func()) {
 	headerX := headerCloseButton(p)
 	if headerX {
 		panel.Children(func() {
-			close := StyleActionIcon(c, ui.ButtonBase(c), Icon("x"), ActionIconProps{
+			close := StyleActionIcon(ui.ButtonBase(), Icon("x"), ActionIconProps{
 				Size:      Small,
 				GlyphSize: m.closeGlyph,
 				BlockSize: m.closeSize,
 				Title:     p.CloseTitle,
-			}).Absolute().Top(0).Right(0)
-			if close.Clicked() {
-				closeTeachingTip(c, open)
-			}
+			}).Style(s.Position(s.Absolute), s.Top(0), s.Right(0))
+			close.OnClick(func() {
+				closeTeachingTip(open)
+			})
 		})
 	}
 	panel.Children(func() {
-		ui.Column(c).Margin(m.padding).Children(func() {
-			teachingTipHeader(c, p, m, tk, headerX)
+		ui.Column().Style(s.Margin(m.padding)).Children(func() {
+			teachingTipHeader(p, m, tk, headerX)
 			if body != nil {
-				ui.Scroll(c).FillWidth().Grow(1).Shrink(1).
-					Margin(m.sectionGap, 0, 0, 0).Children(body)
+				ui.ScrollView().Style(s.Width(s.Fill), s.Grow(1), s.Shrink(1), s.Margin(m.sectionGap, 0, 0, 0)).Children(body)
 			}
 			if p.ActionLabel != "" || p.CloseLabel != "" {
-				ui.Row(c).FillWidth().Gap(m.footerGap).
-					Margin(m.sectionGap, 0, 0, 0).Children(func() {
+				ui.Row().Style(s.Width(s.Fill), s.Gap(m.footerGap), s.Margin(m.sectionGap, 0, 0, 0)).Children(func() {
 					if p.ActionLabel != "" {
-						action := StyleButton(c, ui.ButtonBase(c), p.ActionLabel, ButtonProps{
+						action := StyleButton(ui.ButtonBase(), p.ActionLabel, ButtonProps{
 							Variant: Primary,
 							Size:    Middle,
-						}).Grow(1)
-						if action.Clicked() && p.OnAction != nil {
-							p.OnAction()
-						}
+						}).Style(s.Grow(1))
+						action.OnClick(func() {
+							if p.OnAction != nil {
+								p.OnAction()
+							}
+						})
 					}
 					if p.CloseLabel != "" {
-						close := StyleButton(c, ui.ButtonBase(c), p.CloseLabel, ButtonProps{
+						close := StyleButton(ui.ButtonBase(), p.CloseLabel, ButtonProps{
 							Variant: Default,
 							Size:    Middle,
-						}).Grow(1)
-						if close.Clicked() {
-							closeTeachingTip(c, open)
-						}
+						}).Style(s.Grow(1))
+						close.OnClick(func() {
+							closeTeachingTip(open)
+						})
 					}
 				})
 			}
@@ -356,29 +290,28 @@ func teachingTipContent(c *ui.Context, panel ui.Element, open *bool, p TeachingT
 
 // teachingTipHeader draws the icon beside the title and subtitle, keeping the
 // titles clear of the header X.
-func teachingTipHeader(c *ui.Context, p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, headerX bool) {
+func teachingTipHeader(p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, headerX bool) {
 	if p.Icon == nil && p.Title == "" && p.Subtitle == "" {
 		return
 	}
-	row := ui.Row(c).FillWidth().Gap(m.iconGap).AlignItems(ui.Start)
+	row := ui.Row().Style(s.Width(s.Fill), s.Gap(m.iconGap), s.Align(s.Start))
 	if p.Icon != nil {
 		row.Children(func() {
-			ui.Icon(c, p.Icon).FontSize(m.iconSize).TextColor(tk.TextPrimary).Shrink(0)
+			ui.Icon(p.Icon).Style(s.FontSize(m.iconSize), s.TextColor(s.Palette.Text), s.NoShrink(true))
 		})
 	}
 	row.Children(func() {
-		titles := ui.Column(c).Grow(1).Shrink(1).Gap(m.titleGap)
+		titles := ui.Column().Style(s.Grow(1), s.Shrink(1), s.Gap(m.titleGap))
 		if headerX {
-			titles.Margin(0, m.closeReserve, 0, 0)
+			titles.Style(s.Margin(0, m.closeReserve, 0, 0))
 		}
 		titles.Children(func() {
 			if p.Title != "" {
-				ui.Text(c, p.Title).FontSize(tk.FontSize).
-					FontWeight(FontWeightSemibold).TextColor(tk.TextPrimary).Wrap()
+				ui.Text(p.Title).Style(s.FontSize(theme.BodySize), s.FontWeight(s.Weight(
+					FontWeightSemibold)), s.TextColor(s.Palette.Text))
 			}
 			if p.Subtitle != "" {
-				ui.Text(c, p.Subtitle).FontSize(tk.FontSize).
-					TextColor(tk.TextPrimary).Wrap()
+				ui.Text(p.Subtitle).Style(s.FontSize(theme.BodySize), s.TextColor(s.Palette.Text))
 			}
 		})
 	})
@@ -392,9 +325,8 @@ func headerCloseButton(p TeachingTipProps) bool {
 }
 
 // closeTeachingTip closes the tip a close button belongs to.
-func closeTeachingTip(c *ui.Context, open *bool) {
-	*open = false
-	c.Invalidate()
+func closeTeachingTip(open *ui.Signal[bool]) {
+	open.Set(false)
 }
 
 // drawTail paints the tail on the panel's edge facing the target: a filled
@@ -402,19 +334,22 @@ func closeTeachingTip(c *ui.Context, open *bool) {
 // panel's hairline does not cross it, and its two slanted sides stroked with
 // that hairline.
 //
-// The edge comes from the anchors the layout gave the panel, which is how the
-// tail follows a flip, and the target's centre from its box. Both are read
-// while the tip is built, from that frame's layout: Draw runs in a later
-// pass, where the elements this closure would touch are past their pass.
-func drawTail(panel ui.Element, target ui.Element, tk *theme.Tokens, m teachingTipMetrics) {
-	_, self := panel.AttachedAnchors()
-	side := tailSideOf(self)
-	if side == tailNone {
-		return
-	}
+// The edge comes from the placement the layout gave the panel, which is how the
+// tail follows a flip, and the target's centre from its box. The target is read
+// while the tip is built, from that frame's layout; the side is read in Draw,
+// where the panel reports the frame's own placement. A closing tip replays its
+// last frame as a ghost, whose placement reads as none, so the last side that
+// was known stays and the tail does not vanish before the panel does.
+func drawTail(panel ui.Element, target ui.Element, m teachingTipMetrics) {
 	tb := target.LayoutBounds()
 	pointX, pointY := tb.X+tb.W/2, tb.Y+tb.H/2
+	var side tailSide
 	panel.Draw(func(p *ui.Painter, r ui.Rect) {
+		tk := theme.OfPainter(p)
+		side = tailSideFrom(panel.AttachedPlacement().Side, side)
+		if side == tailNone {
+			return
+		}
 		half := m.tailLong / 2
 		out := m.tailShort - m.tailOverlap
 		var x0, y0, x1, y1, tipX, tipY float32
@@ -471,21 +406,28 @@ const (
 	tailRight
 )
 
-// tailSideOf reads the edge from the point of the tip the layout put on the
-// target: the tip's bottom is against the target, so the tail leaves from the
-// bottom, and so on. A flipped tip reports the side it flipped to.
-func tailSideOf(self ui.Anchor) tailSide {
-	switch self {
-	case ui.AnchorTop, ui.AnchorTopLeft, ui.AnchorTopRight,
-		ui.AnchorTopStart, ui.AnchorTopEnd:
-		return tailTop
-	case ui.AnchorBottom, ui.AnchorBottomLeft, ui.AnchorBottomRight,
-		ui.AnchorBottomStart, ui.AnchorBottomEnd, ui.AnchorCenter:
+// tailSideOfPlacement reads the edge from the side of the target the layout put
+// the panel on: a panel above its target tails from its bottom edge, and so on.
+// A flipped panel reports the side it flipped to.
+func tailSideOfPlacement(side ui.Side) tailSide {
+	switch side {
+	case ui.SideTop:
 		return tailBottom
-	case ui.AnchorLeft, ui.AnchorStart:
-		return tailLeft
-	case ui.AnchorRight, ui.AnchorEnd:
+	case ui.SideBottom:
+		return tailTop
+	case ui.SideLeft:
 		return tailRight
+	case ui.SideRight:
+		return tailLeft
 	}
 	return tailNone
+}
+
+// tailSideFrom keeps the last known side when the panel reports none, as a
+// ghost replaying a closed overlay does, so the tail outlives the layout.
+func tailSideFrom(side ui.Side, last tailSide) tailSide {
+	if now := tailSideOfPlacement(side); now != tailNone {
+		return now
+	}
+	return last
 }

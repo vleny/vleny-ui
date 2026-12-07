@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -51,33 +52,19 @@ type SettingsCardProps struct {
 // instead of pushing the control out. A narrow card does not stack the control
 // under the header as WinUI's does, because the kit lays out a row once and
 // does not reflow on width.
-func SettingsCard(c *ui.Context, p SettingsCardProps, body func()) ui.Element {
-	tk := theme.Of(c)
+func SettingsCard(p SettingsCardProps, body func()) ui.Element {
 	var card ui.Element
 	if p.OnClick == nil {
-		card = settingsCardSurface(ui.Row(c), tk).AlignItems(ui.Center).
-			MinHeight(settingsCardMinHeight).
-			PaddingY(settingsCardPadY).PaddingStart(settingsCardPadX).
-			PaddingEnd(settingsCardPadX).Disabled(p.Disabled)
+		card = settingsCardSurface(ui.Row()).Style(s.Align(s.Center), s.MinHeight(settingsCardMinHeight), s.Padding(settingsCardPadY, 0, settingsCardPadY, 0), s.PaddingStart(settingsCardPadX), s.PaddingEnd(settingsCardPadX)).Disabled(p.Disabled)
 	} else {
-		card = settingsCardSurface(ui.ButtonBase(c), tk).AlignItems(ui.Center).
-			MinHeight(settingsCardMinHeight).
-			PaddingY(settingsCardPadY).PaddingStart(settingsCardPadX).
-			PaddingEnd(settingsCardPadX).Cursor(ui.CursorPointer).
-			Transition(RowTransition).Disabled(p.Disabled)
+		card = settingsCardSurface(ui.ButtonBase()).Style(s.Align(s.Center), s.MinHeight(settingsCardMinHeight), s.Padding(settingsCardPadY, 0, settingsCardPadY, 0), s.PaddingStart(settingsCardPadX), s.PaddingEnd(settingsCardPadX), s.Cursor(s.CursorPointer), RowTransition,
+			settingsRowStates()).Disabled(p.Disabled)
 		card.Label(linkName(p.Header, p.Description))
-		if card.Pressed() {
-			card.Background(layer(tk.SurfaceRaised, tk.FillStrong))
-		} else if card.Hovered() {
-			card.Background(layer(tk.SurfaceRaised, tk.Fill))
-		}
+		card.OnClick(p.OnClick)
 	}
 	card.Children(func() {
-		settingsFace(c, tk, p, body)
+		settingsFace(p, body)
 	})
-	if p.OnClick != nil && card.Clicked() {
-		p.OnClick()
-	}
 	return card
 }
 
@@ -85,29 +72,22 @@ func SettingsCard(c *ui.Context, p SettingsCardProps, body func()) ui.Element {
 // header, description and control as SettingsCard, indented to the header's
 // icon column and closed by a top hairline, so a stack of items reads as one
 // panel. It takes the same props and the same click behaviour as SettingsCard.
-func SettingsItem(c *ui.Context, p SettingsCardProps, body func()) ui.Element {
-	tk := theme.Of(c)
+func SettingsItem(p SettingsCardProps, body func()) ui.Element {
 	end := settingsItemPadEndNoAction
 	var row ui.Element
 	if p.OnClick == nil {
-		row = settingsItemSurface(ui.Row(c), tk, end).Disabled(p.Disabled)
+		row = settingsItemSurface(ui.Row(), end).Disabled(p.Disabled)
 	} else {
 		end = settingsItemPadEnd
-		row = settingsItemSurface(ui.ButtonBase(c), tk, end).
-			Cursor(ui.CursorPointer).Transition(RowTransition).Disabled(p.Disabled)
+		row = settingsItemSurface(ui.ButtonBase(), end).
+			Style(s.Cursor(s.CursorPointer), RowTransition,
+				settingsRowStates()).Disabled(p.Disabled)
 		row.Label(linkName(p.Header, p.Description))
-		if row.Pressed() {
-			row.Background(layer(tk.SurfaceRaised, tk.FillStrong))
-		} else if row.Hovered() {
-			row.Background(layer(tk.SurfaceRaised, tk.Fill))
-		}
+		row.OnClick(p.OnClick)
 	}
 	row.Children(func() {
-		settingsFace(c, tk, p, body)
+		settingsFace(p, body)
 	})
-	if p.OnClick != nil && row.Clicked() {
-		p.OnClick()
-	}
 	return row
 }
 
@@ -146,80 +126,87 @@ type SettingsExpanderProps struct {
 // toggle and explain it in a tooltip.
 //
 // A nil open keeps the expander's own state, collapsed at first, as
-// Collapsible does. Build the rows inside items with SettingsItem: each one
-// draws the hairline that separates it from its neighbours and from the
-// header.
-func SettingsExpander(c *ui.Context, open *bool, p SettingsExpanderProps, content func(), items func()) ui.Element {
-	tk := theme.Of(c)
-	root := settingsCardSurface(ui.Column(c), tk).Disabled(p.Disabled)
+// Collapsible does, and for as long as the view that builds it: a rebuild
+// starts it collapsed again. Pass a signal to keep it across rebuilds. Build
+// the rows inside items with SettingsItem: each one draws the hairline that
+// separates it from its neighbours and from the header.
+func SettingsExpander(open *ui.Signal[bool], p SettingsExpanderProps, content func(), items func()) ui.Element {
+	root := settingsCardSurface(ui.Column()).Disabled(p.Disabled)
 	if open == nil {
-		open = ui.Local(root, collapsibleOpenState{}, func() bool { return false })
+		open = ui.NewSignal(false)
 	}
 	root.Children(func() {
-		var parts ui.CollapsibleParts
-		header := ui.Row(c).FillWidth().Shrink(0).AlignItems(ui.Center).
-			MinHeight(settingsCardMinHeight).
-			PaddingY(settingsCardPadY).PaddingStart(settingsCardPadX).
-			PaddingEnd(settingsExpanderPadEnd)
+		var parts *ui.CollapsibleParts
+		header := ui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Align(s.Center), s.MinHeight(settingsCardMinHeight), s.Padding(settingsCardPadY, 0, settingsCardPadY, 0), s.PaddingStart(settingsCardPadX), s.PaddingEnd(settingsExpanderPadEnd))
 		header.Children(func() {
-			settingsFace(c, tk, SettingsCardProps{
+			settingsFace(SettingsCardProps{
 				Header:      p.Header,
 				Description: p.Description,
 				Icon:        p.Icon,
 			}, content)
 			// The base attaches its trigger as it is created, so it is built
 			// after the header content and lands at the trailing edge.
-			parts = ui.CollapsibleBase(c, open)
-			settingsChevron(c, tk, parts, p)
+			parts = ui.CollapsibleBase(open)
+			settingsChevron(parts, open, p)
 		})
-		settingsItems(c, parts, items)
+		settingsItems(parts, items)
 	})
 	return root
+}
+
+// settingsRowStates is the fill a clickable settings row takes under the
+// pointer and the press, layered over the raised surface. The roles resolve as
+// the theme paints, so the states stay constant.
+func settingsRowStates() s.Attr {
+	return s.Of(
+		s.Hover(s.Background(theme.SurfaceRaisedHover)),
+		s.Pressed(s.Background(theme.SurfaceRaisedPressed)),
+	)
 }
 
 // settingsCardSurface gives e the raised, hairline-edged surface a card and an
 // expander share. The padding and the height belong to the content inside, so
 // the expander can pad its header alone and let the panel run to the edge.
-func settingsCardSurface(e ui.Element, tk *theme.Tokens) ui.Element {
-	return e.FillWidth().Shrink(0).MinWidth(settingsCardMinWidth).
-		Radius(tk.RadiusLG).Background(tk.SurfaceRaised).
-		Border(1, tk.BorderHairline)
+func settingsCardSurface(e ui.Element) ui.Element {
+	return e.Style(s.Width(s.Fill), s.NoShrink(true), s.MinWidth(settingsCardMinWidth),
+		s.Radius(theme.RadiusLG), s.BorderWidth(1),
+		s.Background(theme.SurfaceRaised), s.BorderColor(theme.BorderHairline))
 }
 
 // settingsItemSurface builds the item's row: the same content as a card, with
 // the header's indent, no corner and a top hairline, which closes it off from
 // the row above.
-func settingsItemSurface(e ui.Element, tk *theme.Tokens, end float32) ui.Element {
-	return e.FillWidth().Shrink(0).AlignItems(ui.Center).
-		MinHeight(settingsItemMinHeight).
-		PaddingY(settingsItemPadY).PaddingStart(settingsItemIndent).
-		PaddingEnd(end).
-		BorderWidth(1, 0, 0, 0).BorderColor(tk.BorderHairline)
+func settingsItemSurface(e ui.Element, end float32) ui.Element {
+	return e.Style(s.Width(s.Fill), s.NoShrink(true), s.Align(s.Center),
+		s.MinHeight(settingsItemMinHeight),
+		s.PaddingY(settingsItemPadY), s.PaddingStart(settingsItemIndent),
+		s.PaddingEnd(end),
+		s.BorderWidth(1, 0, 0, 0),
+		s.BorderColor(theme.BorderHairline))
 }
 
 // settingsFace builds a settings row's content into the current parent: the
 // leading icon, the header column and the trailing control, then the action
 // glyph when the row is clickable.
-func settingsFace(c *ui.Context, tk *theme.Tokens, p SettingsCardProps, body func()) {
+func settingsFace(p SettingsCardProps, body func()) {
+	c := ui.Current()
 	if p.Icon != nil {
-		ui.Icon(c, p.Icon).Size(settingsCardIconSize, settingsCardIconSize).
-			TextColor(tk.Icon).Shrink(0).MarginEnd(settingsCardIconGap)
+		ui.Icon(p.Icon).Style(s.Width(settingsCardIconSize), s.Height(settingsCardIconSize),
+			s.TextColor(theme.Icon), s.NoShrink(true), s.MarginEnd(settingsCardIconGap))
 	}
-	ui.Row(c).Grow(1).MinWidth(0).Gap(settingsCardGap).AlignItems(ui.Center).Children(func() {
-		ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+	ui.Row().Style(s.Grow(1), s.MinWidth(0), s.Gap(settingsCardGap), s.Align(s.Center)).Children(func() {
+		ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 			if p.Header != "" {
-				ui.Text(c, p.Header).FontSize(tk.FontSize).
-					FixedLineHeight(ControlTextLine).TextColor(tk.TextPrimary).SingleLine()
+				ui.Text(p.Header).Style(s.FontSize(theme.BodySize), s.FixedLineHeight(ControlTextLine), s.TextColor(s.Palette.Text), s.SingleLine(true))
 			}
 			if p.Description != "" {
 				// The description gives up its end rather than pushing the
 				// control out; the full line stays in its tooltip.
-				EllipsisText(c, p.Description, 0).FontSize(MetaSize).
-					FixedLineHeight(MetaLine).TextColor(tk.TextDescription)
+				EllipsisText(p.Description, 0).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(theme.TextDescription))
 			}
 		})
 		if body != nil {
-			ui.Row(c).Shrink(0).AlignItems(ui.Center).Children(body)
+			ui.Row().Style(s.NoShrink(true), s.Align(s.Center)).Children(body)
 		}
 	})
 	if p.OnClick != nil {
@@ -229,55 +216,70 @@ func settingsFace(c *ui.Context, tk *theme.Tokens, p SettingsCardProps, body fun
 			// Icons are not mirrored, so the default chevron turns around
 			// right to left. A caller's ActionIcon keeps its angle, since the
 			// kit cannot know which glyphs point a direction.
-			if c.Direction() == ui.RightToLeft {
+			if ui.Untrack(c.Direction) == ui.RightToLeft {
 				turn = disclosureTurn
 			}
 		}
-		ui.Icon(c, glyph).Size(settingsCardActionGlyph, settingsCardActionGlyph).
-			Rotate(turn).TextColor(tk.TextSecondary).Shrink(0).
-			MarginStart(settingsCardActionGap).AccessHidden(true)
+		ui.Icon(glyph).Style(s.Width(settingsCardActionGlyph), s.Height(settingsCardActionGlyph),
+			s.Rotate(turn), s.TextColor(s.Palette.TextMuted), s.NoShrink(true), s.MarginStart(settingsCardActionGap)).AccessHidden(true)
 	}
 }
 
 // settingsChevron turns the expander's disclosure trigger into the 32 box at
-// the header's trailing edge. The glyph turns from down to up with the panel's
-// progress, and the box keeps the pointer fill of a quiet icon button.
-func settingsChevron(c *ui.Context, tk *theme.Tokens, parts ui.CollapsibleParts, p SettingsExpanderProps) {
+// the header's trailing edge. The glyph turns from down to up with open, and
+// the box keeps the pointer fill of a quiet icon button.
+func settingsChevron(parts *ui.CollapsibleParts, open *ui.Signal[bool], p SettingsExpanderProps) {
+	c := ui.Current()
 	name := p.ChevronLabel
 	if name == "" {
 		name = p.Header
 	}
-	tr := parts.Trigger.Size(settingsExpanderChevronBox, settingsExpanderChevronBox).
-		AlignItems(ui.Center).Justify(ui.Center).Shrink(0).
-		MarginStart(settingsExpanderChevronGap).
-		Radius(tk.RadiusSM).Cursor(ui.CursorPointer).Transition(RowTransition)
+	rtl := ui.Untrack(c.Direction) == ui.RightToLeft
+	tr := parts.Trigger.Style(
+		s.Width(settingsExpanderChevronBox), s.Height(settingsExpanderChevronBox),
+		s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+		s.MarginStart(settingsExpanderChevronGap),
+		s.Radius(theme.RadiusSM), s.Cursor(s.CursorPointer), RowTransition,
+		settingsRowStates(),
+	)
 	if name != "" {
 		tr.Label(name)
 	}
 	if p.ChevronLabel != "" {
-		Tooltip(c, tr, p.ChevronLabel)
-	}
-	if tr.Pressed() {
-		tr.Background(layer(tk.SurfaceRaised, tk.FillStrong))
-	} else if tr.Hovered() {
-		tr.Background(layer(tk.SurfaceRaised, tk.Fill))
+		Tooltip(tr, p.ChevronLabel)
 	}
 	tr.Children(func() {
-		ui.Icon(c, Icon("chevron-down")).Size(settingsExpanderChevronGlyph, settingsExpanderChevronGlyph).
-			Rotate(chevronAngle(parts.Progress(), c.Direction() == ui.RightToLeft)).
-			TextColor(tk.Icon).AccessHidden(true)
+		ui.Icon(Icon("chevron-down")).Style(
+			s.Width(settingsExpanderChevronGlyph), s.Height(settingsExpanderChevronGlyph),
+			s.TextColor(theme.Icon),
+			s.Rotate(func() float32 { return settingsChevronTurn(open.Get(), rtl) }),
+			ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: MotionFast, Ease: EaseOut}, Pose: true}),
+		).AccessHidden(true)
 	})
+}
+
+// settingsChevronTurn is the expander chevron's angle: it rests down while the
+// panel is closed and turns up as the panel opens. Icons are not mirrored, so
+// right to left turns the other way.
+func settingsChevronTurn(open, rtl bool) float32 {
+	if !open {
+		return 0
+	}
+	if rtl {
+		return -disclosureTurn
+	}
+	return disclosureTurn
 }
 
 // settingsItems builds the rows of an expander's panel. The panel draws
 // nothing itself: each SettingsItem carries the hairline that separates it, so
 // a caller that builds something else gets no rule it did not ask for.
-func settingsItems(c *ui.Context, parts ui.CollapsibleParts, items func()) {
+func settingsItems(parts *ui.CollapsibleParts, items func()) {
 	if items == nil {
 		return
 	}
-	parts.Panel(func() {
-		ui.Column(c).FillWidth().Shrink(0).
-			Padding(0, 0, settingsExpanderBottomPad, 0).Children(items)
+	parts.Panel(func(panel ui.Element) {
+		panel.Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, 0, settingsExpanderBottomPad, 0))
+		items()
 	})
 }

@@ -13,10 +13,10 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SplitButton"
 主动作和一组相关动作并排：前段执行 `OnClick`，箭头打开 `Items`。菜单行沿用 `MenuItemProps`，菜单面板与库的其他浮层是同一块表面。
 
 ```go title="view.go"
-vui.SplitButton(c, "保存", vui.SplitButtonProps{
+vui.SplitButton("保存", vui.SplitButtonProps{
 	Primary: true,
 	Items: []vui.MenuItemProps{
-		{Label: "另存为…", Shortcut: "Ctrl S"},
+		{Label: "另存为…", Icon: vui.Icon("save"), Shortcut: "Ctrl S"},
 		{Label: "导出副本"},
 	},
 	OnClick:   func() { save() },
@@ -28,7 +28,7 @@ vui.SplitButton(c, "保存", vui.SplitButtonProps{
 ## 签名
 
 ```go title="func" sig
-func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element
+func SplitButton(label string, p SplitButtonProps) ui.Element
 ```
 
 ## 参数
@@ -47,5 +47,6 @@ func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element
 > **已知限制：**箭头菜单的行是 MyGo 自己画的，因为基座在它的窗口内菜单里建行，没有暴露替换的把手。行读取库编译好的主题，颜色和字体一致；面板由库接管，与其他浮层同一块表面。和 `DateField` 的日历是同一类限制。
 
 - 零值是默认表面、无菜单的分割按钮。
+- `MenuItemProps.Icon` 与 `Menu` 走同一条路径：普通、复选、单选与子菜单行都由 MyGo 的菜单图标绘制；每枚 SVG 只栅格化一次，菜单重开时复用缓存。
 - 菜单行动作优先于 `OnPick`：行里设了 `Action` 就不会再走下标回调。
 - 菜单行的完整字段见 [Menu](/components/overlay/menu/)，`Checkbox` 与 `Radio` 行同样可用。

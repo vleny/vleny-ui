@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -20,17 +21,17 @@ const (
 	ToneInfo
 )
 
-// toneColorsOf reads a tone's fill and text from the tokens. A status borrows
-// the message surface's pair rather than adding a color of its own; the
-// neutral tone, and one outside the set, take the neutral pair, so a bad
+// toneColorsOf reads a tone's fill and text from the package roles. A status
+// borrows the message surface's pair rather than adding a color of its own;
+// the neutral tone, and one outside the set, take the neutral pair, so a bad
 // integer never panics.
-func toneColorsOf(tk *theme.Tokens, tone Tone) (bg, fg ui.Color) {
+func toneColorsOf(tone Tone) (bg, fg s.Color) {
 	switch tone {
 	case ToneSuccess, ToneError, ToneWarning, ToneInfo:
-		t := messageToneOf(tk, tone)
+		t := messageToneOf(tone)
 		return t.BG, t.FG
 	}
-	return tk.FillSubtle, tk.TextSecondary
+	return theme.FillSubtle, theme.TextSecondary
 }
 
 // BadgeProps is a badge's look. The zero value is the neutral tone.
@@ -40,8 +41,8 @@ type BadgeProps struct {
 
 // rowBadge draws a row's count at its trailing edge. The badge is a visual
 // hint, hidden from assistive technology so it never joins the row's name.
-func rowBadge(c *ui.Context, text string) ui.Element {
-	return Badge(c, text, BadgeProps{}).AlignSelf(ui.Center).AccessHidden(true)
+func rowBadge(text string) ui.Element {
+	return Badge(text, BadgeProps{}).Style(s.AlignSelf(s.Center)).AccessHidden(true)
 }
 
 // Badge draws text in a small pill: the tone's fill and text, the small corner
@@ -54,16 +55,27 @@ func rowBadge(c *ui.Context, text string) ui.Element {
 // MyGo's Badge sets its child text's font size at build, so a wrapper cannot
 // replace it; the corner, fill, padding and text color are replaceable. The kit
 // composes the pill itself so the caption takes badgeSize and badgeLine from
-// the token block.
-func Badge(c *ui.Context, text string, p BadgeProps) ui.Element {
-	if text == "" {
+// the token block. text may be a string, a function, a signal, a memo or an
+// async: the caption follows it.
+func Badge[V ui.StringValue](text V, p BadgeProps) ui.Element {
+	if stringIsEmpty(text) {
 		return ui.Element{}
 	}
-	tk := theme.Of(c)
-	bg, fg := toneColorsOf(tk, p.Tone)
-	return ui.Box(c).Shrink(0).AlignSelf(ui.Start).Padding(badgePadY, badgePadX).
-		Radius(tk.RadiusSM).Background(bg).Children(func() {
-		ui.Text(c, text).FontSize(badgeSize).FixedLineHeight(badgeLine).
-			TextColor(fg).SingleLine()
+	bg, fg := toneColorsOf(p.Tone)
+	badge := ui.Box().Style(
+		s.NoShrink(true),
+		s.AlignSelf(s.Start),
+		s.Padding(badgePadY, badgePadX),
+		s.Radius(theme.RadiusSM), s.Background(bg),
+	).Children(func() {
+		ui.Text(text).Style(
+			s.FontSize(badgeSize),
+			s.FixedLineHeight(badgeLine),
+			s.SingleLine(true),
+			s.TextColor(fg),
+		)
 	})
+	// An empty static text returned above; a dynamic text that becomes empty
+	// hides the pill, so it takes no room, as the documented contract says.
+	return hideWhenEmpty(badge, text)
 }

@@ -3,18 +3,19 @@ package vlenyui
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // toolbarView shows one toolbar for the tests below. A nil body leaves the
 // band empty, as the zero ToolbarProps does.
-func toolbarView(p ToolbarProps, body func(*ui.Context)) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
+func toolbarView(p ToolbarProps, body func()) *ui.Tester {
+	return ui.NewTester(func() {
 		var run func()
 		if body != nil {
-			run = func() { body(c) }
+			run = func() { body() }
 		}
-		Toolbar(c, p, run)
+		Toolbar(p, run)
 	}, 400, 200)
 }
 
@@ -36,13 +37,13 @@ func TestToolbarEmptyBand(t *testing.T) {
 // reaches the callback the caller gave the button.
 func TestToolbarButtonClicks(t *testing.T) {
 	clicked := ""
-	tt := toolbarView(ToolbarProps{Label: "Actions"}, func(c *ui.Context) {
-		if SecondaryButton(c, "Save").Clicked() {
+	tt := toolbarView(ToolbarProps{Label: "Actions"}, func() {
+		SecondaryButton("Save").OnClick(func() {
 			clicked = "Save"
-		}
-		if SecondaryButton(c, "Cancel").Clicked() {
+		})
+		SecondaryButton("Cancel").OnClick(func() {
 			clicked = "Cancel"
-		}
+		})
 	})
 
 	if _, ok := tt.AccessByRole(ui.RoleButton, "Save"); !ok {
@@ -59,9 +60,9 @@ func TestToolbarButtonClicks(t *testing.T) {
 // The bar is one stop of Tab, and the arrow keys move along its controls: the
 // wrapper leaves MyGo's keyboard roaming in place.
 func TestToolbarKeysMoveBetweenControls(t *testing.T) {
-	tt := toolbarView(ToolbarProps{Label: "Actions"}, func(c *ui.Context) {
-		SecondaryButton(c, "One")
-		SecondaryButton(c, "Two")
+	tt := toolbarView(ToolbarProps{Label: "Actions"}, func() {
+		SecondaryButton("One")
+		SecondaryButton("Two")
 	})
 
 	tt.Key(0, ui.KeyTab)
@@ -81,9 +82,9 @@ func TestToolbarKeysMoveBetweenControls(t *testing.T) {
 // The bar pads its controls 8 from its leading edge and keeps them 8 apart, as
 // the rest of the kit's rows do.
 func TestToolbarInsetsAndGap(t *testing.T) {
-	tt := toolbarView(ToolbarProps{Label: "Actions"}, func(c *ui.Context) {
-		SecondaryButton(c, "One")
-		SecondaryButton(c, "Two")
+	tt := toolbarView(ToolbarProps{Label: "Actions"}, func() {
+		SecondaryButton("One")
+		SecondaryButton("Two")
 	})
 
 	bar, ok := tt.AccessByRole(ui.RoleToolbar, "Actions")
@@ -111,15 +112,15 @@ func TestToolbarInsetsAndGap(t *testing.T) {
 func TestToolbarOverflowsToMore(t *testing.T) {
 	names := []string{"Alpha", "Bravo", "Charlie", "Delta", "Echo"}
 	clicked := ""
-	tt := ui.NewTester(func(c *ui.Context) {
+	tt := ui.NewTester(func() {
 		// A column stretches its children across, as a page does with its
 		// bands; the width is what makes the controls overflow.
-		ui.Column(c).Width(220).Children(func() {
-			Toolbar(c, ToolbarProps{Label: "Actions"}, func() {
+		ui.Column().Style(s.Width(220)).Children(func() {
+			Toolbar(ToolbarProps{Label: "Actions"}, func() {
 				for _, name := range names {
-					if SecondaryButton(c, name).Clicked() {
+					SecondaryButton(name).OnClick(func() {
 						clicked = name
-					}
+					})
 				}
 			})
 		})

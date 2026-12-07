@@ -3,8 +3,6 @@ package main
 import (
 	"strings"
 
-	"github.com/egoist/mygo/ui"
-
 	vui "github.com/vleny/vleny-ui/ui"
 )
 
@@ -16,9 +14,9 @@ type pageDef struct {
 	id, label, title, subtitle, icon string
 	// draw builds a page without parts. A page with parts leaves it nil and
 	// draws part by part.
-	draw func(*gallery, *ui.Context)
+	draw func(*gallery)
 	// action builds the trailing control of the page header.
-	action func(*gallery, *ui.Context)
+	action func(*gallery)
 	// parts are the components the page shows, in the order the sidebar
 	// lists them and the page draws them.
 	parts []partDef
@@ -32,7 +30,7 @@ type partDef struct {
 	// plain leaves the sample on the page surface instead of putting it on
 	// a specimen panel, for a block that already is a surface of its own.
 	plain bool
-	body  func(*gallery, *ui.Context)
+	body  func(*gallery)
 }
 
 // pages is the gallery's information architecture. The order follows the
@@ -43,10 +41,8 @@ var pages = []pageDef{
 		id: "overview", label: "概览", title: "概览",
 		subtitle: "Vleny UI 的组件画廊：按家族分页，所有控件都可以直接操作。",
 		icon:     "house", draw: drawOverview,
-		action: func(g *gallery, c *ui.Context) {
-			if vui.PrimaryButton(c, "打开命令面板").Clicked() {
-				g.openPalette()
-			}
+		action: func(g *gallery) {
+			vui.PrimaryButton("打开命令面板").OnClick(g.openPalette)
 		},
 	},
 	{
@@ -159,7 +155,7 @@ var pages = []pageDef{
 			{id: "data/avatar", label: "头像", note: "图片缺省时显示姓名首字母。", icon: "user", body: drawAvatars},
 			{id: "data/metric", label: "指标卡", note: "一个数字与它的上下文。", icon: "chart-line", body: drawMetrics},
 			{id: "data/table", label: "只读表格", note: "对话框与报告里的静态表格。", icon: "clipboard", body: drawReadonlyTable},
-			{id: "data/datatable", label: "数据表格", note: "列可以拖动调整宽度，点击行由 ListState 记录选择。", icon: "layout-list", body: drawDataTable},
+			{id: "data/datatable", label: "数据表格", note: "列可以拖动调整宽度，选中的行由调用方记录。", icon: "layout-list", body: drawDataTable},
 			{id: "data/list", label: "列表", note: "只构建视口内的行，行内容与选择状态都由调用方给出。", icon: "list", body: drawListView},
 			{id: "data/grid", label: "网格视图", note: "按最小列宽自动分列，只构建可见的项。", icon: "layout-grid", body: drawGridView},
 		},
@@ -199,7 +195,7 @@ var pages = []pageDef{
 		subtitle: "字体阶梯、调色板与设计令牌。",
 		icon:     "palette",
 		parts: []partDef{
-			{id: "theme/type", label: "字体阶梯", note: "每一档都是 ui/tokens.go 里的一对字号与行高。", icon: "book-open", body: drawTypeScale},
+			{id: "theme/type", label: "字体阶梯", note: "每一档都是 theme/scale.go 里的一对字号与行高。", icon: "book-open", body: drawTypeScale},
 			{id: "theme/palette", label: "调色板", note: "颜色只来自 theme/tokens.go，表面四级、边框三档。", icon: "palette", body: drawPaletteSheet},
 			{id: "theme/roles", label: "主题角色", note: "编译主题的每个字段取哪个令牌，以及它在原生控件与本库封装上的样子。", icon: "layers", body: drawThemeRoles},
 		},

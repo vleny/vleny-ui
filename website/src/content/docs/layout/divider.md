@@ -18,12 +18,12 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Divider"
 
 ### Divider
 
-横跨可用宽度的 1 DIP 细线，颜色取 `Border`。不参与收缩，父布局变窄时仍是 1 DIP。
+横跨可用宽度的 1 DIP 细线，颜色取主题的边框色。不参与收缩，父布局变窄时仍是 1 DIP。它带 separator 角色，辅助技术读作分隔线；几何与颜色沿用原来的值。
 
 ```go title="view.go"
-ui.Text(c, "导出").FontSize(vui.TitleSize)
-vui.Divider(c)
-vui.PrimaryButton(c, "开始导出")
+ui.Text("导出").Style(style.FontSize(vui.TitleSize))
+vui.Divider()
+vui.PrimaryButton("开始导出")
 ```
 
 ### ColumnRule
@@ -31,10 +31,10 @@ vui.PrimaryButton(c, "开始导出")
 在一行里分开两组操作：1 DIP 竖线，两侧各留 12。高度取 `ColumnRuleHeight`（18），与行内 32 高控件对齐。
 
 ```go title="view.go"
-ui.Row(c).AlignItems(ui.Center).Children(func() {
-	vui.SecondaryButton(c, "预览")
-	vui.ColumnRule(c)
-	vui.PrimaryButton(c, "保存")
+ui.Row().Style(style.Align(style.Center)).Children(func() {
+	vui.SecondaryButton("预览")
+	vui.ColumnRule()
+	vui.PrimaryButton("保存")
 })
 ```
 
@@ -43,13 +43,13 @@ ui.Row(c).AlignItems(ui.Center).Children(func() {
 ### Divider
 
 ```go title="func" sig
-func Divider(c *ui.Context)
+func Divider() ui.Element
 ```
 
 ### ColumnRule
 
 ```go title="func" sig
-func ColumnRule(c *ui.Context)
+func ColumnRule() ui.Element
 ```
 
 ## 行为与约束
@@ -57,6 +57,7 @@ func ColumnRule(c *ui.Context)
 ### Divider
 
 - 只画线，不提供标题或间距；区块请用 `Section`。
+- 返回根元素，可以继续 `.Style(...)`；底层是 MyGo 的分隔线，带 separator 角色。
 
 ### ColumnRule
 

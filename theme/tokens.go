@@ -3,7 +3,7 @@ package theme
 import (
 	"time"
 
-	"github.com/egoist/mygo/ui"
+	s "github.com/egoist/mygo/style"
 )
 
 // Tokens is one palette and the single source every component draws from.
@@ -18,104 +18,104 @@ type Tokens struct {
 
 	// Surfaces. A window climbs from the canvas to a raised card and an
 	// overlay, as Win11's solid background layers do.
-	Canvas         ui.Color
-	Surface        ui.Color
-	SurfaceRaised  ui.Color
-	SurfaceOverlay ui.Color
+	Canvas         s.Color
+	Surface        s.Color
+	SurfaceRaised  s.Color
+	SurfaceOverlay s.Color
 	// SurfaceInput is a text field's fill. It is translucent, so a field sits
 	// in the same layer as the card or canvas behind it.
-	SurfaceInput ui.Color
+	SurfaceInput s.Color
 
 	// Control surfaces. A button, a field or a trigger is the same translucent
 	// fill WinUI calls the control fill; pressed is quieter than rest, as on
 	// Windows 11.
-	ControlFill        ui.Color
-	ControlFillHover   ui.Color
-	ControlFillPressed ui.Color
+	ControlFill        s.Color
+	ControlFillHover   s.Color
+	ControlFillPressed s.Color
 	// ControlStroke and ControlStrokeStrong are the two ends of the one-pixel
 	// control edge: a raised button gathers the stronger end at its top, a
 	// text field at its bottom.
-	ControlStroke       ui.Color
-	ControlStrokeStrong ui.Color
+	ControlStroke       s.Color
+	ControlStrokeStrong s.Color
 
 	// Fills layer over a surface for hover, selected and pressed states.
-	FillSubtle ui.Color
-	Fill       ui.Color
-	FillStrong ui.Color
+	FillSubtle s.Color
+	Fill       s.Color
+	FillStrong s.Color
 
 	// Borders carry one of three weights: a rule, a control's edge, and the
 	// stronger edge a hover or a selection takes.
-	BorderHairline ui.Color
-	Border         ui.Color
-	BorderStrong   ui.Color
-	BorderDisabled ui.Color
+	BorderHairline s.Color
+	Border         s.Color
+	BorderStrong   s.Color
+	BorderDisabled s.Color
 
 	// Text runs from a heading down to a placeholder.
-	TextPrimary     ui.Color
-	TextSecondary   ui.Color
-	TextTertiary    ui.Color
-	TextDescription ui.Color
-	TextLabel       ui.Color
-	TextPlaceholder ui.Color
-	TextDisabled    ui.Color
+	TextPrimary     s.Color
+	TextSecondary   s.Color
+	TextTertiary    s.Color
+	TextDescription s.Color
+	TextLabel       s.Color
+	TextPlaceholder s.Color
+	TextDisabled    s.Color
 
-	Icon      ui.Color
-	IconHover ui.Color
+	Icon      s.Color
+	IconHover s.Color
 
 	// The accent marks the primary action and state: focus, selection, a
 	// checked control. It is Win11's accent, so a primary button takes it.
-	Accent           ui.Color
-	AccentHover      ui.Color
-	AccentActive     ui.Color
-	AccentForeground ui.Color
-	AccentSubtle     ui.Color
-	AccentBorder     ui.Color
+	Accent           s.Color
+	AccentHover      s.Color
+	AccentActive     s.Color
+	AccentForeground s.Color
+	AccentSubtle     s.Color
+	AccentBorder     s.Color
 
 	// The primary action fills with the accent ramp. The fields stay separate
 	// so a palette can tune a commit apart from a state without forking the
 	// accent.
-	Primary           ui.Color
-	PrimaryHover      ui.Color
-	PrimaryActive     ui.Color
-	PrimaryForeground ui.Color
+	Primary           s.Color
+	PrimaryHover      s.Color
+	PrimaryActive     s.Color
+	PrimaryForeground s.Color
 
 	// Status tones keep their meaning at a lower saturation. The tinted
 	// backgrounds are alpha, so they sit on any surface.
-	Success           ui.Color
-	SuccessHover      ui.Color
-	SuccessActive     ui.Color
-	SuccessForeground ui.Color
-	SuccessSubtle     ui.Color
-	SuccessBorder     ui.Color
+	Success           s.Color
+	SuccessHover      s.Color
+	SuccessActive     s.Color
+	SuccessForeground s.Color
+	SuccessSubtle     s.Color
+	SuccessBorder     s.Color
 
-	Warning           ui.Color
-	WarningHover      ui.Color
-	WarningActive     ui.Color
-	WarningForeground ui.Color
-	WarningSubtle     ui.Color
-	WarningBorder     ui.Color
+	Warning           s.Color
+	WarningHover      s.Color
+	WarningActive     s.Color
+	WarningForeground s.Color
+	WarningSubtle     s.Color
+	WarningBorder     s.Color
 
-	Error           ui.Color
-	ErrorHover      ui.Color
-	ErrorActive     ui.Color
-	ErrorForeground ui.Color
-	ErrorSubtle     ui.Color
-	ErrorBorder     ui.Color
+	Error           s.Color
+	ErrorHover      s.Color
+	ErrorActive     s.Color
+	ErrorForeground s.Color
+	ErrorSubtle     s.Color
+	ErrorBorder     s.Color
 	// ErrorFill is the solid surface of a destructive commit, with its own
 	// three states so the fill stays readable under white text.
-	ErrorFill       ui.Color
-	ErrorFillHover  ui.Color
-	ErrorFillActive ui.Color
-	ErrorOnFill     ui.Color
+	ErrorFill       s.Color
+	ErrorFillHover  s.Color
+	ErrorFillActive s.Color
+	ErrorOnFill     s.Color
 
 	// Info is the accent; a separate information hue would add a second
 	// saturated color for no new meaning.
-	Info           ui.Color
-	InfoHover      ui.Color
-	InfoActive     ui.Color
-	InfoForeground ui.Color
-	InfoSubtle     ui.Color
-	InfoBorder     ui.Color
+	Info           s.Color
+	InfoHover      s.Color
+	InfoActive     s.Color
+	InfoForeground s.Color
+	InfoSubtle     s.Color
+	InfoBorder     s.Color
 
 	// Geometry.
 	RadiusXS float32
@@ -147,7 +147,7 @@ const (
 	// layout leaves room for.
 	defaultFocusRingOffset float32 = 1
 	defaultScrollbarWidth  float32 = 6
-	defaultSpacing         float32 = 4
+	defaultSpacing                 = Spacing
 	defaultTooltipDelay            = 400 * time.Millisecond
 )
 
@@ -155,90 +155,90 @@ var darkTokens = Tokens{
 	Dark: true,
 
 	// #1F2124, Win11's #202020 with the kit's cool cast.
-	Canvas:         ui.RGB(31, 33, 36),
-	Surface:        ui.RGB(37, 40, 44),
-	SurfaceRaised:  ui.RGB(43, 46, 51),
-	SurfaceOverlay: ui.RGB(52, 55, 61),
-	SurfaceInput:   ui.RGBA(255, 255, 255, 0.059),
+	Canvas:         s.RGB(31, 33, 36),
+	Surface:        s.RGB(37, 40, 44),
+	SurfaceRaised:  s.RGB(43, 46, 51),
+	SurfaceOverlay: s.RGB(52, 55, 61),
+	SurfaceInput:   s.RGBA(255, 255, 255, 0.059),
 
-	ControlFill:         ui.RGBA(255, 255, 255, 0.059),
-	ControlFillHover:    ui.RGBA(255, 255, 255, 0.082),
-	ControlFillPressed:  ui.RGBA(255, 255, 255, 0.031),
-	ControlStroke:       ui.RGBA(255, 255, 255, 0.07),
-	ControlStrokeStrong: ui.RGBA(255, 255, 255, 0.10),
+	ControlFill:         s.RGBA(255, 255, 255, 0.059),
+	ControlFillHover:    s.RGBA(255, 255, 255, 0.082),
+	ControlFillPressed:  s.RGBA(255, 255, 255, 0.031),
+	ControlStroke:       s.RGBA(255, 255, 255, 0.07),
+	ControlStrokeStrong: s.RGBA(255, 255, 255, 0.10),
 
-	FillSubtle: ui.RGBA(255, 255, 255, 0.04),
-	Fill:       ui.RGBA(255, 255, 255, 0.07),
-	FillStrong: ui.RGBA(255, 255, 255, 0.11),
+	FillSubtle: s.RGBA(255, 255, 255, 0.04),
+	Fill:       s.RGBA(255, 255, 255, 0.07),
+	FillStrong: s.RGBA(255, 255, 255, 0.11),
 
-	BorderHairline: ui.RGBA(255, 255, 255, 0.06),
-	Border:         ui.RGBA(255, 255, 255, 0.08),
-	BorderStrong:   ui.RGBA(255, 255, 255, 0.14),
-	BorderDisabled: ui.RGBA(255, 255, 255, 0.05),
+	BorderHairline: s.RGBA(255, 255, 255, 0.06),
+	Border:         s.RGBA(255, 255, 255, 0.08),
+	BorderStrong:   s.RGBA(255, 255, 255, 0.14),
+	BorderDisabled: s.RGBA(255, 255, 255, 0.05),
 
-	TextPrimary:     ui.RGB(255, 255, 255),
-	TextSecondary:   ui.RGB(195, 199, 205),
-	TextTertiary:    ui.RGB(150, 156, 164),
-	TextDescription: ui.RGB(173, 179, 187),
-	TextLabel:       ui.RGB(214, 218, 224),
-	TextPlaceholder: ui.RGB(138, 144, 152),
-	TextDisabled:    ui.RGB(113, 119, 127),
+	TextPrimary:     s.RGB(255, 255, 255),
+	TextSecondary:   s.RGB(195, 199, 205),
+	TextTertiary:    s.RGB(150, 156, 164),
+	TextDescription: s.RGB(173, 179, 187),
+	TextLabel:       s.RGB(214, 218, 224),
+	TextPlaceholder: s.RGB(138, 144, 152),
+	TextDisabled:    s.RGB(113, 119, 127),
 
-	Icon:      ui.RGB(170, 176, 184),
-	IconHover: ui.RGB(255, 255, 255),
+	Icon:      s.RGB(170, 176, 184),
+	IconHover: s.RGB(255, 255, 255),
 
-	Accent:           ui.RGB(96, 205, 255),
-	AccentHover:      ui.RGB(90, 188, 233),
-	AccentActive:     ui.RGB(83, 170, 210),
-	AccentForeground: ui.RGB(0, 0, 0),
-	AccentSubtle:     ui.RGBA(96, 205, 255, 0.12),
-	AccentBorder:     ui.RGBA(96, 205, 255, 0.40),
+	Accent:           s.RGB(96, 205, 255),
+	AccentHover:      s.RGB(90, 188, 233),
+	AccentActive:     s.RGB(83, 170, 210),
+	AccentForeground: s.RGB(0, 0, 0),
+	AccentSubtle:     s.RGBA(96, 205, 255, 0.12),
+	AccentBorder:     s.RGBA(96, 205, 255, 0.40),
 
-	Primary:           ui.RGB(96, 205, 255),
-	PrimaryHover:      ui.RGB(90, 188, 233),
-	PrimaryActive:     ui.RGB(83, 170, 210),
-	PrimaryForeground: ui.RGB(0, 0, 0),
+	Primary:           s.RGB(96, 205, 255),
+	PrimaryHover:      s.RGB(90, 188, 233),
+	PrimaryActive:     s.RGB(83, 170, 210),
+	PrimaryForeground: s.RGB(0, 0, 0),
 
-	Success:           ui.RGB(108, 203, 95),
-	SuccessHover:      ui.RGB(125, 214, 113),
-	SuccessActive:     ui.RGB(92, 184, 79),
-	SuccessForeground: ui.RGB(4, 21, 5),
-	SuccessSubtle:     ui.RGBA(108, 203, 95, 0.10),
-	SuccessBorder:     ui.RGBA(108, 203, 95, 0.35),
+	Success:           s.RGB(108, 203, 95),
+	SuccessHover:      s.RGB(125, 214, 113),
+	SuccessActive:     s.RGB(92, 184, 79),
+	SuccessForeground: s.RGB(4, 21, 5),
+	SuccessSubtle:     s.RGBA(108, 203, 95, 0.10),
+	SuccessBorder:     s.RGBA(108, 203, 95, 0.35),
 
-	Warning:           ui.RGB(252, 225, 0),
-	WarningHover:      ui.RGB(255, 235, 77),
-	WarningActive:     ui.RGB(224, 200, 0),
-	WarningForeground: ui.RGB(26, 22, 0),
-	WarningSubtle:     ui.RGBA(252, 225, 0, 0.10),
-	WarningBorder:     ui.RGBA(252, 225, 0, 0.35),
+	Warning:           s.RGB(252, 225, 0),
+	WarningHover:      s.RGB(255, 235, 77),
+	WarningActive:     s.RGB(224, 200, 0),
+	WarningForeground: s.RGB(26, 22, 0),
+	WarningSubtle:     s.RGBA(252, 225, 0, 0.10),
+	WarningBorder:     s.RGBA(252, 225, 0, 0.35),
 
-	Error:           ui.RGB(255, 153, 164),
-	ErrorHover:      ui.RGB(255, 179, 188),
-	ErrorActive:     ui.RGB(230, 130, 142),
-	ErrorForeground: ui.RGB(42, 0, 3),
-	ErrorSubtle:     ui.RGBA(255, 153, 164, 0.10),
-	ErrorBorder:     ui.RGBA(255, 153, 164, 0.35),
-	ErrorFill:       ui.RGB(196, 43, 28),
-	ErrorFillHover:  ui.RGB(217, 58, 42),
-	ErrorFillActive: ui.RGB(164, 34, 21),
-	ErrorOnFill:     ui.RGB(255, 255, 255),
+	Error:           s.RGB(255, 153, 164),
+	ErrorHover:      s.RGB(255, 179, 188),
+	ErrorActive:     s.RGB(230, 130, 142),
+	ErrorForeground: s.RGB(42, 0, 3),
+	ErrorSubtle:     s.RGBA(255, 153, 164, 0.10),
+	ErrorBorder:     s.RGBA(255, 153, 164, 0.35),
+	ErrorFill:       s.RGB(196, 43, 28),
+	ErrorFillHover:  s.RGB(217, 58, 42),
+	ErrorFillActive: s.RGB(164, 34, 21),
+	ErrorOnFill:     s.RGB(255, 255, 255),
 
-	Info:           ui.RGB(96, 205, 255),
-	InfoHover:      ui.RGB(90, 188, 233),
-	InfoActive:     ui.RGB(83, 170, 210),
-	InfoForeground: ui.RGB(0, 0, 0),
-	InfoSubtle:     ui.RGBA(96, 205, 255, 0.12),
-	InfoBorder:     ui.RGBA(96, 205, 255, 0.40),
+	Info:           s.RGB(96, 205, 255),
+	InfoHover:      s.RGB(90, 188, 233),
+	InfoActive:     s.RGB(83, 170, 210),
+	InfoForeground: s.RGB(0, 0, 0),
+	InfoSubtle:     s.RGBA(96, 205, 255, 0.12),
+	InfoBorder:     s.RGBA(96, 205, 255, 0.40),
 
-	RadiusXS: 2,
-	RadiusSM: 4,
-	RadiusMD: 4,
-	RadiusLG: 8,
-	RadiusXL: 8,
+	RadiusXS: RadiusXS,
+	RadiusSM: RadiusSM,
+	RadiusMD: RadiusMD,
+	RadiusLG: RadiusLG,
+	RadiusXL: RadiusXL,
 
-	FontSize:   14,
-	FontSizeSM: 12,
+	FontSize:   FontSize,
+	FontSizeSM: FontSizeSM,
 
 	Font:            defaultFont,
 	FocusRingWidth:  defaultFocusRingWidth,
@@ -252,94 +252,94 @@ var lightTokens = Tokens{
 	Dark: false,
 
 	// #F2F3F5, Win11's #F3F3F3 with the kit's cool cast.
-	Canvas:         ui.RGB(242, 243, 245),
-	Surface:        ui.RGB(248, 249, 251),
-	SurfaceRaised:  ui.RGB(255, 255, 255),
-	SurfaceOverlay: ui.RGB(255, 255, 255),
-	SurfaceInput:   ui.RGBA(255, 255, 255, 0.70),
+	Canvas:         s.RGB(242, 243, 245),
+	Surface:        s.RGB(248, 249, 251),
+	SurfaceRaised:  s.RGB(255, 255, 255),
+	SurfaceOverlay: s.RGB(255, 255, 255),
+	SurfaceInput:   s.RGBA(255, 255, 255, 0.70),
 
-	ControlFill:         ui.RGBA(255, 255, 255, 0.70),
-	ControlFillHover:    ui.RGBA(249, 249, 249, 0.50),
-	ControlFillPressed:  ui.RGBA(249, 249, 249, 0.30),
-	ControlStroke:       ui.RGBA(0, 0, 0, 0.06),
-	ControlStrokeStrong: ui.RGBA(0, 0, 0, 0.16),
+	ControlFill:         s.RGBA(255, 255, 255, 0.70),
+	ControlFillHover:    s.RGBA(249, 249, 249, 0.50),
+	ControlFillPressed:  s.RGBA(249, 249, 249, 0.30),
+	ControlStroke:       s.RGBA(0, 0, 0, 0.06),
+	ControlStrokeStrong: s.RGBA(0, 0, 0, 0.16),
 
-	FillSubtle: ui.RGBA(0, 0, 0, 0.035),
-	Fill:       ui.RGBA(0, 0, 0, 0.06),
-	FillStrong: ui.RGBA(0, 0, 0, 0.09),
+	FillSubtle: s.RGBA(0, 0, 0, 0.035),
+	Fill:       s.RGBA(0, 0, 0, 0.06),
+	FillStrong: s.RGBA(0, 0, 0, 0.09),
 
-	BorderHairline: ui.RGBA(0, 0, 0, 0.06),
-	Border:         ui.RGBA(0, 0, 0, 0.10),
-	BorderStrong:   ui.RGBA(0, 0, 0, 0.20),
-	BorderDisabled: ui.RGBA(0, 0, 0, 0.05),
+	BorderHairline: s.RGBA(0, 0, 0, 0.06),
+	Border:         s.RGBA(0, 0, 0, 0.10),
+	BorderStrong:   s.RGBA(0, 0, 0, 0.20),
+	BorderDisabled: s.RGBA(0, 0, 0, 0.05),
 
 	// The light palette's quiet tones run darker than WinUI's text-fill
 	// alphas: #72000000 over white is 3.5:1, which misses the kit's own
 	// reading-contrast rule. These land at 4.7 and 4.3 on the canvas, above
 	// 4.5 inside a field's fill.
-	TextPrimary:     ui.RGB(27, 29, 33),
-	TextSecondary:   ui.RGB(93, 98, 107),
-	TextTertiary:    ui.RGB(104, 109, 117),
-	TextDescription: ui.RGB(102, 107, 115),
-	TextLabel:       ui.RGB(61, 65, 73),
-	TextPlaceholder: ui.RGB(110, 115, 123),
-	TextDisabled:    ui.RGB(162, 166, 173),
+	TextPrimary:     s.RGB(27, 29, 33),
+	TextSecondary:   s.RGB(93, 98, 107),
+	TextTertiary:    s.RGB(104, 109, 117),
+	TextDescription: s.RGB(102, 107, 115),
+	TextLabel:       s.RGB(61, 65, 73),
+	TextPlaceholder: s.RGB(110, 115, 123),
+	TextDisabled:    s.RGB(162, 166, 173),
 
-	Icon:      ui.RGB(93, 98, 107),
-	IconHover: ui.RGB(27, 29, 33),
+	Icon:      s.RGB(93, 98, 107),
+	IconHover: s.RGB(27, 29, 33),
 
-	Accent:           ui.RGB(0, 95, 184),
-	AccentHover:      ui.RGB(24, 109, 190),
-	AccentActive:     ui.RGB(49, 124, 196),
-	AccentForeground: ui.RGB(255, 255, 255),
-	AccentSubtle:     ui.RGBA(0, 95, 184, 0.10),
-	AccentBorder:     ui.RGBA(0, 95, 184, 0.32),
+	Accent:           s.RGB(0, 95, 184),
+	AccentHover:      s.RGB(24, 109, 190),
+	AccentActive:     s.RGB(49, 124, 196),
+	AccentForeground: s.RGB(255, 255, 255),
+	AccentSubtle:     s.RGBA(0, 95, 184, 0.10),
+	AccentBorder:     s.RGBA(0, 95, 184, 0.32),
 
-	Primary:           ui.RGB(0, 95, 184),
-	PrimaryHover:      ui.RGB(24, 109, 190),
-	PrimaryActive:     ui.RGB(49, 124, 196),
-	PrimaryForeground: ui.RGB(255, 255, 255),
+	Primary:           s.RGB(0, 95, 184),
+	PrimaryHover:      s.RGB(24, 109, 190),
+	PrimaryActive:     s.RGB(49, 124, 196),
+	PrimaryForeground: s.RGB(255, 255, 255),
 
-	Success:           ui.RGB(15, 123, 15),
-	SuccessHover:      ui.RGB(26, 140, 26),
-	SuccessActive:     ui.RGB(11, 99, 11),
-	SuccessForeground: ui.RGB(255, 255, 255),
-	SuccessSubtle:     ui.RGBA(15, 123, 15, 0.08),
-	SuccessBorder:     ui.RGBA(15, 123, 15, 0.30),
+	Success:           s.RGB(15, 123, 15),
+	SuccessHover:      s.RGB(26, 140, 26),
+	SuccessActive:     s.RGB(11, 99, 11),
+	SuccessForeground: s.RGB(255, 255, 255),
+	SuccessSubtle:     s.RGBA(15, 123, 15, 0.08),
+	SuccessBorder:     s.RGBA(15, 123, 15, 0.30),
 
-	Warning:           ui.RGB(157, 93, 0),
-	WarningHover:      ui.RGB(178, 108, 8),
-	WarningActive:     ui.RGB(133, 78, 0),
-	WarningForeground: ui.RGB(255, 255, 255),
-	WarningSubtle:     ui.RGBA(157, 93, 0, 0.08),
-	WarningBorder:     ui.RGBA(157, 93, 0, 0.30),
+	Warning:           s.RGB(157, 93, 0),
+	WarningHover:      s.RGB(178, 108, 8),
+	WarningActive:     s.RGB(133, 78, 0),
+	WarningForeground: s.RGB(255, 255, 255),
+	WarningSubtle:     s.RGBA(157, 93, 0, 0.08),
+	WarningBorder:     s.RGBA(157, 93, 0, 0.30),
 
-	Error:           ui.RGB(196, 43, 28),
-	ErrorHover:      ui.RGB(217, 58, 42),
-	ErrorActive:     ui.RGB(164, 34, 21),
-	ErrorForeground: ui.RGB(255, 255, 255),
-	ErrorSubtle:     ui.RGBA(196, 43, 28, 0.08),
-	ErrorBorder:     ui.RGBA(196, 43, 28, 0.30),
-	ErrorFill:       ui.RGB(196, 43, 28),
-	ErrorFillHover:  ui.RGB(217, 58, 42),
-	ErrorFillActive: ui.RGB(164, 34, 21),
-	ErrorOnFill:     ui.RGB(255, 255, 255),
+	Error:           s.RGB(196, 43, 28),
+	ErrorHover:      s.RGB(217, 58, 42),
+	ErrorActive:     s.RGB(164, 34, 21),
+	ErrorForeground: s.RGB(255, 255, 255),
+	ErrorSubtle:     s.RGBA(196, 43, 28, 0.08),
+	ErrorBorder:     s.RGBA(196, 43, 28, 0.30),
+	ErrorFill:       s.RGB(196, 43, 28),
+	ErrorFillHover:  s.RGB(217, 58, 42),
+	ErrorFillActive: s.RGB(164, 34, 21),
+	ErrorOnFill:     s.RGB(255, 255, 255),
 
-	Info:           ui.RGB(0, 95, 184),
-	InfoHover:      ui.RGB(24, 109, 190),
-	InfoActive:     ui.RGB(49, 124, 196),
-	InfoForeground: ui.RGB(255, 255, 255),
-	InfoSubtle:     ui.RGBA(0, 95, 184, 0.10),
-	InfoBorder:     ui.RGBA(0, 95, 184, 0.32),
+	Info:           s.RGB(0, 95, 184),
+	InfoHover:      s.RGB(24, 109, 190),
+	InfoActive:     s.RGB(49, 124, 196),
+	InfoForeground: s.RGB(255, 255, 255),
+	InfoSubtle:     s.RGBA(0, 95, 184, 0.10),
+	InfoBorder:     s.RGBA(0, 95, 184, 0.32),
 
-	RadiusXS: 2,
-	RadiusSM: 4,
-	RadiusMD: 4,
-	RadiusLG: 8,
-	RadiusXL: 8,
+	RadiusXS: RadiusXS,
+	RadiusSM: RadiusSM,
+	RadiusMD: RadiusMD,
+	RadiusLG: RadiusLG,
+	RadiusXL: RadiusXL,
 
-	FontSize:   14,
-	FontSizeSM: 12,
+	FontSize:   FontSize,
+	FontSizeSM: FontSizeSM,
 
 	Font:            defaultFont,
 	FocusRingWidth:  defaultFocusRingWidth,

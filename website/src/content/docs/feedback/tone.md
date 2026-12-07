@@ -11,8 +11,8 @@ order: 0
 状态的含义，徽标、标签、进度条与消息条共用。零值是中性；其它取值复用消息表面的颜色角色，同一种状态在每个标记上读起来一致。
 
 ```go title="view.go"
-vui.Tag(c, "已连接", vui.TagProps{Tone: vui.ToneSuccess})
-vui.Progress(c, 0.4, vui.ProgressProps{Tone: vui.ToneWarning})
+vui.Tag("已连接", vui.TagProps{Tone: vui.ToneSuccess})
+vui.Progress(0.4, vui.ProgressProps{Tone: vui.ToneWarning})
 ```
 
 ## 参数

@@ -13,19 +13,17 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ToastViewport"
 在窗口的指定角落绘制通知堆栈，每条通知用自己 `Type` 的图标和色调。默认右下角；`Position` 可选四角之一，堆栈从该角向外生长，最新的通知最靠近角。视图里调用一次，位置随意；没有通知时不构建。显示与关闭时机由 MyGo 决定，库只管外观。
 
 ```go title="view.go"
-// Call once per view; it floats above the status bar.
-vui.ToastViewport(c, vui.ToastViewportProps{CloseLabel: "关闭通知"}).
-	Bottom(vui.StatusBarHeight)
+// Call once per view; the stack grows from the bottom-right corner.
+vui.ToastViewport(vui.ToastViewportProps{CloseLabel: "关闭通知"})
 
-// A top corner grows downward and starts below the window controls.
-vui.ToastViewport(c, vui.ToastViewportProps{
+// A top corner grows downward, from the top edge.
+vui.ToastViewport(vui.ToastViewportProps{
 	Position:   vui.ToastTopRight,
 	CloseLabel: "关闭通知",
-}).
-	Top(vui.TitleBarRoom(c))
+})
 
 // Added by the caller; Type is success, error, warning, otherwise info.
-c.AddToast(ui.Toast{
+ui.Current().AddToast(ui.Toast{
 	Title:       "已保存",
 	Description: "更改已写入。",
 	Type:        "success",
@@ -36,7 +34,7 @@ c.AddToast(ui.Toast{
 ## 签名
 
 ```go title="func" sig
-func ToastViewport(c *ui.Context, p ToastViewportProps) ui.Element
+func ToastViewport(p ToastViewportProps)
 ```
 
 ## 参数
@@ -51,5 +49,5 @@ func ToastViewport(c *ui.Context, p ToastViewportProps) ui.Element
 - 通知的 `Action` 画成文字按钮；只有当 `CloseLabel` 非空时才有关闭按钮。
 - 不会超时且没有 Action 的通知，在 `CloseLabel` 为空时只能靠 Escape 关闭；需要指针关闭就给它命名。
 - 堆栈从所选角落向外生长：底部堆栈最新的通知在最下方，顶部堆栈最新的在最上方；进出动画分别向上或向下移动 4 DIP。
-- 四角按物理方向解释，在从右到左的窗口里仍然如此；与外距的 `Top`/`Bottom` 无关，避让标题栏或状态栏仍由调用方设置。
+- 四角按物理方向解释，在从右到左的窗口里仍然如此；堆栈占满窗口，不会自行避开标题栏或状态栏。
 - 宽度上限 360；长描述换行，不横跨宽窗口。

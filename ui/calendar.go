@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -32,19 +33,17 @@ type CalendarProps struct {
 // assistive technology still reads the month and year.
 //
 // A nil date pointer is a programming error and panics.
-func Calendar(c *ui.Context, date *time.Time, p CalendarProps) ui.Element {
+func Calendar(date *ui.Signal[time.Time], p CalendarProps) ui.Element {
 	if date == nil {
 		panic("vlenyui: Calendar needs a non-nil date pointer")
 	}
-	tk := theme.Of(c)
-	panel := ui.Column(c).Shrink(0).Padding(CalendarPadding).
-		Background(tk.SurfaceRaised).Border(1, tk.Border).
-		Radius(tk.RadiusLG)
+	panel := ui.Column().Style(s.NoShrink(true), s.Padding(CalendarPadding), s.BorderWidth(1), s.Radius(theme.RadiusLG),
+		s.Background(theme.SurfaceRaised), s.BorderColor(theme.Border))
 	if p.Label != "" {
 		panel.Role(ui.RoleGroup).Label(p.Label)
 	}
 	panel.Children(func() {
-		cal := ui.Calendar(c, date)
+		cal := ui.Calendar(date)
 		if p.Browse {
 			cal.Browse()
 		}

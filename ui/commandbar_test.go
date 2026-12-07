@@ -3,13 +3,16 @@ package vlenyui
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
 )
 
 // commandBarView shows one command bar for the tests below.
 func commandBarView(p CommandBarProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		CommandBar(c, p)
+	return ui.NewTester(func() {
+		CommandBar(p)
 	}, 480, 200)
 }
 
@@ -53,12 +56,12 @@ func TestCommandBarRightLabels(t *testing.T) {
 // A toggle command flips its bound value, reports a change, and keeps the
 // toggle button role.
 func TestCommandBarToggle(t *testing.T) {
-	on := false
+	on := ui.NewSignal(false)
 	changes := 0
 	tt := commandBarView(CommandBarProps{
 		Label: "Actions",
 		Primary: []CommandBarItem{
-			{Label: "Pin", Icon: Icon("bookmark"), On: &on, Action: func() { changes++ }},
+			{Label: "Pin", Icon: Icon("bookmark"), On: on, Action: func() { changes++ }},
 		},
 	})
 
@@ -68,7 +71,7 @@ func TestCommandBarToggle(t *testing.T) {
 	if err := tt.Click("Pin"); err != nil {
 		t.Fatal(err)
 	}
-	if !on {
+	if !on.Get() {
 		t.Error("clicking Pin did not turn its bound value on")
 	}
 	if changes != 1 {
@@ -79,12 +82,12 @@ func TestCommandBarToggle(t *testing.T) {
 // The band is one stop of Tab, and the arrows move along its commands; Space
 // presses a toggle, as in a toolbar.
 func TestCommandBarKeysMoveAndToggle(t *testing.T) {
-	on := false
+	on := ui.NewSignal(false)
 	tt := commandBarView(CommandBarProps{
 		Label: "Actions",
 		Primary: []CommandBarItem{
 			{Label: "Save", Icon: Icon("save")},
-			{Label: "Pin", Icon: Icon("bookmark"), On: &on},
+			{Label: "Pin", Icon: Icon("bookmark"), On: on},
 		},
 	})
 
@@ -97,7 +100,7 @@ func TestCommandBarKeysMoveAndToggle(t *testing.T) {
 		t.Error("Right did not move to the next command")
 	}
 	tt.Key(0, ui.KeySpace)
-	if !on {
+	if !on.Get() {
 		t.Error("Space did not press the toggle command")
 	}
 }
@@ -257,9 +260,9 @@ func TestCommandBarDisabled(t *testing.T) {
 // overflow. The secondary rows stay reachable through the "…" row.
 func TestCommandBarNarrowKeepsSecondaryReachable(t *testing.T) {
 	picked := ""
-	tt := ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Width(220).Children(func() {
-			CommandBar(c, CommandBarProps{
+	tt := ui.NewTester(func() {
+		ui.Column().Style(s.Width(220)).Children(func() {
+			CommandBar(CommandBarProps{
 				Label: "Actions",
 				Primary: []CommandBarItem{
 					{Label: "Alpha", Icon: Icon("check")},
@@ -281,13 +284,26 @@ func TestCommandBarNarrowKeepsSecondaryReachable(t *testing.T) {
 	if err := tt.Click("More"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.ChooseMenuItem("More commands"); err != nil {
+	// The overflow menu is the system's, so the secondary rows are a submenu
+	// named by the same path; choosing one runs its action and closes it.
+	if err := tt.ChooseMenuItem("More commands", "Settings"); err != nil {
 		t.Fatalf("opening the secondary menu from the overflow: %v", err)
-	}
-	if err := tt.Click("Settings"); err != nil {
-		t.Fatalf("choosing a secondary row: %v", err)
 	}
 	if picked != "Settings" {
 		t.Errorf("choosing Settings reported %q, want Settings", picked)
+	}
+}
+
+// The "…" trigger holds the icon button's active fill while its menu is open,
+// and keeps the ordinary pointer-state fills for the binding to switch with.
+func TestCommandBarMoreActiveFill(t *testing.T) {
+	if got := actionIconFill(ActionIconBorderless, false, buttonRest); got != s.Transparent {
+		t.Errorf("a closed trigger fills %v, want transparent", got)
+	}
+	if got := actionIconFill(ActionIconBorderless, true, buttonRest); got != theme.Fill {
+		t.Errorf("an open trigger fills %v, want the hover step", got)
+	}
+	if got := actionIconFill(ActionIconBorderless, true, buttonActive); got != theme.FillStrong {
+		t.Errorf("a pressed open trigger fills %v, want the pressed step", got)
 	}
 }

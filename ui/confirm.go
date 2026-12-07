@@ -25,11 +25,11 @@ type ConfirmProps struct {
 // commitButton picks the kit's commit button: a destructive action commits
 // through DangerConfirmButton, whose three red states the primary button
 // cannot keep; every other confirm commits through PrimaryButton.
-func commitButton(c *ui.Context, label string, danger bool) ui.Element {
+func commitButton(label string, danger bool) ui.Element {
 	if danger {
-		return DangerConfirmButton(c, label)
+		return DangerConfirmButton(label)
 	}
-	return PrimaryButton(c, label)
+	return PrimaryButton(label)
 }
 
 // confirmProps maps a confirmation onto the dialog frame: the commit takes the
@@ -51,18 +51,16 @@ func confirmProps(p ConfirmProps, onConfirm func()) DialogProps {
 	return props
 }
 
-// Confirm shows a confirmation dialog over the window while *open is true. It
+// Confirm shows a confirmation dialog over the window while open is true. It
 // is built on DialogBase, not on ui.AlertDialog, because the confirm is drawn
 // in the kit's own surfaces rather than the platform's.
 //
 // The commit is the leftmost action and the way out the rightmost, as Windows
 // draws its dialog buttons.
 //
-// It returns true in the frame the commit button is clicked, after setting
-// *open to false. Cancel, Escape, a backdrop click and a closed dialog all
-// return false, so a caller acts only on true.
-func Confirm(c *ui.Context, open *bool, p ConfirmProps) bool {
-	confirmed := false
-	Dialog(c, open, confirmProps(p, func() { confirmed = true }), nil)
-	return confirmed
+// onConfirm runs when the commit is clicked, after open has been set to false.
+// Cancel, Escape and a backdrop click only close the dialog, so a caller that
+// acts on the deletion or other change passes the work as onConfirm.
+func Confirm(open *ui.Signal[bool], p ConfirmProps, onConfirm func()) {
+	Dialog(open, confirmProps(p, onConfirm), nil)
 }

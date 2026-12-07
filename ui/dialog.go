@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -98,12 +99,12 @@ func dialogHasActions(p DialogProps) bool {
 // dialogActionButton draws one action in the kit's buttons. The commit is the
 // filled one; the other two sit on the control fill. MyGo builds a button where
 // it is called, so only the one asked for is built.
-func dialogActionButton(c *ui.Context, a dialogAction, danger bool) ui.Element {
+func dialogActionButton(a dialogAction, danger bool) ui.Element {
 	var e ui.Element
 	if a.primary {
-		e = commitButton(c, a.button.Label, danger)
+		e = commitButton(a.button.Label, danger)
 	} else {
-		e = SecondaryButton(c, a.button.Label)
+		e = SecondaryButton(a.button.Label)
 	}
 	return e.Disabled(a.button.Disabled)
 }
@@ -111,30 +112,30 @@ func dialogActionButton(c *ui.Context, a dialogAction, danger bool) ui.Element {
 // dialogFooter builds the action row, right aligned with dialogFooterGap
 // between its buttons. An action clicked this frame closes the dialog and runs
 // its OnClick.
-func dialogFooter(c *ui.Context, open *bool, p DialogProps) func() {
+func dialogFooter(open *ui.Signal[bool], p DialogProps) func() {
 	return func() {
-		ui.Row(c).FillWidth().Gap(dialogFooterGap).Justify(ui.End).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(dialogFooterGap), s.Justify(s.End)).Children(func() {
 			for _, a := range dialogActions(p) {
 				if a.button.Label == "" {
 					continue
 				}
-				if !dialogActionButton(c, a, p.Danger).Clicked() {
-					continue
-				}
-				*open = false
-				if a.button.OnClick != nil {
-					a.button.OnClick()
-				}
+				a := a
+				dialogActionButton(a, p.Danger).OnClick(func() {
+					open.Set(false)
+					if a.button.OnClick != nil {
+						a.button.OnClick()
+					}
+				})
 			}
 		})
 	}
 }
 
-// Dialog shows a dialog over the window while *open is true: a dimmed, modal
+// Dialog shows a dialog over the window while open is true: a dimmed, modal
 // backdrop under a raised panel with an optional header and action row. body
 // builds the panel's content between them; a nil body draws none.
 //
-// Clicking the backdrop or pressing Escape sets *open to false, as clicking an
+// Clicking the backdrop or pressing Escape sets open to false, as clicking an
 // action does. The action row takes the words the caller gives it; the kit
 // supplies none. The focus moves into the dialog as it opens, and Return
 // presses whatever button holds it, as on any button.
@@ -144,31 +145,36 @@ func dialogFooter(c *ui.Context, open *bool, p DialogProps) func() {
 // window however long the record is.
 //
 // The panel comes in larger and contracts into place, as WinUI 3's
-// ContentDialog does, and grows back out of it on the way out: MyGo drops the
-// overlay the frame the flag turns false, so the dialog keeps its own
-// presence and stays built, inert, until the exit ends.
-//
-// It returns the panel, or an empty element once the dialog has left, so
-// Dismissed reports a backdrop or Escape dismissal, as with ui.DialogBase.
-func Dialog(c *ui.Context, open *bool, p DialogProps, body func()) ui.Element {
+// ContentDialog does, and grows back out of it on the way out: MyGo keeps the
+// overlay built, inert and out of assistive technology's tree, until the
+// panel's exit ends.
+func Dialog(open *ui.Signal[bool], p DialogProps, body func()) {
 	if open == nil {
-		panic("vlenyui: Dialog needs a non-nil open pointer")
+		panic("vlenyui: Dialog needs a non-nil open signal")
 	}
-	m := dialogMetricsOf(theme.Of(c), p.Width)
+	m := dialogMetricsOf(theme.Of(), p.Width)
 	maxHeight := p.MaxHeight
 	if maxHeight <= 0 {
 		maxHeight = DialogMaxHeight
 	}
-	return modalOverlay(c, open, func(_, panel ui.Element, tk *theme.Tokens) {
-		panel.Width(m.width).MaxWidthPercent(100).MaxHeight(maxHeight).
-			MaxHeightPercent(100).
-			Padding(m.padY, m.padX).Gap(m.sectionGap).Radius(m.radius)
+	window := ui.Current().Size()
+	modalOverlay(open, func(_, panel ui.Element, tk *theme.Tokens) {
+		panel.Style(
+			s.Width(m.width),
+			s.MaxWidth(s.Percent(100)),
+			s.MaxHeight(func() s.Length {
+				return s.Px(min(maxHeight, window.Get().Height))
+			}),
+			s.Padding(m.padY, m.padX),
+			s.Gap(m.sectionGap),
+			s.Radius(m.radius),
+		)
 		modalSurface(panel, tk)
 		modalName(panel, p.Title, p.Description)
 		var footer func()
 		if dialogHasActions(p) {
-			footer = dialogFooter(c, open, p)
+			footer = dialogFooter(open, p)
 		}
-		modalContent(c, panel, tk, m.modalFrame, p.Title, p.Description, body, footer, true)
+		modalContent(panel, tk, m.modalFrame, p.Title, p.Description, body, footer, true)
 	})
 }

@@ -44,12 +44,6 @@ const (
 	NavigationPivot float32 = 0.333
 )
 
-// nodeEdgeFlowRate is how often a moving edge dash repaints: fast enough for
-// the pattern to read as travel, and slow enough that a canvas does not pay the
-// display's full refresh for a decoration. The window rounds it to a rate the
-// display shows evenly.
-const nodeEdgeFlowRate float32 = 30
-
 // NavigationStretch eases the leading edge and the stretch, and
 // NavigationSettle the trailing edge's catch-up: WinUI's curves, which leave
 // fast and settle, so the bar leans over at once and lands softly.

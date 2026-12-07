@@ -13,18 +13,19 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SplitPane"
 把两个区域并排或上下叠放，中间是可拖动、也可用方向键移动的分隔条。`size` 指向第一栏的尺寸，单位由 `Percent` 决定。拖动、按键、焦点、分隔条角色与范围由 MyGo 提供；库选方向与单位，并应用双击复位。
 
 ```go title="view.go"
-selected := "overview"
-split := float32(280)
-vui.SplitPane(c, &split, vui.SplitPaneProps{Reset: 280},
+selected := ui.NewSignal("overview")
+split := ui.NewSignal(float32(280))
+vui.SplitPane(split, vui.SplitPaneProps{Reset: 280},
 	func() {
-		vui.NavPane(c, &selected, vui.NavPaneProps{}, func() {
-			vui.NavSection(c, "基础", nil, func() {
-				vui.NavItem(c, "overview", "概览", vui.NavItemProps{Selected: &selected})
+		tree := vui.NavPane(selected, vui.NavPaneProps{})
+		tree.Root.Children(func() {
+			tree.Section("基础", nil, func() {
+				tree.Item("overview", "概览", vui.NavItemProps{})
 			})
 		})
 	},
 	func() {
-		ui.Scroll(c).Fill().Children(body)
+		ui.ScrollView().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(body)
 	},
 )
 ```
@@ -32,7 +33,7 @@ vui.SplitPane(c, &split, vui.SplitPaneProps{Reset: 280},
 ## 签名
 
 ```go title="func" sig
-func SplitPane(c *ui.Context, size *float32, p SplitPaneProps, first, second func()) ui.Element
+func SplitPane(size *ui.Signal[float32], p SplitPaneProps, first, second func()) *ui.SplitElement
 ```
 
 ## 参数
@@ -50,5 +51,6 @@ func SplitPane(c *ui.Context, size *float32, p SplitPaneProps, first, second fun
 > 分隔条的无障碍名称是 MyGo 自己的本地化词汇，因为基座自己构建分隔条，没有暴露给它命名的入口。需要自定义名称时只能把分栏拆成部件自己组合。
 
 - `size` 为 `nil` 是编程错误，会 panic；两个栏回调为 `nil` 时画空。
+- 返回 `*ui.SplitElement`，可以继续调用 MyGo 的分栏方法；底层根元素在 `.Element`。
 - 基座保证分隔条离两侧至少 10 DIP，并记住窗口太小时用户拖到过的尺寸。
 - `Reset` 只在大于零时生效，且按分隔条自己的单位解释。

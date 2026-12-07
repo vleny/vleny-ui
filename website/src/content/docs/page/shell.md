@@ -23,23 +23,22 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Shell"
 堆叠标题栏、指令带、内容区和状态栏。四个槽位都可选，返回标题栏是否绘制。
 
 ```go title="view.go"
-drawn := vui.Shell(c, vui.ShellProps{
+drawn := vui.Shell(vui.ShellProps{
 	TitleBar: &vui.TitleBarProps{Title: "示例程序"},
 	Toolbar: func() {
-		vui.Toolbar(c, vui.ToolbarProps{Label: "页面操作"}, func() {
-			vui.SecondaryButton(c, "筛选")
+		vui.Toolbar(vui.ToolbarProps{Label: "页面操作"}, func() {
+			vui.SecondaryButton("筛选")
 		})
 	},
 	Status: func() {
-		vui.StatusItem(c, "就绪", "", nil)
-		vui.StatusSpacer(c)
-		vui.StatusItem(c, "已保存", "", nil)
+		vui.StatusItem("就绪", "", nil)
+		vui.StatusSpacer()
+		vui.StatusItem("已保存", "", nil)
 	},
 }, func() {
 	// The page's own layout: title and body column belong to the application.
-	ui.Scroll(c).Fill().Children(func() {
-		ui.Column(c).Width(vui.PageColumnWidth).MaxWidthPercent(100).
-			Padding(vui.PageSidePadding).Gap(24).Children(func() {
+	ui.ScrollView().Style(style.Width(style.Fill), style.Height(style.Fill)).Children(func() {
+		ui.Column().Style(style.Width(vui.PageColumnWidth), style.MaxWidth(style.Percent(100)), style.Padding(vui.PageSidePadding), style.Gap(24)).Children(func() {
 			// The page body.
 		})
 	})
@@ -47,7 +46,7 @@ drawn := vui.Shell(c, vui.ShellProps{
 
 if !drawn {
 	// Full screen has no title bar; reset state that depends on it.
-	menuOpen = false
+	menuOpen.Set(false)
 }
 ```
 
@@ -56,16 +55,16 @@ if !drawn {
 程序接管的窗口横条，保留系统窗口按钮。负责拖动并让出按钮占位，返回横条是否绘制。
 
 ```go title="view.go"
-drawn := vui.TitleBar(c, vui.TitleBarProps{
+drawn := vui.TitleBar(vui.TitleBarProps{
 	Mark:    vui.Icon("star"),
 	Title:   "示例程序",
 	Context: projectName,
 	Actions: func() {
-		vui.ActionIcon(c, vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
+		vui.ActionIcon(vui.Icon("settings"), vui.ActionIconProps{Title: "设置"})
 	},
 })
 if !drawn {
-	titleMenuOpen = false
+	titleMenuOpen.Set(false)
 }
 ```
 
@@ -75,7 +74,7 @@ if !drawn {
 
 ```go title="view.go"
 // Start a top-docked overlay below the window buttons.
-ui.Column(c).PaddingTop(vui.TitleBarRoom(c)).Children(func() {
+ui.Column().PaddingTop(vui.TitleBarRoom()).Children(func() {
 	// overlay content
 })
 ```
@@ -85,19 +84,19 @@ ui.Column(c).PaddingTop(vui.TitleBarRoom(c)).Children(func() {
 ### Shell
 
 ```go title="func" sig
-func Shell(c *ui.Context, p ShellProps, body func()) bool
+func Shell(p ShellProps, body func()) bool
 ```
 
 ### TitleBar
 
 ```go title="func" sig
-func TitleBar(c *ui.Context, p TitleBarProps) bool
+func TitleBar(p TitleBarProps) bool
 ```
 
 ### TitleBarRoom
 
 ```go title="func" sig
-func TitleBarRoom(c *ui.Context) float32
+func TitleBarRoom() float32
 ```
 
 ## 参数

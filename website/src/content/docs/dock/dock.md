@@ -28,10 +28,10 @@ layout := &vui.DockLayout{
 	),
 }
 
-ui.Column(c).FillWidth().Height(500).Clip().Children(func() {
-	vui.Dock(c, layout, vui.DockProps{
-		Content: func(c *ui.Context, tab vui.DockTab) {
-			ui.Text(c, tab.Title)
+ui.Column().Style(style.Width(style.Fill), style.Height(500), style.Overflow(style.Clip)).Children(func() {
+	vui.Dock(layout, vui.DockProps{
+		Content: func(tab vui.DockTab) {
+			ui.Text(tab.Title)
 		},
 		Labels: vui.DockLabels{
 			CloseTab: func(tab vui.DockTab) string { return "关闭 " + tab.Title },
@@ -70,7 +70,7 @@ Labels: vui.DockLabels{
 ### Dock
 
 ```go title="func" sig
-func Dock(c *ui.Context, layout *DockLayout, p DockProps) ui.Element
+func Dock(layout *DockLayout, p DockProps) ui.Element
 ```
 
 ### DockLabels
@@ -99,8 +99,8 @@ type DockLabels struct {
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| Content | func(*ui.Context, DockTab) | 画一个标签的正文；`nil` 画空正文。 |
-| Empty | func(*ui.Context, *DockNode) | 画没有标签的标签组，或没有树的空白区域；可以向标签组加标签，下一帧重画。 |
+| Content | func(DockTab) | 画一个标签的正文；`nil` 画空正文。 |
+| Empty | func(*DockNode) | 画没有标签的标签组，或没有树的空白区域；可以向标签组加标签，下一帧重画。 |
 | OnClose | func(DockTab) | 关闭按钮被选中时调用；删标签、询问保存与拒绝都由调用方决定，库不改模型。 |
 | OnPopout | func(DockTab) | 标签被弹出为独立窗口时调用；不提供时不画弹出项。 |
 | Labels | DockLabels | 库自己绘制的按钮与菜单文字，全部由调用方提供。 |
@@ -164,7 +164,7 @@ type DockLabels struct {
 | `DockNode.Protected` 的标签组正文边缘 | 不拆分；标签组中央仍可接收标签。 |
 
 - dock 填满父元素给的盒子；给它一个高度，例如作为定高列里 `Grow` 的子元素。
-- 默认只构建选中标签的正文。给标签设 `KeepAlive` 后，它的正文在未被选中时也保持构建并隐藏，滚动、焦点和 `ui.Local` 得以保留；跨标签组移动与最大化仍会重建其他正文。
+- 默认只构建选中标签的正文。给标签设 `KeepAlive` 后，它的正文在未被选中时也保持构建并隐藏，滚动、焦点和组件内的信号状态得以保留；跨标签组移动与最大化仍会重建其他正文。
 - `Locked` 只挡住会改布局的指针与键盘操作；选标签、开合边缘与滚动正文不受影响。`Protected` 只保护一个标签组，`Locked` 保护整个布局。
 - `layout` 为 `nil`、两个非空标签 ID 相同、同一边出现两个 `DockBorder`，都是编程错误，会 panic；读存档请用 `DockDecode`，它把这类错误变成返回值。
 - 拖动、焦点、键盘与无障碍语义由 MyGo 提供；库负责标签条、落点、边框与浮窗的外观。

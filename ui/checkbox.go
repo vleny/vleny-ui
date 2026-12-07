@@ -3,54 +3,76 @@ package vlenyui
 import (
 	"math"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// Checkbox is a check box toggling *checked, with an optional label. An empty
+// Checkbox is a check box toggling checked, with an optional label. An empty
 // label draws the box alone. The base owns the pointer, Space, the focus and
 // the accessible state; the caller may disable the result and explain it with
 // DisabledTip.
-func Checkbox(c *ui.Context, checked *bool, label string) ui.Element {
+func Checkbox(checked *ui.Signal[bool], label string) ui.Element {
 	if checked == nil {
-		panic("vlenyui: Checkbox needs a non-nil checked pointer")
+		panic("vlenyui: Checkbox needs a non-nil checked signal")
 	}
-	return styleCheckboxRow(c, ui.CheckboxBase(c, checked), checked, label)
+	return styleCheckboxRow(ui.CheckboxBase(checked), checked, label)
 }
 
 // styleCheckboxRow gives row, a check box of any kind such as a group's
 // choice, the kit's box and mark. A disabled row is set on the base by the
 // caller, so the state it shows and the state assistive technology reads stay
 // one value.
-func styleCheckboxRow(c *ui.Context, row ui.Element, checked *bool, label string) ui.Element {
-	tk := theme.Of(c)
-	row.Gap(choiceGap).AlignItems(ui.Center).FocusRing(false)
+func styleCheckboxRow(row ui.Element, checked *ui.Signal[bool], label string) ui.Element {
+	row.Style(s.Gap(choiceGap), s.Align(s.Center)).FocusRing(false)
+	hover, press := choicePointerSignals(row)
 	row.Children(func() {
-		box := ui.Box(c).Size(choiceBoxSize, choiceBoxSize).
-			Radius(tk.RadiusSM).Shrink(0)
 		// One amount drives the face and the mark, so a box part way through
 		// the toggle reads as one state instead of a fill that steps and a
 		// mark that lags behind it. The pointer steps the face on its own,
 		// over WinUI's faster beat.
-		pos := box.AnimateTo("state", onAmount(*checked), choiceToggleAnimation)
-		state := box.AnimateTo("pointer", pointerStateOf(row), choicePointerMotion)
-		bg, border := choiceFaceState(tk, pos, state)
-		box.Background(bg).Border(1, border)
+		pos := ui.AnimateTo(func() float32 { return onAmount(checked.Get()) }, choiceToggleAnimation)
+		state := choicePointerState(hover, press, choicePointerMotion)
+		box := ui.Box().Style(
+			s.Width(choiceBoxSize), s.Height(choiceBoxSize),
+			s.Radius(theme.RadiusSM), s.NoShrink(true),
+		)
+		// The face reads the two amounts as it paints, so it follows them as
+		// they move rather than freezing at the view's first pass. The painter
+		// gates the pointer state, so a disabled box keeps its rest face even
+		// though the base still tells the row's OnHover of the pointer.
+		box.Draw(func(pl *ui.Painter, r ui.Rect) {
+			tk := theme.OfPainter(pl)
+			bg, border := choiceFaceState(tk, pos.Peek(), choicePointerPaint(pl, state.Peek()))
+			pl.Fill(r, bg, tk.RadiusSM)
+			pl.Border(r, border, 1, tk.RadiusSM)
+		})
 		box.DrawOver(func(p *ui.Painter, r ui.Rect) {
-			if pos > choiceGlyphFloor {
-				drawCheck(p, r, tk.FontSizeSM, tk.PrimaryForeground.Alpha(pos), pos)
+			amount := pos.Peek()
+			tk := theme.OfPainter(p)
+			if amount > choiceGlyphFloor {
+				drawCheck(p, r, tk.FontSizeSM, tk.PrimaryForeground.Alpha(amount), amount)
 			}
 			if live(row) && row.FocusVisible() {
-				radius := [4]float32{
-					tk.RadiusSM, tk.RadiusSM,
-					tk.RadiusSM, tk.RadiusSM,
-				}
-				p.FocusRing(r, radius)
+				p.FocusRing(r, tk.RadiusSM)
 			}
 		})
+		// Draw does not follow the amounts it reads, so the toggle and the
+		// pointer each ask for a repaint as they move.
+		ui.Effect(func() {
+			pos.Get()
+			state.Get()
+			box.Repaint()
+		})
+		// The ring is drawn here rather than by the base, so a focus change
+		// asks for the box to paint again.
+		ui.Effect(func() {
+			row.FocusVisible()
+			box.Repaint()
+		})
 		if label != "" {
-			ui.Text(c, label)
+			ui.Text(label)
 		}
 	})
 	return row
@@ -60,7 +82,7 @@ func styleCheckboxRow(c *ui.Context, row ui.Element, checked *bool, label string
 // a folded line rather than an icon so it keeps its weight at 16. progress
 // runs the stroke along the fold, as WinUI's check draws itself on rather than
 // growing: 0 draws nothing, 1 the whole mark.
-func drawCheck(p *ui.Painter, r ui.Rect, size float32, col ui.Color, progress float32) {
+func drawCheck(p *ui.Painter, r ui.Rect, size float32, col s.Color, progress float32) {
 	x := r.X + (r.W-size)/2
 	y := r.Y + (r.H-size)/2
 	drawTrimmedLine(p, [][2]float32{
@@ -73,7 +95,7 @@ func drawCheck(p *ui.Painter, r ui.Rect, size float32, col ui.Color, progress fl
 // drawTrimmedLine strokes points as StrokePolyline does, but only the part
 // from the first point to progress of the line's length, so the mark draws
 // itself on from the fold's start instead of fading or scaling in.
-func drawTrimmedLine(p *ui.Painter, points [][2]float32, width float32, col ui.Color, progress float32) {
+func drawTrimmedLine(p *ui.Painter, points [][2]float32, width float32, col s.Color, progress float32) {
 	progress = max(0, min(progress, 1))
 	if progress <= 0 || len(points) < 2 {
 		return

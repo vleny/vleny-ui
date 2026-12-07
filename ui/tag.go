@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -21,7 +22,7 @@ type TagProps struct {
 	Variant TagVariant
 	Tone    Tone
 	// DotColor draws a small dot before the text. The zero color draws none.
-	DotColor ui.Color
+	DotColor s.Color
 	// Icon draws a glyph before the text, after the dot. A nil icon draws
 	// none.
 	Icon *ui.SVG
@@ -39,33 +40,40 @@ type TagProps struct {
 //
 // MyGo has no tag base, so the kit composes the surface. The remove button is
 // a real button, which keeps Space, Enter and the focus; the tag itself adds no
-// behavior to the text.
-func Tag(c *ui.Context, text string, p TagProps) ui.Element {
-	tk := theme.Of(c)
-	bg, border, fg := tagColors(tk, p.Variant, p.Tone)
-	tag := ui.Row(c).Height(tagHeight).PaddingX(tagPadX).Gap(tagGap).
-		Radius(tk.RadiusSM).AlignItems(ui.Center).Shrink(0).
-		Background(bg).Border(1, border)
+// behavior to the text. text may be a string, a function, a signal, a memo or
+// an async: the label follows it.
+func Tag[V ui.StringValue](text V, p TagProps) ui.Element {
+	bg, border, fg := tagColors(p.Variant, p.Tone)
+	tag := ui.Row().Style(
+		s.Height(tagHeight),
+		s.Padding(0, tagPadX, 0, tagPadX),
+		s.Gap(tagGap),
+		s.Align(s.Center),
+		s.NoShrink(true),
+		s.BorderWidth(1),
+		s.Radius(theme.RadiusSM), s.Background(bg), s.BorderColor(border),
+	)
 	tag.Children(func() {
 		if p.DotColor.A > 0 {
-			colorDot(c, tk, p.DotColor)
+			colorDot(p.DotColor)
 		}
 		if p.Icon != nil {
-			leadingGlyph(c, p.Icon, tagGlyphSize, fg)
+			leadingGlyph(p.Icon, tagGlyphSize, func() s.Color { return fg })
 		}
-		ui.Text(c, text).FontSize(badgeSize).FixedLineHeight(badgeLine).
-			TextColor(fg).SingleLine()
+		ui.Text(text).Style(
+			s.FontSize(badgeSize),
+			s.FixedLineHeight(badgeLine),
+			s.TextColor(fg),
+			s.SingleLine(true),
+		)
 		if tagShowsRemove(p.OnRemove, p.RemoveLabel) {
-			remove := StyleActionIcon(c, ui.ButtonBase(c), Icon("x"), ActionIconProps{
+			remove := StyleActionIcon(ui.ButtonBase(), Icon("x"), ActionIconProps{
 				Size:      Small,
 				BlockSize: tagRemoveSize,
 				GlyphSize: tagRemoveGlyph,
 				Title:     p.RemoveLabel,
-			})
-			remove.Shrink(0)
-			if p.OnRemove != nil && remove.Clicked() {
-				p.OnRemove()
-			}
+			}).Style(s.NoShrink(true))
+			remove.OnClick(p.OnRemove)
 		}
 	})
 	return tag
@@ -80,14 +88,14 @@ func tagShowsRemove(onRemove func(), label string) bool {
 // tagColors picks a tag's fill, border and text. An outline keeps the tone in
 // the text and the dot while the surface stays flat; a filled tag borrows the
 // message bar's tone pair, as a badge does.
-func tagColors(tk *theme.Tokens, variant TagVariant, tone Tone) (bg, border, fg ui.Color) {
+func tagColors(variant TagVariant, tone Tone) (bg, border, fg s.Color) {
 	if variant == TagFilled {
-		bg, fg = toneColorsOf(tk, tone)
-		return bg, ui.Transparent, fg
+		bg, fg = toneColorsOf(tone)
+		return bg, s.Transparent, fg
 	}
 	if tone == ToneNeutral {
-		return ui.Transparent, tk.Border, tk.TextPrimary
+		return s.Transparent, theme.Border, theme.TextPrimary
 	}
-	_, fg = toneColorsOf(tk, tone)
-	return ui.Transparent, tk.Border, fg
+	_, fg = toneColorsOf(tone)
+	return s.Transparent, theme.Border, fg
 }

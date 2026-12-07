@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -158,12 +159,12 @@ func newNetworkDemo() *nodeDemo {
 	// canvas.
 	st := vui.NewNodeEditorState()
 	st.Selection.AddNode(router.ID)
-	return &nodeDemo{g: g, reg: r, st: st, sel: router.ID}
+	return &nodeDemo{g: g, reg: r, st: st, sel: ui.NewSignal(router.ID)}
 }
 
-func drawNetworkTopology(g *gallery, c *ui.Context) {
+func drawNetworkTopology(g *gallery) {
 	d := g.nodeDemoFor("network", newNetworkDemo)
-	tk := theme.Of(c)
+	tk := theme.Of()
 	device := func(p *ui.Painter, view vui.NodeView) {
 		drawNetworkDevice(p, view, tk)
 	}
@@ -171,17 +172,16 @@ func drawNetworkTopology(g *gallery, c *ui.Context) {
 		drawNetworkEdge(p, view, tk)
 	}
 	devices, offline := netSummary(d.g)
-	drawNodeCanvas(c, nodeCanvas{
+	drawNodeCanvas(nodeCanvas{
 		demo:  d,
 		label: "家庭网络拓扑图",
 		band: func() {
-			vui.Lucide(c, "house", 16, tk.TextSecondary).AlignSelf(ui.Center)
-			ui.Text(c, "家庭网络").FontSize(vui.BodySize).FontWeight(vui.FontWeightSemibold).
-				TextColor(tk.TextPrimary)
-			vui.Badge(c, fmt.Sprintf("%d 台设备", devices), vui.BadgeProps{})
+			vui.Lucide("house", 16, tk.TextSecondary).Style(style.AlignSelf(style.Center))
+			ui.Text("家庭网络").Style(style.FontSize(vui.BodySize), style.FontWeight(style.Weight(vui.FontWeightSemibold)), style.TextColor(tk.TextPrimary))
+			vui.Badge(fmt.Sprintf("%d 台设备", devices), vui.BadgeProps{})
 			if offline > 0 {
-				vui.Badge(c, fmt.Sprintf("%d 台离线", offline),
-					vui.BadgeProps{Tone: vui.ToneWarning}).AlignSelf(ui.Center)
+				vui.Badge(fmt.Sprintf("%d 台离线", offline),
+					vui.BadgeProps{Tone: vui.ToneWarning}).Style(style.AlignSelf(style.Center))
 			}
 		},
 		renderers: map[graph.NodeTypeID]vui.NodeRenderer{
@@ -191,13 +191,13 @@ func drawNetworkTopology(g *gallery, c *ui.Context) {
 		grid:   true,
 		height: 520,
 		edge:   link,
-		typeColors: map[graph.DataTypeID]ui.Color{
+		typeColors: map[graph.DataTypeID]style.Color{
 			// The renderer paints the wire, and the port dot the editor would
 			// draw under it would only crowd a device's edge, so it stays
 			// invisible while its hit target and hover ring still work.
-			networkDataType: ui.RGBA(0, 0, 0, 0),
+			networkDataType: style.RGBA(0, 0, 0, 0),
 		},
-		hint: func() string { return netDetail(d.g, d.sel) },
+		hint: func() string { return netDetail(d.g, d.sel.Get()) },
 	})
 }
 
@@ -269,7 +269,7 @@ func netStatusText(s netStatus) string {
 	}
 }
 
-func netStatusColor(tk *theme.Tokens, s netStatus) ui.Color {
+func netStatusColor(tk *theme.Tokens, s netStatus) style.Color {
 	switch s {
 	case netWeak:
 		return tk.Warning
@@ -308,8 +308,9 @@ func drawNetworkDevice(p *ui.Painter, view vui.NodeView, tk *theme.Tokens) {
 	}
 	textX := float32(body.X) + 48
 	top := float32(body.Center().Y) - 16
-	p.Text(textX, top-size*0.62, first, size, col)
-	p.Text(textX, top+16-size*0.62, nodeData(n, netAddrKey), size, tk.TextTertiary)
+	textStyle := style.Of(style.FontSize(size))
+	p.Text(p.ShapeText(first, textStyle, 0), textX, top-size*0.62, col)
+	p.Text(p.ShapeText(nodeData(n, netAddrKey), textStyle, 0), textX, top+16-size*0.62, tk.TextTertiary)
 }
 
 // drawDeviceGlyph paints one device kind in a 20-unit box at cx, cy, on a tile
@@ -332,11 +333,11 @@ func drawDeviceGlyph(p *ui.Painter, tk *theme.Tokens, kind string, cx, cy, size 
 		p.Fill(ui.Rect{X: cx - 3*u, Y: cy - 6*u, W: 11 * u, H: 11 * u}, col, 5.5*u)
 		p.Fill(ui.Rect{X: cx + 3*u, Y: cy - u, W: 8 * u, H: 8 * u}, col, 4*u)
 	case netRouter:
-		p.Stroke(ui.Rect{X: cx - 8*u, Y: cy - u, W: 16 * u, H: 7 * u}, col, 2*u, 1.5*u)
+		p.Border(ui.Rect{X: cx - 8*u, Y: cy - u, W: 16 * u, H: 7 * u}, col, 1.5*u, 2*u)
 		p.Line(cx-5*u, cy-u, cx-8.5*u, cy-8*u, 1.5*u, col)
 		p.Line(cx+5*u, cy-u, cx+8.5*u, cy-8*u, 1.5*u, col)
 	case netSwitch:
-		p.Stroke(ui.Rect{X: cx - 8*u, Y: cy - 4*u, W: 16 * u, H: 8 * u}, col, 2*u, 1.5*u)
+		p.Border(ui.Rect{X: cx - 8*u, Y: cy - 4*u, W: 16 * u, H: 8 * u}, col, 1.5*u, 2*u)
 		for i := range 4 {
 			x := cx - 5*u + float32(i)*3*u
 			p.Fill(ui.Rect{X: x, Y: cy - u, W: 2 * u, H: 2 * u}, col, 0)
@@ -359,21 +360,21 @@ func drawDeviceGlyph(p *ui.Painter, tk *theme.Tokens, kind string, cx, cy, size 
 			p.StrokePath(&arc, 1.5*u, col)
 		}
 	case netNAS:
-		p.Stroke(ui.Rect{X: cx - 6*u, Y: cy - 8*u, W: 12 * u, H: 16 * u}, col, 2*u, 1.5*u)
+		p.Border(ui.Rect{X: cx - 6*u, Y: cy - 8*u, W: 12 * u, H: 16 * u}, col, 1.5*u, 2*u)
 		for i := range 3 {
 			y := cy - 5*u + float32(i)*4*u
 			p.Line(cx-3.5*u, y, cx+u, y, 1.2*u, col)
 			p.Fill(ui.Rect{X: cx + 2.5*u, Y: y - 0.6*u, W: 1.6 * u, H: 1.6 * u}, col, 0.8*u)
 		}
 	case netDesktop:
-		p.Stroke(ui.Rect{X: cx - 8*u, Y: cy - 8*u, W: 16 * u, H: 11 * u}, col, 1.5*u, 1.5*u)
+		p.Border(ui.Rect{X: cx - 8*u, Y: cy - 8*u, W: 16 * u, H: 11 * u}, col, 1.5*u, 1.5*u)
 		p.Line(cx, cy+3*u, cx, cy+6.5*u, 1.5*u, col)
 		p.Line(cx-4*u, cy+6.5*u, cx+4*u, cy+6.5*u, 1.5*u, col)
 	case netLaptop:
-		p.Stroke(ui.Rect{X: cx - 7*u, Y: cy - 8*u, W: 14 * u, H: 9 * u}, col, 1.5*u, 1.5*u)
+		p.Border(ui.Rect{X: cx - 7*u, Y: cy - 8*u, W: 14 * u, H: 9 * u}, col, 1.5*u, 1.5*u)
 		p.Line(cx-9*u, cy+5*u, cx+9*u, cy+5*u, 1.8*u, col)
 	case netPhone:
-		p.Stroke(ui.Rect{X: cx - 4.5*u, Y: cy - 9*u, W: 9 * u, H: 18 * u}, col, 3*u, 1.5*u)
+		p.Border(ui.Rect{X: cx - 4.5*u, Y: cy - 9*u, W: 9 * u, H: 18 * u}, col, 1.5*u, 3*u)
 		p.Fill(ui.Rect{X: cx - u, Y: cy + 4.5*u, W: 2 * u, H: 2 * u}, col, u)
 	}
 	// An offline device wears a slash across its mark, the way a disconnected

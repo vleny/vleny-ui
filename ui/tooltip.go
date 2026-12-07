@@ -1,44 +1,43 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// tipTransition fades the tip in and out in place, as WinUI 3's ToolTip does:
+// tooltipEnter fades the tip in and out in place, as WinUI 3's ToolTip does:
 // its template plays only FadeInThemeAnimation and FadeOutThemeAnimation, so
 // the tip neither slides, scales nor springs. It enters on the normal tempo
 // and leaves on the fast one, on the enter and exit curves.
-var tipTransition = ui.ElementTransition{
-	Duration:     MotionNormal,
-	Ease:         EaseEnter,
-	ExitDuration: MotionFast,
-	ExitEase:     EaseExit,
-	Enter:        &ui.Motion{},
-	Exit:         &ui.Motion{},
-	Colors:       true,
-}
+var tooltipEnter = s.Of(
+	s.Enter(s.Opacity(0)),
+	s.Exit(s.Opacity(0)),
+	ui.Animate(&ui.Transition{
+		Animation:    ui.Animation{Duration: MotionNormal, Ease: EaseEnter},
+		Opacity:      true,
+		ExitDuration: MotionFast,
+		ExitEase:     EaseExit,
+	}),
+)
 
 // Tooltip shows text above anchor once the pointer rests on it or the keyboard
 // focus comes to it, and describes anchor to assistive technology. One tip
-// shows at a time; moving to another anchor rebuilds the tip there, so the box
-// jumps and the new tip fades in where it lands. It returns the tip, empty
-// while it does not show.
-func Tooltip(c *ui.Context, anchor ui.Element, text string) ui.Element {
+// shows at a time; moving to another anchor rebuilds the tip there. MyGo owns
+// the placement and the delay.
+func Tooltip(anchor ui.Element, text string) {
 	if text == "" {
-		return ui.Element{}
+		return
 	}
-	anchor.Description(text)
-	tk := theme.Of(c)
-	return ui.TooltipBase(c, anchor, func(tip ui.Element) {
-		tip.AttachTo(anchor, ui.AnchorTop, ui.AnchorBottom).Margin(0, 0, popoverGap, 0).AttachedOrigin()
+	ui.TooltipBase(anchor, text, func(tip ui.Element) {
 		// A tip caps at the floating panel's width: it is a short read, and
 		// past that a long hint belongs in the page, not over it.
-		tip.Padding(tooltipPaddingY, tooltipPaddingX).Radius(tk.RadiusSM).MaxWidth(popoverMaxWidth).
-			Background(tk.SurfaceRaised).TextColor(tk.TextLabel).FontSize(tk.FontSizeSM).
-			Transition(tipTransition)
-		tk.Elevate(tip, theme.ElevationTooltip)
-		tip.Children(func() { ui.Text(c, text) })
+		tip.Style(s.Padding(tooltipPaddingY, tooltipPaddingX), s.Radius(theme.RadiusSM), s.MaxWidth(popoverMaxWidth),
+			s.FontSize(theme.MetaSize),
+			s.Background(theme.SurfaceRaised), s.TextColor(theme.TextLabel),
+			tooltipEnter)
+		theme.Elevate(tip, theme.ElevationTooltip)
+		tip.Children(func() { ui.Text(text) })
 	})
 }

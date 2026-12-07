@@ -1,6 +1,10 @@
 package vlenyui
 
 import (
+	"sync"
+
+	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -37,99 +41,149 @@ type SplitButtonProps struct {
 // inside its drawn menu and exposes no handle to replace them. They read the
 // kit's compiled theme, so their colors and type match. This is the same kind
 // of limit as DateField's calendar.
-func SplitButton(c *ui.Context, label string, p SplitButtonProps) ui.Element {
+func SplitButton(label string, p SplitButtonProps) ui.Element {
 	var parts ui.SplitButtonParts
 	if p.Primary {
-		parts = ui.PrimarySplitButton(c, label)
+		parts = ui.PrimarySplitButton(label)
 	} else {
-		parts = ui.SplitButton(c, label)
+		parts = ui.SplitButton(label)
 	}
 	// MyGo sizes a primary split button's leading segment without its border,
 	// so in a window not drawn as active it is a couple of DIPs shorter than
 	// a button. The kit's buttons all take their height from the ladder, so
 	// pin the group to it and let the stretched segments follow.
-	parts.Group.Height(buttonHeightMiddle)
+	parts.Group.Style(s.Height(buttonHeightMiddle))
 	if p.MoreLabel != "" {
 		parts.Arrow.Label(p.MoreLabel)
 	}
 	if len(p.Items) > 0 {
 		items, onPick := p.Items, p.OnPick
-		tk := theme.Of(c)
 		parts.Arrow.PopoverMenuButton(func(m *ui.Menu) {
 			fillMenu(m, items, onPick)
-		}, ui.PopoverMenuButtonOptions{Panel: func(panel ui.Element) {
-			// The base has styled the panel by then, shadow included: take its
-			// shadow off so the kit's own elevation is the only one, and give
-			// the panel the surface every other floating panel has. The base
-			// keys the panel on the arrow and keeps its place and gap.
-			panel.NoShadow()
-			applyPanel(c, panel, nil, tk, popupMetrics(tk))
-		}})
+		}, ui.PopoverMenuButtonOptions{Panel: menuPanelSurface()})
 	}
 	parts.Group.Disabled(p.Disabled)
-	if p.OnClick != nil && parts.Button.Clicked() {
-		p.OnClick()
+	if p.OnClick != nil {
+		parts.Button.OnClick(p.OnClick)
 	}
 	return parts.Group
 }
 
-// fillMenu maps the kit's rows onto one of MyGo's menus. It runs when the menu
-// opens and again after a row is chosen, so the chosen row's Action or the
-// caller's onPick runs in the second run; a submenu's rows report only through
-// their own Action, since one index cannot name a path (L-016). A check box or
-// radio row wins over a submenu, as in Menu.
+// menuPanelSurface is the surface a drawn menu panel takes from the kit: the
+// raised fill, the hairline edge, the overlay corner and the standard inset,
+// over the base's own theme look. The base applies the Panel option as a
+// constant style, so the paint-time palette roles are used here: they follow
+// the theme without a binding. Inverse is the raised surface, the same color
+// the kit's other floating panels take.
+func menuPanelSurface() s.Attr {
+	return s.Of(
+		s.Padding(selectPopupPadding),
+		s.Radius(theme.RadiusLG),
+		s.Background(s.Palette.Inverse),
+		s.BorderWidth(1), s.BorderColor(s.Palette.Border),
+		s.TextColor(s.Palette.Text),
+		s.Shadow(s.BoxShadow{}),
+	)
+}
+
+// fillMenu maps the kit's rows onto one of MyGo's menus. Its rows run their
+// Action or the caller's onPick as they are chosen, after the menu closed, and
+// carry the same icon the kit's own Menu draws. A submenu's rows report only
+// through their own Action, since one index cannot name a path (L-016). A
+// check box or radio row wins over a submenu, as in Menu.
 func fillMenu(m *ui.Menu, items []MenuItemProps, onPick func(i int)) {
-	built := make([]*ui.MenuItem, len(items))
 	for i, it := range items {
+		choose := func() {
+			if it.Action != nil {
+				it.Action()
+			} else if onPick != nil {
+				onPick(i)
+			}
+		}
+		icon := menuIcon(it.Icon)
 		switch {
 		case it.Separator:
 			m.Separator()
 		case it.Checkbox:
-			item := m.Item(it.Label).Checked(it.Checked).Disabled(it.Disabled)
+			item := m.Item(it.Label).Checked(it.Checked).Disabled(it.Disabled).OnClick(choose)
+			if icon != nil {
+				item.Icon(icon)
+			}
 			if it.Danger {
 				item.Danger()
 			}
 			if it.Shortcut != "" {
 				item.Trailing(it.Shortcut)
 			}
-			built[i] = item
 		case it.Radio:
-			item := m.Item(it.Label).Radio(it.Checked).Disabled(it.Disabled)
+			item := m.Item(it.Label).Radio(it.Checked).Disabled(it.Disabled).OnClick(choose)
+			if icon != nil {
+				item.Icon(icon)
+			}
 			if it.Danger {
 				item.Danger()
 			}
 			if it.Shortcut != "" {
 				item.Trailing(it.Shortcut)
 			}
-			built[i] = item
 		case len(it.Submenu) > 0:
 			sub := it.Submenu
 			item := m.Submenu(it.Label, func(sm *ui.Menu) {
 				fillMenu(sm, sub, nil)
 			})
 			item.Disabled(it.Disabled)
+			if icon != nil {
+				item.Icon(icon)
+			}
 			if it.Danger {
 				item.Danger()
 			}
 		default:
-			item := m.Item(it.Label).Disabled(it.Disabled)
+			item := m.Item(it.Label).Disabled(it.Disabled).OnClick(choose)
+			if icon != nil {
+				item.Icon(icon)
+			}
 			if it.Danger {
 				item.Danger()
 			}
 			if it.Shortcut != "" {
 				item.Trailing(it.Shortcut)
 			}
-			built[i] = item
-		}
-	}
-	for i, item := range built {
-		if item == nil || !item.Chosen() {
-			continue
-		}
-		if action := items[i].Action; action != nil {
-			action()
-		} else if onPick != nil {
-			onPick(i)
 		}
 	}
 }
+
+// menuIcon maps the kit's SVG glyph onto the image a menu drawn by MyGo shows.
+// The base rasterizes the glyph once per SVG, so reopening a menu reuses it
+// rather than redrawing every row. A nil glyph, or one the base cannot draw,
+// shows no icon.
+func menuIcon(svg *ui.SVG) ui.MenuIcon {
+	if svg == nil {
+		return nil
+	}
+	menuIconMu.Lock()
+	defer menuIconMu.Unlock()
+	if ic, ok := menuIconCache[svg]; ok {
+		if ic == nil {
+			return nil
+		}
+		return ic
+	}
+	ic, err := mygo.NewMenuIconSVG(svg, true)
+	if err != nil {
+		ic = nil
+	}
+	if menuIconCache == nil {
+		menuIconCache = make(map[*ui.SVG]*mygo.MenuIcon)
+	}
+	menuIconCache[svg] = ic
+	if ic == nil {
+		return nil
+	}
+	return ic
+}
+
+var (
+	menuIconMu    sync.Mutex
+	menuIconCache map[*ui.SVG]*mygo.MenuIcon
+)

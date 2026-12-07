@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -25,80 +26,168 @@ type ColorFieldProps struct {
 
 // colorTriggerState keeps a picker across openings and remembers whether its
 // popover was open last frame, so a close can commit an unfinished edit. The
-// field and the well each hold one, keyed apart.
+// field and the well each hold one.
 type colorTriggerState struct {
-	picker  colorPickerState
+	picker  *ui.Signal[colorPickerState]
 	wasOpen bool
 }
 
-// colorFieldKey keys the field's state; it is comparable, unlike the state.
-type colorFieldKey struct{}
-
-// ColorField edits *color through a trigger showing a swatch and the color's
-// hex, and a popover holding the kit's own picker. The trigger, the popover's
-// surface and the picker follow the kit's tokens; MyGo owns the trigger's
-// focus and the popover's placement, Escape, outside press and accessible
-// popup role.
+// ColorField edits the color signal through a trigger showing a swatch and
+// the color's hex, and a popover holding the kit's own picker. The trigger,
+// the popover's surface and the picker follow the kit's tokens; MyGo owns the
+// trigger's focus and the popover's placement, Escape, outside press and
+// accessible popup role.
 //
 // The picker reads and writes the color as HSVA, so the hue survives the grays
 // and blacks the color bytes cannot express; Picker adds notations, presets,
-// recent colors, contrast and the change and commit callbacks. A nil color
-// pointer is a programming error and panics.
-func ColorField(c *ui.Context, color *ui.Color, p ColorFieldProps) ui.Element {
+// recent colors, contrast and the change and commit callbacks. A write made
+// elsewhere wakes the trigger, its swatch and the picker. A nil color signal
+// is a programming error and panics.
+func ColorField(color *ui.Signal[s.Color], p ColorFieldProps) ui.Element {
 	if color == nil {
-		panic("vlenyui: ColorField needs a non-nil color pointer")
+		panic("vlenyui: ColorField needs a non-nil color signal")
 	}
-	tk := theme.Of(c)
-	m := inputMetrics(tk)
-	hex := colorHexOf(*color)
+	tk := theme.Of()
 	pp := colorFieldPicker(p)
+	hex := colorHexOf(resolvedColor(color.Peek()))
 
 	// The open state and the picker live on a zero-size box built before the
-	// trigger, as MenuButton's does: PopoverBase needs the pointer before the
-	// trigger exists.
-	open := detachedState(c, colorFieldOpenKey{}, func() bool { return false })
-	fs := detachedState(c, colorFieldKey{}, func() colorTriggerState {
-		return colorTriggerState{picker: newColorPickerState(*color, pp)}
+	// trigger, as MenuButton's does: the popover needs the pointer before the
+	// trigger exists. Both are signals: the view runs once, so a handler may
+	// only change them.
+	open := detachedState(func() bool { return false })
+	fs := detachedState(func() colorTriggerState {
+		return colorTriggerState{picker: ui.NewSignalFunc(newColorPickerState(color.Peek(), pp), nil)}
 	})
-	if p.Disabled {
-		*open = false
-	}
+	hovered := ui.NewSignal(false)
 
-	trig := ui.ButtonBase(c).Height(m.height).Gap(selectGap).
-		AlignItems(ui.Center).Cursor(ui.CursorPointer).Disabled(p.Disabled).
-		HasPopup(ui.PopupDialog).Expanded(*open)
+	trig := ui.ButtonBase().
+		Style(
+			s.Height(InlineHeight),
+			s.Padding(controlPadY, controlPadX),
+			s.Radius(theme.RadiusSM),
+			s.Gap(selectGap),
+			s.Align(s.Center),
+			s.Cursor(s.CursorPointer),
+			s.FontSize(theme.FontSize),
+			s.Background(s.Palette.Surface),
+			s.Hover(s.Background(s.Palette.SurfaceHover)),
+			s.Pressed(s.Background(s.Palette.SurfacePressed)),
+			s.BorderWidth(1),
+			s.TextColor(s.Palette.Text),
+			ui.Animate(&ui.Transition{
+				Animation: ui.Animation{Duration: MotionFast, Ease: EaseStandard},
+				Colors:    true,
+			}),
+		).
+		Disabled(p.Disabled).
+		HasPopup(ui.PopupDialog).
+		Expanded(open)
+	// The edge brightens while the pointer is over the trigger, the popover is
+	// open or the keyboard focus shows, as the kit's other triggers do.
+	trig.Style(s.Dynamic(func() s.Attr {
+		edge := s.Palette.Border
+		if open.Get() || hovered.Get() || trig.FocusVisible() {
+			edge = s.Palette.Text
+		}
+		return s.BorderColor(edge)
+	}))
+	trig.OnHover(func(on bool) {
+		if p.Disabled {
+			on = false
+		}
+		hovered.Set(on)
+	})
 	name := p.Label
+	if name == "" {
+		trig.Label(func() string { return colorHexOf(resolvedColor(color.Get())) })
+	} else {
+		trig.Label(name)
+	}
+	trig.Value(func() string { return colorHexOf(resolvedColor(color.Get())) })
+	trig = withWidth(trig, p.Width)
+	trig.Children(func() {
+		swatch := colorSwatchBox(func() s.Color {
+			return resolvedColor(color.Peek())
+		}, colorSwatchSize, tk.RadiusXS)
+		ui.Effect(func() {
+			fs.Peek().picker.Get()
+			color.Get()
+			swatch.Repaint()
+		})
+		ui.Text(func() string { return colorHexOf(resolvedColor(color.Get())) }).
+			Style(s.SingleLine(true), s.Grow(1))
+		ui.Icon(Icon("chevron-down")).
+			Style(
+				s.Width(selectGlyphSize),
+				s.Height(selectGlyphSize),
+				s.TextColor(theme.Icon),
+				s.NoShrink(true),
+			).
+			AccessHidden(true)
+	})
+	trig.OnClick(func() {
+		open.Update(func(v bool) bool { return !v })
+	})
+
 	if name == "" {
 		name = hex
 	}
-	trig.Label(name).Value(hex)
-	active := *open || trig.FocusVisible() || trig.Hovered()
-	controlBox(trig, tk, m, triggerFill(tk, trig), controlBorder(tk, active), tk.TextPrimary)
-	fieldEdge(trig, tk, *open || trig.FocusVisible(), false)
-	withWidth(trig, p.Width)
-	trig.Children(func() {
-		colorSwatchBox(c, tk, *color, colorSwatchSize, tk.RadiusXS)
-		ui.Text(c, hex).SingleLine().Grow(1)
-		selectChevron(c, tk, selectGlyphSize)
-	})
-	if trig.Clicked() {
-		*open = !*open
-	}
-
-	Popover(c, trig, open, PopoverProps{Label: name}, func() {
-		colorPickerPopover(c, color, pp, &fs.picker)
+	colorFieldPopover(trig, open, name, func() {
+		colorPickerPopover(color, pp, fs.Peek().picker)
 	})
 	// The popover takes its own Escape and outside press, so a close may
 	// happen without the body building: commit what the user left unfinished.
-	if !*open && fs.wasOpen {
-		fs.picker.commit(color, pp)
-	}
-	fs.wasOpen = *open
+	ui.Watch(open.Get, func(isOpen, _ bool) {
+		v := fs.Peek()
+		if v.wasOpen == isOpen {
+			return
+		}
+		if !isOpen && v.wasOpen {
+			v.picker.Update(func(v colorPickerState) colorPickerState {
+				v.commit(color, pp)
+				// The body goes with the close, so no field keeps the focus that
+				// would otherwise hold its draft still as the picker reopens.
+				v.textFocus.Set(false)
+				for i := range v.chanFocus {
+					v.chanFocus[i].Set(false)
+				}
+				return v
+			})
+		}
+		fs.Update(func(v colorTriggerState) colorTriggerState {
+			v.wasOpen = isOpen
+			return v
+		})
+	})
 	return trig
 }
 
-// colorFieldOpenKey keys the popover's open flag on its detached box.
-type colorFieldOpenKey struct{}
+// colorFieldPopover shows body in the kit's raised popover panel below anchor.
+// MyGo owns the placement, the flip above the anchor when the window's bottom
+// is close, Escape, the press outside and the accessible popup role; the kit
+// owns the panel's raised surface, its hairline edge, its shadow and its gap
+// to the anchor.
+func colorFieldPopover(anchor ui.Element, open *ui.Signal[bool], label string, body func()) {
+	ui.Popover(anchor, open, func(panel ui.Element) {
+		panel.Style(
+			s.Padding(popoverPadding),
+			s.MinWidth(popoverMinWidth),
+			s.MaxWidth(popoverMaxWidth),
+			s.Background(theme.SurfaceRaised),
+			s.Radius(theme.RadiusLG),
+			s.BorderWidth(1),
+			s.BorderColor(theme.BorderHairline),
+			s.TextColor(s.Palette.Text),
+		)
+		theme.Elevate(panel, theme.ElevationOverlay)
+		panel.Style(overlayEnter(0, -MotionOverlayY))
+		if label != "" {
+			panel.Label(label)
+		}
+		panel.Children(body)
+	}, ui.Placement{Offset: popoverGap})
+}
 
 // colorFieldPicker completes the picker props with the field's name and state.
 func colorFieldPicker(p ColorFieldProps) ColorPickerProps {
@@ -116,7 +205,7 @@ func colorFieldPicker(p ColorFieldProps) ColorPickerProps {
 // popover already applies the raised surface, so the body adds no padding; its
 // width matches the inline picker's parts, kept inside the panel's own width
 // range so a width the popover cannot take leaves no unused strip.
-func colorPickerPopover(c *ui.Context, color *ui.Color, p ColorPickerProps, st *colorPickerState) {
+func colorPickerPopover(color *ui.Signal[s.Color], p ColorPickerProps, st *ui.Signal[colorPickerState]) {
 	// The body draws on the popover's surface, with no edge or padding of its
 	// own, so its width is the panel's less the inline padding alone.
 	inner := float32(clampRange(
@@ -124,8 +213,8 @@ func colorPickerPopover(c *ui.Context, color *ui.Color, p ColorPickerProps, st *
 		float64(popoverMinWidth-2*popoverPadding),
 		float64(popoverMaxWidth-2*popoverPadding),
 	))
-	body := ui.Column(c).Gap(colorPickerGap).Width(inner).Disabled(p.Disabled)
-	colorPickerFill(c, body, color, p, st, inner)
+	body := ui.Column().Style(s.Gap(colorPickerGap), s.Width(inner)).Disabled(p.Disabled)
+	colorPickerFill(body, color, p, st, inner)
 }
 
 // ColorWellProps is a color well's name, size, state and picker. The zero
@@ -143,26 +232,20 @@ type ColorWellProps struct {
 	Picker ColorPickerProps
 }
 
-// colorWellKey keys the well's state.
-type colorWellKey struct{}
-
-// colorWellOpenKey keys the well's open flag.
-type colorWellOpenKey struct{}
-
 // ColorWell is the compact display form: a square swatch that opens the
 // picker below it. It keeps the trigger's accessible button role, value and
 // expanded state; the kit draws the checkerboard under a translucent color.
-// A nil color pointer is a programming error and panics.
-func ColorWell(c *ui.Context, color *ui.Color, p ColorWellProps) ui.Element {
+// A write made elsewhere wakes the well and its picker. A nil color signal is
+// a programming error and panics.
+func ColorWell(color *ui.Signal[s.Color], p ColorWellProps) ui.Element {
 	if color == nil {
-		panic("vlenyui: ColorWell needs a non-nil color pointer")
+		panic("vlenyui: ColorWell needs a non-nil color signal")
 	}
-	tk := theme.Of(c)
 	size := p.Size
 	if size <= 0 {
 		size = ColorWellSize
 	}
-	hex := colorHexOf(*color)
+	hex := colorHexOf(resolvedColor(color.Peek()))
 	pp := p.Picker
 	if pp.Label == "" {
 		pp.Label = p.Label
@@ -170,30 +253,54 @@ func ColorWell(c *ui.Context, color *ui.Color, p ColorWellProps) ui.Element {
 	if p.Disabled {
 		pp.Disabled = true
 	}
-	open := detachedState(c, colorWellOpenKey{}, func() bool { return false })
-	ws := detachedState(c, colorWellKey{}, func() colorTriggerState {
-		return colorTriggerState{picker: newColorPickerState(*color, pp)}
+	open := detachedState(func() bool { return false })
+	ws := detachedState(func() colorTriggerState {
+		return colorTriggerState{picker: ui.NewSignalFunc(newColorPickerState(color.Peek(), pp), nil)}
 	})
-	if p.Disabled {
-		*open = false
-	}
+	hovered := ui.NewSignal(false)
+	pressed := ui.NewSignal(false)
 
-	well := ui.ButtonBase(c).Size(size, size).Radius(tk.RadiusSM).
-		Role(ui.RoleColorWell).Cursor(ui.CursorPointer).Disabled(p.Disabled).
-		HasPopup(ui.PopupDialog).Expanded(*open)
+	well := ui.ButtonBase().
+		Style(
+			s.Width(size),
+			s.Height(size),
+			s.Radius(theme.RadiusSM),
+			s.Cursor(s.CursorPointer),
+		).
+		Role(ui.RoleColorWell).
+		Disabled(p.Disabled).
+		HasPopup(ui.PopupDialog).
+		Expanded(open)
+	well.OnHover(func(on bool) {
+		if p.Disabled {
+			on = false
+		}
+		hovered.Set(on)
+	})
+	well.OnPress(pressed.Set)
 	name := p.Label
 	if name == "" {
-		name = hex
+		well.Label(func() string { return colorHexOf(resolvedColor(color.Get())) })
+	} else {
+		well.Label(name)
 	}
-	well.Label(name).Value(hex)
+	well.Value(func() string { return colorHexOf(resolvedColor(color.Get())) })
 	well.Draw(func(pl *ui.Painter, r ui.Rect) {
-		var pressed, hovered bool
+		var pressedNow, hoveredNow bool
 		if live(well) {
 			// A copy leaving the window replays this callback from the pass
 			// that built it, where the element is expired (L-030).
-			pressed, hovered = well.Pressed(), well.Hovered()
+			pressedNow, hoveredNow = pressed.Peek(), hovered.Peek()
 		}
-		pl.Fill(r, triggerFillAt(tk, pressed, hovered), tk.RadiusSM)
+		tk := theme.OfPainter(pl)
+		fill := tk.ControlFill
+		switch {
+		case pressedNow:
+			fill = tk.ControlFillPressed
+		case hoveredNow:
+			fill = tk.ControlFillHover
+		}
+		pl.Fill(r, fill, tk.RadiusSM)
 		inset := max((size-colorSwatchSize)/2, 0)
 		swatch := ui.Rect{
 			X: r.X + inset,
@@ -201,20 +308,47 @@ func ColorWell(c *ui.Context, color *ui.Color, p ColorWellProps) ui.Element {
 			W: size - 2*inset,
 			H: size - 2*inset,
 		}
-		drawColorSwatch(pl, swatch, tk, *color)
-		edge := controlBorder(tk, hovered || live(well) && well.FocusVisible())
-		pl.Stroke(r, edge, tk.RadiusSM, 1)
+		drawColorSwatch(pl, swatch, tk, resolvedColor(color.Peek()))
+		edge := tk.Border
+		if hoveredNow || live(well) && well.FocusVisible() {
+			edge = tk.Primary
+		}
+		pl.Border(r, edge, 1, tk.RadiusSM)
 	})
-	if well.Clicked() {
-		*open = !*open
-	}
+	ui.Effect(func() {
+		ws.Peek().picker.Get()
+		color.Get()
+		well.Repaint()
+	})
+	well.OnClick(func() {
+		open.Update(func(v bool) bool { return !v })
+	})
 
-	Popover(c, well, open, PopoverProps{Label: name}, func() {
-		colorPickerPopover(c, color, pp, &ws.picker)
-	})
-	if !*open && ws.wasOpen {
-		ws.picker.commit(color, pp)
+	if name == "" {
+		name = hex
 	}
-	ws.wasOpen = *open
+	colorFieldPopover(well, open, name, func() {
+		colorPickerPopover(color, pp, ws.Peek().picker)
+	})
+	ui.Watch(open.Get, func(isOpen, _ bool) {
+		v := ws.Peek()
+		if v.wasOpen == isOpen {
+			return
+		}
+		if !isOpen && v.wasOpen {
+			v.picker.Update(func(v colorPickerState) colorPickerState {
+				v.commit(color, pp)
+				v.textFocus.Set(false)
+				for i := range v.chanFocus {
+					v.chanFocus[i].Set(false)
+				}
+				return v
+			})
+		}
+		ws.Update(func(v colorTriggerState) colorTriggerState {
+			v.wasOpen = isOpen
+			return v
+		})
+	})
 	return well
 }

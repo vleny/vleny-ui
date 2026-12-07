@@ -24,15 +24,15 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#CommandBar"
 primary 命令靠右排，放不下的从尾部进入基座溢出；secondary 命令只出现在尾部的 `…` 菜单里。键盘、焦点、toolbar 角色与响应式溢出仍归 `Toolbar` 的基座，`CommandBar` 只固定命令的外观与分组。
 
 ```go title="view.go"
-pin := true
-vui.CommandBar(c, vui.CommandBarProps{
+pin := ui.NewSignal(true)
+vui.CommandBar(vui.CommandBarProps{
 	Label: "文档操作",
 	Primary: []vui.CommandBarItem{
 		{Label: "保存", Icon: vui.Icon("save"), Action: save},
 		{Label: "撤销", Icon: vui.Icon("rotate-ccw"), Disabled: true,
 			DisabledTip: "没有可撤销的动作"},
 		{Separator: true},
-		{Label: "固定", Icon: vui.Icon("bookmark"), On: &pin, Action: syncPin},
+		{Label: "固定", Icon: vui.Icon("bookmark"), On: pin, Action: syncPin},
 		{Label: "布局", Icon: vui.Icon("layout-grid"), Menu: []vui.MenuItemProps{
 			{Label: "网格", Action: useGrid},
 			{Label: "列表", Action: useList},
@@ -51,7 +51,7 @@ vui.CommandBar(c, vui.CommandBarProps{
 默认标签在图标右侧，关闭态也看得见。`CommandLabelCollapsed` 只留图标，`Label` 同时作为无障碍名与提示；没有图标的命令无处可藏，仍显示标签。`CommandLabelBottom` 把标签放到图标下方，命令长到 36 高，横条仍在 44 内。
 
 ```go title="view.go"
-vui.CommandBar(c, vui.CommandBarProps{
+vui.CommandBar(vui.CommandBarProps{
 	Label:         "紧凑命令",
 	LabelPosition: vui.CommandLabelCollapsed,
 	Primary: []vui.CommandBarItem{
@@ -63,7 +63,7 @@ vui.CommandBar(c, vui.CommandBarProps{
 ## 签名
 
 ```go title="func" sig
-func CommandBar(c *ui.Context, p CommandBarProps) ui.Element
+func CommandBar(p CommandBarProps) ui.Element
 ```
 
 ## 参数
@@ -88,7 +88,7 @@ func CommandBar(c *ui.Context, p CommandBarProps) ui.Element
 | Disabled | bool | 跳过按键与指针。 |
 | DisabledTip | string | 禁用原因，由 `DisabledTip` 包一层提供。 |
 | Danger | bool | 图标与标签用错误色。 |
-| On | *bool | 非空时是切换命令，基座翻转载荷，`Action` 在变化后运行。 |
+| On | *ui.Signal[bool] | 非空时是切换命令，基座翻转信号，`Action` 在变化后运行。 |
 | Action | func() | 点击或切换后运行；有 `Menu` 时忽略。 |
 | Menu | []MenuItemProps | 非空时变成菜单触发器；行通过自己的 `Action` 报告。 |
 | Separator | bool | 画一条分组竖线，忽略其余字段。 |

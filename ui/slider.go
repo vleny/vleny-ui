@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"math"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -23,40 +24,56 @@ type SliderProps struct {
 	Ticks bool
 }
 
-// Slider sets *value between lo and hi. MyGo owns the drag, the arrows, Home
+// Slider sets value between lo and hi. MyGo owns the drag, the arrows, Home
 // and End, the focus, the accessible slider range and its direction; the kit
 // draws the track, the filled part and the thumb, and pads half a thumb at
-// each end so the thumb stays inside. A nil pointer is a programming error; a
+// each end so the thumb stays inside. A nil signal is a programming error; a
 // value outside [lo, hi] draws at that end. Name it with Label.
-func Slider(c *ui.Context, value *float64, lo, hi float64, p SliderProps) ui.Element {
+func Slider(value *ui.Signal[float64], lo, hi float64, p SliderProps) ui.Element {
 	if value == nil {
-		panic("vlenyui: Slider needs a non-nil value pointer")
+		panic("vlenyui: Slider needs a non-nil value signal")
 	}
-	tk := theme.Of(c)
 	// The base mirrors the input for right to left but, as the toolkit's
 	// coordinate system stays physical, not what Draw paints: read the
-	// direction here and place the thumb and the fill from the mirrored
-	// fraction.
-	rtl := c.Direction() == ui.RightToLeft
-	s := ui.SliderBase(c, value, lo, hi).
-		Height(sliderThumbSize).MinWidth(sliderMinWidth).
-		PaddingX(sliderThumbSize / 2)
+	// direction in the draw callback and place the thumb and the fill from the
+	// mirrored fraction, so a window that switches direction repaints right.
+	var opts []ui.SliderOptions
 	if p.Step > 0 {
-		s.Step(p.Step)
+		opts = append(opts, ui.SliderOptions{Step: p.Step})
 	}
+	s := ui.SliderBase(value, lo, hi, opts...).
+		Style(style.Height(sliderThumbSize), style.MinWidth(sliderMinWidth), style.Padding(0, sliderThumbSize/2, 0, sliderThumbSize/2))
 	// The thumb brightens while the row is hot, easing in and out instead of
 	// snapping as the pointer crosses the track. Only the colors move: the
 	// element is one thumb high, so a bigger thumb would overflow and be cut.
 	// WinUI 3 grows its thumb on the normal step under the pointer and settles
 	// it back on the fast one, so the way in and the way out differ.
-	target := float32(0)
-	anim := ui.Animation{Duration: MotionFast, Ease: EaseEnter}
-	if s.Hovered() || s.Pressed() {
-		target, anim.Duration = 1, MotionNormal
-	}
-	hot := s.AnimateTo("thumb", target, anim)
+	hover, press := choicePointerSignals(s)
+	hot := ui.NewAnimated(0, ui.Animation{Duration: MotionFast, Ease: EaseEnter})
+	ui.Watch(func() bool { return hover.Get() || press.Get() }, func(on, _ bool) {
+		a := ui.Animation{Duration: MotionFast, Ease: EaseEnter}
+		if on {
+			a.Duration = MotionNormal
+		}
+		hot.Animate(onAmount(on), a)
+	})
 	s.Draw(func(pl *ui.Painter, r ui.Rect) {
-		sliderPaint(pl, r, tk, *value, lo, hi, p.Step, rtl, hot, p.Ticks)
+		tk := theme.OfPainter(pl)
+		rtl := ui.Current().Direction() == ui.RightToLeft
+		// The painter gates the pointer state: MyGo still tells the slider's
+		// OnHover of the pointer while it is disabled, so the animated amount
+		// can be hot, but a disabled slider keeps its rest thumb.
+		sliderPaint(pl, r, tk, value.Peek(), lo, hi, p.Step, rtl, choicePointerPaint(pl, hot.Peek()), p.Ticks)
+	})
+	// Draw does not follow the signals it reads, so the value and the hot
+	// amount each ask for a repaint as they move.
+	ui.Effect(func() {
+		value.Get()
+		s.Repaint()
+	})
+	ui.Effect(func() {
+		hot.Get()
+		s.Repaint()
 	})
 	return s
 }
@@ -100,12 +117,12 @@ func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi, ste
 	}
 	fill, edge := sliderThumbLook(tk, hot)
 	pl.Fill(thumb, fill, sliderThumbSize/2)
-	pl.Stroke(thumb, edge, sliderThumbSize/2, 1)
+	pl.Border(thumb, edge, 1, sliderThumbSize/2)
 }
 
 // sliderThumbLook returns the thumb's fill and outline at hot, how far it is
 // toward its hover look: the neutral elevated disc at 0, the accent disc at 1.
-func sliderThumbLook(tk *theme.Tokens, hot float32) (fill, edge ui.Color) {
+func sliderThumbLook(tk *theme.Tokens, hot float32) (fill, edge style.Color) {
 	return theme.Mix(tk.SurfaceRaised, tk.SurfaceOverlay, hot),
 		theme.Mix(tk.Border, tk.Accent, hot)
 }

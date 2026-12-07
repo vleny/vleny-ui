@@ -1,8 +1,10 @@
 package vlenyui
 
 import (
+	"fmt"
 	"unicode"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -27,24 +29,60 @@ type AvatarProps struct {
 // its name-derived fill in at build, so none of them can be replaced from the
 // returned element. This draws the same circle from elements to honour Size and
 // the kit's fill and text tokens. A blank name with no image draws nothing,
-// rather than an unnamed image node.
-func Avatar(c *ui.Context, name string, image *ui.Bitmap, p AvatarProps) ui.Element {
-	if name == "" && image == nil {
+// rather than an unnamed image node. name may be a string, a function, a
+// signal, a memo or an async: the accessible name and the initials follow it.
+func Avatar[V ui.StringValue](name V, image *ui.Bitmap, p AvatarProps) ui.Element {
+	if stringIsEmpty(name) && image == nil {
 		return ui.Element{}
 	}
-	tk := theme.Of(c)
 	size := avatarSize(p)
-	a := ui.Box(c).Size(size, size).Radius(size / 2).Clip().Shrink(0).Center().
-		Background(tk.SurfaceOverlay).Role(ui.RoleImage).Label(name)
+	a := ui.Box().Style(
+		s.Width(size),
+		s.Height(size),
+		s.Radius(size/2),
+		s.Overflow(s.Clip),
+		s.NoShrink(true),
+		s.Align(s.Center),
+		s.Justify(s.Center),
+		s.Background(theme.SurfaceOverlay),
+	).Role(ui.RoleImage).Label(name)
+	if image == nil {
+		// An empty static name returned above; a dynamic name that reads empty
+		// hides the circle, so no unnamed mark is left. An image still shows,
+		// whatever the name says.
+		a = hideWhenEmpty(a, name)
+	}
 	a.Children(func() {
 		if image != nil {
-			ui.Image(c, image).Fit(ui.Cover).Size(size, size)
+			ui.Image(image).Fit(ui.Cover).Style(s.Width(size), s.Height(size))
 			return
 		}
-		ui.Text(c, avatarInitials(name)).FontSize(size * avatarInitialScale).
-			FontWeight(FontWeightSemibold).TextColor(tk.TextLabel).SingleLine()
+		read := stringReader(name)
+		ui.Text(func() string { return avatarInitials(read()) }).Style(
+			s.FontSize(size*avatarInitialScale),
+			s.FontWeight(s.Weight(FontWeightSemibold)),
+			s.TextColor(theme.TextLabel),
+			s.SingleLine(true),
+		)
 	})
 	return a
+}
+
+// stringReader returns v's current text. Called inside a binding, it follows
+// the signal, memo or async it reads; a plain string is fixed.
+func stringReader[V ui.StringValue](v V) func() string {
+	switch x := any(v).(type) {
+	case func() string:
+		return x
+	case *ui.Signal[string]:
+		return x.Get
+	case *ui.Memo[string]:
+		return x.Get
+	case *ui.Async[string]:
+		return x.Get
+	}
+	text := fmt.Sprint(v)
+	return func() string { return text }
 }
 
 // avatarSize is the diameter the avatar draws at: p.Size, or AvatarSize when it

@@ -1,9 +1,9 @@
 package vlenyui
 
 import (
-	"math"
 	"strings"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -32,53 +32,69 @@ type AutocompleteProps struct {
 // The popup shows only while the user is typing and the text is not blank, and
 // leaves out the suggestion equal to the text, so a finished value offers
 // nothing more to take. When nothing matches, the popup disappears and shows
-// no empty-result row.
-func Autocomplete(c *ui.Context, value *string, suggestions []string, p AutocompleteProps) ui.Element {
+// no empty-result row. Equal suggestions are drawn as separate rows; the
+// caller need not deduplicate them.
+//
+// suggestions is a slice, or a function, signal, memo or async list giving
+// one, and the popup follows it as it changes.
+func Autocomplete[L ui.ListValue[string]](value *ui.Signal[string], suggestions L, p AutocompleteProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: Autocomplete needs a non-nil value pointer")
 	}
-	tk := theme.Of(c)
-	cb := ui.ComboboxBase(c, value)
+	tk := theme.Of()
+	cb := ui.ComboboxBase(value)
 	in := cb.Input
 
 	// The kit's text input recipe: the same box, surface, placeholder tone and
 	// focus edge as Input, without a trigger's padding or chevron slot.
-	bg, fg, placeholder := inputLook(tk, false)
 	m := inputMetrics(tk)
-	in = controlBox(in, tk, m, bg, tk.Border, fg).Height(m.height).
-		PlaceholderColor(placeholder).
-		AutoComplete(ui.AutoCompleteList).Disabled(p.Disabled).
-		Placeholder(p.Placeholder)
-	in = fieldEdge(in, tk, in.FocusVisible(), false)
-	withWidth(in, p.Width)
+	in.AutoComplete(ui.AutoCompleteList)
+	if p.Placeholder != "" {
+		in.Placeholder(p.Placeholder)
+	}
+	el := controlBox(in.Element, tk, m, controlSurfaceInput).
+		Style(style.Height(m.height), style.PlaceholderColor(placeholderColor)).
+		Disabled(p.Disabled)
+	el = fieldEdge(el, tk, false)
+	el = withWidth(el, p.Width)
 
 	// The base reports whether the text is what the user typed; matching is
 	// the wrapper's, as in MyGo's own autocomplete, and runs only while typing.
-	var shown []string
-	if cb.Filtering() && strings.TrimSpace(*value) != "" {
-		for _, s := range comboboxMatching(suggestions, *value) {
-			if !strings.EqualFold(s, *value) {
+	cb.Popup(func(panel ui.Element) {
+		// The base attaches the popup flush to the input.
+		applyPanel(panel, dropdownMetrics(tk))
+		scroll := ui.ScrollView().Style(style.Shrink(1))
+		scroll.Children(func() {
+			ui.Column().Style(style.Width(style.Fill)).Children(func() {
+				ui.For(listRows(autocompleteSuggestions(cb, value, suggestions), func(s string) string { return s }),
+					func(r listRow[string]) optionKey { return r.key },
+					func(r listRow[string]) { comboboxItem(cb, r.item, nil) })
+			})
+		})
+	}, ui.Placement{})
+	return el
+}
+
+// autocompleteSuggestions yields the suggestions to show: those containing the
+// typed text, ignoring case, leaving out the one equal to it, and none while
+// the text is blank. The function reads the base's filtering and the value,
+// and follows the list, so the popup updates as either changes.
+func autocompleteSuggestions[L ui.ListValue[string]](cb *ui.ComboboxParts, value *ui.Signal[string], suggestions L) func() []string {
+	read := listReader[string](suggestions)
+	return func() []string {
+		if !cb.Filtering() {
+			return nil
+		}
+		q := value.Get()
+		if strings.TrimSpace(q) == "" {
+			return nil
+		}
+		var shown []string
+		for _, s := range comboboxMatching(read(), q) {
+			if !strings.EqualFold(s, q) {
 				shown = append(shown, s)
 			}
 		}
+		return shown
 	}
-	cb.Popup(func(panel ui.Element) {
-		// The base attaches the popup flush to the input.
-		applyPanel(c, panel, value, tk, dropdownMetrics(tk))
-		scroll := ui.Scroll(c).Shrink(1)
-		scroll.Children(func() {
-			ui.Column(c).FillWidth().Children(func() {
-				for _, s := range shown {
-					comboboxItem(c, tk, cb, s)
-				}
-			})
-		})
-	})
-	// Chosen flushes the options' input, so a click or Enter applies in this
-	// build pass. Replace the whole text as one edit; the caret then sits at
-	// the choice's end, for the user to continue typing from it.
-	if choice, ok := cb.Chosen(); ok {
-		in.ReplaceText(0, math.MaxInt, choice)
-	}
-	return in
 }

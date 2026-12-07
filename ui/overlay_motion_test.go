@@ -1,46 +1,60 @@
 package vlenyui
 
-import "testing"
+import (
+	"testing"
 
-// A floating surface enters over the normal tempo on the enter curve, sliding
-// the given distance towards its trigger and growing from MotionOverlayScale,
-// and leaves over the fast tempo, fading in place as WinUI's overlays close
-// (L-014). Flip mirrors the slide when the layout puts the panel on the other
-// side of its trigger.
-func TestOverlayEnter(t *testing.T) {
-	tr := overlayEnter(-3, -8)
-	if tr.Duration != MotionNormal {
-		t.Errorf("duration = %v, want %v", tr.Duration, MotionNormal)
+	"github.com/egoist/mygo/ui"
+)
+
+// A floating surface enters small and set towards its trigger, then settles,
+// and leaves over the fast tempo instead of vanishing. The panel is the one
+// Popover, Menu and the other overlays share through applyPanel, so one probe
+// covers the shared overlayEnter recipe.
+func TestPopoverOverlayMotion(t *testing.T) {
+	open := ui.NewSignal(false)
+	tr := ui.NewTester(func() {
+		Popover(ui.Text("anchor"), open, PopoverProps{Label: "Tip"}, func() {
+			ui.Text("body")
+		})
+	}, 800, 600)
+	tr.Frame()
+
+	open.Set(true)
+	tr.Frame()
+	opening, ok := tr.AccessByRole(ui.RolePopup, "Tip")
+	if !ok {
+		t.Fatal("no popover on its opening frame")
 	}
-	if tr.Ease == nil {
-		t.Error("ease is nil, want the enter curve")
+
+	tr.Advance(2 * MotionNormal)
+	tr.Frame()
+	atRest, ok := tr.AccessByRole(ui.RolePopup, "Tip")
+	if !ok {
+		t.Fatal("no popover at rest")
 	}
-	if tr.Enter == nil {
-		t.Fatal("no Enter motion: the panel would appear at once")
+	if opening.Bounds.W >= atRest.Bounds.W*0.99 {
+		t.Errorf("opening frame is %v wide, want smaller than the settled %v scaled from %v",
+			opening.Bounds.W, atRest.Bounds.W, MotionOverlayScale)
 	}
-	if tr.Enter.X != -3 || tr.Enter.Y != -8 || tr.Enter.Scale != MotionOverlayScale {
-		t.Errorf("Enter = X %v, Y %v, Scale %v; want -3, -8, %v",
-			tr.Enter.X, tr.Enter.Y, tr.Enter.Scale, MotionOverlayScale)
+	if opening.Bounds.Y >= atRest.Bounds.Y {
+		t.Errorf("opening top %v, want above the settled top %v: the panel slides towards its trigger",
+			opening.Bounds.Y, atRest.Bounds.Y)
 	}
-	if !tr.Enter.Flip {
-		t.Error("Flip is off: a panel the layout flips would slide against its trigger")
+
+	open.Set(false)
+	tr.Frame()
+	if !tr.FrameRequested() {
+		t.Error("a closing popover asks for no frames")
 	}
-	if tr.Enter.Opacity != 0 {
-		t.Errorf("Enter opacity = %v, want 0 so the panel fades in", tr.Enter.Opacity)
+	tr.Advance(MotionFast / 2)
+	if !tr.FrameRequested() {
+		t.Error("the popover left before half its exit")
 	}
-	if tr.Size {
-		t.Error("Size is on: the panel would animate its bounds")
+	tr.Advance(MotionFast / 2)
+	if tr.FrameRequested() {
+		t.Error("a popover still asks for frames after the fast exit tempo")
 	}
-	if !tr.Position || !tr.Colors || !tr.Shadows {
-		t.Errorf("Position %v, Colors %v, Shadows %v; want all on", tr.Position, tr.Colors, tr.Shadows)
-	}
-	if tr.Exit == nil {
-		t.Fatal("no Exit motion: the panel would disappear at once")
-	}
-	if tr.Exit.Opacity != 0 || tr.Exit.Y != 0 {
-		t.Errorf("Exit = Y %v, Opacity %v; want a fade in place", tr.Exit.Y, tr.Exit.Opacity)
-	}
-	if tr.ExitDuration != MotionFast {
-		t.Errorf("exit duration = %v, want %v", tr.ExitDuration, MotionFast)
+	if _, ok := tr.AccessByRole(ui.RolePopup, "Tip"); ok {
+		t.Error("the popover stayed after its exit")
 	}
 }

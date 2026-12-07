@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/internal/match"
@@ -111,14 +112,14 @@ func TestCommandMatchesOrdered(t *testing.T) {
 // The palette hands Order the query and the matches only, draws the returned
 // order, and Enter runs the command the cursor points at in that order.
 func TestCommandPaletteOrder(t *testing.T) {
-	open, query, cursor := true, "file", 0
+	open, query, cursor := ui.NewSignal(true), ui.NewSignal("file"), ui.NewSignal(0)
 	var ran, seenQuery string
 	var seen []string
-	tr := ui.NewTester(func(c *ui.Context) {
-		CommandPalette(c, &open, CommandPaletteProps{
+	tr := ui.NewTester(func() {
+		CommandPalette(open, CommandPaletteProps{
 			Label:    "Commands",
-			Query:    &query,
-			Cursor:   &cursor,
+			Query:    query,
+			Cursor:   cursor,
 			Commands: paletteCommands(),
 			Order: func(q string, m []Command) []Command {
 				seenQuery = q
@@ -181,7 +182,7 @@ func TestCommandLabelRanges(t *testing.T) {
 // Adjacent matches with one group share a heading, and a heading takes no
 // cursor stop: the arrows cross groups as they cross rows.
 func TestCommandPaletteGroupHeadings(t *testing.T) {
-	open, query, cursor := true, "", 0
+	open, query, cursor := ui.NewSignal(true), ui.NewSignal(""), ui.NewSignal(0)
 	var ran string
 	cmds := []Command{
 		{ID: "open", Label: "Open File", Group: "Files"},
@@ -189,8 +190,8 @@ func TestCommandPaletteGroupHeadings(t *testing.T) {
 		{ID: "settings", Label: "Preferences", Group: "Settings"},
 		{ID: "help", Label: "Help"},
 	}
-	tr := ui.NewTester(func(c *ui.Context) {
-		paletteView(c, &open, &query, &cursor, cmds, &ran)
+	tr := ui.NewTester(func() {
+		paletteView(open, query, cursor, cmds, &ran)
 	}, 800, 600)
 	tr.Frame()
 
@@ -202,7 +203,7 @@ func TestCommandPaletteGroupHeadings(t *testing.T) {
 	}
 	tr.Key(0, ui.KeyDown) // Save File
 	tr.Key(0, ui.KeyDown) // Preferences, past the Settings heading
-	if cursor != 2 {
+	if cursor.Get() != 2 {
 		t.Fatalf("cursor = %d after two downs, want 2; a heading took a stop", cursor)
 	}
 	tr.Key(0, ui.KeyEnter)
@@ -213,14 +214,14 @@ func TestCommandPaletteGroupHeadings(t *testing.T) {
 
 // A query that leaves one group drops the other headings with their rows.
 func TestCommandPaletteGroupHeadingFilters(t *testing.T) {
-	open, query, cursor := true, "pref", 0
+	open, query, cursor := ui.NewSignal(true), ui.NewSignal("pref"), ui.NewSignal(0)
 	var ran string
 	cmds := []Command{
 		{ID: "open", Label: "Open File", Group: "Files"},
 		{ID: "settings", Label: "Preferences", Group: "Settings"},
 	}
-	tr := ui.NewTester(func(c *ui.Context) {
-		paletteView(c, &open, &query, &cursor, cmds, &ran)
+	tr := ui.NewTester(func() {
+		paletteView(open, query, cursor, cmds, &ran)
 	}, 800, 600)
 	tr.Frame()
 
@@ -264,8 +265,8 @@ func countTexts(texts []string, want string) int {
 
 // paletteView draws a palette over the test commands and keeps what its run
 // callback received.
-func paletteView(c *ui.Context, open *bool, query *string, cursor *int, cmds []Command, ran *string) {
-	CommandPalette(c, open, CommandPaletteProps{
+func paletteView(open *ui.Signal[bool], query *ui.Signal[string], cursor *ui.Signal[int], cmds []Command, ran *string) {
+	CommandPalette(open, CommandPaletteProps{
 		Label:       "Commands",
 		InputLabel:  "Search commands",
 		Placeholder: "Type a command",
@@ -279,10 +280,10 @@ func paletteView(c *ui.Context, open *bool, query *string, cursor *int, cmds []C
 // Typing narrows the list, moving the highlight back to the first match, and
 // Enter runs the highlighted command and closes the palette.
 func TestCommandPaletteFiltersAndRuns(t *testing.T) {
-	open, query, cursor := true, "", 2
+	open, query, cursor := ui.NewSignal(true), ui.NewSignal(""), ui.NewSignal(2)
 	var ran string
-	tr := ui.NewTester(func(c *ui.Context) {
-		paletteView(c, &open, &query, &cursor, paletteCommands(), &ran)
+	tr := ui.NewTester(func() {
+		paletteView(open, query, cursor, paletteCommands(), &ran)
 	}, 800, 600)
 	tr.Advance(300 * time.Millisecond)
 	tr.Frame()
@@ -296,20 +297,21 @@ func TestCommandPaletteFiltersAndRuns(t *testing.T) {
 	}
 
 	tr.Type("file")
-	if cursor != 0 {
+	if cursor.Get() != 0 {
 		t.Errorf("cursor = %d after the query narrowed the list, want 0", cursor)
 	}
 	if tr.HasText("Settings") {
 		t.Error("the filtered list still shows Settings")
 	}
-	if _, ok := tr.AccessByRole(ui.RoleOption, "Open File"); !ok {
+	// AccessByRole takes the role the platforms read: an option is a list item.
+	if _, ok := tr.AccessByRole(ui.RoleListItem, "Open File"); !ok {
 		t.Error("the highlighted label lost its accessible name")
 	}
 	tr.Key(0, ui.KeyEnter)
 	if ran != "open" {
 		t.Errorf("Enter ran %q, want the first match open", ran)
 	}
-	if open {
+	if open.Get() {
 		t.Error("running a command left the palette open")
 	}
 }
@@ -317,28 +319,28 @@ func TestCommandPaletteFiltersAndRuns(t *testing.T) {
 // The arrows, Home and End move the highlight, and the ends hold; Enter runs
 // the highlighted command.
 func TestCommandPaletteCursorKeys(t *testing.T) {
-	open, query, cursor := true, "", 0
+	open, query, cursor := ui.NewSignal(true), ui.NewSignal(""), ui.NewSignal(0)
 	var ran string
-	tr := ui.NewTester(func(c *ui.Context) {
-		paletteView(c, &open, &query, &cursor, paletteCommands(), &ran)
+	tr := ui.NewTester(func() {
+		paletteView(open, query, cursor, paletteCommands(), &ran)
 	}, 800, 600)
 	tr.Frame()
 
 	tr.Key(0, ui.KeyDown)
 	tr.Key(0, ui.KeyDown)
-	if cursor != 2 {
+	if cursor.Get() != 2 {
 		t.Fatalf("cursor = %d after two downs, want 2", cursor)
 	}
 	tr.Key(0, ui.KeyDown)
-	if cursor != 2 {
+	if cursor.Get() != 2 {
 		t.Errorf("cursor = %d past the last match, want it to hold at 2", cursor)
 	}
 	tr.Key(0, ui.KeyHome)
-	if cursor != 0 {
+	if cursor.Get() != 0 {
 		t.Errorf("cursor = %d after Home, want 0", cursor)
 	}
 	tr.Key(0, ui.KeyUp)
-	if cursor != 0 {
+	if cursor.Get() != 0 {
 		t.Errorf("cursor = %d above the first match, want it to hold at 0", cursor)
 	}
 	tr.Key(0, ui.KeyEnd)
@@ -353,10 +355,10 @@ func TestCommandPaletteCursorKeys(t *testing.T) {
 // query drops a row, so the panel neither jumps nor re-centers under the
 // pointer.
 func TestCommandPaletteHangsFromTop(t *testing.T) {
-	open, query, cursor := true, "", 0
+	open, query, cursor := ui.NewSignal(true), ui.NewSignal(""), ui.NewSignal(0)
 	var ran string
-	tr := ui.NewTester(func(c *ui.Context) {
-		paletteView(c, &open, &query, &cursor, []Command{
+	tr := ui.NewTester(func() {
+		paletteView(open, query, cursor, []Command{
 			{ID: "a", Label: "Alpha"},
 			{ID: "b", Label: "Beta"},
 			{ID: "c", Label: "Gamma"},
@@ -409,11 +411,11 @@ func TestCommandPaletteListFitsWindow(t *testing.T) {
 		{300, 300}, // the window, not the cap
 	}
 	for _, tc := range cases {
-		open, query, cursor := true, "", 0
+		open, query, cursor := ui.NewSignal(true), ui.NewSignal(""), ui.NewSignal(0)
 		var ran string
-		tr := ui.NewTester(func(c *ui.Context) {
-			paletteView(c, &open, &query, &cursor, long, &ran)
-		}, 800, tc.window)
+		tr := ui.NewTester(func() {
+			paletteView(open, query, cursor, long, &ran)
+		}, 800, float32(tc.window))
 		tr.Advance(300 * time.Millisecond)
 		tr.Frame()
 
@@ -439,16 +441,16 @@ func TestCommandPaletteListFitsWindow(t *testing.T) {
 
 // A footer draws inside the panel under the last row, not past its bottom edge.
 func TestCommandPaletteFooter(t *testing.T) {
-	open, query, cursor := true, "", 0
+	open, query, cursor := ui.NewSignal(true), ui.NewSignal(""), ui.NewSignal(0)
 	var ran string
-	tr := ui.NewTester(func(c *ui.Context) {
-		CommandPalette(c, &open, CommandPaletteProps{
+	tr := ui.NewTester(func() {
+		CommandPalette(open, CommandPaletteProps{
 			Label:    "Commands",
-			Query:    &query,
-			Cursor:   &cursor,
+			Query:    query,
+			Cursor:   cursor,
 			Commands: paletteCommands(),
 			Footer: func() {
-				ui.Text(c, "Enter runs").FontSize(MetaSize)
+				ui.Text("Enter runs").Style(s.FontSize(MetaSize))
 			},
 		}, func(id string) { ran = id })
 	}, 800, 600)
@@ -485,15 +487,15 @@ func TestCommandPaletteFooterFitsWindow(t *testing.T) {
 	for i := range long {
 		long[i] = Command{ID: fmt.Sprintf("row-%d", i), Label: fmt.Sprintf("Row %02d", i)}
 	}
-	open, query, cursor := true, "", 0
-	tr := ui.NewTester(func(c *ui.Context) {
-		CommandPalette(c, &open, CommandPaletteProps{
+	open, query, cursor := ui.NewSignal(true), ui.NewSignal(""), ui.NewSignal(0)
+	tr := ui.NewTester(func() {
+		CommandPalette(open, CommandPaletteProps{
 			Label:    "Commands",
-			Query:    &query,
-			Cursor:   &cursor,
+			Query:    query,
+			Cursor:   cursor,
 			Commands: long,
 			Footer: func() {
-				ui.Text(c, "Enter runs").FontSize(MetaSize)
+				ui.Text("Enter runs").Style(s.FontSize(MetaSize))
 			},
 		}, nil)
 	}, 800, 300)
@@ -516,10 +518,10 @@ func TestCommandPaletteFooterFitsWindow(t *testing.T) {
 // phone's bar or a cutout: the backdrop covers the whole window, so the panel
 // adds the safe area to its own inset instead of trusting it.
 func TestCommandPaletteClearsSafeArea(t *testing.T) {
-	open, query, cursor := true, "", 0
+	open, query, cursor := ui.NewSignal(true), ui.NewSignal(""), ui.NewSignal(0)
 	var ran string
-	tr := ui.NewTester(func(c *ui.Context) {
-		paletteView(c, &open, &query, &cursor, paletteCommands(), &ran)
+	tr := ui.NewTester(func() {
+		paletteView(open, query, cursor, paletteCommands(), &ran)
 	}, 800, 600)
 	tr.SetInsets(100, 0, 50, 0)
 	tr.Advance(300 * time.Millisecond)
@@ -536,10 +538,10 @@ func TestCommandPaletteClearsSafeArea(t *testing.T) {
 
 // A query with no match shows the empty line, and Enter runs nothing.
 func TestCommandPaletteEmpty(t *testing.T) {
-	open, query, cursor := true, "zzz", 0
+	open, query, cursor := ui.NewSignal(true), ui.NewSignal("zzz"), ui.NewSignal(0)
 	var ran string
-	tr := ui.NewTester(func(c *ui.Context) {
-		paletteView(c, &open, &query, &cursor, paletteCommands(), &ran)
+	tr := ui.NewTester(func() {
+		paletteView(open, query, cursor, paletteCommands(), &ran)
 	}, 800, 600)
 	tr.Frame()
 
@@ -550,7 +552,7 @@ func TestCommandPaletteEmpty(t *testing.T) {
 	if ran != "" {
 		t.Errorf("Enter on an empty list ran %q", ran)
 	}
-	if !open {
+	if !open.Get() {
 		t.Error("Enter on an empty list closed the palette")
 	}
 }
@@ -558,10 +560,10 @@ func TestCommandPaletteEmpty(t *testing.T) {
 // A click runs the row it lands on and closes the palette; Escape closes it
 // without running anything.
 func TestCommandPaletteClickAndEscape(t *testing.T) {
-	open, query, cursor := true, "", 0
+	open, query, cursor := ui.NewSignal(true), ui.NewSignal(""), ui.NewSignal(0)
 	var ran string
-	tr := ui.NewTester(func(c *ui.Context) {
-		paletteView(c, &open, &query, &cursor, paletteCommands(), &ran)
+	tr := ui.NewTester(func() {
+		paletteView(open, query, cursor, paletteCommands(), &ran)
 	}, 800, 600)
 	tr.Frame()
 
@@ -571,14 +573,15 @@ func TestCommandPaletteClickAndEscape(t *testing.T) {
 	if ran != "save" {
 		t.Errorf("clicking Save File ran %q", ran)
 	}
-	if open {
+	if open.Get() {
 		t.Error("clicking a row left the palette open")
 	}
 
-	open, ran = true, ""
+	open.Set(true)
+	ran = ""
 	tr.Frame()
 	tr.Key(0, ui.KeyEscape)
-	if open {
+	if open.Get() {
 		t.Error("Escape left the palette open")
 	}
 	if ran != "" {
@@ -588,11 +591,11 @@ func TestCommandPaletteClickAndEscape(t *testing.T) {
 
 // A disabled command does not run, and the palette stays open on it.
 func TestCommandPaletteDisabled(t *testing.T) {
-	open, query, cursor := true, "", 0
+	open, query, cursor := ui.NewSignal(true), ui.NewSignal(""), ui.NewSignal(0)
 	var ran string
 	cmds := []Command{{ID: "gone", Label: "Unavailable", Disabled: true}}
-	tr := ui.NewTester(func(c *ui.Context) {
-		paletteView(c, &open, &query, &cursor, cmds, &ran)
+	tr := ui.NewTester(func() {
+		paletteView(open, query, cursor, cmds, &ran)
 	}, 800, 600)
 	tr.Frame()
 
@@ -600,7 +603,7 @@ func TestCommandPaletteDisabled(t *testing.T) {
 	if ran != "" {
 		t.Errorf("a disabled command ran %q", ran)
 	}
-	if !open {
+	if !open.Get() {
 		t.Error("a disabled command closed the palette")
 	}
 }
@@ -608,17 +611,17 @@ func TestCommandPaletteDisabled(t *testing.T) {
 // The palette cannot work without an open flag, a query or a cursor, so each
 // nil pointer panics with the kit's prefix.
 func TestCommandPaletteNilPointersPanic(t *testing.T) {
-	ok := true
-	query, cursor := "", 0
-	cases := map[string]func(c *ui.Context){
-		"open": func(c *ui.Context) {
-			CommandPalette(c, nil, CommandPaletteProps{Query: &query, Cursor: &cursor}, nil)
+	ok := ui.NewSignal(true)
+	query, cursor := ui.NewSignal(""), ui.NewSignal(0)
+	cases := map[string]func(){
+		"open": func() {
+			CommandPalette(nil, CommandPaletteProps{Query: query, Cursor: cursor}, nil)
 		},
-		"query": func(c *ui.Context) {
-			CommandPalette(c, &ok, CommandPaletteProps{Cursor: &cursor}, nil)
+		"query": func() {
+			CommandPalette(ok, CommandPaletteProps{Cursor: cursor}, nil)
 		},
-		"cursor": func(c *ui.Context) {
-			CommandPalette(c, &ok, CommandPaletteProps{Query: &query}, nil)
+		"cursor": func() {
+			CommandPalette(ok, CommandPaletteProps{Query: query}, nil)
 		},
 	}
 	for name, view := range cases {

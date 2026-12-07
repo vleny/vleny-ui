@@ -10,29 +10,32 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#CommandPalette"
 
 ## 用法
 
-`*open` 为真时，在查询框下列出匹配的命令。面板贴着窗口顶部、水平居中；Up / Down / Home / End 移动高亮，Enter 或点击运行并关闭，Escape 或点遮罩关闭且不运行。查询按空格分词，每个词都要匹配标签或关键词，忽略大小写：既接受中英文子串，也接受词内按顺序跳过一两个字符的宽松匹配（`btn` 找到 Button，`础钮` 找到基础按钮）；`Literal` 关闭宽松匹配，只按整段子串查。标签里命中的字符用强调色标出；相邻的同组命令共用一条组标题。命中顺序默认沿用 `Commands`；`Order` 在过滤后按调用方的规则重排，例如最近使用优先。`Footer` 可在列表下方加一条页脚。**面板不保存状态**：开合、查询和光标都由调用方持有。
+`open` 为真时，在查询框下列出匹配的命令。面板贴着窗口顶部、水平居中；Up / Down / Home / End 移动高亮，Enter 或点击运行并关闭，Escape 或点遮罩关闭且不运行。查询按空格分词，每个词都要匹配标签或关键词，忽略大小写：既接受中英文子串，也接受词内按顺序跳过一两个字符的宽松匹配（`btn` 找到 Button，`础钮` 找到基础按钮）；`Literal` 关闭宽松匹配，只按整段子串查。标签里命中的字符用强调色标出；相邻的同组命令共用一条组标题。命中顺序默认沿用 `Commands`；`Order` 在过滤后按调用方的规则重排，例如最近使用优先。`Footer` 可在列表下方加一条页脚。**面板不保存状态**：开合、查询和光标都由调用方持有。
 
 ```go title="view.go"
-vui.CommandPalette(c, &paletteOpen, vui.CommandPaletteProps{
+paletteOpen := ui.NewSignal(false)
+paletteQuery := ui.NewSignal("")
+paletteCursor := ui.NewSignal(0)
+vui.CommandPalette(paletteOpen, vui.CommandPaletteProps{
 	Label:       "命令面板",
 	InputLabel:  "搜索命令",
 	Placeholder: "输入页面或命令名",
 	EmptyText:   "没有匹配的命令",
-	Query:       &paletteQuery,
-	Cursor:      &paletteCursor,
+	Query:       paletteQuery,
+	Cursor:      paletteCursor,
 	Commands: []vui.Command{
 		{ID: "settings", Label: "打开设置", Keywords: "偏好 选项", Icon: vui.Icon("settings")},
 		{ID: "save", Label: "保存", Shortcut: "Ctrl S"},
 	},
 }, func(id string) {
-	runCommand(c, id)
+	runCommand(id)
 })
 ```
 
 ## 签名
 
 ```go title="func" sig
-func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(id string)) ui.Element
+func CommandPalette(open *ui.Signal[bool], p CommandPaletteProps, run func(id string))
 ```
 
 ## 参数
@@ -43,8 +46,8 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 | InputLabel | string | 查询框的无障碍名称。 |
 | Placeholder | string | 查询框为空时的提示。 |
 | EmptyText | string | 没有匹配命令时的说明；空字符串不画。 |
-| Query | *string | 已输入的查询；空指针是编程错误，会 panic。 |
-| Cursor | *int | 高亮项在匹配结果中的下标；空指针会 panic，库会夹取并把变化后的查询移到第一个匹配。 |
+| Query | *ui.Signal[string] | 已输入的查询；nil 信号是编程错误，会 panic。 |
+| Cursor | *ui.Signal[int] | 高亮项在匹配结果中的下标；nil 信号会 panic，库会夹取并把变化后的查询移到第一个匹配。 |
 | Commands | []Command | 按默认顺序排列的命令。 |
 | Order | func(query string, matches []Command) []Command | 过滤后重排命中，用于最近使用、相关度等依赖业务状态的规则；按返回顺序绘制。必须返回传入的命令：重复项只画一次，未返回的命中仍按 `Commands` 顺序接在后面。`nil` 保持 `Commands` 顺序；只改顺序，不改命中集合、光标与 `run` 语义。在渲染路径上调用，应保持轻量且无副作用。 |
 | Literal | bool | 为真时只把整段查询当作不区分大小写的子串匹配，不分词，也不走词内顺序的宽松匹配；零值保留宽松匹配。 |
@@ -75,5 +78,5 @@ func CommandPalette(c *ui.Context, open *bool, p CommandPaletteProps, run func(i
 - 页脚高度由上一帧的布局测得，打开后的第一帧可能仍按未扣除的上限绘制；页脚内容高度稳定后，下一帧即收敛。页脚不占光标、不参与 Up / Down / Home / End，也不改变 `run` 语义；内容里的可交互控件仍按自己的焦点规则工作。
 - 遮罩、焦点陷阱、Escape 和 dialog 角色由 MyGo 提供；库把面板从居中改挂到顶部，并画行。
 - 面板不居中：查询每变一次，列表高度就变一次，居中的面板会按变化量的一半上下跳。
-- 进场与关闭的动效与 `Dialog` 一致：先以 1.05 倍出现、250ms 收到原尺寸，83ms 淡入；关闭时放大回 1.05 倍并淡出。`*open` 为 `false` 时照常调用，退场才播得出来。
+- 进场与关闭的动效与 `Dialog` 一致：先以 1.05 倍出现、250ms 收到原尺寸，83ms 淡入；关闭时放大回 1.05 倍并淡出。`open` 为 `false` 时照常调用，退场才播得出来。
 - 打开面板的快捷键属于调用方；在按住 Ctrl/Cmd + K 时把 `paletteOpen` 置真，并清空查询与光标。

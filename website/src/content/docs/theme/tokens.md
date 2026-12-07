@@ -8,7 +8,7 @@ source: "https://github.com/vleny/vleny-ui/blob/main/theme/tokens.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Tokens"
 ---
 
-`theme.Compile` 把一份 `Tokens` 转成 MyGo 主题，同时记住映射，供 `theme.Of` 查找。手写一份时，没填的编译设置会取默认值。
+`Tokens` 是一份调色板，`theme.Dark()` / `theme.Light()` 返回它的两套值。`theme.Compile` 把一份 `Tokens` 转成 MyGo 主题，同时记住映射，供 `theme.Of` / `theme.OfTheme` 查找。手写一份时，没填的编译设置会取默认值。组件不直接读 `Tokens` 字段，而是读 [Roles](/components/theme/roles/) 里的包级角色；字号与圆角阶梯在 `theme/scale.go`。
 
 ## 参数
 
@@ -31,5 +31,6 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Tokens"
 ## 行为与约束
 
 - 新增一档颜色前先问是否已有组能表达；需要时按类别逐档加，并想清楚为什么已有各档都表达不了。
-- 库的控件只读这里的字段，不写死颜色、字号或圆角。
+- `Tokens` 是数值来源；组件读 `theme/roles.go` 的角色，只有自定义调色板与颜色计算才取 `theme.OfTheme` / `OfPainter` 快照。
+- 字号与圆角不是 `Tokens` 字段的唯一来源：阶梯常量在 `theme/scale.go`，`Tokens` 只是把当前档位的值带进编译主题。
 - 状态色的纯色字段（如 `Success`）用在文字与图标上，`*Subtle` 做背景 tint，两者不可互换。

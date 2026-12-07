@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -45,22 +46,22 @@ type breadcrumbChevronKey int
 // as that is narrower than the steps it hides; the current page always stays,
 // and it shortens when the room is tight. The fit is decided from the
 // measured labels at build time, so it follows a change of items or Width at
-// once. MyGo owns the links, the menu, the focus and the keys; the kit owns
-// the boxes, the chevrons and the colors.
+// once; a change of the room the caller allots needs a rebuild, as inside
+// ui.Dynamic, because the bar keeps no size of its own to watch. MyGo owns the
+// links, the menu, the focus and the keys; the kit owns the boxes, the
+// chevrons and the colors.
 //
 // The bar is as wide as its steps: it aligns to the leading edge so a column
 // does not stretch it, as Tabs does.
-func BreadcrumbBar(c *ui.Context, items []string, onPick func(i int), p BreadcrumbBarProps) ui.Element {
-	tk := theme.Of(c)
-	bar := ui.Row(c).Gap(0).AlignItems(ui.Center).AlignSelf(ui.Start)
+func BreadcrumbBar(items []string, onPick func(i int), p BreadcrumbBarProps) ui.Element {
+	c := ui.Current()
+	bar := ui.Row().Style(s.Gap(0), s.Align(s.Center), s.AlignSelf(s.Start), s.Height(InlineHeight))
 	bar.Role(ui.RoleNavigation)
 	bar = withLabel(bar, p.Label)
-	open := ui.Local(bar, breadcrumbOverflowKey{}, func() bool { return false })
+	open := detachedState(func() bool { return false })
 	if len(items) == 0 {
-		*open = false
 		return bar
 	}
-	bar.Height(InlineHeight)
 
 	// A step's box is its label plus the inset at both ends; the current
 	// step's label is measured with the weight it draws at.
@@ -72,16 +73,11 @@ func BreadcrumbBar(c *ui.Context, items []string, onPick func(i int), p Breadcru
 		if i == last {
 			weight = fontWeightMedium
 		}
-		texts[i], _ = c.MeasureText(0, ui.Span{
-			Text: item, Size: ControlTextSize, Weight: weight,
-		})
+		texts[i] = ui.ShapeText(item, s.Of(s.FontSize(ControlTextSize), s.FontWeight(s.Weight(weight))), 0).Width
 		widths[i] = texts[i] + 2*breadcrumbItemPadX
 	}
 
 	start, more := breadcrumbFit(widths, p.Width, breadcrumbChevronSize, breadcrumbEllipsisWidth())
-	if !more {
-		*open = false
-	}
 	// The current step may have less room than its label takes once the
 	// ellipsis has its share; it shortens rather than pushing the path past
 	// the cap. A cap too small to leave any room leaves the label uncaught,
@@ -92,90 +88,86 @@ func BreadcrumbBar(c *ui.Context, items []string, onPick func(i int), p Breadcru
 	}
 
 	chevron := "chevron-right"
-	if c.Direction() == ui.RightToLeft {
+	// The glyph follows the window's direction, which is fixed for the view's
+	// life; read it once on purpose.
+	if ui.Untrack(c.Direction) == ui.RightToLeft {
 		chevron = "chevron-left"
 	}
 	bar.Children(func() {
 		if more {
-			c.Key(breadcrumbOverflowKey{})
-			breadcrumbEllipsis(c, tk, items[:start], onPick, open, p.Overflow)
-			c.Key(breadcrumbChevronKey(start))
-			breadcrumbChevron(c, tk, chevron)
+			breadcrumbEllipsis(items[:start], onPick, open, p.Overflow).Key(breadcrumbOverflowKey{})
+			breadcrumbChevron(chevron).Key(breadcrumbChevronKey(start))
 		}
 		for i := start; i <= last; i++ {
 			if i > start {
-				c.Key(breadcrumbChevronKey(i))
-				breadcrumbChevron(c, tk, chevron)
+				breadcrumbChevron(chevron).Key(breadcrumbChevronKey(i))
 			}
-			c.Key(breadcrumbStepKey(i))
 			if i == last {
-				breadcrumbCurrent(c, tk, items[i], i, len(items), lastText)
+				breadcrumbCurrent(items[i], i, len(items), lastText).Key(breadcrumbStepKey(i))
 				continue
 			}
-			breadcrumbLink(c, tk, items[i], i, len(items), onPick)
+			breadcrumbLink(items[i], i, len(items), onPick).Key(breadcrumbStepKey(i))
 		}
 	})
 	return bar
 }
 
-// breadcrumbTone is a step's fill. The pointer steps it up to the stronger
-// fill while down and the subtler one while over it, as a tab does; the
-// ellipsis keeps the subtler fill while its menu is open, so the button still
-// reads as the panel's owner once the pointer leaves it.
-func breadcrumbTone(tk *theme.Tokens, hovered, pressed, open bool) ui.Color {
-	switch {
-	case pressed:
-		return tk.Fill
-	case hovered, open:
-		return tk.FillSubtle
-	}
-	return ui.Transparent
-}
-
 // breadcrumbChevron draws the separator between two steps, out of the way of
-// assistive technology.
-func breadcrumbChevron(c *ui.Context, tk *theme.Tokens, name string) {
-	Lucide(c, name, breadcrumbChevronSize, tk.TextTertiary).Shrink(0).AccessHidden(true)
+// assistive technology. Its tone is read as it paints, so it follows the
+// theme.
+func breadcrumbChevron(name string) ui.Element {
+	return ui.Icon(Icon(name)).Style(s.Width(breadcrumbChevronSize), s.Height(breadcrumbChevronSize),
+		s.TextColor(theme.TextTertiary),
+		s.NoShrink(true)).AccessHidden(true)
 }
 
 // breadcrumbLink draws a step before the last: a link that reports its index.
-func breadcrumbLink(c *ui.Context, tk *theme.Tokens, label string, i, n int, onPick func(int)) {
-	b := ui.ButtonBase(c).Height(InlineHeight).PaddingX(breadcrumbItemPadX).
-		Radius(tk.RadiusSM).AlignItems(ui.Center).Justify(ui.Center).Shrink(0).
-		Unselectable().Cursor(ui.CursorPointer).Transition(RowTransition).
+func breadcrumbLink(label string, i, n int, onPick func(int)) ui.Element {
+	b := ui.ButtonBase().Style(
+		s.Height(InlineHeight), s.Padding(0, breadcrumbItemPadX, 0, breadcrumbItemPadX),
+		s.Radius(theme.RadiusSM), s.Align(s.Center), s.Justify(s.Center),
+		s.NoShrink(true), s.Cursor(s.CursorPointer), RowTransition,
+		s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.TextColor(s.Palette.Text)),
+		s.Hover(s.Background(theme.FillSubtle)),
+		s.Pressed(s.Background(theme.Fill)),
+	).Unselectable().
 		Role(ui.RoleLink).Label(label).PositionInSet(i+1, n)
-	fg := choiceTextColor(tk, false, b.Hovered(), false)
-	b.Background(breadcrumbTone(tk, b.Hovered(), b.Pressed(), false)).TextColor(fg)
-	b.Children(func() {
-		ui.Text(c, label).FontSize(ControlTextSize).
-			FixedLineHeight(ControlTextLine).SingleLine()
+	b.OnClick(func() {
+		if onPick != nil {
+			onPick(i)
+		}
 	})
-	if onPick != nil && b.Clicked() {
-		onPick(i)
-	}
+	b.Children(func() {
+		ui.Text(label).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.SingleLine(true))
+	})
+	return b
 }
 
 // breadcrumbCurrent draws the last step: the page the user is on, at the body
 // text's weight, in the room the fit leaves it.
-func breadcrumbCurrent(c *ui.Context, tk *theme.Tokens, label string, i, n int, max float32) {
-	row := ui.Row(c).Height(InlineHeight).PaddingX(breadcrumbItemPadX).
-		AlignItems(ui.Center).Shrink(0).Unselectable().
-		Role(ui.RoleText).Current(ui.CurrentPage).PositionInSet(i+1, n).
-		FontWeight(fontWeightMedium).TextColor(tk.TextPrimary)
+func breadcrumbCurrent(label string, i, n int, maxWidth float32) ui.Element {
+	row := ui.Row().Style(
+		s.Height(InlineHeight), s.Padding(0, breadcrumbItemPadX, 0, breadcrumbItemPadX),
+		s.Align(s.Center), s.NoShrink(true),
+		s.FontWeight(s.Weight(fontWeightMedium)), s.TextColor(s.Palette.Text),
+	).Unselectable().
+		Role(ui.RoleText).Current(ui.CurrentPage).PositionInSet(i+1, n)
+
 	row.Children(func() {
-		text := ui.Text(c, label).FontSize(ControlTextSize).
-			FixedLineHeight(ControlTextLine).SingleLine()
-		if max > 0 {
-			text.MaxWidth(max)
+		text := ui.Text(label).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.SingleLine(true))
+		if maxWidth > 0 {
+			text.Style(s.MaxWidth(maxWidth))
 		}
 	})
+	return row
 }
 
 // breadcrumbEllipsis draws the button that opens the steps folded out of the
 // path. It holds the same box as a step so the row keeps one height and
 // rhythm, and names itself for assistive technology when the caller gives it
 // a word.
-func breadcrumbEllipsis(c *ui.Context, tk *theme.Tokens, hidden []string, onPick func(int), open *bool, name string) {
+func breadcrumbEllipsis(hidden []string, onPick func(int), open *ui.Signal[bool], name string) ui.Element {
 	items := make([]MenuItemProps, len(hidden))
 	for i, label := range hidden {
 		at := i
@@ -187,18 +179,24 @@ func breadcrumbEllipsis(c *ui.Context, tk *theme.Tokens, hidden []string, onPick
 			}
 		}}
 	}
-	trig := Menu(c, open, items, nil)
-	trig.Height(InlineHeight).PaddingX(breadcrumbItemPadX).Radius(tk.RadiusSM).
-		AlignItems(ui.Center).Justify(ui.Center).Shrink(0).
-		Cursor(ui.CursorPointer).Transition(RowTransition)
+	trig := Menu(open, items, nil)
+	trig.Style(
+		s.Height(InlineHeight), s.PaddingX(breadcrumbItemPadX), s.Radius(theme.RadiusSM),
+		s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+		s.Cursor(s.CursorPointer), RowTransition,
+		s.TextColor(s.Palette.TextMuted),
+		s.Hover(s.TextColor(s.Palette.Text)),
+		s.Hover(s.Background(theme.FillSubtle)),
+		s.Pressed(s.Background(theme.Fill)),
+		// The open menu keeps the hover fill, so the button reads as the
+		// panel's owner, as an action button does.
+		s.When(open, s.Background(theme.FillSubtle)),
+	)
 	trig = withLabel(trig, name)
-	// The open menu keeps the hover fill, so the button reads as the panel's
-	// owner, as an action button does.
-	fg := choiceTextColor(tk, false, trig.Hovered(), false)
-	trig.Background(breadcrumbTone(tk, trig.Hovered(), trig.Pressed(), *open)).TextColor(fg)
 	trig.Children(func() {
-		Lucide(c, "ellipsis", iconButtonGlyphSize, fg)
+		Lucide("ellipsis", iconButtonGlyphSize, s.Palette.TextMuted)
 	})
+	return trig
 }
 
 // breadcrumbEllipsisWidth is the ellipsis button's width: its glyph and the

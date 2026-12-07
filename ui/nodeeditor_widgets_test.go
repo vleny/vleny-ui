@@ -29,11 +29,11 @@ func knobWidgets(hits *int) map[graph.NodeTypeID]NodeWidgets {
 			return []NodeWidget{{
 				Key:  "hit",
 				Rect: graph.Rect{X: 10, Y: 10, W: 100, H: 32},
-				Build: func(c *ui.Context, w NodeWidgetView) ui.Element {
-					b := Button(c, "Hit", ButtonProps{})
-					if b.Clicked() {
+				Build: func(w NodeWidgetView) ui.Element {
+					b := Button("Hit", ButtonProps{})
+					b.OnClick(func() {
 						*hits++
-					}
+					})
 					return b
 				},
 			}}
@@ -45,8 +45,8 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 	g, r, id := nodeWidgetSample(t)
 	st := NewNodeEditorState()
 	hits := 0
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph",
 			Widgets: knobWidgets(&hits),
 		})
@@ -67,7 +67,7 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 
 	// The wheel over a control that ignores it still pans the canvas.
 	view := st.View
-	tr.Wheel(140, 136, 0, 40)
+	tr.Wheel(ui.Point{X: 140, Y: 136}, 0, 40, false, 0)
 	tr.Frame()
 	if st.View.Pan == view.Pan {
 		t.Fatal("wheel over a widget did not pan the canvas")
@@ -76,9 +76,9 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 	tr.Frame()
 
 	// The body around the control still belongs to the canvas.
-	tr.Press(240, 175)
-	tr.Move(260, 185)
-	tr.Release(260, 185)
+	tr.Press(ui.Point{X: 240, Y: 175}, 0)
+	tr.MoveTo(ui.Point{X: 260, Y: 185})
+	tr.Release(ui.Point{X: 260, Y: 185})
 	tr.Frame()
 	moved := start.Add(graph.Pt(20, 10))
 	if got := g.Nodes[id].Position; got != moved {
@@ -86,9 +86,9 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 	}
 
 	// The header does too.
-	tr.Press(170, 105)
-	tr.Move(250, 145)
-	tr.Release(250, 145)
+	tr.Press(ui.Point{X: 170, Y: 105}, 0)
+	tr.MoveTo(ui.Point{X: 250, Y: 145})
+	tr.Release(ui.Point{X: 250, Y: 145})
 	tr.Frame()
 	if got := g.Nodes[id].Position; got != moved.Add(graph.Pt(80, 40)) {
 		t.Fatalf("header drag moved the node to %v, want %v", got, moved.Add(graph.Pt(80, 40)))
@@ -97,10 +97,11 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 	// Zoomed in, the control follows the node and still takes the press.
 	hits = 0
 	st.View = graph.Viewport{Zoom: 2, Pan: graph.Pt(60, 60)}
+	st.Invalidate()
 	tr.Frame()
 	btn := g.Nodes[id].Position.Add(graph.Pt(60, 56))
 	at := st.View.WorldToScreen(btn)
-	tr.ClickAt(float32(at.X), float32(at.Y))
+	tr.ClickAt(ui.Point{X: float32(at.X), Y: float32(at.Y)})
 	tr.Frame()
 	if hits != 1 {
 		t.Fatalf("zoomed widget click ran %d times, want 1", hits)
@@ -111,8 +112,8 @@ func TestNodeEditorWidgetReadOnly(t *testing.T) {
 	g, r, id := nodeWidgetSample(t)
 	st := NewNodeEditorState()
 	hits := 0
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph", ReadOnly: true,
 			Widgets: knobWidgets(&hits),
 		})
@@ -120,7 +121,7 @@ func TestNodeEditorWidgetReadOnly(t *testing.T) {
 	tr.Frame()
 	start := g.Nodes[id].Position
 
-	tr.ClickAt(120, 135)
+	tr.ClickAt(ui.Point{X: 120, Y: 135})
 	tr.Frame()
 	if hits != 0 {
 		t.Fatalf("read-only widget ran %d times, want 0", hits)
@@ -140,14 +141,14 @@ func TestNodeEditorWidgetHiddenAtLowZoom(t *testing.T) {
 			return []NodeWidget{{
 				Key:  "hit",
 				Rect: graph.Rect{X: 10, Y: 10, W: 100, H: 32},
-				Build: func(c *ui.Context, w NodeWidgetView) ui.Element {
-					return Button(c, "Hit", ButtonProps{})
+				Build: func(w NodeWidgetView) ui.Element {
+					return Button("Hit", ButtonProps{})
 				},
 			}}
 		},
 	}
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph", Widgets: widgets,
 		})
 	}, 600, 400)
@@ -168,8 +169,8 @@ func TestNodeEditorCommitKeepsSelection(t *testing.T) {
 	g, r, id := nodeWidgetSample(t)
 	st := NewNodeEditorState()
 	var changes []NodeEditorChange
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph",
 			Events: NodeEditorEvents{OnChange: func(ch NodeEditorChange) {
 				changes = append(changes, ch)

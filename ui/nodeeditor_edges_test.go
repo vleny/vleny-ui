@@ -48,8 +48,8 @@ func TestNodeEditorEdgeHookPerEdge(t *testing.T) {
 	g, r, e1, e2 := nodeEditorEdgeSample(t)
 
 	var views []EdgeView
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
 			EdgeRenderer: func(_ *ui.Painter, v EdgeView) { views = append(views, v) },
 		})
@@ -80,8 +80,8 @@ func TestNodeEditorEdgeViewFields(t *testing.T) {
 	g, r, e1, _ := nodeEditorEdgeSample(t)
 
 	var views []EdgeView
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
 			EdgeRenderer: func(_ *ui.Painter, v EdgeView) {
 				if v.Edge == e1 {
@@ -118,8 +118,8 @@ func TestNodeEditorEdgeLabelHook(t *testing.T) {
 
 	var views []EdgeView
 	labelCalls := 0
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
 			EdgeRenderer: func(_ *ui.Painter, v EdgeView) { views = append(views, v) },
 			EdgeLabel: func(v EdgeView) string {
@@ -150,8 +150,8 @@ func TestNodeEditorEdgeLabelEmpty(t *testing.T) {
 	nodeEditorConnect(t, g, r, src, dst, "")
 
 	var views []EdgeView
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
 			EdgeRenderer: func(_ *ui.Painter, v EdgeView) { views = append(views, v) },
 		})
@@ -164,8 +164,8 @@ func TestNodeEditorEdgeLabelEmpty(t *testing.T) {
 	// A label hook that resolves to "" is allowed and draws nothing.
 	views = views[:0]
 	hookCalls := 0
-	tr = ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr = ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
 			EdgeRenderer: func(_ *ui.Painter, v EdgeView) { views = append(views, v) },
 			EdgeLabel:    func(EdgeView) string { hookCalls++; return "" },
@@ -190,8 +190,8 @@ func TestNodeEditorEdgeLabelLOD(t *testing.T) {
 	st := NewNodeEditorState()
 
 	calls := 0
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph",
 			EdgeLabel: func(EdgeView) string { calls++; return "amount" },
 		})
@@ -224,8 +224,8 @@ func TestNodeEditorEdgeViewSelectionSemantics(t *testing.T) {
 	st := NewNodeEditorState()
 
 	var views []EdgeView
-	tr := ui.NewTester(func(c *ui.Context) {
-		NodeEditor(c, NodeEditorProps{
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, Label: "Graph",
 			EdgeRenderer: func(_ *ui.Painter, v EdgeView) { views = append(views, v) },
 		})
@@ -233,6 +233,9 @@ func TestNodeEditorEdgeViewSelectionSemantics(t *testing.T) {
 	// The first frame binds the graph and clears any selection made before it.
 	tr.Frame()
 	st.Selection.AddEdge(e.ID)
+	// The selection changed behind the editor's back, so ask it to repaint:
+	// MyGo 1.0 paints only what changed, not every frame.
+	st.Invalidate()
 	views = views[:0]
 	tr.Frame()
 

@@ -6,15 +6,6 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// dockPendingKey keys the dock's queue of moves, so a move found while the
-// frame is built lands after it, when nothing else reads the model.
-type dockPendingKey struct{}
-
-// dockPending is the queue of moves found during one frame.
-type dockPending struct {
-	actions []dockAction
-}
-
 // dockActionKind says which move queued.
 type dockActionKind uint8
 
@@ -42,28 +33,15 @@ type dockAction struct {
 	pin   bool
 }
 
-// queue takes a move until the frame is built. Every move rewrites the
-// caller's tree, which the frame is still reading.
+// queue applies a move from a handler, which no build is reading the model
+// in, and asks for the build that shows it.
 func (s *dockRenderState) queue(a dockAction) {
-	if s.pending == nil {
+	if s.layout == nil {
 		return
 	}
-	s.pending.actions = append(s.pending.actions, a)
+	s.run(a)
 	s.changed = true
-	s.c.Invalidate()
-}
-
-// flush applies the moves queued during this frame, and those a menu chose
-// since the last one.
-func (s *dockRenderState) flush() {
-	if s.pending == nil || len(s.pending.actions) == 0 {
-		return
-	}
-	actions := s.pending.actions
-	s.pending.actions = nil
-	for _, a := range actions {
-		s.run(a)
-	}
+	s.bump()
 }
 
 func (s *dockRenderState) run(a dockAction) {

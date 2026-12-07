@@ -2,9 +2,12 @@ package main
 
 import (
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo"
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
@@ -20,132 +23,162 @@ import (
 const compactWidth float32 = 720
 
 // compact reports whether the window is narrow enough to use the compact
-// layout. It reads the window size every frame, so a resize reflows at once.
-func compact(c *ui.Context) bool {
-	w, _ := c.Size()
-	return w < compactWidth
+// layout. It reads the window's size now; a caller that must follow a resize
+// reads gallery.narrow, a signal the view keeps in step with the window.
+func compact() bool {
+	c := ui.Current()
+	return c.Size().Peek().Width < compactWidth
+}
+
+// scrollRequest asks the content to bring one block into view. seq makes a
+// second click on the same row a new request, so choosing the row already
+// shown scrolls back instead of being read as no change.
+type scrollRequest struct {
+	id  string
+	seq int
 }
 
 // gallery is the program's state. The kit holds none of it: every
-// flag below belongs to this demonstration program.
+// signal below belongs to this demonstration program. A signal is the one
+// value the view and its controls share: the view runs once, so a handler
+// changes a signal and the controls bound to it follow.
 type gallery struct {
 	// page is the sidebar row chosen: a component ID, or a page ID for a
 	// page that has no parts.
-	page string
-	// shown is page as of the last frame, so a new choice scrolls to its
-	// block once rather than pinning the view there.
-	shown string
-	// jump is the component the content scrolls to once, when the pane chose
-	// a component that is not already on screen.
-	jump string
+	page *ui.Signal[string]
+	// jump is the block the content scrolls to once, when the pane chose a
+	// component that is not already on screen.
+	jump *ui.Signal[scrollRequest]
+	// jumpServed is the last request the page builder scrolled to, so a
+	// rebuild from any other signal does not scroll again.
+	jumpServed int
 	// part is the component a family page shows in the compact layout. The
 	// folded rail lists families only, so the page keeps this choice itself;
 	// a wide window lists the components in the sidebar and leaves it unused.
-	part   string
-	folded bool
+	part   *ui.Signal[string]
+	folded *ui.Signal[bool]
+	// narrow is the compact size tier, kept in step with the window's width.
+	narrow *ui.Signal[bool]
 	// navQuery is the sidebar's search field, empty while the pane lists every
 	// family. A non-empty query narrows the pane to the rows matching it.
-	navQuery string
+	navQuery *ui.Signal[string]
 	// open holds each section's toggle state, which MyGo writes into, keyed
 	// by page ID; seen is the same state as of the last frame, so opening a
 	// family can be told from a section that was already open. Sections stay
 	// as the user left them until the bulk toggles change every one.
-	open     map[string]*bool
+	open     map[string]*ui.Signal[bool]
 	seen     map[string]bool
 	lastFold bool
 	// nodeDemos holds each node editor sample's graph, registry and view
 	// state, keyed by the sample's part ID and built on its first frame.
 	nodeDemos map[string]*nodeDemo
 	// light draws the light palette instead of the dark one.
-	light bool
+	light *ui.Signal[bool]
 
 	// Inputs.
-	name, email, readonly, bio, search, locked string
-	quantity, step                             float64
+	name, email, readonly, bio, search, locked *ui.Signal[string]
+	quantity, step                             *ui.Signal[float64]
 	// The theme roles page's native MyGo samples, kept apart from the kit's
 	// own so two controls never edit one value.
-	nativeText, nativeQuery             string
-	nativeNumber, nativeStep            float64
-	opacity, blur                       float64
-	tokens                              []string
-	color                               ui.Color
-	date, clock, calendar               time.Time
-	shortcut, shortcutChord             vui.Shortcut
-	shortcutRecording, shortcutOverride bool
+	nativeText, nativeQuery             *ui.Signal[string]
+	nativeNumber, nativeStep            *ui.Signal[float64]
+	opacity, blur                       *ui.Signal[float64]
+	tokens                              *ui.Signal[[]string]
+	color                               *ui.Signal[s.Color]
+	date, clock, calendar               *ui.Signal[time.Time]
+	shortcut, shortcutChord             *ui.Signal[vui.Shortcut]
+	shortcutRecording, shortcutOverride *ui.Signal[bool]
 
 	// Choices.
-	check, disabledCheck bool
-	checks               []string
-	radio, radioRow      string
-	sync                 bool
-	volume, low, high    float64
-	chips                map[string]bool
+	check, disabledCheck *ui.Signal[bool]
+	checks               *ui.Set[string]
+	radio, radioRow      *ui.Signal[string]
+	sync                 *ui.Signal[bool]
+	volume, low, high    *ui.Signal[float64]
+	chips                *ui.Signal[map[string]bool]
 
 	// WinUI gap controls. Each keeps its own value so two samples never edit
 	// one.
-	toggleBold, toggleItalic, toggleWrap bool
-	selectAll                            ui.CheckState
-	menuSort                             string
-	ticks                                float64
-	secret, amount, city                 string
-	rating                               int
-	grid                                 ui.GridState
-	gridSel                              int
+	toggleBold, toggleItalic, toggleWrap *ui.Signal[bool]
+	selectAll                            *ui.Signal[ui.CheckState]
+	menuSort                             *ui.Signal[string]
+	ticks                                *ui.Signal[float64]
+	secret, amount, city                 *ui.Signal[string]
+	rating                               *ui.Signal[int]
+	gridSel                              *ui.Signal[int]
 
 	// Pickers.
-	fruit, combo string
+	fruit, combo *ui.Signal[string]
 
 	// Navigation.
-	tab, segment                  int
-	crumb                         int
-	disclosure                    bool
-	treeSrc, treeDocs, treeAssets bool
-	treeSel                       string
-	demoNav, railNav              string
-	demoFolded                    bool
+	tab, segment *ui.Signal[int]
+	crumb        *ui.Signal[int]
+	disclosure   *ui.Signal[bool]
+	treeSel      *ui.Signal[string]
+	demoNav      *ui.Signal[string]
+	demoFolded   *ui.Signal[bool]
 
 	// Overlays. The dialog and the drawer's open flags live on play, since
 	// their benches own the window-level frame. The popover and the teaching
 	// tip anchor to an element in the page, so the page and its bench each
 	// keep their own open flag; a shared one would open both at once.
-	confirmOpen               bool
-	popoverOpen, tipOpen      bool
-	menuOpen                  bool
-	menuChecked               bool
-	paletteOpen               bool
-	paletteQuery              string
-	paletteCursor             int
-	confirmResult, lastAction string
+	confirmOpen               *ui.Signal[bool]
+	popoverOpen, tipOpen      *ui.Signal[bool]
+	menuOpen                  *ui.Signal[bool]
+	menuChecked               *ui.Signal[bool]
+	paletteOpen               *ui.Signal[bool]
+	paletteQuery              *ui.Signal[string]
+	paletteCursor             *ui.Signal[int]
+	confirmResult, lastAction *ui.Signal[string]
 
 	// Page frame.
-	commandPin, commandGrid bool
+	commandPin, commandGrid *ui.Signal[bool]
 
 	// Data.
-	tags     []string
-	table    ui.ListState
-	tableRow int
-	list     ui.ListState
-	listRow  int
+	tags     *ui.Signal[[]string]
+	tableRow *ui.Signal[int]
+	listRow  *ui.Signal[int]
+	// messageOpen is the message bar a page can dismiss and bring back; it
+	// lives here so a page rebuild keeps the dismissal.
+	messageOpen *ui.Signal[bool]
+	// winuiChecks are the three-state check box sample's rows, kept across
+	// rebuilds so a rebuild does not reset them.
+	winuiChecks []*ui.Signal[bool]
+	// fine is the fine-grained slider sample's own value.
+	fine *ui.Signal[float64]
 
 	// Layout.
-	splitSize float32
-	iconQuery string
+	splitSize *ui.Signal[float32]
+	iconQuery *ui.Signal[string]
 	// iconShown is how many icon tiles the compact layout builds, and
 	// iconShownQuery the search it counts: a new search starts over.
-	iconShown      int
-	iconShownQuery string
+	iconShown      *ui.Signal[int]
+	iconShownQuery *ui.Signal[string]
 	dockLayout     *vui.DockLayout
+	// dockRevision rebuilds the dock after the reset button replaces its
+	// tree.
+	dockRevision *ui.Signal[int]
+
+	// window is the window the program opened, when it has one. The palette
+	// toggle repaints its pre-paint background to match the chosen side; a
+	// headless render leaves it nil.
+	window *mygo.Window
+	// pageTotal and familyTotal count the tour for the overview's figures.
+	// They are filled once from pages, so the overview does not close an
+	// initialization cycle by reading the page list itself.
+	pageTotal, familyTotal int
 
 	// Play is every parameter bench's draft. The benches live on this
 	// demonstration program, not in the kit.
 	play playState
 
 	// Settings.
-	settingsSync, settingsWifi, settingsBackup bool
-	settingsOpen                               bool
+	settingsSync, settingsWifi, settingsBackup *ui.Signal[bool]
+	settingsOpen                               *ui.Signal[bool]
 
-	// paletteCommands is the palette's list, built once: it changes only with
-	// the window width class, and a scroll rebuilds every frame.
+	// paletteCommands is the palette's list, built once per width class: it
+	// changes only with the window width class, and the palette asks for it
+	// on every frame of a scroll.
 	paletteCommands []vui.Command
 	paletteNarrow   bool
 	paletteBuilt    bool
@@ -156,102 +189,149 @@ type gallery struct {
 func newGallery() *gallery {
 	now := time.Date(2026, time.November, 29, 10, 30, 0, 0, time.Local)
 	g := &gallery{
-		page:          "overview",
-		shown:         "overview",
-		open:          sectionToggles(),
-		seen:          map[string]bool{},
-		name:          "Vleny",
-		email:         "hello@example.com",
-		readonly:      "只读内容",
-		bio:           "一套基于 MyGo 的 Go 原生界面库。",
-		locked:        "由管理员设置",
-		quantity:      12,
-		step:          3,
-		nativeText:    "Vleny",
-		nativeNumber:  12,
-		nativeStep:    3,
-		opacity:       68,
-		blur:          4,
-		tokens:        []string{"design", "go"},
-		color:         ui.Hex("#4F8CFF"),
-		shortcut:      vui.Shortcut{{Mods: ui.Ctrl | ui.Shift, Code: ui.CodeKeyP}},
-		shortcutChord: vui.Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyK}, {Mods: ui.Ctrl, Code: ui.CodeKeyC}},
-		date:          now,
-		clock:         now,
-		calendar:      now,
+		page:     ui.NewSignal("overview"),
+		jump:     ui.NewSignal(scrollRequest{}),
+		part:     ui.NewSignal(""),
+		folded:   ui.NewSignal(false),
+		narrow:   ui.NewSignal(false),
+		navQuery: ui.NewSignal(""),
+		light:    ui.NewSignal(false),
+		open:     sectionToggles(),
+		seen:     map[string]bool{},
+		name:     ui.NewSignal("Vleny"),
+		email:    ui.NewSignal("hello@example.com"),
+		readonly: ui.NewSignal("只读内容"),
+		bio:      ui.NewSignal("一套基于 MyGo 的 Go 原生界面库。"),
+		search:   ui.NewSignal(""),
+		locked:   ui.NewSignal("由管理员设置"),
+		quantity: ui.NewSignal(12.0),
+		step:     ui.NewSignal(3.0),
+		// The values are numbers, so the signal's type is inferred from the
+		// constructor's argument and must be explicit for float64.
+		nativeText:        ui.NewSignal("Vleny"),
+		nativeQuery:       ui.NewSignal(""),
+		nativeNumber:      ui.NewSignal(12.0),
+		nativeStep:        ui.NewSignal(3.0),
+		opacity:           ui.NewSignal(68.0),
+		blur:              ui.NewSignal(4.0),
+		tokens:            ui.NewSignalFunc([]string{"design", "go"}, slices.Equal),
+		color:             ui.NewSignal(s.Hex("#4F8CFF")),
+		shortcut:          ui.NewSignalFunc(vui.Shortcut{{Mods: ui.Ctrl | ui.Shift, Code: ui.CodeKeyP}}, slices.Equal),
+		shortcutChord:     ui.NewSignalFunc(vui.Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyK}, {Mods: ui.Ctrl, Code: ui.CodeKeyC}}, slices.Equal),
+		shortcutRecording: ui.NewSignal(false),
+		shortcutOverride:  ui.NewSignal(false),
+		date:              ui.NewSignal(now),
+		clock:             ui.NewSignal(now),
+		calendar:          ui.NewSignal(now),
 
-		check:    true,
-		checks:   []string{"sync"},
-		radio:    "daily",
-		radioRow: "daily",
-		sync:     true,
-		volume:   60,
-		low:      20,
-		high:     80,
-		chips:    map[string]bool{"设计": true, "工程": true},
+		check:         ui.NewSignal(true),
+		disabledCheck: ui.NewSignal(false),
+		checks:        ui.NewSet("sync"),
+		radio:         ui.NewSignal("daily"),
+		radioRow:      ui.NewSignal("daily"),
+		sync:          ui.NewSignal(true),
+		volume:        ui.NewSignal(60.0),
+		low:           ui.NewSignal(20.0),
+		high:          ui.NewSignal(80.0),
+		chips:         ui.NewSignalFunc(map[string]bool{"设计": true, "工程": true}, nil),
 
-		combo: "上海",
+		combo: ui.NewSignal("上海"),
 
-		toggleBold: true,
-		selectAll:  ui.CheckMixed,
-		menuSort:   "name",
-		ticks:      40,
-		amount:     "1234.50",
-		rating:     3,
-		gridSel:    -1,
+		toggleBold:   ui.NewSignal(true),
+		toggleItalic: ui.NewSignal(false),
+		toggleWrap:   ui.NewSignal(false),
+		selectAll:    ui.NewSignal(ui.CheckMixed),
+		menuSort:     ui.NewSignal("name"),
+		ticks:        ui.NewSignal(40.0),
+		secret:       ui.NewSignal(""),
+		amount:       ui.NewSignal("1234.50"),
+		city:         ui.NewSignal(""),
+		rating:       ui.NewSignal(3),
+		gridSel:      ui.NewSignal(-1),
 
-		tab:      0,
-		segment:  1,
-		crumb:    -1,
-		treeSrc:  true,
-		treeDocs: true,
-		treeSel:  "readme",
-		demoNav:  "home",
-		railNav:  "home",
+		fruit: ui.NewSignal(""),
 
-		menuChecked: true,
+		tab:        ui.NewSignal(0),
+		segment:    ui.NewSignal(1),
+		crumb:      ui.NewSignal(-1),
+		disclosure: ui.NewSignal(false),
+		treeSel:    ui.NewSignal("readme"),
+		demoNav:    ui.NewSignal("home"),
+		demoFolded: ui.NewSignal(false),
 
-		tags: []string{"设计", "Go", "Fluent"},
+		confirmOpen: ui.NewSignal(false),
+		popoverOpen: ui.NewSignal(false),
+		tipOpen:     ui.NewSignal(false),
+		menuOpen:    ui.NewSignal(false),
+		menuChecked: ui.NewSignal(true),
+		paletteOpen: ui.NewSignal(false),
 
-		tableRow:   -1,
-		listRow:    -1,
-		splitSize:  240,
-		dockLayout: galleryDock(),
-		play:       newPlayState(),
+		paletteQuery:  ui.NewSignal(""),
+		paletteCursor: ui.NewSignal(0),
+		confirmResult: ui.NewSignal(""),
+		lastAction:    ui.NewSignal(""),
+
+		commandPin:  ui.NewSignal(false),
+		commandGrid: ui.NewSignal(false),
+
+		tags:        ui.NewSignalFunc([]string{"设计", "Go", "Fluent"}, slices.Equal),
+		tableRow:    ui.NewSignal(-1),
+		listRow:     ui.NewSignal(-1),
+		messageOpen: ui.NewSignal(true),
+		winuiChecks: []*ui.Signal[bool]{
+			ui.NewSignal(true), ui.NewSignal(false), ui.NewSignal(false),
+		},
+		fine: ui.NewSignal(60.0),
+
+		splitSize:      ui.NewSignal(float32(240)),
+		iconQuery:      ui.NewSignal(""),
+		iconShown:      ui.NewSignal(120),
+		iconShownQuery: ui.NewSignal(""),
+		dockLayout:     galleryDock(),
+		dockRevision:   ui.NewSignal(0),
+
+		settingsSync:   ui.NewSignal(false),
+		settingsWifi:   ui.NewSignal(true),
+		settingsBackup: ui.NewSignal(false),
+		settingsOpen:   ui.NewSignal(false),
+
+		play: newPlayState(),
 	}
-	g.table.Selected = &g.tableRow
-	g.list.Selected = &g.listRow
-	g.grid.Selected = &g.gridSel
+	g.pageTotal = len(pages)
+	for _, p := range pages {
+		if len(p.parts) > 0 {
+			g.familyTotal++
+		}
+	}
 	return g
 }
 
 // sectionToggles gives every family with components a section toggle, closed
-// at first. The pointers are stable across frames because MyGo writes the
+// at first. The signals are stable across frames because MyGo writes the
 // user's open and close into them; the gallery keeps the state, as the kit
 // keeps no fold state.
-func sectionToggles() map[string]*bool {
-	open := make(map[string]*bool, len(pages))
+func sectionToggles() map[string]*ui.Signal[bool] {
+	open := make(map[string]*ui.Signal[bool], len(pages))
 	for _, p := range pages {
 		if len(p.parts) > 0 {
-			v := false
-			open[p.id] = &v
+			open[p.id] = ui.NewSignal(false)
 		}
 	}
 	return open
 }
 
 // syncFamily keeps the page and the pane in step after the user opens a
-// section. MyGo wrote the toggles into the section pointers last frame; a
+// section. MyGo wrote the toggles into the section signals last frame; a
 // family that went from closed to open chooses its first component, unless
 // the page already sits in that family. Sections keep their own state, so the
 // user can open several families and close them one by one.
 func (g *gallery) syncFamily() {
 	for id, open := range g.open {
-		now := *open
+		now := open.Get()
 		if now && !g.seen[id] {
 			if p, _ := selection(id); len(p.parts) > 0 {
-				if cur, _ := selection(g.page); cur.id != p.id {
-					g.page = p.parts[0].id
+				if cur, _ := selection(g.page.Peek()); cur.id != p.id {
+					g.page.Set(p.parts[0].id)
 				}
 			}
 		}
@@ -265,42 +345,49 @@ func (g *gallery) syncFamily() {
 func (g *gallery) selectPage(id string) {
 	p, part := selection(id)
 	if part != nil {
-		g.page = part.id
+		g.page.Set(part.id)
 		// The page draws its whole family; jump to the chosen component so a
 		// deep link opens on it rather than at the family's top. The compact
 		// layout draws one component at a time, so it keeps the same choice.
-		g.jump = part.id
-		g.part = part.id
+		g.part.Set(part.id)
+		g.requestScroll(part.id)
 		return
 	}
-	g.page = firstSelection(p)
+	g.page.Set(firstSelection(p))
+}
+
+// requestScroll asks the page builder to bring id's block into view. Each
+// request carries a new sequence, so choosing the row already shown scrolls
+// back rather than being read as no change.
+func (g *gallery) requestScroll(id string) {
+	g.jump.Set(scrollRequest{id: id, seq: g.jump.Peek().seq + 1})
 }
 
 // currentPage returns the page the chosen row belongs to.
 func (g *gallery) currentPage() pageDef {
-	p, _ := selection(g.page)
+	p, _ := selection(g.page.Get())
 	return p
 }
 
 // syncFold keeps the choice in the level the pane shows. A folded pane is a
 // rail of families, since a rail cannot show the section headings that would
 // group its components; the family page then draws one component at a time and
-// keeps the one a link named in g.part. Unfolding returns to the family's first
+// keeps the one a link named in part. Unfolding returns to the family's first
 // component.
 func (g *gallery) syncFold(folded bool) {
 	if folded {
-		if p, part := selection(g.page); part != nil {
-			g.part = part.id
-			g.page = p.id
+		if p, part := selection(g.page.Peek()); part != nil {
+			g.part.Set(part.id)
+			g.page.Set(p.id)
 		}
 		g.lastFold = true
 		return
 	}
 	if g.lastFold {
 		g.lastFold = false
-		if p, _ := selection(g.page); len(p.parts) > 0 {
-			g.page = p.parts[0].id
-			g.revealFamily(g.page)
+		if p, _ := selection(g.page.Peek()); len(p.parts) > 0 {
+			g.page.Set(p.parts[0].id)
+			g.revealFamily(p.parts[0].id)
 		}
 	}
 }
@@ -313,163 +400,225 @@ func (g *gallery) syncFold(folded bool) {
 func (g *gallery) revealFamily(id string) {
 	if p, _ := selection(id); len(p.parts) > 0 {
 		if open := g.open[p.id]; open != nil {
-			*open = true
+			open.Set(true)
 			g.seen[p.id] = true
 		}
 	}
 }
 
 // expandAll opens every family, and collapseAll closes them. Both write the
-// same pointers MyGo writes, so the next frame draws the new state. Each also
+// same signals MyGo writes, so the next frame draws the new state. Each also
 // records the state it set, so the bulk change is not read as the user
 // opening one family and does not move the page.
 func (g *gallery) expandAll() {
 	for id, open := range g.open {
-		*open = true
+		open.Set(true)
 		g.seen[id] = true
 	}
 }
 
 func (g *gallery) collapseAll() {
 	for id, open := range g.open {
-		*open = false
+		open.Set(false)
 		g.seen[id] = false
 	}
 }
 
 // openPalette starts a command session with a clean query and cursor.
 func (g *gallery) openPalette() {
-	g.paletteOpen = true
-	g.paletteQuery = ""
-	g.paletteCursor = 0
+	g.paletteOpen.Set(true)
+	g.paletteQuery.Set("")
+	g.paletteCursor.Set(0)
 }
 
 // palette returns the palette the gallery draws with.
 func (g *gallery) palette() theme.Tokens {
-	if g.light {
+	if g.light.Peek() {
 		return theme.Light()
 	}
 	return theme.Dark()
 }
 
-// theme returns the compiled theme for the chosen palette.
-func (g *gallery) theme() *ui.Theme {
-	if g.light {
-		return vui.LightTheme()
-	}
-	return vui.Theme()
-}
-
 // drawThemeToggle switches between the dark and light palettes. The glyph shows
 // the palette a click moves to.
-func (g *gallery) drawThemeToggle(c *ui.Context) {
-	name, tip := "sun", "切换到浅色"
-	if g.light {
-		name, tip = "moon", "切换到深色"
-	}
-	if vui.ActionIcon(c, vui.Icon(name), vui.ActionIconProps{Title: tip}).Clicked() {
-		g.light = !g.light
+func (g *gallery) drawThemeToggle() {
+	ui.Dynamic(func() {
+		name, tip := "sun", "切换到浅色"
+		if g.light.Get() {
+			name, tip = "moon", "切换到深色"
+		}
+		vui.ActionIcon(vui.Icon(name), vui.ActionIconProps{Title: tip}).OnClick(func() {
+			g.light.Set(!g.light.Peek())
+		})
+	})
+}
+
+// applyWindowBackground repaints the window behind the page, so the strip a
+// resize or an empty frame shows follows the palette too. A headless render
+// has no window and leaves it alone.
+func (g *gallery) applyWindowBackground() {
+	if g.window != nil {
+		_ = g.window.SetBackgroundColor(demoui.HexColor(g.palette().Canvas))
 	}
 }
 
-// view builds one frame: the shell, the chosen page and the window-level
-// overlays the page opens.
-func (g *gallery) view(c *ui.Context) {
-	c.SetTheme(g.theme())
-	g.syncFamily()
-	if c.Shortcut(ui.Cmd, ui.KeyK) {
+// view builds the shell, the chosen page and the window-level overlays the
+// page opens. It runs once: the signals it reads in a Dynamic, Show or a bound
+// property keep what they describe in step.
+func (g *gallery) view() {
+	c := ui.Current()
+	// Follow the window width into the compact tier. The signal is what the
+	// page and the pane read; the raw reader is only followed here.
+	ui.Watch(func() bool { return c.Size().Get().Width < compactWidth }, func(v, _ bool) {
+		g.narrow.Set(v)
+	})
+	// A new choice opens the family that holds it and gives the family page a
+	// component to draw. The apply may write signals; a view body may not.
+	// Scrolling is each navigation source's own request, so a rebuild from a
+	// later change does not move the page again.
+	ui.Watch(func() string { return g.page.Get() }, func(v, prev string) {
+		if v == prev {
+			return
+		}
+		g.revealFamily(v)
+		if p, part := selection(v); part == nil && len(p.parts) > 0 {
+			cur := g.part.Peek()
+			found := false
+			for _, q := range p.parts {
+				if q.id == cur {
+					found = true
+					break
+				}
+			}
+			if !found {
+				g.part.Set(p.parts[0].id)
+			}
+		}
+	})
+	// Opening a family from the pane moves to its first component, unless the
+	// page already sits in that family.
+	ui.WatchFunc(func() []bool {
+		states := make([]bool, len(pages))
+		for i, p := range pages {
+			if open := g.open[p.id]; open != nil {
+				states[i] = open.Get()
+			}
+		}
+		return states
+	}, func(_, _ []bool) { g.syncFamily() }, slices.Equal)
+	// The effective fold: the user's choice, or the compact tier, which has
+	// no room to unfold into.
+	ui.Watch(func() bool { return g.folded.Get() || g.narrow.Get() }, func(folded, _ bool) {
+		g.syncFold(folded)
+	})
+	ui.Shortcut(ui.Cmd, ui.KeyK, func() {
 		g.openPalette()
-	}
-	// Only the compact layout forces the pane folded: below 720 the page has
-	// no room beside it, so the pane stays a rail and offers no unfold. At
-	// 720 and wider the pane follows the user's manual choice.
-	folded := g.folded || compact(c)
-	g.syncFold(folded)
+	})
+	// Set the initial palette and follow a toggle without rebuilding the shell:
+	// the package roles and Palette tokens resolve as the theme paints, and the
+	// Dynamic children (nav, toolbar, page, overlays) read the theme signal.
+	theme.Apply(g.palette())
+	g.applyWindowBackground()
+	ui.DynamicOn(func() bool { return g.light.Get() }, func(bool) {
+		theme.Apply(g.palette())
+		g.applyWindowBackground()
+	})
+	g.drawShell()
+}
+
+// drawShell builds the window frame and the window-level overlays once. The
+// frame's own colors are package roles, so a palette change repaints them; the
+// slots that read theme.Of() live in Dynamic children and rebuild themselves.
+func (g *gallery) drawShell() {
 	props := vui.ShellProps{
 		TitleBar: &vui.TitleBarProps{
 			Mark:    vui.Icon("package"),
 			Title:   "Vleny UI",
 			Context: "组件画廊",
 			Actions: func() {
-				g.drawThemeToggle(c)
-				if !compact(c) {
-					vui.NavFoldButton(c, &g.folded, "折叠导航栏", "展开导航栏")
-				}
+				g.drawThemeToggle()
+				ui.Show(ui.NewMemo(func() bool { return !g.narrow.Get() }), func() {
+					vui.NavFoldButton(g.folded, "折叠导航栏", "展开导航栏")
+				})
 			},
 		},
-		Nav:     func() { g.drawNav(c, folded) },
-		Toolbar: func() { g.drawToolbar(c) },
+		Nav: func() {
+			ui.Dynamic(func() {
+				g.drawNav(g.folded.Get() || g.narrow.Get())
+			})
+		},
+		Toolbar: func() {
+			ui.Dynamic(func() { g.drawToolbar() })
+		},
 	}
-	if !compact(c) {
-		props.Status = func() { g.drawStatus(c) }
+	// The status band has no room at phone width.
+	props.Status = func() {
+		ui.Dynamic(func() {
+			if !g.narrow.Get() {
+				g.drawStatus()
+			}
+		})
 	}
-	vui.Shell(c, props, func() {
-		g.drawPage(c)
+	vui.Shell(props, func() {
+		ui.Dynamic(func() { g.drawPage() })
 	})
-	g.drawOverlays(c)
-	// Keep toasts above the status bar rather than over it.
-	vui.ToastViewport(c, vui.ToastViewportProps{CloseLabel: "关闭通知"}).
-		Bottom(vui.StatusBarHeight)
+	g.drawOverlays()
+	vui.ToastViewport(vui.ToastViewportProps{CloseLabel: "关闭通知"})
 }
 
 // drawPage builds the header and body of the chosen page.
-func (g *gallery) drawPage(c *ui.Context) {
+func (g *gallery) drawPage() {
+	// Reading the request here makes a new request rebuild the page; the
+	// sequence in it tells the block whether that request is still unserved.
+	req := g.jump.Get()
 	p := g.currentPage()
-	if g.page != g.shown {
-		// A new row scrolls to its block once, and the pane opens the
-		// family that holds it.
-		g.shown = g.page
-		g.jump = g.page
-		g.revealFamily(g.page)
-	}
 	var action func()
 	if p.action != nil {
-		action = func() { p.action(g, c) }
+		action = func() { p.action(g) }
 	}
 	subtitle := p.subtitle
-	if compact(c) {
+	narrow := g.narrow.Get()
+	if narrow {
 		// The guidance line and the primary action cannot share the header
 		// at phone width; the action stays because it opens the palette.
 		subtitle = ""
 	}
-	// A phone draws one component of the family, because a scroll rebuilds the
-	// page every frame and a whole family is too much to build that often. The
-	// rail cannot offer the components, so the page carries a picker of its own.
-	narrow := compact(c) && len(p.parts) > 0
+	// A phone draws one component of the family, because the rail cannot
+	// offer the components, so the page carries a picker of its own.
+	onePart := narrow && len(p.parts) > 0
 	var part partDef
-	if narrow {
+	if onePart {
 		part = g.compactPart(p)
 	}
-	demoui.PageHeader(c, vui.PageColumnWidth, p.title, subtitle, action)
-	if narrow {
-		g.drawPartBar(c, p)
+	demoui.PageHeader(vui.PageColumnWidth, p.title, subtitle, action)
+	if onePart {
+		g.drawPartBar(p)
 	}
-	// A key per page gives each one its own scroll element, so switching
-	// pages starts at the top instead of inheriting the last offset. A narrow
-	// page keys its component too, so switching components also starts there.
+	// A key per page gives each one its own subtree, so switching pages starts
+	// at the top instead of inheriting the last offset. A narrow page keys its
+	// component too, so switching components also starts there.
 	key := "page:" + p.id
-	if narrow {
+	if onePart {
 		key += "/" + part.id
 	}
-	c.Key(key)
-	demoui.PageColumn(c, func() {
-		if len(p.parts) == 0 {
-			if p.draw != nil {
-				p.draw(g, c)
+	root := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Key(key)
+	root.Children(func() {
+		demoui.PageColumn(func() {
+			if len(p.parts) == 0 {
+				if p.draw != nil {
+					p.draw(g)
+				}
+				return
 			}
-			return
-		}
-		if narrow {
-			g.drawPart(c, part)
-			return
-		}
-		for _, part := range p.parts {
-			g.drawPart(c, part)
-		}
+			if onePart {
+				g.drawPart(part, req)
+				return
+			}
+			for _, part := range p.parts {
+				g.drawPart(part, req)
+			}
+		})
 	})
-	// A row for another page consumes its jump there; dropping what is left
-	// keeps a stale target from firing on a later frame.
-	g.jump = ""
 }
 
 // specimenPad is the inset around a sample. It is the gallery's presentation
@@ -478,19 +627,19 @@ const specimenPad float32 = 16
 
 // contentRoom is the width the compact layout leaves for a block inset by pad
 // on each side, after the folded rail and the page padding.
-func contentRoom(c *ui.Context, pad float32) float32 {
-	w, _ := c.Size()
+func contentRoom(pad float32) float32 {
+	w := ui.Current().Size().Peek().Width
 	return w - vui.SidebarRailWidth - 2*vui.PageSidePadding - 2*pad
 }
 
 // sampleWidth caps a fixed-width control to the room inside a sample, so a
 // wide field folds to the phone column instead of running past the sample's
 // surface.
-func sampleWidth(c *ui.Context, want float32) float32 {
-	if !compact(c) {
+func sampleWidth(want float32) float32 {
+	if !compact() {
 		return want
 	}
-	if avail := contentRoom(c, specimenPad); want > avail {
+	if avail := contentRoom(specimenPad); want > avail {
 		return avail
 	}
 	return want
@@ -499,28 +648,28 @@ func sampleWidth(c *ui.Context, want float32) float32 {
 // specimen sets a sample on the page's quiet surface, so one component reads
 // as one block without a stroke. Surface sits above the canvas and below the
 // raised cards some samples already draw.
-func specimen(c *ui.Context, body func()) {
-	tk := theme.Of(c)
-	ui.Column(c).FillWidth().Padding(specimenPad).Radius(tk.RadiusLG).
-		Background(tk.Surface).Children(body)
+func specimen(body func()) {
+	ui.Column().Style(s.Width(s.Fill), s.Padding(specimenPad),
+		s.Radius(theme.RadiusLG), s.Background(theme.Surface)).Children(body)
 }
 
 // drawPart draws one component: its title and note, then the sample, and
-// scrolls it into view when the pane chose it.
-func (g *gallery) drawPart(c *ui.Context, part partDef) {
-	block := ui.Column(c).FillWidth()
-	if g.jump == part.id {
-		block.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollStart})
+// scrolls it into view for an unserved request naming it.
+func (g *gallery) drawPart(part partDef, req scrollRequest) {
+	block := ui.Column().Style(s.Width(s.Fill))
+	if req.id == part.id && req.seq != g.jumpServed {
+		block.ScrollIntoView(ui.ScrollIntoViewOptions{Align: s.Start})
+		g.jumpServed = req.seq
 	}
 	block.Children(func() {
-		demoui.Section(c, part.label, part.note, func() {
-			ui.Column(c).FillWidth().Gap(16).Children(func() {
+		demoui.Section(part.label, part.note, func() {
+			ui.Column().Style(s.Width(s.Fill), s.Gap(16)).Children(func() {
 				if part.plain {
-					part.body(g, c)
+					part.body(g)
 				} else {
-					specimen(c, func() { part.body(g, c) })
+					specimen(func() { part.body(g) })
 				}
-				g.playground(c, part.id)
+				g.playground(part.id)
 			})
 		})
 	})
@@ -530,12 +679,12 @@ func (g *gallery) drawPart(c *ui.Context, part partDef) {
 // the one the page's picker holds, or the family's first when a link or a
 // sidebar row moved to another family.
 func (g *gallery) compactPart(p pageDef) partDef {
+	want := g.part.Get()
 	for _, part := range p.parts {
-		if part.id == g.part {
+		if part.id == want {
 			return part
 		}
 	}
-	g.part = p.parts[0].id
 	return p.parts[0]
 }
 
@@ -543,7 +692,7 @@ func (g *gallery) compactPart(p pageDef) partDef {
 // families, not the components a family holds, so the page offers them itself;
 // the bar sits above the page's scroll, so the choice stays in reach while the
 // component scrolls under it.
-func (g *gallery) drawPartBar(c *ui.Context, p pageDef) {
+func (g *gallery) drawPartBar(p pageDef) {
 	if len(p.parts) < 2 {
 		// A family with one component has nothing to pick.
 		return
@@ -552,14 +701,14 @@ func (g *gallery) drawPartBar(c *ui.Context, p pageDef) {
 	for i, part := range p.parts {
 		options[i] = vui.SelectOption[string]{Value: part.id, Label: part.label}
 	}
-	ui.Row(c).FillWidth().Shrink(0).Justify(ui.Center).Children(func() {
-		ui.Column(c).Width(vui.PageColumnWidth).MaxWidthPercent(100).
-			Padding(0, vui.PageSidePadding, 8, vui.PageSidePadding).Children(func() {
-			ui.Row(c).FillWidth().Gap(12).AlignItems(ui.Center).Children(func() {
-				demoui.InlineLabel(c, "组件")
-				c.Key("compact-part:" + p.id)
-				vui.Select(c, &g.part, options, vui.SelectProps{Placeholder: "选择组件"}).
-					Label("选择组件").Grow(1)
+	ui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Justify(s.Center)).Children(func() {
+		ui.Column().Style(s.Width(vui.PageColumnWidth), s.MaxWidth(s.Percent(100)), s.Padding(0, vui.PageSidePadding, 8, vui.PageSidePadding)).Children(func() {
+			ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
+				demoui.InlineLabel("组件")
+				vui.Select(g.part, options, vui.SelectProps{Placeholder: "选择组件"}).
+					Label("选择组件").
+					Style(s.Grow(1)).
+					Key("compact-part:" + p.id)
 			})
 		})
 	})
@@ -571,212 +720,222 @@ func (g *gallery) drawPartBar(c *ui.Context, p pageDef) {
 // leaves out the search field and the section headings the rows no longer
 // show. folded is the effective flag: the user's choice or the narrow window's
 // fold.
-func (g *gallery) drawNav(c *ui.Context, folded bool) {
-	vui.NavPane(c, &g.page, vui.NavPaneProps{Label: "组件导航", Folded: folded}, func() {
+func (g *gallery) drawNav(folded bool) {
+	nav := vui.NavPane(g.page, vui.NavPaneProps{Label: "组件导航", Folded: folded})
+	nav.Root.Children(func() {
 		if folded {
 			for _, p := range pages {
-				g.navRow(c, p.id, p.label, p.icon, true)
+				g.navRow(nav, p.id, p.label, p.icon)
 			}
 			return
 		}
-		vui.SearchField(c, &g.navQuery, vui.SearchFieldProps{
+		vui.SearchField(g.navQuery, vui.SearchFieldProps{
 			Placeholder: "搜索组件",
 			Label:       "搜索组件",
-		}).FillWidth()
-		if results := searchNav(g.navQuery); results != nil {
-			g.drawNavResults(c, results)
-			return
-		}
-		g.drawSectionActions(c)
-		for _, p := range pages {
-			if len(p.parts) == 0 {
-				g.navRow(c, p.id, p.label, p.icon, false)
-				continue
+		}).Style(s.Width(s.Fill))
+		ui.Dynamic(func() {
+			if results := searchNav(g.navQuery.Get()); results != nil {
+				g.drawNavResults(nav, results)
+				return
 			}
-			vui.NavSection(c, p.label, g.open[p.id], func() {
-				for _, part := range p.parts {
-					g.navRow(c, part.id, part.label, part.icon, false)
+			g.drawSectionActions()
+			for _, p := range pages {
+				if len(p.parts) == 0 {
+					g.navRow(nav, p.id, p.label, p.icon)
+					continue
 				}
-			})
-		}
+				nav.Section(p.label, g.open[p.id], func() {
+					for _, part := range p.parts {
+						g.navRow(nav, part.id, part.label, part.icon)
+					}
+				})
+			}
+		})
 	})
 }
 
 // drawSectionActions puts the bulk toggles under the search field: every
 // family opens or closes at once. An action with nothing left to do stays
 // disabled, so the row shows at a glance which way the pane already is. The
-// buttons write the section pointers directly, the same ones MyGo writes.
-func (g *gallery) drawSectionActions(c *ui.Context) {
+// buttons write the section signals directly, the same ones MyGo writes.
+func (g *gallery) drawSectionActions() {
 	anyClosed, anyOpen := false, false
 	for _, p := range pages {
 		open := g.open[p.id]
 		if open == nil {
 			continue
 		}
-		if *open {
+		if open.Get() {
 			anyOpen = true
 		} else {
 			anyClosed = true
 		}
 	}
-	ui.Row(c).FillWidth().Gap(4).PaddingY(2).AlignItems(ui.Center).Children(func() {
-		if vui.SmallGhostButton(c, "全部展开").Disabled(!anyClosed).Clicked() {
-			g.expandAll()
-		}
-		if vui.SmallGhostButton(c, "全部折叠").Disabled(!anyOpen).Clicked() {
-			g.collapseAll()
-		}
+	ui.Row().Style(s.Width(s.Fill), s.Gap(4), s.Padding(2, 0, 2, 0), s.Align(s.Center)).Children(func() {
+		vui.SmallGhostButton("全部展开").Disabled(!anyClosed).OnClick(g.expandAll)
+		vui.SmallGhostButton("全部折叠").Disabled(!anyOpen).OnClick(g.collapseAll)
 	})
 }
 
 // drawNavResults draws the ranked matches, each family open without a toggle:
 // a search should not hide its hits behind a section the user has to open. The
 // ranking, the loose matching and the associated words live in search.go.
-func (g *gallery) drawNavResults(c *ui.Context, results []navResult) {
+func (g *gallery) drawNavResults(nav *vui.NavPaneParts, results []navResult) {
 	if len(results) == 0 {
-		ui.Box(c).Padding(vui.NavPanePadding).Children(func() {
-			vui.Hint(c, "没有匹配的组件")
+		ui.Box().Style(s.Padding(vui.NavPanePadding)).Children(func() {
+			vui.Hint("没有匹配的组件")
 		})
 		return
 	}
 	for _, r := range results {
 		p := pages[r.page]
 		if len(r.parts) == 0 {
-			g.navRow(c, p.id, p.label, p.icon, false)
+			g.navRow(nav, p.id, p.label, p.icon)
 			continue
 		}
-		vui.NavSection(c, p.label, nil, func() {
+		nav.Section(p.label, nil, func() {
 			for _, j := range r.parts {
-				g.navRow(c, p.parts[j].id, p.parts[j].label, p.parts[j].icon, false)
+				g.navRow(nav, p.parts[j].id, p.parts[j].label, p.parts[j].icon)
 			}
 		})
 	}
 }
 
-// navRow is one sidebar row. A click asks the content to show the row's
-// block, even when the row was already the chosen one.
-func (g *gallery) navRow(c *ui.Context, id, label, icon string, folded bool) {
-	row := vui.NavItem(c, id, label, vui.NavItemProps{
-		Icon: vui.Icon(icon), Selected: &g.page, Folded: folded,
+// navRow is one sidebar row. MyGo's SidebarItem writes the row's ID into the
+// pane's selected signal; Item returns that row, so a click handler here
+// replaces that write rather than running beside it. The handler therefore
+// makes the same write itself: a part is chosen directly and scrolled to, and
+// a folded family row is chosen as the family so the rail keeps a highlighted
+// row. Choosing the row already shown still scrolls back to its block. The
+// pane supplies the selected signal and the folded flag to the row.
+func (g *gallery) navRow(nav *vui.NavPaneParts, id, label, icon string) {
+	row := nav.Item(id, label, vui.NavItemProps{Icon: vui.Icon(icon)})
+	row.OnClick(func() {
+		g.page.Set(id)
+		if _, part := selection(id); part != nil {
+			g.part.Set(part.id)
+			g.requestScroll(part.id)
+		}
 	})
-	if row.Clicked() {
-		g.jump = id
-	}
 }
 
 // drawToolbar builds the command band above the page. Its controls stay 32
 // high, as the band expects.
-func (g *gallery) drawToolbar(c *ui.Context) {
-	vui.Toolbar(c, vui.ToolbarProps{Label: "画廊工具栏"}, func() {
+func (g *gallery) drawToolbar() {
+	c := ui.Current()
+	bar := c.TitleBar().Get()
+	vui.Toolbar(vui.ToolbarProps{Label: "画廊工具栏"}, func() {
 		// A browser window has no title bar to hold the fold button, so the
 		// toolbar carries it. The compact layout has no room to unfold into,
 		// so it offers no toggle.
-		if vui.TitleBarRoom(c) == 0 && !compact(c) {
-			vui.NavFoldButton(c, &g.folded, "折叠导航栏", "展开导航栏")
+		if bar.Height == 0 && !g.narrow.Get() {
+			vui.NavFoldButton(g.folded, "折叠导航栏", "展开导航栏")
 		}
-		if vui.SecondaryButton(c, "命令面板").Clicked() {
-			g.openPalette()
-		}
-		if compact(c) {
+		vui.SecondaryButton("命令面板").OnClick(g.openPalette)
+		if g.narrow.Get() {
 			// Phone width keeps the one action that reaches every page; the
 			// other entries would push it out of the band.
 			return
 		}
-		if vui.SecondaryButton(c, "通知").Clicked() {
+		vui.SecondaryButton("通知").OnClick(func() {
 			c.AddToast(ui.Toast{
 				Title:       "已保存",
 				Description: "这是一条四秒后关闭的演示通知。",
 				Type:        "success",
 				Timeout:     4 * time.Second,
 			})
-		}
-		vui.ColumnRule(c)
-		if vui.GhostButton(c, "更多").Clicked() {
-			g.lastAction = "工具栏的更多动作"
-		}
-		ui.Box(c).Grow(1)
-		vui.Hint(c, selectedLabel(g.page))
+		})
+		vui.ColumnRule()
+		vui.GhostButton("更多").OnClick(func() {
+			g.lastAction.Set("工具栏的更多动作")
+		})
+		ui.Box().Style(s.Grow(1))
+		vui.Hint(selectedLabel(g.page.Get()))
 	})
 }
 
 // drawStatus builds the bottom band with the current page and the shortcut.
-func (g *gallery) drawStatus(c *ui.Context) {
-	tk := theme.Of(c)
-	vui.StatusBar(c, func() {
-		vui.StatusItem(c, "Vleny UI", "组件画廊", nil)
-		p, part := selection(g.page)
-		vui.StatusItem(c, p.title, "", nil)
+func (g *gallery) drawStatus() {
+	vui.StatusBar(func() {
+		vui.StatusItem("Vleny UI", "组件画廊", nil)
+		p, part := selection(g.page.Get())
+		vui.StatusItem(p.title, "", nil)
 		if part != nil {
-			vui.StatusItem(c, part.label, "", nil)
+			vui.StatusItem(part.label, "", nil)
 		}
-		vui.StatusSpacer(c)
-		vui.StatusItem(c, shortcutLabel()+" K", "打开命令面板", nil)
-		vui.StatusItemColor(c, "MyGo", "底层框架", tk.Success, nil)
+		vui.StatusSpacer()
+		vui.StatusItem(shortcutLabel()+" K", "打开命令面板", nil)
+		vui.StatusItemColor("MyGo", "底层框架", s.Palette.Success, nil)
 	})
 }
 
-// drawOverlays builds every window-level overlay once per frame. Each one
-// stays closed until its page sets the flag.
-func (g *gallery) drawOverlays(c *ui.Context) {
-	g.drawDemoDialog(c)
-	if vui.Confirm(c, &g.confirmOpen, vui.ConfirmProps{
+// drawOverlays builds every window-level overlay once. Each one stays closed
+// until its page sets the flag.
+func (g *gallery) drawOverlays() {
+	ui.Dynamic(func() { g.drawDemoDialog() })
+	vui.Confirm(g.confirmOpen, vui.ConfirmProps{
 		Title:        "删除项目？",
 		Description:  "此操作无法撤销。",
 		ConfirmLabel: "删除",
 		CancelLabel:  "取消",
 		Danger:       true,
-	}) {
-		g.confirmResult = "确认框返回 true：项目已删除。"
-	}
-	g.drawDemoDrawer(c)
+	}, func() {
+		g.confirmResult.Set("确认框返回 true：项目已删除。")
+	})
+	ui.Dynamic(func() { g.drawDemoDrawer() })
 	// Called while closed too: the palette leaves with an animation, and the
 	// overlay it draws while leaving lives in this call.
-	vui.CommandPalette(c, &g.paletteOpen, vui.CommandPaletteProps{
+	ui.Dynamic(func() { g.drawCommandPalette() })
+}
+
+// drawCommandPalette builds the palette with the commands of the current
+// width class.
+func (g *gallery) drawCommandPalette() {
+	vui.CommandPalette(g.paletteOpen, vui.CommandPaletteProps{
 		Label:       "命令面板",
 		InputLabel:  "搜索命令",
 		Placeholder: "输入页面或命令名",
 		EmptyText:   "没有匹配的命令",
-		Query:       &g.paletteQuery,
-		Cursor:      &g.paletteCursor,
-		Commands:    g.commands(c),
+		Query:       g.paletteQuery,
+		Cursor:      g.paletteCursor,
+		Commands:    g.commands(),
 		Footer: func() {
-			ui.Text(c, "↑↓ 选择 · Enter 运行 · Esc 关闭").FontSize(vui.MetaSize).
-				FixedLineHeight(vui.MetaLine).TextColor(theme.Of(c).TextTertiary).SingleLine()
+			ui.Text("↑↓ 选择 · Enter 运行 · Esc 关闭").Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(theme.TextTertiary), s.SingleLine(true))
 		},
 	}, func(id string) {
-		g.runCommand(c, id)
+		g.runCommand(id)
 	})
 }
 
 // drawDemoDialog builds the dialog the overlays page and its bench share. Its
 // frame and copy follow the bench, so opening it from either place shows the
 // same panel and adjusting the bench's parameters updates it live.
-func (g *gallery) drawDemoDialog(c *ui.Context) {
+func (g *gallery) drawDemoDialog() {
 	p := &g.play
 	props := vui.DialogProps{
-		Title:  p.dialogTitle,
-		Width:  dialogWidthDIP[clampInt(p.dialogWidth, 0, len(dialogWidthDIP)-1)],
-		Danger: p.dialogDanger,
+		Title:  p.dialogTitle.Get(),
+		Width:  dialogWidthDIP[clampInt(p.dialogWidth.Get(), 0, len(dialogWidthDIP)-1)],
+		Danger: p.dialogDanger.Get(),
 	}
-	if p.dialogDesc {
+	if p.dialogDesc.Get() {
 		props.Description = "对话框演示：按 Escape 或点击遮罩关闭。"
 	}
-	if p.dialogMaxHeightF > 0 {
-		props.MaxHeight = float32(p.dialogMaxHeightF)
+	if maxHeight := p.dialogMaxHeightF.Get(); maxHeight > 0 {
+		props.MaxHeight = float32(maxHeight)
 	}
-	if p.dialogFooter {
+	if p.dialogFooter.Get() {
 		props.Primary = vui.DialogButton{Label: "保存", OnClick: func() {
-			g.lastAction = "对话框已保存"
+			g.lastAction.Set("对话框已保存")
 		}}
-		if p.dialogSecondary {
+		if p.dialogSecondary.Get() {
 			props.Secondary = vui.DialogButton{Label: "稍后再说"}
 		}
 		props.Close = vui.DialogButton{Label: "取消"}
 	}
-	vui.Dialog(c, &p.dialogOpen, props, func() {
-		vui.DialogSection(c, "字段", func() {
-			vui.Field(c, vui.FieldProps{Label: "名称", Description: "显示在标题栏"}, func() {
-				vui.Input(c, &g.name, vui.InputProps{Placeholder: "输入名称"})
+	vui.Dialog(p.dialogOpen, props, func() {
+		vui.DialogSection("字段", func() {
+			vui.Field(vui.FieldProps{Label: "名称", Description: "显示在标题栏"}, func() {
+				vui.Input(g.name, vui.InputProps{Placeholder: "输入名称"})
 			})
 		})
 	})
@@ -784,25 +943,25 @@ func (g *gallery) drawDemoDialog(c *ui.Context) {
 
 // drawDemoDrawer builds the drawer the overlays page and its bench share, with
 // the bench choosing its edge and size.
-func (g *gallery) drawDemoDrawer(c *ui.Context) {
+func (g *gallery) drawDemoDrawer() {
 	p := &g.play
-	vui.Drawer(c, &p.drawerOpen, vui.DrawerProps{
-		Side:        drawerSideOf(p.drawerSide),
-		Size:        float32(p.drawerSize),
+	vui.Drawer(p.drawerOpen, vui.DrawerProps{
+		Side:        drawerSideOf(p.drawerSide.Get()),
+		Size:        float32(p.drawerSize.Get()),
 		Title:       "检查器",
 		Description: "抽屉复用对话框的遮罩、焦点与 Escape。",
 		Footer: func() {
-			if vui.SecondaryButton(c, "关闭").Clicked() {
-				p.drawerOpen = false
-			}
+			vui.SecondaryButton("关闭").OnClick(func() {
+				p.drawerOpen.Set(false)
+			})
 		},
 	}, func() {
-		vui.Field(c, vui.FieldProps{Label: "名称", Description: "抽屉里的表单"}, func() {
-			vui.Input(c, &g.name, vui.InputProps{Placeholder: "输入名称"})
+		vui.Field(vui.FieldProps{Label: "名称", Description: "抽屉里的表单"}, func() {
+			vui.Input(g.name, vui.InputProps{Placeholder: "输入名称"})
 		})
-		demoui.NoteLine(c, "抽屉贴边滑入，不设圆角。")
+		demoui.NoteLine("抽屉贴边滑入，不设圆角。")
 		// Push the footer to the panel's bottom edge.
-		ui.Box(c).Grow(1)
+		ui.Box().Style(s.Grow(1))
 	})
 }
 
@@ -810,8 +969,8 @@ func (g *gallery) drawDemoDrawer(c *ui.Context) {
 // The compact layout has no room to unfold into, so it leaves out the toggle.
 // The list is built once per width class: it is the same strings every frame,
 // and the palette asks for it on every frame of a scroll.
-func (g *gallery) commands(c *ui.Context) []vui.Command {
-	narrow := compact(c)
+func (g *gallery) commands() []vui.Command {
+	narrow := g.narrow.Get()
 	if g.paletteBuilt && g.paletteNarrow == narrow {
 		return g.paletteCommands
 	}
@@ -852,14 +1011,14 @@ func (g *gallery) commands(c *ui.Context) []vui.Command {
 }
 
 // runCommand executes a palette row.
-func (g *gallery) runCommand(c *ui.Context, id string) {
+func (g *gallery) runCommand(id string) {
 	switch {
 	case strings.HasPrefix(id, "page:"):
 		g.selectPage(strings.TrimPrefix(id, "page:"))
 	case id == "toggle-nav":
-		g.folded = !g.folded
+		g.folded.Set(!g.folded.Peek())
 	case id == "toast":
-		c.AddToast(ui.Toast{
+		ui.Current().AddToast(ui.Toast{
 			Title:       "来自命令面板",
 			Description: "命令执行成功。",
 			Type:        "success",

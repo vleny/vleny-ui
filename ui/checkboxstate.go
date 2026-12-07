@@ -1,60 +1,88 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
 )
 
 // CheckboxState is a check box that can also read as mixed, as the select-all
-// box over a list: a click, or Space while it has the focus, sets *state to
-// CheckOn, or to CheckOff when it was CheckOn, and Changed reports the change.
-// A mixed box goes to CheckOn, so one click selects all. Assistive technology
-// reads the three states. The caller owns *state and derives it from its rows;
-// the label is optional, and an empty one draws the box alone.
-func CheckboxState(c *ui.Context, state *ui.CheckState, label string) ui.Element {
+// box over a list: a click, or Space while it has the focus, sets state to
+// CheckOn, or to CheckOff when it was CheckOn, and OnChange reports the
+// change. A mixed box goes to CheckOn, so one click selects all. Assistive
+// technology reads the three states. The caller owns state and derives it from
+// its rows; the label is optional, and an empty one draws the box alone.
+func CheckboxState(state *ui.Signal[ui.CheckState], label string) ui.Element {
 	if state == nil {
-		panic("vlenyui: CheckboxState needs a non-nil state pointer")
+		panic("vlenyui: CheckboxState needs a non-nil state signal")
 	}
-	return styleCheckboxStateRow(c, ui.CheckboxStateBase(c, state), state, label)
+	return styleCheckboxStateRow(ui.CheckboxStateBase(state), state, label)
 }
 
 // styleCheckboxStateRow gives row, a check box of any kind, the kit's box and
 // mark. It mirrors styleCheckboxRow because the base writes a CheckState
 // rather than a bool: the amount runs toward either chosen state, and a mixed
 // box shows a dash where a chosen one shows the check.
-func styleCheckboxStateRow(c *ui.Context, row ui.Element, state *ui.CheckState, label string) ui.Element {
-	tk := theme.Of(c)
-	row.Gap(choiceGap).AlignItems(ui.Center).FocusRing(false)
+func styleCheckboxStateRow(row ui.Element, state *ui.Signal[ui.CheckState], label string) ui.Element {
+	row.Style(s.Gap(choiceGap), s.Align(s.Center)).FocusRing(false)
+	hover, press := choicePointerSignals(row)
 	row.Children(func() {
-		box := ui.Box(c).Size(choiceBoxSize, choiceBoxSize).
-			Radius(tk.RadiusSM).Shrink(0)
-		pos := box.AnimateTo("state", onAmount(*state != ui.CheckOff), choiceToggleAnimation)
-		pointer := box.AnimateTo("pointer", pointerStateOf(row), choicePointerMotion)
-		bg, border := choiceFaceState(tk, pos, pointer)
-		box.Background(bg).Border(1, border)
+		pos := ui.AnimateTo(func() float32 {
+			return onAmount(state.Get() != ui.CheckOff)
+		}, choiceToggleAnimation)
+		pointer := choicePointerState(hover, press, choicePointerMotion)
+		box := ui.Box().Style(
+			s.Width(choiceBoxSize), s.Height(choiceBoxSize),
+			s.Radius(theme.RadiusSM), s.NoShrink(true),
+		)
+		// The face is painted from the amounts, gated by the painter, so a
+		// disabled box keeps its rest face even though the base still tells
+		// the row's OnHover of the pointer.
+		box.Draw(func(pl *ui.Painter, r ui.Rect) {
+			tk := theme.OfPainter(pl)
+			bg, border := choiceFaceState(tk, pos.Peek(), choicePointerPaint(pl, pointer.Peek()))
+			pl.Fill(r, bg, tk.RadiusSM)
+			pl.Border(r, border, 1, tk.RadiusSM)
+		})
 		// The mark follows the state this pass read with pos, so a box on its
 		// way to mixed or chosen keeps one mark instead of switching mid-way.
-		target := *state
 		box.DrawOver(func(p *ui.Painter, r ui.Rect) {
-			if pos > choiceGlyphFloor {
-				col := tk.PrimaryForeground.Alpha(pos)
-				if target == ui.CheckMixed {
+			amount := pos.Peek()
+			tk := theme.OfPainter(p)
+			if amount > choiceGlyphFloor {
+				col := tk.PrimaryForeground.Alpha(amount)
+				if state.Peek() == ui.CheckMixed {
 					drawMixedMark(p, r, tk.FontSizeSM, col)
 				} else {
-					drawCheck(p, r, tk.FontSizeSM, col, pos)
+					drawCheck(p, r, tk.FontSizeSM, col, amount)
 				}
 			}
 			if live(row) && row.FocusVisible() {
-				radius := [4]float32{
-					tk.RadiusSM, tk.RadiusSM,
-					tk.RadiusSM, tk.RadiusSM,
-				}
-				p.FocusRing(r, radius)
+				p.FocusRing(r, tk.RadiusSM)
 			}
 		})
+		// Draw does not follow the amounts it reads, so the toggle and the
+		// pointer each ask for a repaint as they move.
+		ui.Effect(func() {
+			pos.Get()
+			pointer.Get()
+			box.Repaint()
+		})
+		// The amount does not move between chosen and mixed, so the mark
+		// needs its own repaint as the state changes.
+		ui.Effect(func() {
+			state.Get()
+			box.Repaint()
+		})
+		// The ring is drawn here rather than by the base, so a focus change
+		// asks for the box to paint again.
+		ui.Effect(func() {
+			row.FocusVisible()
+			box.Repaint()
+		})
 		if label != "" {
-			ui.Text(c, label)
+			ui.Text(label)
 		}
 	})
 	return row
@@ -64,7 +92,7 @@ func styleCheckboxStateRow(c *ui.Context, row ui.Element, state *ui.CheckState, 
 // in r, as WinUI shows a partly chosen group. It keeps drawCheck's stroke
 // weight and spans a little over half the mark, so the two marks read as one
 // family at 16.
-func drawMixedMark(p *ui.Painter, r ui.Rect, size float32, col ui.Color) {
+func drawMixedMark(p *ui.Painter, r ui.Rect, size float32, col s.Color) {
 	thick := max(1, size/6)
 	width := size * 0.6
 	p.Fill(ui.Rect{

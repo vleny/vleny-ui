@@ -446,7 +446,7 @@ func (s *NodeEditorState) drawGroupResizeHandles(p *ui.Painter, ox, oy float32) 
 			border = s.tk.Accent
 		}
 		p.Fill(box, fill, radius)
-		p.Stroke(box, border, radius, 1)
+		p.Border(box, border, 1, radius)
 	}
 }
 

@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -21,23 +22,25 @@ type textAreaMetric struct {
 // states; the kit sets the box, its surface and the placeholder tone. Password
 // has no effect on a text area: MyGo hides the text of a single-line input
 // only. MyGo draws no focus ring on a text input: the accent bottom edge is
-// what shows the focus.
-func TextArea(c *ui.Context, value *string, p TextAreaProps) ui.Element {
+// what shows the focus. It returns the text area element, so the caller can
+// reach MyGo's editing methods.
+func TextArea(value *ui.Signal[string], p TextAreaProps) *ui.TextAreaElement {
 	if value == nil {
 		panic("vlenyui: TextArea: nil value")
 	}
-	tk := theme.Of(c)
-	bg, fg, placeholder := inputLook(tk, p.ReadOnly)
+	tk := theme.Of()
 	m := textAreaMetrics(tk)
 	box := inputMetric{padY: m.padY, padX: m.padX, radius: m.radius}
 
-	ta := controlBox(ui.TextArea(c, value), tk, box, bg, tk.Border, fg).
-		MinHeight(m.minHeight).PlaceholderColor(placeholder).
-		ReadOnly(p.ReadOnly).Invalid(p.Invalid)
-	ta = fieldEdge(ta, tk, ta.Focused(), p.Invalid)
+	ta := ui.TextArea(value)
+	ta.ReadOnly(p.ReadOnly)
 	if p.Placeholder != "" {
 		ta.Placeholder(p.Placeholder)
 	}
+	ta.Element = ta.Element.Invalid(p.Invalid)
+	ta.Element = controlBox(ta.Element, tk, box, inputSurface(p.ReadOnly)).
+		Style(s.MinHeight(m.minHeight), s.PlaceholderColor(placeholderColor))
+	ta.Element = fieldEdge(ta.Element, tk, p.Invalid)
 	return ta
 }
 

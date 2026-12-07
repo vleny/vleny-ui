@@ -12,21 +12,21 @@ import (
 // A click flips *on, and the button reports the change on the pass it landed,
 // once per change. The zero-value look is what this test drives.
 func TestToggleButtonClickToggles(t *testing.T) {
-	on := false
+	on := ui.NewSignal(false)
 	changes := 0
-	tr := ui.NewTester(func(c *ui.Context) {
-		if ToggleButton(c, &on, "Bold", ToggleButtonProps{}).Changed() {
+	tr := ui.NewTester(func() {
+		ToggleButton(on, "Bold", ToggleButtonProps{}).OnChange(func() {
 			changes++
-		}
+		})
 	}, 480, 240)
 	tr.Frame()
-	if on || changes != 0 {
-		t.Fatalf("before a click: on=%v changes=%d, want false and 0", on, changes)
+	if on.Get() || changes != 0 {
+		t.Fatalf("before a click: on=%v changes=%d, want false and 0", on.Get(), changes)
 	}
 	if err := tr.Click("Bold"); err != nil {
 		t.Fatalf("click Bold: %v", err)
 	}
-	if !on {
+	if !on.Get() {
 		t.Error("a click left the toggle off, want it on")
 	}
 	if changes != 1 {
@@ -35,7 +35,7 @@ func TestToggleButtonClickToggles(t *testing.T) {
 	if err := tr.Click("Bold"); err != nil {
 		t.Fatalf("click Bold again: %v", err)
 	}
-	if on {
+	if on.Get() {
 		t.Error("a second click left the toggle on, want it off")
 	}
 	if changes != 2 {
@@ -46,20 +46,20 @@ func TestToggleButtonClickToggles(t *testing.T) {
 // Space flips the toggle while it has the focus, and Tab reaches it, as it
 // does a button.
 func TestToggleButtonSpaceToggles(t *testing.T) {
-	on := false
-	tr := ui.NewTester(func(c *ui.Context) {
-		ToggleButton(c, &on, "Bold", ToggleButtonProps{})
+	on := ui.NewSignal(false)
+	tr := ui.NewTester(func() {
+		ToggleButton(on, "Bold", ToggleButtonProps{})
 	}, 480, 240)
 	tr.Key(0, ui.KeyTab)
 	if !tr.Focused("Bold") {
 		t.Fatal("Tab did not focus the toggle button")
 	}
 	tr.Key(0, ui.KeySpace)
-	if !on {
+	if !on.Get() {
 		t.Error("Space left the toggle off, want it on")
 	}
 	tr.Key(0, ui.KeySpace)
-	if on {
+	if on.Get() {
 		t.Error("a second Space left the toggle on, want it off")
 	}
 }
@@ -67,9 +67,9 @@ func TestToggleButtonSpaceToggles(t *testing.T) {
 // Assistive technology sees a toggle button whose pressed state follows *on,
 // so a screen reader says "pressed" exactly when the button looks pressed.
 func TestToggleButtonAccessibleState(t *testing.T) {
-	on := false
-	tr := ui.NewTester(func(c *ui.Context) {
-		ToggleButton(c, &on, "Bold", ToggleButtonProps{})
+	on := ui.NewSignal(false)
+	tr := ui.NewTester(func() {
+		ToggleButton(on, "Bold", ToggleButtonProps{})
 	}, 480, 240)
 	tr.Frame()
 	if info, ok := tr.AccessByRole(ui.RoleToggleButton, "Bold"); !ok || info.Checked {
@@ -96,9 +96,9 @@ func TestToggleButtonSizes(t *testing.T) {
 		{"Large", Large, buttonHeightLarge},
 	}
 	for _, tc := range cases {
-		on := false
-		tr := ui.NewTester(func(c *ui.Context) {
-			ToggleButton(c, &on, tc.name, ToggleButtonProps{Size: tc.size})
+		on := ui.NewSignal(false)
+		tr := ui.NewTester(func() {
+			ToggleButton(on, tc.name, ToggleButtonProps{Size: tc.size})
 		}, 480, 240)
 		tr.Frame()
 		info, ok := tr.AccessByRole(ui.RoleToggleButton, tc.name)
@@ -114,7 +114,7 @@ func TestToggleButtonSizes(t *testing.T) {
 // A nil on pointer is a programming error the message names.
 func TestToggleButtonNeedsOn(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		ToggleButton(nil, nil, "", ToggleButtonProps{})
+		ToggleButton(nil, "", ToggleButtonProps{})
 	})
 	if !panicked {
 		t.Fatal("ToggleButton with a nil on pointer did not panic")
@@ -127,18 +127,17 @@ func TestToggleButtonNeedsOn(t *testing.T) {
 // The on face is the checked WinUI look: accent at rest, and the primary ramp
 // only when On asks for it; both step with the pointer.
 func TestToggleButtonFace(t *testing.T) {
-	tk := theme.Dark()
-	bg, fg := toggleButtonFace(&tk, Default, buttonRest)
-	if bg != tk.Accent || fg != tk.AccentForeground {
-		t.Errorf("default on face = %v / %v, want accent %v / %v", bg, fg, tk.Accent, tk.AccentForeground)
+	bg, fg := toggleButtonFace(Default, buttonRest)
+	if bg != theme.Accent || fg != theme.AccentForeground {
+		t.Errorf("default on face = %v / %v, want accent %v / %v", bg, fg, theme.Accent, theme.AccentForeground)
 	}
-	if bg, _ := toggleButtonFace(&tk, Filled, buttonHover); bg != tk.AccentHover {
-		t.Errorf("hovered filled on face = %v, want %v", bg, tk.AccentHover)
+	if bg, _ := toggleButtonFace(Filled, buttonHover); bg != theme.AccentHover {
+		t.Errorf("hovered filled on face = %v, want %v", bg, theme.AccentHover)
 	}
-	if bg, fg := toggleButtonFace(&tk, Primary, buttonRest); bg != tk.Primary || fg != tk.PrimaryForeground {
-		t.Errorf("primary on face = %v / %v, want %v / %v", bg, fg, tk.Primary, tk.PrimaryForeground)
+	if bg, fg := toggleButtonFace(Primary, buttonRest); bg != theme.Primary || fg != theme.PrimaryForeground {
+		t.Errorf("primary on face = %v / %v, want %v / %v", bg, fg, theme.Primary, theme.PrimaryForeground)
 	}
-	if bg, _ := toggleButtonFace(&tk, Link, buttonActive); bg != tk.AccentActive {
-		t.Errorf("pressed link on face = %v, want the default's %v", bg, tk.AccentActive)
+	if bg, _ := toggleButtonFace(Link, buttonActive); bg != theme.AccentActive {
+		t.Errorf("pressed link on face = %v, want the default's %v", bg, theme.AccentActive)
 	}
 }

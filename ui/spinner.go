@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -12,9 +13,14 @@ import (
 // body text. Assistive technology sees a progress indicator of unknown length;
 // the caller names it with the surrounding text, as a labelled status region
 // does.
-func Spinner(c *ui.Context, size float32) ui.Element {
+func Spinner(size float32) ui.Element {
 	if size <= 0 {
 		size = IconSize
 	}
-	return ui.Spinner(c).Size(size, size).TextColor(theme.Of(c).Icon).Shrink(0)
+	return ui.Spinner().Style(
+		s.Width(size),
+		s.Height(size),
+		s.TextColor(theme.Icon),
+		s.NoShrink(true),
+	)
 }

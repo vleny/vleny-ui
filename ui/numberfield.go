@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -27,11 +28,11 @@ type NumberFieldProps struct {
 // already shares the input surface, border and text colors; the kit does not
 // wrap them in a second box. A nil value pointer is a programming error and
 // panics.
-func NumberField(c *ui.Context, value *float64, lo, hi, step float64, p NumberFieldProps) ui.Element {
+func NumberField(value *ui.Signal[float64], lo, hi, step float64, p NumberFieldProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: NumberField needs a non-nil value pointer")
 	}
-	row := ui.NumberInput(c, value, lo, hi, step).Height(InlineHeight).Disabled(p.Disabled)
+	row := ui.NumberInput(value, lo, hi, step).Style(style.Height(InlineHeight)).Disabled(p.Disabled)
 	return withWidth(withLabel(row, p.Label), p.Width)
 }
 
@@ -57,10 +58,10 @@ type StepperProps struct {
 // The base draws with the kit's compiled theme, so it already takes the input
 // surface, border and corner. A nil value pointer is a programming error and
 // panics.
-func Stepper(c *ui.Context, value *float64, lo, hi, step float64, p StepperProps) ui.Element {
+func Stepper(value *ui.Signal[float64], lo, hi, step float64, p StepperProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: Stepper needs a non-nil value pointer")
 	}
-	s := ui.Stepper(c, value, lo, hi, step).Height(InlineHeight).Disabled(p.Disabled)
+	s := ui.Stepper(value, lo, hi, step).Style(style.Height(InlineHeight)).Disabled(p.Disabled)
 	return withWidth(withLabel(s, p.Label), p.Width)
 }

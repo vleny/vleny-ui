@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -12,22 +13,22 @@ import (
 
 // tipScene draws a fixed 40 DIP target in the middle of an 800 by 600 window
 // and the tip for p beside it.
-func tipScene(open *bool, p TeachingTipProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		ui.Row(c).Fill().Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-			target := ui.Box(c).Size(40, 40)
-			TeachingTip(c, target, open, p, nil)
+func tipScene(open *ui.Signal[bool], p TeachingTipProps) *ui.Tester {
+	return ui.NewTester(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
+			target := ui.Box().Style(s.Width(40), s.Height(40))
+			TeachingTip(target, open, p, nil)
 		})
 	}, 800, 600)
 }
 
 // tipSceneTop puts the same target against the window's top edge, where a tip
 // asked above it has no room.
-func tipSceneTop(open *bool, p TeachingTipProps) *ui.Tester {
-	return ui.NewTester(func(c *ui.Context) {
-		ui.Column(c).Fill().AlignItems(ui.Center).Children(func() {
-			target := ui.Box(c).Size(40, 40)
-			TeachingTip(c, target, open, p, nil)
+func tipSceneTop(open *ui.Signal[bool], p TeachingTipProps) *ui.Tester {
+	return ui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Align(s.Center)).Children(func() {
+			target := ui.Box().Style(s.Width(40), s.Height(40))
+			TeachingTip(target, open, p, nil)
 		})
 	}, 800, 600)
 }
@@ -86,13 +87,13 @@ func TestTeachingTipUnknownPlacementFallsBackToAuto(t *testing.T) {
 // A tip needs the flag it opens and closes; a nil one is a programming error.
 func TestTeachingTipNilOpenPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		TeachingTip(nil, ui.Element{}, nil, TeachingTipProps{}, nil)
+		TeachingTip(ui.Element{}, nil, TeachingTipProps{}, nil)
 	})
 	if !panicked {
-		t.Fatal("TeachingTip with a nil open pointer did not panic")
+		t.Fatal("TeachingTip with a nil open signal did not panic")
 	}
 	if !strings.Contains(msg, "TeachingTip") || !strings.Contains(msg, "open") {
-		t.Fatalf("panic message = %q, want it to name TeachingTip and the open pointer", msg)
+		t.Fatalf("panic message = %q, want it to name TeachingTip and the open signal", msg)
 	}
 }
 
@@ -135,8 +136,8 @@ func TestTeachingTipPlacementGeometry(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			open := true
-			tr := tipScene(&open, TeachingTipProps{Title: "Tip", Placement: tc.placement})
+			open := ui.NewSignal(true)
+			tr := tipScene(open, TeachingTipProps{Title: "Tip", Placement: tc.placement})
 			if err := tc.check(tipPanel(t, tr, "Tip")); err != nil {
 				t.Fatal(err)
 			}
@@ -144,36 +145,35 @@ func TestTeachingTipPlacementGeometry(t *testing.T) {
 	}
 }
 
-// A corner placement turns the tip so its body reaches past the target, with
-// the tail 28 DIPs from the tip's edge as WinUI 3 keeps it.
+// A corner placement lines the tip up with a target edge, so its body reaches
+// past the target and the tail stays near its middle.
 func TestTeachingTipCornerGeometry(t *testing.T) {
 	const gap = float32(teachingTipTailShort - teachingTipTailOverlap)
-	slide := float32(teachingTipWidth/2 - teachingTipTailCorner)
 	cases := []struct {
 		name      string
 		placement TeachingTipPlacement
 		check     func(b ui.Rect) error
 	}{
 		{"top right", TeachingTipTopRight, func(b ui.Rect) error {
-			if !near(b.X, 240+slide) || !near(b.Y+b.H, 280-gap) {
+			if !near(b.X, 380) || !near(b.Y+b.H, 280-gap) {
 				return placementError(b)
 			}
 			return nil
 		}},
 		{"top left", TeachingTipTopLeft, func(b ui.Rect) error {
-			if !near(b.X+b.W, 560-slide) || !near(b.Y+b.H, 280-gap) {
+			if !near(b.X+b.W, 420) || !near(b.Y+b.H, 280-gap) {
 				return placementError(b)
 			}
 			return nil
 		}},
 		{"left top", TeachingTipLeftTop, func(b ui.Rect) error {
-			if !near(b.X+b.W, 380-gap) || !near(b.Y+b.H, 300+teachingTipTailCorner) {
+			if !near(b.X+b.W, 380-gap) || !near(b.Y, 280) {
 				return placementError(b)
 			}
 			return nil
 		}},
 		{"right top", TeachingTipRightTop, func(b ui.Rect) error {
-			if !near(b.X, 420+gap) || !near(b.Y+b.H, 300+teachingTipTailCorner) {
+			if !near(b.X, 420+gap) || !near(b.Y, 280) {
 				return placementError(b)
 			}
 			return nil
@@ -181,8 +181,8 @@ func TestTeachingTipCornerGeometry(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			open := true
-			tr := tipScene(&open, TeachingTipProps{Title: "Tip", Placement: tc.placement})
+			open := ui.NewSignal(true)
+			tr := tipScene(open, TeachingTipProps{Title: "Tip", Placement: tc.placement})
 			if err := tc.check(tipPanel(t, tr, "Tip")); err != nil {
 				t.Fatal(err)
 			}
@@ -193,8 +193,8 @@ func TestTeachingTipCornerGeometry(t *testing.T) {
 // Auto starts above the target and the layout flips it below when the window
 // leaves no room there, tail included.
 func TestTeachingTipFlipsWithoutRoom(t *testing.T) {
-	open := true
-	tr := tipSceneTop(&open, TeachingTipProps{Title: "Tip", Placement: TeachingTipAuto})
+	open := ui.NewSignal(true)
+	tr := tipSceneTop(open, TeachingTipProps{Title: "Tip", Placement: TeachingTipAuto})
 	b := tipPanel(t, tr, "Tip")
 	if want := float32(40 + teachingTipTailShort - teachingTipTailOverlap); !near(b.Y, want) {
 		t.Fatalf("flipped tip top = %v, want %v below the target", b.Y, want)
@@ -203,8 +203,8 @@ func TestTeachingTipFlipsWithoutRoom(t *testing.T) {
 
 // Hiding the tail keeps the placement and the gap, only the triangle goes.
 func TestTeachingTipHideTailKeepsPlacement(t *testing.T) {
-	open := true
-	tr := tipScene(&open, TeachingTipProps{Title: "Tip", Placement: TeachingTipTop, HideTail: true})
+	open := ui.NewSignal(true)
+	tr := tipScene(open, TeachingTipProps{Title: "Tip", Placement: TeachingTipTop, HideTail: true})
 	if b := tipPanel(t, tr, "Tip"); !near(b.Y+b.H, 280-(teachingTipTailShort-teachingTipTailOverlap)) {
 		t.Fatalf("tip bottom = %v, want the same gap with no tail", b.Y+b.H)
 	}
@@ -229,10 +229,10 @@ func TestTeachingTipButtonMatrix(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			open := true
+			open := ui.NewSignal(true)
 			p := tc.props
 			p.Title = "Tip"
-			tr := tipScene(&open, p)
+			tr := tipScene(open, p)
 			tr.Frame()
 			tr.Advance(2 * MotionFast)
 			_, hasX := tr.AccessByRole(ui.RoleButton, "Dismiss")
@@ -261,9 +261,9 @@ func TestTeachingTipButtonMatrix(t *testing.T) {
 // The action runs and leaves the tip open; both close buttons close it.
 func TestTeachingTipActions(t *testing.T) {
 	t.Run("action runs and stays", func(t *testing.T) {
-		open := true
+		open := ui.NewSignal(true)
 		runs := 0
-		tr := tipScene(&open, TeachingTipProps{
+		tr := tipScene(open, TeachingTipProps{
 			Title: "Tip", ActionLabel: "Got it", CloseTitle: "Dismiss",
 			OnAction: func() { runs++ },
 		})
@@ -276,31 +276,31 @@ func TestTeachingTipActions(t *testing.T) {
 		if runs != 1 {
 			t.Fatalf("OnAction ran %d times, want 1", runs)
 		}
-		if !open {
+		if !open.Get() {
 			t.Fatal("the action closed the tip")
 		}
 	})
 	t.Run("header X closes", func(t *testing.T) {
-		open := true
-		tr := tipScene(&open, TeachingTipProps{Title: "Tip", CloseTitle: "Dismiss"})
+		open := ui.NewSignal(true)
+		tr := tipScene(open, TeachingTipProps{Title: "Tip", CloseTitle: "Dismiss"})
 		tr.Frame()
 		tr.Advance(2 * MotionFast)
 		clickButton(t, tr, "Dismiss")
 		tr.Frame()
-		if open {
+		if open.Get() {
 			t.Fatal("the header X left the tip open")
 		}
 	})
 	t.Run("footer close closes", func(t *testing.T) {
-		open := true
-		tr := tipScene(&open, TeachingTipProps{Title: "Tip", CloseLabel: "Close"})
+		open := ui.NewSignal(true)
+		tr := tipScene(open, TeachingTipProps{Title: "Tip", CloseLabel: "Close"})
 		tr.Frame()
 		tr.Advance(2 * MotionFast)
 		if err := tr.Click("Close"); err != nil {
 			t.Fatal(err)
 		}
 		tr.Frame()
-		if open {
+		if open.Get() {
 			t.Fatal("the footer close left the tip open")
 		}
 	})
@@ -309,28 +309,28 @@ func TestTeachingTipActions(t *testing.T) {
 // Escape and a press outside close the tip, as MyGo's anchored overlays do.
 func TestTeachingTipDismiss(t *testing.T) {
 	t.Run("escape", func(t *testing.T) {
-		open := true
-		tr := tipScene(&open, TeachingTipProps{Title: "Tip", CloseTitle: "Dismiss"})
+		open := ui.NewSignal(true)
+		tr := tipScene(open, TeachingTipProps{Title: "Tip", CloseTitle: "Dismiss"})
 		tr.Frame()
 		tr.Advance(2 * MotionFast)
 		tr.Key(0, ui.KeyEscape)
 		tr.Frame()
-		if open {
+		if open.Get() {
 			t.Fatal("Escape left the tip open")
 		}
 	})
 	t.Run("press outside", func(t *testing.T) {
-		open := true
-		tr := tipScene(&open, TeachingTipProps{Title: "Tip", CloseTitle: "Dismiss"})
+		open := ui.NewSignal(true)
+		tr := tipScene(open, TeachingTipProps{Title: "Tip", CloseTitle: "Dismiss"})
 		tr.Frame()
 		tr.Advance(2 * MotionFast)
-		// The press stays down for a frame: PressedOutside reads the
+		// The press stays down for a frame: the press outside reads the
 		// frame's press, which a click's release has already cleared.
-		tr.Press(5, 5)
+		tr.Press(ui.Point{X: 5, Y: 5}, 0)
 		tr.Frame()
-		tr.Release(5, 5)
+		tr.Release(ui.Point{X: 5, Y: 5})
 		tr.Frame()
-		if open {
+		if open.Get() {
 			t.Fatal("a press outside left the tip open")
 		}
 	})
@@ -339,9 +339,9 @@ func TestTeachingTipDismiss(t *testing.T) {
 // Without a target the tip sits centered above the window's bottom edge, 24
 // DIPs clear of it, and draws no tail.
 func TestTeachingTipUntargeted(t *testing.T) {
-	open := true
-	tr := ui.NewTester(func(c *ui.Context) {
-		TeachingTip(c, ui.Element{}, &open, TeachingTipProps{Title: "Tip"}, nil)
+	open := ui.NewSignal(true)
+	tr := ui.NewTester(func() {
+		TeachingTip(ui.Element{}, open, TeachingTipProps{Title: "Tip"}, nil)
 	}, 800, 600)
 	b := tipPanel(t, tr, "Tip")
 	if !near(b.Y+b.H, 600-teachingTipUntargetedMargin) {
@@ -354,8 +354,8 @@ func TestTeachingTipUntargeted(t *testing.T) {
 
 // A closed tip draws nothing.
 func TestTeachingTipClosedDrawsNothing(t *testing.T) {
-	open := false
-	tr := tipScene(&open, TeachingTipProps{Title: "Tip"})
+	open := ui.NewSignal(false)
+	tr := tipScene(open, TeachingTipProps{Title: "Tip"})
 	tr.Frame()
 	if _, ok := tr.AccessByRole(ui.RolePopup, "Tip"); ok {
 		t.Fatal("a closed teaching tip drew a panel")
@@ -373,8 +373,8 @@ func TestTeachingTipNameFallsBack(t *testing.T) {
 		{TeachingTipProps{Subtitle: "Subtitle"}, "Subtitle"},
 	}
 	for _, tc := range cases {
-		open := true
-		tr := tipScene(&open, tc.props)
+		open := ui.NewSignal(true)
+		tr := tipScene(open, tc.props)
 		if got := tipPanel(t, tr, tc.want); got.W <= 0 {
 			t.Errorf("no tip named %q", tc.want)
 		}
@@ -406,20 +406,17 @@ func TestTeachingTipTailAlong(t *testing.T) {
 // the layout flipped it to.
 func TestTeachingTipTailSideOf(t *testing.T) {
 	cases := []struct {
-		self ui.Anchor
+		side ui.Side
 		want tailSide
 	}{
-		{ui.AnchorBottom, tailBottom},
-		{ui.AnchorBottomLeft, tailBottom},
-		{ui.AnchorTop, tailTop},
-		{ui.AnchorTopRight, tailTop},
-		{ui.AnchorCenter, tailBottom},
-		{ui.AnchorRight, tailRight},
-		{ui.AnchorLeft, tailLeft},
+		{ui.SideTop, tailBottom},
+		{ui.SideBottom, tailTop},
+		{ui.SideRight, tailLeft},
+		{ui.SideLeft, tailRight},
 	}
 	for _, tc := range cases {
-		if got := tailSideOf(tc.self); got != tc.want {
-			t.Errorf("anchor %v tails from %v, want %v", tc.self, got, tc.want)
+		if got := tailSideOfPlacement(tc.side); got != tc.want {
+			t.Errorf("side %v tails from %v, want %v", tc.side, got, tc.want)
 		}
 	}
 }
@@ -431,11 +428,25 @@ func clickButton(t *testing.T, tr *ui.Tester, name string) {
 	if !ok {
 		t.Fatalf("no button named %q", name)
 	}
-	tr.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+	tr.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W/2, Y: info.Bounds.Y + info.Bounds.H/2})
 }
 
 // placementError reports the bounds a placement check rejected.
 func placementError(b ui.Rect) error {
 	return fmt.Errorf("tip bounds x %.1f..%.1f, y %.1f..%.1f do not match the placement",
 		b.X, b.X+b.W, b.Y, b.Y+b.H)
+}
+
+// A ghost replaying a closed panel reports no placement; the tail keeps the
+// last side it knew instead of vanishing before the panel finishes exiting.
+func TestTeachingTipTailKeepsSideAcrossGhost(t *testing.T) {
+	if got := tailSideFrom(0, tailBottom); got != tailBottom {
+		t.Errorf("a panel with no placement tailed from %v, want the last side", got)
+	}
+	if got := tailSideFrom(ui.SideTop, tailRight); got != tailBottom {
+		t.Errorf("a new placement tailed from %v, want the placement's side", got)
+	}
+	if got := tailSideFrom(0, tailNone); got != tailNone {
+		t.Errorf("no placement and no history tailed from %v, want none", got)
+	}
 }

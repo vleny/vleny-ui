@@ -10,19 +10,19 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Calendar"
 
 ## 用法
 
-独立月历，选择 `*date`：按窗口语言显示，周的起始日跟随区域。点击选日，方向键移动，Page Up / Page Down 或按钮翻月，Home / End 到当月首尾。网格、按键与表格语义由 MyGo 提供；库补抬高表面。
+独立月历，选择 `date`：按窗口语言显示，周的起始日跟随区域。点击选日，方向键移动，Page Up / Page Down 或按钮翻月，Home / End 到当月首尾。网格、按键与表格语义由 MyGo 提供；库补抬高表面。
 
 ```go title="view.go"
-vui.Calendar(c, &day, vui.CalendarProps{Label: "选择日期"})
+vui.Calendar(day, vui.CalendarProps{Label: "选择日期"})
 
 // The popup calendar: keys and paging move the cursor, not the choice.
-vui.Calendar(c, &day, vui.CalendarProps{Label: "选择日期", Browse: true})
+vui.Calendar(day, vui.CalendarProps{Label: "选择日期", Browse: true})
 ```
 
 ## 签名
 
 ```go title="func" sig
-func Calendar(c *ui.Context, date *time.Time, p CalendarProps) ui.Element
+func Calendar(date *ui.Signal[time.Time], p CalendarProps) ui.Element
 ```
 
 ## 参数
@@ -35,5 +35,5 @@ func Calendar(c *ui.Context, date *time.Time, p CalendarProps) ui.Element
 ## 行为与约束
 
 - 零值是无名、点击选日的月历。
-- `date` 为空指针是编程错误，会 panic。
+- `date` 为 nil 信号是编程错误，会 panic。
 - 独立月历需要一层抬高表面；`DateField` 的弹层由基座负责。

@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -29,31 +30,40 @@ type EmptyProps struct {
 // of guidance does not run across a wide window. It fills its parent, so it
 // centres vertically as the only content of a fixed-height or filled region.
 // An all-empty Props draws nothing.
-func Empty(c *ui.Context, p EmptyProps) ui.Element {
+func Empty(p EmptyProps) ui.Element {
 	if p.Icon == "" && p.Title == "" && p.Description == "" && p.Action == nil {
-		return ui.Box(c)
+		return ui.Box()
 	}
-	tk := theme.Of(c)
-	return ui.Column(c).Fill().Justify(ui.Center).AlignItems(ui.Center).Children(func() {
-		ui.Column(c).Gap(emptyGap).AlignItems(ui.Center).
-			MaxWidth(EmptyMaxWidth).Children(func() {
+	return ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
+		ui.Column().Style(s.Gap(emptyGap), s.Align(s.Center), s.MaxWidth(EmptyMaxWidth)).Children(func() {
 			// The icon name may come from a saved model, so an unknown one
 			// drops the glyph instead of panicking.
 			if glyph := iconNamed(p.Icon); glyph != nil {
 				// The icon restates the text, so assistive technology skips it.
-				ui.Icon(c, glyph).Size(emptyIconSize, emptyIconSize).
-					TextColor(tk.Icon).AccessHidden(true)
+				ui.Icon(glyph).Style(
+					s.Width(emptyIconSize),
+					s.Height(emptyIconSize),
+					s.TextColor(theme.Icon),
+				).AccessHidden(true)
 			}
 			if p.Title != "" {
-				ui.Text(c, p.Title).FontSize(tk.FontSize).FixedLineHeight(BodyLine).
-					TextColor(tk.TextLabel).TextAlign(ui.Center).Wrap()
+				ui.Text(p.Title).Style(
+					s.FontSize(theme.FontSize),
+					s.FixedLineHeight(BodyLine),
+					s.TextColor(theme.TextLabel),
+					s.TextAlign(s.Center),
+				)
 			}
 			if p.Description != "" {
-				ui.Text(c, p.Description).FontSize(tk.FontSizeSM).FixedLineHeight(MetaLine).
-					TextColor(tk.TextDescription).TextAlign(ui.Center).Wrap()
+				ui.Text(p.Description).Style(
+					s.FontSize(theme.FontSizeSM),
+					s.FixedLineHeight(MetaLine),
+					s.TextColor(theme.TextDescription),
+					s.TextAlign(s.Center),
+				)
 			}
 			if p.Action != nil {
-				ui.Row(c).Gap(emptyGap).Children(p.Action)
+				ui.Row().Style(s.Gap(emptyGap)).Children(p.Action)
 			}
 		})
 	})

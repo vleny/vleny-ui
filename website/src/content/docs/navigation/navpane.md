@@ -1,10 +1,11 @@
 ---
 title: "NavPane"
-summary: "导航侧栏的框架、分组、条目，以及折叠按钮与自动折叠判断。"
+summary: "导航侧栏的 parts、分组与条目，以及折叠按钮与自动折叠判断。"
 entries:
   - "NavPane"
-  - "NavSection"
-  - "NavItem"
+  - "NavPaneParts"
+  - "NavPaneProps"
+  - "NavItemProps"
   - "NavFoldButton"
   - "NavAutoFolded"
 order: 0
@@ -14,9 +15,9 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavPane"
 
 | 入口 | 用途 |
 | --- | --- |
-| [`NavPane`](#navpane) | 导航侧栏的框架：宽度、内边距与表面。 |
-| [`NavSection`](#navsection) | 侧栏里的一个分组。 |
-| [`NavItem`](#navitem) | 侧栏的一行，折叠时只画居中图标。 |
+| [`NavPane`](#navpane) | 构建侧栏的 parts，`Root` 是侧栏本体。 |
+| [`Item`](#item) | 在 `Root` 或分组里建一行。 |
+| [`Section`](#section) | 建一个分组，`body` 里继续建行。 |
 | [`NavFoldButton`](#navfoldbutton) | 只翻转调用方的折叠状态。 |
 | [`NavAutoFolded`](#navautofolded) | 回答窗口是否窄于折叠阈值。 |
 
@@ -24,77 +25,74 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NavPane"
 
 ### NavPane
 
-导航侧栏的框架：固定宽度、8 的内边距、2 的组间距、容器表面，以及父布局留给它的全高。`body` 构建分组与条目，`*selected` 是当前选中项的 ID。点击与按键选择、首字母跳转、树角色和行的悬停填充由 MyGo 提供；选中条画在行之上，换选时先跨向新行再收回后缘，选中行的加粗标签也由库画。
+返回侧栏的 parts：`Root` 是侧栏本体，固定宽度、8 的内边距、2 的组间距、容器表面，以及父布局留给它的全高。调用方在 `Root` 下用 `Item` 与 `Section` 建分组和条目，`selected` 是当前选中项的 ID。
+
+选择与折叠状态归 parts：`Item` 不再接收选中信号或折叠标志。点击与按键选择、首字母跳转、树角色和行的悬停填充由 MyGo 提供；选中条画在行之上，换选时先跨向新行再收回后缘，选中行的加粗标签也由库画。
 
 `BeforeSelect` 在换选之前拿到目标 ID，返回 `false` 就拒绝这次跳转：当前页的数据出错或还有操作没完成时，可以用它把用户留在原处。
 
 ```go title="view.go"
-vui.NavPane(c, &selected, vui.NavPaneProps{
-	Label:  "主导航",
-	Folded: folded,
-}, func() {
-	title := "基础"
-	if folded {
-		title = ""
-	}
-	vui.NavSection(c, title, nil, func() {
-		vui.NavItem(c, "overview", "概览", vui.NavItemProps{
-			Icon:     vui.Icon("star"),
-			Selected: &selected,
-			Folded:   folded,
-		})
-		vui.NavItem(c, "settings", "设置", vui.NavItemProps{
-			Icon:     vui.Icon("settings"),
-			Selected: &selected,
-			Folded:   folded,
-		})
+selected := ui.NewSignal("overview")
+
+tree := vui.NavPane(selected, vui.NavPaneProps{Label: "主导航"})
+tree.Root.Children(func() {
+	tree.Section("基础", nil, func() {
+		tree.Item("overview", "概览", vui.NavItemProps{Icon: vui.Icon("star")})
+		tree.Item("settings", "设置", vui.NavItemProps{Icon: vui.Icon("settings")})
 	})
 })
 ```
 
-拒绝跳转时把 `BeforeSelect` 交给侧栏，它拿到的是用户想去的 ID：
+折叠时把 `NavPaneProps.Folded` 传成真，并给 `Section` 传空标题（或干脆不建分组）；窗口宽度变化时，把这段构建放进 `ui.Dynamic`。
+
+拒绝跳转时把 `BeforeSelect` 交给 `NavPane`，它拿到的是用户想去的 ID：
 
 ```go title="view.go"
-vui.NavPane(c, &selected, vui.NavPaneProps{
+tree := vui.NavPane(selected, vui.NavPaneProps{
 	Label: "主导航",
 	BeforeSelect: func(id string) bool {
 		return !recordFailed // 数据异常时留在当前页
 	},
-}, body)
+})
+tree.Root.Children(func() { /* 分组与条目 */ })
 ```
 
-### NavSection
+### Section
 
-标题下的一个条目分组，`*open` 为真时显示；`nil` 表示保持展开。可折叠分组的标题尾部始终显示一个 chevron，随开合转动；MyGo 只在指针停在标题上时才画自己的箭头，库用侧栏表面盖住它并画常显的箭头。标题切换、层级语义和第一个分组之后的上间距由 MyGo 提供。
+标题下的一个条目分组，`open` 为真时显示；`nil` 表示保持展开。可折叠分组的标题尾部始终显示一个 chevron，随开合转动；MyGo 只在指针停在标题上时才画自己的箭头，库用侧栏表面盖住它并画常显的箭头。标题切换、层级语义和第一个分组之后的上间距由 MyGo 提供。
+
+`body` 里用同一个 parts 的 `Item` 建行；`nil` 的 `body` 画空分组。
 
 ```go title="view.go"
-vui.NavSection(c, "基础", nil, func() {
-	vui.NavItem(c, "overview", "概览", vui.NavItemProps{Selected: &selected, Icon: vui.Icon("star")})
-})
-vui.NavSection(c, "数据", &dataOpen, func() {
-	vui.NavItem(c, "records", "记录", vui.NavItemProps{Selected: &selected, Icon: vui.Icon("list-checks")})
+tree.Root.Children(func() {
+	tree.Section("基础", nil, func() {
+		tree.Item("overview", "概览", vui.NavItemProps{Icon: vui.Icon("star")})
+	})
+	tree.Section("数据", dataOpen, func() {
+		tree.Item("records", "记录", vui.NavItemProps{Icon: vui.Icon("list-checks")})
+	})
 })
 ```
 
-### NavItem
+### Item
 
-侧栏里的一行，点击后把 `id` 写进侧栏的选中指针，并显示 `label`（可有前导图标）。行高、圆角和 8 的间距与其它控件行相同。悬停填充与点击由 MyGo 提供；选中行按 Fluent 2 的方式标记：前缘的 accent 竖条和加粗的标签，行本身不加填充。竖条由 `NavPane` 统一绘制在一行之上，换选时不会随行建出来又消失。
+侧栏里的一行，点击后把 `id` 写进侧栏的选中信号，并显示 `label`（可有前导图标）。行高、圆角和 8 的间距与其它控件行相同。悬停填充与点击由 MyGo 提供；选中行按 Fluent 2 的方式标记：前缘的 accent 竖条和加粗的标签，行本身不加填充。竖条由 `NavPane` 统一绘制在一行之上，换选时不会随行建出来又消失。
+
+行从 parts 取得选中信号和折叠标志：`id` 等于当前选中项时画竖条，折叠时只画居中图标。
 
 ```go title="view.go"
-vui.NavItem(c, "inbox", "收件箱", vui.NavItemProps{
-	Icon:     vui.Icon("list-checks"),
-	Badge:    "12",
-	Selected: &selected,
-	Folded:   folded,
+tree.Item("inbox", "收件箱", vui.NavItemProps{
+	Icon:  vui.Icon("list-checks"),
+	Badge: "12",
 })
 ```
 
 ### NavFoldButton
 
-放在工具栏或状态栏里的图标按钮：`*folded` 为假时显示折叠图标，为真时显示展开图标，点击翻转标志。图标由库选，两个无障碍名称由调用方给。
+放在工具栏或状态栏里的图标按钮：`folded` 为假时显示折叠图标，为真时显示展开图标，点击翻转标志。图标由库选，两个无障碍名称由调用方给。
 
 ```go title="view.go"
-vui.NavFoldButton(c, &foldedByUser, "折叠导航", "展开导航")
+vui.NavFoldButton(foldedByUser, "折叠导航", "展开导航")
 ```
 
 ### NavAutoFolded
@@ -103,7 +101,7 @@ vui.NavFoldButton(c, &foldedByUser, "折叠导航", "展开导航")
 
 ```go title="view.go"
 // foldedByUser is the flag NavFoldButton toggles.
-folded := foldedByUser || (vui.NavAutoFolded(c) && !userUnfolded)
+folded := foldedByUser.Get() || (vui.NavAutoFolded() && !userUnfolded)
 ```
 
 ## 签名
@@ -111,70 +109,70 @@ folded := foldedByUser || (vui.NavAutoFolded(c) && !userUnfolded)
 ### NavPane
 
 ```go title="func" sig
-func NavPane(c *ui.Context, selected *string, p NavPaneProps, body func()) ui.Element
+func NavPane(selected *ui.Signal[string], p NavPaneProps) *NavPaneParts
 ```
 
-### NavSection
+### Section
 
 ```go title="func" sig
-func NavSection(c *ui.Context, title string, open *bool, body func()) ui.Element
+func (n *NavPaneParts) Section(title string, open *ui.Signal[bool], body func()) ui.Element
 ```
 
-### NavItem
+### Item
 
 ```go title="func" sig
-func NavItem(c *ui.Context, id, label string, p NavItemProps) ui.Element
+func (n *NavPaneParts) Item(id, label string, p NavItemProps) ui.Element
 ```
 
 ### NavFoldButton
 
 ```go title="func" sig
-func NavFoldButton(c *ui.Context, folded *bool, foldLabel, unfoldLabel string) ui.Element
+func NavFoldButton(folded *ui.Signal[bool], foldLabel, unfoldLabel string) ui.Element
 ```
 
 ### NavAutoFolded
 
 ```go title="func" sig
-func NavAutoFolded(c *ui.Context) bool
+func NavAutoFolded() bool
 ```
 
 ## 参数
 
-### NavPane
+### NavPaneProps
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | Width | float32 | 侧栏宽度；零或负数取 `SidebarWidth`。折叠时忽略，取 `SidebarRailWidth`。 |
 | Label | string | 侧栏树的辅助技术名称；空字符串不命名。 |
-| Folded | bool | 把侧栏画成图标轨；各行要通过 `NavItemProps.Folded` 跟随同一标志。 |
+| Folded | bool | 把侧栏画成图标轨；`Item` 建的行都跟随这个标志。 |
 | BeforeSelect | func(id string) bool | 点选或按键换选前的拦截，参数是目标 ID；返回 `false` 保持当前选择。`nil` 允许所有换选。 |
 
-### NavItem
+### NavItemProps
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | Icon | *ui.SVG | 行首图标；`nil` 不画。 |
 | Badge | string | 行尾的计数提示；空字符串不画。它对辅助技术隐藏，重要计数要写进标签。 |
-| Selected | *string | 传给 `NavPane` 的同一个选中指针；当它等于 `id` 时侧栏把选中条画在这一行；`nil` 不画。 |
-| Folded | bool | 画成折叠轨道的行：只有居中图标，`label` 成为提示与无障碍名称。折叠行不显示计数，也不参与首字母跳转。 |
 
 ## 行为与约束
 
 ### NavPane
 
-- 折叠的侧栏是 56 宽的轨道：每行一个居中图标，标签作为提示和无障碍名称。
-- 折叠时不显示分组标题：给 `NavSection` 传空标题，或者不建分组。
+- `Root` 在调用处挂到当前父元素；`n` 只由同一个 `NavPane` 返回的 parts 建行，选中与折叠由它供给。
+- 折叠的侧栏是 56 宽的轨道：每行一个居中图标，标签作为提示和无障碍名称；折叠行不显示计数，也不参与首字母跳转。
+- 折叠时不显示分组标题：给 `Section` 传空标题，或者不建分组。
 - 折叠状态由调用方持有；需要开关时用 `NavFoldButton`，窄窗口用 `NavAutoFolded`。
-- `BeforeSelect` 覆盖点击、方向键、Home/End 和首字母跳转；返回 `false` 时选中指针不变，侧栏停在原来的行。
-- `selected` 为空指针是编程错误，会 panic；侧栏总要有一个选择。
+- `BeforeSelect` 覆盖点击、方向键、Home/End 和首字母跳转；返回 `false` 时选中信号不变，侧栏停在原来的行。
+- `selected` 为 nil 信号是编程错误，会 panic；侧栏总要有一个选择。
+- 空 `Root` 画出空侧栏，不 panic。
 
-### NavSection
+### Section
 
 - 空标题仍保留分组语义；折叠侧栏里传空字符串。
 - `body` 为 `nil` 时画空分组，可以先出现分组再添加条目。
 - 非 `nil` 的 `open` 让分组可折叠，标题尾部的 chevron 常显并随开合转动；`nil` 的 `open` 不画 chevron。
 
-### NavItem
+### Item
 
 - 折叠行如果没有图标就什么都不显示。
 - 选中条是 4px 的 accent 竖条，画在行内前缘的垂直居中处，不影响行内容的位置。
@@ -183,7 +181,7 @@ func NavAutoFolded(c *ui.Context) bool
 
 ### NavFoldButton
 
-- `folded` 为空指针是编程错误，会 panic。
+- `folded` 为 nil 信号是编程错误，会 panic。
 - 按钮只翻转状态；侧栏宽度、条目标签和标题由调用方按标志调整。
 
 ### NavAutoFolded

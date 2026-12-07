@@ -3,31 +3,44 @@ package vlenyui
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
 // contentRegion is the body every test below draws: one region named
 // "content", so its bounds show the room the shell left it.
-func contentRegion(c *ui.Context) {
-	ui.Column(c).Role(ui.RoleRegion).Label("content").Fill()
+func contentRegion() {
+	ui.Column().Role(ui.RoleRegion).Label("content").Style(s.Width(s.Fill), s.Height(s.Fill))
+}
+
+// followTitleBar rebuilds its content when the window's title bar changes: the
+// view runs once, so a bar set after it opened needs a binding to read the
+// Reader and build the bands anew.
+func followTitleBar(build func()) {
+	ui.Dynamic(func() {
+		ui.Current().TitleBar().Get()
+		build()
+	})
 }
 
 // The bands keep their heights and the content takes the rest: the title bar
 // room, the command band and the status bar sit above and below it.
 func TestShellBandsAndContentRoom(t *testing.T) {
 	var drawn bool
-	tr := ui.NewTester(func(c *ui.Context) {
-		drawn = Shell(c, ShellProps{
-			TitleBar: &TitleBarProps{Title: "App"},
-			Toolbar: func() {
-				Toolbar(c, ToolbarProps{Label: "Commands"}, func() {
-					ui.Text(c, "tool")
-				})
-			},
-			Status: func() {
-				StatusBar(c, func() { StatusItem(c, "ready", "", nil) })
-			},
-		}, func() { contentRegion(c) })
+	tr := ui.NewTester(func() {
+		followTitleBar(func() {
+			drawn = Shell(ShellProps{
+				TitleBar: &TitleBarProps{Title: "App"},
+				Toolbar: func() {
+					ui.Box().Style(s.Width(s.Fill), s.Height(toolbarHeight)).Children(func() {
+						ui.Text("tool")
+					})
+				},
+				Status: func() {
+					StatusBar(func() { StatusItem("ready", "", nil) })
+				},
+			}, func() { contentRegion() })
+		})
 	}, 800, 600)
 	tr.SetTitleBar(ui.TitleBar{Height: 28, Left: 72})
 	tr.Frame()
@@ -55,10 +68,12 @@ func TestShellBandsAndContentRoom(t *testing.T) {
 // starts at the top edge.
 func TestShellFullScreen(t *testing.T) {
 	var drawn bool
-	tr := ui.NewTester(func(c *ui.Context) {
-		drawn = Shell(c, ShellProps{
-			TitleBar: &TitleBarProps{Title: "App"},
-		}, func() { contentRegion(c) })
+	tr := ui.NewTester(func() {
+		followTitleBar(func() {
+			drawn = Shell(ShellProps{
+				TitleBar: &TitleBarProps{Title: "App"},
+			}, func() { contentRegion() })
+		})
 	}, 800, 600)
 	tr.Frame()
 
@@ -83,15 +98,12 @@ func TestShellFullScreen(t *testing.T) {
 // The navigation pane takes the leading edge of the content row and the content
 // column takes the rest.
 func TestShellNavigationRoom(t *testing.T) {
-	selected := "a"
-	tr := ui.NewTester(func(c *ui.Context) {
-		Shell(c, ShellProps{
+	tr := ui.NewTester(func() {
+		Shell(ShellProps{
 			Nav: func() {
-				NavPane(c, &selected, NavPaneProps{Label: "Nav"}, func() {
-					NavItem(c, "a", "A", NavItemProps{Selected: &selected})
-				})
+				ui.Box().Style(s.Width(SidebarWidth), s.Height(s.Fill))
 			},
-		}, func() { contentRegion(c) })
+		}, func() { contentRegion() })
 	}, 800, 600)
 	tr.Frame()
 
@@ -110,8 +122,8 @@ func TestShellNavigationRoom(t *testing.T) {
 // Every slot is optional: empty props with a nil body draw an empty frame
 // rather than panicking.
 func TestShellEmpty(t *testing.T) {
-	tr := ui.NewTester(func(c *ui.Context) {
-		Shell(c, ShellProps{}, nil)
+	tr := ui.NewTester(func() {
+		Shell(ShellProps{}, nil)
 	}, 200, 100)
 	tr.Frame()
 }

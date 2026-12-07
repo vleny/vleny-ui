@@ -1,6 +1,7 @@
 package main
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
@@ -60,61 +61,66 @@ func galleryDock() *vui.DockLayout {
 
 // drawDock shows the docking layout: splits, tabsets, edge borders and
 // floating panels, all of them driven by the tree the gallery holds.
-func drawDock(g *gallery, c *ui.Context) {
-	tk := theme.Of(c)
-	if compact(c) {
+func drawDock(g *gallery) {
+	tk := theme.Of()
+	if compact() {
 		// A dock is a three-pane desktop workspace: at phone width it would
 		// squeeze its panes into vertical text.
-		demoui.NoteLine(c, "停靠布局是桌面工作区：拖动标签换位、拉出浮窗、在边缘停靠。手机宽度放不下三栏，请在更宽的窗口查看。")
+		demoui.NoteLine("停靠布局是桌面工作区：拖动标签换位、拉出浮窗、在边缘停靠。手机宽度放不下三栏，请在更宽的窗口查看。")
 		return
 	}
 	// The page header already names the family, so the block starts with the
 	// instruction instead of a section title that would repeat it.
-	ui.Column(c).Gap(12).Children(func() {
-		demoui.NoteLine(c, "拖动标签换位，拖到正文边缘就地分栏，拖出停靠区成为浮窗；标题栏空白处拖动整个分组。")
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Wrap().Children(func() {
-			if vui.SecondaryButton(c, "重置布局").Clicked() {
+	ui.Column().Style(s.Gap(12)).Children(func() {
+		demoui.NoteLine("拖动标签换位，拖到正文边缘就地分栏，拖出停靠区成为浮窗；标题栏空白处拖动整个分组。")
+		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
+			vui.SecondaryButton("重置布局").OnClick(func() {
 				g.dockLayout = galleryDock()
-			}
-			vui.Hint(c, "关闭、浮动与停靠到边缘也可以从标签的右键菜单完成。")
+				g.dockRevision.Update(func(n int) int { return n + 1 })
+			})
+			vui.Hint("关闭、浮动与停靠到边缘也可以从标签的右键菜单完成。")
 		})
-		ui.Column(c).FillWidth().Height(500).Clip().
-			Radius(tk.RadiusMD).Border(1, tk.Border).Children(func() {
-			vui.Dock(c, g.dockLayout, vui.DockProps{
-				Content: func(c *ui.Context, tab vui.DockTab) {
-					drawDockTab(c, tab)
-				},
-				OnClose: func(tab vui.DockTab) {
-					vui.DockRemoveTab(g.dockLayout, tab.ID)
-				},
-				Labels: vui.DockLabels{
-					CloseTab:   func(tab vui.DockTab) string { return "关闭 " + tab.Title },
-					FloatTab:   func(tab vui.DockTab) string { return "浮动 " + tab.Title },
-					PinTab:     "固定标签",
-					UnpinTab:   "取消固定",
-					Maximize:   "最大化",
-					Restore:    "还原",
-					Overflow:   "更多标签",
-					MoveTo:     "移到边缘",
-					MoveLeft:   "左侧",
-					MoveRight:  "右侧",
-					MoveTop:    "上方",
-					MoveBottom: "下方",
-				},
-				Groups: map[string]vui.DockGroup{
-					"workspace": {Color: tk.Primary},
-				},
+		ui.Dynamic(func() {
+			// Follow the reset button: it replaces the plain tree the page
+			// hands the dock, so this subtree is built again around it.
+			g.dockRevision.Get()
+			layout := g.dockLayout
+			ui.Column().Style(s.Width(s.Fill), s.Height(500), s.Overflow(s.Clip), s.Radius(tk.RadiusMD), s.BorderWidth(1), s.BorderColor(tk.Border)).Children(func() {
+				vui.Dock(layout, vui.DockProps{
+					Content: func(tab vui.DockTab) {
+						drawDockTab(tab)
+					},
+					OnClose: func(tab vui.DockTab) {
+						vui.DockRemoveTab(layout, tab.ID)
+					},
+					Labels: vui.DockLabels{
+						CloseTab:   func(tab vui.DockTab) string { return "关闭 " + tab.Title },
+						FloatTab:   func(tab vui.DockTab) string { return "浮动 " + tab.Title },
+						PinTab:     "固定标签",
+						UnpinTab:   "取消固定",
+						Maximize:   "最大化",
+						Restore:    "还原",
+						Overflow:   "更多标签",
+						MoveTo:     "移到边缘",
+						MoveLeft:   "左侧",
+						MoveRight:  "右侧",
+						MoveTop:    "上方",
+						MoveBottom: "下方",
+					},
+					Groups: map[string]vui.DockGroup{
+						"workspace": {Color: tk.Primary},
+					},
+				})
 			})
 		})
 	})
 }
 
 // drawDockTab draws one tab's body.
-func drawDockTab(c *ui.Context, tab vui.DockTab) {
-	tk := theme.Of(c)
-	ui.Column(c).Fill().Padding(16).Gap(6).Children(func() {
-		ui.Text(c, tab.Title).FontSize(vui.ControlTextSize).
-			FixedLineHeight(vui.ControlTextLine).TextColor(tk.TextPrimary).SingleLine()
-		demoui.NoteLine(c, dockDemoNotes[tab.ID])
+func drawDockTab(tab vui.DockTab) {
+	tk := theme.Of()
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(16), s.Gap(6)).Children(func() {
+		ui.Text(tab.Title).Style(s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine), s.TextColor(tk.TextPrimary), s.SingleLine(true))
+		demoui.NoteLine(dockDemoNotes[tab.ID])
 	})
 }

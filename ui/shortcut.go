@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -142,14 +143,14 @@ type ShortcutRecorderProps struct {
 	// RenderConflict replaces the default conflict bar. It gets the check the
 	// validator returned; nil draws the default bar, with ConflictActions in
 	// it.
-	RenderConflict func(c *ui.Context, check ShortcutCheck) ui.Element
+	RenderConflict func(check ShortcutCheck) ui.Element
 	// ConflictActions builds actions in the default conflict bar, such as a
 	// button that overrides the conflicting binding. It runs only while the
 	// bar shows.
 	ConflictActions func()
 	// RenderKeycap replaces the kit's keycap. text is the modifier's or key's
 	// display name, and chord is the chord it belongs to.
-	RenderKeycap func(c *ui.Context, chord KeyChord, text string) ui.Element
+	RenderKeycap func(chord KeyChord, text string) ui.Element
 }
 
 // shortcutRecorderState is what a recorder keeps between frames. The value
@@ -166,9 +167,6 @@ type shortcutRecorderState struct {
 	previewMods   ui.Modifiers
 	lastModsText  string
 }
-
-// shortcutRecorderKey keys the state on the recorder's root element.
-type shortcutRecorderKey struct{}
 
 // shortcutPadX is the recorder's inner inset at the start. It matches the
 // single-line control inset so a recorder lines up with an Input in a form.
@@ -220,8 +218,9 @@ const shortcutModMask = ui.Ctrl | ui.Alt | ui.Shift | ui.Super
 // its own dispatcher while the recorder works, and a host that records
 // shortcuts it also handles must do so. Escape is the exception: when it is
 // allowed as a key, only a blur or a click outside leaves recording.
-func ShortcutRecorder(c *ui.Context, value *Shortcut, p ShortcutRecorderProps) ui.Element {
-	tk := theme.Of(c)
+func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.Element {
+	c := ui.Current()
+	tk := theme.Of()
 	plat := p.Platform.platform()
 
 	maxChords := p.MaxChords
@@ -233,29 +232,86 @@ func ShortcutRecorder(c *ui.Context, value *Shortcut, p ShortcutRecorderProps) u
 		timeout = shortcutDefaultChordTimeout
 	}
 
-	outer := ui.Column(c).Gap(shortcutConflictGap).Shrink(0).Disabled(p.Disabled)
+	outer := ui.Column().Style(s.Width(s.Fill), s.Gap(shortcutConflictGap), s.NoShrink(true)).Disabled(p.Disabled)
 	outer.Children(func() {
-		root := ui.Row(c).Gap(shortcutKeyGap).AlignItems(ui.Center)
-		st := ui.Local(root, shortcutRecorderKey{}, func() shortcutRecorderState {
-			return shortcutRecorderState{value: cloneShortcut(p.Default)}
+		root := ui.Row().Style(s.Width(s.Fill), s.Gap(shortcutKeyGap), s.Align(s.Center))
+		// The state starts from the caller's value when it has one; the
+		// Watch below follows later changes. A build only reads, so the
+		// initial value is taken with Peek.
+		initial := cloneShortcut(p.Default)
+		if value != nil {
+			initial = cloneShortcut(value.Peek())
+		}
+		st := ui.NewSignalFunc(shortcutRecorderState{value: initial}, nil)
+		hovered := ui.NewSignal(false)
+		focused := ui.NewSignal(false)
+		var timerCancel func()
+		ui.OnCleanup(func() {
+			if timerCancel != nil {
+				timerCancel()
+			}
 		})
-		if value != nil && !st.recording {
-			st.value = cloneShortcut(*value)
+		// A recorder that goes away while it records ends the recording, as
+		// one disabled under it does: report it so the host resumes the
+		// shortcuts it paused. A rebuild starts from a fresh, stopped state.
+		if p.OnRecordingChange != nil {
+			ui.OnCleanup(func() {
+				if st.Peek().recording {
+					p.OnRecordingChange(false)
+				}
+			})
 		}
-		if p.Disabled && st.recording {
-			stopRecording(st, p)
+		if value != nil {
+			ui.WatchFunc(func() Shortcut { return value.Get() }, func(v, _ Shortcut) {
+				st.Update(func(x shortcutRecorderState) shortcutRecorderState {
+					if !x.recording {
+						x.value = cloneShortcut(v)
+					}
+					return x
+				})
+			}, shortcutEqual)
 		}
+		// Modifier changes arrive as their own event, not as a key: report
+		// them to OnPreview while recording, as the held keycaps show them.
+		ui.Watch(func() ui.Modifiers { return c.Modifiers() & shortcutModMask }, func(mods, _ ui.Modifiers) {
+			x := st.Peek()
+			if !x.recording {
+				return
+			}
+			if x.previewed && x.previewMods == mods && shortcutEqual(x.previewChords, x.pending) {
+				return
+			}
+			st.Update(func(v shortcutRecorderState) shortcutRecorderState {
+				v.previewed = true
+				v.previewChords = cloneShortcut(v.pending)
+				v.previewMods = mods
+				return v
+			})
+			if p.OnPreview != nil {
+				p.OnPreview(cloneShortcut(x.pending), mods)
+			}
+		})
 
+		stopTimer := func() {
+			if timerCancel != nil {
+				timerCancel()
+				timerCancel = nil
+			}
+		}
 		finish := func(chords Shortcut) {
+			stopTimer()
 			v := cloneShortcut(chords)
-			st.value = v
-			st.recording = false
-			st.pending = nil
-			st.waiting = false
-			st.deadline = time.Time{}
-			st.previewed = false
+			st.Update(func(x shortcutRecorderState) shortcutRecorderState {
+				x.value = v
+				x.recording = false
+				x.pending = nil
+				x.waiting = false
+				x.deadline = time.Time{}
+				x.previewed = false
+				return x
+			})
 			if value != nil {
-				*value = cloneShortcut(v)
+				value.Set(cloneShortcut(v))
 			}
 			if p.OnChange != nil {
 				p.OnChange(cloneShortcut(v))
@@ -268,76 +324,59 @@ func ShortcutRecorder(c *ui.Context, value *Shortcut, p ShortcutRecorderProps) u
 			}
 		}
 		cancel := func() {
-			if !st.recording {
+			if !st.Peek().recording {
 				return
 			}
-			st.recording = false
-			st.pending = nil
-			st.waiting = false
-			st.deadline = time.Time{}
-			st.previewed = false
+			stopTimer()
+			st.Update(func(x shortcutRecorderState) shortcutRecorderState {
+				x.recording = false
+				x.pending = nil
+				x.waiting = false
+				x.deadline = time.Time{}
+				x.previewed = false
+				return x
+			})
 			if p.OnRecordingChange != nil {
 				p.OnRecordingChange(false)
 			}
 		}
 		start := func() {
-			if st.recording || p.Disabled {
+			if st.Peek().recording || p.Disabled {
 				return
 			}
-			st.recording = true
-			st.pending = nil
-			st.waiting = false
-			st.deadline = time.Time{}
-			st.previewed = false
-			st.lastModsText = ""
+			st.Update(func(x shortcutRecorderState) shortcutRecorderState {
+				x.recording = true
+				x.pending = nil
+				x.waiting = false
+				x.deadline = time.Time{}
+				x.previewed = false
+				x.lastModsText = ""
+				return x
+			})
 			if p.OnRecordingChange != nil {
 				p.OnRecordingChange(true)
 			}
 			c.Announce(p.RecordingText)
 		}
-
 		// A chord that waits past its deadline ends with the chords it has.
-		if st.recording && st.waiting {
-			now := c.Now()
-			switch {
-			case st.deadline.IsZero():
-				st.deadline = now.Add(timeout)
-				c.After(timeout)
-			case !now.Before(st.deadline):
-				finish(st.pending)
-			default:
-				c.After(st.deadline.Sub(now))
-			}
-		}
-
-		// The preview reports what is held and what is already captured, not
-		// every frame: a caller drawing a hint should not rebuild for nothing.
-		if st.recording {
-			mods := c.Modifiers() & shortcutModMask
-			if !st.previewed || st.previewMods != mods || !shortcutEqual(st.previewChords, st.pending) {
-				st.previewed = true
-				st.previewMods = mods
-				st.previewChords = cloneShortcut(st.pending)
-				if p.OnPreview != nil {
-					p.OnPreview(cloneShortcut(st.pending), mods)
+		schedule := func(d time.Duration) {
+			stopTimer()
+			timerCancel = c.After(d, func() {
+				timerCancel = nil
+				x := st.Peek()
+				if x.recording && x.waiting {
+					finish(x.pending)
 				}
-				if text := shortcutModifierText(mods, plat); text != "" && text != st.lastModsText {
-					st.lastModsText = text
-					c.Announce(text)
-				}
-			}
-		}
-
-		// The conflict bar belongs to a completed value; recording hides it.
-		var check ShortcutCheck
-		if !st.recording && len(st.value) > 0 && p.Validate != nil {
-			check = p.Validate(cloneShortcut(st.value))
+			})
 		}
 
 		clear := func() {
-			st.value = nil
+			st.Update(func(x shortcutRecorderState) shortcutRecorderState {
+				x.value = nil
+				return x
+			})
 			if value != nil {
-				*value = nil
+				value.Set(nil)
 			}
 			if p.OnChange != nil {
 				p.OnChange(nil)
@@ -345,9 +384,12 @@ func ShortcutRecorder(c *ui.Context, value *Shortcut, p ShortcutRecorderProps) u
 		}
 		reset := func() {
 			v := cloneShortcut(p.Default)
-			st.value = v
+			st.Update(func(x shortcutRecorderState) shortcutRecorderState {
+				x.value = v
+				return x
+			})
 			if value != nil {
-				*value = cloneShortcut(v)
+				value.Set(cloneShortcut(v))
 			}
 			if p.OnChange != nil {
 				p.OnChange(cloneShortcut(v))
@@ -360,293 +402,349 @@ func ShortcutRecorder(c *ui.Context, value *Shortcut, p ShortcutRecorderProps) u
 		// MyGo mounts a base on the parent that is current when it is built,
 		// so the body lives in the row's Children closure: building it beside
 		// the row would make it a sibling below the box.
+		look := ui.NewSignal(shortcutFieldOf(tk))
+		// The field's colors are captured as a plain value: the style below
+		// runs outside a window when a signal changes, where theme.Of cannot
+		// run. A theme change is read here, in a watch that does run in the
+		// window, and the new colors restyle the field.
+		ui.Watch(func() *theme.Tokens { return theme.Of() }, func(next, _ *theme.Tokens) {
+			look.Set(shortcutFieldOf(next))
+		})
+		root.Style(
+			s.Height(InlineHeight), s.Padding(0, shortcutPadX), s.PaddingEnd(4),
+			s.Radius(tk.RadiusSM), s.BorderWidth(1),
+			s.FontSize(theme.FontSize),
+			s.TextColor(s.Palette.Text),
+			s.Dynamic(func() s.Attr {
+				cur := look.Get()
+				if st.Get().recording {
+					return s.Of(s.Background(cur.recordingBG), s.BorderColor(cur.recordingBorder))
+				}
+				attrs := []s.Attr{s.Background(cur.restBG), s.BorderColor(cur.restBorder)}
+				if hovered.Get() {
+					attrs = append(attrs, s.Background(cur.hoverBG), s.BorderColor(cur.hoverBorder))
+				}
+				if focused.Get() {
+					attrs = append(attrs, s.BorderColor(cur.focusBorder))
+				}
+				return s.Of(attrs...)
+			}),
+		)
+		active := ui.NewMemo(func() bool { return st.Get().recording || focused.Get() })
+		shortcutEdge(root, active)
+		// The whole field hovers, actions included: moving from the body onto
+		// an action must not hide the actions under the pointer.
+		root.OnHover(func(in bool) { hovered.Set(in) })
 		root.Children(func() {
-			// A button centers its content; this one reads as a field, so the
-			// keycaps and the placeholder start at the leading edge.
-			body := ui.ButtonBase(c).Height(InlineHeight).PaddingX(shortcutPadX).
-				AlignItems(ui.Center).Justify(ui.Start).Gap(shortcutFaceGap).
-				Cursor(ui.CursorPointer).FocusRing(false).InputMethod(false).
-				Disabled(p.Disabled)
+			body := ui.ButtonBase().Style(
+				s.Grow(1), s.Height(InlineHeight), s.Align(s.Center), s.Justify(s.Start), s.Gap(shortcutFaceGap),
+				s.Cursor(s.CursorPointer), s.Background(s.Transparent),
+			).FocusRing(false).Disabled(p.Disabled)
 			withLabel(body, p.Label)
-			body.HandleInput(func(ev ui.InputEvent) bool {
-				if !st.recording {
+			body.OnKey(func(ev ui.KeyEvent) bool {
+				x := st.Peek()
+				// A held key repeats; the recorder hears each repeat as a new
+				// press, so swallow them and keep the first chord.
+				if shortcutHeldKey(x.recording, ev.Repeat) {
+					return true
+				}
+				if !x.recording {
 					return false
 				}
-				switch ev.Kind {
-				case ui.InputKeyUp:
-					return true
-				case ui.InputText, ui.InputCompose, ui.InputCommand:
-					// Nothing may type while a shortcut is being recorded, even
-					// when an input method is on: the keys are binding input,
-					// not text.
-					return true
-				case ui.InputKeyDown:
-					if ev.Repeat {
-						return true
-					}
-					code := shortcutEventCode(ev)
-					if !shortcutRecordableCode(code) {
-						return true
-					}
-					mods := ev.Mods & shortcutModMask
-					if code == ui.CodeEscape && !p.AllowEscape {
-						cancel()
-						return true
-					}
-					// Enter ends a chorded recording with the chords so far, as
-					// VS Code's chord prompt does; a modified Enter still
-					// records.
-					if st.waiting && code == ui.CodeEnter && mods == 0 {
-						finish(st.pending)
-						return true
-					}
-					if mods == 0 && !p.AllowSingleKey && shortcutCharacterCode(code) {
-						return true
-					}
-					st.pending = append(st.pending, KeyChord{Mods: mods, Code: code})
-					st.waiting = len(st.pending) < maxChords
-					st.deadline = time.Time{}
-					if text := st.pending.Text(plat); text != "" {
-						c.Announce(text)
-					}
-					if !st.waiting {
-						finish(st.pending)
-					}
+				code := shortcutEventCode(ev)
+				if !shortcutRecordableCode(code) {
 					return true
 				}
-				return false
+				mods := ev.Mods & shortcutModMask
+				if code == ui.CodeEscape && !p.AllowEscape {
+					cancel()
+					return true
+				}
+				// Enter ends a chorded recording with the chords so far, as
+				// VS Code's chord prompt does; a modified Enter still records.
+				if x.waiting && code == ui.CodeEnter && mods == 0 {
+					finish(x.pending)
+					return true
+				}
+				if mods == 0 && !p.AllowSingleKey && shortcutCharacterCode(code) {
+					return true
+				}
+				pending := append(cloneShortcut(x.pending), KeyChord{Mods: mods, Code: code})
+				waiting := len(pending) < maxChords
+				st.Update(func(v shortcutRecorderState) shortcutRecorderState {
+					v.pending = pending
+					v.waiting = waiting
+					v.deadline = time.Time{}
+					return v
+				})
+				if text := pending.Text(plat); text != "" {
+					c.Announce(text)
+				}
+				if p.OnPreview != nil {
+					p.OnPreview(cloneShortcut(pending), mods)
+				}
+				if text := shortcutModifierText(mods, plat); text != "" {
+					st.Update(func(v shortcutRecorderState) shortcutRecorderState {
+						v.lastModsText = text
+						return v
+					})
+					c.Announce(text)
+				}
+				if waiting {
+					schedule(timeout)
+				} else {
+					finish(pending)
+				}
+				return true
+			})
+			body.OnKeyUp(func(ev ui.KeyEvent) bool {
+				return st.Peek().recording
+			})
+			body.OnFocus(func(on bool) { focused.Set(on) })
+			body.OnFocusLeave(func() {
+				if st.Peek().recording {
+					cancel()
+				}
 			})
 
 			// A click starts recording; Enter and Space reach it through the
 			// button.
-			if body.Clicked() {
-				start()
-			}
-			// Losing the focus cancels, as does the element being disabled or
-			// removed from the focus chain.
-			if st.recording && body.FocusLeft() {
-				cancel()
-			}
-
-			body.Value(shortcutRecorderValue(st, plat))
-			body.Description(shortcutRecorderDescription(st, p, check))
+			body.OnClick(func() { start() })
+			body.Value(func() string { return shortcutRecorderValue(st.Get(), plat) })
+			body.Description(func() string {
+				x := st.Get()
+				return shortcutRecorderDescription(x, p, shortcutRecorderCheck(x, p))
+			})
 			if p.Disabled {
 				body.AccessDisabled(true)
 			}
 			body.Children(func() {
-				shortcutFace(c, tk, st, p, plat)
+				ui.Dynamic(func() { shortcutFace(tk, st.Get(), p, plat) })
 			})
 
-			bg, border := shortcutSurface(tk, body, st.recording)
-			controlBox(root, tk, inputMetric{InlineHeight, 0, 0, tk.RadiusSM}, bg, border, tk.TextPrimary).
-				Height(InlineHeight).Padding(0, 0).PaddingEnd(4)
-			shortcutEdge(root, tk, st.recording || body.FocusVisible())
-
-			body.Grow(1)
 			// Actions stay out of the row until the recorder is hovered or
-			// focused, so keycaps get the room when the field is idle.
-			show := !p.Disabled && !st.recording && (body.Hovered() || root.FocusWithin())
-			if show {
-				recordButton := ActionIcon(c, Icon("pencil"), ActionIconProps{
-					Title: p.RecordLabel, GlyphSize: 14, BlockSize: shortcutActionSize,
+			// focused, so keycaps get the room when the field is idle. They
+			// sit in a row of their own: a Show's group alone measures no
+			// width, and the body would take the room they show in.
+			actions := ui.Row().Style(s.NoShrink(true), s.Gap(shortcutKeyGap))
+			actions.Children(func() {
+				ui.Show(func() bool {
+					x := st.Get()
+					return !p.Disabled && !x.recording && (hovered.Get() || focused.Get())
+				}, func() {
+					ActionIcon(Icon("pencil"), ActionIconProps{
+						Title: p.RecordLabel, GlyphSize: 14, BlockSize: shortcutActionSize,
+					}).OnClick(func() { start() })
+					if p.Clearable {
+						ui.Show(func() bool { return len(st.Get().value) > 0 }, func() {
+							ActionIcon(Icon("x"), ActionIconProps{
+								Title: p.ClearLabel, GlyphSize: 14, BlockSize: shortcutActionSize,
+							}).OnClick(func() { clear() })
+						})
+					}
+					if p.Resettable {
+						ui.Show(func() bool { return !shortcutEqual(st.Get().value, p.Default) }, func() {
+							ActionIcon(Icon("rotate-ccw"), ActionIconProps{
+								Title: p.ResetLabel, GlyphSize: 14, BlockSize: shortcutActionSize,
+							}).OnClick(func() { reset() })
+						})
+					}
 				})
-				if recordButton.Clicked() {
-					start()
-				}
-			}
-			if show && p.Clearable && len(st.value) > 0 {
-				clearButton := ActionIcon(c, Icon("x"), ActionIconProps{
-					Title: p.ClearLabel, GlyphSize: 14, BlockSize: shortcutActionSize,
-				})
-				if clearButton.Clicked() {
-					clear()
-				}
-			}
-			if show && p.Resettable && !shortcutEqual(st.value, p.Default) {
-				resetButton := ActionIcon(c, Icon("rotate-ccw"), ActionIconProps{
-					Title: p.ResetLabel, GlyphSize: 14, BlockSize: shortcutActionSize,
-				})
-				if resetButton.Clicked() {
-					reset()
-				}
-			}
+			})
 		})
 
-		if check.Status != ShortcutValid && check.Message != "" {
-			shortcutConflict(c, tk, p, check)
-		}
+		// The conflict bar belongs to a completed value; recording hides it.
+		ui.Dynamic(func() {
+			x := st.Get()
+			check := shortcutRecorderCheck(x, p)
+			if check.Status != ShortcutValid && check.Message != "" {
+				shortcutConflict(tk, p, check)
+			}
+		})
 	})
 	return withWidth(outer, p.Width)
 }
 
+// shortcutRecorderCheck validates a completed value, if the caller gave a
+// validator and the recorder is not recording.
+func shortcutRecorderCheck(x shortcutRecorderState, p ShortcutRecorderProps) ShortcutCheck {
+	if !x.recording && len(x.value) > 0 && p.Validate != nil {
+		return p.Validate(cloneShortcut(x.value))
+	}
+	return ShortcutCheck{}
+}
+
 // shortcutFace builds the recorder body's content: the committed keycaps, the
 // recording's partial keycaps, or the placeholder.
-func shortcutFace(c *ui.Context, tk *theme.Tokens, st *shortcutRecorderState, p ShortcutRecorderProps, plat ShortcutPlatform) {
+func shortcutFace(tk *theme.Tokens, st shortcutRecorderState, p ShortcutRecorderProps, plat ShortcutPlatform) {
+	c := ui.Current()
 	if !st.recording {
 		if len(st.value) > 0 {
-			shortcutKeycaps(c, tk, st.value, p, plat)
+			shortcutKeycaps(tk, st.value, p, plat)
 			return
 		}
 		if p.Placeholder != "" {
-			ui.Text(c, p.Placeholder).FontSize(tk.FontSize).FixedLineHeight(ControlTextLine).
-				SingleLine().TextColor(tk.TextPlaceholder)
+			ui.Text(p.Placeholder).Style(
+				s.FontSize(theme.FontSize),
+				s.FixedLineHeight(ControlTextLine), s.SingleLine(true),
+				s.TextColor(theme.TextPlaceholder),
+			)
 		}
 		return
 	}
 	mods := c.Modifiers() & shortcutModMask
 	switch {
 	case len(st.pending) > 0:
-		shortcutKeycaps(c, tk, st.pending, p, plat)
+		shortcutKeycaps(tk, st.pending, p, plat)
 		if st.waiting {
-			shortcutSeparator(c, tk, ",")
+			shortcutSeparator(tk, ",")
 			if mods != 0 {
-				shortcutModifierKeycaps(c, tk, mods, st.pending[len(st.pending)-1], p, plat)
-				shortcutPlus(c, tk)
+				shortcutModifierKeycaps(tk, mods, st.pending[len(st.pending)-1], p, plat)
+				shortcutPlus(tk)
 			}
-			shortcutPending(c, tk)
+			shortcutPending(tk)
 		}
 	case mods != 0:
-		shortcutModifierKeycaps(c, tk, mods, KeyChord{}, p, plat)
-		shortcutPlus(c, tk)
-		shortcutPending(c, tk)
+		shortcutModifierKeycaps(tk, mods, KeyChord{}, p, plat)
+		shortcutPlus(tk)
+		shortcutPending(tk)
 	default:
 		if p.RecordingText != "" {
-			ui.Text(c, p.RecordingText).FontSize(tk.FontSize).
-				FixedLineHeight(ControlTextLine).SingleLine().TextColor(tk.TextSecondary)
+			ui.Text(p.RecordingText).Style(
+				s.FontSize(theme.FontSize),
+				s.FixedLineHeight(ControlTextLine), s.SingleLine(true),
+				s.TextColor(s.Palette.TextMuted),
+			)
 		}
 	}
 }
 
 // shortcutKeycaps builds s's chords as keycaps, separated by commas.
-func shortcutKeycaps(c *ui.Context, tk *theme.Tokens, s Shortcut, p ShortcutRecorderProps, plat ShortcutPlatform) {
+func shortcutKeycaps(tk *theme.Tokens, s Shortcut, p ShortcutRecorderProps, plat ShortcutPlatform) {
 	for i, chord := range s {
 		if i > 0 {
-			shortcutSeparator(c, tk, ",")
+			shortcutSeparator(tk, ",")
 		}
-		shortcutChordKeycaps(c, tk, chord, p, plat)
+		shortcutChordKeycaps(tk, chord, p, plat)
 	}
 }
 
 // shortcutChordKeycaps builds one chord's modifier keycaps, the plus signs
 // between them, and the keycap itself.
-func shortcutChordKeycaps(c *ui.Context, tk *theme.Tokens, chord KeyChord, p ShortcutRecorderProps, plat ShortcutPlatform) {
+func shortcutChordKeycaps(tk *theme.Tokens, chord KeyChord, p ShortcutRecorderProps, plat ShortcutPlatform) {
 	first := true
 	for _, m := range shortcutModifierOrder {
 		if chord.Mods&m.mod == 0 {
 			continue
 		}
 		if !first {
-			shortcutPlus(c, tk)
+			shortcutPlus(tk)
 		}
-		shortcutKeycap(c, p, chord, shortcutModifierName(m, plat))
+		shortcutKeycap(p, chord, shortcutModifierName(m, plat))
 		first = false
 	}
 	if !first {
-		shortcutPlus(c, tk)
+		shortcutPlus(tk)
 	}
-	shortcutKeycap(c, p, chord, chord.KeyName())
+	shortcutKeycap(p, chord, chord.KeyName())
 }
 
 // shortcutModifierKeycaps builds the keycaps of the modifiers mods holds.
-func shortcutModifierKeycaps(c *ui.Context, tk *theme.Tokens, mods ui.Modifiers, chord KeyChord, p ShortcutRecorderProps, plat ShortcutPlatform) {
+func shortcutModifierKeycaps(tk *theme.Tokens, mods ui.Modifiers, chord KeyChord, p ShortcutRecorderProps, plat ShortcutPlatform) {
 	first := true
 	for _, m := range shortcutModifierOrder {
 		if mods&m.mod == 0 {
 			continue
 		}
 		if !first {
-			shortcutPlus(c, tk)
+			shortcutPlus(tk)
 		}
-		shortcutKeycap(c, p, chord, shortcutModifierName(m, plat))
+		shortcutKeycap(p, chord, shortcutModifierName(m, plat))
 		first = false
 	}
 }
 
 // shortcutKeycap mounts one keycap through the caller's slot or the kit's.
-func shortcutKeycap(c *ui.Context, p ShortcutRecorderProps, chord KeyChord, text string) {
+func shortcutKeycap(p ShortcutRecorderProps, chord KeyChord, text string) {
 	if p.RenderKeycap != nil {
-		p.RenderKeycap(c, chord, text)
+		p.RenderKeycap(chord, text)
 		return
 	}
-	Keycap(c, text)
+	Keycap(text)
 }
 
 // shortcutPlus draws the plus between keycaps.
-func shortcutPlus(c *ui.Context, tk *theme.Tokens) {
-	ui.Text(c, "+").FontSize(keycapSize).FixedLineHeight(keycapHeight).
-		TextColor(tk.TextSecondary)
+func shortcutPlus(tk *theme.Tokens) {
+	ui.Text("+").Style(s.FontSize(keycapSize), s.FixedLineHeight(keycapHeight), s.TextColor(s.Palette.TextMuted))
 }
 
 // shortcutPending marks the key the recorder still waits for. It sits on the
 // keycap metrics so the row keeps one baseline.
-func shortcutPending(c *ui.Context, tk *theme.Tokens) {
-	ui.Text(c, "…").FontSize(keycapSize).FixedLineHeight(keycapHeight).
-		TextColor(tk.TextSecondary).MarginStart(shortcutFaceGap)
+func shortcutPending(tk *theme.Tokens) {
+	ui.Text("…").Style(s.FontSize(keycapSize), s.FixedLineHeight(keycapHeight), s.TextColor(s.Palette.TextMuted), s.MarginStart(shortcutFaceGap))
 }
 
 // shortcutSeparator draws the comma between two chords in a shortcut.
-func shortcutSeparator(c *ui.Context, tk *theme.Tokens, text string) {
-	ui.Text(c, text).FontSize(keycapSize).FixedLineHeight(keycapHeight).
-		TextColor(tk.TextSecondary).MarginStart(2)
+func shortcutSeparator(tk *theme.Tokens, text string) {
+	ui.Text(text).Style(s.FontSize(keycapSize), s.FixedLineHeight(keycapHeight), s.TextColor(s.Palette.TextMuted), s.MarginStart(2))
 }
 
-// shortcutSurface is the recorder's fill and edge: the field's fill while
-// recording, a control's fill otherwise, and the accent edge while recording
-// or when the keyboard focus is on it.
-func shortcutSurface(tk *theme.Tokens, body ui.Element, recording bool) (bg, border ui.Color) {
-	switch {
-	case recording:
-		bg = tk.SurfaceInput
-	case body.Hovered() || body.Pressed():
-		bg = triggerFill(tk, body)
-	default:
-		bg = tk.ControlFill
+// shortcutField is the recorder's surface and edge colors in every state, kept
+// as a plain value so a style binding can use it outside a window.
+type shortcutField struct {
+	restBG, restBorder       s.Color
+	hoverBG, hoverBorder     s.Color
+	focusBorder, recordingBG s.Color
+	recordingBorder          s.Color
+}
+
+// shortcutFieldOf reads the recorder's colors from the tokens.
+func shortcutFieldOf(tk *theme.Tokens) shortcutField {
+	return shortcutField{
+		restBG: tk.ControlFill, restBorder: tk.ControlStroke,
+		hoverBG: tk.ControlFillHover, hoverBorder: tk.ControlStrokeStrong,
+		focusBorder: tk.Accent, recordingBG: tk.SurfaceInput, recordingBorder: tk.Accent,
 	}
-	switch {
-	case recording || body.FocusVisible():
-		border = tk.Accent
-	case body.Hovered():
-		border = tk.ControlStrokeStrong
-	default:
-		border = tk.ControlStroke
-	}
-	return bg, border
 }
 
 // shortcutEdge gathers the recorder's bottom edge to the stronger stroke while
 // it is idle, and paints it accent while it records or holds the keyboard
 // focus. It is the field edge the kit's other single-line controls draw, so a
 // recorder sits beside an Input without one of them looking raised.
-func shortcutEdge(e ui.Element, tk *theme.Tokens, active bool) ui.Element {
-	return e.DrawOver(func(p *ui.Painter, r ui.Rect) {
+func shortcutEdge(e ui.Element, active *ui.Memo[bool]) ui.Element {
+	e.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		bar := ui.Rect{X: r.X, Y: r.Y + r.H - fieldEdgeBottom, W: r.W, H: fieldEdgeBottom}
-		p.Clip(r, tk.RadiusSM, func() {
-			if active {
-				p.Fill(bar, tk.Accent, 0)
+		p.Clip(r, theme.RadiusSM, func() {
+			if active.Peek() {
+				p.Fill(bar, s.Palette.Accent, 0)
 				return
 			}
-			p.FillGradient(bar, edgeGradient(tk.ControlStroke, tk.ControlStrokeStrong, 0, 1), 0)
+			p.FillGradient(bar, edgeGradient(theme.ControlStroke, theme.ControlStrokeStrong, 0, 1), 0)
 		})
 	})
+	ui.Effect(func() {
+		active.Get()
+		e.Repaint()
+	})
+	return e
 }
 
 // shortcutConflict builds the default conflict bar under the recorder.
-func shortcutConflict(c *ui.Context, tk *theme.Tokens, p ShortcutRecorderProps, check ShortcutCheck) {
+func shortcutConflict(tk *theme.Tokens, p ShortcutRecorderProps, check ShortcutCheck) {
 	if p.RenderConflict != nil {
-		p.RenderConflict(c, check)
+		p.RenderConflict(check)
 		return
 	}
 	tone := ToneWarning
 	if check.Status == ShortcutError {
 		tone = ToneError
 	}
-	bar := MessageBar(c, MessageBarProps{
+	bar := MessageBar(MessageBarProps{
 		Tone: tone, PadX: 10, PadY: 6, Radius: tk.RadiusSM,
-	}, func(fg ui.Color) {
-		ui.Text(c, check.Message).FontSize(MetaSize).FixedLineHeight(MetaLine).
-			Grow(1).Wrap().TextColor(fg)
+	}, func(fg s.Color) {
+		ui.Text(check.Message).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.Grow(1), s.TextColor(fg))
 		if p.ConflictActions != nil {
-			ui.Row(c).Shrink(0).Gap(4).Children(p.ConflictActions)
+			ui.Row().Style(s.NoShrink(true), s.Gap(4)).Children(p.ConflictActions)
 		}
 	})
 	bar.Role(ui.RoleStatus)
@@ -654,7 +752,7 @@ func shortcutConflict(c *ui.Context, tk *theme.Tokens, p ShortcutRecorderProps, 
 
 // shortcutRecorderValue is what assistive technology reads as the recorder's
 // value: the committed shortcut, or what has been captured so far.
-func shortcutRecorderValue(st *shortcutRecorderState, plat ShortcutPlatform) string {
+func shortcutRecorderValue(st shortcutRecorderState, plat ShortcutPlatform) string {
 	if st.recording {
 		return st.pending.Text(plat)
 	}
@@ -663,7 +761,7 @@ func shortcutRecorderValue(st *shortcutRecorderState, plat ShortcutPlatform) str
 
 // shortcutRecorderDescription is the state line assistive technology reads
 // after the value: the recording prompt or the conflict.
-func shortcutRecorderDescription(st *shortcutRecorderState, p ShortcutRecorderProps, check ShortcutCheck) string {
+func shortcutRecorderDescription(st shortcutRecorderState, p ShortcutRecorderProps, check ShortcutCheck) string {
 	if st.recording {
 		return p.RecordingText
 	}
@@ -671,19 +769,6 @@ func shortcutRecorderDescription(st *shortcutRecorderState, p ShortcutRecorderPr
 		return check.Message
 	}
 	return ""
-}
-
-// stopRecording ends a recording without a change, for an element disabled
-// while it records.
-func stopRecording(st *shortcutRecorderState, p ShortcutRecorderProps) {
-	st.recording = false
-	st.pending = nil
-	st.waiting = false
-	st.deadline = time.Time{}
-	st.previewed = false
-	if p.OnRecordingChange != nil {
-		p.OnRecordingChange(false)
-	}
 }
 
 // shortcutModifier is one modifier's bit and names. The order is the one every
@@ -935,16 +1020,23 @@ func shortcutShiftedKeyName(code ui.KeyCode) string {
 // shortcutEventCode reads the key an event names, by position. Code is the
 // position on any keyboard; PhysicalKey is the ANSI US position on layouts that
 // report no Code, and Key the last resort for a plain US layout.
-func shortcutEventCode(ev ui.InputEvent) ui.KeyCode {
+func shortcutEventCode(ev ui.KeyEvent) ui.KeyCode {
 	if ev.Code != ui.CodeUnknown {
 		return ev.Code
 	}
-	if ev.PhysicalKey != ui.KeyUnknown {
-		if code := shortcutKeyCode(ev.PhysicalKey); code != ui.CodeUnknown {
+	if ev.Physical != ui.KeyUnknown {
+		if code := shortcutKeyCode(ev.Physical); code != ui.CodeUnknown {
 			return code
 		}
 	}
 	return shortcutKeyCode(ev.Key)
+}
+
+// shortcutHeldKey reports whether a key event is a repeat the recorder must
+// swallow: a held key repeats while recording, and each repeat must not add
+// another chord. Outside recording nothing repeats into the recorder.
+func shortcutHeldKey(recording, repeat bool) bool {
+	return recording && repeat
 }
 
 // shortcutRecordableCode says whether a key can end a chord: modifiers and the

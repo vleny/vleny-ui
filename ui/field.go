@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -28,12 +29,13 @@ type FieldProps struct {
 // The color cascades to text in body that sets no color of its own. That is
 // intended: every kit control sets its own surface and text colors, so the
 // cascade reaches only a caller's plain text.
-func Field(c *ui.Context, p FieldProps, body func()) ui.Element {
+func Field(p FieldProps, body func()) ui.Element {
 	if body == nil {
 		body = func() {}
 	}
-	return ui.Field(c, p.Label, body).
+	f := ui.Field(p.Label, body).
 		Description(p.Description).
 		Error(p.Error).
-		TextColor(theme.Of(c).TextLabel)
+		Style(s.TextColor(theme.TextLabel))
+	return f.Element
 }

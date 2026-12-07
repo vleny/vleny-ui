@@ -3,6 +3,7 @@ package main
 import (
 	"math"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -41,10 +42,9 @@ type nodeDemo struct {
 	g   *graph.Graph
 	reg *graph.Registry
 	st  *vui.NodeEditorState
-	// sel is the node the sample's detail line names, kept from the editor's
-	// selection event so the line does not have to reach into the editor's
-	// state.
-	sel graph.NodeID
+	// sel is the node the sample's detail line names, written from the
+	// editor's selection event; the detail line follows it as a signal.
+	sel *ui.Signal[graph.NodeID]
 }
 
 // nodeDemoFor returns the sample key, building it on the first frame that
@@ -101,34 +101,33 @@ type nodeCanvas struct {
 	height     float32
 	renderers  map[graph.NodeTypeID]vui.NodeRenderer
 	edge       vui.EdgeRenderer
-	typeColors map[graph.DataTypeID]ui.Color
+	typeColors map[graph.DataTypeID]style.Color
 	hint       func() string
 }
 
-func drawNodeCanvas(c *ui.Context, n nodeCanvas) {
+func drawNodeCanvas(n nodeCanvas) {
 	d := n.demo
-	tk := theme.Of(c)
+	tk := theme.Of()
 	height := n.height
 	if height == 0 {
 		height = 540
 	}
-	ui.Column(c).Gap(12).Children(func() {
-		ui.Row(c).Wrap().Gap(8).AlignItems(ui.Center).Children(func() {
+	ui.Column().Style(style.Gap(12)).Children(func() {
+		ui.Row().Style(style.Wrap(true), style.Gap(8), style.Align(style.Center)).Children(func() {
 			n.band()
-			ui.Box(c).Grow(1)
-			if vui.SecondaryButton(c, "适应视图").Clicked() {
+			ui.Box().Style(style.Grow(1))
+			vui.SecondaryButton("适应视图").OnClick(func() {
 				d.st.Fit(d.g, d.reg)
-			}
-			if vui.SecondaryButton(c, "缩小").Clicked() {
+			})
+			vui.SecondaryButton("缩小").OnClick(func() {
 				d.st.ZoomTo(d.st.View.Normalized().Zoom / 1.25)
-			}
-			if vui.SecondaryButton(c, "放大").Clicked() {
+			})
+			vui.SecondaryButton("放大").OnClick(func() {
 				d.st.ZoomTo(d.st.View.Normalized().Zoom * 1.25)
-			}
+			})
 		})
-		ui.Box(c).FillWidth().Height(height).Clip().
-			Radius(tk.RadiusMD).Border(1, tk.Border).Children(func() {
-			vui.NodeEditor(c, vui.NodeEditorProps{
+		ui.Box().Style(style.Width(style.Fill), style.Height(height), style.Overflow(style.Clip), style.Radius(tk.RadiusMD), style.BorderWidth(1), style.BorderColor(tk.Border)).Children(func() {
+			vui.NodeEditor(vui.NodeEditorProps{
 				Graph: d.g, Registry: d.reg, State: d.st,
 				Label: n.label, ReadOnly: true, HideGrid: !n.grid,
 				Renderers:    n.renderers,
@@ -136,16 +135,17 @@ func drawNodeCanvas(c *ui.Context, n nodeCanvas) {
 				TypeColors:   n.typeColors,
 				Events: vui.NodeEditorEvents{
 					OnSelectionChange: func(sel graph.Selection) {
-						d.sel = 0
+						next := graph.NodeID(0)
 						for id := range sel.Nodes {
-							d.sel = id
+							next = id
 							break
 						}
+						d.sel.Set(next)
 					},
 				},
 			})
 		})
-		vui.Hint(c, n.hint())
+		ui.Dynamic(func() { vui.Hint(n.hint()) })
 	})
 }
 
@@ -209,41 +209,40 @@ func newWorkflowDemo() *nodeDemo {
 	// canvas.
 	st := vui.NewNodeEditorState()
 	st.Selection.AddNode(build.ID)
-	return &nodeDemo{g: g, reg: r, st: st, sel: build.ID}
+	return &nodeDemo{g: g, reg: r, st: st, sel: ui.NewSignal(build.ID)}
 }
 
-func drawWorkflowGraph(g *gallery, c *ui.Context) {
+func drawWorkflowGraph(g *gallery) {
 	d := g.nodeDemoFor("workflow", newWorkflowDemo)
-	tk := theme.Of(c)
+	tk := theme.Of()
 	jobRenderer := func(p *ui.Painter, view vui.NodeView) {
 		drawWorkflowJob(p, view, tk)
 	}
 	edgeRenderer := func(p *ui.Painter, view vui.EdgeView) {
 		drawWorkflowEdge(p, view, tk)
 	}
-	drawNodeCanvas(c, nodeCanvas{
+	drawNodeCanvas(nodeCanvas{
 		demo:  d,
 		label: "GitHub Actions 工作流图",
 		band: func() {
-			vui.Lucide(c, "git-branch", 16, tk.TextSecondary).AlignSelf(ui.Center)
-			ui.Text(c, "CI").FontSize(vui.BodySize).FontWeight(vui.FontWeightSemibold).
-				TextColor(tk.TextPrimary)
-			vui.Badge(c, "main", vui.BadgeProps{})
-			ui.Text(c, "#128").FontSize(vui.MetaSize).TextColor(tk.TextTertiary)
-			vui.Badge(c, "进行中", vui.BadgeProps{Tone: vui.ToneWarning}).AlignSelf(ui.Center)
+			vui.Lucide("git-branch", 16, tk.TextSecondary).Style(style.AlignSelf(style.Center))
+			ui.Text("CI").Style(style.FontSize(vui.BodySize), style.FontWeight(style.Weight(vui.FontWeightSemibold)), style.TextColor(tk.TextPrimary))
+			vui.Badge("main", vui.BadgeProps{})
+			ui.Text("#128").Style(style.FontSize(vui.MetaSize), style.TextColor(tk.TextTertiary))
+			vui.Badge("进行中", vui.BadgeProps{Tone: vui.ToneWarning}).Style(style.AlignSelf(style.Center))
 		},
 		renderers: map[graph.NodeTypeID]vui.NodeRenderer{
 			"wf/root": jobRenderer, "wf/job": jobRenderer,
 			"wf/leaf": jobRenderer, "wf/alone": jobRenderer,
 		},
 		edge: edgeRenderer,
-		typeColors: map[graph.DataTypeID]ui.Color{
+		typeColors: map[graph.DataTypeID]style.Color{
 			// The graph anchors an edge on a port dot. A run graph shows only
 			// the wire, so the dot itself stays invisible while its hit target
 			// and hover ring still work.
-			workflowDataType: ui.RGBA(0, 0, 0, 0),
+			workflowDataType: style.RGBA(0, 0, 0, 0),
 		},
-		hint: func() string { return jobDetail(d.g, d.sel) },
+		hint: func() string { return jobDetail(d.g, d.sel.Get()) },
 	})
 }
 
@@ -320,8 +319,9 @@ func drawWorkflowJob(p *ui.Painter, view vui.NodeView, tk *theme.Tokens) {
 		first += " · " + d
 	}
 	top := float32(body.Center().Y) - 13
-	p.Text(textX, top-size*0.62, first, size, tk.TextSecondary)
-	p.Text(textX, top+13-size*0.62, nodeData(n, jobRunnerKey), size, tk.TextTertiary)
+	textStyle := style.Of(style.FontSize(size))
+	p.Text(p.ShapeText(first, textStyle, 0), textX, top-size*0.62, tk.TextSecondary)
+	p.Text(p.ShapeText(nodeData(n, jobRunnerKey), textStyle, 0), textX, top+13-size*0.62, tk.TextTertiary)
 }
 
 // drawJobStatus draws the mark GitHub puts before a job name. A running job

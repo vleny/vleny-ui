@@ -1,4 +1,4 @@
-package vlenyui
+package repo
 
 import (
 	"go/parser"
@@ -16,13 +16,14 @@ import (
 // model. A new third-party base needs a decision in docs/DECISIONS.md and an
 // entry here.
 func TestDependenciesStayWithinTheKitBase(t *testing.T) {
+	root := repoRoot(t)
 	fset := token.NewFileSet()
-	err := filepath.WalkDir(".", func(path string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if d.IsDir() {
-			if path != "." && strings.HasPrefix(d.Name(), ".") {
+			if path != root && strings.HasPrefix(d.Name(), ".") {
 				return filepath.SkipDir
 			}
 			return nil

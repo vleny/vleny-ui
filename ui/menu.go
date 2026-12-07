@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -48,7 +49,7 @@ type MenuItemProps struct {
 	Action func()
 }
 
-// Menu is a menu over items, showing while *open is true. MyGo owns the
+// Menu is a menu over items, showing while open is true. MyGo owns the
 // trigger's focus, the keys, Escape, the press outside and the accessible menu
 // button and items; the kit owns the panel's raised surface and the rows'
 // look. onPick receives the index in items of the row chosen, and MyGo closes
@@ -65,25 +66,23 @@ type MenuItemProps struct {
 // The returned element is the trigger without a look or content: give it its
 // label or icon, as with StyleButton or StyleActionIcon.
 //
-//	trig := Menu(c, &app.menuOpen, items, app.pick)
-//	StyleButton(c, trig, "Actions", ButtonProps{})
+//	trig := Menu(app.menuOpen, items, app.pick)
+//	StyleButton(trig, "Actions", ButtonProps{})
 //
 // MenuButton is the same for a labelled button that holds its own open state.
-func Menu(c *ui.Context, open *bool, items []MenuItemProps, onPick func(i int)) ui.Element {
+func Menu(open *ui.Signal[bool], items []MenuItemProps, onPick func(i int)) ui.Element {
 	if open == nil {
-		panic("vlenyui: Menu needs a non-nil open pointer")
+		panic("vlenyui: Menu needs a non-nil open signal")
 	}
-	tk := theme.Of(c)
-	m := ui.MenuBase(c, open)
+	tk := theme.Of()
+	m := ui.MenuBase(open)
 	m.Popup(func(panel ui.Element) {
 		// The base attaches the panel flush to the trigger; the same gap as
 		// the popover and the select popup keeps it apart. The layout reads
 		// the margin as the gap on the side the panel flips to.
-		panel.Margin(popoverGap, 0, 0, 0)
-		// MyGo keys the menu's panel on the trigger itself, and refuses
-		// another key on a panel it initialized as a menu.
-		applyPanel(c, panel, nil, tk, popupMetrics(tk))
-		menuRows(c, tk, m, items, onPick)
+		panel.Style(s.Margin(popoverGap, 0, 0, 0))
+		applyPanel(panel, popupMetrics(tk))
+		menuRows(tk, m, items, onPick)
 	})
 	return m.Trigger
 }
@@ -91,7 +90,7 @@ func Menu(c *ui.Context, open *bool, items []MenuItemProps, onPick func(i int)) 
 // menuRows builds the rows of a menu. When a row carries a mark, the others
 // reserve its room so that every label starts at the same edge; an icon
 // reserves its room the same way.
-func menuRows(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, items []MenuItemProps, onPick func(int)) {
+func menuRows(tk *theme.Tokens, m *ui.MenuParts, items []MenuItemProps, onPick func(int)) {
 	marked, iconed := false, false
 	for _, it := range items {
 		marked = marked || it.Checkbox || it.Radio
@@ -99,107 +98,132 @@ func menuRows(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, items []MenuItemP
 	}
 	for i, it := range items {
 		if it.Separator {
-			menuSeparator(c, tk)
+			menuSeparator(tk)
 			continue
 		}
-		menuRow(c, tk, m, it, i, marked, iconed, onPick)
+		menuRow(tk, m, it, i, marked, iconed, onPick)
 	}
 }
 
 // menuRow builds one row. The row the pointer or the keys are on takes the
 // tertiary fill; a check box or radio row keeps a mark at its start, an icon
 // follows it, and a shortcut sits at its end.
-func menuRow(c *ui.Context, tk *theme.Tokens, m ui.MenuParts, p MenuItemProps, i int, marked, iconed bool, onPick func(int)) {
-	// Item, CheckItem, RadioItem and SubmenuItem all register a row with the
-	// base, so only the one the caller asked for is built: building two would
-	// leave an unnamed row the keys land on. A check box or a radio wins over a
-	// submenu.
+func menuRow(tk *theme.Tokens, m *ui.MenuParts, p MenuItemProps, i int, marked, iconed bool, onPick func(int)) {
+	// A check box or a radio wins over a submenu. A submenu makes its own
+	// trigger item, so it is made through the parts.
+	c := ui.Current()
+	parent := len(p.Submenu) > 0 && !p.Checkbox && !p.Radio
 	var row ui.Element
+	var sub *ui.MenuParts
 	switch {
+	case parent:
+		sub = m.Submenu()
+		row = sub.Trigger
 	case p.Checkbox:
-		row = m.CheckItem(p.Checked)
+		row = m.Item().Role(ui.RoleMenuItemCheckBox)
 	case p.Radio:
-		row = m.RadioItem(p.Checked)
-	case len(p.Submenu) > 0:
-		row = m.SubmenuItem()
+		row = m.Item().Role(ui.RoleMenuItemRadio)
 	default:
 		row = m.Item()
 	}
-	// A row that carries a mark is never a parent, whatever Submenu holds.
-	parent := len(p.Submenu) > 0 && !p.Checkbox && !p.Radio
+	if p.Checkbox || p.Radio {
+		row.Checked(p.Checked)
+	}
 	fg := menuItemColor(tk, p)
 	// The row shares the select option's inset and glyph size: the menu and the
 	// select popup are one surface family, and the two must not drift apart.
-	stylePopupRow(row, tk, popupRowProps{
-		gap:         menuItemGap,
-		fg:          fg,
-		highlighted: row.Highlighted() && !p.Disabled,
-	}).Label(p.Label).Disabled(p.Disabled)
+	stylePopupRow(row, popupRowProps{
+		gap:     menuItemGap,
+		fg:      fg,
+		hover:   true,
+		focused: true,
+	})
+	row.Label(p.Label).Disabled(p.Disabled)
 	row.Children(func() {
 		if marked {
-			menuMark(c, fg, p)
+			menuMark(fg, p)
 		}
 		switch {
 		case p.Icon != nil:
-			ui.Icon(c, p.Icon).Size(selectGlyphSize, selectGlyphSize).
-				TextColor(fg).Shrink(0).AccessHidden(true)
+			ui.Icon(p.Icon).Style(
+				s.Width(selectGlyphSize), s.Height(selectGlyphSize),
+				s.TextColor(fg), s.NoShrink(true),
+			).AccessHidden(true)
 		case iconed:
 			// Keep the labels in line with the rows that carry an icon.
-			ui.Box(c).Size(selectGlyphSize, selectGlyphSize).Shrink(0).AccessHidden(true)
+			ui.Box().Style(
+				s.Width(selectGlyphSize), s.Height(selectGlyphSize), s.NoShrink(true),
+			).AccessHidden(true)
 		}
-		ui.Text(c, p.Label).SingleLine().Grow(1)
+		ui.Text(p.Label).Style(s.SingleLine(true), s.Grow(1))
 		if p.Shortcut != "" {
 			// The shortcut is a hint, not the row's name: keep it out of what
 			// assistive technology reads for the row.
-			ui.Text(c, p.Shortcut).SingleLine().FontSize(tk.FontSizeSM).
-				TextColor(tk.TextTertiary).Shrink(0).AccessHidden(true)
+			ui.Text(p.Shortcut).Style(
+				s.SingleLine(true), s.FontSize(tk.FontSizeSM),
+				s.TextColor(theme.TextTertiary),
+				s.NoShrink(true),
+			).AccessHidden(true)
 		}
 		if parent {
 			// The base already tells assistive technology the row expands; the
 			// chevron is only its mark, pointing where the panel opens.
-			ui.Icon(c, Icon("chevron-right")).Size(selectGlyphSize, selectGlyphSize).
-				TextColor(tk.Icon).Shrink(0).AccessHidden(true).
-				Rotate(submenuChevronTurn(c.Direction() == ui.RightToLeft))
+			ui.Icon(Icon("chevron-right")).Style(
+				s.Width(selectGlyphSize), s.Height(selectGlyphSize),
+				s.TextColor(theme.Icon),
+				s.NoShrink(true),
+				s.Rotate(submenuChevronTurn(ui.Untrack(c.Direction) == ui.RightToLeft)),
+			).AccessHidden(true)
 		}
 	})
 	if parent {
-		m.Submenu(row, func(panel ui.Element) {
+		sub.Popup(func(panel ui.Element) {
 			// The base attaches the submenu flush to its row; the floating
 			// panels' gap keeps it apart on the side it opens to.
-			panel.MarginStart(popoverGap)
-			applyPanel(c, panel, nil, tk, popupMetrics(tk))
+			panel.Style(s.MarginStart(popoverGap))
+			applyPanel(panel, popupMetrics(tk))
 			// A submenu's rows are named by path, which onPick's one index
 			// cannot give: they report through their own Action.
-			menuRows(c, tk, m, p.Submenu, nil)
+			menuRows(tk, sub, p.Submenu, nil)
 		})
-	} else if row.Clicked() && !p.Disabled {
+		return
+	}
+	row.OnClick(func() {
+		if p.Disabled {
+			return
+		}
 		switch {
 		case p.Action != nil:
 			p.Action()
 		case onPick != nil:
 			onPick(i)
 		}
-	}
+	})
 }
 
 // menuMark draws a row's leading mark in the glyph box every row reserves: a
 // check for a checked check box row, a dot for the chosen radio row, and
 // nothing for any other row, so the labels stay on one edge.
-func menuMark(c *ui.Context, fg ui.Color, p MenuItemProps) ui.Element {
+func menuMark(fg s.Color, p MenuItemProps) ui.Element {
 	switch {
 	case !p.Checked:
-		return ui.Box(c).Size(selectGlyphSize, selectGlyphSize).Shrink(0).AccessHidden(true)
+		return ui.Box().Style(
+			s.Width(selectGlyphSize), s.Height(selectGlyphSize), s.NoShrink(true),
+		).AccessHidden(true)
 	case p.Radio:
 		// A radio's mark is the chosen radio's dot, in the row's own color: the
 		// dot the choice controls use, at the menu glyph's size.
-		return ui.Box(c).Size(selectGlyphSize, selectGlyphSize).Shrink(0).
-			AccessHidden(true).Draw(func(pl *ui.Painter, r ui.Rect) {
+		return ui.Box().Style(
+			s.Width(selectGlyphSize), s.Height(selectGlyphSize), s.NoShrink(true),
+		).AccessHidden(true).Draw(func(pl *ui.Painter, r ui.Rect) {
 			d := radioDotRect(selectGlyphSize)
 			pl.Fill(ui.Rect{X: r.X + d.X, Y: r.Y + d.Y, W: d.W, H: d.H}, fg, d.W/2)
 		})
 	default:
-		return ui.Icon(c, Icon("check")).Size(selectGlyphSize, selectGlyphSize).
-			TextColor(fg).Shrink(0).AccessHidden(true)
+		return ui.Icon(Icon("check")).Style(
+			s.Width(selectGlyphSize), s.Height(selectGlyphSize),
+			s.TextColor(fg), s.NoShrink(true),
+		).AccessHidden(true)
 	}
 }
 
@@ -215,36 +239,35 @@ func submenuChevronTurn(rtl bool) float32 {
 // menuSeparator draws the rule between two rows. The panel pads 4 and the rule
 // insets another 4, as MyGo's drawn menu insets its separator rather than
 // running it to the panel's edge.
-func menuSeparator(c *ui.Context, tk *theme.Tokens) {
-	ui.Box(c).Height(ruleHeight).FillWidth().Shrink(0).
-		Margin(menuSeparatorGap, menuSeparatorGap).Background(tk.Border)
+func menuSeparator(tk *theme.Tokens) {
+	ui.Box().Style(
+		s.Height(ruleHeight), s.Width(s.Fill), s.NoShrink(true),
+		s.Margin(menuSeparatorGap, menuSeparatorGap),
+		s.Background(theme.Border),
+	)
 }
 
 // menuItemColor is a row's text: the error color for a danger row, else the
 // body color. A disabled row keeps it, and the base dims the whole row.
-func menuItemColor(tk *theme.Tokens, p MenuItemProps) ui.Color {
+func menuItemColor(tk *theme.Tokens, p MenuItemProps) s.Color {
 	if p.Danger {
-		return tk.Error
+		return s.Palette.Danger
 	}
-	return tk.TextPrimary
+	return s.Palette.Text
 }
-
-// menuOpenState keys a menu button's own open state.
-type menuOpenState struct{}
 
 // MenuButton is a button labelled label opening a menu over items, which it
 // opens and closes itself. It is Menu with a styled trigger and a chevron, for
 // a caller that does not hold the open state; a caller that does, or wants
 // another trigger, uses Menu.
-func MenuButton(c *ui.Context, label string, items []MenuItemProps, onPick func(i int)) ui.Element {
-	tk := theme.Of(c)
+func MenuButton(label string, items []MenuItemProps, onPick func(i int)) ui.Element {
 	// The open state lives on a zero-size box built before the trigger:
-	// MenuBase needs its pointer before the trigger exists.
-	open := detachedState(c, menuOpenState{}, func() bool { return false })
-	trig := StyleButton(c, Menu(c, open, items, onPick), "", ButtonProps{})
-	trig.Gap(selectGap).Children(func() {
-		ui.Text(c, label).SingleLine().Grow(1)
-		selectChevron(c, tk, selectGlyphSize)
+	// MenuBase needs its signal before the trigger exists.
+	open := detachedState(func() bool { return false })
+	trig := StyleButton(Menu(open, items, onPick), "", ButtonProps{})
+	trig.Style(s.Gap(selectGap)).Children(func() {
+		ui.Text(label).Style(s.SingleLine(true), s.Grow(1))
+		selectChevron(selectGlyphSize)
 	})
 	return trig
 }
