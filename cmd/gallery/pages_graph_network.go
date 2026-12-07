@@ -176,13 +176,12 @@ func drawNetworkTopology(g *gallery) {
 		demo:  d,
 		label: "家庭网络拓扑图",
 		band: func() {
-			vui.Lucide("house", 16, tk.TextSecondary).AlignSelf(style.Center)
-			// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			vui.Lucide("house", 16, tk.TextSecondary).Style(style.AlignSelf(style.Center))
 			ui.Text("家庭网络").Style(style.FontSize(vui.BodySize), style.FontWeight(style.Weight(vui.FontWeightSemibold)), style.TextColor(tk.TextPrimary))
 			vui.Badge(fmt.Sprintf("%d 台设备", devices), vui.BadgeProps{})
 			if offline > 0 {
 				vui.Badge(fmt.Sprintf("%d 台离线", offline),
-					vui.BadgeProps{Tone: vui.ToneWarning}).AlignSelf(style.Center)
+					vui.BadgeProps{Tone: vui.ToneWarning}).Style(style.AlignSelf(style.Center))
 			}
 		},
 		renderers: map[graph.NodeTypeID]vui.NodeRenderer{
@@ -309,8 +308,9 @@ func drawNetworkDevice(p *ui.Painter, view vui.NodeView, tk *theme.Tokens) {
 	}
 	textX := float32(body.X) + 48
 	top := float32(body.Center().Y) - 16
-	p.Text(textX, top-size*0.62, first, size, col)
-	p.Text(textX, top+16-size*0.62, nodeData(n, netAddrKey), size, tk.TextTertiary)
+	textStyle := style.Of(style.FontSize(size))
+	p.Text(p.ShapeText(first, textStyle, 0), textX, top-size*0.62, col)
+	p.Text(p.ShapeText(nodeData(n, netAddrKey), textStyle, 0), textX, top+16-size*0.62, tk.TextTertiary)
 }
 
 // drawDeviceGlyph paints one device kind in a 20-unit box at cx, cy, on a tile

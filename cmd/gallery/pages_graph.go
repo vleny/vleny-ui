@@ -117,19 +117,16 @@ func drawNodeCanvas(n nodeCanvas) {
 		ui.Row().Style(style.Wrap(true), style.Gap(8), style.Align(style.Center)).Children(func() {
 			n.band()
 			ui.Box().Style(style.Grow(1))
-			if vui.SecondaryButton("适应视图").Clicked() {
+			vui.SecondaryButton("适应视图").OnClick(func() {
 				d.st.Fit(d.g, d.reg)
-			}
-			if vui.SecondaryButton("缩小").Clicked() {
+			})
+			vui.SecondaryButton("缩小").OnClick(func() {
 				d.st.ZoomTo(d.st.View.Normalized().Zoom / 1.25)
-			}
-			if vui.SecondaryButton("放大").Clicked() {
+			})
+			vui.SecondaryButton("放大").OnClick(func() {
 				d.st.ZoomTo(d.st.View.Normalized().Zoom * 1.25)
-			}
+			})
 		})
-		// TODO(mygo 1.0): .Height(height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Radius(tk.RadiusMD) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Border(tk.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Box().Style(style.Width(style.Fill), style.Height(height), style.Overflow(style.Clip), style.Radius(tk.RadiusMD), style.BorderWidth(1), style.BorderColor(tk.Border)).Children(func() {
 			vui.NodeEditor(vui.NodeEditorProps{
 				Graph: d.g, Registry: d.reg, State: d.st,
@@ -228,13 +225,11 @@ func drawWorkflowGraph(g *gallery) {
 		demo:  d,
 		label: "GitHub Actions 工作流图",
 		band: func() {
-			vui.Lucide("git-branch", 16, tk.TextSecondary).AlignSelf(style.Center)
-			// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
+			vui.Lucide("git-branch", 16, tk.TextSecondary).Style(style.AlignSelf(style.Center))
 			ui.Text("CI").Style(style.FontSize(vui.BodySize), style.FontWeight(style.Weight(vui.FontWeightSemibold)), style.TextColor(tk.TextPrimary))
 			vui.Badge("main", vui.BadgeProps{})
-			// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Text("#128").Style(style.FontSize(vui.MetaSize), style.TextColor(tk.TextTertiary))
-			vui.Badge("进行中", vui.BadgeProps{Tone: vui.ToneWarning}).AlignSelf(style.Center)
+			vui.Badge("进行中", vui.BadgeProps{Tone: vui.ToneWarning}).Style(style.AlignSelf(style.Center))
 		},
 		renderers: map[graph.NodeTypeID]vui.NodeRenderer{
 			"wf/root": jobRenderer, "wf/job": jobRenderer,
@@ -324,8 +319,9 @@ func drawWorkflowJob(p *ui.Painter, view vui.NodeView, tk *theme.Tokens) {
 		first += " · " + d
 	}
 	top := float32(body.Center().Y) - 13
-	p.Text(textX, top-size*0.62, first, size, tk.TextSecondary)
-	p.Text(textX, top+13-size*0.62, nodeData(n, jobRunnerKey), size, tk.TextTertiary)
+	textStyle := style.Of(style.FontSize(size))
+	p.Text(p.ShapeText(first, textStyle, 0), textX, top-size*0.62, tk.TextSecondary)
+	p.Text(p.ShapeText(nodeData(n, jobRunnerKey), textStyle, 0), textX, top+13-size*0.62, tk.TextTertiary)
 }
 
 // drawJobStatus draws the mark GitHub puts before a job name. A running job
