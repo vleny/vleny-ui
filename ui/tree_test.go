@@ -374,11 +374,11 @@ func TestTreeDefaultRowAndEmpty(t *testing.T) {
 	}
 }
 
-// Sibling rows keep the same pitch at every depth: the rows inside a branch
-// are laid out by the same tree row recipe as the root's. MyGo 1.0 carries the
-// 4-DIP vertical air inside each row, so sibling boxes abut; this guards a
-// future change that spaces only the root or only a nested group, which would
-// make one level read differently from the rest.
+// Sibling rows keep the same pitch at every depth: MyGo 1.0 lays the tree out
+// as one flat list, so the tree's own gap is the pitch for a root's siblings
+// and a branch's alike. This guards a future change that spaces only the root
+// or only a nested group, which would make one level read differently from the
+// rest.
 func TestTreeNestedRowGap(t *testing.T) {
 	expanded := ui.NewSet[string]("root", "branch")
 	items := []TreeItem{
@@ -403,8 +403,14 @@ func TestTreeNestedRowGap(t *testing.T) {
 	rootGap := near(rect("first"), rect("branch"))
 	// Two levels down, deep-a and deep-b are siblings in branch's group.
 	deepGap := near(rect("deep-a"), rect("deep-b"))
+	if math.Abs(float64(rootGap-hoverRowGap)) > 0.01 {
+		t.Errorf("root sibling gap %v, want the tree's %v pitch", rootGap, hoverRowGap)
+	}
 	if math.Abs(float64(rootGap-deepGap)) > 0.01 {
 		t.Errorf("root sibling gap %v, nested sibling gap %v; nested rows must use the same pitch", rootGap, deepGap)
+	}
+	if h := rect("first").H; math.Abs(float64(h-treeRowMinHeight)) > 0.01 {
+		t.Errorf("root row %v high, want the tree's %v row height", h, treeRowMinHeight)
 	}
 	if math.Abs(float64(rect("first").H-rect("deep-a").H)) > 0.01 {
 		t.Errorf("root row %v high, nested row %v; the row recipe must not change with depth",
@@ -412,11 +418,10 @@ func TestTreeNestedRowGap(t *testing.T) {
 	}
 }
 
-// A badge is a visual hint, not part of the row's name, and it stays inside the
-// row height the tokens plan for it. The 1.0 MyGo tree row does not apply the
-// kit's treeRowMinHeight on its own, so an equal-pitch check for a plain and a
-// badged neighbour would need ui/tree.go; this pins the name and the badge's
-// own ceiling instead.
+// A badge is a visual hint, not part of the row's name, and it must not change
+// the row's pitch: every row takes the kit's treeRowMinHeight, which is planned
+// around the badge's line, so a plain row and a badged one stand as high as
+// each other.
 func TestTreeBadgeKeepsNameAndRowHeight(t *testing.T) {
 	items := []TreeItem{
 		{ID: "plain", Label: "plain"},
@@ -441,16 +446,16 @@ func TestTreeBadgeKeepsNameAndRowHeight(t *testing.T) {
 	if !ok {
 		t.Fatal("the row with a longer badge is not named by its label alone")
 	}
+	if math.Abs(float64(badged.Bounds.H-treeRowMinHeight)) > 0.01 {
+		t.Errorf("badged row is %v high, want the planned %v", badged.Bounds.H, treeRowMinHeight)
+	}
+	if math.Abs(float64(plain.Bounds.H-badged.Bounds.H)) > 0.01 {
+		t.Errorf("plain row %v high, badged row %v; a badge must not change the row pitch",
+			plain.Bounds.H, badged.Bounds.H)
+	}
 	if math.Abs(float64(long.Bounds.H-badged.Bounds.H)) > 0.01 {
 		t.Errorf("badges %v and %v high; a badge's text length must not change the row pitch",
 			badged.Bounds.H, long.Bounds.H)
-	}
-	if badged.Bounds.H > treeRowMinHeight+0.01 {
-		t.Errorf("badged row is %v high, want at most the planned %v", badged.Bounds.H, treeRowMinHeight)
-	}
-	if plain.Bounds.H > badged.Bounds.H+0.01 {
-		t.Errorf("plain row %v high, badged row %v; a badge must not make its row shorter",
-			plain.Bounds.H, badged.Bounds.H)
 	}
 }
 

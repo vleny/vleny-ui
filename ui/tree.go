@@ -53,6 +53,19 @@ func Tree(roots []TreeItem, key func(TreeItem) string, children func(TreeItem) [
 		row = treeRow
 	}
 	tree := ui.Tree(roots, key, children, row)
+	// The tree's list lays every row out with the kit's geometry: one treeIndent
+	// step per level, the tree family's inset and content gap, and a floor as
+	// high as a badged row so a badge cannot make its row taller than a plain
+	// neighbour. The gap is the list's own, read between its rows, so a root's
+	// siblings and a branch's get one pitch and the flat 1.0 list never stacks
+	// the spacing twice.
+	tree.Indent(treeIndent)
+	tree.Style(s.Gap(hoverRowGap))
+	tree.RowStyle(s.Of(
+		s.Gap(treeGap),
+		s.Padding(treeRowPadY, treeRowPadX),
+		s.MinHeight(treeRowMinHeight),
+	))
 	tree.RowLabel(func(it TreeItem) string { return it.Label })
 	return tree
 }
