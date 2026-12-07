@@ -45,8 +45,8 @@ func toastKind(typ string) Tone {
 	return ToneInfo
 }
 
-func toastTone(tk *theme.Tokens, typ string) messageTone {
-	return messageToneOf(tk, toastKind(typ))
+func toastTone(typ string) messageTone {
+	return messageToneOf(toastKind(typ))
 }
 
 // toastMetrics is a toast's frame, shared by every toast in the viewport.
@@ -65,7 +65,7 @@ func toastMetricsOf(tk *theme.Tokens) toastMetrics {
 		padX:            toastPaddingX,
 		iconSize:        toastIconSize,
 		textGap:         toastTextGap,
-		radius:          tk.RadiusLG,
+		radius:          theme.RadiusLG,
 	}
 }
 
@@ -171,21 +171,19 @@ func ToastViewport(p ToastViewportProps) {
 		}
 		viewport.Style(edge)
 	}, func(t ui.ToastParts) {
-		tone := toastTone(tk, t.Type)
+		tone := toastTone(t.Type)
 		t.Root.Style(
 			s.Direction(s.Horizontal), s.Gap(m.gap), s.Padding(m.padY, m.padX),
 			s.Radius(m.radius), s.BorderWidth(1), s.MaxWidth(m.maxWidth),
-			themed(func(tk *theme.Tokens) s.Attr {
-				return s.Of(s.Background(tk.SurfaceRaised), s.BorderColor(tk.BorderHairline))
-			}),
+			s.Background(theme.SurfaceRaised), s.BorderColor(theme.BorderHairline),
 			enter,
 		)
-		tk.Elevate(t.Root, theme.ElevationOverlay)
+		theme.Elevate(t.Root, theme.ElevationOverlay)
 		ui.Icon(tone.icon).Style(s.FontSize(m.iconSize), s.TextColor(tone.FG), s.NoShrink(true))
 		ui.Column().Style(s.Grow(1), s.Shrink(1), s.Gap(m.textGap)).Children(func() {
-			ui.Text(t.Title).Style(s.FontSize(tk.FontSize), s.TextColor(func() s.Color { return theme.Of().TextLabel }))
+			ui.Text(t.Title).Style(s.FontSize(theme.BodySize), s.TextColor(theme.TextLabel))
 			if t.Description != "" {
-				ui.Text(t.Description).Style(s.FontSize(tk.FontSizeSM), s.TextColor(s.Palette.TextMuted))
+				ui.Text(t.Description).Style(s.FontSize(theme.MetaSize), s.TextColor(s.Palette.TextMuted))
 			}
 		})
 		if t.Action != "" {

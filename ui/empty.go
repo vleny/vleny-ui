@@ -43,22 +43,22 @@ func Empty(p EmptyProps) ui.Element {
 				ui.Icon(glyph).Style(
 					s.Width(emptyIconSize),
 					s.Height(emptyIconSize),
-					s.TextColor(func() s.Color { return theme.Of().Icon }),
+					s.TextColor(theme.Icon),
 				).AccessHidden(true)
 			}
 			if p.Title != "" {
 				ui.Text(p.Title).Style(
-					s.FontSize(func() float32 { return theme.Of().FontSize }),
+					s.FontSize(theme.FontSize),
 					s.FixedLineHeight(BodyLine),
-					s.TextColor(func() s.Color { return theme.Of().TextLabel }),
+					s.TextColor(theme.TextLabel),
 					s.TextAlign(s.Center),
 				)
 			}
 			if p.Description != "" {
 				ui.Text(p.Description).Style(
-					s.FontSize(func() float32 { return theme.Of().FontSizeSM }),
+					s.FontSize(theme.FontSizeSM),
 					s.FixedLineHeight(MetaLine),
-					s.TextColor(func() s.Color { return theme.Of().TextDescription }),
+					s.TextColor(theme.TextDescription),
 					s.TextAlign(s.Center),
 				)
 			}

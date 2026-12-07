@@ -110,7 +110,7 @@ func Combobox(text *ui.Signal[string], options []string, p ComboboxProps) ui.Ele
 	cb.Popup(func(panel ui.Element) {
 		// The base attaches the popup flush to the input, as the select's
 		// popup sits against its trigger.
-		applyPanel(panel, text, tk, dropdownMetrics(tk))
+		applyPanel(panel, text, dropdownMetrics(tk))
 		// The base hides the panel while it has no options yet, before the
 		// rows are made. Follow the options instead: show the panel while
 		// there are some, so the first Down highlights the first option as it
@@ -120,7 +120,7 @@ func Combobox(text *ui.Signal[string], options []string, p ComboboxProps) ui.Ele
 		scroll.Children(func() {
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
 				ui.For(optionRows(shown), optionRowKey,
-					func(o optionRow) { comboboxItem(tk, cb, o.text, choose) })
+					func(o optionRow) { comboboxItem(cb, o.text, choose) })
 			})
 		})
 	}, ui.Placement{})
@@ -192,13 +192,13 @@ func comboboxPads(rightToLeft bool) (left, right float32) {
 // row as select.go's selectItem; a change to the recipe needs to move both.
 // onChoose, when not nil, runs after the choice writes the text, as selecting
 // it does.
-func comboboxItem(tk *theme.Tokens, cb *ui.ComboboxParts, option string, onChoose func()) {
+func comboboxItem(cb *ui.ComboboxParts, option string, onChoose func()) {
 	item := cb.Item(option)
-	row := stylePopupRow(item, tk, popupRowProps{
+	row := stylePopupRow(item, popupRowProps{
 		gap: selectGap,
 		fg:  s.Palette.Text,
 	}).Style(
-		themed(func(tk *theme.Tokens) s.Attr { return s.Checked(s.Background(tk.FillSubtle)) }),
+		s.Checked(s.Background(theme.FillSubtle)),
 	).Label(option)
 	if onChoose != nil {
 		row.OnClick(onChoose)

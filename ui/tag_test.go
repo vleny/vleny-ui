@@ -36,9 +36,8 @@ func TestTagShowsRemoveOnlyWhenNamed(t *testing.T) {
 // An outlined tag keeps the tone in its text; a filled tag borrows the message
 // bar's tone pair.
 func TestTagColors(t *testing.T) {
-	tk := theme.Dark()
-	neutralBG, neutralFG := toneColorsOf(&tk, ToneNeutral)
-	errorBG, errorFG := toneColorsOf(&tk, ToneError)
+	neutralBG, neutralFG := toneColorsOf(ToneNeutral)
+	errorBG, errorFG := toneColorsOf(ToneError)
 
 	cases := []struct {
 		name             string
@@ -47,14 +46,14 @@ func TestTagColors(t *testing.T) {
 		wantBG, wantFG   s.Color
 		wantBorderOpaque bool
 	}{
-		{"outlined neutral", TagOutlined, ToneNeutral, s.Transparent, tk.TextPrimary, true},
+		{"outlined neutral", TagOutlined, ToneNeutral, s.Transparent, theme.TextPrimary, true},
 		{"outlined error", TagOutlined, ToneError, s.Transparent, errorFG, true},
 		{"filled neutral", TagFilled, ToneNeutral, neutralBG, neutralFG, false},
 		{"filled error", TagFilled, ToneError, errorBG, errorFG, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			bg, border, fg := tagColors(&tk, tc.variant, tc.tone)
+			bg, border, fg := tagColors(tc.variant, tc.tone)
 			if bg != tc.wantBG || fg != tc.wantFG {
 				t.Fatalf("got %v/%v, want %v/%v", bg, fg, tc.wantBG, tc.wantFG)
 			}

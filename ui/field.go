@@ -36,6 +36,6 @@ func Field(p FieldProps, body func()) ui.Element {
 	f := ui.Field(p.Label, body).
 		Description(p.Description).
 		Error(p.Error).
-		Style(s.TextColor(func() s.Color { return theme.Of().TextLabel }))
+		Style(s.TextColor(theme.TextLabel))
 	return f.Element
 }

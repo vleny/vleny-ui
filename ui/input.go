@@ -54,9 +54,8 @@ func Input(value *ui.Signal[string], p InputProps) ui.Element {
 	return fieldEdge(el, tk, p.Invalid)
 }
 
-// controlSurface is the fill a single-line control's box takes. The three
-// kinds are not all palette roles, so controlShell reads the tokens again as
-// the theme changes.
+// controlSurface is the fill a single-line control's box takes. Each kind maps
+// to a package role, which resolves as the theme paints.
 type controlSurface int
 
 const (
@@ -87,12 +86,10 @@ var controlTransition = &ui.Transition{
 // a control that MyGo brightens on hover or focus does not flash while a
 // button beside it eases.
 func controlShell(e ui.Element, tk *theme.Tokens, m inputMetric, kind controlSurface) ui.Element {
+	bg, fg := controlLook(kind)
 	return e.Style(
-		s.Radius(m.radius), s.BorderWidth(1), s.FontSize(tk.FontSize),
-		themed(func(tk *theme.Tokens) s.Attr {
-			bg, fg := controlLook(tk, kind)
-			return s.Of(s.Background(bg), s.BorderColor(tk.Border), s.TextColor(fg))
-		}),
+		s.Radius(m.radius), s.BorderWidth(1), s.FontSize(theme.BodySize),
+		s.Background(bg), s.BorderColor(theme.Border), s.TextColor(fg),
 		ui.Animate(controlTransition),
 	)
 }
@@ -105,15 +102,16 @@ func controlBox(e ui.Element, tk *theme.Tokens, m inputMetric, kind controlSurfa
 	return controlShell(e, tk, m, kind).Style(s.Padding(m.padY, m.padX))
 }
 
-// controlLook is the surface and text of a control of kind, read from tk.
-func controlLook(tk *theme.Tokens, kind controlSurface) (bg, fg s.Color) {
+// controlLook is the surface and text of a control of kind. The roles resolve
+// as the theme paints.
+func controlLook(kind controlSurface) (bg, fg s.Color) {
 	switch kind {
 	case controlSurfaceInput:
-		bg, fg, _ = inputLook(tk, false)
+		bg, fg, _ = inputLook(false)
 	case controlSurfaceReadOnly:
-		bg, fg, _ = inputLook(tk, true)
+		bg, fg, _ = inputLook(true)
 	default:
-		return tk.ControlFill, tk.TextPrimary
+		return theme.ControlFill, theme.TextPrimary
 	}
 	return bg, fg
 }
@@ -127,17 +125,17 @@ func inputSurface(readOnly bool) controlSurface {
 	return controlSurfaceInput
 }
 
-// placeholderColor is a text control's placeholder tone, read as the field
-// paints so it follows the theme.
-func placeholderColor() s.Color { return theme.Of().TextPlaceholder }
+// placeholderColor is a text control's placeholder tone. The role resolves as
+// the field paints.
+func placeholderColor() s.Color { return theme.TextPlaceholder }
 
 // inputLook is the surface, text and placeholder tones of a text control: a
 // read-only control sits a step back with its text dimmed.
-func inputLook(tk *theme.Tokens, readOnly bool) (bg, fg, placeholder s.Color) {
+func inputLook(readOnly bool) (bg, fg, placeholder s.Color) {
 	if readOnly {
-		return tk.Surface, tk.TextSecondary, tk.TextPlaceholder
+		return theme.Surface, theme.TextSecondary, theme.TextPlaceholder
 	}
-	return tk.SurfaceInput, tk.TextPrimary, tk.TextPlaceholder
+	return theme.SurfaceInput, theme.TextPrimary, theme.TextPlaceholder
 }
 
 // edgeGradient is a control's edge gradient, running down the control: from
@@ -173,21 +171,15 @@ func fieldEdge(e ui.Element, tk *theme.Tokens, invalid bool) ui.Element {
 // rule shows while open is true, as a select's trigger keeps it while its
 // options show. open may be nil for a control that only has the focus.
 func fieldEdgeOpen(e ui.Element, tk *theme.Tokens, open *ui.Signal[bool], invalid bool) ui.Element {
-	e = e.Style(s.Dynamic(func() s.Attr {
-		tk := theme.Of()
-		border := tk.ControlStroke
-		if invalid {
-			border = tk.Error
-		}
-		// A flat gradient keeps MyGo's own focus, hover and invalid border
-		// colors off the outline, so the kit's tones hold.
-		return s.Of(
-			s.BorderWidth(1), s.BorderColor(border),
-			ui.BorderGradient(edgeGradient(border, border, 0, 1)),
-		)
-	}))
+	border := theme.ControlStroke
+	if invalid {
+		border = theme.Error
+	}
+	e = e.Style(
+		s.BorderWidth(1), s.BorderColor(border),
+		ui.BorderGradient(edgeGradient(border, border, 0, 1)),
+	)
 	e.DrawOver(func(p *ui.Painter, r ui.Rect) {
-		tk := theme.Of()
 		bar := ui.Rect{X: r.X, Y: r.Y + r.H - fieldEdgeBottom, W: r.W, H: fieldEdgeBottom}
 		// The focus is read while the element paints: a Draw callback does not
 		// track it, and an expired element of a leaving ghost reports none.
@@ -195,14 +187,14 @@ func fieldEdgeOpen(e ui.Element, tk *theme.Tokens, open *ui.Signal[bool], invali
 		if open != nil && open.Peek() {
 			focused = true
 		}
-		p.Clip(r, tk.RadiusSM, func() {
+		p.Clip(r, theme.RadiusSM, func() {
 			switch {
 			case invalid:
-				p.Fill(bar, tk.Error, 0)
+				p.Fill(bar, s.Palette.Danger, 0)
 			case focused:
-				p.Fill(bar, tk.Accent, 0)
+				p.Fill(bar, s.Palette.Accent, 0)
 			default:
-				p.FillGradient(bar, edgeGradient(tk.ControlStroke, tk.ControlStrokeStrong, 0, 1), 0)
+				p.FillGradient(bar, edgeGradient(s.Palette.Border, s.Palette.BorderStrong, 0, 1), 0)
 			}
 		})
 	})
@@ -216,15 +208,13 @@ func fieldEdgeOpen(e ui.Element, tk *theme.Tokens, open *ui.Signal[bool], invali
 }
 
 // triggerFillStates lifts a dropdown trigger to the hover and pressed fills as
-// the pointer reaches it. The states carry constants, so they live inside one
-// Dynamic bundle that reads the tokens again as the theme changes.
+// the pointer reaches it. The package roles resolve as the theme paints, so the
+// states stay constant.
 func triggerFillStates() s.Attr {
-	return themed(func(tk *theme.Tokens) s.Attr {
-		return s.Of(
-			s.Hover(s.Background(tk.ControlFillHover)),
-			s.Pressed(s.Background(tk.ControlFillPressed)),
-		)
-	})
+	return s.Of(
+		s.Hover(s.Background(theme.ControlFillHover)),
+		s.Pressed(s.Background(theme.ControlFillPressed)),
+	)
 }
 
 // inputMetrics is the input's box: the inline height, the shared control

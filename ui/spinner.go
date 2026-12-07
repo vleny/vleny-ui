@@ -20,7 +20,7 @@ func Spinner(size float32) ui.Element {
 	return ui.Spinner().Style(
 		s.Width(size),
 		s.Height(size),
-		s.TextColor(func() s.Color { return theme.Of().Icon }),
+		s.TextColor(theme.Icon),
 		s.NoShrink(true),
 	)
 }

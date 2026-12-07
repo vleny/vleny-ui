@@ -174,10 +174,10 @@ func ColorPicker(color *ui.Signal[style.Color], p ColorPickerProps) ui.Element {
 		style.Gap(colorPickerGap),
 		style.Width(w),
 		style.Padding(colorPickerPadding),
-		style.Radius(func() float32 { return theme.Of().RadiusLG }),
-		style.Background(func() style.Color { return theme.Of().SurfaceRaised }),
+		style.Radius(theme.RadiusLG),
+		style.Background(theme.SurfaceRaised),
 		style.BorderWidth(colorPickerBorder),
-		style.BorderColor(func() style.Color { return theme.Of().BorderHairline }),
+		style.BorderColor(theme.BorderHairline),
 		style.TextColor(style.Palette.Text),
 		ui.Animate(&ui.Transition{
 			Animation: ui.Animation{Duration: MotionFast, Ease: EaseStandard},
@@ -514,7 +514,7 @@ func colorPickerArea(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.S
 		})
 	}
 	area.Draw(func(pl *ui.Painter, r ui.Rect) {
-		drawColorArea(pl, r, theme.Of(), st.Peek().hsv, live(area) && area.FocusVisible())
+		drawColorArea(pl, r, theme.OfPainter(pl), st.Peek().hsv, live(area) && area.FocusVisible())
 	})
 	ui.Effect(func() {
 		st.Get()
@@ -665,7 +665,7 @@ func colorPickerChannel(color *ui.Signal[style.Color], p ColorPickerProps, st *u
 		})
 	}
 	bar.Draw(func(pl *ui.Painter, r ui.Rect) {
-		drawColorChannel(pl, r, theme.Of(), kind, st.Peek().hsv, rtl(), live(bar) && bar.FocusVisible())
+		drawColorChannel(pl, r, theme.OfPainter(pl), kind, st.Peek().hsv, rtl(), live(bar) && bar.FocusVisible())
 	})
 	ui.Effect(func() {
 		st.Get()
@@ -708,8 +708,8 @@ func colorPickerFormatRow(p ColorPickerProps, st *ui.Signal[colorPickerState]) {
 			style.Height(InlineHeight),
 			style.Padding(segmentedPadding),
 			style.Gap(segmentedGap),
-			style.Radius(func() float32 { return theme.Of().RadiusSM }),
-			style.Background(func() style.Color { return theme.Of().FillSubtle }),
+			style.Radius(theme.RadiusSM),
+			style.Background(theme.FillSubtle),
 			style.Align(style.Center),
 			style.AlignSelf(style.Start),
 		)
@@ -722,7 +722,7 @@ func colorPickerFormatRow(p ColorPickerProps, st *ui.Signal[colorPickerState]) {
 				style.Height(InlineHeight-2*segmentedPadding),
 				style.PaddingX(segmentedSegmentPadX),
 				style.Radius(func() float32 {
-					return max(theme.Of().RadiusSM-segmentedPadding, 0)
+					return max(theme.RadiusSM-segmentedPadding, 0)
 				}),
 			)
 		}
@@ -738,13 +738,13 @@ func colorPickerFreeText(color *ui.Signal[style.Color], p ColorPickerProps, st *
 	in.Style(
 		style.Height(InlineHeight),
 		style.Padding(controlPadY, controlPadX),
-		style.Radius(func() float32 { return theme.Of().RadiusSM }),
-		style.Background(func() style.Color { return theme.Of().SurfaceInput }),
+		style.Radius(theme.RadiusSM),
+		style.Background(theme.SurfaceInput),
 		style.BorderWidth(1),
 		style.BorderColor(style.Palette.Border),
-		style.FontSize(func() float32 { return theme.Of().FontSize }),
+		style.FontSize(theme.FontSize),
 		style.TextColor(style.Palette.Text),
-		style.PlaceholderColor(func() style.Color { return theme.Of().TextPlaceholder }),
+		style.PlaceholderColor(theme.TextPlaceholder),
 		style.FocusWithin(style.BorderColor(style.Palette.Accent)),
 		style.Invalid(style.BorderColor(style.Palette.Danger)),
 		style.Grow(1),
@@ -901,13 +901,13 @@ func colorPickerChannelBox(color *ui.Signal[style.Color], p ColorPickerProps, st
 			style.Gap(colorPickerChannelGap),
 			style.Align(style.Center),
 			style.Padding(controlPadY, colorPickerChannelPadX),
-			style.Radius(func() float32 { return theme.Of().RadiusSM }),
-			style.Background(func() style.Color { return theme.Of().SurfaceInput }),
+			style.Radius(theme.RadiusSM),
+			style.Background(theme.SurfaceInput),
 			style.BorderWidth(1),
 			style.BorderColor(style.Palette.Border),
 			style.FocusWithin(style.BorderColor(style.Palette.Accent)),
 			style.Invalid(style.BorderColor(style.Palette.Danger)),
-			style.FontSize(func() float32 { return theme.Of().FontSize }),
+			style.FontSize(theme.FontSize),
 			style.TextColor(style.Palette.Text),
 			ui.Animate(&ui.Transition{
 				Animation: ui.Animation{Duration: MotionFast, Ease: EaseStandard},
@@ -926,7 +926,7 @@ func colorPickerChannelBox(color *ui.Signal[style.Color], p ColorPickerProps, st
 		// box's name reads once rather than twice.
 		ui.Text(letter).
 			Style(
-				style.FontSize(func() float32 { return theme.Of().FontSizeSM }),
+				style.FontSize(theme.FontSizeSM),
 				style.TextColor(style.Palette.TextMuted),
 				style.SingleLine(true),
 				style.NoShrink(true),
@@ -936,7 +936,7 @@ func colorPickerChannelBox(color *ui.Signal[style.Color], p ColorPickerProps, st
 		in.Style(
 			style.Grow(1),
 			style.MinWidth(0),
-			style.PlaceholderColor(func() style.Color { return theme.Of().TextPlaceholder }),
+			style.PlaceholderColor(theme.TextPlaceholder),
 		)
 		in.FocusRing(false)
 		in.OnFocus(focus.Set)
@@ -1043,7 +1043,7 @@ func colorPickerSwatch(color *ui.Signal[style.Color], p ColorPickerProps, st *ui
 			style.Width(colorPickerSwatchSize),
 			style.Height(colorPickerSwatchSize),
 			style.NoShrink(true),
-			style.Radius(func() float32 { return theme.Of().RadiusXS }),
+			style.Radius(theme.RadiusXS),
 			style.Cursor(style.CursorPointer),
 		).
 		FocusRing(false).
@@ -1055,7 +1055,7 @@ func colorPickerSwatch(color *ui.Signal[style.Color], p ColorPickerProps, st *ui
 		b.Label(sw.Label)
 	}
 	b.Draw(func(pl *ui.Painter, r ui.Rect) {
-		tk := theme.Of()
+		tk := theme.OfPainter(pl)
 		drawColorSwatch(pl, r, tk, sw.Color)
 		if sw.Color == resolvedColor(color.Peek()) {
 			inner := ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}
@@ -1085,7 +1085,7 @@ func colorPickerSwatch(color *ui.Signal[style.Color], p ColorPickerProps, st *ui
 func colorPickerContrast(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.Signal[colorPickerState]) {
 	ratio := func() float64 {
 		st.Get()
-		bg := resolvedColor(color.Get()).Over(theme.Of().SurfaceRaised)
+		bg := resolvedColor(color.Get()).Over(theme.SurfaceRaised)
 		return math.Max(contrastRatio(bg, style.RGB(0, 0, 0)), contrastRatio(bg, style.RGB(255, 255, 255)))
 	}
 	row := ui.Row().Style(style.Gap(colorPickerGap), style.Align(style.Center)).AccessHidden(true)
@@ -1094,7 +1094,7 @@ func colorPickerContrast(color *ui.Signal[style.Color], p ColorPickerProps, st *
 		contrastSample(color, style.RGB(255, 255, 255), st)
 		ui.Text(func() string { return fmt.Sprintf("%.2f:1", ratio()) }).
 			Style(
-				style.FontSize(func() float32 { return theme.Of().FontSizeSM }),
+				style.FontSize(theme.FontSizeSM),
 				style.TextColor(style.Palette.TextMuted),
 				style.SingleLine(true),
 			)
@@ -1108,7 +1108,7 @@ func contrastSample(color *ui.Signal[style.Color], ink style.Color, st *ui.Signa
 		Style(
 			style.Width(colorPickerChipWidth),
 			style.Height(colorPickerChipHeight),
-			style.Radius(func() float32 { return theme.Of().RadiusXS }),
+			style.Radius(theme.RadiusXS),
 			style.NoShrink(true),
 			style.Align(style.Center),
 			style.Justify(style.Center),
@@ -1121,7 +1121,7 @@ func contrastSample(color *ui.Signal[style.Color], ink style.Color, st *ui.Signa
 	chip.Children(func() {
 		ui.Text("A").
 			Style(
-				style.FontSize(func() float32 { return theme.Of().FontSizeSM }),
+				style.FontSize(theme.FontSizeSM),
 				style.TextColor(ink),
 				style.SingleLine(true),
 			)
@@ -1290,7 +1290,7 @@ func colorSwatchBox(col func() style.Color, size, radius float32) ui.Element {
 		Style(style.Width(size), style.Height(size), style.NoShrink(true), style.Radius(radius)).
 		AccessHidden(true)
 	b.Draw(func(pl *ui.Painter, r ui.Rect) {
-		drawColorSwatch(pl, r, theme.Of(), col())
+		drawColorSwatch(pl, r, theme.OfPainter(pl), col())
 	})
 	return b
 }

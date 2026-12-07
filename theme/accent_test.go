@@ -34,9 +34,9 @@ func TestWithAccentSetsTheBase(t *testing.T) {
 func TestWithAccentKeepsTheRampDirection(t *testing.T) {
 	for _, tk := range []Tokens{Dark(), Light()} {
 		got := WithAccent(tk, s.RGB(123, 97, 255))
-		base := luminance(got.Accent)
-		hover := luminance(got.AccentHover)
-		press := luminance(got.AccentActive)
+		base := RelativeLuminance(got.Accent)
+		hover := RelativeLuminance(got.AccentHover)
+		press := RelativeLuminance(got.AccentActive)
 		// Hover always moves the accent away from its background: darker on
 		// the dark palette, lighter on the light one. Press goes one step
 		// further.
@@ -58,7 +58,7 @@ func TestWithAccentKeepsTheRampDirection(t *testing.T) {
 func TestWithAccentPicksAReadableForeground(t *testing.T) {
 	brand := s.RGB(123, 97, 255)
 	got := WithAccent(Dark(), brand)
-	if contrast(got.AccentForeground, got.Accent) < 4.5 {
+	if ContrastRatio(got.AccentForeground, got.Accent) < 4.5 {
 		t.Errorf("foreground %v on accent %v is under 4.5:1",
 			got.AccentForeground, got.Accent)
 	}

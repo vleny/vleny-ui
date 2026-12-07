@@ -96,7 +96,6 @@ type CardProps struct {
 // from assistive technology. Set Label on the returned element when the header
 // does not name the card, as with a card whose only content is a preview.
 func Card(p CardProps, body func()) ui.Element {
-	tk := theme.Of()
 	clickable := p.OnClick != nil
 	var root ui.Element
 	if !clickable {
@@ -105,14 +104,14 @@ func Card(p CardProps, body func()) ui.Element {
 		root = ui.ButtonBase().Style(s.Direction(s.Vertical), s.Align(s.Stretch), s.Justify(s.Start), s.Cursor(s.CursorPointer), RowTransition)
 		root.OnClick(p.OnClick)
 	}
-	root.Style(s.Overflow(s.Clip), s.Radius(tk.RadiusLG), cardSurface(p.Appearance, clickable)).Disabled(p.Disabled)
+	root.Style(s.Overflow(s.Clip), s.Radius(theme.RadiusLG), cardSurface(p.Appearance, clickable)).Disabled(p.Disabled)
 	root.Children(func() {
 		if p.Preview != nil {
 			ui.Column().Style(s.Width(s.Fill), s.NoShrink(true)).Children(p.Preview)
 		}
 		content := ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(cardPadY, cardPadX, cardPadY, cardPadX), s.Gap(cardGap))
 		content.Children(func() {
-			cardHeader(tk, p)
+			cardHeader(p)
 			if body != nil {
 				ui.Column().Style(s.Width(s.Fill), s.MinWidth(0)).Children(body)
 			}
@@ -131,7 +130,7 @@ func Card(p CardProps, body func()) ui.Element {
 // the description in one row, the header actions at its trailing edge, and the
 // meta row under it. A header with nothing to show draws nothing, so an empty
 // card has no stray row above its body.
-func cardHeader(tk *theme.Tokens, p CardProps) {
+func cardHeader(p CardProps) {
 	hasRow := p.Leading != nil || p.Icon != nil || p.Header != "" ||
 		p.Description != "" || p.HeaderActions != nil
 	if !hasRow && p.Meta == nil {
@@ -139,7 +138,7 @@ func cardHeader(tk *theme.Tokens, p CardProps) {
 	}
 	ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Gap(cardMetaGap)).Children(func() {
 		if hasRow {
-			cardHeaderRow(tk, p)
+			cardHeaderRow(p)
 		}
 		if p.Meta != nil {
 			ui.Row().Style(s.Width(s.Fill), s.Wrap(true), s.Gap(cardMetaGap), s.Align(s.Center)).Children(p.Meta)
@@ -150,22 +149,22 @@ func cardHeader(tk *theme.Tokens, p CardProps) {
 // cardHeaderRow builds the header's one row: the leading mark, the title
 // column, and the trailing actions. The title column grows, so the actions stay
 // at the edge; without a title the spacer keeps them there.
-func cardHeaderRow(tk *theme.Tokens, p CardProps) {
+func cardHeaderRow(p CardProps) {
 	ui.Row().Style(s.Width(s.Fill), s.Gap(cardIconGap), s.Align(s.Center)).Children(func() {
 		switch {
 		case p.Leading != nil:
 			ui.Row().Style(s.NoShrink(true), s.Align(s.Center)).Children(p.Leading)
 		case p.Icon != nil:
-			ui.Icon(p.Icon).Style(s.Width(cardIconSize), s.Height(cardIconSize), s.TextColor(func() s.Color { return theme.Of().Icon }), s.NoShrink(true))
+			ui.Icon(p.Icon).Style(s.Width(cardIconSize), s.Height(cardIconSize), s.TextColor(theme.Icon), s.NoShrink(true))
 		}
 		if p.Header != "" || p.Description != "" {
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Gap(cardTitleGap)).Children(func() {
 				if p.Header != "" {
-					ui.Text(p.Header).Style(s.FontSize(tk.FontSize), s.FixedLineHeight(ControlTextLine), s.FontWeight(s.Weight(
+					ui.Text(p.Header).Style(s.FontSize(theme.BodySize), s.FixedLineHeight(ControlTextLine), s.FontWeight(s.Weight(
 						fontWeightMedium)), s.TextColor(s.Palette.Text), s.SingleLine(true))
 				}
 				if p.Description != "" {
-					ui.Text(p.Description).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(func() s.Color { return theme.Of().TextDescription }))
+					ui.Text(p.Description).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(theme.TextDescription))
 				}
 			})
 		} else {
@@ -207,25 +206,23 @@ func linkName(header, description string) string {
 }
 
 // cardSurface gives a card its fill and edge, with the pointer's hover and
-// pressed steps when the card is clickable. The whole bundle is built at the
-// card's own appearance as the theme changes, so a state never picks another
+// pressed steps when the card is clickable. The whole bundle is constant: the
+// roles resolve as the theme paints, so a state never picks another
 // appearance's colors.
 func cardSurface(a CardAppearance, clickable bool) s.Attr {
-	return themed(func(tk *theme.Tokens) s.Attr {
-		restBG, restBorder := cardColors(tk, a, cardRest)
-		if !clickable {
-			return s.Of(s.Background(restBG), s.BorderWidth(1), s.BorderColor(restBorder))
-		}
-		hoverBG, hoverBorder := cardColors(tk, a, cardHovered)
-		pressBG, pressBorder := cardColors(tk, a, cardPressed)
-		return s.Of(
-			s.Background(restBG),
-			s.BorderWidth(1),
-			s.BorderColor(restBorder),
-			s.Hover(s.Background(hoverBG), s.BorderColor(hoverBorder)),
-			s.Pressed(s.Background(pressBG), s.BorderColor(pressBorder)),
-		)
-	})
+	restBG, restBorder := cardColors(a, cardRest)
+	if !clickable {
+		return s.Of(s.Background(restBG), s.BorderWidth(1), s.BorderColor(restBorder))
+	}
+	hoverBG, hoverBorder := cardColors(a, cardHovered)
+	pressBG, pressBorder := cardColors(a, cardPressed)
+	return s.Of(
+		s.Background(restBG),
+		s.BorderWidth(1),
+		s.BorderColor(restBorder),
+		s.Hover(s.Background(hoverBG), s.BorderColor(hoverBorder)),
+		s.Pressed(s.Background(pressBG), s.BorderColor(pressBorder)),
+	)
 }
 
 // cardState is a card's pointer state, for its fill and edge.
@@ -240,31 +237,31 @@ const (
 // cardColors returns a card's fill and edge for its appearance and state. The
 // fill steps from the surface's own tone to the kit's hover and pressed layers,
 // so a card answers the pointer as a settings row does.
-func cardColors(tk *theme.Tokens, a CardAppearance, state cardState) (bg, border s.Color) {
+func cardColors(a CardAppearance, state cardState) (bg, border s.Color) {
 	switch a {
 	case CardOutline:
 		switch state {
 		case cardPressed:
-			return tk.FillStrong, tk.Border
+			return theme.FillStrong, theme.Border
 		case cardHovered:
-			return tk.Fill, tk.Border
+			return theme.Fill, theme.Border
 		}
-		return s.Transparent, tk.Border
+		return s.Transparent, theme.Border
 	case CardSubtle:
 		switch state {
 		case cardPressed:
-			return tk.FillStrong, s.Transparent
+			return theme.FillStrong, s.Transparent
 		case cardHovered:
-			return tk.Fill, s.Transparent
+			return theme.Fill, s.Transparent
 		}
 		return s.Transparent, s.Transparent
 	default:
 		switch state {
 		case cardPressed:
-			return layer(tk.SurfaceRaised, tk.FillStrong), tk.BorderHairline
+			return theme.SurfaceRaisedPressed, theme.BorderHairline
 		case cardHovered:
-			return layer(tk.SurfaceRaised, tk.Fill), tk.BorderHairline
+			return theme.SurfaceRaisedHover, theme.BorderHairline
 		}
-		return tk.SurfaceRaised, tk.BorderHairline
+		return theme.SurfaceRaised, theme.BorderHairline
 	}
 }

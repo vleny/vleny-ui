@@ -218,10 +218,8 @@ func styleTeachingTip(panel ui.Element, open *ui.Signal[bool], p TeachingTipProp
 		s.Width(m.width), s.MaxWidth(m.maxWidth), s.MaxHeight(m.maxHeight), s.MinHeight(m.minHeight),
 		s.Radius(m.radius), s.BorderWidth(1),
 		s.TextColor(s.Palette.Text), s.Direction(s.Vertical),
-		themed(func(tk *theme.Tokens) s.Attr {
-			return s.Of(s.Background(tk.SurfaceRaised), s.BorderColor(tk.BorderHairline))
-		}))
-	tk.Elevate(panel, theme.ElevationOverlay)
+		s.Background(theme.SurfaceRaised), s.BorderColor(theme.BorderHairline))
+	theme.Elevate(panel, theme.ElevationOverlay)
 	panel.Style(overlayEnter(0, -MotionOverlayY))
 	tipName(panel, p)
 }
@@ -313,11 +311,11 @@ func teachingTipHeader(p TeachingTipProps, m teachingTipMetrics, tk *theme.Token
 		}
 		titles.Children(func() {
 			if p.Title != "" {
-				ui.Text(p.Title).Style(s.FontSize(tk.FontSize), s.FontWeight(s.Weight(
+				ui.Text(p.Title).Style(s.FontSize(theme.BodySize), s.FontWeight(s.Weight(
 					FontWeightSemibold)), s.TextColor(s.Palette.Text))
 			}
 			if p.Subtitle != "" {
-				ui.Text(p.Subtitle).Style(s.FontSize(tk.FontSize), s.TextColor(s.Palette.Text))
+				ui.Text(p.Subtitle).Style(s.FontSize(theme.BodySize), s.TextColor(s.Palette.Text))
 			}
 		})
 	})
@@ -351,7 +349,7 @@ func drawTail(panel ui.Element, target ui.Element, m teachingTipMetrics) {
 	pointX, pointY := tb.X+tb.W/2, tb.Y+tb.H/2
 	var side tailSide
 	panel.Draw(func(p *ui.Painter, r ui.Rect) {
-		tk := theme.Of()
+		tk := theme.OfPainter(p)
 		side = tailSideFrom(panel.AttachedPlacement().Side, side)
 		if side == tailNone {
 			return

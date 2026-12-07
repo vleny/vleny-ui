@@ -29,7 +29,7 @@ func Popover(anchor ui.Element, open *ui.Signal[bool], p PopoverProps, body func
 	}
 	tk := theme.Of()
 	ui.PopoverBase(anchor, open, func(panel ui.Element) {
-		applyPanel(panel, open, tk, popoverMetrics(tk))
+		applyPanel(panel, open, popoverMetrics(tk))
 		// The panel hangs below the anchor by default; the layout reads the
 		// same margin as the gap above it when it flips.
 		panel.Style(s.Margin(popoverGap, 0, 0, 0))
@@ -53,17 +53,15 @@ type popupRowProps struct {
 // combobox list and the menu draw the same row, so a change to the recipe
 // cannot reach one surface and miss another. The highlight fades in and out
 // as the pointer or the keys move, on the same transition as the kit's other
-// rows. Its fill reads the tokens again as the theme changes.
-func stylePopupRow(row ui.Element, tk *theme.Tokens, p popupRowProps) ui.Element {
-	return row.Style(s.Padding(SelectItemPadY, SelectItemPadX), s.Radius(tk.RadiusSM),
-		s.Gap(p.gap), s.Align(s.Center), s.FontSize(tk.FontSize),
-		themed(func(tk *theme.Tokens) s.Attr {
-			bg := s.Transparent
-			if p.highlighted {
-				bg = tk.FillSubtle
-			}
-			return s.Of(s.Background(bg), s.TextColor(p.fg))
-		}), RowTransition)
+// rows. The roles resolve as the theme paints.
+func stylePopupRow(row ui.Element, p popupRowProps) ui.Element {
+	bg := s.Transparent
+	if p.highlighted {
+		bg = theme.FillSubtle
+	}
+	return row.Style(s.Padding(SelectItemPadY, SelectItemPadX), s.Radius(theme.RadiusSM),
+		s.Gap(p.gap), s.Align(s.Center), s.FontSize(theme.BodySize),
+		s.Background(bg), s.TextColor(p.fg), RowTransition)
 }
 
 // panelMetrics is a floating panel's box: its inset, the bounds a short panel
@@ -118,15 +116,13 @@ func dropdownMetrics(tk *theme.Tokens) panelMetrics {
 // replay its entry. Pass the caller's open or value pointer, the same every
 // frame and different from every other overlay shown at once. A nil key leaves
 // the panel unkeyed, for a base that keys the panel itself.
-func applyPanel(panel ui.Element, key any, tk *theme.Tokens, m panelMetrics) {
+func applyPanel(panel ui.Element, key any, m panelMetrics) {
 	if key != nil {
 		panel.Key(key)
 	}
 	panel.Style(s.Padding(m.padding), s.Radius(m.radius),
 		s.BorderWidth(1), s.TextColor(s.Palette.Text),
-		themed(func(tk *theme.Tokens) s.Attr {
-			return s.Of(s.Background(tk.SurfaceRaised), s.BorderColor(tk.BorderHairline))
-		}))
+		s.Background(theme.SurfaceRaised), s.BorderColor(theme.BorderHairline))
 	if m.minWidth > 0 {
 		panel.Style(s.MinWidth(m.minWidth))
 	}
@@ -136,7 +132,7 @@ func applyPanel(panel ui.Element, key any, tk *theme.Tokens, m panelMetrics) {
 	if m.maxHeight > 0 {
 		panel.Style(s.MaxHeight(m.maxHeight))
 	}
-	tk.Elevate(panel, m.elevation)
+	theme.Elevate(panel, m.elevation)
 	// Every floating panel built through applyPanel enters and leaves the
 	// same way: popover, menu, select and combobox share one surface and one
 	// motion. MyGo scales it from the edge it shares with its trigger.

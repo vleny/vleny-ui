@@ -42,7 +42,7 @@ func Avatar(name string, image *ui.Bitmap, p AvatarProps) ui.Element {
 		s.NoShrink(true),
 		s.Align(s.Center),
 		s.Justify(s.Center),
-		s.Background(func() s.Color { return theme.Of().SurfaceOverlay }),
+		s.Background(theme.SurfaceOverlay),
 	).Role(ui.RoleImage).Label(name)
 	a.Children(func() {
 		if image != nil {
@@ -52,7 +52,7 @@ func Avatar(name string, image *ui.Bitmap, p AvatarProps) ui.Element {
 		ui.Text(avatarInitials(name)).Style(
 			s.FontSize(size*avatarInitialScale),
 			s.FontWeight(s.Weight(FontWeightSemibold)),
-			s.TextColor(func() s.Color { return theme.Of().TextLabel }),
+			s.TextColor(theme.TextLabel),
 			s.SingleLine(true),
 		)
 	})

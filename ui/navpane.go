@@ -105,7 +105,7 @@ func NavPane(selected *ui.Signal[string], p NavPaneProps, body func()) ui.Elemen
 	// the content, which is the "fill when there is room" contract.
 	pane := ui.Sidebar(choice, body).Style(
 		s.Width(width), s.Padding(NavPanePadding), s.Gap(navPaneGap),
-		s.Background(func() s.Color { return theme.Of().Surface }),
+		s.Background(theme.Surface),
 		s.Height(s.Fill),
 	).Label(p.Label)
 	navPill(pane, rows, selected)
@@ -188,7 +188,7 @@ func navSectionChevron(sec ui.Element, open *ui.Signal[bool]) {
 			s.Position(s.Absolute),
 			s.Width(navSectionArrowSlot), s.Height(navSectionArrowTall),
 			s.Top(navSectionArrowTop),
-			s.Background(func() s.Color { return theme.Of().Surface }),
+			s.Background(theme.Surface),
 			s.Align(s.Center), s.Justify(s.Center),
 		).IgnoreInput(true).AccessHidden(true)
 		if rtl {
@@ -199,7 +199,7 @@ func navSectionChevron(sec ui.Element, open *ui.Signal[bool]) {
 		cover.Children(func() {
 			ui.Icon(Icon("chevron-right")).Style(
 				s.Width(selectGlyphSize), s.Height(selectGlyphSize),
-				s.TextColor(func() s.Color { return theme.Of().TextSecondary }),
+				s.TextColor(theme.TextSecondary),
 				s.Rotate(func() float32 {
 					angle := 90 * turn.Get()
 					if rtl {
@@ -236,34 +236,6 @@ func navItemChosen(selected *ui.Signal[string], id string) bool {
 	return selected != nil && selected.Get() == id
 }
 
-// navRowThemes caches the theme variant the rows draw with, so a frame reuses
-// one compile per palette.
-var navRowThemes sync.Map // *ui.Theme -> *ui.Theme
-
-// navRowTheme is the theme a navigation row draws with: the window's, with the
-// accent set to the row's text color. MyGo draws a sidebar item's leading icon
-// in the accent and fills a chosen row that has the focus with the accent,
-// writing the inverted text color over the label and the icon. The kit marks
-// the chosen row with the bar and the heavier label instead, and Fluent's nav
-// keeps the icon on the text color: WinUI 3's selected foreground is the same
-// text fill as the resting one, and only the selection indicator takes the
-// accent. The variant leaves no accent inside the row, so the icon matches the
-// label in every state, while the pane draws the bar and the row's focus ring
-// from the real tokens.
-func navRowTheme(tk *theme.Tokens) *ui.Theme {
-	c := ui.Current()
-	base := c.Theme()
-	if v, ok := navRowThemes.Load(base); ok {
-		return v.(*ui.Theme)
-	}
-	variant := *tk
-	variant.Accent = tk.TextPrimary
-	variant.AccentForeground = tk.TextPrimary
-	v := theme.Compile(variant)
-	navRowThemes.Store(base, v)
-	return v
-}
-
 // NavItem is one item of a NavPane choosing id, showing label after Icon. The
 // row takes the inline height, the small corner and the 8 gap a row of
 // controls shares. MyGo owns the hover fill and the click that writes id into
@@ -278,7 +250,6 @@ func navRowTheme(tk *theme.Tokens) *ui.Theme {
 // Pass NavPane's selected signal as Selected to mark the chosen row: the pane
 // finds it through that signal and draws the bar over it.
 func NavItem(id, label string, p NavItemProps) ui.Element {
-	tk := theme.Of()
 	shown := label
 	if p.Folded {
 		shown = ""
@@ -286,12 +257,12 @@ func NavItem(id, label string, p NavItemProps) ui.Element {
 	// The row is built under the row theme so MyGo draws its icon and label in
 	// the text color and never inverts them, and the chosen look is set after
 	// MyGo's own, which follows the focus.
-	wrap := ui.Themed(func() *ui.Theme { return navRowTheme(theme.Of()) }).
+	wrap := ui.Themed(func() *ui.Theme { return theme.NavRowTheme() }).
 		Style(s.NoShrink(true), s.Background(s.Transparent))
 	var item ui.Element
 	wrap.Children(func() {
 		item = ui.SidebarItem(id, p.Icon, shown).
-			Style(s.MinHeight(InlineHeight), s.Radius(tk.RadiusSM), s.Gap(navItemGap),
+			Style(s.MinHeight(InlineHeight), s.Radius(theme.RadiusSM), s.Gap(navItemGap),
 				s.Background(s.Transparent))
 	})
 	badged := p.Badge != "" && !p.Folded
@@ -437,7 +408,7 @@ func navPill(pane ui.Element, rows *navRows, selected *ui.Signal[string]) {
 			}
 		}
 		pl.Clip(r, 0, func() {
-			t := theme.Of()
+			t := theme.OfPainter(pl)
 			pl.Fill(ui.Rect{X: b.X, Y: y, W: rowIndicatorWidth, H: h}, t.Accent, t.RadiusXS)
 		})
 	})

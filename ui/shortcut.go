@@ -413,7 +413,7 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 		root.Style(
 			s.Height(InlineHeight), s.Padding(0, shortcutPadX), s.PaddingEnd(4),
 			s.Radius(tk.RadiusSM), s.BorderWidth(1),
-			s.FontSize(func() float32 { return theme.Of().FontSize }),
+			s.FontSize(theme.FontSize),
 			s.TextColor(s.Palette.Text),
 			s.Dynamic(func() s.Attr {
 				cur := look.Get()
@@ -585,9 +585,9 @@ func shortcutFace(tk *theme.Tokens, st shortcutRecorderState, p ShortcutRecorder
 		}
 		if p.Placeholder != "" {
 			ui.Text(p.Placeholder).Style(
-				s.FontSize(func() float32 { return theme.Of().FontSize }),
+				s.FontSize(theme.FontSize),
 				s.FixedLineHeight(ControlTextLine), s.SingleLine(true),
-				s.TextColor(func() s.Color { return theme.Of().TextPlaceholder }),
+				s.TextColor(theme.TextPlaceholder),
 			)
 		}
 		return
@@ -611,7 +611,7 @@ func shortcutFace(tk *theme.Tokens, st shortcutRecorderState, p ShortcutRecorder
 	default:
 		if p.RecordingText != "" {
 			ui.Text(p.RecordingText).Style(
-				s.FontSize(func() float32 { return theme.Of().FontSize }),
+				s.FontSize(theme.FontSize),
 				s.FixedLineHeight(ControlTextLine), s.SingleLine(true),
 				s.TextColor(s.Palette.TextMuted),
 			)
@@ -713,14 +713,13 @@ func shortcutFieldOf(tk *theme.Tokens) shortcutField {
 // recorder sits beside an Input without one of them looking raised.
 func shortcutEdge(e ui.Element, active *ui.Memo[bool]) ui.Element {
 	e.DrawOver(func(p *ui.Painter, r ui.Rect) {
-		tk := theme.Of()
 		bar := ui.Rect{X: r.X, Y: r.Y + r.H - fieldEdgeBottom, W: r.W, H: fieldEdgeBottom}
-		p.Clip(r, tk.RadiusSM, func() {
+		p.Clip(r, theme.RadiusSM, func() {
 			if active.Peek() {
-				p.Fill(bar, tk.Accent, 0)
+				p.Fill(bar, s.Palette.Accent, 0)
 				return
 			}
-			p.FillGradient(bar, edgeGradient(tk.ControlStroke, tk.ControlStrokeStrong, 0, 1), 0)
+			p.FillGradient(bar, edgeGradient(theme.ControlStroke, theme.ControlStrokeStrong, 0, 1), 0)
 		})
 	})
 	ui.Effect(func() {

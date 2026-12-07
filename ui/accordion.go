@@ -3,8 +3,6 @@ package vlenyui
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-
-	"github.com/vleny/vleny-ui/theme"
 )
 
 // AccordionItem is one section of an Accordion. The zero value is a collapsed
@@ -37,7 +35,6 @@ type AccordionItem struct {
 // rather than panicking, and a rebuild starts it collapsed again. Pass a signal
 // to keep it across rebuilds.
 func Accordion(items []AccordionItem) ui.Element {
-	tk := theme.Of()
 	acc := ui.AccordionBase()
 	acc.Root.Style(s.Width(s.Fill), s.NoShrink(true), s.Gap(accordionGap))
 	acc.Root.Children(func() {
@@ -55,8 +52,8 @@ func Accordion(items []AccordionItem) ui.Element {
 				// created, so it has to be built here: only then are the header
 				// and the panel it opens both children of item, in that order.
 				parts := acc.Item(open)
-				disclosureTrigger(tk, parts, open, it.Label, "")
-				disclosurePanel(tk, parts, false, it.Body)
+				disclosureTrigger(parts, open, it.Label, "")
+				disclosurePanel(parts, false, it.Body)
 			})
 		}
 	})

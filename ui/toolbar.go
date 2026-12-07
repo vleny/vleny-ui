@@ -39,7 +39,7 @@ func toolbarBand(label string, padY float32, body func()) ui.Element {
 		s.Height(toolbarHeight), s.PaddingY(padY), s.PaddingX(toolbarPaddingX),
 		s.Gap(toolbarGap), s.Background(s.Palette.Background),
 		s.BorderWidth(0, 0, 1, 0),
-		s.BorderColor(func() s.Color { return theme.Of().BorderHairline }),
+		s.BorderColor(theme.BorderHairline),
 	)
 	return withLabel(bar, label)
 }

@@ -174,7 +174,7 @@ func (s *NodeEditorState) minimapCenterAt(x, y float64) {
 // viewport when it does not cover the whole content. It runs in a Draw
 // callback, so it only reads the frame's geometry (L-030).
 func (s *NodeEditorState) drawMinimap(pl *ui.Painter, r ui.Rect) {
-	s.tk = theme.Of()
+	s.tk = theme.OfPainter(pl)
 	tk := s.tk
 	g := s.active
 	if tk == nil || g == nil {

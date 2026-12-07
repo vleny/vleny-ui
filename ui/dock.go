@@ -372,7 +372,7 @@ func Dock(layout *DockLayout, p DockProps) ui.Element {
 	// change rather than once per frame.
 	dock := ui.Column().Style(
 		style.Width(style.Fill), style.Height(style.Fill),
-		style.Overflow(style.Clip), style.Background(func() style.Color { return theme.Of().Canvas }),
+		style.Overflow(style.Clip), style.Background(theme.Canvas),
 	)
 	state := &dockRenderState{
 		c:           c,

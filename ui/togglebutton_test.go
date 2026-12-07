@@ -127,18 +127,17 @@ func TestToggleButtonNeedsOn(t *testing.T) {
 // The on face is the checked WinUI look: accent at rest, and the primary ramp
 // only when On asks for it; both step with the pointer.
 func TestToggleButtonFace(t *testing.T) {
-	tk := theme.Dark()
-	bg, fg := toggleButtonFace(&tk, Default, buttonRest)
-	if bg != tk.Accent || fg != tk.AccentForeground {
-		t.Errorf("default on face = %v / %v, want accent %v / %v", bg, fg, tk.Accent, tk.AccentForeground)
+	bg, fg := toggleButtonFace(Default, buttonRest)
+	if bg != theme.Accent || fg != theme.AccentForeground {
+		t.Errorf("default on face = %v / %v, want accent %v / %v", bg, fg, theme.Accent, theme.AccentForeground)
 	}
-	if bg, _ := toggleButtonFace(&tk, Filled, buttonHover); bg != tk.AccentHover {
-		t.Errorf("hovered filled on face = %v, want %v", bg, tk.AccentHover)
+	if bg, _ := toggleButtonFace(Filled, buttonHover); bg != theme.AccentHover {
+		t.Errorf("hovered filled on face = %v, want %v", bg, theme.AccentHover)
 	}
-	if bg, fg := toggleButtonFace(&tk, Primary, buttonRest); bg != tk.Primary || fg != tk.PrimaryForeground {
-		t.Errorf("primary on face = %v / %v, want %v / %v", bg, fg, tk.Primary, tk.PrimaryForeground)
+	if bg, fg := toggleButtonFace(Primary, buttonRest); bg != theme.Primary || fg != theme.PrimaryForeground {
+		t.Errorf("primary on face = %v / %v, want %v / %v", bg, fg, theme.Primary, theme.PrimaryForeground)
 	}
-	if bg, _ := toggleButtonFace(&tk, Link, buttonActive); bg != tk.AccentActive {
-		t.Errorf("pressed link on face = %v, want the default's %v", bg, tk.AccentActive)
+	if bg, _ := toggleButtonFace(Link, buttonActive); bg != theme.AccentActive {
+		t.Errorf("pressed link on face = %v, want the default's %v", bg, theme.AccentActive)
 	}
 }

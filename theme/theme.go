@@ -81,7 +81,7 @@ func accentStep(c s.Color, t Tokens, amount float32) s.Color {
 // than the theme.
 func accentText(c s.Color) s.Color {
 	black, white := s.RGB(0, 0, 0), s.RGB(255, 255, 255)
-	if contrast(black, c) >= contrast(white, c) {
+	if ContrastRatio(black, c) >= ContrastRatio(white, c) {
 		return black
 	}
 	return white
@@ -104,11 +104,12 @@ func accentAlphas(t Tokens) (subtle, border float32) {
 	return subtle, border
 }
 
-// luminance is the relative luminance WCAG contrast is measured against.
-func luminance(c s.Color) float64 {
+// RelativeLuminance is the relative luminance WCAG contrast is measured
+// against.
+func RelativeLuminance(c s.Color) float64 {
 	ch := func(v uint8) float64 {
 		f := float64(v) / 255
-		if f <= 0.03928 {
+		if f <= 0.04045 {
 			return f / 12.92
 		}
 		return math.Pow((f+0.055)/1.055, 2.4)
@@ -116,9 +117,9 @@ func luminance(c s.Color) float64 {
 	return 0.2126*ch(c.R) + 0.7152*ch(c.G) + 0.0722*ch(c.B)
 }
 
-// contrast is the WCAG contrast ratio between two opaque colors.
-func contrast(a, b s.Color) float64 {
-	la, lb := luminance(a), luminance(b)
+// ContrastRatio is the WCAG contrast ratio between two opaque colors.
+func ContrastRatio(a, b s.Color) float64 {
+	la, lb := RelativeLuminance(a), RelativeLuminance(b)
 	hi, lo := max(la, lb), min(la, lb)
 	return (hi + 0.05) / (lo + 0.05)
 }
@@ -211,24 +212,43 @@ func Compile(t Tokens) *ui.Theme {
 		Font:            font,
 		TooltipDelay:    tooltipDelay,
 	}
-	// Disabled elements dim by the kit's own rule; the tokens already carry
-	// the disabled colors.
-	th.DisableAutoDimming = false
-	e := &themeEntry{theme: th, tokens: &t}
-	themes.Store(th, e)
-	lastTheme.Store(e)
+	register(th, t)
 	return th
 }
 
-// Of returns the tokens of the theme the widgets being built take. A theme the
-// kit did not compile still reads the kit's dark palette, so a Themed subtree
-// or an application theme keeps one look.
+// register records the tokens of a compiled theme, so OfTheme can find them.
+// Every theme MyGo may hand back is registered: Compile for a palette, and
+// OfTheme for a foreign, dimmed or preferences-following theme it derives.
+func register(th *ui.Theme, t Tokens) *themeEntry {
+	e := &themeEntry{theme: th, tokens: &t}
+	themes.Store(th, e)
+	lastTheme.Store(e)
+	return e
+}
+
+// Of returns the tokens of the theme the widget being built takes. A binding,
+// memo or effect reading it runs again when the window's theme changes; a
+// view body reads it once.
 //
 // The tokens are shared, as Theme's are: callers must not modify them. A
 // variant is a new palette compiled with Compile, not an edit of this one.
+// Draw and DrawOver callbacks should use OfPainter, which resolves the theme
+// the painter actually draws with, including a Themed subtree and the dimmed
+// accent of an inactive window.
 func Of() *Tokens {
-	c := ui.Current()
-	th := c.Theme()
+	return OfTheme(ui.Current().Theme())
+}
+
+// OfTheme returns the tokens of th. A theme Compile made keeps the palette it
+// came from. Any other theme (a foreign one, a Themed variant, the dimmed
+// copy of an inactive window, or one Theme.WithPreferences made) is derived
+// from the kit palette of the same appearance, with the twenty native roles
+// read back from th. That keeps a light native theme from mixing with dark kit
+// roles, and lets an inactive or high-contrast theme reach the kit's colors.
+func OfTheme(th *ui.Theme) *Tokens {
+	if th == nil {
+		return &darkTokens
+	}
 	if e := lastTheme.Load(); e != nil && e.theme == th {
 		return e.tokens
 	}
@@ -237,7 +257,77 @@ func Of() *Tokens {
 		lastTheme.Store(entry)
 		return entry.tokens
 	}
-	return &darkTokens
+	t := Light()
+	if th.Dark {
+		t = Dark()
+	}
+	derive(&t, th)
+	return register(th, t).tokens
+}
+
+// OfPainter returns the tokens of the theme p paints with. Use it in a Draw
+// or DrawOver callback instead of Of: p.Theme() is the scoped theme of a
+// Themed subtree and, in a window not drawn active, the copy with the accent
+// faded to InactiveAccent.
+func OfPainter(p *ui.Painter) *Tokens {
+	return OfTheme(p.Theme())
+}
+
+// derive writes the roles a foreign theme can carry back into t. The kit-only
+// neutrals keep the appearance's values; the twenty native roles and the
+// metrics follow th.
+func derive(t *Tokens, th *ui.Theme) {
+	t.Dark = th.Dark
+	t.Canvas = th.Background
+	t.ControlFill = th.Surface
+	t.Fill = th.SurfaceHover
+	t.FillStrong = th.SurfacePressed
+	t.ControlStroke = th.Border
+	if th.BorderStrong.IsSet() {
+		t.ControlStrokeStrong = th.Resolve(th.BorderStrong)
+	} else {
+		// MyGo falls back to a mix of the border and the text tone.
+		t.ControlStrokeStrong = th.Resolve(th.Border).Mix(th.Resolve(th.Text), 0.25)
+	}
+	t.TextPrimary = th.Text
+	t.TextSecondary = th.TextMuted
+	t.Accent = th.Accent
+	t.AccentHover = th.AccentHover
+	t.AccentActive = th.AccentPressed
+	t.AccentForeground = th.AccentText
+	t.Primary = th.Accent
+	t.PrimaryHover = th.AccentHover
+	t.PrimaryActive = th.AccentPressed
+	t.PrimaryForeground = th.AccentText
+	t.Error = th.Danger
+	t.Warning = th.Warning
+	t.Success = th.Success
+	t.Info = th.Accent
+	t.InfoHover = th.AccentHover
+	t.InfoActive = th.AccentPressed
+	t.InfoForeground = th.AccentText
+	if th.FontSize > 0 {
+		scale := th.FontSize / BodySize
+		t.FontSize, t.FontSizeSM = th.FontSize, MetaSize*scale
+	}
+	if th.Radius > 0 {
+		t.RadiusSM, t.RadiusMD = th.Radius, th.Radius
+	}
+	if th.FocusRingWidth > 0 {
+		t.FocusRingWidth = th.FocusRingWidth
+	}
+	if th.FocusRingOffset > 0 {
+		t.FocusRingOffset = th.FocusRingOffset
+	}
+	if th.ScrollbarWidth > 0 {
+		t.ScrollbarWidth = th.ScrollbarWidth
+	}
+	if th.Spacing > 0 {
+		t.Spacing = th.Spacing
+	}
+	if th.TooltipDelay != 0 {
+		t.TooltipDelay = th.TooltipDelay
+	}
 }
 
 // Elevation is one of the kit's shadow levels: a dialog sits highest, a
@@ -253,26 +343,31 @@ const (
 // The shadows are two soft layers, not a ring: the panel's own border draws
 // the edge, and the shadow carries the depth. The alphas stay close to
 // WinUI's flyout and dialog shadows; a dark palette needs a heavier one than a
-// light palette to read at all. s.Shadow keeps its shadows by pointer, so they
-// are built once here and shared.
-var darkShadows = map[Elevation][]s.BoxShadow{
-	ElevationDialog:  {{Y: 20, Blur: 48, Color: s.RGBA(0, 0, 0, 0.42)}, {Y: 4, Blur: 12, Color: s.RGBA(0, 0, 0, 0.18)}},
-	ElevationOverlay: {{Y: 8, Blur: 24, Color: s.RGBA(0, 0, 0, 0.30)}, {Y: 2, Blur: 6, Color: s.RGBA(0, 0, 0, 0.14)}},
-	ElevationTooltip: {{Y: 4, Blur: 12, Color: s.RGBA(0, 0, 0, 0.24)}, {Y: 1, Blur: 3, Color: s.RGBA(0, 0, 0, 0.10)}},
-}
-
-var lightShadows = map[Elevation][]s.BoxShadow{
-	ElevationDialog:  {{Y: 20, Blur: 48, Color: s.RGBA(0, 0, 0, 0.18)}, {Y: 4, Blur: 12, Color: s.RGBA(0, 0, 0, 0.07)}},
-	ElevationOverlay: {{Y: 8, Blur: 24, Color: s.RGBA(0, 0, 0, 0.11)}, {Y: 2, Blur: 6, Color: s.RGBA(0, 0, 0, 0.05)}},
-	ElevationTooltip: {{Y: 4, Blur: 12, Color: s.RGBA(0, 0, 0, 0.08)}, {Y: 1, Blur: 3, Color: s.RGBA(0, 0, 0, 0.04)}},
+// light palette to read at all. The colors are LightDark pairs, so a shadow
+// follows the window's appearance while it paints, with no rebuild.
+var shadowLayers = map[Elevation][]s.BoxShadow{
+	ElevationDialog: {
+		{Y: 20, Blur: 48, Color: s.LightDark(s.RGBA(0, 0, 0, 0.18), s.RGBA(0, 0, 0, 0.42))},
+		{Y: 4, Blur: 12, Color: s.LightDark(s.RGBA(0, 0, 0, 0.07), s.RGBA(0, 0, 0, 0.18))},
+	},
+	ElevationOverlay: {
+		{Y: 8, Blur: 24, Color: s.LightDark(s.RGBA(0, 0, 0, 0.11), s.RGBA(0, 0, 0, 0.30))},
+		{Y: 2, Blur: 6, Color: s.LightDark(s.RGBA(0, 0, 0, 0.05), s.RGBA(0, 0, 0, 0.14))},
+	},
+	ElevationTooltip: {
+		{Y: 4, Blur: 12, Color: s.LightDark(s.RGBA(0, 0, 0, 0.08), s.RGBA(0, 0, 0, 0.24))},
+		{Y: 1, Blur: 3, Color: s.LightDark(s.RGBA(0, 0, 0, 0.04), s.RGBA(0, 0, 0, 0.10))},
+	},
 }
 
 // Elevate gives e the shadow of level. The panel draws its own edge, so a
 // floating surface reads as a layer, not as an outline.
+func Elevate(e ui.Element, level Elevation) ui.Element {
+	return e.Style(s.Shadow(shadowLayers[level]))
+}
+
+// Elevate gives e the shadow of level, as the package function does. It keeps
+// the method for callers that hold a Tokens value.
 func (t *Tokens) Elevate(e ui.Element, level Elevation) ui.Element {
-	layers := darkShadows[level]
-	if !t.Dark {
-		layers = lightShadows[level]
-	}
-	return e.Style(s.Shadow(layers))
+	return Elevate(e, level)
 }

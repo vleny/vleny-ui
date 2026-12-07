@@ -6,15 +6,12 @@ import (
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-
-	"github.com/vleny/vleny-ui/theme"
 )
 
 // A toast's Type selects the tone, and so the icon, it shares with the message
 // surface. An unknown or empty type falls back to information rather than
 // drawing nothing.
 func TestToastTypeMapping(t *testing.T) {
-	tk := theme.Dark()
 	cases := []struct {
 		typ      string
 		tone     Tone
@@ -32,7 +29,7 @@ func TestToastTypeMapping(t *testing.T) {
 			t.Errorf("type %q chose tone %v, want %v", tc.typ, got, tc.tone)
 			continue
 		}
-		if got := toastTone(&tk, tc.typ).icon; got != Icon(tc.iconName) {
+		if got := toastTone(tc.typ).icon; got != Icon(tc.iconName) {
 			t.Errorf("type %q icon is not %q", tc.typ, tc.iconName)
 		}
 	}

@@ -24,13 +24,11 @@ type ProgressProps struct {
 // indicator whose value runs from 0 to 1. The kit replaces only the track and
 // fill colors, which MyGo exposes through Background and TextColor.
 func Progress(value float32, p ProgressProps) ui.Element {
+	_, fg := toneColorsOf(p.Tone)
 	return ui.ProgressBar(clampProgress(value)).Style(
 		s.Height(progressHeight),
 		s.Radius(progressHeight/2),
-		themed(func(tk *theme.Tokens) s.Attr {
-			_, fg := toneColorsOf(tk, p.Tone)
-			return s.Of(s.Background(tk.FillSubtle), s.TextColor(fg))
-		}),
+		s.Background(theme.FillSubtle), s.TextColor(fg),
 	)
 }
 

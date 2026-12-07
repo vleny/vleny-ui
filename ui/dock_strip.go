@@ -141,7 +141,7 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 			)
 		}
 		if glyph != nil {
-			lucide(glyph, dockTabGlyphSize, choiceTextColor(tk, on, false, false)).
+			lucide(glyph, dockTabGlyphSize, choiceTextColor(on, false, false)).
 				Style(style.NoShrink(true), style.GroupHover(style.TextColor(tk.TextPrimary)))
 		}
 		if !compactPinned {
@@ -150,7 +150,7 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 				style.FixedLineHeight(BodyLine),
 				style.SingleLine(true),
 				style.MaxWidth(dockTabMaxWidth),
-				style.TextColor(choiceTextColor(tk, on, false, false)),
+				style.TextColor(choiceTextColor(on, false, false)),
 				style.GroupHover(style.TextColor(tk.TextPrimary)),
 			)
 		}
@@ -405,7 +405,7 @@ func (s *dockRenderState) bindStripDrop(host dockHost, row ui.Element, res dockS
 				style.Width(dockDropBar),
 				style.Bottom(dockTabStripInset-dockDropBar/2),
 				style.Radius(dockDropBar/2),
-				style.Background(func() style.Color { return theme.Of().Primary }),
+				style.Background(theme.Primary),
 			)
 		})
 	})

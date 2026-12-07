@@ -68,11 +68,11 @@ func ColorField(color *ui.Signal[s.Color], p ColorFieldProps) ui.Element {
 		Style(
 			s.Height(InlineHeight),
 			s.Padding(controlPadY, controlPadX),
-			s.Radius(func() float32 { return theme.Of().RadiusSM }),
+			s.Radius(theme.RadiusSM),
 			s.Gap(selectGap),
 			s.Align(s.Center),
 			s.Cursor(s.CursorPointer),
-			s.FontSize(func() float32 { return theme.Of().FontSize }),
+			s.FontSize(theme.FontSize),
 			s.Background(s.Palette.Surface),
 			s.Hover(s.Background(s.Palette.SurfaceHover)),
 			s.Pressed(s.Background(s.Palette.SurfacePressed)),
@@ -124,7 +124,7 @@ func ColorField(color *ui.Signal[s.Color], p ColorFieldProps) ui.Element {
 			Style(
 				s.Width(selectGlyphSize),
 				s.Height(selectGlyphSize),
-				s.TextColor(func() s.Color { return theme.Of().Icon }),
+				s.TextColor(theme.Icon),
 				s.NoShrink(true),
 			).
 			AccessHidden(true)
@@ -180,13 +180,13 @@ func colorFieldPopover(anchor ui.Element, open *ui.Signal[bool], label string, b
 			s.Padding(popoverPadding),
 			s.MinWidth(popoverMinWidth),
 			s.MaxWidth(popoverMaxWidth),
-			s.Background(func() s.Color { return theme.Of().SurfaceRaised }),
-			s.Radius(func() float32 { return theme.Of().RadiusLG }),
+			s.Background(theme.SurfaceRaised),
+			s.Radius(theme.RadiusLG),
 			s.BorderWidth(1),
-			s.BorderColor(func() s.Color { return theme.Of().BorderHairline }),
+			s.BorderColor(theme.BorderHairline),
 			s.TextColor(s.Palette.Text),
 		)
-		theme.Of().Elevate(panel, theme.ElevationOverlay)
+		theme.Elevate(panel, theme.ElevationOverlay)
 		panel.Style(overlayEnter(0, -MotionOverlayY))
 		if label != "" {
 			panel.Label(label)
@@ -276,7 +276,7 @@ func ColorWell(color *ui.Signal[s.Color], p ColorWellProps) ui.Element {
 		Style(
 			s.Width(size),
 			s.Height(size),
-			s.Radius(func() float32 { return theme.Of().RadiusSM }),
+			s.Radius(theme.RadiusSM),
 			s.Cursor(s.CursorPointer),
 		).
 		Role(ui.RoleColorWell).
@@ -304,7 +304,7 @@ func ColorWell(color *ui.Signal[s.Color], p ColorWellProps) ui.Element {
 			// that built it, where the element is expired (L-030).
 			pressedNow, hoveredNow = pressed.Peek(), hovered.Peek()
 		}
-		tk := theme.Of()
+		tk := theme.OfPainter(pl)
 		fill := tk.ControlFill
 		switch {
 		case pressedNow:

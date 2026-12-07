@@ -91,27 +91,6 @@ func applyGroupLook(g ui.Element, label string, horizontal bool) ui.Element {
 	return g
 }
 
-// styleStripChoice gives a tab or a segment the look the two share: the body
-// type, the pointer cursor, the choice text tone, the chosen weight and the
-// idle hover fill. A disabled choice keeps the idle tone; the base dims it.
-// The hover fill fades on the kit's row transition, so it does not flash
-// while the pill is still travelling.
-func styleStripChoice(e ui.Element, tk *theme.Tokens, on, hovered, disabled bool) ui.Element {
-	e.Disabled(disabled).Style(
-		s.Align(s.Center),
-		s.FontSize(tk.FontSize),
-		s.Cursor(s.CursorPointer),
-		s.TextColor(choiceTextColor(tk, on, hovered, disabled)),
-		RowTransition,
-	)
-	if on {
-		e.Style(s.FontWeight(fontWeightMedium))
-	} else if hovered && !disabled {
-		e.Style(s.Background(tk.FillSubtle))
-	}
-	return e
-}
-
 // choiceFaceState returns the fill and border of a choice part way to the
 // chosen face at pointer state state, which runs from 0 at rest through 1
 // under the pointer to 2 pressed. Each end steps one fill as the pointer comes

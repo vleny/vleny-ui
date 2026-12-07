@@ -125,7 +125,7 @@ func timeFieldTouch(c *ui.Context, tm *ui.Signal[time.Time], p TimeFieldProps, t
 	})
 	if !p.Disabled {
 		ui.PopoverBase(trig, open, func(panel ui.Element) {
-			applyPanel(panel, open, tk, popoverMetrics(tk))
+			applyPanel(panel, open, popoverMetrics(tk))
 			panel.Style(s.Margin(popoverGap, 0, 0, 0))
 			if p.Label != "" {
 				panel.Label(p.Label)

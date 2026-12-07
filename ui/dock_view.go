@@ -90,7 +90,7 @@ func (s *dockRenderState) dragMissed(d dockDrag, at ui.Point) {
 // headerRule draws the hairline under a tabset header.
 func (s *dockRenderState) headerRule(header ui.Element) {
 	header.Draw(func(pl *ui.Painter, r ui.Rect) {
-		pl.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - ruleHeight, W: r.W, H: ruleHeight}, theme.Of().Border, 0)
+		pl.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - ruleHeight, W: r.W, H: ruleHeight}, theme.Border, 0)
 	})
 }
 
@@ -134,7 +134,7 @@ func (s *dockRenderState) overflowAction(host dockHost, view ui.Element, res doc
 		mb := ui.MenuBase(s.menuOpen(host))
 		mb.Popup(func(panel ui.Element) {
 			panel.Style(style.Margin(popoverGap, 0, 0, 0))
-			applyPanel(panel, nil, s.tk, popupMetrics(s.tk))
+			applyPanel(panel, nil, popupMetrics(s.tk))
 			menuRows(s.tk, mb, items, nil)
 		})
 		StyleActionIcon(mb.Trigger, Icon("ellipsis"), ActionIconProps{
@@ -315,10 +315,10 @@ func (s *dockRenderState) bindBodyDrop(host dockHost, body ui.Element) {
 		ui.Show(ov.over, func() {
 			ui.Box().IgnoreInput(true).Style(
 				style.Position(style.Absolute),
-				style.Radius(theme.Of().RadiusSM),
+				style.Radius(theme.RadiusSM),
 				style.BorderWidth(ruleHeight),
-				style.BorderColor(func() style.Color { return theme.Of().Primary }),
-				style.Background(func() style.Color { return theme.Of().Primary.Alpha(dockDropFillAlpha) }),
+				style.BorderColor(theme.Primary),
+				style.Background(theme.Primary.Alpha(dockDropFillAlpha)),
 				style.Left(func() style.Length {
 					x, _, _, _ := dockDropBox(ov.zone.Get(), size.Get().Width, size.Get().Height)
 					return style.Px(x)
@@ -502,7 +502,7 @@ func (s *dockRenderState) borderRail(b *DockBorder, vertical bool) func() {
 		})
 		rail.Draw(func(pl *ui.Painter, r ui.Rect) {
 			// The rail meets the content on its inner edge.
-			col := theme.Of().Border
+			col := theme.Border
 			if vertical {
 				x := r.X + r.W - 1
 				if b.Edge == DockRight {
@@ -547,7 +547,7 @@ func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bo
 		// A saved tab's icon name may come from another build, so an unknown
 		// one drops the glyph instead of panicking.
 		if glyph := iconNamed(t.Icon); glyph != nil {
-			lucide(glyph, dockTabGlyphSize, choiceTextColor(tk, on, false, false)).
+			lucide(glyph, dockTabGlyphSize, choiceTextColor(on, false, false)).
 				Style(style.NoShrink(true), style.GroupHover(style.TextColor(tk.TextPrimary)))
 		}
 		if !vertical {
@@ -556,7 +556,7 @@ func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bo
 				style.FixedLineHeight(tk.FontSize*1.5),
 				style.SingleLine(true),
 				style.MaxWidth(dockTabMaxWidth),
-				style.TextColor(choiceTextColor(tk, on, false, false)),
+				style.TextColor(choiceTextColor(on, false, false)),
 				style.GroupHover(style.TextColor(tk.TextPrimary)),
 			)
 		}
@@ -688,7 +688,7 @@ func (s *dockRenderState) borderDrop(host dockHost, e ui.Element) {
 			ui.Box().IgnoreInput(true).Style(
 				style.Position(style.Absolute),
 				style.Left(0), style.Top(0), style.Right(0), style.Bottom(0),
-				style.Background(func() style.Color { return theme.Of().Primary.Alpha(dockDropTintAlpha) }),
+				style.Background(theme.Primary.Alpha(dockDropTintAlpha)),
 			)
 		})
 	})
@@ -1025,7 +1025,7 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost, fs *dockFloat
 		}
 	})
 	header.Draw(func(pl *ui.Painter, r ui.Rect) {
-		pl.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - ruleHeight, W: r.W, H: ruleHeight}, theme.Of().Border, 0)
+		pl.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - ruleHeight, W: r.W, H: ruleHeight}, theme.Border, 0)
 	})
 	if gone || s.props.Locked {
 		return
@@ -1291,7 +1291,7 @@ func (s *dockRenderState) emptyRoot() {
 			ui.Box().IgnoreInput(true).Style(
 				style.Position(style.Absolute),
 				style.Left(0), style.Top(0), style.Right(0), style.Bottom(0),
-				style.Background(func() style.Color { return theme.Of().Primary.Alpha(dockDropTintAlpha) }),
+				style.Background(theme.Primary.Alpha(dockDropTintAlpha)),
 			)
 		})
 	})

@@ -14,18 +14,17 @@ import (
 // color of its own; the neutral tone and an out-of-range integer take the
 // neutral fill and text, so a bad tone never panics.
 func TestToneColorsOf(t *testing.T) {
-	tk := theme.Dark()
 	for _, tone := range []Tone{ToneSuccess, ToneError, ToneWarning, ToneInfo} {
-		bg, fg := toneColorsOf(&tk, tone)
-		want := messageToneOf(&tk, tone)
+		bg, fg := toneColorsOf(tone)
+		want := messageToneOf(tone)
 		if bg != want.BG || fg != want.FG {
 			t.Errorf("tone %v = %v/%v, want the message tone %v/%v",
 				tone, bg, fg, want.BG, want.FG)
 		}
 	}
 	for _, tone := range []Tone{ToneNeutral, Tone(99)} {
-		bg, fg := toneColorsOf(&tk, tone)
-		if bg != tk.FillSubtle || fg != tk.TextSecondary {
+		bg, fg := toneColorsOf(tone)
+		if bg != theme.FillSubtle || fg != theme.TextSecondary {
 			t.Errorf("tone %v = %v/%v, want the neutral fill and text", tone, bg, fg)
 		}
 	}

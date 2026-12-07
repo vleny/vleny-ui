@@ -47,9 +47,7 @@ func Chip(text string, p ChipProps) ui.Element {
 		s.NoShrink(true),
 		s.Cursor(s.CursorPointer),
 		RowTransition,
-		themed(func(tk *theme.Tokens) s.Attr {
-			return chipStyle(tk, p.Selected, p.Disabled)
-		}),
+		chipStyle(p.Selected, p.Disabled),
 	).Unselectable().Checked(p.Selected).Disabled(p.Disabled)
 	if text != "" {
 		b.Label(text)
@@ -74,12 +72,12 @@ func Chip(text string, p ChipProps) ui.Element {
 }
 
 // chipStyle is the pill's fills, border and text in the resting, hovered and
-// pressed states. The tokens outside the palette need the theme's values, so
-// the whole bundle, states included, is rebuilt in a dynamic binding.
-func chipStyle(tk *theme.Tokens, selected, disabled bool) s.Attr {
-	restBG, restBorder, restFG := chipColors(tk, selected, false, false, disabled)
-	hoverBG, hoverBorder, hoverFG := chipColors(tk, selected, true, false, disabled)
-	pressBG, pressBorder, pressFG := chipColors(tk, selected, false, true, disabled)
+// pressed states. The roles resolve as the theme paints, so the whole bundle,
+// states included, stays constant.
+func chipStyle(selected, disabled bool) s.Attr {
+	restBG, restBorder, restFG := chipColors(selected, false, false, disabled)
+	hoverBG, hoverBorder, hoverFG := chipColors(selected, true, false, disabled)
+	pressBG, pressBorder, pressFG := chipColors(selected, false, true, disabled)
 	return s.Of(
 		s.Background(restBG),
 		s.BorderWidth(1),
@@ -93,21 +91,21 @@ func chipStyle(tk *theme.Tokens, selected, disabled bool) s.Attr {
 // chipColors picks the pill's fill, border and text. Selected keeps the
 // spotlight fill under the pointer; a disabled chip drops its outline and text
 // instead of keeping a bright state the pointer cannot reach.
-func chipColors(tk *theme.Tokens, selected, hovered, pressed, disabled bool) (bg, border, fg s.Color) {
+func chipColors(selected, hovered, pressed, disabled bool) (bg, border, fg s.Color) {
 	if disabled {
-		return s.Transparent, tk.BorderHairline, tk.TextDisabled
+		return s.Transparent, theme.BorderHairline, theme.TextDisabled
 	}
 	switch {
 	case selected && pressed:
-		return tk.FillStrong, tk.Border, tk.TextPrimary
+		return theme.FillStrong, theme.Border, theme.TextPrimary
 	case selected && hovered:
-		return tk.FillStrong, tk.Border, tk.TextPrimary
+		return theme.FillStrong, theme.Border, theme.TextPrimary
 	case selected:
-		return tk.SurfaceOverlay, tk.Border, tk.TextPrimary
+		return theme.SurfaceOverlay, theme.Border, theme.TextPrimary
 	case pressed:
-		return tk.FillStrong, tk.Border, tk.TextPrimary
+		return theme.FillStrong, theme.Border, theme.TextPrimary
 	case hovered:
-		return tk.FillStrong, tk.Border, tk.TextPrimary
+		return theme.FillStrong, theme.Border, theme.TextPrimary
 	}
-	return s.Transparent, tk.Border, tk.TextSecondary
+	return s.Transparent, theme.Border, theme.TextSecondary
 }

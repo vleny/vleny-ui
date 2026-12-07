@@ -11,7 +11,6 @@ import (
 )
 
 func TestInputLook(t *testing.T) {
-	tk := theme.Dark()
 	tests := []struct {
 		name                string
 		readOnly            bool
@@ -20,17 +19,17 @@ func TestInputLook(t *testing.T) {
 		{
 			"editable",
 			false,
-			tk.SurfaceInput, tk.TextPrimary, tk.TextPlaceholder,
+			theme.SurfaceInput, theme.TextPrimary, theme.TextPlaceholder,
 		},
 		{
 			"read only",
 			true,
-			tk.Surface, tk.TextSecondary, tk.TextPlaceholder,
+			theme.Surface, theme.TextSecondary, theme.TextPlaceholder,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			bg, fg, placeholder := inputLook(&tk, tt.readOnly)
+			bg, fg, placeholder := inputLook(tt.readOnly)
 			if bg != tt.bg || fg != tt.fg || placeholder != tt.placeholder {
 				t.Fatalf("inputLook(%v) = (%v, %v, %v), want (%v, %v, %v)",
 					tt.readOnly, bg, fg, placeholder, tt.bg, tt.fg, tt.placeholder)

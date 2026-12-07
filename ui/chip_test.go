@@ -12,23 +12,22 @@ import (
 // A chosen chip keeps the spotlight fill, a resting one stays flat, and a
 // disabled one drops both the fill and the text contrast.
 func TestChipColors(t *testing.T) {
-	tk := theme.Dark()
 	cases := []struct {
 		name                            string
 		selected, hovered, pressed, off bool
 		wantBG, wantBorder, wantFG      s.Color
 	}{
-		{"rest", false, false, false, false, s.Transparent, tk.Border, tk.TextSecondary},
-		{"hover", false, true, false, false, tk.FillStrong, tk.Border, tk.TextPrimary},
-		{"pressed", false, false, true, false, tk.FillStrong, tk.Border, tk.TextPrimary},
-		{"selected", true, false, false, false, tk.SurfaceOverlay, tk.Border, tk.TextPrimary},
-		{"selected hover", true, true, false, false, tk.FillStrong, tk.Border, tk.TextPrimary},
-		{"selected pressed", true, false, true, false, tk.FillStrong, tk.Border, tk.TextPrimary},
-		{"disabled", true, true, true, true, s.Transparent, tk.BorderHairline, tk.TextDisabled},
+		{"rest", false, false, false, false, s.Transparent, theme.Border, theme.TextSecondary},
+		{"hover", false, true, false, false, theme.FillStrong, theme.Border, theme.TextPrimary},
+		{"pressed", false, false, true, false, theme.FillStrong, theme.Border, theme.TextPrimary},
+		{"selected", true, false, false, false, theme.SurfaceOverlay, theme.Border, theme.TextPrimary},
+		{"selected hover", true, true, false, false, theme.FillStrong, theme.Border, theme.TextPrimary},
+		{"selected pressed", true, false, true, false, theme.FillStrong, theme.Border, theme.TextPrimary},
+		{"disabled", true, true, true, true, s.Transparent, theme.BorderHairline, theme.TextDisabled},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			bg, border, fg := chipColors(&tk, tc.selected, tc.hovered, tc.pressed, tc.off)
+			bg, border, fg := chipColors(tc.selected, tc.hovered, tc.pressed, tc.off)
 			if bg != tc.wantBG || border != tc.wantBorder || fg != tc.wantFG {
 				t.Fatalf("got %v/%v/%v, want %v/%v/%v",
 					bg, border, fg, tc.wantBG, tc.wantBorder, tc.wantFG)

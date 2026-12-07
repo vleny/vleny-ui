@@ -38,7 +38,7 @@ func Switch(on *ui.Signal[bool]) ui.Element {
 	fill := ui.AnimateTo(func() float32 { return onAmount(on.Get()) }, switchFillMotion)
 	state := choicePointerState(hover, press, switchStateMotion)
 	sw.Draw(func(p *ui.Painter, r ui.Rect) {
-		tk := theme.Of()
+		tk := theme.OfPainter(p)
 		rtl := ui.Current().Direction() == ui.RightToLeft
 		// The painter gates the pointer state: MyGo still tells the switch's
 		// OnHover of the pointer while it is disabled, so the animated state can
@@ -70,8 +70,8 @@ func Switch(on *ui.Signal[bool]) ui.Element {
 func switchFaceAt(tk *theme.Tokens, on bool, fill, state float32) (track, knob s.Color) {
 	hot, press := choicePointerAmounts(state)
 	off := pointerStep(tk.SurfaceOverlay,
-		layer(tk.SurfaceOverlay, tk.FillSubtle),
-		layer(tk.SurfaceOverlay, tk.Fill), hot, press)
+		theme.Layer(tk.SurfaceOverlay, tk.FillSubtle),
+		theme.Layer(tk.SurfaceOverlay, tk.Fill), hot, press)
 	lit := pointerStep(tk.Accent, tk.AccentHover, tk.AccentActive, hot, press)
 	track = theme.Mix(off, lit, fill)
 	if on {

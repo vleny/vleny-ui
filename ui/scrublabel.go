@@ -62,11 +62,10 @@ func ScrubLabel(value *ui.Signal[float64], lo, hi, step float64, p ScrubLabelPro
 	if value == nil {
 		panic("vlenyui: ScrubLabel needs a non-nil value pointer")
 	}
-	tk := theme.Of()
 	hovered := ui.NewSignal(false)
 	pressed := ui.NewSignal(false)
 
-	row := ui.ButtonBase().Style(s.Height(InlineHeight), s.Padding(0, controlPadX, 0, controlPadX), s.Gap(scrubGap), s.Align(s.Center), s.NoShrink(true), s.Radius(tk.RadiusSM)).Unselectable().
+	row := ui.ButtonBase().Style(s.Height(InlineHeight), s.Padding(0, controlPadX, 0, controlPadX), s.Gap(scrubGap), s.Align(s.Center), s.NoShrink(true), s.Radius(theme.RadiusSM)).Unselectable().
 		Role(ui.RoleSlider).Style(RowTransition).Disabled(p.Disabled)
 	if !p.Disabled {
 		row = row.Style(s.Cursor(s.CursorResizeEW))
@@ -88,7 +87,7 @@ func ScrubLabel(value *ui.Signal[float64], lo, hi, step float64, p ScrubLabelPro
 	// The fill and the two tones follow the pointer and the press without a
 	// rebuild, on the row transition's colors.
 	row.Style(s.Dynamic(func() s.Attr {
-		bg, _, _ := scrubColors(theme.Of(), pressed.Get(), hovered.Get(), p.Disabled)
+		bg, _, _ := scrubColors(pressed.Get(), hovered.Get(), p.Disabled)
 		return s.Background(bg)
 	}))
 	row.Children(func() {
@@ -96,7 +95,7 @@ func ScrubLabel(value *ui.Signal[float64], lo, hi, step float64, p ScrubLabelPro
 			ui.Text(p.Caption).Style(
 				s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.SingleLine(true),
 				s.TextColor(func() s.Color {
-					_, _, caption := scrubColors(theme.Of(), pressed.Get(), hovered.Get(), p.Disabled)
+					_, _, caption := scrubColors(pressed.Get(), hovered.Get(), p.Disabled)
 					return caption
 				}),
 			)
@@ -104,7 +103,7 @@ func ScrubLabel(value *ui.Signal[float64], lo, hi, step float64, p ScrubLabelPro
 		ui.Text(func() string { return scrubText(value.Get(), step, p.Format) }).Style(
 			s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.FontFeatures("tnum"), s.SingleLine(true),
 			s.TextColor(func() s.Color {
-				_, fg, _ := scrubColors(theme.Of(), pressed.Get(), hovered.Get(), p.Disabled)
+				_, fg, _ := scrubColors(pressed.Get(), hovered.Get(), p.Disabled)
 				return fg
 			}),
 		)
@@ -117,17 +116,17 @@ func ScrubLabel(value *ui.Signal[float64], lo, hi, step float64, p ScrubLabelPro
 // scrubColors is the row's fill, the value's tone and the caption's tone: the
 // label lifts under the pointer, and the value turns to the accent while a
 // press changes it, so the row reads as active without moving.
-func scrubColors(tk *theme.Tokens, pressed, hovered, disabled bool) (bg, value, caption s.Color) {
+func scrubColors(pressed, hovered, disabled bool) (bg, value, caption s.Color) {
 	if disabled {
-		return s.Transparent, tk.TextDisabled, tk.TextDisabled
+		return s.Transparent, theme.TextDisabled, theme.TextDisabled
 	}
 	switch {
 	case pressed:
-		return tk.Fill, tk.Accent, tk.TextSecondary
+		return theme.Fill, theme.Accent, theme.TextSecondary
 	case hovered:
-		return tk.FillSubtle, tk.TextPrimary, tk.TextSecondary
+		return theme.FillSubtle, theme.TextPrimary, theme.TextSecondary
 	}
-	return s.Transparent, tk.TextPrimary, tk.TextSecondary
+	return s.Transparent, theme.TextPrimary, theme.TextSecondary
 }
 
 // scrubDrag follows the pointer pressing row: each DIP of travel moves the

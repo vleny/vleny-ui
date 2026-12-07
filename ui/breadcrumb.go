@@ -55,7 +55,6 @@ type breadcrumbChevronKey int
 // does not stretch it, as Tabs does.
 func BreadcrumbBar(items []string, onPick func(i int), p BreadcrumbBarProps) ui.Element {
 	c := ui.Current()
-	tk := theme.Of()
 	bar := ui.Row().Style(s.Gap(0), s.Align(s.Center), s.AlignSelf(s.Start), s.Height(InlineHeight))
 	bar.Role(ui.RoleNavigation)
 	bar = withLabel(bar, p.Label)
@@ -96,7 +95,7 @@ func BreadcrumbBar(items []string, onPick func(i int), p BreadcrumbBarProps) ui.
 	}
 	bar.Children(func() {
 		if more {
-			breadcrumbEllipsis(tk, items[:start], onPick, open, p.Overflow).Key(breadcrumbOverflowKey{})
+			breadcrumbEllipsis(items[:start], onPick, open, p.Overflow).Key(breadcrumbOverflowKey{})
 			breadcrumbChevron(chevron).Key(breadcrumbChevronKey(start))
 		}
 		for i := start; i <= last; i++ {
@@ -104,10 +103,10 @@ func BreadcrumbBar(items []string, onPick func(i int), p BreadcrumbBarProps) ui.
 				breadcrumbChevron(chevron).Key(breadcrumbChevronKey(i))
 			}
 			if i == last {
-				breadcrumbCurrent(tk, items[i], i, len(items), lastText).Key(breadcrumbStepKey(i))
+				breadcrumbCurrent(items[i], i, len(items), lastText).Key(breadcrumbStepKey(i))
 				continue
 			}
-			breadcrumbLink(tk, items[i], i, len(items), onPick).Key(breadcrumbStepKey(i))
+			breadcrumbLink(items[i], i, len(items), onPick).Key(breadcrumbStepKey(i))
 		}
 	})
 	return bar
@@ -118,24 +117,20 @@ func BreadcrumbBar(items []string, onPick func(i int), p BreadcrumbBarProps) ui.
 // theme.
 func breadcrumbChevron(name string) ui.Element {
 	return ui.Icon(Icon(name)).Style(s.Width(breadcrumbChevronSize), s.Height(breadcrumbChevronSize),
-		s.TextColor(func() s.Color { return theme.Of().TextTertiary }),
+		s.TextColor(theme.TextTertiary),
 		s.NoShrink(true)).AccessHidden(true)
 }
 
 // breadcrumbLink draws a step before the last: a link that reports its index.
-func breadcrumbLink(tk *theme.Tokens, label string, i, n int, onPick func(int)) ui.Element {
+func breadcrumbLink(label string, i, n int, onPick func(int)) ui.Element {
 	b := ui.ButtonBase().Style(
 		s.Height(InlineHeight), s.Padding(0, breadcrumbItemPadX, 0, breadcrumbItemPadX),
-		s.Radius(tk.RadiusSM), s.Align(s.Center), s.Justify(s.Center),
+		s.Radius(theme.RadiusSM), s.Align(s.Center), s.Justify(s.Center),
 		s.NoShrink(true), s.Cursor(s.CursorPointer), RowTransition,
 		s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.TextColor(s.Palette.Text)),
-		themed(func(tk *theme.Tokens) s.Attr {
-			return s.Of(
-				s.Hover(s.Background(tk.FillSubtle)),
-				s.Pressed(s.Background(tk.Fill)),
-			)
-		}),
+		s.Hover(s.Background(theme.FillSubtle)),
+		s.Pressed(s.Background(theme.Fill)),
 	).Unselectable().
 		Role(ui.RoleLink).Label(label).PositionInSet(i+1, n)
 	b.OnClick(func() {
@@ -151,7 +146,7 @@ func breadcrumbLink(tk *theme.Tokens, label string, i, n int, onPick func(int)) 
 
 // breadcrumbCurrent draws the last step: the page the user is on, at the body
 // text's weight, in the room the fit leaves it.
-func breadcrumbCurrent(tk *theme.Tokens, label string, i, n int, maxWidth float32) ui.Element {
+func breadcrumbCurrent(label string, i, n int, maxWidth float32) ui.Element {
 	row := ui.Row().Style(
 		s.Height(InlineHeight), s.Padding(0, breadcrumbItemPadX, 0, breadcrumbItemPadX),
 		s.Align(s.Center), s.NoShrink(true),
@@ -172,7 +167,7 @@ func breadcrumbCurrent(tk *theme.Tokens, label string, i, n int, maxWidth float3
 // path. It holds the same box as a step so the row keeps one height and
 // rhythm, and names itself for assistive technology when the caller gives it
 // a word.
-func breadcrumbEllipsis(tk *theme.Tokens, hidden []string, onPick func(int), open *ui.Signal[bool], name string) ui.Element {
+func breadcrumbEllipsis(hidden []string, onPick func(int), open *ui.Signal[bool], name string) ui.Element {
 	items := make([]MenuItemProps, len(hidden))
 	for i, label := range hidden {
 		at := i
@@ -186,20 +181,16 @@ func breadcrumbEllipsis(tk *theme.Tokens, hidden []string, onPick func(int), ope
 	}
 	trig := Menu(open, items, nil)
 	trig.Style(
-		s.Height(InlineHeight), s.PaddingX(breadcrumbItemPadX), s.Radius(tk.RadiusSM),
+		s.Height(InlineHeight), s.PaddingX(breadcrumbItemPadX), s.Radius(theme.RadiusSM),
 		s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
 		s.Cursor(s.CursorPointer), RowTransition,
 		s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.TextColor(s.Palette.Text)),
-		themed(func(tk *theme.Tokens) s.Attr {
-			return s.Of(
-				s.Hover(s.Background(tk.FillSubtle)),
-				s.Pressed(s.Background(tk.Fill)),
-				// The open menu keeps the hover fill, so the button reads as the
-				// panel's owner, as an action button does.
-				s.When(open, s.Background(tk.FillSubtle)),
-			)
-		}),
+		s.Hover(s.Background(theme.FillSubtle)),
+		s.Pressed(s.Background(theme.Fill)),
+		// The open menu keeps the hover fill, so the button reads as the
+		// panel's owner, as an action button does.
+		s.When(open, s.Background(theme.FillSubtle)),
 	)
 	trig = withLabel(trig, name)
 	trig.Children(func() {

@@ -75,7 +75,7 @@ func SplitButton(label string, p SplitButtonProps) ui.Element {
 func menuPanelSurface() s.Attr {
 	return s.Of(
 		s.Padding(selectPopupPadding),
-		s.Radius(theme.Of().RadiusLG),
+		s.Radius(theme.RadiusLG),
 		s.Background(s.Palette.Inverse),
 		s.BorderWidth(1), s.BorderColor(s.Palette.Border),
 		s.TextColor(s.Palette.Text),

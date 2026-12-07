@@ -53,7 +53,7 @@ func TitleBar(p TitleBarProps) bool {
 		}
 		ui.Text(p.Title).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.TextColor(s.Palette.Text))
 		if p.Context != "" {
-			ui.Text("·").Style(s.FontSize(ControlTextSize), s.TextColor(func() s.Color { return theme.Of().TextTertiary }))
+			ui.Text("·").Style(s.FontSize(ControlTextSize), s.TextColor(theme.TextTertiary))
 			width := p.ContextWidth
 			if width == 0 {
 				width = titleBarContextWidth
@@ -92,20 +92,19 @@ func StatusBar(body func()) {
 // StatusItem is one clickable entry of the status bar in the quiet text color.
 // A nil action keeps it as plain text.
 func StatusItem(label, tooltip string, onClick func()) {
-	statusItem(label, tooltip, func() s.Color { return theme.Of().TextTertiary }, onClick)
+	statusItem(label, tooltip, theme.TextTertiary, onClick)
 }
 
 // StatusItemColor is StatusItem in a given text color, for an entry that
 // carries a problem or a success.
 func StatusItemColor(label, tooltip string, col s.Color, onClick func()) {
-	statusItem(label, tooltip, func() s.Color { return col }, onClick)
+	statusItem(label, tooltip, col, onClick)
 }
 
-// statusItem draws a status entry in the color col reads each frame, so a
-// caller's token or the kit's quiet tone follows the theme.
-func statusItem(label, tooltip string, col func() s.Color, onClick func()) {
-	tk := theme.Of()
-	b := ui.ButtonBase().Style(s.Height(statusBarItemHeight), s.Padding(0, statusItemPaddingX), s.Radius(tk.RadiusSM), s.Align(s.Center), s.NoShrink(true), RowTransition)
+// statusItem draws a status entry in col. A palette token or a LightDark pair
+// resolves as the theme paints, so the entry follows a runtime switch.
+func statusItem(label, tooltip string, col s.Color, onClick func()) {
+	b := ui.ButtonBase().Style(s.Height(statusBarItemHeight), s.Padding(0, statusItemPaddingX), s.Radius(theme.RadiusSM), s.Align(s.Center), s.NoShrink(true), RowTransition)
 	b.Label(label)
 	if tooltip != "" {
 		Tooltip(b, tooltip)
