@@ -42,5 +42,6 @@ func Autocomplete(value *ui.Signal[string], suggestions []string, p Autocomplete
 - 点击建议或按 Enter 取当前高亮的建议，整段写入 `value`；光标停在末尾而非全选，下一次击键接着追加。
 - 没有匹配项时弹出层直接消失，不画空结果行。
 - 匹配忽略大小写和首尾空格；以查询开头的建议排在前面。
+- 建议文本可以重复：相同的建议各画一行，调用方无需去重。
 - 弹出层贴齐输入框；建议高度超过 504 时内部滚动。
 - `value` 为 nil 信号是编程错误，会 panic。

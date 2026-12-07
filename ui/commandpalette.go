@@ -110,7 +110,7 @@ type CommandPaletteProps struct {
 // the rows selectable and does nothing on Enter or a click. MyGo owns the
 // dialog's backdrop, focus trap, Escape and accessible dialog role; the kit
 // draws the rows.
-func CommandPalette(open *ui.Signal[bool], p CommandPaletteProps, run func(id string)) ui.Element {
+func CommandPalette(open *ui.Signal[bool], p CommandPaletteProps, run func(id string)) {
 	if open == nil {
 		panic("vlenyui: CommandPalette needs a non-nil open signal")
 	}
@@ -222,7 +222,6 @@ func CommandPalette(open *ui.Signal[bool], p CommandPaletteProps, run func(id st
 			}
 		})
 	})
-	return ui.Element{}
 }
 
 // commandPaletteBuild carries what the palette's list needs between the build

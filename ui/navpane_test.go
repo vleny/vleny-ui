@@ -355,6 +355,32 @@ func TestNavFoldButtonTogglesFlag(t *testing.T) {
 	}
 }
 
+// A keyboard toggle swaps the button's icon and name, and the focus stays on
+// the new button so Enter folds and unfolds without a trip through Tab.
+func TestNavFoldButtonKeepsFocus(t *testing.T) {
+	folded := ui.NewSignal(false)
+	tt := ui.NewTester(func() {
+		NavFoldButton(folded, "Collapse", "Expand")
+	}, 200, 100)
+	if err := tt.Focus("Collapse"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(0, ui.KeyEnter)
+	if !folded.Get() {
+		t.Fatal("Enter did not fold the pane")
+	}
+	if !tt.Focused("Expand") {
+		t.Error("the folded button lost the focus")
+	}
+	tt.Key(0, ui.KeyEnter)
+	if folded.Get() {
+		t.Fatal("Enter did not unfold the pane")
+	}
+	if !tt.Focused("Collapse") {
+		t.Error("the unfolded button lost the focus")
+	}
+}
+
 // A nil folded pointer cannot be toggled, so it is a programming error.
 func TestNavFoldButtonNilPanics(t *testing.T) {
 	defer func() {

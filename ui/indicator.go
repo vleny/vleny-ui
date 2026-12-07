@@ -1,7 +1,6 @@
 package vlenyui
 
 import (
-	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -16,9 +15,11 @@ func indicatorSpan(track, item ui.Rect) (x, w float32, ok bool) {
 	return item.X - track.X, item.W, true
 }
 
-// pillSpan is where an animated pill heads: the offset and width of the
-// chosen item, or ok false before layout knows it.
+// pillSpan is where an animated pill heads: the chosen index, its offset and
+// width, or ok false before layout knows them. i is -1 when the index names
+// no item.
 type pillSpan struct {
+	i    int
 	x, w float32
 	ok   bool
 }
@@ -27,12 +28,15 @@ type pillSpan struct {
 // in the strip's Draw callback, after the strip's background and before its
 // items, so the chosen item's label stays on top. selected reports the chosen
 // index, usually a signal's Get, so the pill follows the choice; paint draws
-// the pill from the strip's current box and the animated offset and width.
+// the pill from the strip's current box and the offset and width of the target.
 //
-// The pill is seeded at the first measured span, so it starts settled rather
-// than sliding in from an empty track, and follows later changes of the choice
-// or the layout with the kit's travel. It reports false only when selected is
-// nil.
+// The animated offset and width are seeded at the first measured span, so the
+// pill starts settled rather than sliding in from an empty track, and follows
+// later changes of the choice or the layout with the kit's travel. Layout
+// reports its boxes only after the frame that made them, so the frame before
+// the seed paints the pill at the chosen item's bounds as they are in that
+// same frame, and the strip never starts with no mark. It reports false only
+// when selected is nil.
 func slidePill(strip ui.Element, items []ui.Element, selected func() int,
 	paint func(pl *ui.Painter, r ui.Rect, x, w float32)) bool {
 	if selected == nil {
@@ -41,7 +45,20 @@ func slidePill(strip ui.Element, items []ui.Element, selected func() int,
 	travel := ui.Animation{Duration: MotionNormal, Ease: EaseEnter}
 	px := ui.NewAnimated(0, travel)
 	pw := ui.NewAnimated(0, travel)
+	seeded := false
+	// chosen follows the watch below, which reads the choice as a binding.
+	chosen := -1
 	strip.Draw(func(pl *ui.Painter, r ui.Rect) {
+		if !seeded {
+			// The size readers below land after the frame, so the first frame
+			// finds the chosen item's box in the layout it is painting.
+			if chosen >= 0 && chosen < len(items) {
+				if x, w, ok := indicatorSpan(strip.LayoutBounds(), items[chosen].LayoutBounds()); ok {
+					paint(pl, r, x, w)
+				}
+			}
+			return
+		}
 		paint(pl, r, px.Peek(), pw.Peek())
 	})
 	// The strip and its items tell their sizes after a layout that moved them,
@@ -52,7 +69,6 @@ func slidePill(strip ui.Element, items []ui.Element, selected func() int,
 	for i, it := range items {
 		sizes[i] = it.Size()
 	}
-	seeded := false
 	ui.Watch(func() pillSpan {
 		stripSize.Get()
 		for _, size := range sizes {
@@ -60,11 +76,12 @@ func slidePill(strip ui.Element, items []ui.Element, selected func() int,
 		}
 		i := selected()
 		if i < 0 || i >= len(items) {
-			return pillSpan{}
+			return pillSpan{i: -1}
 		}
 		x, w, ok := indicatorSpan(strip.LayoutBounds(), items[i].LayoutBounds())
-		return pillSpan{x: x, w: w, ok: ok}
+		return pillSpan{i: i, x: x, w: w, ok: ok}
 	}, func(span, _ pillSpan) {
+		chosen = span.i
 		if !span.ok {
 			return
 		}
@@ -81,10 +98,9 @@ func slidePill(strip ui.Element, items []ui.Element, selected func() int,
 }
 
 // slideChoicePill slides the shared pill of a tab strip or a segmented control
-// to the chosen item, which selected reports. The pill seeds itself as soon as
-// the strip is laid out, so callers no longer need a fallback fill; fallback is
-// kept for the call sites that still pass one.
-func slideChoicePill(strip ui.Element, items []ui.Element, selected func() int, fallback s.Color,
+// to the chosen item, which selected reports. The pill paints itself at the
+// chosen item's box until layout is known, so no fallback fill is needed.
+func slideChoicePill(strip ui.Element, items []ui.Element, selected func() int,
 	paint func(pl *ui.Painter, r ui.Rect, x, w float32)) {
 	slidePill(strip, items, selected, paint)
 }

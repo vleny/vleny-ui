@@ -77,6 +77,26 @@ func TestComboboxFiltersAsTyped(t *testing.T) {
 	}
 }
 
+// Two equal options keep their own rows: the popup shows both instead of
+// collapsing them into one shared key.
+func TestComboboxDuplicateOptionsStaySeparate(t *testing.T) {
+	text := ui.NewSignal("")
+	tt := comboboxTester(text, []string{"Alpha", "Beta", "Alpha"}, ComboboxProps{})
+	tt.Frame()
+
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown)
+	count := 0
+	for _, node := range tt.AccessAll() {
+		if node.Role == ui.RoleListItem && node.Name == "Alpha" {
+			count++
+		}
+	}
+	if count != 2 {
+		t.Errorf("the popup shows %d Alpha rows, want 2", count)
+	}
+}
+
 // The placeholder shows in the empty input and is what assistive technology
 // reads in its place.
 func TestComboboxPlaceholder(t *testing.T) {

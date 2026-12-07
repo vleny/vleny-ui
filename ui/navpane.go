@@ -458,17 +458,28 @@ func NavFoldButton(folded *ui.Signal[bool], foldLabel, unfoldLabel string) ui.El
 		panic("vlenyui: NavFoldButton needs a non-nil folded signal")
 	}
 	wrap := ui.Box().Style(s.NoShrink(true))
+	// The button swaps its icon and name with the flag, which means the
+	// dynamic pass builds it anew. Keep the focus on it across that swap: a
+	// button rebuilt under the keyboard would otherwise drop the focus, and
+	// the user would have to Tab back to toggle again.
+	var button ui.Element
 	wrap.Children(func() {
 		ui.Dynamic(func() {
 			name, label, next := "panel-left-close", foldLabel, true
 			if folded.Get() {
 				name, label, next = "panel-left-open", unfoldLabel, false
 			}
-			ActionIcon(Icon(name), ActionIconProps{
+			// Read the focus untracked: this pass follows the flag, not the
+			// focus, and a tracked read would rebuild on every focus move.
+			wasFocused := button.Valid() && ui.Untrack(button.Focused)
+			button = ActionIcon(Icon(name), ActionIconProps{
 				GlyphSize: iconButtonGlyphSize,
 				BlockSize: iconButtonSize,
 				Title:     label,
 			}).OnClick(func() { folded.Set(next) })
+			if wasFocused {
+				button.AutoFocus()
+			}
 		})
 	})
 	return wrap

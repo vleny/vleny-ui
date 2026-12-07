@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -47,5 +48,34 @@ func TestIndicatorSpanEmpty(t *testing.T) {
 		if _, _, ok := indicatorSpan(tc.track, tc.item); ok {
 			t.Errorf("%s: a span was reported", tc.name)
 		}
+	}
+}
+
+// The first frame paints the pill at the chosen item's box, before the size
+// readers report a box to seed the animated one. The target is the second
+// item, so a paint at the track's corner would not pass.
+func TestSlidePillFirstFrame(t *testing.T) {
+	var strip, first, second ui.Element
+	type span struct{ x, w float32 }
+	var spans []span
+	ui.NewTester(func() {
+		strip = ui.Row().Style(s.Width(200), s.Height(40))
+		strip.Children(func() {
+			first = ui.Box().Style(s.Width(40), s.Height(20))
+			second = ui.Box().Style(s.Width(60), s.Height(20))
+		})
+		slidePill(strip, []ui.Element{first, second}, func() int { return 1 },
+			func(_ *ui.Painter, _ ui.Rect, x, w float32) {
+				spans = append(spans, span{x: x, w: w})
+			})
+	}, 320, 200)
+
+	if len(spans) == 0 {
+		t.Fatal("the first frame painted no pill")
+	}
+	sb, bb := strip.LayoutBounds(), second.LayoutBounds()
+	if spans[0].x != bb.X-sb.X || spans[0].w != bb.W {
+		t.Errorf("first pill = %+v, want the chosen item's %+v",
+			spans[0], span{x: bb.X - sb.X, w: bb.W})
 	}
 }

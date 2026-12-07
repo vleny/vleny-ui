@@ -51,10 +51,10 @@ func Segmented(selected *ui.Signal[int], labels []string) ui.Element {
 	})
 	// The pill slides under the chosen segment and takes its width, inside the
 	// track's padding. The track is the subtle wash and the pill the control
-	// fill, so the chosen segment reads as a raised tab as on Windows 11.
-	// Before any layout box is known, the chosen segment keeps its own fill
-	// for one frame.
-	slideChoicePill(track, segments, selected.Get, s.Transparent,
+	// fill, so the chosen segment reads as a raised tab as on Windows 11. The
+	// pill paints at the chosen segment's box from the first frame, before
+	// layout reports the boxes it seeds its travel from.
+	slideChoicePill(track, segments, selected.Get,
 		func(pl *ui.Painter, r ui.Rect, x, w float32) {
 			pl.Fill(ui.Rect{
 				X: r.X + x, Y: r.Y + segmentedPadding,

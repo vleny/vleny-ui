@@ -56,7 +56,7 @@ func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element {
 	})
 	// The accent rule slides under the chosen tab and takes its width. The
 	// rule is the only mark, so an idle tab never reads as the chosen one.
-	slideChoicePill(list, parts, selected.Get, s.Transparent,
+	slideChoicePill(list, parts, selected.Get,
 		func(pl *ui.Painter, r ui.Rect, x, w float32) {
 			pl.Fill(ui.Rect{X: r.X + x, Y: r.Y + r.H - 2, W: w, H: 2},
 				theme.Of().Accent, 1)
