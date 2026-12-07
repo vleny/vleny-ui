@@ -43,11 +43,11 @@ func drawToggleButton(g *gallery) {
 // owns this file.
 func drawCheckboxState(g *gallery) {
 	ui.Column().Style(s.Gap(12)).Children(func() {
-		// The three rows' checks live with this sample, so each keeps its own
-		// state while the select-all box reads all three. MyGo writes the
+		// The three rows' checks live on the gallery, so a page rebuild keeps
+		// them while the select-all box reads all three. MyGo writes the
 		// user's choice into the control's signal before OnChange runs, so the
 		// handlers copy that choice into the other signals.
-		boxes := []*ui.Signal[bool]{ui.NewSignal(true), ui.NewSignal(false), ui.NewSignal(false)}
+		boxes := g.winuiChecks
 		on := ui.NewMemo(func() int {
 			n := 0
 			for _, box := range boxes {

@@ -88,7 +88,7 @@ var buttonPlay = playDef{
 	code: func(g *gallery) string {
 		p := &g.play
 		var b strings.Builder
-		fmt.Fprintf(&b, "vui.Button(c, %q, vui.ButtonProps{\n", p.btnLabel.Peek())
+		fmt.Fprintf(&b, "vui.Button(%q, vui.ButtonProps{\n", p.btnLabel.Peek())
 		fmt.Fprintf(&b, "\tVariant: vui.%s,\n", enumName(buttonVariants, p.btnVariant.Peek()))
 		fmt.Fprintf(&b, "\tSize:    vui.%s,\n", enumName(buttonSizes, p.btnSize.Peek()))
 		b.WriteString("})")
@@ -119,7 +119,7 @@ var iconButtonPlay = playDef{
 	code: func(g *gallery) string {
 		p := &g.play
 		var b strings.Builder
-		fmt.Fprintf(&b, "vui.ActionIcon(c, vui.Icon(%q), vui.ActionIconProps{\n", enumName(iconChoices, p.iconPick.Peek()))
+		fmt.Fprintf(&b, "vui.ActionIcon(vui.Icon(%q), vui.ActionIconProps{\n", enumName(iconChoices, p.iconPick.Peek()))
 		fmt.Fprintf(&b, "\tVariant: vui.ActionIcon%s,\n", enumName(iconVariants, p.iconVariant.Peek()))
 		fmt.Fprintf(&b, "\tSize:    vui.%s,\n", enumName(buttonSizes, p.iconSize.Peek()))
 		if p.iconDanger.Peek() {
@@ -159,7 +159,7 @@ var inputPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return "vui.Input(c, &value, " + inputPropsCode(p.inputPlaceholder.Peek(), p.inputReadOnly.Peek(), p.inputInvalid.Peek()) + ")" +
+		return "vui.Input(value, " + inputPropsCode(p.inputPlaceholder.Peek(), p.inputReadOnly.Peek(), p.inputInvalid.Peek()) + ")" +
 			disabledCode(p.inputDisabled.Peek())
 	},
 	reset: func(g *gallery) { g.play.resetInput() },
@@ -211,7 +211,7 @@ var textAreaPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return "vui.TextArea(c, &text, " + inputPropsCode(p.areaPlaceholder.Peek(), p.areaReadOnly.Peek(), p.areaInvalid.Peek()) + ")" +
+		return "vui.TextArea(text, " + inputPropsCode(p.areaPlaceholder.Peek(), p.areaReadOnly.Peek(), p.areaInvalid.Peek()) + ")" +
 			disabledCode(p.areaDisabled.Peek())
 	},
 	reset: func(g *gallery) { g.play.resetTextArea() },
@@ -242,7 +242,7 @@ var scrubPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.ScrubLabel(c, &value, %s, %s, %s, vui.ScrubLabelProps{\n\tCaption: %q,\n})",
+		return fmt.Sprintf("vui.ScrubLabel(value, %s, %s, %s, vui.ScrubLabelProps{\n\tCaption: %q,\n})",
 			numCode(p.scrubMin.Peek()), numCode(p.scrubMax.Peek()), numCode(p.scrubStep.Peek()), p.scrubCaption.Peek())
 	},
 	reset: func(g *gallery) { g.play.resetScrub() },
@@ -265,7 +265,7 @@ var searchPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.SearchField(c, &query, vui.SearchFieldProps{\n\tPlaceholder: %q,\n\tWidth:       %s,\n})",
+		return fmt.Sprintf("vui.SearchField(query, vui.SearchFieldProps{\n\tPlaceholder: %q,\n\tWidth:       %s,\n})",
 			p.searchPlaceholder.Peek(), numCode(p.searchWidth.Peek())) + disabledCode(p.searchDisabled.Peek())
 	},
 	reset: func(g *gallery) { g.play.resetSearch() },
@@ -290,7 +290,7 @@ var numberPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.NumberField(c, &n, %s, %s, %s, vui.NumberFieldProps{\n\tLabel: \"数量\",\n\tWidth: %s,\n})",
+		return fmt.Sprintf("vui.NumberField(n, %s, %s, %s, vui.NumberFieldProps{\n\tLabel: \"数量\",\n\tWidth: %s,\n})",
 			numCode(p.numberMin.Peek()), numCode(p.numberMax.Peek()), numCode(p.numberStep.Peek()), numCode(p.numberWidth.Peek())) +
 			disabledCode(p.numberDisabled.Peek())
 	},
@@ -320,7 +320,7 @@ var colorPlay = playDef{
 			formats = append(formats, fmt.Sprintf("{Format: vui.ColorFormat%s, Label: %q}", f, strings.ToUpper(f)))
 		}
 		var b strings.Builder
-		b.WriteString("vui.ColorField(c, color, vui.ColorFieldProps{\n")
+		b.WriteString("vui.ColorField(color, vui.ColorFieldProps{\n")
 		b.WriteString("\tLabel: \"颜色\",\n\tWidth: 200,\n")
 		b.WriteString("\tPicker: vui.ColorPickerProps{\n")
 		fmt.Fprintf(&b, "\t\tFormats: []vui.ColorFormatOption{\n\t\t\t%s,\n\t\t},\n", strings.Join(formats, ",\n\t\t\t"))
@@ -382,7 +382,7 @@ var checkboxPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.Checkbox(c, &checked, %q)", p.checkLabel.Peek()) + disabledCode(p.checkDisabled.Peek())
+		return fmt.Sprintf("vui.Checkbox(checked, %q)", p.checkLabel.Peek()) + disabledCode(p.checkDisabled.Peek())
 	},
 	reset: func(g *gallery) { g.play.resetCheckbox() },
 }
@@ -434,7 +434,7 @@ var radioPlay = playDef{
 	code: func(g *gallery) string {
 		p := &g.play
 		var b strings.Builder
-		b.WriteString("vui.RadioGroup(c, &frequency, []vui.RadioOption[string]{\n")
+		b.WriteString("vui.RadioGroup(frequency, []vui.RadioOption[string]{\n")
 		b.WriteString("\t{Value: \"daily\", Label: \"每天\"},\n")
 		b.WriteString("\t{Value: \"weekly\", Label: \"每周\"},\n")
 		never := "\t{Value: \"never\", Label: \"从不\"},\n"
@@ -489,7 +489,7 @@ var switchPlay = playDef{
 		})
 	},
 	code: func(g *gallery) string {
-		return "vui.Switch(c, &on).Label(\"自动同步\")" + disabledCode(g.play.switchDisabled.Peek())
+		return "vui.Switch(on).Label(\"自动同步\")" + disabledCode(g.play.switchDisabled.Peek())
 	},
 	reset: func(g *gallery) { g.play.resetSwitch() },
 }
@@ -513,7 +513,7 @@ var sliderPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.Slider(c, &value, %s, %s, vui.SliderProps{Step: %s}).Label(\"音量\")",
+		return fmt.Sprintf("vui.Slider(value, %s, %s, vui.SliderProps{Step: %s}).Label(\"音量\")",
 			numCode(p.sliderMin.Peek()), numCode(p.sliderMax.Peek()), numCode(p.sliderStep.Peek()))
 	},
 	reset: func(g *gallery) { g.play.resetSlider() },
@@ -555,7 +555,7 @@ var chipPlay = playDef{
 			fields = append(fields, "Disabled: true")
 		}
 		fields = append(fields, "OnClick: func() { /* flip the caller's state */ }")
-		return fmt.Sprintf("vui.Chip(c, %q, vui.ChipProps{\n\t%s,\n})",
+		return fmt.Sprintf("vui.Chip(%q, vui.ChipProps{\n\t%s,\n})",
 			p.chipText.Peek(), strings.Join(fields, ",\n\t"))
 	},
 	reset: func(g *gallery) { g.play.resetChip() },
@@ -573,7 +573,7 @@ var segmentedPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		n := clampInt(int(g.play.segCountF.Peek()), 2, len(segLabels))
-		return fmt.Sprintf("vui.Segmented(c, &view, []string{%s}).Label(\"视图\")", quotedList(segLabels[:n]))
+		return fmt.Sprintf("vui.Segmented(view, []string{%s}).Label(\"视图\")", quotedList(segLabels[:n]))
 	},
 	reset: func(g *gallery) { g.play.resetSegmented() },
 }
@@ -615,7 +615,7 @@ var selectPlay = playDef{
 				rows = append(rows, fmt.Sprintf("{Value: %q, Label: %q}", name, name))
 			}
 		}
-		return fmt.Sprintf("vui.Select(c, &fruit, []vui.SelectOption[string]{\n\t%s,\n}, vui.SelectProps{Placeholder: %q, Width: %s})",
+		return fmt.Sprintf("vui.Select(fruit, []vui.SelectOption[string]{\n\t%s,\n}, vui.SelectProps{Placeholder: %q, Width: %s})",
 			strings.Join(rows, ",\n\t"), p.selectPlaceholder.Peek(), numCode(p.selectWidth.Peek()))
 	},
 	reset: func(g *gallery) { g.play.resetSelect() },
@@ -637,7 +637,7 @@ var comboboxPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.Combobox(c, &city, []string{%s}, vui.ComboboxProps{\n\tPlaceholder: %q,\n\tWidth:       %s,\n})",
+		return fmt.Sprintf("vui.Combobox(city, []string{%s}, vui.ComboboxProps{\n\tPlaceholder: %q,\n\tWidth:       %s,\n})",
 			quotedList(cityOptions), p.comboPlaceholder.Peek(), numCode(p.comboWidth.Peek())) + disabledCode(p.comboDisabled.Peek())
 	},
 	reset: func(g *gallery) { g.play.resetCombobox() },
@@ -657,7 +657,7 @@ var datePlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.DateField(c, &date, vui.DateFieldProps{Label: \"日期\", Width: %s})",
+		return fmt.Sprintf("vui.DateField(date, vui.DateFieldProps{Label: \"日期\", Width: %s})",
 			numCode(p.dateWidth.Peek())) + disabledCode(p.dateDisabled.Peek())
 	},
 	reset: func(g *gallery) { g.play.resetDate() },
@@ -677,7 +677,7 @@ var timePlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.TimeField(c, &clock, vui.TimeFieldProps{Label: \"时间\", Width: %s})",
+		return fmt.Sprintf("vui.TimeField(clock, vui.TimeFieldProps{Label: \"时间\", Width: %s})",
 			numCode(p.timeWidth.Peek())) + disabledCode(p.timeDisabled.Peek())
 	},
 	reset: func(g *gallery) { g.play.resetTime() },
@@ -698,7 +698,7 @@ var calendarPlay = playDef{
 		if g.play.calendarBrowse.Peek() {
 			props = "vui.CalendarProps{Label: \"月历\", Browse: true}"
 		}
-		return "vui.Calendar(c, &date, " + props + ")"
+		return "vui.Calendar(date, " + props + ")"
 	},
 	reset: func(g *gallery) { g.play.resetCalendar() },
 }
@@ -715,7 +715,7 @@ var badgePlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.Badge(c, %q, vui.BadgeProps{Tone: vui.Tone%s})",
+		return fmt.Sprintf("vui.Badge(%q, vui.BadgeProps{Tone: vui.Tone%s})",
 			enumName(tones, p.badgeTone.Peek()), enumName(tones, p.badgeTone.Peek()))
 	},
 	reset: func(g *gallery) { g.play.resetBadge() },
@@ -763,7 +763,7 @@ var tagPlay = playDef{
 			fields = append(fields, "OnRemove: remove",
 				fmt.Sprintf("RemoveLabel: %q", "移除 "+p.tagText.Peek()))
 		}
-		return fmt.Sprintf("vui.Tag(c, %q, vui.TagProps{\n\t%s,\n})", p.tagText.Peek(), strings.Join(fields, ",\n\t"))
+		return fmt.Sprintf("vui.Tag(%q, vui.TagProps{\n\t%s,\n})", p.tagText.Peek(), strings.Join(fields, ",\n\t"))
 	},
 	reset: func(g *gallery) { g.play.resetTag() },
 }
@@ -780,7 +780,7 @@ var avatarPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.Avatar(c, %q, nil, vui.AvatarProps{Size: %s})",
+		return fmt.Sprintf("vui.Avatar(%q, nil, vui.AvatarProps{Size: %s})",
 			p.avatarName.Peek(), numCode(p.avatarSize.Peek()))
 	},
 	reset: func(g *gallery) { g.play.resetAvatar() },
@@ -807,7 +807,7 @@ var progressPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.Progress(c, %.2f, vui.ProgressProps{Tone: vui.Tone%s}).Label(\"上传进度\")",
+		return fmt.Sprintf("vui.Progress(%.2f, vui.ProgressProps{Tone: vui.Tone%s}).Label(\"上传进度\")",
 			p.progressValue.Peek(), enumName(tones, p.progressTone.Peek()))
 	},
 	reset: func(g *gallery) { g.play.resetProgress() },
@@ -838,7 +838,7 @@ var spinnerPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.Spinner(c, %s).Label(\"加载中\")\nvui.Skeleton(c, %s, %s)\nvui.SkeletonText(c, %d)",
+		return fmt.Sprintf("vui.Spinner(%s).Label(\"加载中\")\nvui.Skeleton(%s, %s)\nvui.SkeletonText(%d)",
 			numCode(p.spinnerSize.Peek()), numCode(p.skeletonWidth.Peek()), numCode(p.skeletonHeight.Peek()),
 			clampInt(int(p.skeletonLines.Peek()), 1, 5))
 	},
@@ -881,9 +881,9 @@ var emptyPlay = playDef{
 			fields = append(fields, fmt.Sprintf("Description: %q", p.emptyDesc.Peek()))
 		}
 		if p.emptyAction.Peek() {
-			fields = append(fields, "Action:      func() { vui.PrimaryButton(c, \"新建项目\") }")
+			fields = append(fields, "Action:      func() { vui.PrimaryButton(\"新建项目\") }")
 		}
-		return "vui.Empty(c, vui.EmptyProps{\n\t" + strings.Join(fields, ",\n\t") + ",\n})"
+		return "vui.Empty(vui.EmptyProps{\n\t" + strings.Join(fields, ",\n\t") + ",\n})"
 	},
 	reset: func(g *gallery) { g.play.resetEmpty() },
 }
@@ -917,7 +917,7 @@ var tabsPlay = playDef{
 			flags[n-1] = "true"
 			props = fmt.Sprintf("vui.TabsProps{Disabled: []bool{%s}}", strings.Join(flags, ", "))
 		}
-		return fmt.Sprintf("vui.Tabs(c, &tab, []string{%s}, %s).Label(\"示例标签页\")",
+		return fmt.Sprintf("vui.Tabs(tab, []string{%s}, %s).Label(\"示例标签页\")",
 			quotedList(tabLabels[:n]), props)
 	},
 	reset: func(g *gallery) { g.play.resetTabs() },
@@ -948,7 +948,7 @@ var collapsiblePlay = playDef{
 			props += ", Description: \"展开后显示更多选项\""
 		}
 		props += "}"
-		return "vui.Collapsible(c, &open, " + props + ", func() {\n\t// 面板内容\n})"
+		return "vui.Collapsible(open, " + props + ", func() {\n\t// 面板内容\n})"
 	},
 	reset: func(g *gallery) { g.play.resetCollapsible() },
 }
@@ -964,7 +964,7 @@ var sideNavPlay = playDef{
 		folded := p.navFolded.Get() || compact()
 		width := stageWidth(float32(p.navWidthF.Get()))
 		ui.Row().Style(s.Height(260), s.Width(s.Fill), s.Gap(16), s.Align(s.Stretch)).Children(func() {
-			playNavPane(g.demoNav, folded, width)
+			demoPane(g.demoNav, folded, width)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0), s.Padding(12), s.Gap(6), s.Dynamic(func() s.Attr {
 				tk := theme.Of()
 				return s.Of(s.Radius(tk.RadiusLG), s.Background(tk.Surface))
@@ -975,52 +975,13 @@ var sideNavPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.NavPane(c, &selected, vui.NavPaneProps{\n\tWidth:  %s,\n\tLabel:  \"示例侧栏\",\n\tFolded: %v,\n}, func() {\n\t// 分区与条目\n})",
+		return fmt.Sprintf("vui.NavPane(selected, vui.NavPaneProps{\n\tWidth:  %s,\n\tLabel:  \"示例侧栏\",\n\tFolded: %v,\n}, func() {\n\t// 分区与条目\n})",
 			numCode(p.navWidthF.Peek()), p.navFolded.Peek())
 	},
 	// The pane keeps a readable width beside its content, which the inspector's
 	// neighbour cannot give it.
 	wide:  true,
 	reset: func(g *gallery) { g.play.resetSideNav() },
-}
-
-// playNavPane is the bench's sidebar. The page has its own pane; the bench
-// keeps a local copy of the groups so it does not depend on the page's choice.
-func playNavPane(selected *ui.Signal[string], folded bool, width float32) {
-	groups := []struct {
-		title string
-		items []struct{ id, label, icon string }
-	}{
-		{"工作区", []struct{ id, label, icon string }{
-			{"home", "主页", "house"},
-			{"inbox", "收件箱", "inbox"},
-		}},
-		{"管理", []struct{ id, label, icon string }{
-			{"settings", "设置", "settings"},
-			{"about", "关于", "info"},
-		}},
-	}
-	vui.NavPane(selected, vui.NavPaneProps{Label: "示例侧栏", Folded: folded, Width: width}, func() {
-		if folded {
-			for _, group := range groups {
-				for _, item := range group.items {
-					vui.NavItem(item.id, item.label, vui.NavItemProps{
-						Icon: vui.Icon(item.icon), Selected: selected, Folded: true,
-					})
-				}
-			}
-			return
-		}
-		for _, group := range groups {
-			vui.NavSection(group.title, nil, func() {
-				for _, item := range group.items {
-					vui.NavItem(item.id, item.label, vui.NavItemProps{
-						Icon: vui.Icon(item.icon), Selected: selected,
-					})
-				}
-			})
-		}
-	})
 }
 
 // --- Overlays --------------------------------------------------------------
@@ -1053,7 +1014,7 @@ var dialogPlay = playDef{
 	code: func(g *gallery) string {
 		p := &g.play
 		var b strings.Builder
-		b.WriteString("vui.Dialog(c, &open, vui.DialogProps{\n")
+		b.WriteString("vui.Dialog(open, vui.DialogProps{\n")
 		fmt.Fprintf(&b, "\tTitle: %q,\n", p.dialogTitle.Peek())
 		if p.dialogDesc.Peek() {
 			b.WriteString("\tDescription: \"对话框演示：按 Escape 或点击遮罩关闭。\",\n")
@@ -1101,7 +1062,7 @@ var drawerPlay = playDef{
 	code: func(g *gallery) string {
 		p := &g.play
 		side := []string{"DrawerRight", "DrawerLeft", "DrawerBottom"}[clampInt(p.drawerSide.Peek(), 0, 2)]
-		return fmt.Sprintf("vui.Drawer(c, &open, vui.DrawerProps{\n\tSide:  vui.%s,\n\tSize:  %s,\n\tTitle: \"检查器\",\n}, func() {\n\t// 内容\n})",
+		return fmt.Sprintf("vui.Drawer(open, vui.DrawerProps{\n\tSide:  vui.%s,\n\tSize:  %s,\n\tTitle: \"检查器\",\n}, func() {\n\t// 内容\n})",
 			side, numCode(p.drawerSize.Peek()))
 	},
 	reset: func(g *gallery) { g.play.resetDrawer() },
@@ -1123,7 +1084,7 @@ var menuPlay = playDef{
 	code: func(g *gallery) string {
 		p := &g.play
 		var b strings.Builder
-		b.WriteString("vui.MenuButton(c, \"更多\", []vui.MenuItemProps{\n")
+		b.WriteString("vui.MenuButton(\"更多\", []vui.MenuItemProps{\n")
 		shortcut := ""
 		if p.menuShortcut.Peek() {
 			shortcut = ", Shortcut: \"Ctrl N\""
@@ -1176,7 +1137,7 @@ var tooltipPlay = playDef{
 		vui.Tooltip(tip, g.play.tooltipText.Get())
 	},
 	code: func(g *gallery) string {
-		return fmt.Sprintf("target := vui.SecondaryButton(c, \"悬停查看提示\")\nvui.Tooltip(c, target, %q)", g.play.tooltipText.Peek())
+		return fmt.Sprintf("target := vui.SecondaryButton(\"悬停查看提示\")\nvui.Tooltip(target, %q)", g.play.tooltipText.Peek())
 	},
 	reset: func(g *gallery) { g.play.resetTooltip() },
 }
@@ -1208,7 +1169,7 @@ var popoverPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("anchor := vui.SecondaryButton(c, \"打开弹出层\")\nvui.Popover(c, anchor, &open, vui.PopoverProps{Label: %q}, func() {\n\t// 面板内容\n})", p.popoverText.Peek())
+		return fmt.Sprintf("anchor := vui.SecondaryButton(\"打开弹出层\")\nvui.Popover(anchor, open, vui.PopoverProps{Label: %q}, func() {\n\t// 面板内容\n})", p.popoverText.Peek())
 	},
 	reset: func(g *gallery) { g.play.resetPopover() },
 }
@@ -1241,7 +1202,7 @@ var teachingTipPlay = playDef{
 	code: func(g *gallery) string {
 		p := &g.play
 		var b strings.Builder
-		b.WriteString("vui.TeachingTip(c, anchor, &open, vui.TeachingTipProps{\n")
+		b.WriteString("vui.TeachingTip(anchor, open, vui.TeachingTipProps{\n")
 		fmt.Fprintf(&b, "\tTitle:     %q,\n", p.tipTitle.Peek())
 		if p.tipSubtitle.Peek() != "" {
 			fmt.Fprintf(&b, "\tSubtitle:  %q,\n", p.tipSubtitle.Peek())
@@ -1297,7 +1258,7 @@ var dataTablePlay = playDef{
 	code: func(g *gallery) string {
 		p := &g.play
 		rows := clampInt(int(p.tableRows.Peek()), 0, len(demoFiles))
-		return fmt.Sprintf("vui.DataTable(c, &files, vui.DataTableProps{\n\tColumns:   columns,\n\tRows:      %d,\n\tRowHeight: %s,\n\tLabel:     \"文件数据表格\",\n}, cell)", rows, numCode(p.tableRowHeight.Peek()))
+		return fmt.Sprintf("vui.DataTable(files[:%d], func(f File) string { return f.name }, vui.DataTableProps{\n\tColumns:   columns,\n\tRowHeight: %s,\n\tLabel:     \"文件数据表格\",\n}, cell)", rows, numCode(p.tableRowHeight.Peek()))
 	},
 	reset: func(g *gallery) { g.play.resetTable() },
 }
@@ -1330,7 +1291,7 @@ var listPlay = playDef{
 	code: func(g *gallery) string {
 		p := &g.play
 		rows := clampInt(int(p.listRows.Peek()), 0, len(demoFiles))
-		return fmt.Sprintf("vui.ListView(c, &files, vui.ListViewProps{\n\tCount:     %d,\n\tRowHeight: %s,\n\tLabel:     \"文件列表\",\n}, func(row ui.ListRow) {\n\t// 行内容\n})", rows, numCode(p.listRowHeight.Peek()))
+		return fmt.Sprintf("vui.ListView(files[:%d], func(f File) string { return f.name }, vui.ListViewProps{\n\tRowHeight: %s,\n\tLabel:     \"文件列表\",\n}, func(f File, row ui.ListRow) {\n\t// 行内容\n})", rows, numCode(p.listRowHeight.Peek()))
 	},
 	reset: func(g *gallery) { g.play.resetList() },
 }
@@ -1359,11 +1320,14 @@ var splitPlay = playDef{
 			p.splitDraft.Set(float64(v))
 		})
 		// Switching to the percent unit starts from the middle rather than
-		// reading the DIP count as a percentage.
-		ui.Watch(func() bool { return p.splitPercent.Get() }, func(percent, prev bool) {
-			if percent == prev {
+		// reading the DIP count as a percentage. The sample rebuilds register
+		// this watch again with the current value as its first apply; the last
+		// unit is kept on the bench so that apply is not read as a switch.
+		ui.Watch(func() bool { return p.splitPercent.Get() }, func(percent, _ bool) {
+			if percent == p.splitPercentLast {
 				return
 			}
+			p.splitPercentLast = percent
 			if percent {
 				p.splitSize.Set(50)
 			} else {
@@ -1398,7 +1362,7 @@ var splitPlay = playDef{
 		if p.splitPercent.Peek() {
 			unit = "size 以百分比计"
 		}
-		return fmt.Sprintf("vui.SplitPane(c, &size, vui.SplitPaneProps{\n\tVertical: %v,\n\tPercent:  %v,\n\tReset:    50,\n\t// %s\n}, first, second)",
+		return fmt.Sprintf("vui.SplitPane(size, vui.SplitPaneProps{\n\tVertical: %v,\n\tPercent:  %v,\n\tReset:    50,\n\t// %s\n}, first, second)",
 			p.splitVertical.Peek(), p.splitPercent.Peek(), unit)
 	},
 	reset: func(g *gallery) { g.play.resetSplit() },

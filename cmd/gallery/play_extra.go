@@ -38,7 +38,7 @@ var comboButtonPlay = playDef{
 	code: func(g *gallery) string {
 		p := &g.play
 		var b strings.Builder
-		fmt.Fprintf(&b, "vui.SplitButton(c, %q, vui.SplitButtonProps{\n", p.comboLabel.Peek())
+		fmt.Fprintf(&b, "vui.SplitButton(%q, vui.SplitButtonProps{\n", p.comboLabel.Peek())
 		if p.comboPrimary.Peek() {
 			b.WriteString("\tPrimary: true,\n")
 		}
@@ -86,7 +86,7 @@ var stepperPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.Stepper(c, &step, 0, 20, %s, vui.StepperProps{Width: %s})",
+		return fmt.Sprintf("vui.Stepper(step, 0, 20, %s, vui.StepperProps{Width: %s})",
 			numCode(p.stepperStep.Peek()), numCode(p.stepperWidth.Peek()))
 	},
 	reset: func(g *gallery) { g.play.resetStepper() },
@@ -110,7 +110,7 @@ var tokenPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.TokenField(c, &tokens, vui.TokenFieldProps{\n\tSuggestions: []string{\"ada@example.com\"},\n\tPlaceholder: %q,\n\tLabel:       \"收件人\",\n})",
+		return fmt.Sprintf("vui.TokenField(tokens, vui.TokenFieldProps{\n\tSuggestions: []string{\"ada@example.com\"},\n\tPlaceholder: %q,\n\tLabel:       \"收件人\",\n})",
 			p.tokenPlaceholder.Peek())
 	},
 	reset: func(g *gallery) { g.play.resetToken() },
@@ -134,7 +134,7 @@ var rangePlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.RangeSlider(c, &low, &high, 0, 100, vui.RangeSliderProps{Step: %s, Label: \"价格区间\"})",
+		return fmt.Sprintf("vui.RangeSlider(low, high, 0, 100, vui.RangeSliderProps{Step: %s, Label: \"价格区间\"})",
 			numCode(p.rangeStep.Peek()))
 	},
 	reset: func(g *gallery) { g.play.resetRange() },
@@ -166,7 +166,7 @@ var metricPlay = playDef{
 		if p.metricClick.Peek() {
 			click = "onClick"
 		}
-		return fmt.Sprintf("demoui.MetricCard(c, %q, %q, %q, \"\", %s)",
+		return fmt.Sprintf("demoui.MetricCard(%q, %q, %q, \"\", %s)",
 			p.metricValue.Peek(), p.metricLabel.Peek(), p.metricNote.Peek(), click)
 	},
 	reset: func(g *gallery) { g.play.resetMetric() },
@@ -190,7 +190,7 @@ var messagePlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.MessageBar(c, vui.MessageBarProps{Tone: vui.Tone%s}, func(fg s.Color) {\n\tui.Text(c, %q).TextColor(fg)\n})",
+		return fmt.Sprintf("vui.MessageBar(vui.MessageBarProps{Tone: vui.Tone%s}, func(fg s.Color) {\n\tui.Text(%q).Style(s.TextColor(fg))\n})",
 			enumName(messageKinds, p.messageKind.Peek()), p.messageText.Peek())
 	},
 	reset: func(g *gallery) { g.play.resetMessage() },
@@ -215,7 +215,7 @@ var toastPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("c.AddToast(ui.Toast{\n\tTitle:   %q,\n\tType:    %q,\n\tTimeout: 4 * time.Second,\n})",
+		return fmt.Sprintf("ui.Current().AddToast(ui.Toast{\n\tTitle:   %q,\n\tType:    %q,\n\tTimeout: 4 * time.Second,\n})",
 			enumName(toastTitles, p.toastTitle.Peek()), enumName(toastTypes, p.toastType.Peek()))
 	},
 	reset: func(g *gallery) { g.play.resetToast() },

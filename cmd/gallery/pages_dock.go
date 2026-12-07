@@ -59,11 +59,6 @@ func galleryDock() *vui.DockLayout {
 	}
 }
 
-// dockRevision asks the page to draw the dock again after it replaces the
-// tree. The layout itself is an ordinary value the program owns; the view runs
-// once, so a new tree needs a signal to rebuild the dock around it.
-var dockRevision = ui.NewSignal(0)
-
 // drawDock shows the docking layout: splits, tabsets, edge borders and
 // floating panels, all of them driven by the tree the gallery holds.
 func drawDock(g *gallery) {
@@ -81,14 +76,14 @@ func drawDock(g *gallery) {
 		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
 			vui.SecondaryButton("重置布局").OnClick(func() {
 				g.dockLayout = galleryDock()
-				dockRevision.Update(func(n int) int { return n + 1 })
+				g.dockRevision.Update(func(n int) int { return n + 1 })
 			})
 			vui.Hint("关闭、浮动与停靠到边缘也可以从标签的右键菜单完成。")
 		})
 		ui.Dynamic(func() {
 			// Follow the reset button: it replaces the plain tree the page
 			// hands the dock, so this subtree is built again around it.
-			dockRevision.Get()
+			g.dockRevision.Get()
 			layout := g.dockLayout
 			ui.Column().Style(s.Width(s.Fill), s.Height(500), s.Overflow(s.Clip), s.Radius(tk.RadiusMD), s.BorderWidth(1), s.BorderColor(tk.Border)).Children(func() {
 				vui.Dock(layout, vui.DockProps{

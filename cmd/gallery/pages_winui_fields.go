@@ -12,8 +12,8 @@ import (
 // are left out.
 func drawSliderTicks(g *gallery) {
 	// Two sliders must not share one value, so the fine one keeps its own
-	// local and dragging it leaves the first alone.
-	fine := ui.NewSignal(60.0)
+	// value on the gallery and dragging it leaves the first alone.
+	fine := g.fine
 	ui.Column().Style(s.Gap(12)).Children(func() {
 		vui.Field(vui.FieldProps{Label: "音量", Description: "步长 10，轨道下方是刻度"}, func() {
 			vui.Slider(g.ticks, 0, 100, vui.SliderProps{Step: 10, Ticks: true}).Label("音量")

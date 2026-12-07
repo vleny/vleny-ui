@@ -168,10 +168,14 @@ type playState struct {
 
 	// Layout. splitSize is the pane's own signal; the inspector's slider binds
 	// splitDraft, and the two are kept one value by the bench's watches.
-	splitSize     *ui.Signal[float32]
-	splitDraft    *ui.Signal[float64]
-	splitPercent  *ui.Signal[bool]
-	splitVertical *ui.Signal[bool]
+	// splitPercentLast remembers the unit of the sample's last build, so a
+	// rebuild does not read the first apply as a user switch and reset the
+	// size.
+	splitSize        *ui.Signal[float32]
+	splitDraft       *ui.Signal[float64]
+	splitPercent     *ui.Signal[bool]
+	splitPercentLast bool
+	splitVertical    *ui.Signal[bool]
 }
 
 // newPlayState returns the benches' starting values, chosen to show each
@@ -573,6 +577,7 @@ func (p *playState) resetSplit() {
 	p.splitSize.Set(240)
 	p.splitDraft.Set(240)
 	p.splitPercent.Set(false)
+	p.splitPercentLast = false
 	p.splitVertical.Set(false)
 }
 

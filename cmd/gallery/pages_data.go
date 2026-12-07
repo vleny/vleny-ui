@@ -261,7 +261,7 @@ func (g *gallery) removeTag(tag string) {
 }
 
 func drawMessages(g *gallery) {
-	open := ui.NewSignal(true)
+	open := g.messageOpen
 	ui.Column().Style(s.Gap(12)).Children(func() {
 		// The bar shows while open holds; the rebuild also gives it a fresh
 		// dismissal state when the button brings it back.

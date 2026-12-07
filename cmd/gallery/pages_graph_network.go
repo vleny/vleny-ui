@@ -159,7 +159,7 @@ func newNetworkDemo() *nodeDemo {
 	// canvas.
 	st := vui.NewNodeEditorState()
 	st.Selection.AddNode(router.ID)
-	return &nodeDemo{g: g, reg: r, st: st, sel: router.ID}
+	return &nodeDemo{g: g, reg: r, st: st, sel: ui.NewSignal(router.ID)}
 }
 
 func drawNetworkTopology(g *gallery) {
@@ -197,7 +197,7 @@ func drawNetworkTopology(g *gallery) {
 			// invisible while its hit target and hover ring still work.
 			networkDataType: style.RGBA(0, 0, 0, 0),
 		},
-		hint: func() string { return netDetail(d.g, d.sel) },
+		hint: func() string { return netDetail(d.g, d.sel.Get()) },
 	})
 }
 

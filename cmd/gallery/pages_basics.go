@@ -64,10 +64,10 @@ func drawOverview(g *gallery) {
 			demoui.MetricCard(fmt.Sprint(len(vui.IconNames())), "图标", "内嵌 Lucide 图标", "图标数量", nil)
 		},
 		func() {
-			demoui.MetricCard("12", "控件家族", "从表单到停靠", "", nil)
+			demoui.MetricCard(fmt.Sprint(g.familyTotal), "控件家族", "从表单到停靠", "", nil)
 		},
 		func() {
-			demoui.MetricCard("15", "画廊页面", "按家族分页", "", nil)
+			demoui.MetricCard(fmt.Sprint(g.pageTotal), "画廊页面", "按家族分页", "", nil)
 		},
 		func() {
 			demoui.MetricCard("100%", "Go", "不使用 WebView", "", nil)
