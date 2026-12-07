@@ -36,7 +36,6 @@ func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element {
 	if selected == nil {
 		panic("vlenyui: Tabs needs a non-nil selected signal")
 	}
-	tk := theme.Of()
 	tabs := ui.TabsBase(selected)
 	list := tabs.List.Style(s.Gap(tabsGap), s.Align(s.Center), s.AlignSelf(s.Start))
 	parts := make([]ui.Element, len(labels))
@@ -45,7 +44,7 @@ func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element {
 			// Tab makes the tabs in order: the first call is 0.
 			tab := tabs.Tab().Style(
 				s.Height(InlineHeight), s.PaddingX(tabsPaddingX),
-				s.Radius(tk.RadiusSM),
+				s.Radius(theme.RadiusSM),
 			)
 			// An idle tab hovers on the tertiary fill; the chosen tab's fill is
 			// the sliding pill under it, so the two never read alike.
@@ -59,7 +58,7 @@ func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element {
 	slideChoicePill(list, parts, selected.Get,
 		func(pl *ui.Painter, r ui.Rect, x, w float32) {
 			pl.Fill(ui.Rect{X: r.X + x, Y: r.Y + r.H - 2, W: w, H: 2},
-				theme.Of().Accent, 1)
+				theme.Accent, 1)
 		})
 	return list
 }
@@ -72,7 +71,7 @@ func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element {
 func styleChoicePart(e ui.Element, chosen func() bool, disabled bool) ui.Element {
 	e.Disabled(disabled).Style(
 		s.Align(s.Center),
-		s.FontSize(func() float32 { return theme.Of().FontSize }),
+		s.FontSize(theme.BodySize),
 		s.Cursor(s.CursorPointer),
 		RowTransition,
 		s.TextColor(func() s.Color {
@@ -86,13 +85,8 @@ func styleChoicePart(e ui.Element, chosen func() bool, disabled bool) ui.Element
 	)
 	if !disabled {
 		// The chosen part keeps its pill alone, so only an idle part takes
-		// the hover fill; the binding reads the choice and the theme.
-		e.Style(themed(func(tk *theme.Tokens) s.Attr {
-			if chosen() {
-				return s.Attr{}
-			}
-			return s.Of(s.Hover(s.Background(tk.FillSubtle)))
-		}))
+		// the hover fill. The role resolves as the theme paints.
+		e.Style(s.When(func() bool { return !chosen() }, s.Hover(s.Background(theme.FillSubtle))))
 	}
 	return e
 }
@@ -101,12 +95,12 @@ func styleChoicePart(e ui.Element, chosen func() bool, disabled bool) ui.Element
 // body text, an idle one the secondary text, and hovering an enabled one
 // brightens it to the body text. A disabled choice keeps the idle tone; the
 // base dims it.
-func choiceTextColor(tk *theme.Tokens, on, hovered, disabled bool) s.Color {
+func choiceTextColor(on, hovered, disabled bool) s.Color {
 	if on {
-		return tk.TextPrimary
+		return theme.TextPrimary
 	}
 	if hovered && !disabled {
-		return tk.TextPrimary
+		return theme.TextPrimary
 	}
-	return tk.TextSecondary
+	return theme.TextSecondary
 }

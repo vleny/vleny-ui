@@ -148,8 +148,8 @@ func CommandPalette(open *ui.Signal[bool], p CommandPaletteProps, run func(id st
 			s.Padding(commandPalettePadding), s.Gap(commandPaletteGap),
 			s.Radius(tk.RadiusLG),
 		)
-		panel.Style(s.Background(func() s.Color { return theme.Of().SurfaceRaised }))
-		panel.Style(s.BorderWidth(1), s.BorderColor(func() s.Color { return theme.Of().BorderHairline }))
+		panel.Style(s.Background(theme.SurfaceRaised))
+		panel.Style(s.BorderWidth(1), s.BorderColor(theme.BorderHairline))
 		tk.Elevate(panel, theme.ElevationDialog)
 		withLabel(panel, p.Label)
 
@@ -193,13 +193,13 @@ func CommandPalette(open *ui.Signal[bool], p CommandPaletteProps, run func(id st
 			})
 			in.Style(
 				s.Height(InlineHeight), s.Padding(0, controlPadX),
-				s.Radius(func() float32 { return theme.Of().RadiusSM }),
-				s.Background(func() s.Color { return theme.Of().SurfaceInput }),
+				s.Radius(theme.RadiusSM),
+				s.Background(theme.SurfaceInput),
 				s.BorderWidth(1),
-				s.BorderColor(func() s.Color { return theme.Of().ControlStroke }),
-				s.FontSize(func() float32 { return theme.Of().FontSize }),
-				s.TextColor(func() s.Color { return theme.Of().TextPrimary }),
-				s.PlaceholderColor(func() s.Color { return theme.Of().TextPlaceholder }),
+				s.BorderColor(theme.ControlStroke),
+				s.FontSize(theme.FontSize),
+				s.TextColor(theme.TextPrimary),
+				s.PlaceholderColor(theme.TextPlaceholder),
 			)
 			in.AutoFocus()
 			Divider()
@@ -431,7 +431,7 @@ func (b *commandPaletteBuild) list(tk *theme.Tokens, matches []int, cursor int, 
 		ui.Row().Style(s.Height(commandPaletteEmptyHeight), s.Width(s.Fill), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
 			ui.Text(p.EmptyText).Style(
 				s.FontSize(MetaSize), s.FixedLineHeight(MetaLine),
-				s.TextColor(func() s.Color { return theme.Of().TextTertiary }),
+				s.TextColor(theme.TextTertiary),
 			)
 		})
 		return nil
@@ -498,7 +498,7 @@ func commandGroupHeader(tk *theme.Tokens, group string) {
 		AccessHidden(true).Children(func() {
 		ui.Text(group).Style(
 			s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.FontWeight(s.Weight(fontWeightMedium)),
-			s.TextColor(func() s.Color { return theme.Of().TextTertiary }),
+			s.TextColor(theme.TextTertiary),
 			s.SingleLine(true),
 		)
 	})
@@ -506,30 +506,35 @@ func commandGroupHeader(tk *theme.Tokens, group string) {
 
 // row draws one command. chosen is the palette's highlight; jumped says it
 // moved this pass, so the row scrolls itself into view.
+// commandPaletteRowSurface is a row's fill: a disabled row draws none, the
+// chosen row keeps the pressed fill, and any other row lights on hover. The
+// roles resolve as the theme paints, so the bundle stays constant.
+func commandPaletteRowSurface(disabled, chosen bool) s.Attr {
+	switch {
+	case disabled:
+		return s.Attr{}
+	case chosen:
+		return s.Of(s.Background(theme.FillStrong), s.Hover(s.Background(theme.FillStrong)))
+	}
+	return s.Of(s.Hover(s.Background(theme.FillSubtle)))
+}
+
 func (b *commandPaletteBuild) row(tk *theme.Tokens, cmd Command, query string, literal, chosen, jumped bool) ui.Element {
 	row := ui.ButtonBase().Key(cmd.ID).Label(cmd.Label).
 		Style(
 			s.Height(InlineHeight), s.Width(s.Fill), s.Padding(0, SelectItemPadX),
-			s.Radius(func() float32 { return theme.Of().RadiusSM }),
+			s.Radius(theme.RadiusSM),
 			s.Align(s.Center), s.Gap(menuItemGap), RowTransition,
 			s.TextColor(func() s.Color {
 				if cmd.Disabled {
-					return theme.Of().TextDisabled
+					return theme.TextDisabled
 				}
-				return theme.Of().TextPrimary
+				return theme.TextPrimary
 			}),
 		).
 		Role(ui.RoleOption).Checked(chosen).
 		Disabled(cmd.Disabled)
-	row.Style(themed(func(tk *theme.Tokens) s.Attr {
-		switch {
-		case cmd.Disabled:
-			return s.Attr{}
-		case chosen:
-			return s.Of(s.Background(tk.FillStrong), s.Hover(s.Background(tk.FillStrong)))
-		}
-		return s.Of(s.Hover(s.Background(tk.FillSubtle)))
-	}))
+	row.Style(commandPaletteRowSurface(cmd.Disabled, chosen))
 	if jumped && chosen {
 		row.ScrollIntoView(ui.ScrollIntoViewOptions{})
 	}
@@ -561,7 +566,7 @@ func commandLabel(tk *theme.Tokens, cmd Command, query string, literal bool) ui.
 	ranges := commandLabelRanges(cmd.Label, query, literal)
 	if len(ranges) == 0 {
 		return ui.Text(cmd.Label).Style(
-			s.FontSize(func() float32 { return theme.Of().FontSize }),
+			s.FontSize(theme.FontSize),
 			s.Grow(1), s.SingleLine(true),
 		)
 	}
@@ -583,7 +588,7 @@ func commandLabel(tk *theme.Tokens, cmd Command, query string, literal bool) ui.
 		spans = append(spans, ui.Span{Text: string(runes[at:])})
 	}
 	return ui.Spans(spans).Style(
-		s.FontSize(func() float32 { return theme.Of().FontSize }),
+		s.FontSize(theme.FontSize),
 		s.Grow(1), s.SingleLine(true),
 	)
 }

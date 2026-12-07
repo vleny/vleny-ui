@@ -46,7 +46,7 @@ func modalOverlay(open *ui.Signal[bool], build func(backdrop, panel ui.Element, 
 		panel.Key(open)
 		tk := theme.Of()
 		panelEnter(panel, MotionDialogScale)
-		backdrop.Style(s.Background(func() s.Color { return theme.Of().Canvas.Alpha(DialogScrimAlpha) }))
+		backdrop.Style(s.Background(theme.DialogScrim))
 		build(backdrop, panel, tk)
 	})
 }
@@ -56,10 +56,8 @@ func modalOverlay(open *ui.Signal[bool], build func(backdrop, panel ui.Element, 
 // inset, corner and placement.
 func modalSurface(panel ui.Element, tk *theme.Tokens) {
 	panel.Style(s.BorderWidth(1),
-		themed(func(tk *theme.Tokens) s.Attr {
-			return s.Of(s.Background(tk.SurfaceRaised), s.BorderColor(tk.BorderHairline))
-		}))
-	tk.Elevate(panel, theme.ElevationDialog)
+		s.Background(theme.SurfaceRaised), s.BorderColor(theme.BorderHairline))
+	theme.Elevate(panel, theme.ElevationDialog)
 }
 
 // modalName names the panel after its heading. RoleDialog does not take its
@@ -94,7 +92,7 @@ func modalContent(panel ui.Element, tk *theme.Tokens, m modalFrame, title, descr
 						FontWeightSemibold)), s.TextColor(s.Palette.Text), s.MaxLines(2))
 				}
 				if description != "" {
-					ui.Text(description).Style(s.FontSize(tk.FontSizeSM), s.FixedLineHeight(MetaLine), s.TextColor(func() s.Color { return theme.Of().TextDescription }))
+					ui.Text(description).Style(s.FontSize(tk.FontSizeSM), s.FixedLineHeight(MetaLine), s.TextColor(theme.TextDescription))
 				}
 			})
 		}

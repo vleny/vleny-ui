@@ -30,17 +30,14 @@ func Tooltip(anchor ui.Element, text string) {
 	if text == "" {
 		return
 	}
-	tk := theme.Of()
 	ui.TooltipBase(anchor, text, func(tip ui.Element) {
 		// A tip caps at the floating panel's width: it is a short read, and
 		// past that a long hint belongs in the page, not over it.
-		tip.Style(s.Padding(tooltipPaddingY, tooltipPaddingX), s.Radius(tk.RadiusSM), s.MaxWidth(popoverMaxWidth),
-			s.FontSize(tk.FontSizeSM),
-			themed(func(tk *theme.Tokens) s.Attr {
-				return s.Of(s.Background(tk.SurfaceRaised), s.TextColor(tk.TextLabel))
-			}),
+		tip.Style(s.Padding(tooltipPaddingY, tooltipPaddingX), s.Radius(theme.RadiusSM), s.MaxWidth(popoverMaxWidth),
+			s.FontSize(theme.MetaSize),
+			s.Background(theme.SurfaceRaised), s.TextColor(theme.TextLabel),
 			tooltipEnter)
-		tk.Elevate(tip, theme.ElevationTooltip)
+		theme.Elevate(tip, theme.ElevationTooltip)
 		tip.Children(func() { ui.Text(text) })
 	})
 }

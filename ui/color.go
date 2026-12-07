@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/style"
+
+	"github.com/vleny/vleny-ui/theme"
 )
 
 // unsetColor is the color a parse reports on failure: the zero value is the
@@ -412,23 +414,8 @@ func clampRange(v, lo, hi float64) float64 {
 	return v
 }
 
-// contrastRatio returns the WCAG contrast ratio of two opaque colors.
+// contrastRatio returns the WCAG contrast ratio of two opaque colors. The
+// math lives in theme, so a palette derivation and the picker cannot drift.
 func contrastRatio(a, b style.Color) float64 {
-	la, lb := relativeLuminance(a), relativeLuminance(b)
-	if la < lb {
-		la, lb = lb, la
-	}
-	return (la + 0.05) / (lb + 0.05)
-}
-
-// relativeLuminance returns the WCAG relative luminance of an opaque color.
-func relativeLuminance(c style.Color) float64 {
-	channel := func(v uint8) float64 {
-		s := float64(v) / 255
-		if s <= 0.04045 {
-			return s / 12.92
-		}
-		return math.Pow((s+0.055)/1.055, 2.4)
-	}
-	return 0.2126*channel(c.R) + 0.7152*channel(c.G) + 0.0722*channel(c.B)
+	return theme.ContrastRatio(a, b)
 }

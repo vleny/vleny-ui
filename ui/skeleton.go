@@ -36,7 +36,7 @@ func SkeletonText(lines int) ui.Element {
 
 // skeletonBar is the placeholder surface Skeleton and SkeletonText share.
 func skeletonBar() ui.Element {
-	return ui.Box().Style(themed(func(tk *theme.Tokens) s.Attr {
-		return s.Of(s.Radius(tk.RadiusSM), s.Background(tk.FillSubtle))
-	}))
+	return ui.Box().Style(
+		s.Radius(theme.RadiusSM), s.Background(theme.FillSubtle),
+	)
 }

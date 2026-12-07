@@ -83,7 +83,7 @@ func Menu(open *ui.Signal[bool], items []MenuItemProps, onPick func(i int)) ui.E
 		panel.Style(s.Margin(popoverGap, 0, 0, 0))
 		// MyGo keys the menu's panel on the trigger itself, and refuses
 		// another key on a panel it initialized as a menu.
-		applyPanel(panel, nil, tk, popupMetrics(tk))
+		applyPanel(panel, nil, popupMetrics(tk))
 		menuRows(tk, m, items, onPick)
 	})
 	return m.Trigger
@@ -158,7 +158,7 @@ func menuRow(tk *theme.Tokens, m *ui.MenuParts, p MenuItemProps, i int, marked, 
 			// assistive technology reads for the row.
 			ui.Text(p.Shortcut).Style(
 				s.SingleLine(true), s.FontSize(tk.FontSizeSM),
-				s.TextColor(func() s.Color { return theme.Of().TextTertiary }),
+				s.TextColor(theme.TextTertiary),
 				s.NoShrink(true),
 			).AccessHidden(true)
 		}
@@ -167,7 +167,7 @@ func menuRow(tk *theme.Tokens, m *ui.MenuParts, p MenuItemProps, i int, marked, 
 			// chevron is only its mark, pointing where the panel opens.
 			ui.Icon(Icon("chevron-right")).Style(
 				s.Width(selectGlyphSize), s.Height(selectGlyphSize),
-				s.TextColor(func() s.Color { return theme.Of().Icon }),
+				s.TextColor(theme.Icon),
 				s.NoShrink(true),
 				s.Rotate(submenuChevronTurn(ui.Untrack(c.Direction) == ui.RightToLeft)),
 			).AccessHidden(true)
@@ -178,7 +178,7 @@ func menuRow(tk *theme.Tokens, m *ui.MenuParts, p MenuItemProps, i int, marked, 
 			// The base attaches the submenu flush to its row; the floating
 			// panels' gap keeps it apart on the side it opens to.
 			panel.Style(s.MarginStart(popoverGap))
-			applyPanel(panel, nil, tk, popupMetrics(tk))
+			applyPanel(panel, nil, popupMetrics(tk))
 			// A submenu's rows are named by path, which onPick's one index
 			// cannot give: they report through their own Action.
 			menuRows(tk, sub, p.Submenu, nil)
@@ -204,16 +204,12 @@ func menuRow(tk *theme.Tokens, m *ui.MenuParts, p MenuItemProps, i int, marked, 
 func menuRowStyle(row ui.Element, p MenuItemProps, fg s.Color) ui.Element {
 	return row.Style(
 		s.Padding(SelectItemPadY, SelectItemPadX),
-		s.Radius(func() float32 { return theme.Of().RadiusSM }),
+		s.Radius(theme.RadiusSM),
 		s.Gap(menuItemGap), s.Align(s.Center),
-		s.FontSize(func() float32 { return theme.Of().FontSize }),
+		s.FontSize(theme.BodySize),
 		s.TextColor(fg), RowTransition,
-		themed(func(tk *theme.Tokens) s.Attr {
-			return s.Of(
-				s.Hover(s.Background(tk.FillSubtle)),
-				s.Focused(s.Background(tk.FillSubtle)),
-			)
-		}),
+		s.Hover(s.Background(theme.FillSubtle)),
+		s.Focused(s.Background(theme.FillSubtle)),
 	)
 }
 
@@ -259,7 +255,7 @@ func menuSeparator(tk *theme.Tokens) {
 	ui.Box().Style(
 		s.Height(ruleHeight), s.Width(s.Fill), s.NoShrink(true),
 		s.Margin(menuSeparatorGap, menuSeparatorGap),
-		s.Background(func() s.Color { return theme.Of().Border }),
+		s.Background(theme.Border),
 	)
 }
 

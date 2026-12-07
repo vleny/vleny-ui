@@ -435,14 +435,6 @@ func (g *gallery) palette() theme.Tokens {
 	return theme.Dark()
 }
 
-// theme returns the compiled theme for the chosen palette.
-func (g *gallery) theme() *ui.Theme {
-	if g.light.Peek() {
-		return vui.LightTheme()
-	}
-	return vui.Theme()
-}
-
 // drawThemeToggle switches between the dark and light palettes. The glyph shows
 // the palette a click moves to.
 func (g *gallery) drawThemeToggle() {
@@ -453,8 +445,6 @@ func (g *gallery) drawThemeToggle() {
 		}
 		vui.ActionIcon(vui.Icon(name), vui.ActionIconProps{Title: tip}).OnClick(func() {
 			g.light.Set(!g.light.Peek())
-			g.applyWindowBackground()
-			ui.Current().SetTheme(g.theme())
 		})
 	})
 }
@@ -520,17 +510,21 @@ func (g *gallery) view() {
 	ui.Shortcut(ui.Cmd, ui.KeyK, func() {
 		g.openPalette()
 	})
-	// The shell reads the theme when it is built, so a palette change rebuilds
-	// the frame and its overlays around the new tokens.
+	// Set the initial palette and follow a toggle without rebuilding the shell:
+	// the package roles and Palette tokens resolve as the theme paints, and the
+	// Dynamic children (nav, toolbar, page, overlays) read the theme signal.
+	theme.Apply(g.palette())
+	g.applyWindowBackground()
 	ui.DynamicOn(func() bool { return g.light.Get() }, func(bool) {
-		c.SetTheme(g.theme())
-		g.drawShell()
+		theme.Apply(g.palette())
+		g.applyWindowBackground()
 	})
+	g.drawShell()
 }
 
-// drawShell builds the window frame and the window-level overlays. It runs
-// again when the palette changes, so every surface built from theme.Of() takes
-// the new tokens.
+// drawShell builds the window frame and the window-level overlays once. The
+// frame's own colors are package roles, so a palette change repaints them; the
+// slots that read theme.Of() live in Dynamic children and rebuild themselves.
 func (g *gallery) drawShell() {
 	props := vui.ShellProps{
 		TitleBar: &vui.TitleBarProps{
@@ -651,10 +645,8 @@ func sampleWidth(want float32) float32 {
 // as one block without a stroke. Surface sits above the canvas and below the
 // raised cards some samples already draw.
 func specimen(body func()) {
-	ui.Column().Style(s.Width(s.Fill), s.Padding(specimenPad), s.Dynamic(func() s.Attr {
-		tk := theme.Of()
-		return s.Of(s.Radius(tk.RadiusLG), s.Background(tk.Surface))
-	})).Children(body)
+	ui.Column().Style(s.Width(s.Fill), s.Padding(specimenPad),
+		s.Radius(theme.RadiusLG), s.Background(theme.Surface)).Children(body)
 }
 
 // drawPart draws one component: its title and note, then the sample, and
@@ -904,7 +896,7 @@ func (g *gallery) drawCommandPalette() {
 		Cursor:      g.paletteCursor,
 		Commands:    g.commands(),
 		Footer: func() {
-			ui.Text("↑↓ 选择 · Enter 运行 · Esc 关闭").Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(func() s.Color { return theme.Of().TextTertiary }), s.SingleLine(true))
+			ui.Text("↑↓ 选择 · Enter 运行 · Esc 关闭").Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(theme.TextTertiary), s.SingleLine(true))
 		},
 	}, func(id string) {
 		g.runCommand(id)

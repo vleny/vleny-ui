@@ -73,7 +73,7 @@ func selectText[T comparable](options []SelectOption[T], value T, placeholder st
 // selectChevron is the trailing mark that says a control opens a list.
 func selectChevron(size float32) ui.Element {
 	return ui.Icon(Icon("chevron-down")).
-		Style(s.Width(size), s.Height(size), s.TextColor(func() s.Color { return theme.Of().Icon }), s.NoShrink(true)).
+		Style(s.Width(size), s.Height(size), s.TextColor(theme.Icon), s.NoShrink(true)).
 		AccessHidden(true)
 }
 
@@ -126,9 +126,9 @@ func Select[T comparable](selected *ui.Signal[T], options []SelectOption[T], p S
 	trig.Style(
 		s.TextColor(func() s.Color {
 			if chosen() {
-				return theme.Of().TextPrimary
+				return theme.TextPrimary
 			}
-			return theme.Of().TextPlaceholder
+			return theme.TextPlaceholder
 		}),
 		triggerFillStates(),
 	)
@@ -146,7 +146,7 @@ func Select[T comparable](selected *ui.Signal[T], options []SelectOption[T], p S
 		// drop-down does; no offset keeps it there. The layout reads the
 		// placement as the gap above the popup when it flips, and a flush
 		// popup stays flush either way.
-		applyPanel(panel, selected, tk, dropdownMetrics(tk))
+		applyPanel(panel, selected, dropdownMetrics(tk))
 		// The panel stops at the dropdown height; the list scrolls inside
 		// it, so a long option list never draws past the window.
 		scroll := ui.ScrollView().Style(s.Shrink(1))
@@ -179,11 +179,11 @@ func selectPill(chosen func() bool) ui.Element {
 // accent bar and tells assistive technology it is selected.
 func selectItem[T comparable](tk *theme.Tokens, sel *ui.SelectParts[T], opt SelectOption[T], chosen func() bool, m selectMetric) {
 	item := sel.Item(opt.Value)
-	item = stylePopupRow(item, tk, popupRowProps{
+	item = stylePopupRow(item, popupRowProps{
 		gap: m.gap,
 		fg:  s.Palette.Text,
 	}).Style(
-		themed(func(tk *theme.Tokens) s.Attr { return s.Focused(s.Background(tk.FillSubtle)) }),
+		s.Focused(s.Background(theme.FillSubtle)),
 	).Label(opt.Label).Disabled(opt.Disabled).AccessSelected(chosen)
 	item.Children(func() {
 		selectPill(chosen)

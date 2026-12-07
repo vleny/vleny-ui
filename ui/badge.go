@@ -21,17 +21,17 @@ const (
 	ToneInfo
 )
 
-// toneColorsOf reads a tone's fill and text from the tokens. A status borrows
-// the message surface's pair rather than adding a color of its own; the
-// neutral tone, and one outside the set, take the neutral pair, so a bad
+// toneColorsOf reads a tone's fill and text from the package roles. A status
+// borrows the message surface's pair rather than adding a color of its own;
+// the neutral tone, and one outside the set, take the neutral pair, so a bad
 // integer never panics.
-func toneColorsOf(tk *theme.Tokens, tone Tone) (bg, fg s.Color) {
+func toneColorsOf(tone Tone) (bg, fg s.Color) {
 	switch tone {
 	case ToneSuccess, ToneError, ToneWarning, ToneInfo:
-		t := messageToneOf(tk, tone)
+		t := messageToneOf(tone)
 		return t.BG, t.FG
 	}
-	return tk.FillSubtle, tk.TextSecondary
+	return theme.FillSubtle, theme.TextSecondary
 }
 
 // BadgeProps is a badge's look. The zero value is the neutral tone.
@@ -60,23 +60,18 @@ func Badge(text string, p BadgeProps) ui.Element {
 	if text == "" {
 		return ui.Element{}
 	}
+	bg, fg := toneColorsOf(p.Tone)
 	return ui.Box().Style(
 		s.NoShrink(true),
 		s.AlignSelf(s.Start),
 		s.Padding(badgePadY, badgePadX),
-		themed(func(tk *theme.Tokens) s.Attr {
-			bg, _ := toneColorsOf(tk, p.Tone)
-			return s.Of(s.Radius(tk.RadiusSM), s.Background(bg))
-		}),
+		s.Radius(theme.RadiusSM), s.Background(bg),
 	).Children(func() {
 		ui.Text(text).Style(
 			s.FontSize(badgeSize),
 			s.FixedLineHeight(badgeLine),
 			s.SingleLine(true),
-			s.TextColor(func() s.Color {
-				_, fg := toneColorsOf(theme.Of(), p.Tone)
-				return fg
-			}),
+			s.TextColor(fg),
 		)
 	})
 }

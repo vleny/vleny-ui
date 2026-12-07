@@ -20,7 +20,7 @@ func DialogSection(title string, body func()) {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(dialogSectionTitleGap), s.Align(s.Center)).Children(func() {
 			ui.Text(title).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.FontWeight(s.Weight(
 				FontWeightSemibold)), s.TextColor(s.Palette.TextMuted), s.SingleLine(true))
-			ui.Box().Style(s.Height(ruleHeight), s.Grow(1), s.Background(func() s.Color { return theme.Of().BorderHairline }))
+			ui.Box().Style(s.Height(ruleHeight), s.Grow(1), s.Background(theme.BorderHairline))
 		})
 		body()
 	})
@@ -45,7 +45,7 @@ func TableHeader(cols []TableCol) {
 	ui.Column().Style(s.Width(s.Fill)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Height(dialogTableHeaderHeight), s.Gap(tableRowGap), s.Align(s.Center)).Children(func() {
 			for _, col := range cols {
-				title := ui.Text(col.Title).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(func() s.Color { return theme.Of().TextTertiary }), s.MaxLines(1), s.TextAlign(col.Align)).TruncateMiddle()
+				title := ui.Text(col.Title).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.TextColor(theme.TextTertiary), s.MaxLines(1), s.TextAlign(col.Align)).TruncateMiddle()
 				SizeTableColumn(title, col)
 			}
 		})
@@ -64,7 +64,7 @@ func TableRow(key string, cols []TableCol, last bool, cell func(col int)) {
 			}
 		})
 		if !last {
-			TableRule(theme.Of().BorderHairline)
+			TableRule(theme.BorderHairline)
 		}
 	})
 }

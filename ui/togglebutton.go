@@ -33,11 +33,10 @@ func ToggleButton(on *ui.Signal[bool], label string, p ToggleButtonProps) ui.Ele
 	if on == nil {
 		panic("vlenyui: ToggleButton needs a non-nil on signal")
 	}
-	tk := theme.Of()
 	b := StyleButton(ui.ToggleBase(on), "", ButtonProps{Size: p.Size, Variant: p.Variant})
 	b.Style(toggleButtonLook(on, p.On))
 	if p.Icon != nil || label != "" {
-		m, _ := buttonSize(tk, p.Size)
+		m, _ := buttonSize(p.Size)
 		b.Children(func() {
 			if p.Icon != nil {
 				// The glyph follows the label's step, so an icon and its word
@@ -56,33 +55,31 @@ func ToggleButton(on *ui.Signal[bool], label string, p ToggleButtonProps) ui.Ele
 // On asks for it, stepping with the pointer as buttonColors does. It applies
 // while on holds, over the resting look StyleButton gave.
 func toggleButtonLook(on *ui.Signal[bool], variant ButtonVariant) s.Attr {
-	return themed(func(tk *theme.Tokens) s.Attr {
-		restBG, restFG := toggleButtonFace(tk, variant, buttonRest)
-		hoverBG, _ := toggleButtonFace(tk, variant, buttonHover)
-		activeBG, _ := toggleButtonFace(tk, variant, buttonActive)
-		return s.When(on, s.Of(
-			s.Background(restBG), s.TextColor(restFG), s.BorderColor(restBG),
-			s.BorderWidth(1), s.BorderStyle(s.Solid),
-			ui.BorderGradient(edgeGradient(restBG, restBG, 0, 1)),
-			s.Hover(s.Background(hoverBG), ui.BorderGradient(edgeGradient(hoverBG, hoverBG, 0, 1))),
-			s.Pressed(s.Background(activeBG), ui.BorderGradient(edgeGradient(activeBG, activeBG, 0, 1))),
-		))
-	})
+	restBG, restFG := toggleButtonFace(variant, buttonRest)
+	hoverBG, _ := toggleButtonFace(variant, buttonHover)
+	activeBG, _ := toggleButtonFace(variant, buttonActive)
+	return s.When(on, s.Of(
+		s.Background(restBG), s.TextColor(restFG), s.BorderColor(restBG),
+		s.BorderWidth(1), s.BorderStyle(s.Solid),
+		ui.BorderGradient(edgeGradient(restBG, restBG, 0, 1)),
+		s.Hover(s.Background(hoverBG), ui.BorderGradient(edgeGradient(hoverBG, hoverBG, 0, 1))),
+		s.Pressed(s.Background(activeBG), ui.BorderGradient(edgeGradient(activeBG, activeBG, 0, 1))),
+	))
 }
 
 // toggleButtonFace returns the fill and ink a toggle button takes while it is
 // on: an accent surface, or the primary ramp when On asks for it. The pointer
 // steps the colors as buttonColors does.
-func toggleButtonFace(tk *theme.Tokens, on ButtonVariant, state buttonState) (bg, fg s.Color) {
+func toggleButtonFace(on ButtonVariant, state buttonState) (bg, fg s.Color) {
 	if on == Primary {
-		bg, _, fg = buttonColors(tk, Primary, state)
+		bg, _, fg = buttonColors(Primary, state)
 		return bg, fg
 	}
 	switch state {
 	case buttonActive:
-		return tk.AccentActive, tk.AccentForeground
+		return theme.AccentActive, theme.AccentForeground
 	case buttonHover:
-		return tk.AccentHover, tk.AccentForeground
+		return theme.AccentHover, theme.AccentForeground
 	}
-	return tk.Accent, tk.AccentForeground
+	return theme.Accent, theme.AccentForeground
 }

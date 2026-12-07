@@ -53,7 +53,7 @@ func DataTable[T any, K comparable](items []T, key func(T) K, p DataTableProps, 
 // the column is narrower than the text.
 func DataText(text string) ui.Element {
 	return ui.Text(text).Style(
-		s.FontSize(func() float32 { return theme.Of().FontSize }),
+		s.FontSize(theme.FontSize),
 		s.SingleLine(true),
 	)
 }

@@ -36,21 +36,21 @@ func styleCheckboxRow(row ui.Element, checked *ui.Signal[bool], label string) ui
 		state := choicePointerState(hover, press, choicePointerMotion)
 		box := ui.Box().Style(
 			s.Width(choiceBoxSize), s.Height(choiceBoxSize),
-			s.Radius(theme.Of().RadiusSM), s.NoShrink(true),
+			s.Radius(theme.RadiusSM), s.NoShrink(true),
 		)
 		// The face reads the two amounts as it paints, so it follows them as
 		// they move rather than freezing at the view's first pass. The painter
 		// gates the pointer state, so a disabled box keeps its rest face even
 		// though the base still tells the row's OnHover of the pointer.
 		box.Draw(func(pl *ui.Painter, r ui.Rect) {
-			tk := theme.Of()
+			tk := theme.OfPainter(pl)
 			bg, border := choiceFaceState(tk, pos.Peek(), choicePointerPaint(pl, state.Peek()))
 			pl.Fill(r, bg, tk.RadiusSM)
 			pl.Border(r, border, 1, tk.RadiusSM)
 		})
 		box.DrawOver(func(p *ui.Painter, r ui.Rect) {
 			amount := pos.Peek()
-			tk := theme.Of()
+			tk := theme.OfPainter(p)
 			if amount > choiceGlyphFloor {
 				drawCheck(p, r, tk.FontSizeSM, tk.PrimaryForeground.Alpha(amount), amount)
 			}

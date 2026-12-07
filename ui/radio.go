@@ -78,7 +78,6 @@ func RadioGroup[T comparable](selected *ui.Signal[T], options []RadioOption[T], 
 // and animation state they had. Options of a group must therefore have
 // distinct values, as a choice list does.
 func radioRow[T comparable](selected *ui.Signal[T], opt RadioOption[T], p RadioGroupProps) ui.Element {
-	tk := theme.Of()
 	rowLook := p.Row
 	row := ui.RadioBase(selected, opt.Value).Key(opt.Value).
 		Style(s.Gap(choiceGap), s.Align(s.Center)).FocusRing(false)
@@ -90,16 +89,16 @@ func radioRow[T comparable](selected *ui.Signal[T], opt RadioOption[T], p RadioG
 		}
 		row.Style(
 			s.Width(s.Fill), s.MinHeight(height), s.Padding(0, SelectItemPadX),
-			s.Radius(tk.RadiusSM), RowTransition,
+			s.Radius(theme.RadiusSM), RowTransition,
 		).FocusRing(true)
 		// The row is the target, so the ring wraps the row rather than the
 		// dot. A chosen row keeps its tint under the pointer; a disabled one
-		// keeps the tint that says what is chosen but takes no hover.
-		row.Style(s.Dynamic(func() s.Attr {
-			cur := theme.Of()
-			on := selected.Get() == opt.Value
-			return s.Background(rowTone(cur, on, hover.Get() && !opt.Disabled))
-		}))
+		// keeps the tint that says what is chosen but takes no hover. The roles
+		// resolve as the theme paints.
+		row.Style(
+			s.When(func() bool { return selected.Get() == opt.Value }, s.Background(theme.AccentSubtle)),
+			s.When(func() bool { return !opt.Disabled && selected.Get() != opt.Value }, s.Hover(s.Background(theme.FillSubtle))),
+		)
 	}
 	if opt.Description != "" && opt.Label != "" {
 		// The description is a hint under the choice, not part of its value.
@@ -123,14 +122,14 @@ func radioRow[T comparable](selected *ui.Signal[T], opt RadioOption[T], p RadioG
 		// its rest face and dot even though the base still tells the row's
 		// OnHover of the pointer.
 		dot.Draw(func(pl *ui.Painter, r ui.Rect) {
-			cur := theme.Of()
+			cur := theme.OfPainter(pl)
 			bg, border := choiceFaceState(cur, pos.Peek(), choicePointerPaint(pl, state.Peek()))
 			pl.Fill(r, bg, choiceBoxSize/2)
 			pl.Border(r, border, 1, choiceBoxSize/2)
 		})
 		dot.DrawOver(func(p *ui.Painter, r ui.Rect) {
 			amount := pos.Peek()
-			cur := theme.Of()
+			cur := theme.OfPainter(p)
 			if amount > choiceGlyphFloor {
 				d := radioDotRectState(choiceBoxSize, amount, choicePointerPaint(p, point.Peek()))
 				p.Fill(ui.Rect{
@@ -157,7 +156,7 @@ func radioRow[T comparable](selected *ui.Signal[T], opt RadioOption[T], p RadioG
 				dot.Repaint()
 			})
 		}
-		radioText(tk, opt.Label, opt.Description)
+		radioText(opt.Label, opt.Description)
 	})
 	return row
 }
@@ -166,7 +165,7 @@ func radioRow[T comparable](selected *ui.Signal[T], opt RadioOption[T], p RadioG
 // it. The pair takes the settings row's type: the label on the control line and
 // the description on the caption line, in the helper tone. A label alone keeps
 // the plain text the other choices use.
-func radioText(tk *theme.Tokens, label, description string) {
+func radioText(label, description string) {
 	if description == "" {
 		if label != "" {
 			ui.Text(label)
@@ -176,13 +175,13 @@ func radioText(tk *theme.Tokens, label, description string) {
 	ui.Column().Style(s.MinWidth(0)).Children(func() {
 		if label != "" {
 			ui.Text(label).Style(
-				s.FontSize(tk.FontSize), s.FixedLineHeight(ControlTextLine),
+				s.FontSize(theme.BodySize), s.FixedLineHeight(ControlTextLine),
 				s.TextColor(s.Palette.Text), s.SingleLine(true),
 			)
 		}
 		ui.Text(description).Style(
 			s.FontSize(MetaSize), s.FixedLineHeight(MetaLine),
-			s.TextColor(func() s.Color { return theme.Of().TextDescription }),
+			s.TextColor(theme.TextDescription),
 		)
 	})
 }

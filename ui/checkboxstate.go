@@ -34,13 +34,13 @@ func styleCheckboxStateRow(row ui.Element, state *ui.Signal[ui.CheckState], labe
 		pointer := choicePointerState(hover, press, choicePointerMotion)
 		box := ui.Box().Style(
 			s.Width(choiceBoxSize), s.Height(choiceBoxSize),
-			s.Radius(theme.Of().RadiusSM), s.NoShrink(true),
+			s.Radius(theme.RadiusSM), s.NoShrink(true),
 		)
 		// The face is painted from the amounts, gated by the painter, so a
 		// disabled box keeps its rest face even though the base still tells
 		// the row's OnHover of the pointer.
 		box.Draw(func(pl *ui.Painter, r ui.Rect) {
-			tk := theme.Of()
+			tk := theme.OfPainter(pl)
 			bg, border := choiceFaceState(tk, pos.Peek(), choicePointerPaint(pl, pointer.Peek()))
 			pl.Fill(r, bg, tk.RadiusSM)
 			pl.Border(r, border, 1, tk.RadiusSM)
@@ -49,7 +49,7 @@ func styleCheckboxStateRow(row ui.Element, state *ui.Signal[ui.CheckState], labe
 		// way to mixed or chosen keeps one mark instead of switching mid-way.
 		box.DrawOver(func(p *ui.Painter, r ui.Rect) {
 			amount := pos.Peek()
-			tk := theme.Of()
+			tk := theme.OfPainter(p)
 			if amount > choiceGlyphFloor {
 				col := tk.PrimaryForeground.Alpha(amount)
 				if state.Peek() == ui.CheckMixed {

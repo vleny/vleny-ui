@@ -69,7 +69,7 @@ func (s *NodeEditorState) draw(pl *ui.Painter, r ui.Rect) {
 	}
 	s.sync()
 	// The theme may have changed since the view was made.
-	s.tk = theme.Of()
+	s.tk = theme.OfPainter(pl)
 	if s.active == nil {
 		pl.Fill(r, s.tk.Canvas, 0)
 		if s.focused {

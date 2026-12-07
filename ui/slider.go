@@ -58,7 +58,7 @@ func Slider(value *ui.Signal[float64], lo, hi float64, p SliderProps) ui.Element
 		hot.Animate(onAmount(on), a)
 	})
 	s.Draw(func(pl *ui.Painter, r ui.Rect) {
-		tk := theme.Of()
+		tk := theme.OfPainter(pl)
 		rtl := ui.Current().Direction() == ui.RightToLeft
 		// The painter gates the pointer state: MyGo still tells the slider's
 		// OnHover of the pointer while it is disabled, so the animated amount

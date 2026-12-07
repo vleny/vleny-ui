@@ -302,7 +302,6 @@ func TestCardDisabled(t *testing.T) {
 // Each appearance picks its own fill and edge, and a clickable one steps to the
 // kit's hover and pressed layers.
 func TestCardColors(t *testing.T) {
-	tk := theme.Dark()
 	cases := []struct {
 		name       string
 		appearance CardAppearance
@@ -310,19 +309,19 @@ func TestCardColors(t *testing.T) {
 		wantBG     s.Color
 		wantBorder s.Color
 	}{
-		{"filled", CardFilled, cardRest, tk.SurfaceRaised, tk.BorderHairline},
-		{"filled hover", CardFilled, cardHovered, layer(tk.SurfaceRaised, tk.Fill), tk.BorderHairline},
-		{"filled pressed", CardFilled, cardPressed, layer(tk.SurfaceRaised, tk.FillStrong), tk.BorderHairline},
-		{"outline", CardOutline, cardRest, s.Transparent, tk.Border},
-		{"outline hover", CardOutline, cardHovered, tk.Fill, tk.Border},
-		{"outline pressed", CardOutline, cardPressed, tk.FillStrong, tk.Border},
+		{"filled", CardFilled, cardRest, theme.SurfaceRaised, theme.BorderHairline},
+		{"filled hover", CardFilled, cardHovered, theme.SurfaceRaisedHover, theme.BorderHairline},
+		{"filled pressed", CardFilled, cardPressed, theme.SurfaceRaisedPressed, theme.BorderHairline},
+		{"outline", CardOutline, cardRest, s.Transparent, theme.Border},
+		{"outline hover", CardOutline, cardHovered, theme.Fill, theme.Border},
+		{"outline pressed", CardOutline, cardPressed, theme.FillStrong, theme.Border},
 		{"subtle", CardSubtle, cardRest, s.Transparent, s.Transparent},
-		{"subtle hover", CardSubtle, cardHovered, tk.Fill, s.Transparent},
-		{"subtle pressed", CardSubtle, cardPressed, tk.FillStrong, s.Transparent},
+		{"subtle hover", CardSubtle, cardHovered, theme.Fill, s.Transparent},
+		{"subtle pressed", CardSubtle, cardPressed, theme.FillStrong, s.Transparent},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			bg, border := cardColors(&tk, tc.appearance, tc.state)
+			bg, border := cardColors(tc.appearance, tc.state)
 			if bg != tc.wantBG || border != tc.wantBorder {
 				t.Fatalf("got %v/%v, want %v/%v", bg, border, tc.wantBG, tc.wantBorder)
 			}

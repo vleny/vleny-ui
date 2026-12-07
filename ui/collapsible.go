@@ -32,7 +32,6 @@ type CollapsibleProps struct {
 // so a nil pointer is a programming error there; the kit supplies the state
 // instead of panicking.
 func Collapsible(open *ui.Signal[bool], p CollapsibleProps, body func()) ui.Element {
-	tk := theme.Of()
 	root := ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Gap(collapsiblePanelGap))
 	if open == nil {
 		open = ui.NewSignal(false)
@@ -42,8 +41,8 @@ func Collapsible(open *ui.Signal[bool], p CollapsibleProps, body func()) ui.Elem
 		// created, so it has to be built here: only then are the trigger and
 		// the panel it opens both children of root, in that order.
 		parts := ui.CollapsibleBase(open)
-		disclosureTrigger(tk, parts, open, p.Label, p.Description)
-		disclosurePanel(tk, parts, true, body)
+		disclosureTrigger(parts, open, p.Label, p.Description)
+		disclosurePanel(parts, true, body)
 	})
 	return root
 }
@@ -54,28 +53,26 @@ func Collapsible(open *ui.Signal[bool], p CollapsibleProps, body func()) ui.Elem
 // and changes sides by itself. It is turned about its own centre, and a down
 // chevron mirrored across the line still points down, so the angle only
 // reverses.
-func disclosureTrigger(tk *theme.Tokens, parts *ui.CollapsibleParts, open *ui.Signal[bool], label, description string) {
+func disclosureTrigger(parts *ui.CollapsibleParts, open *ui.Signal[bool], label, description string) {
 	c := ui.Current()
 	tr := parts.Trigger.Style(
 		s.Width(s.Fill), s.Align(s.Center),
 		s.Gap(collapsibleGlyphGap), s.Padding(collapsiblePadY, collapsiblePadX),
-		s.Radius(tk.RadiusSM), s.Cursor(s.CursorPointer), RowTransition,
-		themed(func(tk *theme.Tokens) s.Attr {
-			return s.Of(s.Hover(s.Background(tk.FillSubtle)))
-		}),
+		s.Radius(theme.RadiusSM), s.Cursor(s.CursorPointer), RowTransition,
+		s.Hover(s.Background(theme.FillSubtle)),
 	).Label(label)
 	tr.Children(func() {
 		ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 			ui.Text(label).Style(
-				s.FontSize(tk.FontSize), s.FixedLineHeight(BodyLine),
-				s.TextColor(func() s.Color { return theme.Of().TextLabel }),
+				s.FontSize(theme.BodySize), s.FixedLineHeight(BodyLine),
+				s.TextColor(theme.TextLabel),
 				s.SingleLine(true),
 			)
 			// The description is context, not the trigger's name.
 			if description != "" {
 				hint := ui.Text(description).Style(
 					s.FontSize(MetaSize), s.FixedLineHeight(MetaLine),
-					s.TextColor(func() s.Color { return theme.Of().TextDescription }),
+					s.TextColor(theme.TextDescription),
 					s.SingleLine(true),
 				).AccessHidden(true)
 				// Read after the name, as the trigger's description; the hint
@@ -99,7 +96,7 @@ func disclosureTrigger(tk *theme.Tokens, parts *ui.CollapsibleParts, open *ui.Si
 				}
 				return angle
 			}),
-			s.TextColor(func() s.Color { return theme.Of().Icon }),
+			s.TextColor(theme.Icon),
 			s.NoShrink(true),
 		).AccessHidden(true)
 	})
@@ -109,7 +106,7 @@ func disclosureTrigger(tk *theme.Tokens, parts *ui.CollapsibleParts, open *ui.Si
 // the panel's leading edge: a standalone disclosure carries the indent guide,
 // while an accordion's stacked sections already read as one block and leave the
 // panel plain, lined up with the header text instead.
-func disclosurePanel(tk *theme.Tokens, parts *ui.CollapsibleParts, guide bool, body func()) {
+func disclosurePanel(parts *ui.CollapsibleParts, guide bool, body func()) {
 	if body == nil {
 		body = func() {}
 	}
@@ -125,7 +122,7 @@ func disclosurePanel(tk *theme.Tokens, parts *ui.CollapsibleParts, guide bool, b
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Stretch), s.Gap(collapsibleGuideGap)).Children(func() {
 			ui.Box().Style(
 				s.Width(collapsibleGuideWidth), s.NoShrink(true),
-				s.Background(func() s.Color { return theme.Of().BorderHairline }),
+				s.Background(theme.BorderHairline),
 			)
 			ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(body)
 		})

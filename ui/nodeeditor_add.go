@@ -189,7 +189,7 @@ func (s *NodeEditorState) buildAddPalette() {
 	panel.Children(func() {
 		if labels.AddTitle != "" {
 			ui.Text(labels.AddTitle).Style(style.FontSize(MetaSize), style.FixedLineHeight(MetaLine), style.FontWeight(style.Weight(
-				fontWeightMedium)), style.TextColor(func() style.Color { return theme.Of().TextTertiary }), style.SingleLine(true))
+				fontWeightMedium)), style.TextColor(theme.TextTertiary), style.SingleLine(true))
 		}
 		in := ui.TextInput(s.addQuery).Placeholder(labels.AddPlaceholder)
 		if s.coarse {
@@ -257,7 +257,7 @@ func (s *NodeEditorState) addList(
 			return
 		}
 		ui.Row().Style(style.Height(commandPaletteEmptyHeight), style.Width(style.Fill), style.Justify(style.Center), style.Align(style.Center)).Children(func() {
-			ui.Text(emptyText).Style(style.FontSize(MetaSize), style.FixedLineHeight(MetaLine), style.TextColor(func() style.Color { return theme.Of().TextTertiary }))
+			ui.Text(emptyText).Style(style.FontSize(MetaSize), style.FixedLineHeight(MetaLine), style.TextColor(theme.TextTertiary))
 		})
 	})
 	ui.Show(func() bool { return len(matches.Get()) > 0 }, func() {
@@ -317,7 +317,7 @@ func (s *NodeEditorState) addRow(
 			meta = string(t.ID)
 		}
 		if meta != "" && meta != cmd.Label {
-			ui.Text(meta).Style(style.FontSize(MetaSize), style.FixedLineHeight(MetaLine), style.TextColor(func() style.Color { return theme.Of().TextTertiary }), style.SingleLine(true))
+			ui.Text(meta).Style(style.FontSize(MetaSize), style.FixedLineHeight(MetaLine), style.TextColor(theme.TextTertiary), style.SingleLine(true))
 		}
 	})
 	row.OnClick(func() {

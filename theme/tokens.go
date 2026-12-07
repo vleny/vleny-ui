@@ -147,7 +147,7 @@ const (
 	// layout leaves room for.
 	defaultFocusRingOffset float32 = 1
 	defaultScrollbarWidth  float32 = 6
-	defaultSpacing         float32 = 4
+	defaultSpacing                 = Spacing
 	defaultTooltipDelay            = 400 * time.Millisecond
 )
 
@@ -231,14 +231,14 @@ var darkTokens = Tokens{
 	InfoSubtle:     s.RGBA(96, 205, 255, 0.12),
 	InfoBorder:     s.RGBA(96, 205, 255, 0.40),
 
-	RadiusXS: 2,
-	RadiusSM: 4,
-	RadiusMD: 4,
-	RadiusLG: 8,
-	RadiusXL: 8,
+	RadiusXS: RadiusXS,
+	RadiusSM: RadiusSM,
+	RadiusMD: RadiusMD,
+	RadiusLG: RadiusLG,
+	RadiusXL: RadiusXL,
 
-	FontSize:   14,
-	FontSizeSM: 12,
+	FontSize:   FontSize,
+	FontSizeSM: FontSizeSM,
 
 	Font:            defaultFont,
 	FocusRingWidth:  defaultFocusRingWidth,
@@ -332,14 +332,14 @@ var lightTokens = Tokens{
 	InfoSubtle:     s.RGBA(0, 95, 184, 0.10),
 	InfoBorder:     s.RGBA(0, 95, 184, 0.32),
 
-	RadiusXS: 2,
-	RadiusSM: 4,
-	RadiusMD: 4,
-	RadiusLG: 8,
-	RadiusXL: 8,
+	RadiusXS: RadiusXS,
+	RadiusSM: RadiusSM,
+	RadiusMD: RadiusMD,
+	RadiusLG: RadiusLG,
+	RadiusXL: RadiusXL,
 
-	FontSize:   14,
-	FontSizeSM: 12,
+	FontSize:   FontSize,
+	FontSizeSM: FontSizeSM,
 
 	Font:            defaultFont,
 	FocusRingWidth:  defaultFocusRingWidth,

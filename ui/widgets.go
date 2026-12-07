@@ -19,28 +19,6 @@ func ColumnRule() {
 	ui.Box().Style(s.Width(columnRuleWidth), s.Height(ColumnRuleHeight), s.NoShrink(true), s.Margin(0, columnRuleGap, 0, columnRuleGap), s.Background(s.Palette.Border))
 }
 
-// themed returns attributes read from the current theme each time it changes.
-// The palette names the standard roles, but a token outside it (a subtle
-// fill, a tone's edge) needs its value at paint time. A state's attributes
-// must be constants, so a function property cannot go inside s.Hover or
-// s.Pressed: the whole bundle, states included, is rebuilt in a Dynamic
-// binding, which re-reads theme.Of when the theme does.
-func themed(fn func(tk *theme.Tokens) s.Attr) s.Attr {
-	return s.Dynamic(func() s.Attr { return fn(theme.Of()) })
-}
-
-// rowTone is the fill of a row a pointer or a choice can mark: the chosen row
-// takes the stronger fill, so it always reads above the hovered one.
-func rowTone(tk *theme.Tokens, selected, hovered bool) s.Color {
-	switch {
-	case selected:
-		return tk.AccentSubtle
-	case hovered:
-		return tk.FillSubtle
-	}
-	return s.Transparent
-}
-
 // RowTransition fades a row's fill as the pointer moves or the choice changes:
 // quick enough to read at once, slow enough not to flash. Give it to a row
 // with .Style(RowTransition): a transition is a style attribute in 1.0.
@@ -69,20 +47,20 @@ type messageTone struct {
 	icon         *ui.SVG
 }
 
-// messageToneOf reads a tone's message surface from the tokens: the tinted
-// fill and edge are extra tokens, read where the theme is current. A bar
-// always carries a message, so the neutral tone draws as information.
-func messageToneOf(tk *theme.Tokens, tone Tone) messageTone {
+// messageToneOf reads a tone's message surface from the package roles: the
+// tinted fill and edge resolve as the theme paints. A bar always carries a
+// message, so the neutral tone draws as information.
+func messageToneOf(tone Tone) messageTone {
 	fg, icon := messageToneMark(tone)
 	switch tone {
 	case ToneSuccess:
-		return messageTone{tk.SuccessSubtle, fg, tk.SuccessBorder, icon}
+		return messageTone{theme.SuccessSubtle, fg, theme.SuccessBorder, icon}
 	case ToneWarning:
-		return messageTone{tk.WarningSubtle, fg, tk.WarningBorder, icon}
+		return messageTone{theme.WarningSubtle, fg, theme.WarningBorder, icon}
 	case ToneError:
-		return messageTone{tk.ErrorSubtle, fg, tk.ErrorBorder, icon}
+		return messageTone{theme.ErrorSubtle, fg, theme.ErrorBorder, icon}
 	}
-	return messageTone{tk.InfoSubtle, fg, tk.InfoBorder, icon}
+	return messageTone{theme.InfoSubtle, fg, theme.InfoBorder, icon}
 }
 
 // messageToneMark is the part of a tone that does not need the theme's values:
@@ -98,6 +76,17 @@ func messageToneMark(tone Tone) (s.Color, *ui.SVG) {
 		return s.Palette.Danger, Icon("circle-alert")
 	}
 	return s.Palette.Accent, Icon("info")
+}
+
+// messageBarSurface is a bar's tinted fill, same-tone edge and corner. The
+// roles resolve as the theme paints, so the bundle stays constant.
+func messageBarSurface(p MessageBarProps) s.Attr {
+	tone := messageToneOf(p.Tone)
+	radius := p.Radius
+	if radius <= 0 {
+		radius = theme.RadiusSM
+	}
+	return s.Of(s.Background(tone.BG), s.BorderColor(tone.Edge), s.Radius(radius))
 }
 
 // MessageBarProps is one message bar's geometry. Zero padding and height let the
@@ -138,14 +127,7 @@ func messageBar(p MessageBarProps, body, trailing func(fg s.Color)) ui.Element {
 		align = s.Center
 	}
 	bar := ui.Row().Style(s.NoShrink(true), s.Width(s.Fill), s.Gap(messageBarGap), s.Padding(p.PadY, p.PadX), s.BorderWidth(1), s.Align(align),
-		themed(func(tk *theme.Tokens) s.Attr {
-			tone := messageToneOf(tk, p.Tone)
-			radius := p.Radius
-			if radius <= 0 {
-				radius = tk.RadiusSM
-			}
-			return s.Of(s.Background(tone.BG), s.BorderColor(tone.Edge), s.Radius(radius))
-		}))
+		messageBarSurface(p))
 	if p.Height > 0 {
 		bar.Style(s.Height(p.Height))
 	}
@@ -220,12 +202,12 @@ func PickerButtonMarked(label string, marked bool, markedName string) ui.Element
 		if marked {
 			ui.Box().Style(s.Width(pickerMarkSize), s.Height(pickerMarkSize), s.Radius(pickerMarkSize/2), s.Background(s.Palette.Warning))
 		}
-		// The tertiary text role has no palette entry, so the glyph reads it
-		// through a function property of its own.
+		// The tertiary text role has no palette entry; the package role
+		// resolves it by appearance as it paints.
 		ui.Icon(Icon("chevron-down")).Style(
 			s.Width(pickerGlyphSize),
 			s.Height(pickerGlyphSize),
-			s.TextColor(func() s.Color { return theme.Of().TextTertiary }),
+			s.TextColor(theme.TextTertiary),
 		)
 	})
 	return StyleButton(b, "", ButtonProps{
@@ -272,17 +254,15 @@ func DangerConfirmButton(label string) ui.Element {
 	}).Style(
 		s.MinWidth(dangerButtonMinWidth),
 		s.BorderWidth(1),
-		// The three fills are extra tokens, not palette roles, so the whole
-		// set, hover and pressed included, is rebuilt when the theme changes.
-		themed(func(tk *theme.Tokens) s.Attr {
-			return s.Of(
-				s.Background(tk.ErrorFill),
-				s.BorderColor(tk.ErrorFill),
-				s.TextColor(tk.ErrorOnFill),
-				s.Hover(s.Background(tk.ErrorFillHover), s.BorderColor(tk.ErrorFillHover)),
-				s.Pressed(s.Background(tk.ErrorFillActive), s.BorderColor(tk.ErrorFillActive)),
-			)
-		}),
+		// The destructive fill and its pointer states are package roles, so
+		// they resolve as the theme paints with no binding.
+		s.Of(
+			s.Background(theme.ErrorFill),
+			s.BorderColor(theme.ErrorFill),
+			s.TextColor(theme.ErrorOnFill),
+			s.Hover(s.Background(theme.ErrorFillHover), s.BorderColor(theme.ErrorFillHover)),
+			s.Pressed(s.Background(theme.ErrorFillActive), s.BorderColor(theme.ErrorFillActive)),
+		),
 	)
 }
 
@@ -292,7 +272,7 @@ func DangerConfirmButton(label string) ui.Element {
 func IconButton(b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element {
 	p.BlockSize = iconButtonSize
 	p.GlyphSize = iconButtonGlyphSize
-	return StyleActionIcon(b, svg, p).Style(s.Radius(theme.Of().RadiusSM))
+	return StyleActionIcon(b, svg, p).Style(s.Radius(theme.RadiusSM))
 }
 
 // mutedText is the kit's secondary copy at one type step, wrapping when wrap
@@ -322,10 +302,6 @@ func Keycap(text string) ui.Element {
 		s.MinWidth(keycapMinWidth),
 		s.Height(keycapHeight),
 		s.TextAlign(s.Center),
-		// The subtle fill is an extra token, so the corner built from the same
-		// palette is read with it when the theme changes.
-		themed(func(tk *theme.Tokens) s.Attr {
-			return s.Of(s.Background(tk.FillSubtle), s.Radius(tk.RadiusSM))
-		}),
+		s.Background(theme.FillSubtle), s.Radius(theme.RadiusSM),
 	)
 }

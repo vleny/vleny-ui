@@ -42,6 +42,7 @@ type TagProps struct {
 // a real button, which keeps Space, Enter and the focus; the tag itself adds no
 // behavior to the text.
 func Tag(text string, p TagProps) ui.Element {
+	bg, border, fg := tagColors(p.Variant, p.Tone)
 	tag := ui.Row().Style(
 		s.Height(tagHeight),
 		s.Padding(0, tagPadX, 0, tagPadX),
@@ -49,28 +50,19 @@ func Tag(text string, p TagProps) ui.Element {
 		s.Align(s.Center),
 		s.NoShrink(true),
 		s.BorderWidth(1),
-		themed(func(tk *theme.Tokens) s.Attr {
-			bg, border, _ := tagColors(tk, p.Variant, p.Tone)
-			return s.Of(s.Radius(tk.RadiusSM), s.Background(bg), s.BorderColor(border))
-		}),
+		s.Radius(theme.RadiusSM), s.Background(bg), s.BorderColor(border),
 	)
 	tag.Children(func() {
 		if p.DotColor.A > 0 {
 			colorDot(p.DotColor)
 		}
 		if p.Icon != nil {
-			leadingGlyph(p.Icon, tagGlyphSize, func() s.Color {
-				_, _, c := tagColors(theme.Of(), p.Variant, p.Tone)
-				return c
-			})
+			leadingGlyph(p.Icon, tagGlyphSize, func() s.Color { return fg })
 		}
 		ui.Text(text).Style(
 			s.FontSize(badgeSize),
 			s.FixedLineHeight(badgeLine),
-			s.TextColor(func() s.Color {
-				_, _, c := tagColors(theme.Of(), p.Variant, p.Tone)
-				return c
-			}),
+			s.TextColor(fg),
 			s.SingleLine(true),
 		)
 		if tagShowsRemove(p.OnRemove, p.RemoveLabel) {
@@ -95,14 +87,14 @@ func tagShowsRemove(onRemove func(), label string) bool {
 // tagColors picks a tag's fill, border and text. An outline keeps the tone in
 // the text and the dot while the surface stays flat; a filled tag borrows the
 // message bar's tone pair, as a badge does.
-func tagColors(tk *theme.Tokens, variant TagVariant, tone Tone) (bg, border, fg s.Color) {
+func tagColors(variant TagVariant, tone Tone) (bg, border, fg s.Color) {
 	if variant == TagFilled {
-		bg, fg = toneColorsOf(tk, tone)
+		bg, fg = toneColorsOf(tone)
 		return bg, s.Transparent, fg
 	}
 	if tone == ToneNeutral {
-		return s.Transparent, tk.Border, tk.TextPrimary
+		return s.Transparent, theme.Border, theme.TextPrimary
 	}
-	_, fg = toneColorsOf(tk, tone)
-	return s.Transparent, tk.Border, fg
+	_, fg = toneColorsOf(tone)
+	return s.Transparent, theme.Border, fg
 }

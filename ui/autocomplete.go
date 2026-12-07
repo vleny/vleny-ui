@@ -59,12 +59,12 @@ func Autocomplete(value *ui.Signal[string], suggestions []string, p Autocomplete
 	// the wrapper's, as in MyGo's own autocomplete, and runs only while typing.
 	cb.Popup(func(panel ui.Element) {
 		// The base attaches the popup flush to the input.
-		applyPanel(panel, value, tk, dropdownMetrics(tk))
+		applyPanel(panel, value, dropdownMetrics(tk))
 		scroll := ui.ScrollView().Style(style.Shrink(1))
 		scroll.Children(func() {
 			ui.Column().Style(style.Width(style.Fill)).Children(func() {
 				ui.For(optionRows(autocompleteSuggestions(cb, value, suggestions)), optionRowKey,
-					func(o optionRow) { comboboxItem(tk, cb, o.text, nil) })
+					func(o optionRow) { comboboxItem(cb, o.text, nil) })
 			})
 		})
 	}, ui.Placement{})

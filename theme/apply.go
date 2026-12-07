@@ -1,0 +1,118 @@
+package theme
+
+import (
+	"sync"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+)
+
+// The two themes every caller shares. They are compiled once, at package
+// initialization, and registered so OfTheme and Of can find their palettes.
+var (
+	darkTheme  *ui.Theme
+	lightTheme *ui.Theme
+)
+
+func init() {
+	darkTheme = Compile(Dark())
+	lightTheme = Compile(Light())
+}
+
+// Theme returns the kit's dark theme: the shell recedes, the picture and the
+// status words carry the contrast. The theme is shared; a caller must not
+// modify it. A variant is a new palette compiled with Compile.
+func Theme() *ui.Theme { return darkTheme }
+
+// LightTheme returns the kit's light theme. It shares the geometry and type
+// scale with Theme; only colors and shadows differ.
+func LightTheme() *ui.Theme { return lightTheme }
+
+// Apply gives the current window the theme of tokens, which it then keeps. The
+// two shipped palettes reuse the shared compiled themes; a custom palette
+// compiles once and is registered for OfTheme. Prefer this over compiling a
+// theme at the call site: it is the one path that keeps the native theme and
+// the kit tokens in step. It runs in a view, a handler or an effect, where
+// ui.Current is available.
+func Apply(tokens Tokens) *ui.Theme {
+	c := ui.Current()
+	var th *ui.Theme
+	switch {
+	case tokens == Dark():
+		th = darkTheme
+	case tokens == Light():
+		th = lightTheme
+	default:
+		th = Compile(tokens)
+	}
+	c.SetTheme(th)
+	return th
+}
+
+// FollowSystem has the current window follow the system's light or dark
+// appearance with the kit's two themes, as MyGo's SetThemes does. A window that
+// calls Apply stops following the system until FollowSystem or
+// Context.SetTheme(nil) is called again.
+func FollowSystem() {
+	ui.Current().SetThemes(lightTheme, darkTheme)
+}
+
+// Dynamic is the kit's one dynamic style helper: it rebuilds the attributes
+// fn returns when the window's theme changes. Use it only for a role that a
+// custom palette must change and that the static roles in roles.go cannot
+// express. A role that is a Palette token or a LightDark pair belongs in a
+// plain style, which needs no binding.
+func Dynamic(fn func(*Tokens) s.Attr) s.Attr {
+	return s.Dynamic(func() s.Attr { return fn(Of()) })
+}
+
+// variantKey names a theme variant: a base theme and the kind of tweak.
+type variantKey struct {
+	base *ui.Theme
+	kind uint8
+}
+
+const (
+	variantNavRow uint8 = iota + 1
+	variantRating
+)
+
+var variants sync.Map // variantKey -> *ui.Theme
+
+// variant compiles base's tokens with mutate applied, once per base and kind.
+// The result is registered like any other compiled theme.
+func variant(base *ui.Theme, kind uint8, mutate func(*Tokens)) *ui.Theme {
+	key := variantKey{base: base, kind: kind}
+	if v, ok := variants.Load(key); ok {
+		return v.(*ui.Theme)
+	}
+	t := *OfTheme(base)
+	mutate(&t)
+	th := Compile(t)
+	variants.Store(key, th)
+	return th
+}
+
+// NavRowTheme returns the theme a navigation row draws with: the window's,
+// with the accent set to the row's text color. MyGo draws a sidebar item's
+// leading icon in the accent and fills a chosen row that has the focus with
+// the accent, writing the inverted text color over the label and the icon. The
+// kit marks the chosen row with the bar and the heavier label instead, and
+// keeps the icon on the text color.
+func NavRowTheme() *ui.Theme {
+	return variant(ui.Current().Theme(), variantNavRow, func(t *Tokens) {
+		t.Accent = t.TextPrimary
+		t.AccentForeground = t.TextPrimary
+	})
+}
+
+// RatingTheme returns the theme a rating's stars draw with: the window's, with
+// the warning tone set to the accent for the filled stars. MyGo paints the
+// stars itself, in the compiled theme's Warning and TextMuted, and offers no
+// hook to change them; WinUI's RatingControl fills the chosen stars with the
+// accent and strokes the others with the secondary text tone.
+func RatingTheme() *ui.Theme {
+	return variant(ui.Current().Theme(), variantRating, func(t *Tokens) {
+		t.Warning = t.Accent
+	})
+}

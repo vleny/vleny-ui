@@ -23,19 +23,16 @@ func Segmented(selected *ui.Signal[int], labels []string) ui.Element {
 	if selected == nil {
 		panic("vlenyui: Segmented needs a non-nil selected signal")
 	}
-	tk := theme.Of()
 	parts := ui.SegmentedBase(selected)
 	track := parts.Group.Style(
 		s.Height(InlineHeight), s.Padding(segmentedPadding), s.Gap(segmentedGap),
-		s.Radius(tk.RadiusSM), s.Align(s.Center), s.AlignSelf(s.Start),
-		themed(func(tk *theme.Tokens) s.Attr {
-			return s.Of(s.Background(tk.FillSubtle))
-		}),
+		s.Radius(theme.RadiusSM), s.Align(s.Center), s.AlignSelf(s.Start),
+		s.Background(theme.FillSubtle),
 	)
 	segmentHeight := InlineHeight - 2*segmentedPadding
 	// The segment's corner stays concentric with the track's, whatever the
 	// track radius becomes.
-	segmentRadius := max(tk.RadiusSM-segmentedPadding, 0)
+	segmentRadius := max(theme.RadiusSM-segmentedPadding, 0)
 	segments := make([]ui.Element, len(labels))
 	track.Children(func() {
 		for i, label := range labels {
@@ -59,7 +56,7 @@ func Segmented(selected *ui.Signal[int], labels []string) ui.Element {
 			pl.Fill(ui.Rect{
 				X: r.X + x, Y: r.Y + segmentedPadding,
 				W: w, H: segmentHeight,
-			}, theme.Of().ControlFill, segmentRadius)
+			}, theme.ControlFill, segmentRadius)
 		})
 	return track
 }

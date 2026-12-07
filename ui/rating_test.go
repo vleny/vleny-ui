@@ -94,21 +94,19 @@ func TestRatingKeysMoveTheValue(t *testing.T) {
 // other stars. Each palette is a separate compiled base, as the kit's own
 // Theme and LightTheme are, so the cache compiles one variant per base.
 func TestRatingTheme(t *testing.T) {
-	dark, light := theme.Dark(), theme.Light()
 	for _, test := range []struct {
 		name string
 		base *ui.Theme
-		tk   *theme.Tokens
 	}{
-		{"dark", Theme(), &dark},
-		{"light", LightTheme(), &light},
+		{"dark", Theme()},
+		{"light", LightTheme()},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			var got *ui.Theme
 			tr := ui.NewTester(func() {
 				c := ui.Current()
 				c.SetTheme(test.base)
-				got = ratingTheme(test.tk)
+				got = theme.RatingTheme()
 			}, 100, 50)
 			tr.Frame()
 

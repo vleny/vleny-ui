@@ -155,7 +155,6 @@ type commandMenuState struct{}
 // held fill while a toggle is on or a menu is open. active reads which of the
 // last two holds, nil when neither does.
 func styleCommand(b ui.Element, it CommandBarItem, pos CommandLabelPosition, active func() bool) ui.Element {
-	tk := theme.Of()
 	labelPos := pos
 	if it.Icon == nil {
 		// A text-only command has nothing to show when the label collapses,
@@ -165,12 +164,10 @@ func styleCommand(b ui.Element, it CommandBarItem, pos CommandLabelPosition, act
 	fg := s.Palette.Text
 	if it.Danger {
 		fg = s.Palette.Danger
-		b.Style(themed(func(tk *theme.Tokens) s.Attr {
-			return s.Of(
-				s.TextColor(tk.Error),
-				s.Pressed(s.TextColor(tk.ErrorActive)),
-			)
-		}))
+		b.Style(s.Of(
+			s.TextColor(theme.Error),
+			s.Pressed(s.TextColor(theme.ErrorActive)),
+		))
 	} else {
 		b.Style(s.TextColor(s.Palette.Text))
 	}
@@ -188,11 +185,11 @@ func styleCommand(b ui.Element, it CommandBarItem, pos CommandLabelPosition, act
 	case CommandLabelCollapsed:
 		b.Style(
 			s.Width(InlineHeight), s.Height(InlineHeight),
-			s.Radius(tk.RadiusMD), s.Padding(0), s.Gap(0),
+			s.Radius(theme.RadiusMD), s.Padding(0), s.Gap(0),
 		)
 		b.Children(func() { commandGlyph(it.Icon, fg) })
 	case CommandLabelBottom:
-		b.Style(s.Height(commandBottomHeight), s.PaddingX(commandPadX), s.Radius(tk.RadiusSM))
+		b.Style(s.Height(commandBottomHeight), s.PaddingX(commandPadX), s.Radius(theme.RadiusSM))
 		b.Children(func() {
 			ui.Column().Style(s.Align(s.Center), s.Gap(commandBottomGap)).Children(func() {
 				commandGlyph(it.Icon, fg)
@@ -201,7 +198,7 @@ func styleCommand(b ui.Element, it CommandBarItem, pos CommandLabelPosition, act
 			})
 		})
 	default:
-		b.Style(s.Height(InlineHeight), s.PaddingX(commandPadX), s.Gap(buttonGap), s.Radius(tk.RadiusSM))
+		b.Style(s.Height(InlineHeight), s.PaddingX(commandPadX), s.Gap(buttonGap), s.Radius(theme.RadiusSM))
 		b.Children(func() {
 			if it.Icon != nil {
 				commandGlyph(it.Icon, fg)
@@ -256,9 +253,7 @@ func commandBarMore(label string, items []MenuItemProps) {
 // commandBarMoreActive holds the icon button's active fill while active is
 // true, keeping every pointer state StyleActionIcon set.
 func commandBarMoreActive(active func() bool) s.Attr {
-	return themed(func(tk *theme.Tokens) s.Attr {
-		return s.When(active, s.Background(actionIconFill(tk, ActionIconBorderless, true, buttonRest)))
-	})
+	return s.When(active, s.Background(actionIconFill(ActionIconBorderless, true, buttonRest)))
 }
 
 // commandBarMoreState keys the "…" trigger's open state.

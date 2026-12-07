@@ -14,7 +14,7 @@ func colorDot(col s.Color) ui.Element {
 	return ui.Box().Style(
 		s.Width(chipDotSize), s.Height(chipDotSize), s.Radius(chipDotSize/2),
 		s.NoShrink(true), s.Background(col), s.BorderWidth(1),
-		s.BorderColor(func() s.Color { return theme.Of().Border }),
+		s.BorderColor(theme.Border),
 	).AccessHidden(true)
 }
 

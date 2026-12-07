@@ -256,14 +256,16 @@ const (
 // DialogMaxHeight caps a dialog's panel in DIPs, the 756 WinUI gives
 // its ContentDialog. Past it the body scrolls instead of the panel growing:
 // a dialog taller than the screen hides both its heading and its actions, so
-// the cap is what keeps a long record dialog usable.
-const DialogMaxHeight float32 = 756
+// the cap is what keeps a long record dialog usable. The value lives in theme
+// with the rest of the modal policy.
+const DialogMaxHeight = theme.DialogMaxHeight
 
 // DialogScrimAlpha is how much of the page the backdrop keeps visible. The
 // panel carries elevation and its own border, so the scrim only has to pull
 // the page back: below half, the two layers read alike; above two thirds, the
-// window looks blank rather than dimmed.
-const DialogScrimAlpha float32 = 0.6
+// window looks blank rather than dimmed. The value lives in theme with the
+// rest of the modal policy.
+const DialogScrimAlpha = theme.DialogScrimAlpha
 
 // DrawerSizeDefault is the width of a drawer on a side edge, or its height on
 // the bottom edge, when the caller gives no size: wide enough for a form's
@@ -301,24 +303,24 @@ const (
 
 // The type scale. Every size in the app is one of these pairs. It follows
 // Fluent 2: title 28, subtitle 20, body 14, control 14, caption 12,
-// with a 32 display for a figure.
+// with a 32 display for a figure. The ladder itself lives in theme, together
+// with the native FontSize it compiles to; these names stay exported for
+// callers that align their own layout.
 const (
-	PageTitleSize float32 = 28
-	PageTitleLine float32 = 36
-	MetricSize    float32 = 32
-	MetricLine    float32 = 40
-	TitleSize     float32 = 20
-	TitleLine     float32 = 28
-	BodySize      float32 = 14
-	BodyLine      float32 = 22
-	MetaSize      float32 = 12
-	MetaLine      float32 = 18
-	// Control labels share the body's 14/20 at weight 500; a badge stays at
-	// the caption's 12/18.
-	ControlTextSize float32 = 14
-	ControlTextLine float32 = 20
-	badgeSize       float32 = 12
-	badgeLine       float32 = MetaLine
+	PageTitleSize   = theme.PageTitleSize
+	PageTitleLine   = theme.PageTitleLine
+	MetricSize      = theme.MetricSize
+	MetricLine      = theme.MetricLine
+	TitleSize       = theme.TitleSize
+	TitleLine       = theme.TitleLine
+	BodySize        = theme.BodySize
+	BodyLine        = theme.BodyLine
+	MetaSize        = theme.MetaSize
+	MetaLine        = theme.MetaLine
+	ControlTextSize = theme.ControlTextSize
+	ControlTextLine = theme.ControlTextLine
+	badgeSize       = theme.BadgeSize
+	badgeLine       = theme.BadgeLine
 )
 
 // The two text weights the kit sets directly. MyGo's default is 400.
@@ -552,26 +554,16 @@ const (
 	settingsExpanderBottomPad float32 = 8
 )
 
-// The two compiled themes every caller shares. Compile once and keep the
-// result; a variant is a new palette compiled with theme.Compile.
-var (
-	darkTheme  = theme.Compile(theme.Dark())
-	lightTheme = theme.Compile(theme.Light())
-)
-
-// Theme returns the kit's dark theme: the shell recedes, the picture and the
-// status words carry the contrast.
-//
-// The theme is shared, so a caller must not modify it; a variant is a new
-// palette compiled with theme.Compile.
+// The two compiled themes every caller shares live in theme. These wrappers
+// keep the kit's original entry points; they return the same shared pointers.
 func Theme() *ui.Theme {
-	return darkTheme
+	return theme.Theme()
 }
 
 // LightTheme returns the kit's light theme. It shares the geometry and type
 // scale with Theme; only colors and shadows differ.
 func LightTheme() *ui.Theme {
-	return lightTheme
+	return theme.LightTheme()
 }
 
 // The breadcrumb family. A step is a 32-high box padding 8 at both ends, the
