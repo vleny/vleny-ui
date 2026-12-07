@@ -24,7 +24,7 @@ func TestTimeFieldStepsFocusedHours(t *testing.T) {
 	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
 	tt.Frame()
 
-	if _, ok := tt.Access("Alarm"); !ok {
+	if _, ok := tt.AccessNamed("Alarm"); !ok {
 		t.Fatal("the time field is not named Alarm")
 	}
 	tt.Key(0, ui.KeyTab)
@@ -65,7 +65,7 @@ func TestTimeFieldClickAnywhereFocusesFirstSegment(t *testing.T) {
 	tt.Frame()
 
 	// The field's left padding: inside its box, left of the hours segment.
-	tt.ClickAt(box.X+2, box.Y+box.H/2)
+	tt.ClickAt(ui.Point{X: box.X + 2, Y: box.Y + box.H/2})
 	tt.Frame()
 	hours, ok := tt.AccessByRole(ui.RoleStepper, "")
 	if !ok || !hours.Focused {
@@ -79,13 +79,13 @@ func TestTimeFieldClickAnywhereFocusesFirstSegment(t *testing.T) {
 		t.Errorf("Up on the focused hours = %d, want 8", tm.Hour())
 	}
 
-	minutes, ok := tt.Access("Alarm minutes")
+	minutes, ok := tt.AccessNamed("Alarm minutes")
 	if !ok {
 		t.Fatal("the minutes segment is not named Alarm minutes")
 	}
-	tt.ClickAt(minutes.Bounds.X+minutes.Bounds.W/2, minutes.Bounds.Y+minutes.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: minutes.Bounds.X + minutes.Bounds.W/2, Y: minutes.Bounds.Y + minutes.Bounds.H/2})
 	tt.Frame()
-	if minutes, ok = tt.Access("Alarm minutes"); !ok || !minutes.Focused {
+	if minutes, ok = tt.AccessNamed("Alarm minutes"); !ok || !minutes.Focused {
 		t.Error("a click on the minutes segment did not focus the minutes")
 	}
 	if tm.Hour() != 8 || tm.Minute() != 30 {
@@ -94,7 +94,7 @@ func TestTimeFieldClickAnywhereFocusesFirstSegment(t *testing.T) {
 
 	// The gutter between the hours and the minutes, where the separator sits.
 	gapX := (minutes.Bounds.X + hours.Bounds.X + hours.Bounds.W) / 2
-	tt.ClickAt(gapX, minutes.Bounds.Y+minutes.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: gapX, Y: minutes.Bounds.Y + minutes.Bounds.H/2})
 	tt.Frame()
 	if hours, ok = tt.AccessByRole(ui.RoleStepper, ""); !ok || !hours.Focused {
 		t.Error("a click between the segments did not focus the first segment")
@@ -112,14 +112,14 @@ func TestTimeFieldDisabled(t *testing.T) {
 	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
 	tt.Frame()
 
-	info, ok := tt.Access("Alarm")
+	info, ok := tt.AccessNamed("Alarm")
 	if !ok {
 		t.Fatal("the time field is not named Alarm")
 	}
 	if !info.Disabled {
 		t.Fatal("the time field of a disabled props is not disabled")
 	}
-	tt.ClickAt(box.X+2, box.Y+box.H/2)
+	tt.ClickAt(ui.Point{X: box.X + 2, Y: box.Y + box.H/2})
 	tt.Frame()
 	if hours, ok := tt.AccessByRole(ui.RoleStepper, ""); ok && hours.Focused {
 		t.Error("a click on a disabled time field took the focus")
@@ -156,7 +156,7 @@ func TestTimeFieldTouchOpensWheelPicker(t *testing.T) {
 	if trig.Value != "07:30" {
 		t.Errorf("the trigger shows %q, want 07:30", trig.Value)
 	}
-	tt.ClickAt(trig.Bounds.X+trig.Bounds.W/2, trig.Bounds.Y+trig.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: trig.Bounds.X + trig.Bounds.W/2, Y: trig.Bounds.Y + trig.Bounds.H/2})
 	tt.Frame()
 	if trig, ok = tt.AccessByRole(ui.RoleButton, "Alarm"); !ok || !trig.Expanded {
 		t.Fatal("a click did not open the wheel picker")
@@ -167,15 +167,15 @@ func TestTimeFieldTouchOpensWheelPicker(t *testing.T) {
 		t.Fatal("the picker shows no hours wheel")
 	}
 	x, y := hours.Bounds.X+hours.Bounds.W/2, hours.Bounds.Y+hours.Bounds.H/2
-	tt.FingerDown(x, y)
+	tt.FingerDown(ui.Point{X: x, Y: y})
 	tt.Advance(16 * time.Millisecond)
 	for yy := y - 10; yy >= y-80; yy -= 10 {
-		tt.FingerMove(x, yy)
+		tt.FingerMove(ui.Point{X: x, Y: yy})
 		tt.Frame()
 		tt.Advance(16 * time.Millisecond)
 	}
 	tt.Advance(200 * time.Millisecond)
-	tt.FingerUp(x, y-80)
+	tt.FingerUp(ui.Point{X: x, Y: y - 80})
 	tt.Advance(2 * time.Second)
 	if tm.Hour() != 9 {
 		t.Errorf("spinning the hours wheel two rows set the hour to %d, want 9", tm.Hour())
@@ -196,13 +196,13 @@ func TestTimeFieldTouchDisabled(t *testing.T) {
 	tt.SetPreferences(ui.Preferences{Pointer: ui.PointerCoarse, AnyPointer: ui.PointerCoarse, NoHover: true, NoAnyHover: true, TextScale: 1})
 	tt.Frame()
 
-	trig, ok := tt.Access("Alarm")
+	trig, ok := tt.AccessNamed("Alarm")
 	if !ok || !trig.Disabled {
 		t.Fatal("the disabled touch field is not reported disabled")
 	}
-	tt.ClickAt(trig.Bounds.X+trig.Bounds.W/2, trig.Bounds.Y+trig.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: trig.Bounds.X + trig.Bounds.W/2, Y: trig.Bounds.Y + trig.Bounds.H/2})
 	tt.Frame()
-	if trig, ok = tt.Access("Alarm"); ok && trig.Expanded {
+	if trig, ok = tt.AccessNamed("Alarm"); ok && trig.Expanded {
 		t.Error("a disabled touch field opened its picker")
 	}
 	if _, ok := tt.AccessByRole(ui.RoleSlider, ""); ok {

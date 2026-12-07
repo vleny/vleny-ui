@@ -13,7 +13,7 @@ func TestRangeSliderNamesBothKnobs(t *testing.T) {
 		RangeSlider(&low, &high, 0, 10, RangeSliderProps{Step: 1, Label: "Price"})
 	}, 400, 120)
 	for _, name := range []string{"Price minimum", "Price maximum"} {
-		if _, ok := tr.Access(name); !ok {
+		if _, ok := tr.AccessNamed(name); !ok {
 			t.Fatalf("no knob named %q", name)
 		}
 	}

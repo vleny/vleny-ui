@@ -12,7 +12,7 @@ const settingsEdge float32 = 1
 
 // settingsView shows one settings control with reduced motion, so a click
 // settles its panel in the same frame.
-func settingsView(build func(c *ui.Context)) *ui.Tester {
+func settingsView(build func()) *ui.Tester {
 	tt := ui.NewTester(build, 560, 360)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
 	tt.Frame()

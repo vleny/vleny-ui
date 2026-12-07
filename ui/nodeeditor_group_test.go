@@ -153,9 +153,9 @@ func TestNodeEditorDragChangesGroupMembership(t *testing.T) {
 	tr.Frame()
 
 	// Drag the source body far outside every frame.
-	tr.Press(110, 90)
-	tr.Move(500, 300)
-	tr.Release(500, 300)
+	tr.Press(ui.Point{X: 110, Y: 90}, 0)
+	tr.MoveTo(ui.Point{X: 500, Y: 300})
+	tr.Release(ui.Point{X: 500, Y: 300})
 	tr.Frame()
 	if got := g.Nodes[src].Group; got != 0 {
 		t.Fatalf("node still in group %d after leaving the frame", got)
@@ -164,9 +164,9 @@ func TestNodeEditorDragChangesGroupMembership(t *testing.T) {
 	// Drag it back so the pointer lands inside the frame.
 	press := g.Nodes[src].Position.Add(graph.Pt(30, 10))
 	center := gr.Rect.Center()
-	tr.Press(float32(press.X), float32(press.Y))
-	tr.Move(float32(center.X), float32(center.Y))
-	tr.Release(float32(center.X), float32(center.Y))
+	tr.Press(ui.Point{X: float32(press.X), Y: float32(press.Y)}, 0)
+	tr.MoveTo(ui.Point{X: float32(center.X), Y: float32(center.Y)})
+	tr.Release(ui.Point{X: float32(center.X), Y: float32(center.Y)})
 	tr.Frame()
 	if got := g.Nodes[src].Group; got != gr.ID {
 		t.Fatalf("node in group %d after dropping inside, want %d", got, gr.ID)
@@ -189,9 +189,9 @@ func TestNodeEditorResizesGroup(t *testing.T) {
 
 	start := gr.Rect
 	// The group is selected, so its frame handles are live at the corner.
-	tr.Press(float32(start.Right()), float32(start.Bottom()))
-	tr.Move(float32(start.Right()+60), float32(start.Bottom()+40))
-	tr.Release(float32(start.Right()+60), float32(start.Bottom()+40))
+	tr.Press(ui.Point{X: float32(start.Right()), Y: float32(start.Bottom())}, 0)
+	tr.MoveTo(ui.Point{X: float32(start.Right() + 60), Y: float32(start.Bottom() + 40)})
+	tr.Release(ui.Point{X: float32(start.Right() + 60), Y: float32(start.Bottom() + 40)})
 	tr.Frame()
 
 	if got := gr.Rect.W; got != start.W+60 {
@@ -211,9 +211,9 @@ func TestNodeEditorResizesGroup(t *testing.T) {
 	// are live. Dragging the north-west corner past the far edge stops at the
 	// members' outer bounds instead of hiding them.
 	st.Selection.AddGroup(gr.ID)
-	tr.Press(float32(start.X), float32(start.Y))
-	tr.Move(float32(start.Right()-20), float32(start.Bottom()-20))
-	tr.Release(float32(start.Right()-20), float32(start.Bottom()-20))
+	tr.Press(ui.Point{X: float32(start.X), Y: float32(start.Y)}, 0)
+	tr.MoveTo(ui.Point{X: float32(start.Right() - 20), Y: float32(start.Bottom() - 20)})
+	tr.Release(ui.Point{X: float32(start.Right() - 20), Y: float32(start.Bottom() - 20)})
 	tr.Frame()
 	want := graph.Rect{X: start.Right() - 180, Y: start.Bottom() - 80, W: 180, H: 80}
 	if gr.Rect != want {
@@ -292,9 +292,9 @@ func TestNodeEditorGroupRegionCreatesFrame(t *testing.T) {
 	if !st.BeginGroupRegion() || !st.GroupRegionArmed() {
 		t.Fatal("arming the region tool failed")
 	}
-	tr.Press(300, 250)
-	tr.Move(420, 330)
-	tr.Release(420, 330)
+	tr.Press(ui.Point{X: 300, Y: 250}, 0)
+	tr.MoveTo(ui.Point{X: 420, Y: 330})
+	tr.Release(ui.Point{X: 420, Y: 330})
 	tr.Frame()
 
 	gr := onlyGroup(t, g)
@@ -315,9 +315,9 @@ func TestNodeEditorGroupRegionCreatesFrame(t *testing.T) {
 	if st.GroupRegionArmed() {
 		t.Fatal("Escape left the region tool armed")
 	}
-	tr.Press(300, 220)
-	tr.Move(440, 340)
-	tr.Release(440, 340)
+	tr.Press(ui.Point{X: 300, Y: 220}, 0)
+	tr.MoveTo(ui.Point{X: 440, Y: 340})
+	tr.Release(ui.Point{X: 440, Y: 340})
 	tr.Frame()
 	if len(g.Groups) != 1 {
 		t.Fatalf("disarmed drag made %d groups, want the one already there", len(g.Groups))
@@ -327,7 +327,7 @@ func TestNodeEditorGroupRegionCreatesFrame(t *testing.T) {
 	if !st.BeginGroupRegion() {
 		t.Fatal("arming for a click failed")
 	}
-	tr.ClickAt(500, 350)
+	tr.ClickAt(ui.Point{X: 500, Y: 350})
 	tr.Frame()
 	if len(g.Groups) != 1 {
 		t.Fatalf("click made %d groups, want 1", len(g.Groups))
@@ -351,9 +351,9 @@ func TestNodeEditorDragsGroupByRim(t *testing.T) {
 
 	frame := gr.Rect
 	at := graph.Pt(frame.X+1, frame.Center().Y)
-	tr.Press(float32(at.X), float32(at.Y))
-	tr.Move(float32(at.X+40), float32(at.Y+30))
-	tr.Release(float32(at.X+40), float32(at.Y+30))
+	tr.Press(ui.Point{X: float32(at.X), Y: float32(at.Y)}, 0)
+	tr.MoveTo(ui.Point{X: float32(at.X + 40), Y: float32(at.Y + 30)})
+	tr.Release(ui.Point{X: float32(at.X + 40), Y: float32(at.Y + 30)})
 	tr.Frame()
 
 	if want := frame.Translate(graph.Pt(40, 30)); gr.Rect != want {
@@ -380,9 +380,9 @@ func TestNodeEditorNodeKeepsPressOnGroupCorner(t *testing.T) {
 	gr := onlyGroup(t, g)
 	tr.Frame()
 
-	tr.Press(float32(bounds.X), float32(bounds.Y))
-	tr.Move(float32(bounds.X)+10, float32(bounds.Y)+10)
-	tr.Release(float32(bounds.X)+10, float32(bounds.Y)+10)
+	tr.Press(ui.Point{X: float32(bounds.X), Y: float32(bounds.Y)}, 0)
+	tr.MoveTo(ui.Point{X: float32(bounds.X) + 10, Y: float32(bounds.Y) + 10})
+	tr.Release(ui.Point{X: float32(bounds.X) + 10, Y: float32(bounds.Y) + 10})
 	tr.Frame()
 
 	if gr.Rect != bounds {

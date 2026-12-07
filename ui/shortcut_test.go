@@ -9,7 +9,7 @@ import (
 
 // shortcutView shows one recorder, with reduced motion so every frame settles
 // at its target.
-func shortcutView(build func(c *ui.Context)) *ui.Tester {
+func shortcutView(build func()) *ui.Tester {
 	tt := ui.NewTester(build, 420, 240)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
 	tt.Frame()
@@ -239,8 +239,10 @@ func TestShortcutRecorderIgnoresRepeat(t *testing.T) {
 	if err := tt.Click("Find"); err != nil {
 		t.Fatal(err)
 	}
-	tt.KeyRepeat(ui.Ctrl, ui.KeyF)
-	tt.KeyRepeat(ui.Ctrl, ui.KeyF)
+	tt.KeyPress(ui.Ctrl, ui.KeyF)
+	tt.KeyRelease(ui.Ctrl, ui.KeyF)
+	tt.KeyPress(ui.Ctrl, ui.KeyF)
+	tt.KeyRelease(ui.Ctrl, ui.KeyF)
 	if len(value) != 0 {
 		t.Fatalf("a repeat recorded a value: %+v", value)
 	}
@@ -288,7 +290,7 @@ func TestShortcutRecorderClearAndReset(t *testing.T) {
 	if !ok {
 		t.Fatal("the recorder body is not placed")
 	}
-	tt.Move(body.X+body.W/2, body.Y+body.H/2)
+	tt.MoveTo(ui.Point{X: body.X + body.W/2, Y: body.Y + body.H/2})
 	tt.Frame()
 	if err := tt.Click("Clear shortcut"); err != nil {
 		t.Fatal(err)

@@ -84,9 +84,9 @@ func TestNodeEditorDragsTie(t *testing.T) {
 
 	// Drag the tie itself; the bundle is on top of its wires, so this must not
 	// start an edge reconnect.
-	tr.Press(float32(start.X), float32(start.Y))
-	tr.Move(float32(start.X+40), float32(start.Y+20))
-	tr.Release(float32(start.X+40), float32(start.Y+20))
+	tr.Press(ui.Point{X: float32(start.X), Y: float32(start.Y)}, 0)
+	tr.MoveTo(ui.Point{X: float32(start.X + 40), Y: float32(start.Y + 20)})
+	tr.Release(ui.Point{X: float32(start.X + 40), Y: float32(start.Y + 20)})
 	tr.Frame()
 	want := start.Add(graph.Pt(40, 20))
 	moved := g.Bundles[b.ID]
@@ -214,7 +214,7 @@ func TestNodeEditorBundleViewAndDelete(t *testing.T) {
 		t.Fatal("edge views did not report the tie")
 	}
 
-	tr.ClickAt(280, 180)
+	tr.ClickAt(ui.Point{X: 280, Y: 180})
 	tr.Frame()
 	if !st.Selection.HasBundle(b.ID) {
 		t.Fatal("clicking the tie did not select it")
@@ -351,7 +351,7 @@ func TestNodeEditorTieHitCoversBandAtZoom(t *testing.T) {
 	dir := st.bundleDir[b.ID]
 	at := b.At.Add(graph.Point{X: -dir.Y, Y: dir.X}.Mul(bundleHalfWorld(len(b.Edges), 2) - 2))
 	sp := st.View.WorldToScreen(at)
-	tr.ClickAt(float32(sp.X), float32(sp.Y))
+	tr.ClickAt(ui.Point{X: float32(sp.X), Y: float32(sp.Y)})
 	tr.Frame()
 	if !st.Selection.HasBundle(b.ID) {
 		t.Fatal("clicking the end of the band did not select the tie")

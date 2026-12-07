@@ -15,7 +15,7 @@ const cardEdge float32 = 1
 
 // cardView draws a card alone in a window, with reduced motion so a state
 // change settles in the same frame.
-func cardView(build func(c *ui.Context)) *ui.Tester {
+func cardView(build func()) *ui.Tester {
 	tt := ui.NewTester(build, 480, 360)
 	tt.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
 	tt.Frame()

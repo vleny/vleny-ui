@@ -112,7 +112,7 @@ func TestDateFieldPointerIsHand(t *testing.T) {
 	}, 400, 480)
 	tt.Frame()
 
-	tt.Move(box.X+box.W/2, box.Y+box.H/2)
+	tt.MoveTo(ui.Point{X: box.X + box.W/2, Y: box.Y + box.H/2})
 	if got := tt.Cursor(); got != s.CursorPointer {
 		t.Errorf("cursor over the date field = %v, want the hand", got)
 	}

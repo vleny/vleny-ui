@@ -9,7 +9,7 @@ import (
 
 // contextMenuView is a focusable row carrying a context menu, for the
 // behavior tests below.
-func contextMenuView(items []MenuItemProps, onPick func(int)) func(c *ui.Context) {
+func contextMenuView(items []MenuItemProps, onPick func(int)) func() {
 	return func() {
 		row := ui.Box().Focusable()
 		row.Children(func() { ui.Text("Row") })
@@ -54,7 +54,7 @@ func TestContextMenuOpensAtPointer(t *testing.T) {
 	tt.Frame()
 
 	const x, y = 60, 40
-	tt.RightClickAt(x, y)
+	tt.RightClickAt(ui.Point{X: x, Y: y})
 	// Let the entry motion settle, so the bounds are where the panel rests.
 	tt.Advance(MotionNormal)
 	menu, ok := tt.AccessByRole(ui.RoleMenu, "")
@@ -105,7 +105,7 @@ func TestContextMenuDisabledRowDoesNotReport(t *testing.T) {
 	if !ok {
 		t.Fatal("the open menu shows no Duplicate row")
 	}
-	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.ClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 	if picked != -1 {
 		t.Errorf("a disabled row reported index %d", picked)
 	}

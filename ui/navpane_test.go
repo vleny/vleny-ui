@@ -10,7 +10,7 @@ import (
 // navItems is the body the tests below build: an always-open section of three
 // rows and a foldable section, with an optional badge on the last row of the
 // first.
-func navItems(selected *string, fold *bool, badge string) func(c *ui.Context) {
+func navItems(selected *string, fold *bool, badge string) func() {
 	return func() {
 		NavSection("Mailboxes", nil, func() {
 			NavItem("inbox", "Inbox", NavItemProps{Selected: selected})
@@ -25,7 +25,7 @@ func navItems(selected *string, fold *bool, badge string) func(c *ui.Context) {
 
 // navPaneView shows a pane for the tests below and counts the frames in which
 // it reports a new choice. A nil body draws an empty pane.
-func navPaneView(selected *string, p NavPaneProps, body func(c *ui.Context), changes *int) *ui.Tester {
+func navPaneView(selected *string, p NavPaneProps, body func(), changes *int) *ui.Tester {
 	return ui.NewTester(func() {
 		var el ui.Element
 		if body == nil {
@@ -344,7 +344,7 @@ func TestNavAutoFolded(t *testing.T) {
 	if !auto {
 		t.Errorf("a 360 window did not auto-fold under the %v token", NavFoldWidth)
 	}
-	tt.SetSize(int(NavFoldWidth)+100, 400)
+	tt.Resize(NavFoldWidth+100, 400)
 	tt.Frame()
 	if auto {
 		t.Errorf("a window past the %v token folded on its own", NavFoldWidth)

@@ -327,9 +327,9 @@ func TestTeachingTipDismiss(t *testing.T) {
 		tr.Advance(2 * MotionFast)
 		// The press stays down for a frame: PressedOutside reads the
 		// frame's press, which a click's release has already cleared.
-		tr.Press(5, 5)
+		tr.Press(ui.Point{X: 5, Y: 5}, 0)
 		tr.Frame()
-		tr.Release(5, 5)
+		tr.Release(ui.Point{X: 5, Y: 5})
 		tr.Frame()
 		if open {
 			t.Fatal("a press outside left the tip open")
@@ -432,7 +432,7 @@ func clickButton(t *testing.T, tr *ui.Tester, name string) {
 	if !ok {
 		t.Fatalf("no button named %q", name)
 	}
-	tr.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+	tr.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W/2, Y: info.Bounds.Y + info.Bounds.H/2})
 }
 
 // placementError reports the bounds a placement check rejected.

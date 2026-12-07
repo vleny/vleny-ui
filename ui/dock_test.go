@@ -43,7 +43,7 @@ func dockSampleProps() DockProps {
 	}
 }
 
-func dockTester(layout *DockLayout, p DockProps, w, h int) *ui.Tester {
+func dockTester(layout *DockLayout, p DockProps, w, h float32) *ui.Tester {
 	return ui.NewTester(func() {
 		Dock(layout, p)
 	}, w, h)
@@ -73,14 +73,14 @@ func dockPanel(t *testing.T, tt *ui.Tester, name string) ui.Rect {
 func dockClickTab(t *testing.T, tt *ui.Tester, name string) {
 	t.Helper()
 	r := dockTab(t, tt, name)
-	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.ClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 }
 
 // dockDrag drags from the middle of one box to the middle of another.
 func dockDragTo(tt *ui.Tester, from, to ui.Rect) {
-	tt.Press(from.X+from.W/2, from.Y+from.H/2)
-	tt.Move(to.X+to.W/2, to.Y+to.H/2)
-	tt.Release(to.X+to.W/2, to.Y+to.H/2)
+	tt.Press(ui.Point{X: from.X + from.W/2, Y: from.Y + from.H/2}, 0)
+	tt.MoveTo(ui.Point{X: to.X + to.W/2, Y: to.Y + to.H/2})
+	tt.Release(ui.Point{X: to.X + to.W/2, Y: to.Y + to.H/2})
 }
 
 // The two children of a horizontal split share the width, and the second
@@ -441,12 +441,12 @@ func TestDockTabMenuMovesToEdge(t *testing.T) {
 	)}
 	tt := dockTester(layout, dockSampleProps(), 800, 400)
 	r := dockTab(t, tt, "Alpha")
-	tt.RightClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.RightClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 	parent, ok := tt.AccessByRole(ui.RoleMenuItem, "Move to")
 	if !ok {
 		t.Fatalf("the tab's menu has no Move to row; it shows %q", tt.Texts())
 	}
-	tt.Move(parent.Bounds.X+parent.Bounds.W/2, parent.Bounds.Y+parent.Bounds.H/2)
+	tt.MoveTo(ui.Point{X: parent.Bounds.X + parent.Bounds.W/2, Y: parent.Bounds.Y + parent.Bounds.H/2})
 	if err := tt.Click("Left"); err != nil {
 		t.Fatal(err)
 	}
@@ -884,7 +884,7 @@ func TestDockOnChangeReportsSelection(t *testing.T) {
 	// A second click elsewhere on the chosen tab chooses it again, which
 	// changes nothing. The point differs so it is not a double click.
 	r := dockTab(t, tt, "Beta")
-	tt.ClickAt(r.X+r.W/4, r.Y+r.H/2)
+	tt.ClickAt(ui.Point{X: r.X + r.W/4, Y: r.Y + r.H/2})
 	if changes != before {
 		t.Errorf("OnChange ran again with nothing changed: %d, want %d", changes, before)
 	}
@@ -895,7 +895,7 @@ func TestDockTabMenuPins(t *testing.T) {
 	layout := &DockLayout{Root: NewDockTabset(DockTab{ID: "a", Title: "Alpha"})}
 	tt := dockTester(layout, dockSampleProps(), 800, 400)
 	r := dockTab(t, tt, "Alpha")
-	tt.RightClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.RightClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 	if err := tt.Click("Pin"); err != nil {
 		t.Fatal(err)
 	}
@@ -903,7 +903,7 @@ func TestDockTabMenuPins(t *testing.T) {
 		t.Fatal("the menu entry did not pin the tab")
 	}
 	r = dockTab(t, tt, "Alpha")
-	tt.RightClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.RightClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 	if err := tt.Click("Unpin"); err != nil {
 		t.Fatal(err)
 	}
@@ -1059,7 +1059,7 @@ func TestDockResizeEvent(t *testing.T) {
 	if len(sizes) != 0 {
 		t.Fatalf("the first frame reported %d resizes, want none", len(sizes))
 	}
-	tt.SetSize(600, 500)
+	tt.Resize(600, 500)
 	if len(sizes) == 0 {
 		t.Fatal("the smaller window reported no resize")
 	}
@@ -1220,7 +1220,7 @@ func TestDockFloatAlwaysOnTop(t *testing.T) {
 		},
 	}
 	tt := dockTester(layout, dockSampleProps(), 800, 600)
-	tt.ClickAt(200, 280)
+	tt.ClickAt(ui.Point{X: 200, Y: 280})
 	got := make([]string, 0, len(layout.Floating))
 	for _, f := range layout.Floating {
 		got = append(got, f.ID)

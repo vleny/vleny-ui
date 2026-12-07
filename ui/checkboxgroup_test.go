@@ -42,12 +42,12 @@ func TestCheckboxGroupFollowsOutsideSlice(t *testing.T) {
 	tr := ui.NewTester(func() {
 		CheckboxGroup(&selected, checkboxGroupOptions(), CheckboxGroupProps{})
 	}, 320, 200)
-	if info, ok := tr.Access("Alpha"); !ok || !info.Checked {
+	if info, ok := tr.AccessNamed("Alpha"); !ok || !info.Checked {
 		t.Fatalf("Alpha checked=%v, want true", info.Checked)
 	}
 	selected = nil
 	tr.Frame()
-	if info, ok := tr.Access("Alpha"); !ok || info.Checked {
+	if info, ok := tr.AccessNamed("Alpha"); !ok || info.Checked {
 		t.Fatalf("Alpha checked=%v after the slice emptied, want false", info.Checked)
 	}
 }

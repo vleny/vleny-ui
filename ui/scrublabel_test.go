@@ -33,18 +33,18 @@ func TestScrubDragMovesBothWays(t *testing.T) {
 	tt := scrubTester(&value, 0, 100, 1, ScrubLabelProps{})
 	x, y := scrubCenter(t, tt)
 
-	tt.Press(x, y)
-	tt.Move(x+ScrubTravel/4, y)
+	tt.Press(ui.Point{X: x, Y: y}, 0)
+	tt.MoveTo(ui.Point{X: x + ScrubTravel/4, Y: y})
 	if value != 75 {
 		t.Fatalf("a quarter travel right = %v, want 75", value)
 	}
 	// The travel counts from the press, so a move back past it lowers the
 	// value below where the press found it.
-	tt.Move(x-ScrubTravel/4, y)
+	tt.MoveTo(ui.Point{X: x - ScrubTravel/4, Y: y})
 	if value != 25 {
 		t.Fatalf("a quarter travel left = %v, want 25", value)
 	}
-	tt.Release(x-ScrubTravel/4, y)
+	tt.Release(ui.Point{X: x - ScrubTravel/4, Y: y})
 }
 
 // Shift scales the drag to a tenth, so the same move changes the value a
@@ -68,26 +68,26 @@ func TestScrubDragReturnsAndClamps(t *testing.T) {
 	tt := scrubTester(&value, 0, 100, 1, ScrubLabelProps{})
 	x, y := scrubCenter(t, tt)
 
-	tt.Press(x, y)
-	tt.Move(x+ScrubTravel, y)
+	tt.Press(ui.Point{X: x, Y: y}, 0)
+	tt.MoveTo(ui.Point{X: x + ScrubTravel, Y: y})
 	if value != 100 {
 		t.Fatalf("a full travel right = %v, want the high end 100", value)
 	}
-	tt.Move(x+2*ScrubTravel, y)
+	tt.MoveTo(ui.Point{X: x + 2*ScrubTravel, Y: y})
 	if value != 100 {
 		t.Fatalf("past the high end = %v, want it held at 100", value)
 	}
 	// Still right of the press, but the value has already turned back: the
 	// overshoot is not retraced first.
-	tt.Move(x+ScrubTravel/4, y)
+	tt.MoveTo(ui.Point{X: x + ScrubTravel/4, Y: y})
 	if value != 75 {
 		t.Fatalf("a quarter travel from the press after the overshoot = %v, want 75", value)
 	}
-	tt.Move(x, y)
+	tt.MoveTo(ui.Point{X: x, Y: y})
 	if value != 50 {
 		t.Fatalf("back to the press = %v, want 50", value)
 	}
-	tt.Release(x, y)
+	tt.Release(ui.Point{X: x, Y: y})
 }
 
 // A stepped label lands on multiples of its step from the low end.
@@ -96,12 +96,12 @@ func TestScrubDragSnapsToStep(t *testing.T) {
 	tt := scrubTester(&value, 0, 100, 5, ScrubLabelProps{})
 	x, y := scrubCenter(t, tt)
 
-	tt.Press(x, y)
-	tt.Move(x+ScrubTravel/3, y)
+	tt.Press(ui.Point{X: x, Y: y}, 0)
+	tt.MoveTo(ui.Point{X: x + ScrubTravel/3, Y: y})
 	if value != 35 {
 		t.Fatalf("a third travel with step 5 = %v, want 35", value)
 	}
-	tt.Release(x+ScrubTravel/3, y)
+	tt.Release(ui.Point{X: x + ScrubTravel/3, Y: y})
 }
 
 // The arrows step on the side they point to, the page keys by ten steps, and
@@ -182,12 +182,12 @@ func TestScrubAccessibleAndCommit(t *testing.T) {
 	}
 
 	x, y := info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2
-	tt.Press(x, y)
-	tt.Move(x+ScrubTravel/10, y)
+	tt.Press(ui.Point{X: x, Y: y}, 0)
+	tt.MoveTo(ui.Point{X: x + ScrubTravel/10, Y: y})
 	if len(commits) != 0 {
 		t.Fatalf("a commit came during the drag: %v", commits)
 	}
-	tt.Release(x+ScrubTravel/10, y)
+	tt.Release(ui.Point{X: x + ScrubTravel/10, Y: y})
 	if len(commits) != 1 || commits[0] != value {
 		t.Fatalf("commits = %v after the release, want one at %v", commits, value)
 	}
@@ -202,8 +202,8 @@ func TestScrubCancelRestores(t *testing.T) {
 	})
 	x, y := scrubCenter(t, tt)
 
-	tt.Press(x, y)
-	tt.Move(x+ScrubTravel/4, y)
+	tt.Press(ui.Point{X: x, Y: y}, 0)
+	tt.MoveTo(ui.Point{X: x + ScrubTravel/4, Y: y})
 	if value == 50 {
 		t.Fatal("the drag changed nothing")
 	}
@@ -245,9 +245,9 @@ func TestScrubDisabled(t *testing.T) {
 		t.Fatal("the label is not a slider named Opacity")
 	}
 	x, y := info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2
-	tt.Press(x, y)
-	tt.Move(x+ScrubTravel/2, y)
-	tt.Release(x+ScrubTravel/2, y)
+	tt.Press(ui.Point{X: x, Y: y}, 0)
+	tt.MoveTo(ui.Point{X: x + ScrubTravel/2, Y: y})
+	tt.Release(ui.Point{X: x + ScrubTravel/2, Y: y})
 	if value != 50 {
 		t.Fatalf("a disabled label dragged to %v, want it held at 50", value)
 	}

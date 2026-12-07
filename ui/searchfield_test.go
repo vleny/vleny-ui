@@ -163,7 +163,7 @@ func TestSearchFieldWholeBoxFocuses(t *testing.T) {
 			x := line.X + line.W/2
 			t.Logf("field %v, accessible input line %v, click (%v, %v)", box, line, x, y)
 
-			tt.ClickAt(x, y)
+			tt.ClickAt(ui.Point{X: x, Y: y})
 			if !searchFieldInfo(t, tt).Focused {
 				t.Errorf("a click at (%v, %v), inside the field but outside its input line, did not focus the input", x, y)
 			}

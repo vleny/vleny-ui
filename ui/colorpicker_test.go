@@ -23,7 +23,7 @@ func TestColorPickerAreaClick(t *testing.T) {
 	if !ok {
 		t.Fatal("the picker did not expose its saturation square")
 	}
-	tr.ClickAt(area.Bounds.X+area.Bounds.W*0.25, area.Bounds.Y+area.Bounds.H*0.25)
+	tr.ClickAt(ui.Point{X: area.Bounds.X + area.Bounds.W*0.25, Y: area.Bounds.Y + area.Bounds.H*0.25})
 	tr.Frame()
 	// Saturation 25 percent and brightness 75 percent of red.
 	want := hsva{h: 0, s: 0.25, v: 0.75, a: 1}.color()
@@ -46,7 +46,7 @@ func TestColorPickerAreaKeys(t *testing.T) {
 	if !ok {
 		t.Fatal("the picker did not expose its saturation square")
 	}
-	tr.ClickAt(area.Bounds.X+area.Bounds.W*0.5, area.Bounds.Y+area.Bounds.H*0.5)
+	tr.ClickAt(ui.Point{X: area.Bounds.X + area.Bounds.W*0.5, Y: area.Bounds.Y + area.Bounds.H*0.5})
 	tr.Frame()
 
 	tr.Key(0, ui.KeyHome)
@@ -93,7 +93,7 @@ func TestColorPickerChangeAndCommit(t *testing.T) {
 	if !ok {
 		t.Fatal("the picker did not expose its saturation square")
 	}
-	tr.ClickAt(area.Bounds.X+area.Bounds.W*0.25, area.Bounds.Y+area.Bounds.H*0.25)
+	tr.ClickAt(ui.Point{X: area.Bounds.X + area.Bounds.W*0.25, Y: area.Bounds.Y + area.Bounds.H*0.25})
 	tr.Frame()
 	if changes == 0 {
 		t.Fatal("a click reported no change")
@@ -383,7 +383,7 @@ func TestColorPickerAdjust(t *testing.T) {
 	if !ok {
 		t.Fatal("the picker did not expose its saturation square")
 	}
-	tr.ClickAt(area.Bounds.X+area.Bounds.W*0.25, area.Bounds.Y+area.Bounds.H*0.25)
+	tr.ClickAt(ui.Point{X: area.Bounds.X + area.Bounds.W*0.25, Y: area.Bounds.Y + area.Bounds.H*0.25})
 	tr.Frame()
 	if col != style.RGB(0, 0, 255) {
 		t.Fatalf("adjusted color = %v, want blue", col)
@@ -401,7 +401,7 @@ func TestColorPickerSwatchesFitNarrowPanel(t *testing.T) {
 	tr := ui.NewTester(func() {
 		ColorPicker(&col, ColorPickerProps{Width: 100, Swatches: swatches, Label: "Picker"})
 	}, 400, 500)
-	panel, ok := tr.Access("Picker")
+	panel, ok := tr.AccessNamed("Picker")
 	if !ok {
 		t.Fatal("the picker panel has no accessible name")
 	}
@@ -434,7 +434,7 @@ func TestColorPickerHueBarMirrors(t *testing.T) {
 	}
 	// At the far right of a mirrored bar the pointer is at hue zero, so the
 	// thumb, the ramp and the value agree at the edge.
-	tr.ClickAt(bar.Bounds.X+bar.Bounds.W-1, bar.Bounds.Y+bar.Bounds.H/2)
+	tr.ClickAt(ui.Point{X: bar.Bounds.X + bar.Bounds.W - 1, Y: bar.Bounds.Y + bar.Bounds.H/2})
 	tr.Frame()
 	if got, _ := tr.AccessByRole(ui.RoleSlider, "Hue"); got.Now > 1 && got.Now < 359 {
 		t.Fatalf("the mirrored bar's right edge chose hue %v, want 0", got.Now)
@@ -455,7 +455,7 @@ func TestColorPickerHueEnd(t *testing.T) {
 	if !ok {
 		t.Fatal("the picker did not expose its hue bar")
 	}
-	tr.ClickAt(bar.Bounds.X+bar.Bounds.W/2, bar.Bounds.Y+bar.Bounds.H/2)
+	tr.ClickAt(ui.Point{X: bar.Bounds.X + bar.Bounds.W/2, Y: bar.Bounds.Y + bar.Bounds.H/2})
 	tr.Frame()
 	tr.Key(0, ui.KeyEnd)
 	tr.Frame()
@@ -470,7 +470,7 @@ func TestColorPickerWidth(t *testing.T) {
 	tr := ui.NewTester(func() {
 		ColorPicker(&col, ColorPickerProps{Width: 300, Label: "Picker"})
 	}, 400, 500)
-	panel, ok := tr.Access("Picker")
+	panel, ok := tr.AccessNamed("Picker")
 	if !ok {
 		t.Fatal("the picker panel has no accessible name")
 	}

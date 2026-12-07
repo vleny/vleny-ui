@@ -109,7 +109,7 @@ func TestDialogActionRowOnlyWithLabels(t *testing.T) {
 				t.Fatal("no dialog named Frame")
 			}
 			for _, label := range tc.want {
-				if _, ok := tr2.Access(label); !ok {
+				if _, ok := tr2.AccessNamed(label); !ok {
 					t.Errorf("%s: no button %q", tc.name, label)
 				}
 			}
@@ -310,7 +310,7 @@ func TestDialogMaxHeightCap(t *testing.T) {
 						ui.Text("a line of content that takes a row")
 					}
 				})
-			}, 800, tc.windowH)
+			}, 800, float32(tc.windowH))
 			tr.Frame()
 			tr.Advance(2 * MotionNormal) // the entry starts larger, and settles
 			// A pose runs in frames that only paint, so the accessibility
@@ -383,7 +383,7 @@ func TestDialogLeavesAfterClosing(t *testing.T) {
 
 	open = false
 	tr.Frame()
-	if !tr.FramePending() {
+	if !tr.FrameRequested() {
 		t.Error("a closing dialog asks for no frames")
 	}
 	if _, ok := tr.AccessByRole(ui.RoleDialog, "Frame"); !ok {
@@ -406,7 +406,7 @@ func TestDialogLeavesAfterClosing(t *testing.T) {
 	if _, ok := tr.AccessByRole(ui.RoleDialog, "Frame"); ok {
 		t.Error("the dialog stayed after its exit")
 	}
-	if tr.FramePending() {
+	if tr.FrameRequested() {
 		t.Error("a closed dialog still asks for frames")
 	}
 }
