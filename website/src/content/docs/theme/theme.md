@@ -66,7 +66,7 @@ view := func() {
 
 ### theme.Apply
 
-给当前窗口应用 `tokens` 并返回编译后的 `*ui.Theme`。随库的两套调色板复用包初始化时编译的共享主题；自定义调色板在调用时编译并登记，之后 `theme.OfTheme` 能找回它。它在视图、handler 或 effect 里运行，`ui.Current()` 必须可用。
+给当前窗口应用 `tokens` 并返回编译后的 `*ui.Theme`。随库的两套调色板复用包初始化时编译的共享主题；自定义调色板在首次调用时编译并登记，相同令牌随后复用同一主题。它在视图、handler 或 effect 里运行，`ui.Current()` 必须可用。
 
 ```go title="view.go"
 light := ui.NewSignal(false)
@@ -158,13 +158,15 @@ func FollowSystem()
 - 字段按 WinUI 的角色取令牌：`Surface` 取 `ControlFill`，`Border` 取 `ControlStroke`，`Focus` 取 `TextPrimary`，`Inverse` 取 `SurfaceRaised`。`SurfaceHover` 与 `SurfacePressed` 留在 `Fill` / `FillStrong`，因为基座还用它们画行 hover、无焦点选中行与令牌 chip。
 - 焦点环是文字色 2 DIP、偏移 1，画在控件外侧；基座不给文本输入画焦点环。
 - 每次编译都会新建并登记主题；不要在大循环里编译。
+- `Compile` 只读取传入的令牌。原生角色（`s.Palette`）跟随窗口主题，所以自定义字段会到达它们；`theme/roles.go` 的 `s.LightDark` 组件角色由随库的 `theme.Dark()` / `theme.Light()` 在包初始化时生成，不跟随非 accent 的自定义字段。accent 派生角色是例外，会跟随自定义 accent。
 - `theme.Of` 返回共享的只读指针，指向编译时登记的那份令牌；调用方不得修改。
 
 ### theme.Apply
 
 - 一次调用同时更新窗口的 MyGo 主题与 `theme.Of` 找得到的令牌，原生控件和库角色因此同源。
-- 静态角色是 `s.Palette` token 或 `s.LightDark` 对，在绘制时解析；调用 `Apply` 后同一份样式按新外观重画，不需要重建外壳。
-- 随库的 `theme.Dark()` / `theme.Light()` 复用包初始化时编译的共享主题；自定义 `Tokens` 在 `Apply` 调用时编译并登记，`OfTheme` 随后能找回它。频繁切换同一份自定义调色板时，先用 `theme.Compile` 编译一次并保留结果。
+- 原生角色是 `s.Palette` token，跟随窗口主题；组件角色是 `s.LightDark` 对，按亮 / 暗外观解析。两者都在绘制时取色，所以 `Apply` 后同一份静态样式直接重画，不需要重建外壳。
+- 随库的 `theme.Dark()` / `theme.Light()` 复用包初始化时编译的共享主题；自定义 `Tokens` 按值缓存，相等的调色板只编译一次，复用同一个 `*ui.Theme` 与同一次登记。因此 effect 或 dynamic 里反复调用 `Apply` 不会不断新建主题。
+- 自定义调色板的非 accent 字段会到达 MyGo 原生控件与 `s.Palette` 角色；`s.LightDark` 组件角色保持不变，accent 派生角色跟随自定义 accent。
 - `Apply` 会停止跟随系统；需要交给系统决定时调用 `FollowSystem`。
 
 ### theme.FollowSystem

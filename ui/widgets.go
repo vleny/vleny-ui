@@ -174,6 +174,17 @@ func stringIsEmpty[V ui.StringValue](v V) bool {
 	return ok && text == ""
 }
 
+// hideWhenEmpty hides e while v's text reads empty, for a value that may
+// change. A plain string already took the caller's zero-element fast path, so
+// this adds a binding only to a function, signal, memo or async.
+func hideWhenEmpty[V ui.StringValue](e ui.Element, v V) ui.Element {
+	if _, ok := any(v).(string); ok {
+		return e
+	}
+	read := stringReader(v)
+	return e.Hidden(func() bool { return read() == "" })
+}
+
 // PrimaryButton is the single main action of a region.
 func PrimaryButton[V ui.StringValue](label V) ui.Element {
 	return Button(label, ButtonProps{

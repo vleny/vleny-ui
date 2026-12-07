@@ -76,7 +76,7 @@ func Combobox[L ui.ListValue[string]](text *ui.Signal[string], options L, p Comb
 		if r.W < comboboxChevronSlot+selectGlyphSize {
 			return
 		}
-		tk := theme.Of()
+		tk := theme.OfPainter(pl)
 		x := r.X + r.W - controlPadX - selectGlyphSize
 		if rtl {
 			x = r.X + controlPadX

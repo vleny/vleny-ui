@@ -72,6 +72,7 @@ func WithAccent(t Tokens, c style.Color) Tokens
 ### theme.Dark
 
 - 改完用 `theme.Compile` 编译，或直接交给 `theme.Apply`；两条路径都会登记调色板，`theme.Of` / `theme.OfTheme` 才能找到它。
+- 自定义字段进入 MyGo 原生控件、`s.Palette` 角色与 `theme.OfTheme` 读取的令牌；`theme/roles.go` 中以 `s.LightDark` 对表示的组件角色由随库的两套调色板在包初始化时生成，不跟随非 accent 的自定义字段。accent 派生角色（`Accent*`、`Primary*`、`Info*` 及其 tint / 边框）会跟随自定义 accent；需要自定义的非 accent 组件角色参与绘制时，用 `theme.OfTheme` / `theme.OfPainter` 读取，而不是静态角色。
 - 深色表面之间只差几档灰，控件靠半透明填充和描边浮出；改色时按阶梯整体调整，别只动一个值，并先看 [Roles](/components/theme/roles/) 是否已经给了语义名。
 
 ### theme.WithAccent

@@ -155,6 +155,13 @@ var lastTheme atomic.Pointer[themeEntry]
 // and calendar row and as the fill of a row chosen without the focus and of a
 // token field's chips, none of which the kit can restyle, and WinUI has no
 // control-fill step that fits them.
+//
+// Compile only reads the tokens. Native MyGo roles and the s.Palette roles in
+// roles.go follow this theme, so a custom field reaches them. The kit-only
+// s.LightDark roles in roles.go are built once from the shipped Dark and Light
+// palettes at package initialization, so a custom non-accent field does not
+// change them; accent-derived roles are the exception, as they read the active
+// accent at paint.
 func Compile(t Tokens) *ui.Theme {
 	font := t.Font
 	if font == "" {

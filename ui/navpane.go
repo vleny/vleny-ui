@@ -146,6 +146,28 @@ type navRows struct {
 	list []navRow
 }
 
+// navRowCompactThreshold is the list length at which append prunes rows whose
+// elements have left the window. A pane is rebuilt as its dynamic parts change,
+// so the list would otherwise keep every row ever made; the threshold keeps the
+// pruning scan off the common path.
+const navRowCompactThreshold = 8
+
+// append records row, first dropping entries whose elements are no longer
+// live. Compaction keeps the surviving rows in order, so find still returns
+// the newest live row choosing an ID.
+func (r *navRows) append(row navRow) {
+	if len(r.list) >= navRowCompactThreshold {
+		kept := r.list[:0]
+		for _, old := range r.list {
+			if live(old.el) {
+				kept = append(kept, old)
+			}
+		}
+		r.list = kept
+	}
+	r.list = append(r.list, row)
+}
+
 // find returns the newest live row choosing id, if the pane built it.
 func (r *navRows) find(id string) (ui.Element, bool) {
 	for i := len(r.list) - 1; i >= 0; i-- {
@@ -284,7 +306,7 @@ func (n *NavPaneParts) Item(id, label string, p NavItemProps) ui.Element {
 	}
 	// Every row registers with its pane, so the pane can find the row the
 	// choice points at and draw the bar over it.
-	n.rows.list = append(n.rows.list, navRow{id: id, el: item})
+	n.rows.append(navRow{id: id, el: item})
 	return item
 }
 

@@ -510,3 +510,26 @@ func TestColorPickerFollowsExternalSet(t *testing.T) {
 		t.Fatalf("hue after the write = %d, want 120", got)
 	}
 }
+
+// The contrast readout composites a translucent color over the resolved
+// surface. The surface is a LightDark pair, and reading its channels before a
+// theme resolves them made every translucent color read as black, 21.00:1.
+func TestColorPickerContrastResolvesTranslucentColor(t *testing.T) {
+	col := ui.NewSignal(style.RGBA(128, 128, 128, 0.5))
+	tr := ui.NewTester(func() {
+		ColorPicker(col, ColorPickerProps{Width: 240, ShowContrast: true})
+	}, 400, 700)
+	tr.Frame()
+	readout := ""
+	for _, text := range tr.Texts() {
+		if strings.HasSuffix(text, ":1") {
+			readout = text
+		}
+	}
+	if readout == "" {
+		t.Fatal("the picker drew no contrast readout")
+	}
+	if readout == "21.00:1" {
+		t.Errorf("contrast readout = %q for a translucent color, want it composited over the resolved surface", readout)
+	}
+}

@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -403,5 +404,41 @@ func TestNavAutoFolded(t *testing.T) {
 	tt.Frame()
 	if auto {
 		t.Errorf("a window past the %v token folded on its own", NavFoldWidth)
+	}
+}
+
+// A pane whose rows live in a dynamic part is rebuilt whenever that part
+// changes. The row list drops the rows the previous build left behind, so it
+// stays bounded instead of growing for the life of the window.
+func TestNavPaneRowListPrunesDeadRows(t *testing.T) {
+	selected := ui.NewSignal("row0")
+	query := ui.NewSignal("")
+	var nav *NavPaneParts
+	tr := ui.NewTester(func() {
+		n := NavPane(selected, NavPaneProps{Label: "Mailboxes"})
+		nav = n
+		n.Root.Children(func() {
+			ui.Dynamic(func() {
+				query.Get()
+				for i := 0; i < 5; i++ {
+					id := fmt.Sprintf("row%d", i)
+					n.Item(id, id, NavItemProps{})
+				}
+			})
+		})
+	}, 300, 400)
+	const rowsPerBuild = 5
+	for i := 0; i < 32; i++ {
+		query.Set(fmt.Sprintf("q%d", i))
+		tr.Frame()
+	}
+	// The previous and current generations can be live while a dynamic part
+	// is replaced, so two builds is the bound; without compaction the list
+	// would hold all 32 builds' rows.
+	if got := len(nav.rows.list); got > navRowCompactThreshold+rowsPerBuild {
+		t.Errorf("row list holds %d entries after 32 rebuilds, want at most %d", got, navRowCompactThreshold+rowsPerBuild)
+	}
+	if row, ok := nav.rows.find("row3"); !ok || !live(row) {
+		t.Error("the newest row is missing after compaction")
 	}
 }
