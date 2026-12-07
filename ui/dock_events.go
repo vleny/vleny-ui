@@ -6,57 +6,43 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// dockTrackKey keys what the frame before built, chose and dragged, so this
-// frame can report the changes.
-type dockTrackKey struct{}
-
 // dockSelection is a host's chosen tab and the identity it is tracked by.
 type dockSelection struct {
 	ident string
 	tab   DockTab
 }
 
-// dockTrack is the state one frame leaves for the next to compare against.
+// dockTrack is the state one build leaves for the next to compare against.
 type dockTrack struct {
 	live      map[string]DockTab
 	selected  map[string]dockSelection
-	dragging  map[string]DockTab
 	dropped   map[string]bool
-	sizes     map[string]ui.Point
 	placement map[string]dockPlaced
 }
 
-func newDockTrack() dockTrack {
-	return dockTrack{
+func newDockTrack() *dockTrack {
+	return &dockTrack{
 		live:      map[string]DockTab{},
 		selected:  map[string]dockSelection{},
-		dragging:  map[string]DockTab{},
 		dropped:   map[string]bool{},
-		sizes:     map[string]ui.Point{},
 		placement: map[string]dockPlaced{},
 	}
 }
 
-// dockEvents are the changes one frame reports after it is built.
+// dockEvents are the changes one build reports after it is made.
 type dockEvents struct {
 	mounted   []DockTab
 	unmounted []DockTab
 	focused   []DockTab
 	blurred   []DockTab
-	started   []DockTab
-	ended     []dockDragEnd
-	resized   []dockResize
 	moved     []dockStateChange
 }
 
-type dockDragEnd struct {
-	tab     DockTab
-	dropped bool
-}
-
-type dockResize struct {
-	tab  DockTab
-	w, h float32
+// dockDragSession is one drag of a tab or a whole tabset, named by the
+// identities it carries so its end can tell whether a move took it.
+type dockDragSession struct {
+	tabs []DockTab
+	ids  []string
 }
 
 type dockStateChange struct {
@@ -113,54 +99,70 @@ func dockBodyIdentity(h dockHost, t DockTab, i int) string {
 	return dockHostKey(h) + "/" + dockTabIdentity(h, t, i)
 }
 
-// noteBody records a tab body this frame built, and its size when it showed.
+// noteBody records a tab body this build made, and reports the new size of
+// one that shows when the layout gives it a different one. Size follows the
+// element as a signal, so a window resize reaches the caller without a
+// rebuild; the first size is not a resize.
 func (s *dockRenderState) noteBody(h dockHost, t DockTab, i int, e ui.Element, visible bool) {
 	key := dockBodyIdentity(h, t, i)
 	if s.built != nil {
 		s.built[key] = t
 	}
-	if !visible || s.sizesNow == nil {
+	if !visible {
 		return
 	}
-	b := e.LayoutBounds()
-	if b.W > 0 && b.H > 0 {
-		s.sizesNow[key] = ui.Point{X: b.W, Y: b.H}
-	}
-}
-
-// noteDrag records a tab whose element is dragging its value.
-func (s *dockRenderState) noteDrag(h dockHost, t DockTab, i int, e ui.Element) {
-	if s.draggingNow == nil || !e.Dragging() {
-		return
-	}
-	s.draggingNow[dockTabIdentity(h, t, i)] = t
-}
-
-// noteWholeDrag records every tab of a host whose header is dragging.
-func (s *dockRenderState) noteWholeDrag(h dockHost, e ui.Element) {
-	if s.draggingNow == nil || !e.Dragging() {
-		return
-	}
-	for i, t := range h.tabs() {
-		s.draggingNow[dockTabIdentity(h, t, i)] = t
-	}
+	size := e.Size()
+	ui.Watch(size.Get, func(v, prev ui.Size) {
+		if prev.Width <= 0 && prev.Height <= 0 {
+			return
+		}
+		if v.Width == prev.Width && v.Height == prev.Height {
+			return
+		}
+		if s.props.OnResize != nil {
+			s.props.OnResize(t, v.Width, v.Height)
+		}
+	})
 }
 
 // noteDropped marks the tabs a move took, by the identity the drag carried
 // them at, so the drag reports as dropped rather than cancelled. Take the
 // identities before detaching: afterwards the source no longer holds them.
 func (s *dockRenderState) noteDropped(ids []string) {
-	if s.track == nil {
+	if s.dragDropped == nil {
 		return
 	}
 	for _, id := range ids {
-		s.track.dropped[id] = true
+		s.dragDropped[id] = true
 	}
 }
 
-// settle compares this frame with the frame before and records the events
-// they differ by. It runs after the queued moves land, so a drop reports as
-// the placement it left, not the one it started from.
+// beginDrag starts a drag of a tab or a whole tabset, reporting it at once,
+// since no build is reading the model in a handler.
+func (s *dockRenderState) beginDrag(d dockDrag) {
+	s.dragSession = &dockDragSession{tabs: d.tabs(), ids: d.identities()}
+	if s.props.OnDragStart != nil {
+		for _, t := range s.dragSession.tabs {
+			s.props.OnDragStart(t)
+		}
+	}
+}
+
+// endDrag leaves the drag that ended for the next build to report, after
+// the drop or the miss that may still be on its way. The drop or the miss
+// asks for that build first; this request covers a drag let go with
+// nothing under it.
+func (s *dockRenderState) endDrag() {
+	if s.dragSession == nil {
+		return
+	}
+	s.endingDrag = s.dragSession
+	s.dragSession = nil
+	s.c.Post(s.bump)
+}
+
+// settle compares this build with the build before and records the events
+// they differ by.
 func (s *dockRenderState) settle() {
 	tr := s.track
 	if tr == nil {
@@ -186,36 +188,6 @@ func (s *dockRenderState) settle() {
 	}
 	tr.selected = s.selectedNow
 
-	for k, t := range s.draggingNow {
-		if _, ok := tr.dragging[k]; !ok {
-			s.events.started = append(s.events.started, t)
-		}
-	}
-	// A drop only counts for a drag that was running last frame. A move
-	// from the menu or the keyboard leaves a flag but no drag, and dropping
-	// it here keeps a later cancelled drag from reporting as dropped.
-	for k := range tr.dropped {
-		if _, ok := tr.dragging[k]; !ok {
-			delete(tr.dropped, k)
-		}
-	}
-	for k, t := range tr.dragging {
-		if _, ok := s.draggingNow[k]; !ok {
-			s.events.ended = append(s.events.ended,
-				dockDragEnd{tab: t, dropped: tr.dropped[k]})
-			delete(tr.dropped, k)
-		}
-	}
-	tr.dragging = s.draggingNow
-
-	for k, sz := range s.sizesNow {
-		if prev, ok := tr.sizes[k]; ok && (prev.X != sz.X || prev.Y != sz.Y) {
-			s.events.resized = append(s.events.resized,
-				dockResize{tab: s.built[k], w: sz.X, h: sz.Y})
-		}
-	}
-	tr.sizes = s.sizesNow
-
 	now := dockPlacements(s.layout)
 	for k, p := range now {
 		if prev, ok := tr.placement[k]; ok && prev.placement != p.placement {
@@ -226,9 +198,9 @@ func (s *dockRenderState) settle() {
 	tr.placement = now
 }
 
-// fire runs the events the frame left, in the order a program sees them:
-// bodies come and go, the choice moves, drags start and end, sizes settle,
-// and a tab changes its home.
+// fire runs the events the build left, in the order a program sees them:
+// bodies come and go, the choice moves, a tab changes its home. A drag's
+// end is reported after them, by finish.
 func (s *dockRenderState) fire() {
 	p := s.props
 	for _, t := range s.events.unmounted {
@@ -249,21 +221,6 @@ func (s *dockRenderState) fire() {
 	for _, t := range s.events.focused {
 		if p.OnFocus != nil {
 			p.OnFocus(t)
-		}
-	}
-	for _, t := range s.events.started {
-		if p.OnDragStart != nil {
-			p.OnDragStart(t)
-		}
-	}
-	for _, d := range s.events.ended {
-		if p.OnDragEnd != nil {
-			p.OnDragEnd(d.tab, d.dropped)
-		}
-	}
-	for _, r := range s.events.resized {
-		if p.OnResize != nil {
-			p.OnResize(r.tab, r.w, r.h)
 		}
 	}
 	for _, m := range s.events.moved {
