@@ -36,18 +36,20 @@ type SearchFieldProps struct {
 // API cannot resize. The kit keeps the 32-high recipe and accepts the smaller
 // accessible bounds; a click anywhere in the field, padding included,
 // focuses the input.
-func SearchField(query *string, p SearchFieldProps) ui.Element {
+func SearchField(query *ui.Signal[string], p SearchFieldProps) *ui.TextInputElement {
 	if query == nil {
 		panic("vlenyui: SearchField needs a non-nil query pointer")
 	}
 	tk := theme.Of()
 	m := searchFieldMetrics(tk)
 
-	// TODO(mygo 1.0): .Height(m.height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	f := controlBox(ui.SearchField(query), tk, m, tk.ControlFill, tk.Border, tk.TextPrimary).
-		Style(s.Height(m.height)).Placeholder(p.Placeholder)
-	f = fieldEdge(f, tk, f.Focused(), false)
-	return withWidth(withLabel(f.Disabled(p.Disabled), p.Label), p.Width)
+	f := ui.SearchField(query)
+	f.Placeholder(p.Placeholder)
+	f.Disabled(p.Disabled)
+	el := controlBox(f.Element, tk, m, tk.ControlFill, tk.Border, tk.TextPrimary).Style(s.Height(m.height))
+	el = fieldEdge(el, tk, false, false)
+	withWidth(withLabel(el, p.Label), p.Width)
+	return f
 }
 
 // searchFieldMetrics is the field's outer box: the input's box, so a search

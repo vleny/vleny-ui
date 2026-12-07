@@ -33,7 +33,7 @@ type inputMetric struct {
 // states; the kit sets the box, its surface and the placeholder tone. With
 // Password set, the input hides what it holds. MyGo draws no focus ring on a
 // text input: the accent bottom edge is what shows the focus.
-func Input(value *string, p InputProps) ui.Element {
+func Input(value *ui.Signal[string], p InputProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: Input: nil value")
 	}
@@ -41,31 +41,28 @@ func Input(value *string, p InputProps) ui.Element {
 	bg, fg, placeholder := inputLook(tk, p.ReadOnly)
 	m := inputMetrics(tk)
 
-	// TODO(mygo 1.0): .Height(m.height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .PlaceholderColor(placeholder) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	in := controlBox(ui.TextInput(value), tk, m, bg, tk.Border, fg).
-		Style(s.Height(m.height), s.PlaceholderColor(placeholder)).
-		ReadOnly(p.ReadOnly).Invalid(p.Invalid)
+	in := ui.TextInput(value)
+	in.ReadOnly(p.ReadOnly)
 	if p.Password {
-		in = in.Password()
+		in.Password(true)
 	}
-	in = fieldEdge(in, tk, in.Focused(), p.Invalid)
 	if p.Placeholder != "" {
 		in.Placeholder(p.Placeholder)
 	}
-	return in
+	el := in.Element.Invalid(p.Invalid)
+	el = controlBox(el, tk, m, bg, tk.Border, fg).
+		Style(s.Height(m.height), s.PlaceholderColor(placeholder))
+	return fieldEdge(el, tk, false, p.Invalid)
 }
 
-// TODO(mygo 1.0): an element's transition is the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…) in 1.0: as the old one, name Position, Size, Colors and Shadow where it named nothing, and give it Animation: ui.Animation{Duration: 200 * time.Millisecond, Ease: ui.EaseOut} where it had no Duration (see docs/ui/migration.md#animation)
 // controlTransition fades a control's border and fill as it goes hovered,
 // focused, invalid or open. Colors only: a field must not animate its own
 // bounds as the focus arrives. WinUI 3 swaps a field's brushes without a
 // transition, so this fade is the kit's own softening, and it keeps the fast
 // step rather than the button's faster one.
-var controlTransition = ui.ElementTransition{
-	Duration: MotionFast,
-	Ease:     EaseStandard,
-	Colors:   true,
+var controlTransition = &ui.Transition{
+	Animation: ui.Animation{Duration: MotionFast, Ease: EaseStandard},
+	Colors:    true,
 }
 
 // controlBox applies the kit's control surface to e: the inset, corner, fill,
@@ -75,9 +72,11 @@ var controlTransition = ui.ElementTransition{
 // states, so a control that MyGo brightens on hover or focus does not flash
 // while a button beside it eases.
 func controlBox(e ui.Element, tk *theme.Tokens, m inputMetric, bg, border, fg s.Color) ui.Element {
-	return e.Padding(m.padY, m.padX).Radius(m.radius).Background(bg).
-		Border(1, border).FontSize(tk.FontSize).TextColor(fg).
-		Transition(controlTransition)
+	return e.Style(
+		s.Padding(m.padY, m.padX), s.Radius(m.radius), s.Background(bg),
+		s.BorderWidth(1), s.BorderColor(border), s.FontSize(tk.FontSize), s.TextColor(fg),
+		ui.Animate(controlTransition),
+	)
 }
 
 // inputLook is the surface, text and placeholder tones of a text control: a
@@ -112,17 +111,39 @@ const fieldEdgeBottom float32 = 2
 // fraction of the field: on a tall text area the accent would climb far up
 // the sides, while WinUI's brush covers a fixed two DIPs. MyGo changes only
 // the border color on hover and focus, which the drawn edge replaces; the
-// field keeps the base's focus ring.
+// field keeps the base's focus ring. The focused argument is kept for callers
+// that read it in the old view loop; the edge reads the focus as it paints, so
+// it follows the focus without a rebuild.
 func fieldEdge(e ui.Element, tk *theme.Tokens, focused, invalid bool) ui.Element {
-	border := tk.ControlStroke
-	if invalid {
-		border = tk.Error
-	}
-	// A flat gradient keeps MyGo's own focus, hover and invalid border colors
-	// off the outline, so the kit's tones hold.
-	e = e.Border(1, border).BorderLinearGradient(edgeGradient(border, border, 0, 1))
-	return e.DrawOver(func(p *ui.Painter, r ui.Rect) {
+	return fieldEdgeOpen(e, tk, nil, invalid)
+}
+
+// fieldEdgeOpen is fieldEdge for a control that may also be open: the accent
+// rule shows while open is true, as a select's trigger keeps it while its
+// options show. open may be nil for a control that only has the focus.
+func fieldEdgeOpen(e ui.Element, tk *theme.Tokens, open *ui.Signal[bool], invalid bool) ui.Element {
+	e = e.Style(s.Dynamic(func() s.Attr {
+		tk := theme.Of()
+		border := tk.ControlStroke
+		if invalid {
+			border = tk.Error
+		}
+		// A flat gradient keeps MyGo's own focus, hover and invalid border
+		// colors off the outline, so the kit's tones hold.
+		return s.Of(
+			s.BorderWidth(1), s.BorderColor(border),
+			ui.BorderGradient(edgeGradient(border, border, 0, 1)),
+		)
+	}))
+	e.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		tk := theme.Of()
 		bar := ui.Rect{X: r.X, Y: r.Y + r.H - fieldEdgeBottom, W: r.W, H: fieldEdgeBottom}
+		// The focus is read while the element paints: a Draw callback does not
+		// track it, and an expired element of a leaving ghost reports none.
+		focused := live(e) && (e.FocusVisible() || e.Focused())
+		if open != nil && open.Peek() {
+			focused = true
+		}
 		p.Clip(r, tk.RadiusSM, func() {
 			switch {
 			case invalid:
@@ -134,19 +155,30 @@ func fieldEdge(e ui.Element, tk *theme.Tokens, focused, invalid bool) ui.Element
 			}
 		})
 	})
+	if open != nil {
+		ui.Effect(func() {
+			open.Get()
+			e.Repaint()
+		})
+	}
+	return e
 }
 
-// triggerFill is a dropdown trigger's fill. A combo box, a select or a picker
-// lifts to the hover fill under the pointer, as WinUI's controls do; a text
-// field keeps one fill and answers the pointer with its edge alone.
-func triggerFill(tk *theme.Tokens, e ui.Element) s.Color {
-	switch {
-	case e.Pressed():
-		return tk.ControlFillPressed
-	case e.Hovered():
-		return tk.ControlFillHover
-	}
+// triggerFill is a dropdown trigger's resting fill. A combo box, a select or a
+// picker lifts to the hover and pressed fills under the pointer through
+// triggerFillStates; the resting draw is the same for all of them.
+func triggerFill(tk *theme.Tokens, _ ui.Element) s.Color {
 	return tk.ControlFill
+}
+
+// triggerFillStates lifts a dropdown trigger to the hover and pressed fills as
+// the pointer reaches it. The states carry constants, so they live outside any
+// Dynamic.
+func triggerFillStates(tk *theme.Tokens) s.Attr {
+	return s.Of(
+		s.Hover(s.Background(tk.ControlFillHover)),
+		s.Pressed(s.Background(tk.ControlFillPressed)),
+	)
 }
 
 // triggerFillAt is triggerFill from states a caller read already. A Draw

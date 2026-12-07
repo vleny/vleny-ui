@@ -11,8 +11,10 @@ import (
 // the mark to a color used elsewhere. The dot is visual only, hidden from
 // assistive technology.
 func colorDot(tk *theme.Tokens, col s.Color) ui.Element {
-	// TODO(mygo 1.0): .Border(tk.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	return ui.Box().Size(chipDotSize, chipDotSize).Style(s.Radius(chipDotSize/2), s.NoShrink(true), s.Background(col), s.BorderWidth(1), s.BorderColor(tk.Border)).AccessHidden(true)
+	return ui.Box().Style(
+		s.Width(chipDotSize), s.Height(chipDotSize), s.Radius(chipDotSize/2),
+		s.NoShrink(true), s.Background(col), s.BorderWidth(1), s.BorderColor(tk.Border),
+	).AccessHidden(true)
 }
 
 // leadingGlyph is the icon a chip or a tag shows before its text, sized by the

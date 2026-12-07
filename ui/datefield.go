@@ -37,18 +37,16 @@ type DateFieldProps struct {
 // the kit's applyPanel surface. The base builds that popover itself and
 // exposes no handle to restyle it, so the kit does not draw a second calendar.
 // A nil date pointer is a programming error and panics.
-func DateField(date *time.Time, p DateFieldProps) ui.Element {
+func DateField(date *ui.Signal[time.Time], p DateFieldProps) ui.Element {
 	if date == nil {
 		panic("vlenyui: DateField needs a non-nil date pointer")
 	}
 	tk := theme.Of()
 	m := inputMetrics(tk)
 	f := ui.DateInput(date)
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	active := f.FocusVisible() || f.Hovered()
-	// TODO(mygo 1.0): .Height(m.height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	f = controlBox(f, tk, m, triggerFill(tk, f), controlBorder(tk, active), tk.TextPrimary).
-		Style(s.Height(m.height), s.Cursor(s.CursorPointer)).Disabled(p.Disabled)
-	f = fieldEdge(f, tk, f.FocusVisible(), false)
+	f = controlBox(f, tk, m, tk.ControlFill, tk.Border, tk.TextPrimary).
+		Style(s.Height(m.height), s.Cursor(s.CursorPointer))
+	f = f.Style(triggerFillStates(tk)).Disabled(p.Disabled)
+	f = fieldEdge(f, tk, false, false)
 	return withWidth(withLabel(f, p.Label), p.Width)
 }

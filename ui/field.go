@@ -33,9 +33,9 @@ func Field(p FieldProps, body func()) ui.Element {
 	if body == nil {
 		body = func() {}
 	}
-	// TODO(mygo 1.0): .TextColor(theme.Of().TextLabel) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	return ui.Field(p.Label, body).
+	f := ui.Field(p.Label, body).
 		Description(p.Description).
 		Error(p.Error).
-		Style(s.TextColor(theme.Of().TextLabel))
+		Style(s.TextColor(func() s.Color { return theme.Of().TextLabel }))
+	return f.Element
 }

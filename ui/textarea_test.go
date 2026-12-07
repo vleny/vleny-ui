@@ -20,7 +20,7 @@ func TestTextAreaMetrics(t *testing.T) {
 
 func TestTextAreaNilValue(t *testing.T) {
 	// TextArea checks value before it reads c, so the nil context never matters.
-	msg, panicked := recoverMessage(func() { TextArea(nil, nil, TextAreaProps{}) })
+	msg, panicked := recoverMessage(func() { TextArea(nil, TextAreaProps{}) })
 	if !panicked {
 		t.Fatal("TextArea with a nil value did not panic")
 	}

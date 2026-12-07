@@ -33,14 +33,11 @@ type CalendarProps struct {
 // assistive technology still reads the month and year.
 //
 // A nil date pointer is a programming error and panics.
-func Calendar(date *time.Time, p CalendarProps) ui.Element {
+func Calendar(date *ui.Signal[time.Time], p CalendarProps) ui.Element {
 	if date == nil {
 		panic("vlenyui: Calendar needs a non-nil date pointer")
 	}
 	tk := theme.Of()
-	// TODO(mygo 1.0): .Background(tk.SurfaceRaised) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Border(tk.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Radius(tk.RadiusLG) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	panel := ui.Column().Style(s.NoShrink(true), s.Padding(CalendarPadding), s.Background(tk.SurfaceRaised), s.BorderWidth(1), s.BorderColor(tk.Border), s.Radius(tk.RadiusLG))
 	if p.Label != "" {
 		panel.Role(ui.RoleGroup).Label(p.Label)

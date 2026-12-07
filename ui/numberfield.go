@@ -28,7 +28,7 @@ type NumberFieldProps struct {
 // already shares the input surface, border and text colors; the kit does not
 // wrap them in a second box. A nil value pointer is a programming error and
 // panics.
-func NumberField(value *float64, lo, hi, step float64, p NumberFieldProps) ui.Element {
+func NumberField(value *ui.Signal[float64], lo, hi, step float64, p NumberFieldProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: NumberField needs a non-nil value pointer")
 	}
@@ -58,7 +58,7 @@ type StepperProps struct {
 // The base draws with the kit's compiled theme, so it already takes the input
 // surface, border and corner. A nil value pointer is a programming error and
 // panics.
-func Stepper(value *float64, lo, hi, step float64, p StepperProps) ui.Element {
+func Stepper(value *ui.Signal[float64], lo, hi, step float64, p StepperProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: Stepper needs a non-nil value pointer")
 	}

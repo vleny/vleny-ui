@@ -1,7 +1,6 @@
 package vlenyui
 
 import (
-	"math"
 	"strings"
 
 	"github.com/egoist/mygo/style"
@@ -34,7 +33,7 @@ type AutocompleteProps struct {
 // leaves out the suggestion equal to the text, so a finished value offers
 // nothing more to take. When nothing matches, the popup disappears and shows
 // no empty-result row.
-func Autocomplete(value *string, suggestions []string, p AutocompleteProps) ui.Element {
+func Autocomplete(value *ui.Signal[string], suggestions []string, p AutocompleteProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: Autocomplete needs a non-nil value pointer")
 	}
@@ -46,42 +45,52 @@ func Autocomplete(value *string, suggestions []string, p AutocompleteProps) ui.E
 	// focus edge as Input, without a trigger's padding or chevron slot.
 	bg, fg, placeholder := inputLook(tk, false)
 	m := inputMetrics(tk)
-	// TODO(mygo 1.0): .Height(m.height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .PlaceholderColor(placeholder) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	in = controlBox(in, tk, m, bg, tk.Border, fg).Style(style.Height(m.height), style.PlaceholderColor(placeholder)).
-		AutoComplete(ui.AutoCompleteList).Disabled(p.Disabled).
-		Placeholder(p.Placeholder)
-	in = fieldEdge(in, tk, in.FocusVisible(), false)
-	withWidth(in, p.Width)
+	in.AutoComplete(ui.AutoCompleteList)
+	if p.Placeholder != "" {
+		in.Placeholder(p.Placeholder)
+	}
+	el := controlBox(in.Element, tk, m, bg, tk.Border, fg).
+		Style(style.Height(m.height), style.PlaceholderColor(placeholder)).
+		Disabled(p.Disabled)
+	el = fieldEdge(el, tk, false, false)
+	el = withWidth(el, p.Width)
 
 	// The base reports whether the text is what the user typed; matching is
 	// the wrapper's, as in MyGo's own autocomplete, and runs only while typing.
-	var shown []string
-	if cb.Filtering() && strings.TrimSpace(*value) != "" {
-		for _, s := range comboboxMatching(suggestions, *value) {
-			if !strings.EqualFold(s, *value) {
-				shown = append(shown, s)
-			}
-		}
-	}
 	cb.Popup(func(panel ui.Element) {
 		// The base attaches the popup flush to the input.
 		applyPanel(panel, value, tk, dropdownMetrics(tk))
 		scroll := ui.ScrollView().Style(style.Shrink(1))
 		scroll.Children(func() {
 			ui.Column().Style(style.Width(style.Fill)).Children(func() {
-				for _, s := range shown {
-					comboboxItem(tk, cb, s)
-				}
+				ui.For(autocompleteSuggestions(cb, value, suggestions),
+					func(opt string) string { return opt },
+					func(opt string) { comboboxItem(tk, cb, opt, nil) })
 			})
 		})
-	})
-	// Chosen flushes the options' input, so a click or Enter applies in this
-	// build pass. Replace the whole text as one edit; the caret then sits at
-	// the choice's end, for the user to continue typing from it.
-	// TODO(mygo 1.0): .Chosen is not in 1.0: see docs/ui/migration.md
-	if choice, ok := cb.Chosen(); ok {
-		in.ReplaceText(0, math.MaxInt, choice)
+	}, ui.Placement{})
+	return el
+}
+
+// autocompleteSuggestions yields the suggestions to show: those containing the
+// typed text, ignoring case, leaving out the one equal to it, and none while
+// the text is blank. The function reads the base's filtering and the value, so
+// the popup follows typing.
+func autocompleteSuggestions(cb *ui.ComboboxParts, value *ui.Signal[string], suggestions []string) func() []string {
+	return func() []string {
+		if !cb.Filtering() {
+			return nil
+		}
+		q := value.Get()
+		if strings.TrimSpace(q) == "" {
+			return nil
+		}
+		var shown []string
+		for _, s := range comboboxMatching(suggestions, q) {
+			if !strings.EqualFold(s, q) {
+				shown = append(shown, s)
+			}
+		}
+		return shown
 	}
-	return in
 }

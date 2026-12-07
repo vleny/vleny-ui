@@ -32,12 +32,13 @@ type ScrubLabelProps struct {
 }
 
 // scrubState is what a label keeps across a press: the value the press began
-// with, how far the pointer has traveled since, and whether a press is being
-// followed, so the release can commit or undo it.
+// with, how far the pointer has traveled since, where it was last seen, and
+// whether a press is being followed, so the release can commit or undo it.
 type scrubState struct {
 	active bool
 	base   float64
 	travel float32
+	lastX  float32
 }
 
 type scrubStateKey struct{}
@@ -57,42 +58,56 @@ type scrubStateKey struct{}
 // step is the spacing of the values, measured from lo.
 //
 // A nil value pointer is a programming error and panics.
-func ScrubLabel(value *float64, lo, hi, step float64, p ScrubLabelProps) ui.Element {
+func ScrubLabel(value *ui.Signal[float64], lo, hi, step float64, p ScrubLabelProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: ScrubLabel needs a non-nil value pointer")
 	}
 	tk := theme.Of()
+	hovered := ui.NewSignal(false)
+	pressed := ui.NewSignal(false)
 
-	// TODO(mygo 1.0): .Radius(tk.RadiusSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): transitions are the attribute ui.Animate(&ui.Transition{…}), with s.Enter(…) and s.Exit(…), in 1.0
 	row := ui.ButtonBase().Style(s.Height(InlineHeight), s.Padding(0, controlPadX, 0, controlPadX), s.Gap(scrubGap), s.Align(s.Center), s.NoShrink(true), s.Radius(tk.RadiusSM)).Unselectable().
-		Role(ui.RoleSlider).Transition(RowTransition).Disabled(p.Disabled)
+		Role(ui.RoleSlider).Style(RowTransition).Disabled(p.Disabled)
 	if !p.Disabled {
-		// TODO(mygo 1.0): .Cursor is an attribute now: put s.Cursor(…) in the element's Style, given a signal or a function of the state
-		row.Cursor(s.CursorResizeEW)
+		row = row.Style(s.Cursor(s.CursorResizeEW))
 	}
 
-	// Follow the pointer before the row is read, so the text, the tones and
-	// the accessible value all describe the value the drag just wrote.
-	scrubbing := scrubDrag(row, value, lo, hi, step, p)
-	text := scrubText(*value, step, p.Format)
-	row.Range(lo, hi, *value).Value(text)
+	scrubDrag(row, value, lo, hi, step, p)
+	row.Range(lo, hi, value).Value(func() string { return scrubText(value.Get(), step, p.Format) })
 	if step > 0 {
 		row.Step(step)
 	}
 	row = withLabel(row, p.Label)
 
-	// TODO(mygo 1.0): Hovered() is gone: style the hover with s.Hover(…), or follow it with .OnHover(func(in bool) { … })
-	bg, valueFg, captionFg := scrubColors(tk, scrubbing, row.Hovered(), p.Disabled)
-	// TODO(mygo 1.0): .Background is an attribute now: put s.Background(…) in the element's Style, given a signal or a function of the state
-	row.Background(bg)
+	row.OnHover(func(in bool) { hovered.Set(in) })
+	row.OnPress(func(down bool) {
+		if !p.Disabled {
+			pressed.Set(down)
+		}
+	})
+	// The fill and the two tones follow the pointer and the press without a
+	// rebuild, on the row transition's colors.
+	row.Style(s.Dynamic(func() s.Attr {
+		bg, _, _ := scrubColors(theme.Of(), pressed.Get(), hovered.Get(), p.Disabled)
+		return s.Background(bg)
+	}))
 	row.Children(func() {
 		if p.Caption != "" {
-			// TODO(mygo 1.0): .TextColor(captionFg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(p.Caption).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.TextColor(captionFg), s.SingleLine(true))
+			ui.Text(p.Caption).Style(
+				s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.SingleLine(true),
+				s.TextColor(func() s.Color {
+					_, _, caption := scrubColors(theme.Of(), pressed.Get(), hovered.Get(), p.Disabled)
+					return caption
+				}),
+			)
 		}
-		// TODO(mygo 1.0): .TextColor(valueFg) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		ui.Text(text).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.FontFeatures("tnum"), s.TextColor(valueFg), s.SingleLine(true))
+		ui.Text(func() string { return scrubText(value.Get(), step, p.Format) }).Style(
+			s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.FontFeatures("tnum"), s.SingleLine(true),
+			s.TextColor(func() s.Color {
+				_, fg, _ := scrubColors(theme.Of(), pressed.Get(), hovered.Get(), p.Disabled)
+				return fg
+			}),
+		)
 	})
 
 	scrubKeys(row, value, lo, hi, step, p)
@@ -115,51 +130,63 @@ func scrubColors(tk *theme.Tokens, pressed, hovered, disabled bool) (bg, value, 
 	return s.Transparent, tk.TextPrimary, tk.TextSecondary
 }
 
-// scrubDrag follows the pointer pressing row and reports whether a press is
-// changing the value: each DIP of travel moves it by the range over
-// ScrubTravel, Shift scaled down to a tenth, and the travel is taken from the
-// value the press began with, so stepping the pointer back returns to it. Only
-// the value clamps, never the travel, so past an end the pointer can come back
-// and the value turns with it. The gesture stays physical in a right-to-left
-// window, as a color area's does: the row shows no axis to mirror.
-func scrubDrag(row ui.Element, value *float64, lo, hi, step float64, p ScrubLabelProps) bool {
-	c := ui.Current()
+// scrubDrag follows the pointer pressing row: each DIP of travel moves the
+// value by the range over ScrubTravel, Shift scaled down to a tenth, and the
+// travel is taken from the value the press began with, so stepping the pointer
+// back returns to it. Only the value clamps, never the travel, so past an end
+// the pointer can come back and the value turns with it. The gesture stays
+// physical in a right-to-left window, as a color area's does: the row shows no
+// axis to mirror.
+func scrubDrag(row ui.Element, value *ui.Signal[float64], lo, hi, step float64, p ScrubLabelProps) {
 	if p.Disabled {
-		return false
+		return
 	}
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	st := ui.Local(row, scrubStateKey{}, func() scrubState { return scrubState{} })
-	dx, _, held := row.Dragged()
-	if held {
-		if !st.active {
-			st.active, st.base, st.travel = true, *value, 0
-		}
-		st.travel += dx * scrubScale(c.Modifiers())
-		if u := scrubUnit(lo, hi); u > 0 {
-			// The travel keeps counting past an end, so stepping back turns the
-			// value back exactly where the pointer does, without the pointer
-			// having to retrace the overshoot first.
-			if next := snapScrub(st.base+float64(st.travel)*u, lo, hi, step); next != *value {
-				*value = next
+	st := detachedState(scrubStateKey{}, func() scrubState { return scrubState{} })
+	row.OnPointer(func(ev ui.PointerEvent) {
+		s := st.Peek()
+		switch ev.Kind {
+		case ui.PointerPress:
+			if ev.Button != 0 {
+				return
+			}
+			s.active, s.base, s.travel, s.lastX = true, value.Peek(), 0, ev.X
+			st.Set(s)
+		case ui.PointerMove:
+			if !s.active {
+				return
+			}
+			s.travel += (ev.X - s.lastX) * scrubScale(ev.Mods)
+			s.lastX = ev.X
+			st.Set(s)
+			if u := scrubUnit(lo, hi); u > 0 {
+				// The travel keeps counting past an end, so stepping back
+				// turns the value back exactly where the pointer does, without
+				// the pointer having to retrace the overshoot first.
+				if next := snapScrub(s.base+float64(s.travel)*u, lo, hi, step); next != value.Peek() {
+					value.Set(next)
+				}
+			}
+		case ui.PointerRelease:
+			if !s.active {
+				return
+			}
+			s.active = false
+			st.Set(s)
+			if dirty := value.Peek() != s.base; dirty && p.OnCommit != nil {
+				p.OnCommit(value.Peek())
+			}
+		case ui.PointerCancel:
+			if !s.active {
+				return
+			}
+			s.active = false
+			st.Set(s)
+			// The system took the press away: undo what it began.
+			if value.Peek() != s.base {
+				value.Set(s.base)
 			}
 		}
-		return true
-	}
-	if !st.active {
-		return false
-	}
-	dirty := *value != st.base
-	st.active = false
-	switch {
-	case row.PressCanceled():
-		// The system took the press away: undo what it began.
-		if dirty {
-			*value = st.base
-		}
-	case dirty && p.OnCommit != nil:
-		p.OnCommit(*value)
-	}
-	return false
+	})
 }
 
 // scrubKeys steps the value from the keyboard, as a slider does: the arrows by
@@ -167,8 +194,7 @@ func scrubDrag(row ui.Element, value *float64, lo, hi, step float64, p ScrubLabe
 // and End to the ends. A range with no step moves in hundredths of itself. The
 // arrows follow the reading direction, so Left lowers the value in a
 // right-to-left window.
-func scrubKeys(row ui.Element, value *float64, lo, hi, step float64, p ScrubLabelProps) {
-	c := ui.Current()
+func scrubKeys(row ui.Element, value *ui.Signal[float64], lo, hi, step float64, p ScrubLabelProps) {
 	if p.Disabled {
 		return
 	}
@@ -178,22 +204,27 @@ func scrubKeys(row ui.Element, value *float64, lo, hi, step float64, p ScrubLabe
 	}
 	stepTo := func(v float64) {
 		next := snapScrub(v, lo, hi, step)
-		if next == *value {
+		if next == value.Peek() {
 			return
 		}
-		*value = next
+		value.Set(next)
 		if p.OnCommit != nil {
 			p.OnCommit(next)
 		}
 	}
-	back, forth := ui.KeyLeft, ui.KeyRight
-	if c.Direction() == ui.RightToLeft {
-		back, forth = forth, back
+	// The arrows follow the reading direction, resolved as the key is
+	// pressed: Left lowers the value left to right, and raises it right to
+	// left.
+	stepBy := func(sign float64) {
+		if ui.Current().Direction() == ui.RightToLeft {
+			sign = -sign
+		}
+		stepTo(value.Peek() + sign*keyStep)
 	}
-	row.OnShortcut(0, back, func() { stepTo(*value - keyStep) })
-	row.OnShortcut(0, forth, func() { stepTo(*value + keyStep) })
-	row.OnShortcut(0, ui.KeyPageDown, func() { stepTo(*value - keyStep*scrubPageSteps) })
-	row.OnShortcut(0, ui.KeyPageUp, func() { stepTo(*value + keyStep*scrubPageSteps) })
+	row.OnShortcut(0, ui.KeyLeft, func() { stepBy(-1) })
+	row.OnShortcut(0, ui.KeyRight, func() { stepBy(1) })
+	row.OnShortcut(0, ui.KeyPageDown, func() { stepTo(value.Peek() - keyStep*scrubPageSteps) })
+	row.OnShortcut(0, ui.KeyPageUp, func() { stepTo(value.Peek() + keyStep*scrubPageSteps) })
 	row.OnShortcut(0, ui.KeyHome, func() { stepTo(lo) })
 	row.OnShortcut(0, ui.KeyEnd, func() { stepTo(hi) })
 }

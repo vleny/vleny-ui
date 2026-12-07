@@ -10,7 +10,7 @@ import (
 )
 
 // timeFieldTester shows one labeled time field wide enough for its segments.
-func timeFieldTester(tm *time.Time, p TimeFieldProps) *ui.Tester {
+func timeFieldTester(tm *ui.Signal[time.Time], p TimeFieldProps) *ui.Tester {
 	return ui.NewTester(func() {
 		TimeField(tm, p)
 	}, 320, 120)
@@ -19,8 +19,8 @@ func timeFieldTester(tm *time.Time, p TimeFieldProps) *ui.Tester {
 // Tab focuses the hours, and Up and Down step them round the clock, keeping
 // the date and the minutes.
 func TestTimeFieldStepsFocusedHours(t *testing.T) {
-	tm := time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC)
-	tt := timeFieldTester(&tm, TimeFieldProps{Label: "Alarm"})
+	tm := ui.NewSignal(time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC))
+	tt := timeFieldTester(tm, TimeFieldProps{Label: "Alarm"})
 	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
 	tt.Frame()
 
@@ -36,18 +36,18 @@ func TestTimeFieldStepsFocusedHours(t *testing.T) {
 		t.Errorf("hours = %+v, want 7 of 0..23", hours)
 	}
 	tt.Key(0, ui.KeyUp)
-	if tm.Hour() != 8 {
-		t.Errorf("Up = %d, want 8", tm.Hour())
+	if got := tm.Get(); got.Hour() != 8 {
+		t.Errorf("Up = %d, want 8", got.Hour())
 	}
 	tt.Key(0, ui.KeyDown)
 	tt.Key(0, ui.KeyDown)
-	if tm.Hour() != 6 {
-		t.Errorf("Down twice = %d, want 6", tm.Hour())
+	if got := tm.Get(); got.Hour() != 6 {
+		t.Errorf("Down twice = %d, want 6", got.Hour())
 	}
-	if tm.Minute() != 30 {
-		t.Errorf("the minutes changed to %d, want 30", tm.Minute())
+	if got := tm.Get(); got.Minute() != 30 {
+		t.Errorf("the minutes changed to %d, want 30", got.Minute())
 	}
-	if y, m, d := tm.Date(); y != 2026 || m != 10 || d != 4 {
+	if y, m, d := tm.Get().Date(); y != 2026 || m != 10 || d != 4 {
 		t.Errorf("the date changed to %d-%d-%d", y, m, d)
 	}
 }
@@ -56,10 +56,10 @@ func TestTimeFieldStepsFocusedHours(t *testing.T) {
 // padding where no segment sits; a click on a later segment still focuses that
 // one.
 func TestTimeFieldClickAnywhereFocusesFirstSegment(t *testing.T) {
-	tm := time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC)
+	tm := ui.NewSignal(time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC))
 	var box ui.Rect
 	tt := ui.NewTester(func() {
-		box = TimeField(&tm, TimeFieldProps{Label: "Alarm"}).Bounds()
+		box = TimeField(tm, TimeFieldProps{Label: "Alarm"}).Bounds()
 	}, 320, 120)
 	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
 	tt.Frame()
@@ -75,8 +75,8 @@ func TestTimeFieldClickAnywhereFocusesFirstSegment(t *testing.T) {
 		t.Errorf("focused hours = %+v, want 7", hours)
 	}
 	tt.Key(0, ui.KeyUp)
-	if tm.Hour() != 8 {
-		t.Errorf("Up on the focused hours = %d, want 8", tm.Hour())
+	if got := tm.Get(); got.Hour() != 8 {
+		t.Errorf("Up on the focused hours = %d, want 8", got.Hour())
 	}
 
 	minutes, ok := tt.AccessNamed("Alarm minutes")
@@ -88,8 +88,8 @@ func TestTimeFieldClickAnywhereFocusesFirstSegment(t *testing.T) {
 	if minutes, ok = tt.AccessNamed("Alarm minutes"); !ok || !minutes.Focused {
 		t.Error("a click on the minutes segment did not focus the minutes")
 	}
-	if tm.Hour() != 8 || tm.Minute() != 30 {
-		t.Errorf("a plain click changed the time to %d:%02d", tm.Hour(), tm.Minute())
+	if got := tm.Get(); got.Hour() != 8 || got.Minute() != 30 {
+		t.Errorf("a plain click changed the time to %d:%02d", got.Hour(), got.Minute())
 	}
 
 	// The gutter between the hours and the minutes, where the separator sits.
@@ -104,10 +104,10 @@ func TestTimeFieldClickAnywhereFocusesFirstSegment(t *testing.T) {
 // A disabled time field is reported disabled, takes no focus, ignores a click
 // on its box and the stepping keys.
 func TestTimeFieldDisabled(t *testing.T) {
-	tm := time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC)
+	tm := ui.NewSignal(time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC))
 	var box ui.Rect
 	tt := ui.NewTester(func() {
-		box = TimeField(&tm, TimeFieldProps{Label: "Alarm", Disabled: true}).Bounds()
+		box = TimeField(tm, TimeFieldProps{Label: "Alarm", Disabled: true}).Bounds()
 	}, 320, 120)
 	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
 	tt.Frame()
@@ -129,8 +129,8 @@ func TestTimeFieldDisabled(t *testing.T) {
 		t.Error("a disabled time field took the focus")
 	}
 	tt.Key(0, ui.KeyUp)
-	if tm.Hour() != 7 {
-		t.Errorf("a disabled time field stepped the hours to %d", tm.Hour())
+	if got := tm.Get(); got.Hour() != 7 {
+		t.Errorf("a disabled time field stepped the hours to %d", got.Hour())
 	}
 }
 
@@ -138,9 +138,9 @@ func TestTimeFieldDisabled(t *testing.T) {
 // segments, because the base's segments take no text and so raise no on-screen
 // keyboard; the trigger opens MyGo's wheel picker, whose spin writes the time.
 func TestTimeFieldTouchOpensWheelPicker(t *testing.T) {
-	tm := time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC)
+	tm := ui.NewSignal(time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC))
 	tt := ui.NewTester(func() {
-		TimeField(&tm, TimeFieldProps{Label: "Alarm"})
+		TimeField(tm, TimeFieldProps{Label: "Alarm"})
 	}, 320, 280)
 	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
 	tt.SetPreferences(ui.Preferences{Pointer: ui.PointerCoarse, AnyPointer: ui.PointerCoarse, NoHover: true, NoAnyHover: true, TextScale: 1})
@@ -177,20 +177,20 @@ func TestTimeFieldTouchOpensWheelPicker(t *testing.T) {
 	tt.Advance(200 * time.Millisecond)
 	tt.FingerUp(ui.Point{X: x, Y: y - 80})
 	tt.Advance(2 * time.Second)
-	if tm.Hour() != 9 {
-		t.Errorf("spinning the hours wheel two rows set the hour to %d, want 9", tm.Hour())
+	if got := tm.Get(); got.Hour() != 9 {
+		t.Errorf("spinning the hours wheel two rows set the hour to %d, want 9", got.Hour())
 	}
-	if tm.Minute() != 30 {
-		t.Errorf("the minutes changed to %d, want 30", tm.Minute())
+	if got := tm.Get(); got.Minute() != 30 {
+		t.Errorf("the minutes changed to %d, want 30", got.Minute())
 	}
 }
 
 // A disabled touch field is reported disabled, opens nothing and takes no
 // focus, as the segmented field does.
 func TestTimeFieldTouchDisabled(t *testing.T) {
-	tm := time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC)
+	tm := ui.NewSignal(time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC))
 	tt := ui.NewTester(func() {
-		TimeField(&tm, TimeFieldProps{Label: "Alarm", Disabled: true})
+		TimeField(tm, TimeFieldProps{Label: "Alarm", Disabled: true})
 	}, 320, 280)
 	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
 	tt.SetPreferences(ui.Preferences{Pointer: ui.PointerCoarse, AnyPointer: ui.PointerCoarse, NoHover: true, NoAnyHover: true, TextScale: 1})
@@ -213,7 +213,7 @@ func TestTimeFieldTouchDisabled(t *testing.T) {
 // TimeField needs the time it edits; a nil one is a programming error.
 func TestTimeFieldNilTimePanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		TimeField(nil, nil, TimeFieldProps{})
+		TimeField(nil, TimeFieldProps{})
 	})
 	if !panicked {
 		t.Fatal("TimeField with a nil time pointer did not panic")
