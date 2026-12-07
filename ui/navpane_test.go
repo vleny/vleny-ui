@@ -9,23 +9,23 @@ import (
 
 // navItems is the body the tests below build: an always-open section of three
 // rows and a foldable section, with an optional badge on the last row of the
-// first.
-func navItems(selected *ui.Signal[string], fold *ui.Signal[bool], badge string) func() {
-	return func() {
-		NavSection("Mailboxes", nil, func() {
-			NavItem("inbox", "Inbox", NavItemProps{Selected: selected})
-			NavItem("sent", "Sent", NavItemProps{Selected: selected})
-			NavItem("drafts", "Drafts", NavItemProps{Selected: selected, Badge: badge})
+// first. The pane supplies the selected signal and the folded flag to each row.
+func navItems(fold *ui.Signal[bool], badge string) func(*NavPaneParts) {
+	return func(nav *NavPaneParts) {
+		nav.Section("Mailboxes", nil, func() {
+			nav.Item("inbox", "Inbox", NavItemProps{})
+			nav.Item("sent", "Sent", NavItemProps{})
+			nav.Item("drafts", "Drafts", NavItemProps{Badge: badge})
 		})
-		NavSection("Folders", fold, func() {
-			NavItem("archive", "Archive", NavItemProps{Selected: selected})
+		nav.Section("Folders", fold, func() {
+			nav.Item("archive", "Archive", NavItemProps{})
 		})
 	}
 }
 
 // navPaneView shows a pane for the tests below and counts the frames in which
 // it reports a new choice. A nil body draws an empty pane.
-func navPaneView(selected *ui.Signal[string], p NavPaneProps, body func(), changes *int) *ui.Tester {
+func navPaneView(selected *ui.Signal[string], p NavPaneProps, body func(*NavPaneParts), changes *int) *ui.Tester {
 	return ui.NewTester(func() {
 		if changes != nil {
 			ui.Watch(selected.Get, func(v, prev string) {
@@ -34,11 +34,12 @@ func navPaneView(selected *ui.Signal[string], p NavPaneProps, body func(), chang
 				}
 			})
 		}
-		if body == nil {
-			NavPane(selected, p, nil)
-		} else {
-			NavPane(selected, p, func() { body() })
-		}
+		nav := NavPane(selected, p)
+		nav.Root.Children(func() {
+			if body != nil {
+				body(nav)
+			}
+		})
 	}, 360, 400)
 }
 
@@ -57,7 +58,7 @@ func navTree(t *testing.T, tt *ui.Tester, name string) ui.AccessInfo {
 func TestNavPaneClickWritesSelection(t *testing.T) {
 	selected := ui.NewSignal("inbox")
 	changes := 0
-	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, navItems(selected, nil, ""), &changes)
+	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, navItems(nil, ""), &changes)
 
 	if err := tt.Click("Sent"); err != nil {
 		t.Fatal(err)
@@ -81,7 +82,7 @@ func TestNavPaneClickWritesSelection(t *testing.T) {
 func TestNavPaneKeysMoveSelection(t *testing.T) {
 	fold := ui.NewSignal(false)
 	selected := ui.NewSignal("inbox")
-	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, navItems(selected, fold, ""), nil)
+	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, navItems(fold, ""), nil)
 
 	tt.Key(0, ui.KeyTab)
 	steps := []struct {
@@ -116,7 +117,7 @@ func TestNavPaneBeforeSelectRefusesClick(t *testing.T) {
 			asked = append(asked, id)
 			return id != "sent"
 		},
-	}, navItems(selected, nil, ""), nil)
+	}, navItems(nil, ""), nil)
 
 	if err := tt.Click("Sent"); err != nil {
 		t.Fatal(err)
@@ -149,7 +150,7 @@ func TestNavPaneBeforeSelectRefusesKey(t *testing.T) {
 	tt := navPaneView(selected, NavPaneProps{
 		Label:        "Mailboxes",
 		BeforeSelect: func(string) bool { return !refuse },
-	}, navItems(selected, nil, ""), nil)
+	}, navItems(nil, ""), nil)
 
 	tt.Key(0, ui.KeyTab)
 	tt.Key(0, ui.KeyDown)
@@ -173,7 +174,7 @@ func TestNavPaneFollowsExternalSelected(t *testing.T) {
 	tt := navPaneView(selected, NavPaneProps{
 		Label:        "Mailboxes",
 		BeforeSelect: func(string) bool { asked++; return true },
-	}, navItems(selected, nil, ""), nil)
+	}, navItems(nil, ""), nil)
 
 	selected.Set("sent")
 	tt.Frame()
@@ -205,8 +206,8 @@ func TestNavPaneEmptyBodyAndSection(t *testing.T) {
 		t.Error("the empty pane draws a row")
 	}
 
-	tt = navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, func() {
-		NavSection("Empty", nil, nil)
+	tt = navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, func(nav *NavPaneParts) {
+		nav.Section("Empty", nil, nil)
 	}, nil)
 	if !tt.HasText("Empty") {
 		t.Error("a section with a nil body did not draw its title")
@@ -217,7 +218,7 @@ func TestNavPaneEmptyBodyAndSection(t *testing.T) {
 // height its parent leaves room for.
 func TestNavPaneWidthAndHeight(t *testing.T) {
 	selected := ui.NewSignal("inbox")
-	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, navItems(selected, nil, ""), nil)
+	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, navItems(nil, ""), nil)
 	tree := navTree(t, tt, "Mailboxes")
 	if !near(tree.Bounds.W, SidebarWidth) {
 		t.Errorf("pane width = %v, want the SidebarWidth token %v", tree.Bounds.W, SidebarWidth)
@@ -226,7 +227,7 @@ func TestNavPaneWidthAndHeight(t *testing.T) {
 		t.Errorf("pane height = %v, want the tester's 400", tree.Bounds.H)
 	}
 
-	tt = navPaneView(selected, NavPaneProps{Width: 320, Label: "Mailboxes"}, navItems(selected, nil, ""), nil)
+	tt = navPaneView(selected, NavPaneProps{Width: 320, Label: "Mailboxes"}, navItems(nil, ""), nil)
 	if tree := navTree(t, tt, "Mailboxes"); !near(tree.Bounds.W, 320) {
 		t.Errorf("pane width = %v, want the given 320", tree.Bounds.W)
 	}
@@ -237,7 +238,7 @@ func TestNavPaneWidthAndHeight(t *testing.T) {
 func TestNavPaneNilSelectedPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
 		ui.NewTester(func() {
-			NavPane(nil, NavPaneProps{}, nil)
+			NavPane(nil, NavPaneProps{})
 		}, 200, 200)
 	})
 	if !panicked {
@@ -248,18 +249,16 @@ func TestNavPaneNilSelectedPanics(t *testing.T) {
 	}
 }
 
-// A row draws the indicator only when its pane's selected pointer reaches it:
-// a nil pointer marks nothing, and another row's ID is not a match.
-func TestNavItemChosen(t *testing.T) {
-	inbox := ui.NewSignal("inbox")
-	if navItemChosen(nil, "inbox") {
-		t.Error("a nil selected pointer chose a row")
+// The pane marks the row its selected signal points at, and only that row,
+// without waiting for a click.
+func TestNavPaneMarksSelectedRow(t *testing.T) {
+	selected := ui.NewSignal("inbox")
+	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, navItems(nil, ""), nil)
+	if info, ok := tt.AccessByRole(ui.RoleTreeItem, "Inbox"); !ok || !info.Selected {
+		t.Errorf("the selected row = (%+v, %v), want it marked selected", info, ok)
 	}
-	if !navItemChosen(inbox, "inbox") {
-		t.Error("the selected row is not chosen")
-	}
-	if navItemChosen(inbox, "sent") {
-		t.Error("a row that is not selected is chosen")
+	if info, ok := tt.AccessByRole(ui.RoleTreeItem, "Sent"); !ok || info.Selected {
+		t.Errorf("a row the choice left = (%+v, %v), want it unselected", info, ok)
 	}
 }
 
@@ -267,7 +266,7 @@ func TestNavItemChosen(t *testing.T) {
 // not change the row's pitch.
 func TestNavItemBadgeKeepsNameAndRowHeight(t *testing.T) {
 	selected := ui.NewSignal("inbox")
-	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, navItems(selected, nil, "3"), nil)
+	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes"}, navItems(nil, "3"), nil)
 
 	badged, ok := tt.AccessByRole(ui.RoleTreeItem, "Drafts")
 	if !ok {
@@ -297,13 +296,9 @@ func TestNavItemBadgeKeepsNameAndRowHeight(t *testing.T) {
 // item, no label text, and the label as the row's name, tip and title.
 func TestNavFoldedRail(t *testing.T) {
 	selected := ui.NewSignal("inbox")
-	body := func() {
-		NavItem("inbox", "Inbox", NavItemProps{
-			Icon: Icon("check"), Selected: selected, Folded: true,
-		})
-		NavItem("sent", "Sent", NavItemProps{
-			Icon: Icon("x"), Selected: selected, Folded: true, Badge: "3",
-		})
+	body := func(nav *NavPaneParts) {
+		nav.Item("inbox", "Inbox", NavItemProps{Icon: Icon("check")})
+		nav.Item("sent", "Sent", NavItemProps{Icon: Icon("x"), Badge: "3"})
 	}
 	tt := navPaneView(selected, NavPaneProps{Label: "Mailboxes", Folded: true}, body, nil)
 

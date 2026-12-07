@@ -58,16 +58,25 @@ func TimeField(tm *ui.Signal[time.Time], p TimeFieldProps) ui.Element {
 	m := inputMetrics(tk)
 	// The touch-first field and the segmented field are different controls;
 	// the pointer preference picks one, and a change of it (the desktop
-	// setting, or a test) rebuilds the choice.
-	var field ui.Element
-	ui.Dynamic(func() {
-		if c.Preferences().Pointer == ui.PointerCoarse {
-			field = timeFieldTouch(c, tm, p, tk, m)
-			return
-		}
-		field = timeFieldSegmented(tm, p, tk, m)
+	// setting, or a test) rebuilds the choice. The field Dynamic builds dies
+	// with its pass, so the element handed back wraps it: the wrapper outlives
+	// those passes, and the control inside keeps the focus, the open picker and
+	// its interaction as before.
+	wrap := ui.Box().Style(
+		s.NoShrink(true),
+		s.Height(m.height),
+	)
+	wrap = withWidth(wrap, p.Width)
+	wrap.Children(func() {
+		ui.Dynamic(func() {
+			if c.Preferences().Pointer == ui.PointerCoarse {
+				timeFieldTouch(c, tm, p, tk, m)
+				return
+			}
+			timeFieldSegmented(tm, p, tk, m)
+		})
 	})
-	return field
+	return wrap
 }
 
 // timeFieldSegmented is the pointer-first field: MyGo's segmented time input,

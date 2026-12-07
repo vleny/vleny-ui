@@ -975,7 +975,7 @@ var sideNavPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.NavPane(selected, vui.NavPaneProps{\n\tWidth:  %s,\n\tLabel:  \"示例侧栏\",\n\tFolded: %v,\n}, func() {\n\t// 分区与条目\n})",
+		return fmt.Sprintf("nav := vui.NavPane(selected, vui.NavPaneProps{\n\tWidth:  %s,\n\tLabel:  \"示例侧栏\",\n\tFolded: %v,\n})\nnav.Root.Children(func() {\n\t// 分区与条目\n})",
 			numCode(p.navWidthF.Peek()), p.navFolded.Peek())
 	},
 	// The pane keeps a readable width beside its content, which the inspector's

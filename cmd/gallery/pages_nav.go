@@ -190,23 +190,20 @@ func demoPane(selected *ui.Signal[string], folded bool, width float32) {
 			{"about", "关于", "info"},
 		}},
 	}
-	vui.NavPane(selected, vui.NavPaneProps{Label: "示例侧栏", Folded: folded, Width: width}, func() {
+	nav := vui.NavPane(selected, vui.NavPaneProps{Label: "示例侧栏", Folded: folded, Width: width})
+	nav.Root.Children(func() {
 		if folded {
 			for _, group := range groups {
 				for _, item := range group.items {
-					vui.NavItem(item.id, item.label, vui.NavItemProps{
-						Icon: vui.Icon(item.icon), Selected: selected, Folded: true,
-					})
+					nav.Item(item.id, item.label, vui.NavItemProps{Icon: vui.Icon(item.icon)})
 				}
 			}
 			return
 		}
 		for _, group := range groups {
-			vui.NavSection(group.title, nil, func() {
+			nav.Section(group.title, nil, func() {
 				for _, item := range group.items {
-					vui.NavItem(item.id, item.label, vui.NavItemProps{
-						Icon: vui.Icon(item.icon), Selected: selected,
-					})
+					nav.Item(item.id, item.label, vui.NavItemProps{Icon: vui.Icon(item.icon)})
 				}
 			})
 		}
