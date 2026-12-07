@@ -67,7 +67,8 @@ type CommandBarProps struct {
 	Primary []CommandBarItem
 	// Secondary are the rows of the trailing "…" menu: a shortcut, a check
 	// mark, a radio, a submenu or a danger color. The menu is one MyGo draws in
-	// the window, whose rows are its own and show no SVG icon.
+	// the window; its rows take the kit's menu metrics, while the base draws
+	// their highlight and marks.
 	Secondary []MenuItemProps
 	// MoreLabel names the "…" trigger for assistive technology and shows as
 	// its tooltip. Give it when Secondary is not empty.
@@ -243,7 +244,7 @@ func commandBarMore(label string, items []MenuItemProps) {
 	b.Style(commandBarMoreActive(open.Get))
 	b.PopoverMenuButton(func(m *ui.Menu) {
 		fillMenu(m, items, nil)
-	}, ui.PopoverMenuButtonOptions{Open: open, Panel: menuPanelSurface()})
+	}, drawnMenuOptions(open))
 }
 
 // commandBarMoreActive holds the icon button's active fill while active is
