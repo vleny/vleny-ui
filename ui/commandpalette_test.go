@@ -414,7 +414,7 @@ func TestCommandPaletteListFitsWindow(t *testing.T) {
 		var ran string
 		tr := ui.NewTester(func() {
 			paletteView(&open, &query, &cursor, long, &ran)
-		}, 800, tc.window)
+		}, 800, float32(tc.window))
 		tr.Advance(300 * time.Millisecond)
 		tr.Frame()
 
@@ -611,7 +611,7 @@ func TestCommandPaletteDisabled(t *testing.T) {
 func TestCommandPaletteNilPointersPanic(t *testing.T) {
 	ok := true
 	query, cursor := "", 0
-	cases := map[string]func(c *ui.Context){
+	cases := map[string]func(){
 		"open": func() {
 			CommandPalette(nil, CommandPaletteProps{Query: &query, Cursor: &cursor}, nil)
 		},

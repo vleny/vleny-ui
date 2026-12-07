@@ -7,7 +7,7 @@ import (
 )
 
 // skeletonMarkerX returns where a marker text starts after body runs in a row.
-func skeletonMarkerX(t *testing.T, body func(c *ui.Context)) float32 {
+func skeletonMarkerX(t *testing.T, body func()) float32 {
 	t.Helper()
 	tr := ui.NewTester(func() {
 		ui.Row().Children(func() {

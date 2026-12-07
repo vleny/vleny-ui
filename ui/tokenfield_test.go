@@ -137,7 +137,7 @@ func TestTokenFieldDisabled(t *testing.T) {
 	if !ok || !info.Disabled {
 		t.Fatalf("the input = (%+v, %v), want it disabled", info, ok)
 	}
-	tt.ClickAt(info.Bounds.X+info.Bounds.W/2, info.Bounds.Y+info.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W/2, Y: info.Bounds.Y + info.Bounds.H/2})
 	tt.Type("alpha")
 	tt.Key(0, ui.KeyEnter)
 	if len(tokens) != 0 {

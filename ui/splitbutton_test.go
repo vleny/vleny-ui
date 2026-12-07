@@ -192,7 +192,7 @@ func TestSplitButtonNamesArrow(t *testing.T) {
 			Items:     []MenuItemProps{{Label: "Save as"}},
 		})
 	}, 480, 300)
-	if _, ok := tr.Access("More save actions"); !ok {
+	if _, ok := tr.AccessNamed("More save actions"); !ok {
 		t.Fatal("the arrow did not take MoreLabel")
 	}
 }

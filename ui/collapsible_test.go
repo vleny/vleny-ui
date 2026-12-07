@@ -9,7 +9,7 @@ import (
 
 // disclosureView shows one Collapsible with the system's reduced motion, so a
 // click settles the panel in the same frame.
-func disclosureView(open *bool, p CollapsibleProps, body func(c *ui.Context)) *ui.Tester {
+func disclosureView(open *bool, p CollapsibleProps, body func()) *ui.Tester {
 	tt := ui.NewTester(func() {
 		Collapsible(open, p, func() {
 			if body != nil {

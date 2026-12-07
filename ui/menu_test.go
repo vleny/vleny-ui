@@ -21,7 +21,7 @@ func sampleMenuItems() []MenuItemProps {
 
 // menuButtonView shows one Menu with a styled trigger, for the behavior tests
 // below.
-func menuButtonView(open *bool, items []MenuItemProps, onPick func(int)) func(c *ui.Context) {
+func menuButtonView(open *bool, items []MenuItemProps, onPick func(int)) func() {
 	return func() {
 		StyleButton(Menu(open, items, onPick), "Actions", ButtonProps{})
 	}
@@ -445,7 +445,7 @@ func submenuMenuItems(picked *string) []MenuItemProps {
 }
 
 // submenuView shows one Menu with a submenu, for the behavior tests below.
-func submenuView(open *bool, picked *string) func(c *ui.Context) {
+func submenuView(open *bool, picked *string) func() {
 	return func() {
 		StyleButton(Menu(open, submenuMenuItems(picked), func(i int) {
 			*picked = "index " + strconv.Itoa(i)
@@ -471,7 +471,7 @@ func openOnMoveTo(t *testing.T, tt *ui.Tester) {
 		t.Fatal(err)
 	}
 	b := rowBox(t, tt, "Move to")
-	tt.Move(b.X+b.W/2, b.Y+b.H/2)
+	tt.MoveTo(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/2})
 	if !tt.HasText("Desktop") {
 		t.Fatalf("moving onto Move to did not open its submenu; the menu shows %q", tt.Texts())
 	}
@@ -488,7 +488,7 @@ func TestMenuSubmenuAimsAtPointer(t *testing.T) {
 
 	// Copy's trailing edge, inside the triangle toward the submenu.
 	copy := rowBox(t, tt, "Copy")
-	tt.Move(copy.X+copy.W-4, copy.Y+copy.H/2)
+	tt.MoveTo(ui.Point{X: copy.X + copy.W - 4, Y: copy.Y + copy.H/2})
 	if !tt.HasText("Desktop") {
 		t.Fatal("crossing Copy toward the submenu closed it")
 	}
@@ -514,7 +514,7 @@ func TestMenuSubmenuLeavesAtOnceAwayFromIt(t *testing.T) {
 	openOnMoveTo(t, tt)
 
 	rename := rowBox(t, tt, "Rename")
-	tt.Move(rename.X+rename.W/2, rename.Y+rename.H/2)
+	tt.MoveTo(ui.Point{X: rename.X + rename.W/2, Y: rename.Y + rename.H/2})
 	if tt.HasText("Desktop") {
 		t.Fatal("moving down to Rename kept the submenu open")
 	}
@@ -565,7 +565,7 @@ func TestMenuSubmenuAccess(t *testing.T) {
 	if parent.Expanded {
 		t.Error("Move to says expanded before its submenu shows")
 	}
-	tt.Move(parent.Bounds.X+parent.Bounds.W/2, parent.Bounds.Y+parent.Bounds.H/2)
+	tt.MoveTo(ui.Point{X: parent.Bounds.X + parent.Bounds.W/2, Y: parent.Bounds.Y + parent.Bounds.H/2})
 	parent, ok = tt.AccessByRole(ui.RoleMenuItem, "Move to")
 	if !ok || !parent.Expanded {
 		t.Errorf("Move to = (%+v, %v) with its submenu showing, want it expanded", parent, ok)

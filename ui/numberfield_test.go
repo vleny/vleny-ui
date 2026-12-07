@@ -26,7 +26,7 @@ func TestNumberFieldLabel(t *testing.T) {
 	tr := ui.NewTester(func() {
 		NumberField(&value, 0, 10, 1, NumberFieldProps{Label: "Copies"})
 	}, 400, 120)
-	if _, ok := tr.Access("Copies"); !ok {
+	if _, ok := tr.AccessNamed("Copies"); !ok {
 		t.Fatal("no field named Copies")
 	}
 }
@@ -37,12 +37,12 @@ func TestStepperSteps(t *testing.T) {
 	tr := ui.NewTester(func() {
 		Stepper(&value, 0, 10, 1, StepperProps{Label: "Volume"})
 	}, 400, 160)
-	info, ok := tr.Access("Volume")
+	info, ok := tr.AccessNamed("Volume")
 	if !ok {
 		t.Fatal("no stepper named Volume")
 	}
 	b := info.Bounds
-	tr.ClickAt(b.X+b.W/2, b.Y+b.H/4)
+	tr.ClickAt(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/4})
 	if value != 2 {
 		t.Fatalf("value %v after the upper arrow, want 2", value)
 	}

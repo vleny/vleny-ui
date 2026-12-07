@@ -207,7 +207,7 @@ func TestComboboxClickChooses(t *testing.T) {
 		t.Fatal("the open popup does not show Gamma")
 	}
 	r := item.Bounds
-	tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
+	tt.ClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
 	if text != "Gamma" {
 		t.Errorf("clicking Gamma = %q, want %q", text, "Gamma")
 	}

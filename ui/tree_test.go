@@ -106,7 +106,7 @@ func TestTreeChevronClickToggles(t *testing.T) {
 		return x, row.Bounds.Y + row.Bounds.H/2
 	}
 	x, y := chevron()
-	tt.ClickAt(x, y)
+	tt.ClickAt(ui.Point{X: x, Y: y})
 	if !srcOpen || !tt.HasText("main.go") {
 		t.Fatal("clicking the chevron did not open the branch")
 	}
@@ -116,7 +116,7 @@ func TestTreeChevronClickToggles(t *testing.T) {
 	if selected != "mod" {
 		t.Errorf("opening the branch moved the selection to %q", selected)
 	}
-	tt.ClickAt(x, y)
+	tt.ClickAt(ui.Point{X: x, Y: y})
 	if srcOpen || tt.HasText("main.go") {
 		t.Fatal("clicking the chevron again did not close the branch")
 	}
@@ -146,7 +146,7 @@ func TestTreeChevronClickRightToLeft(t *testing.T) {
 
 	row := treeItemInfo(t, tt, "root")
 	x := row.Bounds.X + treeRowPadX + selectGlyphSize/2
-	tt.ClickAt(x, row.Bounds.Y+row.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: x, Y: row.Bounds.Y + row.Bounds.H/2})
 	if !rootOpen || !tt.HasText("kid") {
 		t.Fatal("clicking the right-to-left chevron did not open the branch")
 	}
@@ -169,7 +169,7 @@ func TestTreeEmptyBranchHasNoChevron(t *testing.T) {
 
 	row := treeItemInfo(t, tt, "empty")
 	x := row.Bounds.X + row.Bounds.W - treeRowPadX - selectGlyphSize/2
-	tt.ClickAt(x, row.Bounds.Y+row.Bounds.H/2)
+	tt.ClickAt(ui.Point{X: x, Y: row.Bounds.Y + row.Bounds.H/2})
 	if picked != "empty" {
 		t.Errorf("a click where the chevron would be picked %q, want the row", picked)
 	}

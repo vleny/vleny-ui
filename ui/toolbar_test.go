@@ -9,7 +9,7 @@ import (
 
 // toolbarView shows one toolbar for the tests below. A nil body leaves the
 // band empty, as the zero ToolbarProps does.
-func toolbarView(p ToolbarProps, body func(*ui.Context)) *ui.Tester {
+func toolbarView(p ToolbarProps, body func()) *ui.Tester {
 	return ui.NewTester(func() {
 		var run func()
 		if body != nil {

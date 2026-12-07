@@ -47,7 +47,7 @@ func TestNodeEditorSelectsAndDrags(t *testing.T) {
 	st := NewNodeEditorState()
 	tr := nodeEditorTester(t, g, r, st)
 
-	tr.ClickAt(150, 95)
+	tr.ClickAt(ui.Point{X: 150, Y: 95})
 	tr.Frame()
 	source := g.Nodes[1]
 	if source == nil {
@@ -57,9 +57,9 @@ func TestNodeEditorSelectsAndDrags(t *testing.T) {
 		t.Fatalf("click selected %+v, want node 1", st.Selection.NodeIDs())
 	}
 
-	tr.Press(150, 95)
-	tr.Move(230, 135)
-	tr.Release(230, 135)
+	tr.Press(ui.Point{X: 150, Y: 95}, 0)
+	tr.MoveTo(ui.Point{X: 230, Y: 135})
+	tr.Release(ui.Point{X: 230, Y: 135})
 	tr.Frame()
 	if got := g.Nodes[1].Position; got != graph.Pt(160, 120) {
 		t.Fatalf("drag moved node to %v, want (160,120)", got)
@@ -77,9 +77,9 @@ func TestNodeEditorConnectsPorts(t *testing.T) {
 	st := NewNodeEditorState()
 	tr := nodeEditorTester(t, g, r, st)
 
-	tr.Press(260, 120)
-	tr.Move(360, 120)
-	tr.Release(360, 120)
+	tr.Press(ui.Point{X: 260, Y: 120}, 0)
+	tr.MoveTo(ui.Point{X: 360, Y: 120})
+	tr.Release(ui.Point{X: 360, Y: 120})
 	tr.Frame()
 	if len(g.Edges) != 1 {
 		t.Fatalf("link drag made %d edges, want 1", len(g.Edges))
@@ -104,13 +104,13 @@ func TestNodeEditorMarqueeAndEscape(t *testing.T) {
 	st := NewNodeEditorState()
 	tr := nodeEditorTester(t, g, r, st)
 
-	tr.Press(20, 20)
-	tr.Move(580, 220)
+	tr.Press(ui.Point{X: 20, Y: 20}, 0)
+	tr.MoveTo(ui.Point{X: 580, Y: 220})
 	tr.Frame()
 	if st.Selection.Count() != len(g.Nodes) {
 		t.Fatalf("marquee selected %v, want both nodes", st.Selection.NodeIDs())
 	}
-	tr.Release(580, 220)
+	tr.Release(ui.Point{X: 580, Y: 220})
 	tr.Frame()
 	if st.Selection.Count() != 2 {
 		t.Fatalf("marquee released with %d selected", st.Selection.Count())
@@ -124,10 +124,10 @@ func TestNodeEditorMarqueeAndEscape(t *testing.T) {
 	}
 
 	// Escape mid-drag puts the node back and leaves the gesture.
-	tr.Press(150, 95)
-	tr.Move(250, 160)
+	tr.Press(ui.Point{X: 150, Y: 95}, 0)
+	tr.MoveTo(ui.Point{X: 250, Y: 160})
 	tr.Key(0, ui.KeyEscape)
-	tr.Release(250, 160)
+	tr.Release(ui.Point{X: 250, Y: 160})
 	tr.Frame()
 	if got := g.Nodes[1].Position; got != graph.Pt(80, 80) {
 		t.Fatalf("canceled drag left the node at %v", got)
@@ -139,10 +139,10 @@ func TestNodeEditorZoomAndFit(t *testing.T) {
 	st := NewNodeEditorState()
 	tr := nodeEditorTester(t, g, r, st)
 	tr.Frame()
-	tr.ClickAt(300, 300)
+	tr.ClickAt(ui.Point{X: 300, Y: 300})
 	tr.Frame()
 
-	tr.Pinch(300, 200, 1.25)
+	tr.Pinch(ui.Point{X: 300, Y: 200}, 1.25)
 	tr.Frame()
 	if got := st.View.Normalized().Zoom; got < 1.2 || got > 1.3 {
 		t.Fatalf("pinch zoom = %v, want about 1.25", got)
@@ -174,10 +174,10 @@ func TestNodeEditorReadOnlyRefusesEdits(t *testing.T) {
 	tr := ui.NewTester(func() {
 		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, Label: "Graph", ReadOnly: true})
 	}, 600, 400)
-	tr.ClickAt(150, 95)
-	tr.Press(150, 95)
-	tr.Move(250, 150)
-	tr.Release(250, 150)
+	tr.ClickAt(ui.Point{X: 150, Y: 95})
+	tr.Press(ui.Point{X: 150, Y: 95}, 0)
+	tr.MoveTo(ui.Point{X: 250, Y: 150})
+	tr.Release(ui.Point{X: 250, Y: 150})
 	tr.Frame()
 	if got := g.Nodes[1].Position; got != graph.Pt(80, 80) {
 		t.Fatalf("read-only editor moved a node to %v", got)
@@ -191,7 +191,7 @@ func TestNodeEditorCopyPasteAndNudge(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()
 	tr := nodeEditorTester(t, g, r, st)
-	tr.ClickAt(150, 95)
+	tr.ClickAt(ui.Point{X: 150, Y: 95})
 	tr.Frame()
 	start := g.Nodes[1].Position
 
@@ -218,9 +218,9 @@ func TestNodeEditorGroupsAndCollapses(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()
 	tr := nodeEditorTester(t, g, r, st)
-	tr.Press(20, 20)
-	tr.Move(580, 220)
-	tr.Release(580, 220)
+	tr.Press(ui.Point{X: 20, Y: 20}, 0)
+	tr.MoveTo(ui.Point{X: 580, Y: 220})
+	tr.Release(ui.Point{X: 580, Y: 220})
 	tr.Frame()
 	if !st.groupSelection() {
 		t.Fatal("grouping selected nodes failed")
@@ -239,9 +239,9 @@ func TestNodeEditorGroupsAndCollapses(t *testing.T) {
 
 	// A drag on the group header moves the group and its members.
 	px, py := gr.Rect.X+30, gr.Rect.Y+10
-	tr.Press(float32(px), float32(py))
-	tr.Move(float32(px+40), float32(py+20))
-	tr.Release(float32(px+40), float32(py+20))
+	tr.Press(ui.Point{X: float32(px), Y: float32(py)}, 0)
+	tr.MoveTo(ui.Point{X: float32(px + 40), Y: float32(py + 20)})
+	tr.Release(ui.Point{X: float32(px + 40), Y: float32(py + 20)})
 	tr.Frame()
 	if got := g.Nodes[1].Position; got != graph.Pt(120, 100) {
 		t.Fatalf("group drag left node at %v, want (120,100)", got)
@@ -305,9 +305,9 @@ func TestNodeEditorReconnectEdge(t *testing.T) {
 	tr.Frame()
 
 	// Press the edge at its midpoint, drop it on the third node's input.
-	tr.Press(310, 120)
-	tr.Move(360, 280)
-	tr.Release(360, 280)
+	tr.Press(ui.Point{X: 310, Y: 120}, 0)
+	tr.MoveTo(ui.Point{X: 360, Y: 280})
+	tr.Release(ui.Point{X: 360, Y: 280})
 	tr.Frame()
 	if len(g.Edges) != 1 {
 		t.Fatalf("reconnect left %d edges, want 1", len(g.Edges))
@@ -433,7 +433,7 @@ func TestNodeEditorRendererAndRuntimeOverlay(t *testing.T) {
 			}},
 		})
 	}, 600, 400)
-	tr.ClickAt(150, 95)
+	tr.ClickAt(ui.Point{X: 150, Y: 95})
 	tr.Frame()
 	if selected != 1 {
 		t.Fatalf("OnSelectionChange reported %d selected, want 1", selected)

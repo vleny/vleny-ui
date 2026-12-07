@@ -107,7 +107,7 @@ func TestRadioGroupRowIsClickable(t *testing.T) {
 		t.Errorf("Beta row starts at %v, want it below Alpha's %v", beta.Bounds.Y, alpha.Bounds.Y+alpha.Bounds.H)
 	}
 	// The inset before the dot is part of the row.
-	tr.ClickAt(beta.Bounds.X+2, beta.Bounds.Y+beta.Bounds.H/2)
+	tr.ClickAt(ui.Point{X: beta.Bounds.X + 2, Y: beta.Bounds.Y + beta.Bounds.H/2})
 	if selected != "b" {
 		t.Errorf("a click in Beta's inset selected %q, want b", selected)
 	}

@@ -54,7 +54,7 @@ func TestNodeEditorMinimapOffByDefault(t *testing.T) {
 	tr := nodeEditorTester(t, g, r, st)
 	tr.Frame()
 
-	tr.ClickAt(150, 95)
+	tr.ClickAt(ui.Point{X: 150, Y: 95})
 	tr.Frame()
 	if !st.Selection.HasNode(1) {
 		t.Fatal("click did not select the source node")
@@ -62,7 +62,7 @@ func TestNodeEditorMinimapOffByDefault(t *testing.T) {
 
 	// With no minimap, a click where it would be reaches the canvas.
 	box := nodeMinimapBox()
-	tr.ClickAt(float32(box.X+box.W/2), float32(box.Y+box.H/2))
+	tr.ClickAt(ui.Point{X: float32(box.X + box.W/2), Y: float32(box.Y + box.H/2)})
 	tr.Frame()
 	if !st.Selection.Empty() {
 		t.Fatalf("click in the minimap corner left %v selected", st.Selection.NodeIDs())
@@ -80,7 +80,7 @@ func TestNodeEditorMinimapClickRecenters(t *testing.T) {
 	before := st.View.Normalized()
 
 	box := nodeMinimapBox()
-	tr.ClickAt(float32(box.X+box.W/2), float32(box.Y+box.H/2))
+	tr.ClickAt(ui.Point{X: float32(box.X + box.W/2), Y: float32(box.Y + box.H/2)})
 	tr.Frame()
 
 	// The box centres the content, so its centre is the content's centre.
@@ -103,9 +103,9 @@ func TestNodeEditorMinimapDragPans(t *testing.T) {
 	box := nodeMinimapBox()
 	x0, y0 := float32(box.X+20), float32(box.Y+20)
 	x1, y1 := x0+30, y0+18
-	tr.Press(x0, y0)
-	tr.Move(x1, y1)
-	tr.Release(x1, y1)
+	tr.Press(ui.Point{X: x0, Y: y0}, 0)
+	tr.MoveTo(ui.Point{X: x1, Y: y1})
+	tr.Release(ui.Point{X: x1, Y: y1})
 	tr.Frame()
 
 	fit := nodeMinimapFit(g.Bounds(r))
@@ -125,7 +125,7 @@ func TestNodeEditorMinimapReadOnly(t *testing.T) {
 	start := g.Nodes[1].Position
 
 	box := nodeMinimapBox()
-	tr.ClickAt(float32(box.X+box.W/2), float32(box.Y+box.H/2))
+	tr.ClickAt(ui.Point{X: float32(box.X + box.W/2), Y: float32(box.Y + box.H/2)})
 	tr.Frame()
 
 	want := before.CenterOn(g.Bounds(r).Center(), graph.Sz(600, 400))
@@ -142,7 +142,7 @@ func TestNodeEditorMinimapKeepsCanvasFocus(t *testing.T) {
 	st := NewNodeEditorState()
 	tr := nodeMinimapTester(t, g, r, st, false)
 	tr.Frame()
-	tr.ClickAt(150, 95)
+	tr.ClickAt(ui.Point{X: 150, Y: 95})
 	tr.Frame()
 	if !st.Selection.HasNode(1) {
 		t.Fatal("click did not select the source node")
@@ -150,7 +150,7 @@ func TestNodeEditorMinimapKeepsCanvasFocus(t *testing.T) {
 	start := g.Nodes[1].Position
 
 	box := nodeMinimapBox()
-	tr.ClickAt(float32(box.X+box.W/2), float32(box.Y+box.H/2))
+	tr.ClickAt(ui.Point{X: float32(box.X + box.W/2), Y: float32(box.Y + box.H/2)})
 	tr.Frame()
 	if !st.Selection.HasNode(1) {
 		t.Fatal("the minimap cleared the canvas selection")
@@ -178,9 +178,9 @@ func TestNodeEditorMinimapDoesNotStartNodeDrag(t *testing.T) {
 
 	box := nodeMinimapBox()
 	// (box.X+14, box.Y+14) is inside both the overlay and the node.
-	tr.Press(float32(box.X+14), float32(box.Y+14))
-	tr.Move(float32(box.X+64), float32(box.Y+44))
-	tr.Release(float32(box.X+64), float32(box.Y+44))
+	tr.Press(ui.Point{X: float32(box.X + 14), Y: float32(box.Y + 14)}, 0)
+	tr.MoveTo(ui.Point{X: float32(box.X + 64), Y: float32(box.Y + 44)})
+	tr.Release(ui.Point{X: float32(box.X + 64), Y: float32(box.Y + 44)})
 	tr.Frame()
 
 	if got := g.Nodes[third.ID].Position; got != start {
@@ -196,9 +196,9 @@ func TestNodeEditorMinimapDoesNotStartNodeDrag(t *testing.T) {
 	st2 := NewNodeEditorState()
 	tr2 := nodeEditorTester(t, g2, r2, st2)
 	tr2.Frame()
-	tr2.Press(float32(box.X+14), float32(box.Y+14))
-	tr2.Move(float32(box.X+64), float32(box.Y+44))
-	tr2.Release(float32(box.X+64), float32(box.Y+44))
+	tr2.Press(ui.Point{X: float32(box.X + 14), Y: float32(box.Y + 14)}, 0)
+	tr2.MoveTo(ui.Point{X: float32(box.X + 64), Y: float32(box.Y + 44)})
+	tr2.Release(ui.Point{X: float32(box.X + 64), Y: float32(box.Y + 44)})
 	tr2.Frame()
 	if got := g2.Nodes[under.ID].Position; got == graph.Pt(400, 260) {
 		t.Fatal("the same press missed the node even without the minimap")

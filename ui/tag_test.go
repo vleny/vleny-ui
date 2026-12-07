@@ -87,7 +87,7 @@ func TestTagWithoutNameDrawsNoRemove(t *testing.T) {
 	tr := ui.NewTester(func() {
 		Tag("Red", TagProps{OnRemove: func() {}})
 	}, 240, 80)
-	if _, ok := tr.Access("Remove"); ok {
+	if _, ok := tr.AccessNamed("Remove"); ok {
 		t.Fatal("a tag without RemoveLabel drew a remove button")
 	}
 }

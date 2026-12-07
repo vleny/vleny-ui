@@ -68,7 +68,7 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 
 	// The wheel over a control that ignores it still pans the canvas.
 	view := st.View
-	tr.Wheel(140, 136, 0, 40)
+	tr.Wheel(ui.Point{X: 140, Y: 136}, 0, 40, false, 0)
 	tr.Frame()
 	if st.View.Pan == view.Pan {
 		t.Fatal("wheel over a widget did not pan the canvas")
@@ -77,9 +77,9 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 	tr.Frame()
 
 	// The body around the control still belongs to the canvas.
-	tr.Press(240, 175)
-	tr.Move(260, 185)
-	tr.Release(260, 185)
+	tr.Press(ui.Point{X: 240, Y: 175}, 0)
+	tr.MoveTo(ui.Point{X: 260, Y: 185})
+	tr.Release(ui.Point{X: 260, Y: 185})
 	tr.Frame()
 	moved := start.Add(graph.Pt(20, 10))
 	if got := g.Nodes[id].Position; got != moved {
@@ -87,9 +87,9 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 	}
 
 	// The header does too.
-	tr.Press(170, 105)
-	tr.Move(250, 145)
-	tr.Release(250, 145)
+	tr.Press(ui.Point{X: 170, Y: 105}, 0)
+	tr.MoveTo(ui.Point{X: 250, Y: 145})
+	tr.Release(ui.Point{X: 250, Y: 145})
 	tr.Frame()
 	if got := g.Nodes[id].Position; got != moved.Add(graph.Pt(80, 40)) {
 		t.Fatalf("header drag moved the node to %v, want %v", got, moved.Add(graph.Pt(80, 40)))
@@ -101,7 +101,7 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 	tr.Frame()
 	btn := g.Nodes[id].Position.Add(graph.Pt(60, 56))
 	at := st.View.WorldToScreen(btn)
-	tr.ClickAt(float32(at.X), float32(at.Y))
+	tr.ClickAt(ui.Point{X: float32(at.X), Y: float32(at.Y)})
 	tr.Frame()
 	if hits != 1 {
 		t.Fatalf("zoomed widget click ran %d times, want 1", hits)
@@ -121,7 +121,7 @@ func TestNodeEditorWidgetReadOnly(t *testing.T) {
 	tr.Frame()
 	start := g.Nodes[id].Position
 
-	tr.ClickAt(120, 135)
+	tr.ClickAt(ui.Point{X: 120, Y: 135})
 	tr.Frame()
 	if hits != 0 {
 		t.Fatalf("read-only widget ran %d times, want 0", hits)

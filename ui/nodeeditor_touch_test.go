@@ -18,12 +18,12 @@ func TestNodeEditorTouchDragPans(t *testing.T) {
 	tr := nodeEditorTester(t, g, r, st)
 	tr.Frame()
 
-	tr.FingerDown(20, 20)
-	tr.FingerMove(30, 30) // past the finger's slop; the pan starts here
+	tr.FingerDown(ui.Point{X: 20, Y: 20})
+	tr.FingerMove(ui.Point{X: 30, Y: 30}) // past the finger's slop; the pan starts here
 	tr.Frame()
-	tr.FingerMove(60, 60)
+	tr.FingerMove(ui.Point{X: 60, Y: 60})
 	tr.Frame()
-	tr.FingerUp(60, 60)
+	tr.FingerUp(ui.Point{X: 60, Y: 60})
 	tr.Frame()
 
 	if st.mode != modeIdle {
@@ -50,11 +50,11 @@ func TestNodeEditorTouchDragsNode(t *testing.T) {
 	tr := nodeEditorTester(t, g, r, st)
 	tr.Frame()
 
-	tr.FingerDown(150, 95)
+	tr.FingerDown(ui.Point{X: 150, Y: 95})
 	tr.Frame()
-	tr.FingerMove(230, 175)
+	tr.FingerMove(ui.Point{X: 230, Y: 175})
 	tr.Frame()
-	tr.FingerUp(230, 175)
+	tr.FingerUp(ui.Point{X: 230, Y: 175})
 	tr.Frame()
 
 	if got := g.Nodes[1].Position; got != graph.Pt(160, 160) {
@@ -69,23 +69,23 @@ func TestNodeEditorTouchPortTargetsAreLarger(t *testing.T) {
 	tr := nodeEditorTester(t, g, r, st)
 	tr.Frame()
 
-	tr.FingerDown(274, 120) // 14 DIP beside the source's out port
+	tr.FingerDown(ui.Point{X: 274, Y: 120}) // 14 DIP beside the source's out port
 	tr.Frame()
 	if st.mode != modeLink {
 		t.Fatalf("a finger beside the port started mode %v, want link", st.mode)
 	}
-	tr.FingerUp(274, 120)
+	tr.FingerUp(ui.Point{X: 274, Y: 120})
 	tr.Frame()
 
 	mouse := NewNodeEditorState()
 	mtr := nodeEditorTester(t, g, r, mouse)
 	mtr.Frame()
-	mtr.Press(274, 120)
+	mtr.Press(ui.Point{X: 274, Y: 120}, 0)
 	mtr.Frame()
 	if mouse.mode != modePressEmpty {
 		t.Fatalf("a mouse beside the port started mode %v, want empty press", mouse.mode)
 	}
-	mtr.Release(274, 120)
+	mtr.Release(ui.Point{X: 274, Y: 120})
 	mtr.Frame()
 }
 
@@ -97,9 +97,9 @@ func TestNodeEditorTouchPinchZooms(t *testing.T) {
 	tr := nodeEditorTester(t, g, r, st)
 	tr.Frame()
 
-	tr.FingerDown(300, 200)
-	tr.TouchDown(1, 260, 200)
-	tr.TouchDown(2, 340, 200)
+	tr.FingerDown(ui.Point{X: 300, Y: 200})
+	tr.Touch(1, ui.TouchBegan, ui.Point{X: 260, Y: 200})
+	tr.Touch(2, ui.TouchBegan, ui.Point{X: 340, Y: 200})
 	tr.Frame()
 	if !st.pinch.active {
 		t.Fatal("two fingers did not start a pinch")
@@ -110,8 +110,8 @@ func TestNodeEditorTouchPinchZooms(t *testing.T) {
 	anchor := graph.Pt(300, 200)
 	worldBefore := st.View.ScreenToWorld(anchor)
 
-	tr.TouchMove(1, 220, 200)
-	tr.TouchMove(2, 380, 200)
+	tr.Touch(1, ui.TouchMoved, ui.Point{X: 220, Y: 200})
+	tr.Touch(2, ui.TouchMoved, ui.Point{X: 380, Y: 200})
 	tr.Frame()
 
 	if got := st.View.Normalized().Zoom; math.Abs(got-2) > 1e-6 {
@@ -125,9 +125,9 @@ func TestNodeEditorTouchPinchZooms(t *testing.T) {
 		t.Fatalf("the pinch moved a node to %v", got)
 	}
 
-	tr.TouchUp(1, 220, 200)
-	tr.TouchUp(2, 380, 200)
-	tr.FingerUp(300, 200)
+	tr.Touch(1, ui.TouchEnded, ui.Point{X: 220, Y: 200})
+	tr.Touch(2, ui.TouchEnded, ui.Point{X: 380, Y: 200})
+	tr.FingerUp(ui.Point{X: 300, Y: 200})
 	tr.Frame()
 	if st.pinch.active {
 		t.Fatal("the pinch did not end when the fingers lifted")
@@ -147,7 +147,7 @@ func TestNodeEditorTouchLongPressOpensMenu(t *testing.T) {
 	}, 600, 400)
 	tr.Frame()
 
-	tr.FingerDown(150, 95)
+	tr.FingerDown(ui.Point{X: 150, Y: 95})
 	tr.Advance(nodeLongPressDelay + 20*time.Millisecond)
 	tr.Frame()
 
@@ -158,7 +158,7 @@ func TestNodeEditorTouchLongPressOpensMenu(t *testing.T) {
 		t.Fatalf("the long press left mode %v", st.mode)
 	}
 
-	tr.FingerUp(150, 95)
+	tr.FingerUp(ui.Point{X: 150, Y: 95})
 	tr.Frame()
 }
 
@@ -179,7 +179,7 @@ func TestNodeEditorTouchLongPressOpensAdd(t *testing.T) {
 	}, 600, 400)
 	tr.Frame()
 
-	tr.FingerDown(300, 200)
+	tr.FingerDown(ui.Point{X: 300, Y: 200})
 	tr.Advance(nodeLongPressDelay + 20*time.Millisecond)
 	tr.Frame()
 
@@ -193,6 +193,6 @@ func TestNodeEditorTouchLongPressOpensAdd(t *testing.T) {
 		t.Fatalf("the long press left mode %v", st.mode)
 	}
 
-	tr.FingerUp(300, 200)
+	tr.FingerUp(ui.Point{X: 300, Y: 200})
 	tr.Frame()
 }

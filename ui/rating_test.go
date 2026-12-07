@@ -41,11 +41,11 @@ func TestRatingClickSetsAndClears(t *testing.T) {
 		t.Fatal("the rating is not a slider named Stars")
 	}
 	x, y := starPoint(box.Bounds, 0)
-	tr.ClickAt(x, y)
+	tr.ClickAt(ui.Point{X: x, Y: y})
 	if stars != 1 {
 		t.Fatalf("a click on the first star gave %d, want 1", stars)
 	}
-	tr.ClickAt(x, y)
+	tr.ClickAt(ui.Point{X: x, Y: y})
 	if stars != 0 {
 		t.Fatalf("a second click on the same star gave %d, want 0", stars)
 	}
@@ -61,7 +61,7 @@ func TestRatingKeysMoveTheValue(t *testing.T) {
 
 	box, _ := tr.AccessByRole(ui.RoleSlider, "Stars")
 	x, y := starPoint(box.Bounds, 0)
-	tr.ClickAt(x, y) // fills one star and takes the focus
+	tr.ClickAt(ui.Point{X: x, Y: y}) // fills one star and takes the focus
 
 	tr.Key(0, ui.KeyRight)
 	if stars != 2 {

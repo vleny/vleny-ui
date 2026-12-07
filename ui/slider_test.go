@@ -92,16 +92,16 @@ func TestSliderDragSetsValue(t *testing.T) {
 	r := info.Bounds
 	y := r.Y + r.H/2
 
-	tt.Press(r.X+0.5, y)
-	tt.Move(r.X+r.W-0.5, y)
-	tt.Release(r.X+r.W-0.5, y)
+	tt.Press(ui.Point{X: r.X + 0.5, Y: y}, 0)
+	tt.MoveTo(ui.Point{X: r.X + r.W - 0.5, Y: y})
+	tt.Release(ui.Point{X: r.X + r.W - 0.5, Y: y})
 	if value != 100 {
 		t.Errorf("dragging to the right end = %v, want 100", value)
 	}
 
-	tt.Press(r.X+r.W-0.5, y)
-	tt.Move(r.X+0.5, y)
-	tt.Release(r.X+0.5, y)
+	tt.Press(ui.Point{X: r.X + r.W - 0.5, Y: y}, 0)
+	tt.MoveTo(ui.Point{X: r.X + 0.5, Y: y})
+	tt.Release(ui.Point{X: r.X + 0.5, Y: y})
 	if value != 0 {
 		t.Errorf("dragging to the left end = %v, want 0", value)
 	}
@@ -120,14 +120,14 @@ func TestSliderRTLDrag(t *testing.T) {
 	r := info.Bounds
 	y := r.Y + r.H/2
 
-	tt.Press(r.X+0.5, y)
-	tt.Release(r.X+0.5, y)
+	tt.Press(ui.Point{X: r.X + 0.5, Y: y}, 0)
+	tt.Release(ui.Point{X: r.X + 0.5, Y: y})
 	if value != 100 {
 		t.Errorf("pressing the left end right to left = %v, want 100", value)
 	}
 
-	tt.Press(r.X+r.W-0.5, y)
-	tt.Release(r.X+r.W-0.5, y)
+	tt.Press(ui.Point{X: r.X + r.W - 0.5, Y: y}, 0)
+	tt.Release(ui.Point{X: r.X + r.W - 0.5, Y: y})
 	if value != 0 {
 		t.Errorf("pressing the right end right to left = %v, want 0", value)
 	}

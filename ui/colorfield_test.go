@@ -44,7 +44,7 @@ func TestColorFieldName(t *testing.T) {
 			tr := ui.NewTester(func() {
 				ColorField(&col, ColorFieldProps{Label: tc.label})
 			}, 320, 120)
-			if _, ok := tr.Access(tc.want); !ok {
+			if _, ok := tr.AccessNamed(tc.want); !ok {
 				t.Fatalf("no trigger named %q", tc.want)
 			}
 		})
@@ -181,7 +181,7 @@ func TestColorWellOpensPicker(t *testing.T) {
 func TestColorFieldNilPanics(t *testing.T) {
 	cases := []struct {
 		name string
-		view func(c *ui.Context)
+		view func()
 	}{
 		{"field", func() { ColorField(nil, ColorFieldProps{}) }},
 		{"well", func() { ColorWell(nil, ColorWellProps{}) }},

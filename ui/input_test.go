@@ -129,7 +129,7 @@ func TestTextAreaPasswordDoesNothing(t *testing.T) {
 	}, 320, 240)
 	tt.Frame()
 
-	info, ok := tt.Access("Notes")
+	info, ok := tt.AccessNamed("Notes")
 	if !ok {
 		t.Fatal("the text area is not named Notes")
 	}
