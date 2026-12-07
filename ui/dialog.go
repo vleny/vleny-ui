@@ -145,9 +145,9 @@ func dialogFooter(open *ui.Signal[bool], p DialogProps) func() {
 // window however long the record is.
 //
 // The panel comes in larger and contracts into place, as WinUI 3's
-// ContentDialog does, and grows back out of it on the way out: MyGo drops the
-// overlay the frame the flag turns false, so the dialog keeps its own
-// presence and stays built, inert, until the exit ends.
+// ContentDialog does, and grows back out of it on the way out: MyGo keeps the
+// overlay built, inert and out of assistive technology's tree, until the
+// panel's exit ends.
 func Dialog(open *ui.Signal[bool], p DialogProps, body func()) {
 	if open == nil {
 		panic("vlenyui: Dialog needs a non-nil open signal")

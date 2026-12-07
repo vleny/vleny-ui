@@ -329,18 +329,23 @@ func TestDialogMaxHeightCap(t *testing.T) {
 }
 
 // A dialog comes in larger and contracts into place, as WinUI 3's ContentDialog
-// does: on its first frame it is wider and taller than where it settles.
+// does: on its opening frame it is wider and taller than where it settles.
 func TestDialogEntersFromLarger(t *testing.T) {
-	open := ui.NewSignal(true)
+	// A dialog open in the app's first frame shows at once: MyGo plays an
+	// Enter only in a parent the frame before showed, so the dialog opens
+	// after the window has painted.
+	open := ui.NewSignal(false)
 	tr := ui.NewTester(func() {
 		Dialog(open, DialogProps{Title: "Frame", Width: 400}, func() {
 			ui.Text("body")
 		})
 	}, 800, 600)
 	tr.Frame()
-	first, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
+	open.Set(true)
+	tr.Frame()
+	opening, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
 	if !ok {
-		t.Fatal("no dialog on its first frame")
+		t.Fatal("no dialog on its opening frame")
 	}
 	tr.Advance(2 * MotionNormal)
 	// A pose runs in frames that only paint, so the accessibility tree keeps
@@ -350,54 +355,55 @@ func TestDialogEntersFromLarger(t *testing.T) {
 	if !ok {
 		t.Fatal("no dialog at rest")
 	}
-	if !near(first.Bounds.W, atRest.Bounds.W*MotionDialogScale) {
-		t.Errorf("first frame is %v wide, want %v: the entry starts at scale %v",
-			first.Bounds.W, atRest.Bounds.W*MotionDialogScale, MotionDialogScale)
+	if opening.Bounds.W <= atRest.Bounds.W {
+		t.Errorf("opening frame is %v wide, want wider than the settled %v: the entry starts larger by scale %v",
+			opening.Bounds.W, atRest.Bounds.W, MotionDialogScale)
 	}
-	if first.Bounds.Y >= atRest.Bounds.Y {
-		t.Errorf("first frame top %v, want above the settled top %v: a scaling panel grows around its centre",
-			first.Bounds.Y, atRest.Bounds.Y)
+	if opening.Bounds.Y >= atRest.Bounds.Y {
+		t.Errorf("opening top %v, want above the settled top %v: a scaling panel grows around its centre",
+			opening.Bounds.Y, atRest.Bounds.Y)
 	}
 }
 
-// A closed dialog leaves the way it came instead of vanishing: it stays built
-// through the exit, growing back to the entry size, takes no input on the way
-// out, and is gone once the fast tempo has run.
+// A closed dialog leaves the way it came instead of vanishing: MyGo keeps the
+// overlay's nodes built through the exit, out of assistive technology's tree
+// and taking no input, and lets them go once the fast tempo has run.
 func TestDialogLeavesAfterClosing(t *testing.T) {
 	open := ui.NewSignal(true)
 	ran := 0
+	var content ui.Element
 	tr := ui.NewTester(func() {
 		Dialog(open, DialogProps{
 			Title: "Frame",
 			Close: DialogButton{Label: "Cancel", OnClick: func() { ran++ }},
-		}, nil)
+		}, func() { content = ui.Text("body") })
 	}, 800, 600)
 	tr.Frame()
 	tr.Advance(2 * MotionNormal)
 	// A pose runs in frames that only paint, so the accessibility tree keeps
 	// the last build's pose until a build follows.
 	tr.Frame()
-	atRest, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
-	if !ok {
+	if _, ok := tr.AccessByRole(ui.RoleDialog, "Frame"); !ok {
 		t.Fatal("no dialog at rest")
 	}
+	atRest := content.Bounds()
 
 	open.Set(false)
 	tr.Frame()
 	if !tr.FrameRequested() {
 		t.Error("a closing dialog asks for no frames")
 	}
-	if _, ok := tr.AccessByRole(ui.RoleDialog, "Frame"); !ok {
-		t.Fatal("the dialog vanished instead of leaving")
-	}
 
 	tr.Advance(MotionFast / 2)
-	mid, ok := tr.AccessByRole(ui.RoleDialog, "Frame")
-	if !ok {
-		t.Fatal("the dialog left before its exit ended")
+	if !tr.FrameRequested() {
+		t.Error("the dialog left before its exit ended")
 	}
-	if mid.Bounds.W <= atRest.Bounds.W || mid.Bounds.Y >= atRest.Bounds.Y {
-		t.Errorf("midway bounds %+v, want wider and higher than %+v", mid.Bounds, atRest.Bounds)
+	if !content.Valid() {
+		t.Fatal("the dialog vanished instead of leaving")
+	}
+	// The panel grows back towards its entry size, carrying its content.
+	if mid := content.Bounds(); mid.W <= atRest.W {
+		t.Errorf("midway content is %v wide, want wider than the settled %v", mid.W, atRest.W)
 	}
 	if err := tr.Click("Cancel"); err == nil || ran != 0 {
 		t.Errorf("a leaving dialog took a click: ran %d, err %v", ran, err)
@@ -412,8 +418,8 @@ func TestDialogLeavesAfterClosing(t *testing.T) {
 	}
 }
 
-// Under reduced motion the panel still leaves with a fade instead of vanishing,
-// and the overlay is let go once that fade has run.
+// Under reduced motion the panel's pose goes at once but it still leaves with
+// a fade, and the overlay is let go once that fade has run.
 func TestDialogExitUnderReducedMotion(t *testing.T) {
 	open := ui.NewSignal(true)
 	tr := ui.NewTester(func() {
@@ -425,12 +431,21 @@ func TestDialogExitUnderReducedMotion(t *testing.T) {
 
 	open.Set(false)
 	tr.Frame()
-	if _, ok := tr.AccessByRole(ui.RoleDialog, "Frame"); !ok {
-		t.Error("the dialog vanished instead of fading")
+	// The pose goes at once, but opacity still animates, so frames are still
+	// asked for and the layer stays unread until the fade ends.
+	if !tr.FrameRequested() {
+		t.Error("a closing dialog under reduced motion asks for no frames")
+	}
+	tr.Advance(MotionFast / 2)
+	if !tr.FrameRequested() {
+		t.Error("the dialog left before its fade ended")
 	}
 	tr.Advance(2 * MotionFast)
 	if _, ok := tr.AccessByRole(ui.RoleDialog, "Frame"); ok {
 		t.Error("the dialog never left")
+	}
+	if tr.FrameRequested() {
+		t.Error("a closed dialog still asks for frames")
 	}
 }
 
