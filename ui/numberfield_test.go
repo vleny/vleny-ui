@@ -8,23 +8,23 @@ import (
 
 // The plus button steps the value, and the base owns the clamp.
 func TestNumberFieldSteps(t *testing.T) {
-	value := 1.0
+	value := ui.NewSignal(1.0)
 	tr := ui.NewTester(func() {
-		NumberField(&value, 1, 9, 1, NumberFieldProps{})
+		NumberField(value, 1, 9, 1, NumberFieldProps{})
 	}, 400, 120)
 	if err := tr.Click("Increase"); err != nil {
 		t.Fatalf("click Increase: %v", err)
 	}
-	if value != 2 {
-		t.Fatalf("value %v after one step, want 2", value)
+	if got := value.Get(); got != 2 {
+		t.Fatalf("value %v after one step, want 2", got)
 	}
 }
 
 // The field takes its accessible name from Label.
 func TestNumberFieldLabel(t *testing.T) {
-	value := 1.0
+	value := ui.NewSignal(1.0)
 	tr := ui.NewTester(func() {
-		NumberField(&value, 0, 10, 1, NumberFieldProps{Label: "Copies"})
+		NumberField(value, 0, 10, 1, NumberFieldProps{Label: "Copies"})
 	}, 400, 120)
 	if _, ok := tr.AccessNamed("Copies"); !ok {
 		t.Fatal("no field named Copies")
@@ -33,9 +33,9 @@ func TestNumberFieldLabel(t *testing.T) {
 
 // The upper arrow of the stepper steps the value.
 func TestStepperSteps(t *testing.T) {
-	value := 1.0
+	value := ui.NewSignal(1.0)
 	tr := ui.NewTester(func() {
-		Stepper(&value, 0, 10, 1, StepperProps{Label: "Volume"})
+		Stepper(value, 0, 10, 1, StepperProps{Label: "Volume"})
 	}, 400, 160)
 	info, ok := tr.AccessNamed("Volume")
 	if !ok {
@@ -43,8 +43,8 @@ func TestStepperSteps(t *testing.T) {
 	}
 	b := info.Bounds
 	tr.ClickAt(ui.Point{X: b.X + b.W/2, Y: b.Y + b.H/4})
-	if value != 2 {
-		t.Fatalf("value %v after the upper arrow, want 2", value)
+	if got := value.Get(); got != 2 {
+		t.Fatalf("value %v after the upper arrow, want 2", got)
 	}
 }
 

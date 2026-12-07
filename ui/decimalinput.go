@@ -33,7 +33,7 @@ type DecimalInputProps struct {
 // only aligns the row to the inline height and sets its width. The same kind
 // of limitation applies to DateField's calendar and SplitButton's shared face.
 // A nil value pointer is a programming error and panics.
-func DecimalInput(value *string, p DecimalInputProps) ui.Element {
+func DecimalInput(value *ui.Signal[string], p DecimalInputProps) ui.Element {
 	if value == nil {
 		panic("vlenyui: DecimalInput needs a non-nil value pointer")
 	}

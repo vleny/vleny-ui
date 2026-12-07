@@ -12,7 +12,7 @@ import (
 
 // tokenFieldTester shows one labeled token field, wide enough for its chips and
 // its suggestions.
-func tokenFieldTester(tokens *[]string, p TokenFieldProps) *ui.Tester {
+func tokenFieldTester(tokens *ui.Signal[[]string], p TokenFieldProps) *ui.Tester {
 	if p.Width == 0 {
 		p.Width = 320
 	}
@@ -27,8 +27,8 @@ func tokenFieldTester(tokens *[]string, p TokenFieldProps) *ui.Tester {
 // Enter adds what was typed as a token and clears the input; a comma adds
 // every token before it and leaves the rest as the text being typed.
 func TestTokenFieldAddsWithEnterAndComma(t *testing.T) {
-	var tokens []string
-	tt := tokenFieldTester(&tokens, TokenFieldProps{})
+	tokens := ui.NewSignalFunc([]string(nil), slices.Equal)
+	tt := tokenFieldTester(tokens, TokenFieldProps{})
 	tt.Frame()
 
 	if err := tt.Click("Tags"); err != nil {
@@ -36,13 +36,13 @@ func TestTokenFieldAddsWithEnterAndComma(t *testing.T) {
 	}
 	tt.Type("alpha")
 	tt.Key(0, ui.KeyEnter)
-	if !slices.Equal(tokens, []string{"alpha"}) {
-		t.Fatalf("Enter added %q, want [alpha]", tokens)
+	if got := tokens.Get(); !slices.Equal(got, []string{"alpha"}) {
+		t.Fatalf("Enter added %q, want [alpha]", got)
 	}
 
 	tt.Type("beta,")
-	if !slices.Equal(tokens, []string{"alpha", "beta"}) {
-		t.Fatalf("a comma added %q, want [alpha beta]", tokens)
+	if got := tokens.Get(); !slices.Equal(got, []string{"alpha", "beta"}) {
+		t.Fatalf("a comma added %q, want [alpha beta]", got)
 	}
 	if info, ok := tt.AccessByRole(ui.RoleTextField, "Tags"); !ok || info.Value != "" {
 		t.Fatalf("after a comma the input = (%+v, %v), want it empty", info, ok)
@@ -51,27 +51,27 @@ func TestTokenFieldAddsWithEnterAndComma(t *testing.T) {
 
 // Backspace in the empty input takes out the last token.
 func TestTokenFieldBackspaceRemovesLast(t *testing.T) {
-	tokens := []string{"alpha", "beta"}
-	tt := tokenFieldTester(&tokens, TokenFieldProps{})
+	tokens := ui.NewSignalFunc([]string{"alpha", "beta"}, slices.Equal)
+	tt := tokenFieldTester(tokens, TokenFieldProps{})
 	tt.Frame()
 
 	if err := tt.Click("Tags"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Key(0, ui.KeyBackspace)
-	if !slices.Equal(tokens, []string{"alpha"}) {
-		t.Fatalf("Backspace left %q, want [alpha]", tokens)
+	if got := tokens.Get(); !slices.Equal(got, []string{"alpha"}) {
+		t.Fatalf("Backspace left %q, want [alpha]", got)
 	}
 	tt.Key(0, ui.KeyBackspace)
-	if len(tokens) != 0 {
-		t.Fatalf("a second Backspace left %q, want no tokens", tokens)
+	if got := tokens.Get(); len(got) != 0 {
+		t.Fatalf("a second Backspace left %q, want no tokens", got)
 	}
 }
 
 // Clicking a suggestion adds it as a token, as Enter on it would.
 func TestTokenFieldAddsSuggestionByClick(t *testing.T) {
-	var tokens []string
-	tt := tokenFieldTester(&tokens, TokenFieldProps{Suggestions: []string{"Alpha", "Beta", "Gamma"}})
+	tokens := ui.NewSignalFunc([]string(nil), slices.Equal)
+	tt := tokenFieldTester(tokens, TokenFieldProps{Suggestions: []string{"Alpha", "Beta", "Gamma"}})
 	tt.Frame()
 
 	if err := tt.Click("Tags"); err != nil {
@@ -84,8 +84,8 @@ func TestTokenFieldAddsSuggestionByClick(t *testing.T) {
 	if err := tt.Click("Alpha"); err != nil {
 		t.Fatalf("%v: %q", err, tt.Texts())
 	}
-	if !slices.Equal(tokens, []string{"Alpha"}) {
-		t.Fatalf("clicking the suggestion added %q, want [Alpha]", tokens)
+	if got := tokens.Get(); !slices.Equal(got, []string{"Alpha"}) {
+		t.Fatalf("clicking the suggestion added %q, want [Alpha]", got)
 	}
 	info, ok := tt.AccessByRole(ui.RoleComboBox, "Tags")
 	if !ok {
@@ -98,23 +98,23 @@ func TestTokenFieldAddsSuggestionByClick(t *testing.T) {
 
 // The chip's removal button takes that token out and leaves the others.
 func TestTokenFieldRemovesChip(t *testing.T) {
-	tokens := []string{"alpha", "beta"}
-	tt := tokenFieldTester(&tokens, TokenFieldProps{})
+	tokens := ui.NewSignalFunc([]string{"alpha", "beta"}, slices.Equal)
+	tt := tokenFieldTester(tokens, TokenFieldProps{})
 	tt.Frame()
 
 	if err := tt.Click("Remove alpha"); err != nil {
 		t.Fatalf("%v: %q", err, tt.Texts())
 	}
-	if !slices.Equal(tokens, []string{"beta"}) {
-		t.Fatalf("removing the alpha chip left %q, want [beta]", tokens)
+	if got := tokens.Get(); !slices.Equal(got, []string{"beta"}) {
+		t.Fatalf("removing the alpha chip left %q, want [beta]", got)
 	}
 }
 
 // The placeholder reaches the inner input, and assistive technology reads it
 // in place of the empty value.
 func TestTokenFieldPlaceholder(t *testing.T) {
-	var tokens []string
-	tt := tokenFieldTester(&tokens, TokenFieldProps{Placeholder: "Add tags"})
+	tokens := ui.NewSignalFunc([]string(nil), slices.Equal)
+	tt := tokenFieldTester(tokens, TokenFieldProps{Placeholder: "Add tags"})
 	tt.Frame()
 
 	info, ok := tt.AccessByRole(ui.RoleTextField, "Tags")
@@ -129,8 +129,8 @@ func TestTokenFieldPlaceholder(t *testing.T) {
 // A disabled field takes no input: clicking and typing add no token, and
 // assistive technology reports it disabled.
 func TestTokenFieldDisabled(t *testing.T) {
-	var tokens []string
-	tt := tokenFieldTester(&tokens, TokenFieldProps{Disabled: true})
+	tokens := ui.NewSignalFunc([]string(nil), slices.Equal)
+	tt := tokenFieldTester(tokens, TokenFieldProps{Disabled: true})
 	tt.Frame()
 
 	info, ok := tt.AccessByRole(ui.RoleTextField, "Tags")
@@ -140,16 +140,16 @@ func TestTokenFieldDisabled(t *testing.T) {
 	tt.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W/2, Y: info.Bounds.Y + info.Bounds.H/2})
 	tt.Type("alpha")
 	tt.Key(0, ui.KeyEnter)
-	if len(tokens) != 0 {
-		t.Fatalf("a disabled field added %q, want none", tokens)
+	if got := tokens.Get(); len(got) != 0 {
+		t.Fatalf("a disabled field added %q, want none", got)
 	}
 }
 
 // An empty suggestion list leaves the input a plain text field, and adding
 // tokens still works: there is nothing to suggest, not nothing to type.
 func TestTokenFieldWithoutSuggestions(t *testing.T) {
-	var tokens []string
-	tt := tokenFieldTester(&tokens, TokenFieldProps{Suggestions: []string{}})
+	tokens := ui.NewSignalFunc([]string(nil), slices.Equal)
+	tt := tokenFieldTester(tokens, TokenFieldProps{Suggestions: []string{}})
 	tt.Frame()
 
 	if _, ok := tt.AccessByRole(ui.RoleTextField, "Tags"); !ok {
@@ -160,8 +160,8 @@ func TestTokenFieldWithoutSuggestions(t *testing.T) {
 	}
 	tt.Type("zig")
 	tt.Key(0, ui.KeyEnter)
-	if !slices.Equal(tokens, []string{"zig"}) {
-		t.Fatalf("Enter added %q, want [zig]", tokens)
+	if got := tokens.Get(); !slices.Equal(got, []string{"zig"}) {
+		t.Fatalf("Enter added %q, want [zig]", got)
 	}
 }
 
@@ -169,7 +169,7 @@ func TestTokenFieldWithoutSuggestions(t *testing.T) {
 // caught before the context is read.
 func TestTokenFieldNilTokensPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		TokenField(nil, nil, TokenFieldProps{})
+		TokenField(nil, TokenFieldProps{})
 	})
 	if !panicked {
 		t.Fatal("TokenField with a nil tokens pointer did not panic")

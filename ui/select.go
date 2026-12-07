@@ -72,9 +72,9 @@ func selectText[T comparable](options []SelectOption[T], value T, placeholder st
 
 // selectChevron is the trailing mark that says a control opens a list.
 func selectChevron(tk *theme.Tokens, size float32) ui.Element {
-	// TODO(mygo 1.0): .TextColor(tk.Icon) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	return ui.Icon(Icon("chevron-down")).Size(size, size).
-		Style(s.TextColor(tk.Icon), s.NoShrink(true)).AccessHidden(true)
+	return ui.Icon(Icon("chevron-down")).
+		Style(s.Width(size), s.Height(size), s.TextColor(tk.Icon), s.NoShrink(true)).
+		AccessHidden(true)
 }
 
 // controlBorder is the edge of a control that opens something: the resting
@@ -94,31 +94,46 @@ func controlBorder(tk *theme.Tokens, active bool) s.Color {
 // the arrows, Home and End, Enter and Space, Escape, the press outside and the
 // accessible popup button; the kit owns the trigger's box and the popup's
 // surface. An empty options list draws an empty popup.
-func Select[T comparable](selected *T, options []SelectOption[T], p SelectProps) ui.Element {
+func Select[T comparable](selected *ui.Signal[T], options []SelectOption[T], p SelectProps) ui.Element {
 	if selected == nil {
 		panic("vlenyui: Select needs a non-nil selected pointer")
 	}
 	tk := theme.Of()
 	m := selectMetrics(tk)
-	sel := ui.SelectBase(selected)
+	open := ui.NewSignal(false)
+	sel := ui.SelectBaseOpen(selected, open)
 	trig := sel.Trigger
 
-	text, chosenIndex := selectText(options, *selected, p.Placeholder)
-	fg := tk.TextPrimary
-	if chosenIndex < 0 {
-		fg = tk.TextPlaceholder
-	}
-	active := sel.Open() || trig.FocusVisible() || trig.Hovered()
-	trig.Height(m.height).Gap(m.gap).AlignItems(s.Center).Cursor(s.CursorPointer).
+	text := ui.NewMemo(func() string {
+		label, _ := selectText(options, selected.Get(), p.Placeholder)
+		return label
+	})
+	// chosenIndex marks only the first option holding the selected value, as
+	// the trigger shows the first label; -1 means the placeholder shows.
+	chosenIndex := ui.NewMemo(func() int {
+		_, index := selectText(options, selected.Get(), p.Placeholder)
+		return index
+	})
+	chosen := func() bool { return chosenIndex.Get() >= 0 }
+	trig.Style(s.Height(m.height), s.Gap(m.gap), s.Align(s.Center), s.Cursor(s.CursorPointer)).
 		Disabled(p.Disabled).
 		// The base reads the raw value; the visible text is what a screen
 		// reader should hear, whether it is an option's label or the
 		// placeholder.
 		Value(text)
 	box := inputMetric{padY: m.triggerPadY, padX: m.triggerPadX, radius: m.radius}
-	controlBox(trig, tk, box, triggerFill(tk, trig), controlBorder(tk, active), fg)
-	fieldEdge(trig, tk, sel.Open() || trig.FocusVisible(), false)
-	withWidth(trig, p.Width)
+	controlBox(trig, tk, box, tk.ControlFill, tk.Border, tk.TextPrimary)
+	trig.Style(
+		s.TextColor(func() s.Color {
+			if chosen() {
+				return theme.Of().TextPrimary
+			}
+			return theme.Of().TextPlaceholder
+		}),
+		triggerFillStates(tk),
+	)
+	fieldEdgeOpen(trig, tk, open, false)
+	trig = withWidth(trig, p.Width)
 	trig.Children(func() {
 		// An empty text still takes the free space, so the chevron stays at
 		// the trigger's end.
@@ -128,9 +143,9 @@ func Select[T comparable](selected *T, options []SelectOption[T], p SelectProps)
 
 	sel.Popup(func(panel ui.Element) {
 		// The base attaches the popup flush to the trigger, as WinUI's
-		// drop-down does; no margin keeps it there. The layout reads the
-		// margin as the gap above the popup when it flips, and a flush popup
-		// stays flush either way.
+		// drop-down does; no offset keeps it there. The layout reads the
+		// placement as the gap above the popup when it flips, and a flush
+		// popup stays flush either way.
 		applyPanel(panel, selected, tk, dropdownMetrics(tk))
 		// The panel stops at the dropdown height; the list scrolls inside
 		// it, so a long option list never draws past the window.
@@ -138,36 +153,37 @@ func Select[T comparable](selected *T, options []SelectOption[T], p SelectProps)
 		scroll.Children(func() {
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
 				for i, opt := range options {
-					selectItem(tk, sel, opt, i == chosenIndex, m)
+					option, index := opt, i
+					selectItem(tk, sel, option, func() bool { return chosenIndex.Get() == index }, m)
 				}
 			})
 		})
-	})
+	}, ui.Placement{})
 	return trig
 }
 
 // selectPill is the bar that marks the chosen option at its leading edge.
 // Every row draws it, clear unless chosen, so the labels stay in one column
 // whether or not a row is chosen.
-func selectPill(tk *theme.Tokens, chosen bool) ui.Element {
-	fill := s.Transparent
-	if chosen {
-		fill = tk.Accent
-	}
-	return ui.Box().Size(selectPillWidth, selectPillHeight).
-		Style(s.Radius(selectPillRadius), s.Background(fill), s.NoShrink(true)).AccessHidden(true)
+func selectPill(tk *theme.Tokens, chosen func() bool) ui.Element {
+	return ui.Box().Style(
+		s.Width(selectPillWidth), s.Height(selectPillHeight),
+		s.Radius(selectPillRadius), s.NoShrink(true),
+		s.Background(s.Transparent),
+		s.When(chosen, s.Background(tk.Accent)),
+	).AccessHidden(true)
 }
 
-// selectItem builds one option. The option the pointer or the arrows are on
+// selectItem builds one option. The option the pointer or the keys are on
 // takes the tertiary fill; the chosen one marks its leading edge with the
 // accent bar and tells assistive technology it is selected.
-func selectItem[T comparable](tk *theme.Tokens, sel ui.SelectParts[T], opt SelectOption[T], chosen bool, m selectMetric) {
+func selectItem[T comparable](tk *theme.Tokens, sel *ui.SelectParts[T], opt SelectOption[T], chosen func() bool, m selectMetric) {
 	item := sel.Item(opt.Value)
-	stylePopupRow(item, tk, popupRowProps{
-		gap:         m.gap,
-		fg:          tk.TextPrimary,
-		highlighted: item.Highlighted(),
-	}).Label(opt.Label).Disabled(opt.Disabled).AccessSelected(chosen)
+	item = stylePopupRow(item, tk, popupRowProps{
+		gap: m.gap,
+		fg:  tk.TextPrimary,
+	}).Style(s.Focused(s.Background(tk.FillSubtle))).
+		Label(opt.Label).Disabled(opt.Disabled).AccessSelected(chosen)
 	item.Children(func() {
 		selectPill(tk, chosen)
 		ui.Text(opt.Label).Style(s.SingleLine(true), s.Grow(1))

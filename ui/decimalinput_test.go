@@ -10,10 +10,10 @@ import (
 // The wrapper aligns the base's row to the inline height, and the plus button
 // steps the value by the step's decimals.
 func TestDecimalInputSteps(t *testing.T) {
-	value := "1234.50"
+	value := ui.NewSignal("1234.50")
 	var row ui.Rect
 	tr := ui.NewTester(func() {
-		row = DecimalInput(&value, DecimalInputProps{Step: "0.01"}).Bounds()
+		row = DecimalInput(value, DecimalInputProps{Step: "0.01"}).Bounds()
 	}, 400, 120)
 	tr.Frame()
 
@@ -23,18 +23,18 @@ func TestDecimalInputSteps(t *testing.T) {
 	if err := tr.Click("Increase"); err != nil {
 		t.Fatalf("click Increase: %v", err)
 	}
-	if value != "1234.51" {
-		t.Errorf("value %q after one step, want %q", value, "1234.51")
+	if got := value.Get(); got != "1234.51" {
+		t.Errorf("value %q after one step, want %q", got, "1234.51")
 	}
 }
 
 // An out-of-range text leaves the value as it was and marks the input invalid,
 // which the enclosing Field shows.
 func TestDecimalInputRejectsOutOfRange(t *testing.T) {
-	value := ""
+	value := ui.NewSignal("")
 	tr := ui.NewTester(func() {
 		Field(FieldProps{Label: "Amount"}, func() {
-			DecimalInput(&value, DecimalInputProps{Lo: "10", Step: "0.01"})
+			DecimalInput(value, DecimalInputProps{Lo: "10", Step: "0.01"})
 		})
 	}, 400, 200)
 	tr.Frame()
@@ -50,24 +50,24 @@ func TestDecimalInputRejectsOutOfRange(t *testing.T) {
 	if !info.Invalid {
 		t.Errorf("the input = %+v, want it marked invalid", info)
 	}
-	if value != "" {
-		t.Errorf("a below-range text changed the value to %q, want it left empty", value)
+	if got := value.Get(); got != "" {
+		t.Errorf("a below-range text changed the value to %q, want it left empty", got)
 	}
 }
 
 // The zero value is usable: an empty Step means one.
 func TestDecimalInputZeroPropsStepOne(t *testing.T) {
-	value := "41"
+	value := ui.NewSignal("41")
 	tr := ui.NewTester(func() {
-		DecimalInput(&value, DecimalInputProps{})
+		DecimalInput(value, DecimalInputProps{})
 	}, 400, 120)
 	tr.Frame()
 
 	if err := tr.Click("Increase"); err != nil {
 		t.Fatalf("click Increase: %v", err)
 	}
-	if value != "42" {
-		t.Errorf("value %q after one step, want %q", value, "42")
+	if got := value.Get(); got != "42" {
+		t.Errorf("value %q after one step, want %q", got, "42")
 	}
 }
 
@@ -75,7 +75,7 @@ func TestDecimalInputZeroPropsStepOne(t *testing.T) {
 // caught before the context is read.
 func TestDecimalInputNilValuePanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		DecimalInput(nil, nil, DecimalInputProps{})
+		DecimalInput(nil, DecimalInputProps{})
 	})
 	if !panicked {
 		t.Fatal("DecimalInput with a nil value pointer did not panic")

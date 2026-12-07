@@ -14,7 +14,7 @@ const searchFieldName = "Search"
 
 // searchFieldTester shows one labeled search field in a window with room to
 // click around it.
-func searchFieldTester(query *string, p SearchFieldProps) *ui.Tester {
+func searchFieldTester(query *ui.Signal[string], p SearchFieldProps) *ui.Tester {
 	if p.Label == "" {
 		p.Label = searchFieldName
 	}
@@ -36,12 +36,11 @@ func searchFieldInfo(t *testing.T, tt *ui.Tester) ui.AccessInfo {
 
 // Typing writes through to the query, Escape clears it, and Enter submits.
 func TestSearchFieldEditsClearsSubmits(t *testing.T) {
-	query := ""
-	submitted := false
+	query := ui.NewSignal("")
+	submitted := ui.NewSignal(false)
 	tt := ui.NewTester(func() {
-		// TODO(mygo 1.0): this handler changes submitted, which the view now reads once: keep it in a signal (ui.NewSignal) and give the elements showing it the signal or a function
-		SearchField(&query, SearchFieldProps{Label: searchFieldName}).OnSubmit(func() {
-			submitted = true
+		SearchField(query, SearchFieldProps{Label: searchFieldName}).OnSubmit(func() {
+			submitted.Set(true)
 		})
 	}, 320, 240)
 	tt.Frame()
@@ -51,19 +50,19 @@ func TestSearchFieldEditsClearsSubmits(t *testing.T) {
 		t.Fatal("Tab did not focus the search field")
 	}
 	tt.Type("mail")
-	if query != "mail" {
-		t.Fatalf("typing wrote %q, want %q", query, "mail")
+	if got := query.Get(); got != "mail" {
+		t.Fatalf("typing wrote %q, want %q", got, "mail")
 	}
 
-	submitted = false
+	submitted.Set(false)
 	tt.Key(0, ui.KeyEnter)
-	if !submitted {
+	if !submitted.Get() {
 		t.Error("Enter did not submit the field")
 	}
 
 	tt.Key(0, ui.KeyEscape)
-	if query != "" {
-		t.Errorf("Escape left the query %q, want it cleared", query)
+	if got := query.Get(); got != "" {
+		t.Errorf("Escape left the query %q, want it cleared", got)
 	}
 	if info := searchFieldInfo(t, tt); info.Value != "" {
 		t.Errorf("after Escape the accessible value is %q, want empty", info.Value)
@@ -73,9 +72,9 @@ func TestSearchFieldEditsClearsSubmits(t *testing.T) {
 // The placeholder reaches the input inside MyGo's field box, not just the
 // outer row the kit styles.
 func TestSearchFieldPlaceholder(t *testing.T) {
-	query := ""
+	query := ui.NewSignal("")
 	const placeholder = "Search mail"
-	tt := searchFieldTester(&query, SearchFieldProps{Placeholder: placeholder})
+	tt := searchFieldTester(query, SearchFieldProps{Placeholder: placeholder})
 	tt.Frame()
 
 	if info := searchFieldInfo(t, tt); info.Placeholder != placeholder {
@@ -95,8 +94,8 @@ func TestSearchFieldEmptyPlaceholder(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			query := ""
-			tt := searchFieldTester(&query, tc.p)
+			query := ui.NewSignal("")
+			tt := searchFieldTester(query, tc.p)
 			tt.Frame()
 
 			if info := searchFieldInfo(t, tt); info.Placeholder != "" {
@@ -109,8 +108,8 @@ func TestSearchFieldEmptyPlaceholder(t *testing.T) {
 // Disabled blocks the focus and the typing and is reported to assistive
 // technology.
 func TestSearchFieldDisabled(t *testing.T) {
-	query := ""
-	tt := searchFieldTester(&query, SearchFieldProps{Disabled: true})
+	query := ui.NewSignal("")
+	tt := searchFieldTester(query, SearchFieldProps{Disabled: true})
 	tt.Frame()
 
 	if info := searchFieldInfo(t, tt); !info.Disabled {
@@ -121,8 +120,8 @@ func TestSearchFieldDisabled(t *testing.T) {
 		t.Error("a disabled field took the focus")
 	}
 	tt.Type("x")
-	if query != "" {
-		t.Errorf("typing into a disabled field changed the query to %q", query)
+	if got := query.Get(); got != "" {
+		t.Errorf("typing into a disabled field changed the query to %q", got)
 	}
 }
 
@@ -142,10 +141,10 @@ func TestSearchFieldWholeBoxFocuses(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			query := ""
+			query := ui.NewSignal("")
 			var box ui.Rect
 			tt := ui.NewTester(func() {
-				box = SearchField(&query, SearchFieldProps{Label: searchFieldName, Width: 240}).Bounds()
+				box = SearchField(query, SearchFieldProps{Label: searchFieldName, Width: 240}).Bounds()
 			}, 320, 240)
 			tt.Frame()
 
@@ -174,7 +173,7 @@ func TestSearchFieldWholeBoxFocuses(t *testing.T) {
 // A nil query is a programming error, so it panics before the context is
 // read.
 func TestSearchFieldNilQuery(t *testing.T) {
-	msg, panicked := recoverMessage(func() { SearchField(nil, nil, SearchFieldProps{}) })
+	msg, panicked := recoverMessage(func() { SearchField(nil, SearchFieldProps{}) })
 	if !panicked {
 		t.Fatal("SearchField with a nil query did not panic")
 	}

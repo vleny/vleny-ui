@@ -11,7 +11,7 @@ import (
 )
 
 // dateFieldTester shows one labeled date field, tall enough for its calendar.
-func dateFieldTester(date *time.Time, p DateFieldProps) *ui.Tester {
+func dateFieldTester(date *ui.Signal[time.Time], p DateFieldProps) *ui.Tester {
 	return ui.NewTester(func() {
 		DateField(date, p)
 	}, 400, 480)
@@ -20,8 +20,8 @@ func dateFieldTester(date *time.Time, p DateFieldProps) *ui.Tester {
 // Space opens the calendar from the keyboard, the arrows move the day under
 // the keys and Enter chooses it, keeping the time of day.
 func TestDateFieldSpaceOpensAndEnterChooses(t *testing.T) {
-	date := time.Date(2026, 10, 3, 9, 30, 0, 0, time.UTC)
-	tt := dateFieldTester(&date, DateFieldProps{Label: "Due"})
+	date := ui.NewSignal(time.Date(2026, 10, 3, 9, 30, 0, 0, time.UTC))
+	tt := dateFieldTester(date, DateFieldProps{Label: "Due"})
 	tt.SetRegion(i18n.Region{Locale: "en-US", FirstWeekday: time.Sunday, HourCycle: 12})
 	tt.Frame()
 
@@ -47,8 +47,8 @@ func TestDateFieldSpaceOpensAndEnterChooses(t *testing.T) {
 	tt.Key(0, ui.KeyDown)
 	tt.Key(0, ui.KeyEnter)
 	want := time.Date(2026, 10, 11, 9, 30, 0, 0, time.UTC)
-	if !date.Equal(want) {
-		t.Errorf("Right, Down and Enter chose %s, want %s", date, want)
+	if got := date.Get(); !got.Equal(want) {
+		t.Errorf("Right, Down and Enter chose %s, want %s", got, want)
 	}
 	if _, ok := tt.AccessByRole(ui.RoleTable, ""); ok {
 		t.Error("Enter left the calendar open")
@@ -57,8 +57,8 @@ func TestDateFieldSpaceOpensAndEnterChooses(t *testing.T) {
 
 // Enter opens the calendar too, and Escape closes it without choosing.
 func TestDateFieldEnterOpensAndEscapeCloses(t *testing.T) {
-	date := time.Date(2026, 10, 3, 0, 0, 0, 0, time.UTC)
-	tt := dateFieldTester(&date, DateFieldProps{Label: "Due"})
+	date := ui.NewSignal(time.Date(2026, 10, 3, 0, 0, 0, 0, time.UTC))
+	tt := dateFieldTester(date, DateFieldProps{Label: "Due"})
 	tt.SetRegion(i18n.Region{Locale: "en-US", FirstWeekday: time.Sunday, HourCycle: 12})
 	tt.Frame()
 
@@ -71,16 +71,17 @@ func TestDateFieldEnterOpensAndEscapeCloses(t *testing.T) {
 	if _, ok := tt.AccessByRole(ui.RoleTable, ""); ok {
 		t.Error("Escape left the calendar open")
 	}
-	if !date.Equal(time.Date(2026, 10, 3, 0, 0, 0, 0, time.UTC)) {
-		t.Errorf("Escape changed the date to %s", date)
+	want := time.Date(2026, 10, 3, 0, 0, 0, 0, time.UTC)
+	if got := date.Get(); !got.Equal(want) {
+		t.Errorf("Escape changed the date to %s", got)
 	}
 }
 
 // A disabled date field is reported disabled, takes no focus and opens no
 // calendar.
 func TestDateFieldDisabled(t *testing.T) {
-	date := time.Date(2026, 10, 3, 9, 30, 0, 0, time.UTC)
-	tt := dateFieldTester(&date, DateFieldProps{Label: "Due", Disabled: true})
+	date := ui.NewSignal(time.Date(2026, 10, 3, 9, 30, 0, 0, time.UTC))
+	tt := dateFieldTester(date, DateFieldProps{Label: "Due", Disabled: true})
 	tt.Frame()
 
 	info, ok := tt.AccessByRole(ui.RolePopUpButton, "Due")
@@ -98,17 +99,18 @@ func TestDateFieldDisabled(t *testing.T) {
 	if _, ok := tt.AccessByRole(ui.RoleTable, ""); ok {
 		t.Error("a disabled date field opened its calendar")
 	}
-	if !date.Equal(time.Date(2026, 10, 3, 9, 30, 0, 0, time.UTC)) {
-		t.Errorf("a disabled date field changed the date to %s", date)
+	want := time.Date(2026, 10, 3, 9, 30, 0, 0, time.UTC)
+	if got := date.Get(); !got.Equal(want) {
+		t.Errorf("a disabled date field changed the date to %s", got)
 	}
 }
 
 // The field is a trigger: the pointer over it is a hand, as over Select.
 func TestDateFieldPointerIsHand(t *testing.T) {
-	date := time.Date(2026, 10, 3, 9, 30, 0, 0, time.UTC)
+	date := ui.NewSignal(time.Date(2026, 10, 3, 9, 30, 0, 0, time.UTC))
 	var box ui.Rect
 	tt := ui.NewTester(func() {
-		box = DateField(&date, DateFieldProps{Label: "Due"}).Bounds()
+		box = DateField(date, DateFieldProps{Label: "Due"}).Bounds()
 	}, 400, 480)
 	tt.Frame()
 
@@ -121,7 +123,7 @@ func TestDateFieldPointerIsHand(t *testing.T) {
 // DateField needs the date it edits; a nil one is a programming error.
 func TestDateFieldNilDatePanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		DateField(nil, nil, DateFieldProps{})
+		DateField(nil, DateFieldProps{})
 	})
 	if !panicked {
 		t.Fatal("DateField with a nil date pointer did not panic")

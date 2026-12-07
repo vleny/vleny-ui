@@ -39,7 +39,7 @@ type ComboboxProps struct {
 //
 // The option that matches the typed text first is shown first, and the match
 // ignores case and surrounding spaces.
-func Combobox(text *string, options []string, p ComboboxProps) ui.Element {
+func Combobox(text *ui.Signal[string], options []string, p ComboboxProps) ui.Element {
 	c := ui.Current()
 	if text == nil {
 		panic("vlenyui: Combobox needs a non-nil text pointer")
@@ -48,30 +48,31 @@ func Combobox(text *string, options []string, p ComboboxProps) ui.Element {
 	cb := ui.ComboboxBase(text)
 	in := cb.Input
 	rtl := c.Direction() == ui.RightToLeft
-	active := cb.Open() || in.FocusVisible() || in.Hovered()
 
 	// The chevron sits at the trigger's end, outside the text: draw it in the
 	// input's paint, as the input lays out no children, and keep the text
 	// clear of its slot.
 	left, right := comboboxPads(rtl)
 	m := inputMetrics(tk)
-	// TODO(mygo 1.0): .Height(m.height) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Height(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .Padding(right) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Padding(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	// TODO(mygo 1.0): .PlaceholderColor(tk.TextPlaceholder) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.PlaceholderColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-	in = controlBox(in, tk, m, triggerFill(tk, in), controlBorder(tk, active), tk.TextPrimary).
-		Style(s.Height(m.height), s.Padding(controlPadY, right, controlPadY, left), s.PlaceholderColor(tk.TextPlaceholder)).
-		AutoComplete(ui.AutoCompleteList).Disabled(p.Disabled).
-		Placeholder(p.Placeholder)
-	in = fieldEdge(in, tk, cb.Open() || in.FocusVisible(), false)
-	withWidth(in, p.Width)
+	in.AutoComplete(ui.AutoCompleteList)
+	if p.Placeholder != "" {
+		in.Placeholder(p.Placeholder)
+	}
+	el := in.Element.Disabled(p.Disabled)
+	el = controlBox(el, tk, m, tk.ControlFill, tk.Border, tk.TextPrimary).
+		Style(s.Height(m.height), s.Padding(controlPadY, right, controlPadY, left), s.PlaceholderColor(tk.TextPlaceholder))
+	el = el.Style(triggerFillStates(tk))
+	el = fieldEdge(el, tk, false, false)
+	el = withWidth(el, p.Width)
 	chevron := Icon("chevron-down")
-	in.DrawOver(func(pl *ui.Painter, r ui.Rect) {
+	el.DrawOver(func(pl *ui.Painter, r ui.Rect) {
 		// Below the chevron's slot plus its own size, the glyph is left
 		// out; the inset stays reserved, so a trigger this narrow may show
 		// no text either, and the caller should give it room.
 		if r.W < comboboxChevronSlot+selectGlyphSize {
 			return
 		}
+		tk := theme.Of()
 		x := r.X + r.W - controlPadX - selectGlyphSize
 		if rtl {
 			x = r.X + controlPadX
@@ -80,12 +81,28 @@ func Combobox(text *string, options []string, p ComboboxProps) ui.Element {
 		pl.Icon(chevron, ui.Rect{X: x, Y: y, W: selectGlyphSize, H: selectGlyphSize}, tk.Icon)
 	})
 
-	// The base reports whether the text is what the user typed; matching is
-	// the wrapper's, as in MyGo's own Combobox, and runs only while typing.
-	shown := options
-	if cb.Filtering() {
-		shown = comboboxMatching(options, *text)
-	}
+	// A choice selects the whole text, so the next keystroke replaces it as it
+	// did when the base exposed Chosen. The base writes the choice before the
+	// option's OnClick runs.
+	choose := func() { in.SetTextSelection(0, math.MaxInt) }
+	// The base moves the highlight only when the arrows do; Enter right after
+	// typing, with nothing highlighted, chooses the first option the text
+	// matches, as the old wrapper's typing highlight did.
+	in.OnSubmit(func() {
+		if !cb.Open() || !cb.Filtering() {
+			return
+		}
+		if _, ok := cb.Highlighted(); ok {
+			return
+		}
+		shown := comboboxOptions(cb, text, options)()
+		if len(shown) == 0 {
+			return
+		}
+		in.ReplaceText(0, math.MaxInt, shown[0])
+		in.SetTextSelection(0, math.MaxInt)
+		cb.Close()
+	})
 	cb.Popup(func(panel ui.Element) {
 		// The base attaches the popup flush to the input, as the select's
 		// popup sits against its trigger.
@@ -93,21 +110,26 @@ func Combobox(text *string, options []string, p ComboboxProps) ui.Element {
 		scroll := ui.ScrollView().Style(s.Shrink(1))
 		scroll.Children(func() {
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
-				for _, opt := range shown {
-					comboboxItem(tk, cb, opt)
-				}
+				ui.For(comboboxOptions(cb, text, options),
+					func(opt string) string { return opt },
+					func(opt string) { comboboxItem(tk, cb, opt, choose) })
 			})
 		})
-	})
-	// Chosen flushes the options' input, so a click or Enter applies in this
-	// build pass. Replace the whole text as one edit and keep it selected, so
-	// the next keystroke replaces the choice.
-	// TODO(mygo 1.0): .Chosen is not in 1.0: see docs/ui/migration.md
-	if choice, ok := cb.Chosen(); ok {
-		in.ReplaceText(0, math.MaxInt, choice)
-		in.SetTextSelection(0, math.MaxInt)
+	}, ui.Placement{})
+	return el
+}
+
+// comboboxOptions yields the options to show: all of them until the user types,
+// then those containing the text, ignoring case and surrounding spaces. The
+// function reads the base's filtering and the text, so the popup follows
+// typing.
+func comboboxOptions(cb *ui.ComboboxParts, text *ui.Signal[string], options []string) func() []string {
+	return func() []string {
+		if !cb.Filtering() {
+			return options
+		}
+		return comboboxMatching(options, text.Get())
 	}
-	return in
 }
 
 // comboboxChevronSlot is the trigger's inset at the chevron's end: the control
@@ -126,14 +148,18 @@ func comboboxPads(rightToLeft bool) (left, right float32) {
 // comboboxItem builds one option with the select's row recipe: the highlighted
 // row takes the tertiary fill, and the row is named by its text. It is the same
 // row as select.go's selectItem; a change to the recipe needs to move both.
-func comboboxItem(tk *theme.Tokens, cb ui.ComboboxParts, option string) {
+// onChoose, when not nil, runs after the choice writes the text, as selecting
+// it does.
+func comboboxItem(tk *theme.Tokens, cb *ui.ComboboxParts, option string, onChoose func()) {
 	item := cb.Item(option)
-	stylePopupRow(item, tk, popupRowProps{
-		gap:         selectGap,
-		fg:          tk.TextPrimary,
-		highlighted: item.Highlighted(),
-	}).Label(option)
-	item.Children(func() { ui.Text(option).Style(s.SingleLine(true)) })
+	row := stylePopupRow(item, tk, popupRowProps{
+		gap: selectGap,
+		fg:  tk.TextPrimary,
+	}).Style(s.Checked(s.Background(tk.FillSubtle))).Label(option)
+	if onChoose != nil {
+		row.OnClick(onChoose)
+	}
+	row.Children(func() { ui.Text(option).Style(s.SingleLine(true)) })
 }
 
 // comboboxMatching returns the options containing query, ignoring case and

@@ -52,7 +52,7 @@ func TestInputMetrics(t *testing.T) {
 
 func TestInputNilValue(t *testing.T) {
 	// Input checks value before it reads c, so the nil context never matters.
-	msg, panicked := recoverMessage(func() { Input(nil, nil, InputProps{}) })
+	msg, panicked := recoverMessage(func() { Input(nil, InputProps{}) })
 	if !panicked {
 		t.Fatal("Input with a nil value did not panic")
 	}
@@ -66,28 +66,28 @@ func TestInputNilValue(t *testing.T) {
 // focuses.
 func TestControlTransition(t *testing.T) {
 	tr := controlTransition
-	if tr.Duration != MotionFast {
-		t.Errorf("duration = %v, want %v", tr.Duration, MotionFast)
+	if tr.Animation.Duration != MotionFast {
+		t.Errorf("duration = %v, want %v", tr.Animation.Duration, MotionFast)
 	}
-	if tr.Ease == nil {
+	if tr.Animation.Ease == nil {
 		t.Error("ease is nil, want the standard curve")
 	}
 	if !tr.Colors {
 		t.Error("Colors is off: the border would snap")
 	}
-	if tr.Position || tr.Size || tr.Shadows {
-		t.Errorf("Position %v, Size %v, Shadows %v; want colors only",
-			tr.Position, tr.Size, tr.Shadows)
+	if tr.Position || tr.Size || tr.Shadow {
+		t.Errorf("Position %v, Size %v, Shadow %v; want colors only",
+			tr.Position, tr.Size, tr.Shadow)
 	}
 }
 
 // Password marks the field as a password to assistive technology and keeps the
-// text out of its accessible value; typing still writes *value. Without the
-// flag the input reports itself as plain and shows its text.
+// text out of its accessible value; typing still writes value. Without the flag
+// the input reports itself as plain and shows its text.
 func TestInputPasswordHidesText(t *testing.T) {
-	value := ""
+	value := ui.NewSignal("")
 	tt := ui.NewTester(func() {
-		Input(&value, InputProps{Password: true}).Label("Password")
+		Input(value, InputProps{Password: true}).Label("Password")
 	}, 320, 240)
 	tt.Frame()
 
@@ -102,16 +102,16 @@ func TestInputPasswordHidesText(t *testing.T) {
 	tt.Key(0, ui.KeyTab)
 	tt.Type("s3cret")
 	tt.Frame()
-	if value != "s3cret" {
-		t.Errorf("typed value = %q, want s3cret", value)
+	if got := value.Get(); got != "s3cret" {
+		t.Errorf("typed value = %q, want s3cret", got)
 	}
 	if info, ok := tt.AccessByRole(ui.RoleTextField, "Password"); !ok || info.Value != "" {
 		t.Errorf("password field accessible value = %q, want it empty", info.Value)
 	}
 
-	plain := ""
+	plain := ui.NewSignal("")
 	pt := ui.NewTester(func() {
-		Input(&plain, InputProps{}).Label("Name")
+		Input(plain, InputProps{}).Label("Name")
 	}, 320, 240)
 	pt.Frame()
 	if info, ok := pt.AccessByRole(ui.RoleTextField, "Name"); !ok || info.Password {
@@ -123,9 +123,9 @@ func TestInputPasswordHidesText(t *testing.T) {
 // hides text only in a single-line input: the area stays a plain multi-line
 // field.
 func TestTextAreaPasswordDoesNothing(t *testing.T) {
-	value := ""
+	value := ui.NewSignal("")
 	tt := ui.NewTester(func() {
-		TextArea(&value, TextAreaProps{Password: true}).Label("Notes")
+		TextArea(value, TextAreaProps{Password: true}).Label("Notes")
 	}, 320, 240)
 	tt.Frame()
 
