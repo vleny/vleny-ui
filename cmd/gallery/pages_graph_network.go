@@ -175,6 +175,7 @@ func drawNetworkTopology(g *gallery) {
 	drawNodeCanvas(nodeCanvas{
 		demo:  d,
 		label: "家庭网络拓扑图",
+		bg:    g.nodeBg,
 		band: func() {
 			vui.Lucide("house", 16, tk.TextSecondary).Style(style.AlignSelf(style.Center))
 			ui.Text("家庭网络").Style(style.FontSize(vui.BodySize), style.FontWeight(style.Weight(vui.FontWeightSemibold)), style.TextColor(tk.TextPrimary))
@@ -188,7 +189,6 @@ func drawNetworkTopology(g *gallery) {
 			netWANType: device, netRouterType: device, netSwitchType: device,
 			netAPType: device, netLeafType: device,
 		},
-		grid:   true,
 		height: 520,
 		edge:   link,
 		typeColors: map[graph.DataTypeID]style.Color{

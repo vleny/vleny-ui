@@ -72,6 +72,8 @@ type gallery struct {
 	// nodeDemos holds each node editor sample's graph, registry and view
 	// state, keyed by the sample's part ID and built on its first frame.
 	nodeDemos map[string]*nodeDemo
+	// nodeBg is the background style every node editor sample shows.
+	nodeBg *ui.Signal[int]
 	// light draws the light palette instead of the dark one.
 	light *ui.Signal[bool]
 
@@ -196,6 +198,7 @@ func newGallery() *gallery {
 		narrow:   ui.NewSignal(false),
 		navQuery: ui.NewSignal(""),
 		light:    ui.NewSignal(false),
+		nodeBg:   ui.NewSignal(0),
 		open:     sectionToggles(),
 		seen:     map[string]bool{},
 		name:     ui.NewSignal("Vleny"),

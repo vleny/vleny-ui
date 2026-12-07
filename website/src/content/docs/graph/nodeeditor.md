@@ -17,6 +17,11 @@ entries:
   - "EdgeDash"
   - "EdgeDashResolver"
   - "NodeEditorEdgeStyle"
+  - "NodeEditorBackground"
+  - "NodeEditorBackgroundStyle"
+  - "NodeEditorBackgroundColors"
+  - "NodeEditorBackgroundRenderer"
+  - "NodeEditorBackgroundView"
 order: 0
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/nodeeditor.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NodeEditor"
@@ -44,6 +49,35 @@ vui.NodeEditor(vui.NodeEditorProps{
 ```
 
 `State` 为零值时控件会自建内部状态；需要工具栏、快捷键或外部按钮驱动视图时，自己 `NewNodeEditorState()` 并把同一指针传进来。
+
+画布背景由 `Background` 选择。零值是线网格，颜色取主题角色，跟随亮 / 暗外观：
+
+```go title="view.go"
+vui.NodeEditor(vui.NodeEditorProps{
+	Graph: g, Registry: reg, State: st, Label: "节点图",
+	Background: vui.NodeEditorBackground{
+		Style: vui.NodeEditorBackgroundDots,
+		Size:  24,
+		// 可选：零值字段保持主题角色；LightDark 对让自定义配色也跟随亮 / 暗。
+		Colors: vui.NodeEditorBackgroundColors{
+			Minor: style.LightDark(style.Hex("#C8CDD4"), style.Hex("#4A4F57")),
+		},
+	},
+})
+```
+
+需要图片、渐变、等距或任意图案时，用 `BackgroundRenderer` 接管整块画布。它拥有底色，运行时内置风格不再绘制，`HideGrid` 也不会关掉它：
+
+```go title="view.go"
+BackgroundRenderer: func(p *ui.Painter, v vui.NodeEditorBackgroundView) {
+	p.Fill(v.Area, v.Theme.Canvas, 0)
+	// v.Visible 是可见世界矩形；v.View.WorldToScreen 返回画布局部坐标，
+	// 落到 Painter 上时再加上 v.Area.X / v.Area.Y。回调每帧运行一次，
+	// 图片解码与布局不要放在这里。
+},
+```
+
+`HideGrid` 与 `GridSize` 是兼容字段：前者等价于 `Background.Style = NodeEditorBackgroundNone`，后者等价于 `Background.Size`；新字段优先。
 
 节点主体里的可编辑控件由 `Widgets` 声明，控件本身是真实的 MyGo 元素，与画布同层并按视口缩放：
 
@@ -161,8 +195,10 @@ func NodeEditor(p NodeEditorProps) ui.Element
 | Extra | any | 原样放进 `NodeView.Extra`，控件不读；渲染器用它取引擎状态或服务。 |
 | Label | string | 画布的无障碍名称；空字符串不命名。 |
 | ReadOnly | bool | 保留选中、平移与缩放，拒绝一切修改。 |
-| HideGrid | bool | 不画网格。 |
-| SnapToGrid | bool | 拖动与缩放吸附网格；`GridSize` 为零时取 `nodeGridSize`。 |
+| Background | NodeEditorBackground | 内置背景：风格、间距、格纸主格数与颜色覆盖；零值是线网格。 |
+| BackgroundRenderer | NodeEditorBackgroundRenderer | 完全接管背景（含底色），优先于 `Background`。 |
+| HideGrid | bool | 不画网格。已弃用：用 `Background.Style = NodeEditorBackgroundNone`。 |
+| SnapToGrid | bool | 拖动与缩放吸附网格；`Background.Size` 为零时取 `nodeGridSize`。 |
 | DisableSnapAlign | bool | 关闭拖动时对其他节点边缘与中心的对齐参考线。 |
 | Resizable | bool | 开启节点与组框的缩放：节点在悬停或单选、组在单选时显示四角与上下边中点手柄。零值关闭，不改变原有行为。 |
 | MinNodeSize | graph.Size | 缩放的最小尺寸，世界单位；零值取默认值，保留标题与所有端口行。 |
@@ -171,7 +207,7 @@ func NodeEditor(p NodeEditorProps) ui.Element
 | EdgeStyle | NodeEditorEdgeStyle | 连线走向：`NodeEditorEdgeBezier`（默认）或 `NodeEditorEdgeStraight`。 |
 | DoubleClickEntersSubgraph | bool | 双击子图宿主进入其定义；关闭时只触发 `OnNodeDoubleClick`。 |
 | AddSearch | bool | 双击空白画布打开搜索添加面板；默认关闭，双击只清空选中。 |
-| GridSize | float64 | 网格间距与世界坐标吸附步长；零值取令牌。 |
+| GridSize | float64 | 网格间距与世界坐标吸附步长；零值取令牌。已弃用：用 `Background.Size`。 |
 | MinZoom, MaxZoom | float64 | 缩放上下限；零值取令牌。 |
 | Renderers | map[graph.NodeTypeID]NodeRenderer | 按类型替换节点主体。 |
 | DefaultRenderer | NodeRenderer | 没有类型条目时的主体渲染器；也为 `nil` 时画默认主体。 |
@@ -185,6 +221,48 @@ func NodeEditor(p NodeEditorProps) ui.Element
 | GroupColors | map[string]style.Color | 把组的 `Color` 键映射到组框与标题栏的色调；缺失的键保持默认外观，控件不解释键本身。 |
 | Labels | NodeEditorLabels | 控件自绘的占位、子图与添加面板文案。 |
 | Events | NodeEditorEvents | 选中、变更、诊断、右键、保存等回调，见[事件与覆盖层](events)。 |
+
+### NodeEditorBackground
+
+```go title="type" sig
+type NodeEditorBackground struct {
+	Style      NodeEditorBackgroundStyle
+	Size       float64
+	MajorEvery int
+	Colors     NodeEditorBackgroundColors
+}
+```
+
+`Style` 取 `NodeEditorBackgroundLines`（零值）、`NodeEditorBackgroundNone`、`NodeEditorBackgroundDots`、`NodeEditorBackgroundCross` 或 `NodeEditorBackgroundGraphPaper`。`Size` 是世界间距，零值取 `nodeGridSize`，同时作为吸附步长。`MajorEvery` 只作用于格纸风格，零值取 `nodeGridMajorEvery`。`Colors` 覆盖主题颜色。
+
+### NodeEditorBackgroundColors
+
+```go title="type" sig
+type NodeEditorBackgroundColors struct {
+	Fill  style.Color
+	Minor style.Color
+	Major style.Color
+}
+```
+
+`Fill` 是底色，零值取主题的 canvas；`Minor` 是线、点或十字的颜色，零值取主题的 hairline；`Major` 是格纸粗线的颜色，零值取主题的 border。任一字段都可以传 `style.LightDark` 对，让自定义配色也分亮 / 暗。
+
+### NodeEditorBackgroundView 与 NodeEditorBackgroundRenderer
+
+```go title="type" sig
+type NodeEditorBackgroundView struct {
+	Area     ui.Rect
+	Visible  graph.Rect
+	View     graph.Viewport
+	Theme    *theme.Tokens
+	GridSize float64
+	Size     graph.Size
+}
+
+type NodeEditorBackgroundRenderer func(p *ui.Painter, view NodeEditorBackgroundView)
+```
+
+渲染器在屏幕坐标下运行：`Area` 是画布矩形，`Visible` 是可见世界矩形，`View` 用来做世界与屏幕的换算，`Theme` 是当前亮 / 暗解析结果（只读快照）。它每帧运行一次，**必须便宜**，不能回查元素或修改图。非 `nil` 时控件不再画内置底色与图案。
 
 ### NodeEditorLabels
 
@@ -325,6 +403,11 @@ type NodeWidgetView struct {
 ## 行为与约束
 
 - 控件不构建页面、不提供导航；只绘制交给它的图与槽位。
+- 背景画在节点与连线之下，随视图平移、缩放；线宽、点半径与十字臂按屏幕 DIP 保持大小。
+- 内置风格共用一套 LOD：屏幕间距低于 `nodeGridMinSpacing` 时步长加倍；线数或交点标记数超过上限时再按五倍放大，避免低缩放画爆帧。
+- `Background.Size` 同时是 `SnapToGrid` 的步长；`GridSize` 是兼容字段，新字段优先。
+- 颜色零值取主题角色，亮 / 暗自动；覆盖色可传 `style.LightDark` 对。`BackgroundRenderer` 非 `nil` 时它拥有整个背景（包括底色），内置风格与 `HideGrid` 都不再生效。
+- `BackgroundRenderer` 在屏幕空间运行，适合同步绘制；图片解码、纹理上传与布局不能放进回调。
 - 指针以屏幕 DIP 进入，控件用视图逆变换换到世界坐标；平移和缩放不会改写节点位置。
 - 只渲染视口内的节点与边，长图滚动与框选不遍历整张图。
 - 节点主体、端口、连线与选中轮廓每帧重画；几何只在图修订号或注册表变化时重建。

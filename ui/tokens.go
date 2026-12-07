@@ -859,8 +859,23 @@ const (
 	nodeWidgetMinZoom  float32 = 0.5
 	nodeGridSize       float32 = 20
 	nodeGridMinSpacing float32 = 12
-	nodeSnapThreshold  float32 = 6
-	nodeDragThreshold  float32 = 3
+	// nodeGridMajorEvery is how many minor cells make one major cell on the
+	// graph-paper background.
+	nodeGridMajorEvery = 5
+	// nodeGridDotRadius and nodeGridCrossArm are the screen sizes of the dot
+	// and cross marks. Both divide by the zoom like line widths do, so a mark
+	// keeps its size while the canvas scales.
+	nodeGridDotRadius float32 = 1.2
+	nodeGridCrossArm  float32 = 3
+	// nodeGridMajorWidth is the screen width of a graph-paper major line.
+	nodeGridMajorWidth float32 = 1.5
+	// nodeGridMaxLines and nodeGridMaxMarks bound one background pass. Lines
+	// count rows plus columns; dots and crosses count intersections, which
+	// can be far denser at the same spacing.
+	nodeGridMaxLines          = 4000
+	nodeGridMaxMarks          = 8000
+	nodeSnapThreshold float32 = 6
+	nodeDragThreshold float32 = 3
 	// A finger is about 9 mm wide and lands with a few DIPs of jitter, so a
 	// coarse pointer gets its own steps: a hit area of roughly a fingertip,
 	// a drag that waits out the jitter, and a body edge that still catches a
