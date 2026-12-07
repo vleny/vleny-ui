@@ -29,11 +29,13 @@ func nameExistingNodes(g *graph.Graph) {
 	}
 }
 
-// nodeAddDoubleClick sends the two presses the tester's click counter reads as
-// one double click.
+// nodeAddDoubleClick sends two presses a double click: the tester counts
+// clicks itself no longer, so the second press says it is the second.
 func nodeAddDoubleClick(tr *ui.Tester, x, y float32) {
-	tr.ClickAt(ui.Point{X: x, Y: y})
-	tr.ClickAt(ui.Point{X: x, Y: y})
+	p := ui.Point{X: x, Y: y}
+	tr.ClickAt(p)
+	tr.PressButton(p, 0, 2)
+	tr.ReleaseButton(p, 0)
 }
 
 // nodeAddTester builds an editor with the add-node palette and labels on.

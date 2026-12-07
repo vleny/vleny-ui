@@ -18,12 +18,13 @@ func TestNodeEditorTouchDragPans(t *testing.T) {
 	tr := nodeEditorTester(t, g, r, st)
 	tr.Frame()
 
-	tr.FingerDown(ui.Point{X: 20, Y: 20})
-	tr.FingerMove(ui.Point{X: 30, Y: 30}) // past the finger's slop; the pan starts here
+	tr.UsePointer(ui.PointerTouch, 0.5)
+	tr.PressButton(ui.Point{X: 20, Y: 20}, 0, 1)
+	tr.MoveTo(ui.Point{X: 30, Y: 30}) // past the finger's slop; the pan starts here
 	tr.Frame()
-	tr.FingerMove(ui.Point{X: 60, Y: 60})
+	tr.MoveTo(ui.Point{X: 60, Y: 60})
 	tr.Frame()
-	tr.FingerUp(ui.Point{X: 60, Y: 60})
+	tr.ReleaseButton(ui.Point{X: 60, Y: 60}, 0)
 	tr.Frame()
 
 	if st.mode != modeIdle {
@@ -69,12 +70,13 @@ func TestNodeEditorTouchPortTargetsAreLarger(t *testing.T) {
 	tr := nodeEditorTester(t, g, r, st)
 	tr.Frame()
 
-	tr.FingerDown(ui.Point{X: 274, Y: 120}) // 14 DIP beside the source's out port
+	tr.UsePointer(ui.PointerTouch, 0.5)
+	tr.PressButton(ui.Point{X: 274, Y: 120}, 0, 1) // 14 DIP beside the source's out port
 	tr.Frame()
 	if st.mode != modeLink {
 		t.Fatalf("a finger beside the port started mode %v, want link", st.mode)
 	}
-	tr.FingerUp(ui.Point{X: 274, Y: 120})
+	tr.ReleaseButton(ui.Point{X: 274, Y: 120}, 0)
 	tr.Frame()
 
 	mouse := NewNodeEditorState()
@@ -147,7 +149,8 @@ func TestNodeEditorTouchLongPressOpensMenu(t *testing.T) {
 	}, 600, 400)
 	tr.Frame()
 
-	tr.FingerDown(ui.Point{X: 150, Y: 95})
+	tr.UsePointer(ui.PointerTouch, 0.5)
+	tr.PressButton(ui.Point{X: 150, Y: 95}, 0, 1)
 	tr.Advance(nodeLongPressDelay + 20*time.Millisecond)
 	tr.Frame()
 
@@ -158,7 +161,7 @@ func TestNodeEditorTouchLongPressOpensMenu(t *testing.T) {
 		t.Fatalf("the long press left mode %v", st.mode)
 	}
 
-	tr.FingerUp(ui.Point{X: 150, Y: 95})
+	tr.ReleaseButton(ui.Point{X: 150, Y: 95}, 0)
 	tr.Frame()
 }
 
@@ -179,7 +182,8 @@ func TestNodeEditorTouchLongPressOpensAdd(t *testing.T) {
 	}, 600, 400)
 	tr.Frame()
 
-	tr.FingerDown(ui.Point{X: 300, Y: 200})
+	tr.UsePointer(ui.PointerTouch, 0.5)
+	tr.PressButton(ui.Point{X: 300, Y: 200}, 0, 1)
 	tr.Advance(nodeLongPressDelay + 20*time.Millisecond)
 	tr.Frame()
 
@@ -193,6 +197,6 @@ func TestNodeEditorTouchLongPressOpensAdd(t *testing.T) {
 		t.Fatalf("the long press left mode %v", st.mode)
 	}
 
-	tr.FingerUp(ui.Point{X: 300, Y: 200})
+	tr.ReleaseButton(ui.Point{X: 300, Y: 200}, 0)
 	tr.Frame()
 }

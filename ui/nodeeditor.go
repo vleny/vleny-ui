@@ -497,7 +497,11 @@ func NodeEditor(p NodeEditorProps) ui.Element {
 		st.bind(&p, area)
 		area.OnFocus(func(on bool) {
 			st.focused = on && area.FocusVisible()
-			st.invalidate()
+			// The focus ring is drawn by the canvas itself, so a repaint is
+			// enough. Invalidating here would rebuild the inline widgets in
+			// the middle of the press that moved the focus, which drops the
+			// click that press would have made.
+			area.Repaint()
 		})
 		area.OnPointer(st.pointerEvent).
 			OnPointerMove(st.pointerHover).
