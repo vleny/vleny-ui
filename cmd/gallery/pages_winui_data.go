@@ -20,8 +20,9 @@ func drawRating(g *gallery) {
 		Label:       "评分",
 		Description: "点击星星设置，再点一次清除",
 	}, func() {
-		vui.Rating(&g.rating, 5, vui.RatingProps{Label: "评分"})
-		vui.Hint(fmt.Sprintf("当前评分 %d / 5", g.rating))
+		vui.Rating(g.rating, 5, vui.RatingProps{Label: "评分"})
+		ui.Textf("当前评分 %d / 5", g.rating).Style(
+			s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(s.Palette.TextMuted))
 	})
 }
 
@@ -29,26 +30,29 @@ func drawRating(g *gallery) {
 // scrolls in, and the chosen item below it.
 func drawGridView(g *gallery) {
 	tk := theme.Of()
-	g.grid.Label = func(i int) string { return fmt.Sprintf("项目 %d", i+1) }
+	items := make([]int, 24)
+	for i := range items {
+		items[i] = i
+	}
 	ui.Column().Style(s.Gap(10)).Children(func() {
 		ui.Box().Style(s.Height(260), s.Width(s.Fill)).Children(func() {
-			vui.GridView(&g.grid, vui.GridViewProps{
-				Count:    24,
+			vui.GridView(items, func(i int) int { return i }, vui.GridViewProps{
 				MinWidth: 120,
 				Height:   96,
 				Label:    "项目网格",
-			}, func(i int) {
+			}, func(i int, _ ui.ListRow) {
 				ui.Column().Style(s.Width(s.Fill), s.Align(s.Center), s.Justify(s.Center), s.Gap(6)).Children(func() {
-					// TODO(mygo 1.0): .TextColor(tk.TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-					ui.Icon(vui.Icon(gridIcons[i%len(gridIcons)])).Size(28, 28).Style(s.TextColor(tk.TextSecondary))
+					ui.Icon(vui.Icon(gridIcons[i%len(gridIcons)])).Style(
+						s.FontSize(28), s.TextColor(tk.TextSecondary))
 					ui.Textf("项目 %d", i+1).Style(s.FontSize(vui.MetaSize))
 				})
-			}).Grow(1)
+			}).Select(g.gridSel)
 		})
-		if g.gridSel < 0 {
+		ui.Show(func() bool { return g.gridSel.Get() >= 0 }, func() {
+			ui.Text(func() string { return fmt.Sprintf("已选项目 %d", g.gridSel.Get()+1) }).Style(
+				s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(s.Palette.TextMuted))
+		}, func() {
 			vui.Hint("未选择项目")
-		} else {
-			vui.Hint(fmt.Sprintf("已选项目 %d", g.gridSel+1))
-		}
+		})
 	})
 }

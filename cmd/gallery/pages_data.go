@@ -60,14 +60,14 @@ func drawTags(g *gallery) {
 			vui.Tag("已发布", vui.TagProps{Variant: vui.TagFilled, Tone: vui.ToneSuccess})
 			vui.Tag("信息", vui.TagProps{DotColor: tk.Info})
 			vui.Tag("带图标", vui.TagProps{Icon: vui.Icon("check")})
-			for _, tag := range g.tags {
+			ui.For(g.tags, func(tag string) string { return tag }, func(tag string) {
 				vui.Tag(tag, vui.TagProps{
 					Variant:     vui.TagFilled,
 					Tone:        vui.ToneInfo,
 					OnRemove:    func() { g.removeTag(tag) },
 					RemoveLabel: "移除 " + tag,
 				})
-			}
+			})
 		})
 		vui.Hint("点击标签后面的移除按钮可以删除。")
 	})
@@ -161,10 +161,13 @@ func drawDataTable(g *gallery) {
 				{Title: "大小", ID: "size", Width: 60, Align: s.End},
 			}
 		}
+		items := make([]int, len(demoFiles))
+		for i := range items {
+			items[i] = i
+		}
 		ui.Column().Style(s.Height(320), s.Width(s.Fill)).Children(func() {
-			vui.DataTable(&g.table, vui.DataTableProps{
+			vui.DataTable(items, func(i int) int { return i }, vui.DataTableProps{
 				Columns: columns,
-				Rows:    len(demoFiles),
 				Label:   "文件数据表格",
 			}, func(row, col int) {
 				f := demoFiles[row]
@@ -178,82 +181,105 @@ func drawDataTable(g *gallery) {
 				default:
 					vui.DataText(f.modified)
 				}
-			})
+			}).Select(g.tableRow)
 		})
-		if g.tableRow >= 0 && g.tableRow < len(demoFiles) {
-			demoui.NoteLine("已选择：" + demoFiles[g.tableRow].name)
-		} else {
+		ui.Show(func() bool {
+			cur := g.tableRow.Get()
+			return cur >= 0 && cur < len(demoFiles)
+		}, func() {
+			ui.Text(func() string {
+				cur := g.tableRow.Get()
+				if cur < 0 || cur >= len(demoFiles) {
+					return ""
+				}
+				return "已选择：" + demoFiles[cur].name
+			}).Style(s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine),
+				s.TextColor(s.Palette.TextMuted), s.Wrap(true))
+		}, func() {
 			vui.Hint("尚未选择行。")
-		}
+		})
 	})
 }
 
 func drawListView(g *gallery) {
 	tk := theme.Of()
+	items := make([]int, len(demoFiles))
+	for i := range items {
+		items[i] = i
+	}
 	ui.Column().Style(s.Gap(8)).Children(func() {
 		ui.Column().Style(s.Height(320), s.Width(s.Fill)).Children(func() {
-			vui.ListView(&g.list, vui.ListViewProps{
-				Count: len(demoFiles),
+			vui.ListView(items, func(i int) int { return i }, vui.ListViewProps{
 				Label: "文件列表",
-			}, func(row ui.ListRow) {
-				f := demoFiles[row.Index]
-				ui.Row(row.Context).Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
-					vui.Lucide(row.Context, "file", 16, tk.TextTertiary)
-					ui.Column(row.Context).Style(s.Gap(2), s.Grow(1)).Children(func() {
-						// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Text(row.Context, f.name).Style(s.FontSize(vui.ControlTextSize), s.SingleLine(true), s.TextColor(tk.TextPrimary))
-						// TODO(mygo 1.0): .TextColor(tk.TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Text(row.Context, f.kind+" · "+f.size).
-							Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.SingleLine(true), s.TextColor(tk.TextSecondary))
+			}, func(item int, _ ui.ListRow) {
+				f := demoFiles[item]
+				ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
+					vui.Lucide("file", 16, tk.TextTertiary)
+					ui.Column().Style(s.Gap(2), s.Grow(1)).Children(func() {
+						ui.Text(f.name).Style(
+							s.FontSize(vui.ControlTextSize), s.SingleLine(true), s.TextColor(tk.TextPrimary))
+						ui.Text(f.kind+" · "+f.size).
+							Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine),
+								s.SingleLine(true), s.TextColor(tk.TextSecondary))
 					})
-					// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
-					if !compact() {
-						// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-						ui.Text(row.Context, f.modified).
+					ui.Show(func() bool { return !g.narrow.Get() }, func() {
+						ui.Text(f.modified).
 							Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(tk.TextTertiary))
-					}
+					})
 				})
-			})
+			}).Select(g.listRow)
 		})
-		if g.listRow >= 0 && g.listRow < len(demoFiles) {
-			demoui.NoteLine("已选择：" + demoFiles[g.listRow].name)
-		} else {
+		ui.Show(func() bool {
+			cur := g.listRow.Get()
+			return cur >= 0 && cur < len(demoFiles)
+		}, func() {
+			ui.Text(func() string {
+				cur := g.listRow.Get()
+				if cur < 0 || cur >= len(demoFiles) {
+					return ""
+				}
+				return "已选择：" + demoFiles[cur].name
+			}).Style(s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine),
+				s.TextColor(s.Palette.TextMuted), s.Wrap(true))
+		}, func() {
 			vui.Hint("点击一行选择；方向键与 Home/End 移动选择。")
-		}
+		})
 	})
 }
 
 // removeTag takes a tag out of the removable row.
 func (g *gallery) removeTag(tag string) {
-	for i, t := range g.tags {
-		if t == tag {
-			g.tags = append(g.tags[:i], g.tags[i+1:]...)
-			return
+	g.tags.Update(func(tags []string) []string {
+		out := make([]string, 0, len(tags))
+		for _, t := range tags {
+			if t != tag {
+				out = append(out, t)
+			}
 		}
-	}
+		return out
+	})
 }
 
-// infoBarDemoKey holds the demo info bar's open state on the page root.
-type infoBarDemoKey struct{}
-
 func drawMessages(g *gallery) {
-	c := ui.Current()
-	// TODO(mygo 1.0): ui.Local is gone: make the state in the component with ui.NewSignal, and clean up with ui.OnCleanup
-	open := ui.Local(c.Root(), infoBarDemoKey{}, func() bool { return true })
+	open := ui.NewSignal(true)
 	ui.Column().Style(s.Gap(12)).Children(func() {
-		vui.InfoBar(vui.InfoBarProps{
-			Tone:       vui.ToneWarning,
-			Open:       *open,
-			CloseLabel: "关闭这条消息",
-			OnClose:    func() { *open = false },
-		}, func(fg s.Color) {
-			ui.Text("连接较慢，部分内容可能延迟。").
-				Style(s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine), s.TextColor(fg))
+		// The bar shows while open holds; the rebuild also gives it a fresh
+		// dismissal state when the button brings it back.
+		ui.Dynamic(func() {
+			vui.InfoBar(vui.InfoBarProps{
+				Tone:       vui.ToneWarning,
+				Open:       open.Get(),
+				CloseLabel: "关闭这条消息",
+				OnClose:    func() { open.Set(false) },
+			}, func(fg s.Color) {
+				ui.Text("连接较慢，部分内容可能延迟。").
+					Style(s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine), s.TextColor(fg))
+			})
 		})
 		ui.Row().Style(s.Gap(12), s.Align(s.Center)).Children(func() {
-			if vui.SecondaryButton("重新显示").Clicked() {
-				*open = true
-			}
+			vui.SecondaryButton("重新显示").OnClick(func() {
+				open.Set(true)
+			})
 			vui.Hint("点消息条尾端的关闭按钮，观察高度伸缩把下方内容推开与合拢。")
 		})
 		ui.Column().Style(s.Gap(8)).Children(func() {
@@ -280,10 +306,8 @@ func drawProgress(g *gallery) {
 		} {
 			ui.Column().Style(s.Gap(4)).Children(func() {
 				ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-					// TODO(mygo 1.0): .TextColor(tk.TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Text(bar.name).Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(tk.TextSecondary))
 					ui.Box().Style(s.Grow(1))
-					// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 					ui.Textf("%.0f%%", bar.value*100).
 						Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(tk.TextTertiary))
 				})
@@ -310,7 +334,6 @@ func drawLoading(g *gallery) {
 		vui.Skeleton(240, 16)
 		vui.SkeletonText(3)
 	}
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if compact() {
 		// The 360-wide skeleton column does not fit beside the spinners,
 		// so the two families take a row each.
@@ -329,23 +352,23 @@ func drawLoading(g *gallery) {
 func drawEmpty(g *gallery) {
 	tk := theme.Of()
 	ui.Column().Style(s.Gap(8)).Children(func() {
-		// TODO(mygo 1.0): .Radius(tk.RadiusLG) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Background(tk.SurfaceRaised) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Column().Style(s.Height(220), s.Width(s.Fill), s.Radius(tk.RadiusLG), s.Background(tk.SurfaceRaised)).Children(func() {
 			vui.Empty(vui.EmptyProps{
 				Icon:        "package",
 				Title:       "这里还没有内容",
 				Description: "创建第一个项目后，它会出现在这里。",
 				Action: func() {
-					if vui.PrimaryButton("新建项目").Clicked() {
-						g.lastAction = "空态动作：新建项目"
-					}
+					vui.PrimaryButton("新建项目").OnClick(func() {
+						g.lastAction.Set("空态动作：新建项目")
+					})
 				},
 			})
 		})
-		if g.lastAction != "" {
-			demoui.NoteLine("最近动作：" + g.lastAction)
-		}
+		ui.Show(func() bool { return g.lastAction.Get() != "" }, func() {
+			ui.Text(func() string { return "最近动作：" + g.lastAction.Get() }).Style(
+				s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine),
+				s.TextColor(s.Palette.TextMuted), s.Wrap(true))
+		})
 	})
 }
 
@@ -365,12 +388,8 @@ func drawTypeScale(g *gallery) {
 			{"控件 Control", vui.ControlTextSize, vui.ControlTextLine},
 		} {
 			ui.Row().Style(s.Width(s.Fill), s.Align(s.Center), s.Gap(12)).Children(func() {
-				// TODO(mygo 1.0): .FontSize(step.size) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FontSize(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .FixedLineHeight(step.line) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.FixedLineHeight(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text("Vleny 组件画廊").Style(s.FontSize(step.size), s.FixedLineHeight(step.line), s.TextColor(tk.TextPrimary))
 				ui.Box().Style(s.Grow(1))
-				// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Textf("%s · %.0f/%.0f", step.name, step.size, step.line).
 					Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(tk.TextTertiary))
 			})
@@ -407,13 +426,8 @@ func drawPaletteSheet(g *gallery) {
 			{"Info", tk.Info},
 		} {
 			ui.Column().Style(s.Width(150), s.Gap(2)).Children(func() {
-				// TODO(mygo 1.0): .Radius(tk.RadiusSM) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Background(token.col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-				// TODO(mygo 1.0): .Border(tk.Border) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Box().Style(s.Height(28), s.Width(s.Fill), s.Radius(tk.RadiusSM), s.Background(token.col), s.BorderWidth(1), s.BorderColor(tk.Border))
-				// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(token.name).Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(tk.TextPrimary), s.SingleLine(true))
-				// TODO(mygo 1.0): .TextColor(tk.TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(demoui.HexColor(token.col)).Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(tk.TextTertiary), s.SingleLine(true))
 			})
 		}
@@ -421,7 +435,6 @@ func drawPaletteSheet(g *gallery) {
 }
 
 func drawSplit(g *gallery) {
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if compact() {
 		// A 240-wide first pane leaves the second one a few pixels at
 		// phone width; stack the two panes and drop the divider.
@@ -432,7 +445,7 @@ func drawSplit(g *gallery) {
 		vui.Hint("窄窗下两栏上下排列；宽窗口才显示可拖动的分隔线。")
 		return
 	}
-	vui.SplitPane(&g.splitSize, vui.SplitPaneProps{Reset: 240},
+	vui.SplitPane(g.splitSize, vui.SplitPaneProps{Reset: 240},
 		func() { splitPanel("第一栏", "双栏分隔，拖动中间的分隔线。") },
 		func() { splitPanel("第二栏", "双击分隔线回到 240 DIP。") },
 	)
@@ -452,7 +465,6 @@ func drawDividers(g *gallery) {
 			vui.Keycap("Shift")
 			vui.Keycap("P")
 		}
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if compact() {
 			// The trailing shortcut row keeps its keycaps on two rows
 			// instead of shrinking them to one letter per line.
@@ -486,7 +498,7 @@ func drawCards(g *gallery) {
 				},
 			}, func() {
 				vui.Hint("最近一次：12 分钟前")
-			}).Width(cardWidth)
+			}).Style(s.Width(cardWidth))
 			vui.Card(vui.CardProps{
 				Header:      "审计",
 				Description: "检查最近的访问记录。",
@@ -497,7 +509,7 @@ func drawCards(g *gallery) {
 				},
 			}, func() {
 				vui.Hint("上周 42 次访问")
-			}).Width(cardWidth)
+			}).Style(s.Width(cardWidth))
 			vui.Card(vui.CardProps{
 				Header:      "缓存",
 				Description: "2.4 GB 缩略图。",
@@ -505,7 +517,7 @@ func drawCards(g *gallery) {
 				Appearance:  vui.CardSubtle,
 			}, func() {
 				vui.Hint("上次清理：昨天")
-			}).Width(cardWidth)
+			}).Style(s.Width(cardWidth))
 		})
 	})
 	ui.Column().Style(s.Gap(8)).Children(func() {
@@ -514,15 +526,14 @@ func drawCards(g *gallery) {
 			Header:      "本月报告",
 			Description: "打开报表查看趋势。",
 			Preview: func() {
-				// TODO(mygo 1.0): .Background(tk.FillSubtle) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Column().Style(s.Width(s.Fill), s.Height(88), s.Background(tk.FillSubtle), s.Justify(s.Center), s.Align(s.Center)).Children(func() {
 					vui.Lucide("chart-line", 28, tk.Icon)
 				})
 			},
 			OnClick: func() {
-				g.lastAction = "卡片：打开本月报告"
+				g.lastAction.Set("卡片：打开本月报告")
 			},
-		}, nil).Width(sampleWidth(300))
+		}, nil).Style(s.Width(sampleWidth(300)))
 	})
 	ui.Column().Style(s.Gap(8)).Children(func() {
 		demoui.InlineLabel("头部操作 · 元信息 · 分栏页脚")
@@ -532,11 +543,11 @@ func drawCards(g *gallery) {
 				Description: "把旧集群的表复制到新集群。",
 				Icon:        vui.Icon("database"),
 				HeaderActions: func() {
-					if vui.ActionIcon(vui.Icon("ellipsis"), vui.ActionIconProps{
+					vui.ActionIcon(vui.Icon("ellipsis"), vui.ActionIconProps{
 						Title: "更多操作",
-					}).Clicked() {
-						g.lastAction = "卡片：更多操作"
-					}
+					}).OnClick(func() {
+						g.lastAction.Set("卡片：更多操作")
+					})
 				},
 				Meta: func() {
 					vui.Badge("进行中", vui.BadgeProps{Tone: vui.ToneInfo})
@@ -551,7 +562,7 @@ func drawCards(g *gallery) {
 				},
 			}, func() {
 				vui.Hint("已复制 12 / 30 张表")
-			}).Width(sampleWidth(360))
+			}).Style(s.Width(sampleWidth(360)))
 			vui.Card(vui.CardProps{
 				Leading: func() {
 					vui.Avatar("Ada Lovelace", nil, vui.AvatarProps{Size: 32})
@@ -563,12 +574,14 @@ func drawCards(g *gallery) {
 				},
 			}, func() {
 				vui.Hint("手上有 3 个任务")
-			}).Width(cardWidth)
+			}).Style(s.Width(cardWidth))
 		})
 	})
-	if g.lastAction != "" {
-		demoui.NoteLine("最近动作：" + g.lastAction)
-	}
+	ui.Show(func() bool { return g.lastAction.Get() != "" }, func() {
+		ui.Text(func() string { return "最近动作：" + g.lastAction.Get() }).Style(
+			s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine),
+			s.TextColor(s.Palette.TextMuted), s.Wrap(true))
+	})
 }
 
 func drawSettings(g *gallery) {
@@ -578,58 +591,58 @@ func drawSettings(g *gallery) {
 			Description: "在后台保持文件一致。",
 			Icon:        vui.Icon("refresh-cw"),
 		}, func() {
-			vui.Switch(&g.settingsSync).Label("同步")
+			vui.Switch(g.settingsSync).Label("同步")
 		})
 		vui.SettingsCard(vui.SettingsCardProps{
 			Header:      "网络设置",
 			Description: "代理、DNS 与证书。",
 			Icon:        vui.Icon("wifi"),
 			OnClick: func() {
-				g.lastAction = "设置卡：打开网络设置"
+				g.lastAction.Set("设置卡：打开网络设置")
 			},
 		}, nil)
-		vui.SettingsExpander(&g.settingsOpen, vui.SettingsExpanderProps{
+		vui.SettingsExpander(g.settingsOpen, vui.SettingsExpanderProps{
 			Header:       "高级",
 			Description:  "较少改动的选项。",
 			Icon:         vui.Icon("settings"),
 			ChevronLabel: "展开高级设置",
 		}, func() {
-			if vui.SecondaryButton("管理").Clicked() {
-				g.lastAction = "展开器头部：管理"
-			}
+			vui.SecondaryButton("管理").OnClick(func() {
+				g.lastAction.Set("展开器头部：管理")
+			})
 		}, func() {
 			vui.SettingsItem(vui.SettingsCardProps{
 				Header:      "Wi-Fi",
 				Description: "连接到已知网络。",
 			}, func() {
-				vui.Switch(&g.settingsWifi).Label("Wi-Fi")
+				vui.Switch(g.settingsWifi).Label("Wi-Fi")
 			})
 			vui.SettingsItem(vui.SettingsCardProps{
 				Header:      "自动备份",
 				Description: "关闭后只保留本地副本。",
 			}, func() {
-				vui.Switch(&g.settingsBackup).Label("自动备份")
+				vui.Switch(g.settingsBackup).Label("自动备份")
 			})
 			vui.SettingsItem(vui.SettingsCardProps{
 				Header:      "清除缓存",
 				Description: "删除下载的缩略图。",
 				OnClick: func() {
-					g.lastAction = "设置项：清除缓存"
+					g.lastAction.Set("设置项：清除缓存")
 				},
 			}, nil)
 		})
-		if g.lastAction != "" {
-			demoui.NoteLine("最近动作：" + g.lastAction)
-		}
+		ui.Show(func() bool { return g.lastAction.Get() != "" }, func() {
+			ui.Text(func() string { return "最近动作：" + g.lastAction.Get() }).Style(
+				s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine),
+				s.TextColor(s.Palette.TextMuted), s.Wrap(true))
+		})
 	})
 }
 
 // splitPanel is one side of the split-pane demonstration.
 func splitPanel(title, note string) {
 	tk := theme.Of()
-	// TODO(mygo 1.0): .Background(tk.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 	ui.Column().Style(s.Height(180), s.Width(s.Fill), s.Padding(12), s.Gap(4), s.Background(tk.Surface)).Children(func() {
-		// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 		ui.Text(title).Style(s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine), s.TextColor(tk.TextPrimary))
 		demoui.NoteLine(note)
 	})

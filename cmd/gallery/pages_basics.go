@@ -111,17 +111,13 @@ func drawOverview(g *gallery) {
 			{"SurfaceOverlay", tk.SurfaceOverlay},
 		}
 		swatch := func(s surface) {
-			// TODO(mygo 1.0): .Radius(tk.RadiusMD) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			// TODO(mygo 1.0): .Background(s.col) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 			ui.Column().Style(style.Grow(1), style.Height(72), style.Padding(12), style.Justify(style.End), style.Radius(tk.RadiusMD), style.Background(s.col)).Children(func() {
-				// TODO(mygo 1.0): .TextColor(tk.TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
 				ui.Text(s.name).Style(style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine), style.TextColor(tk.TextSecondary))
 			})
 		}
 		// A name like SurfaceOverlay cannot shrink below its word on one row
 		// at phone width, so the swatches pair up instead of pushing the last
 		// one past the page edge.
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if compact() {
 			ui.Column().Style(style.Gap(12)).Children(func() {
 				ui.Row().Style(style.Width(style.Fill), style.Gap(12)).Children(func() {
@@ -160,8 +156,8 @@ func drawButtons(g *gallery) {
 			vui.DangerConfirmButton("确认删除")
 		})
 		sampleRow("行内与文字", func() {
-			vui.SecondaryButton("行动作").MinWidth(72)
-			vui.PrimaryButton("行主按钮").MinWidth(96)
+			vui.SecondaryButton("行动作").Style(style.MinWidth(72))
+			vui.PrimaryButton("行主按钮").Style(style.MinWidth(96))
 			vui.SmallGhostButton("小号幽灵")
 			vui.GhostButtonColor("警告文字", tk.Warning)
 			vui.ColumnRule()
@@ -173,12 +169,14 @@ func drawButtons(g *gallery) {
 				vui.DisabledTip("该动作需要先选择项目", func() ui.Element {
 					return vui.SecondaryButton("禁用按钮").Disabled(true)
 				})
-				if vui.GhostButton("触发提示").Clicked() {
-					g.lastAction = "按钮点击回调"
-				}
-				if g.lastAction != "" {
-					vui.Hint("最近动作：" + g.lastAction)
-				}
+				vui.GhostButton("触发提示").OnClick(func() {
+					g.lastAction.Set("按钮点击回调")
+				})
+				ui.Show(func() bool { return g.lastAction.Get() != "" }, func() {
+					ui.Text(func() string { return "最近动作：" + g.lastAction.Get() }).Style(
+						style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine),
+						style.TextColor(style.Palette.TextMuted))
+				})
 			})
 		})
 		sampleRow("尺寸", func() {
@@ -225,15 +223,19 @@ func drawComboButtons(g *gallery) {
 					{Label: "另存为…", Shortcut: "Ctrl S"},
 					{Label: "导出副本"},
 				},
-				OnClick:   func() { g.lastAction = "保存" },
-				OnPick:    func(i int) { g.lastAction = []string{"另存为", "导出副本"}[i] },
+				OnClick:   func() { g.lastAction.Set("保存") },
+				OnPick:    func(i int) { g.lastAction.Set([]string{"另存为", "导出副本"}[i]) },
 				MoreLabel: "更多保存方式",
 			})
 		})
 		sampleRow("菜单", func() {
-			vui.MenuButton("菜单", g.demoMenuItems(), g.pickMenuItem)
-			trigger := vui.Menu(&g.menuOpen, g.demoMenuItems(), g.pickMenuItem)
-			vui.StyleButton(trigger, "更多操作", vui.ButtonProps{})
+			// The checked rows read signals, so the menu is rebuilt when the
+			// choice changes.
+			ui.Dynamic(func() {
+				vui.MenuButton("菜单", g.demoMenuItems(), g.pickMenuItem)
+				trigger := vui.Menu(g.menuOpen, g.demoMenuItems(), g.pickMenuItem)
+				vui.StyleButton(trigger, "更多操作", vui.ButtonProps{})
+			})
 		})
 		sampleRow("筛选", func() {
 			vui.PickerButton("筛选")
@@ -249,18 +251,18 @@ func drawComboButtons(g *gallery) {
 func (g *gallery) demoMenuItems() []vui.MenuItemProps {
 	sortBy := func(by string) func() {
 		return func() {
-			g.menuSort = by
-			g.lastAction = "排序：" + by
+			g.menuSort.Set(by)
+			g.lastAction.Set("排序：" + by)
 		}
 	}
 	return []vui.MenuItemProps{
 		{Label: "新建", Shortcut: "Ctrl N"},
-		{Label: "显示侧栏", Checkbox: true, Checked: g.menuChecked},
+		{Label: "显示侧栏", Checkbox: true, Checked: g.menuChecked.Get()},
 		{Separator: true},
 		{Label: "排序", Submenu: []vui.MenuItemProps{
-			{Label: "按名称", Radio: true, Checked: g.menuSort == "name", Action: sortBy("name")},
-			{Label: "按日期", Radio: true, Checked: g.menuSort == "date", Action: sortBy("date")},
-			{Label: "按大小", Radio: true, Checked: g.menuSort == "size", Action: sortBy("size")},
+			{Label: "按名称", Radio: true, Checked: g.menuSort.Get() == "name", Action: sortBy("name")},
+			{Label: "按日期", Radio: true, Checked: g.menuSort.Get() == "date", Action: sortBy("date")},
+			{Label: "按大小", Radio: true, Checked: g.menuSort.Get() == "size", Action: sortBy("size")},
 		}},
 		{Label: "更多", Submenu: []vui.MenuItemProps{
 			{Label: "导入", Action: nil},
@@ -276,12 +278,12 @@ func (g *gallery) pickMenuItem(i int) {
 	items := g.demoMenuItems()
 	switch i {
 	case 1:
-		g.menuChecked = !g.menuChecked
-		g.lastAction = "切换显示侧栏"
+		g.menuChecked.Update(func(checked bool) bool { return !checked })
+		g.lastAction.Set("切换显示侧栏")
 	case 3:
-		g.lastAction = "打开子菜单"
+		g.lastAction.Set("打开子菜单")
 	default:
-		g.lastAction = items[i].Label
+		g.lastAction.Set(items[i].Label)
 	}
 }
 
@@ -298,58 +300,64 @@ func commandBarSample(label string, p vui.CommandBarProps) {
 // drawCommandBar shows the three label positions and the secondary menu.
 func drawCommandBar(g *gallery) {
 	ui.Column().Style(style.Gap(24)).Children(func() {
-		commandBarSample("右标签", vui.CommandBarProps{
-			Primary: []vui.CommandBarItem{
-				{Label: "保存", Icon: vui.Icon("save"), Action: func() { g.lastAction = "保存" }},
-				{Label: "撤销", Icon: vui.Icon("rotate-ccw"), Disabled: true,
-					DisabledTip: "没有可撤销的动作"},
-				{Separator: true},
-				{Label: "固定", Icon: vui.Icon("bookmark"), On: &g.commandPin, Action: func() {
-					if g.commandPin {
-						g.lastAction = "已固定"
-					} else {
-						g.lastAction = "已取消固定"
-					}
-				}},
-				{Label: "布局", Icon: vui.Icon("layout-grid"), Menu: []vui.MenuItemProps{
-					{Label: "网格", Checkbox: true, Checked: g.commandGrid, Action: func() {
-						g.commandGrid = true
-						g.lastAction = "网格布局"
+		// The layout menu's checked rows read a signal, so this bar is rebuilt
+		// when the choice changes.
+		ui.Dynamic(func() {
+			commandBarSample("右标签", vui.CommandBarProps{
+				Primary: []vui.CommandBarItem{
+					{Label: "保存", Icon: vui.Icon("save"), Action: func() { g.lastAction.Set("保存") }},
+					{Label: "撤销", Icon: vui.Icon("rotate-ccw"), Disabled: true,
+						DisabledTip: "没有可撤销的动作"},
+					{Separator: true},
+					{Label: "固定", Icon: vui.Icon("bookmark"), On: g.commandPin, Action: func() {
+						if g.commandPin.Get() {
+							g.lastAction.Set("已固定")
+						} else {
+							g.lastAction.Set("已取消固定")
+						}
 					}},
-					{Label: "列表", Checkbox: true, Checked: !g.commandGrid, Action: func() {
-						g.commandGrid = false
-						g.lastAction = "列表布局"
+					{Label: "布局", Icon: vui.Icon("layout-grid"), Menu: []vui.MenuItemProps{
+						{Label: "网格", Checkbox: true, Checked: g.commandGrid.Get(), Action: func() {
+							g.commandGrid.Set(true)
+							g.lastAction.Set("网格布局")
+						}},
+						{Label: "列表", Checkbox: true, Checked: !g.commandGrid.Get(), Action: func() {
+							g.commandGrid.Set(false)
+							g.lastAction.Set("列表布局")
+						}},
 					}},
-				}},
-			},
-			Secondary: []vui.MenuItemProps{
-				{Label: "设置", Icon: vui.Icon("settings"), Action: func() { g.lastAction = "打开设置" }},
-				{Label: "关于", Icon: vui.Icon("info"), Action: func() { g.lastAction = "关于" }},
-			},
-			MoreLabel: "更多命令",
+				},
+				Secondary: []vui.MenuItemProps{
+					{Label: "设置", Icon: vui.Icon("settings"), Action: func() { g.lastAction.Set("打开设置") }},
+					{Label: "关于", Icon: vui.Icon("info"), Action: func() { g.lastAction.Set("关于") }},
+				},
+				MoreLabel: "更多命令",
+			})
 		})
 
 		commandBarSample("仅图标", vui.CommandBarProps{
 			LabelPosition: vui.CommandLabelCollapsed,
 			Primary: []vui.CommandBarItem{
-				{Label: "保存", Icon: vui.Icon("save"), Action: func() { g.lastAction = "保存" }},
-				{Label: "搜索", Icon: vui.Icon("search"), Action: func() { g.lastAction = "搜索" }},
-				{Label: "分享", Icon: vui.Icon("share-2"), Action: func() { g.lastAction = "分享" }},
-				{Label: "删除", Icon: vui.Icon("trash-2"), Danger: true, Action: func() { g.lastAction = "删除" }},
+				{Label: "保存", Icon: vui.Icon("save"), Action: func() { g.lastAction.Set("保存") }},
+				{Label: "搜索", Icon: vui.Icon("search"), Action: func() { g.lastAction.Set("搜索") }},
+				{Label: "分享", Icon: vui.Icon("share-2"), Action: func() { g.lastAction.Set("分享") }},
+				{Label: "删除", Icon: vui.Icon("trash-2"), Danger: true, Action: func() { g.lastAction.Set("删除") }},
 			},
 		})
 
 		commandBarSample("下标签", vui.CommandBarProps{
 			LabelPosition: vui.CommandLabelBottom,
 			Primary: []vui.CommandBarItem{
-				{Label: "保存", Icon: vui.Icon("save"), Action: func() { g.lastAction = "保存" }},
-				{Label: "撤销", Icon: vui.Icon("rotate-ccw"), Action: func() { g.lastAction = "撤销" }},
-				{Label: "刷新", Icon: vui.Icon("refresh-cw"), Action: func() { g.lastAction = "刷新" }},
+				{Label: "保存", Icon: vui.Icon("save"), Action: func() { g.lastAction.Set("保存") }},
+				{Label: "撤销", Icon: vui.Icon("rotate-ccw"), Action: func() { g.lastAction.Set("撤销") }},
+				{Label: "刷新", Icon: vui.Icon("refresh-cw"), Action: func() { g.lastAction.Set("刷新") }},
 			},
 		})
 
-		if g.lastAction != "" {
-			vui.Hint("最近动作：" + g.lastAction)
-		}
+		ui.Show(func() bool { return g.lastAction.Get() != "" }, func() {
+			ui.Text(func() string { return "最近动作：" + g.lastAction.Get() }).Style(
+				style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine),
+				style.TextColor(style.Palette.TextMuted))
+		})
 	})
 }
