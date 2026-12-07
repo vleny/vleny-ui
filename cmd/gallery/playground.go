@@ -38,8 +38,8 @@ func stageWidth(want float32) float32 {
 // restores the defaults. The state lives on gallery.play: the kit keeps no
 // demo state.
 type playDef struct {
-	params func(g *gallery, c *ui.Context)
-	sample func(g *gallery, c *ui.Context)
+	params func(g *gallery)
+	sample func(g *gallery)
 	// code writes the current parameters as the Go source that draws the
 	// same control. A nil code hides the copy action.
 	code  func(g *gallery) string
@@ -57,56 +57,56 @@ func (g *gallery) playground(id string) {
 	if !ok {
 		return
 	}
-	tk := theme.Of()
 	panel := func(fill bool, body func()) ui.Element {
-		// TODO(mygo 1.0): .Radius(tk.RadiusMD) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Background(tk.Surface) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Border(tk.BorderHairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		e := ui.Column().Style(s.Padding(12), s.Gap(12), s.Radius(tk.RadiusMD), s.Background(tk.Surface), s.BorderWidth(1), s.BorderColor(tk.BorderHairline))
+		attrs := []s.Attr{s.Padding(12), s.Gap(12), s.Dynamic(func() s.Attr {
+			tk := theme.Of()
+			return s.Of(s.Radius(tk.RadiusMD), s.Background(tk.Surface), s.BorderColor(tk.BorderHairline))
+		}), s.BorderWidth(1)}
 		if fill {
-			// TODO(mygo 1.0): .FillWidth is an attribute now: put s.FillWidth(…) in the element's Style, given a signal or a function of the state
-			e.FillWidth()
+			attrs = append(attrs, s.Width(s.Fill))
 		} else {
-			// TODO(mygo 1.0): .Width is an attribute now: put s.Width(…) in the element's Style, given a signal or a function of the state
-			e.Width(playInspectorWidth)
+			attrs = append(attrs, s.Width(playInspectorWidth))
 		}
+		e := ui.Column().Style(attrs...)
 		e.Children(body)
 		return e
 	}
 	stage := func(fill bool) ui.Element {
-		// TODO(mygo 1.0): .Radius(tk.RadiusMD) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Radius(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Background(tk.SurfaceRaised) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Background(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		// TODO(mygo 1.0): .Border(tk.BorderHairline) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.Border(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		e := ui.Column().Style(s.MinHeight(200), s.Padding(playStagePad), s.Gap(12), s.Radius(tk.RadiusMD), s.Background(tk.SurfaceRaised), s.BorderWidth(1), s.BorderColor(tk.BorderHairline), s.Align(s.Center), s.Justify(s.Center))
-		if fill {
-			// TODO(mygo 1.0): .FillWidth is an attribute now: put s.FillWidth(…) in the element's Style, given a signal or a function of the state
-			e.FillWidth()
-		} else {
-			// TODO(mygo 1.0): .MinWidth is an attribute now: put s.MinWidth(…) in the element's Style, given a signal or a function of the state
-			// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
-			e.Grow(1).MinWidth(0)
+		attrs := []s.Attr{
+			s.MinHeight(200), s.Padding(playStagePad), s.Gap(12),
+			s.Dynamic(func() s.Attr {
+				tk := theme.Of()
+				return s.Of(s.Radius(tk.RadiusMD), s.Background(tk.SurfaceRaised), s.BorderColor(tk.BorderHairline))
+			}),
+			s.BorderWidth(1), s.Align(s.Center), s.Justify(s.Center),
 		}
-		e.Children(func() { def.sample(g) })
+		if fill {
+			attrs = append(attrs, s.Width(s.Fill))
+		} else {
+			attrs = append(attrs, s.Grow(1), s.MinWidth(0))
+		}
+		e := ui.Column().Style(attrs...)
+		// The sample is rebuilt when a construction-time parameter changes:
+		// the bench's sample reads those signals to subscribe.
+		e.Children(func() { ui.Dynamic(func() { def.sample(g) }) })
 		return e
 	}
 
 	actions := func() {
 		if def.code != nil {
-			if vui.SmallGhostButton("复制代码").Clicked() {
+			vui.SmallGhostButton("复制代码").OnClick(func() {
 				g.copyPlayCode(def.code(g))
-			}
+			})
 		}
-		if vui.SmallGhostButton("重置").Clicked() {
+		vui.SmallGhostButton("重置").OnClick(func() {
 			def.reset(g)
-		}
+		})
 	}
 	ui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if compact() {
-			// A phone stacks the inspector above the stage, and every control in
-			// it would be built on each frame of a scroll. Folding it leaves the
-			// live stage on screen, and MyGo builds no panel body while the
-			// disclosure is closed.
+			// A phone stacks the inspector above the stage, and every control
+			// in it would be built on each rebuild of the page. Folding it
+			// leaves the live stage on screen.
 			vui.Collapsible(nil, vui.CollapsibleProps{
 				Label:       "参数调试台",
 				Description: "展开调整，改动即时生效",
@@ -123,14 +123,11 @@ func (g *gallery) playground(id string) {
 			return
 		}
 		ui.Row().Style(s.Width(s.Fill), s.Gap(8), s.Align(s.Center)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(tk.TextPrimary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text("参数调试台").Style(s.FontSize(vui.BodySize), s.FixedLineHeight(vui.BodyLine), s.FontWeight(s.Weight(
-				vui.FontWeightSemibold)), s.TextColor(tk.TextPrimary), s.NoShrink(true))
+			ui.Text("参数调试台").Style(s.FontSize(vui.BodySize), s.FixedLineHeight(vui.BodyLine), s.FontWeight(s.Weight(vui.FontWeightSemibold)), s.TextColor(s.Palette.Text), s.NoShrink(true))
 			vui.Hint("改动即时生效")
 			ui.Box().Style(s.Grow(1))
 			actions()
 		})
-		// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 		if def.wide {
 			ui.Column().Style(s.Width(s.Fill), s.Gap(12)).Children(func() {
 				panel(true, func() { def.params(g) })
@@ -148,9 +145,8 @@ func (g *gallery) playground(id string) {
 // copyPlayCode puts the generated snippet on the clipboard and reports it, so
 // the bench doubles as a way to take a working call out of the gallery.
 func (g *gallery) copyPlayCode(code string) {
-	c := ui.Current()
 	mygo.Clipboard.WriteText(code)
-	c.AddToast(ui.Toast{
+	ui.Current().AddToast(ui.Toast{
 		Title:       "已复制示例代码",
 		Description: code,
 		Type:        "success",
@@ -164,14 +160,12 @@ func (g *gallery) copyPlayCode(code string) {
 // the caption takes a line of its own above the control.
 func tuneRow(label string, control func()) {
 	caption := func(takeFree bool) {
-		// TODO(mygo 1.0): .TextColor(theme.Of().TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-		text := ui.Text(label).Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(theme.Of().TextSecondary), s.SingleLine(true))
+		attrs := []s.Attr{s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(s.Palette.TextMuted), s.SingleLine(true)}
 		if takeFree {
-			// TODO(mygo 1.0): .Grow is an attribute now: put s.Grow(…) in the element's Style, given a signal or a function of the state
-			text.Grow(1)
+			attrs = append(attrs, s.Grow(1))
 		}
+		ui.Text(label).Style(attrs...)
 	}
-	// TODO(mygo 1.0): this if runs once, as the view is made: if it depends on state, use ui.Show, ui.For or ui.Dynamic
 	if compact() {
 		ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
 			caption(false)
@@ -189,7 +183,7 @@ func tuneRow(label string, control func()) {
 }
 
 // tuneSwitchRow is a boolean parameter.
-func tuneSwitchRow(label string, v *bool) {
+func tuneSwitchRow(label string, v *ui.Signal[bool]) {
 	tuneRow(label, func() {
 		vui.Switch(v).Label(label)
 	})
@@ -197,49 +191,38 @@ func tuneSwitchRow(label string, v *bool) {
 
 // tuneSegmentedRow is a short enum, drawn as a segmented switch of two or
 // three short names.
-func tuneSegmentedRow(label string, sel *int, names []string) {
-	c := ui.Current()
+func tuneSegmentedRow(label string, sel *ui.Signal[int], names []string) {
 	tuneRow(label, func() {
-		// The key keeps the track apart from the select on the same bench:
-		// two pointers as the same kind of state would otherwise be one. MyGo
-		// takes the key from the context before the base is built.
-		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-		c.Key("tune-seg:" + label)
-		vui.Segmented(sel, names).Label(label)
+		vui.Segmented(sel, names).Label(label).Key("tune-seg:" + label)
 	})
 }
 
 // tuneSelectRow is a longer enum, drawn as a select so the inspector column
 // keeps its width.
-func tuneSelectRow(label string, sel *int, names []string) {
-	c := ui.Current()
+func tuneSelectRow(label string, sel *ui.Signal[int], names []string) {
 	tuneRow(label, func() {
 		options := make([]vui.SelectOption[int], len(names))
 		for i, name := range names {
 			options[i] = vui.SelectOption[int]{Value: i, Label: name}
 		}
-		// TODO(mygo 1.0): c.Key is gone: give an element its key with .Key(k), and keyed rows with ui.For
-		c.Key("tune-select:" + label)
-		vui.Select(sel, options, vui.SelectProps{Width: 150})
+		vui.Select(sel, options, vui.SelectProps{Width: 150}).Key("tune-select:" + label)
 	})
 }
 
 // tuneTextRow is a free-text parameter.
-func tuneTextRow(label string, v *string) {
+func tuneTextRow(label string, v *ui.Signal[string]) {
 	tuneRow(label, func() {
-		vui.Input(v, vui.InputProps{}).Width(150)
+		vui.Input(v, vui.InputProps{}).Style(s.Width(150))
 	})
 }
 
 // tuneSliderRow is a number parameter with its value beside the caption and
 // the slider under them, where the track has the column's full width.
-func tuneSliderRow(label string, v *float64, lo, hi, step float64, format func(float64) string) {
+func tuneSliderRow(label string, v *ui.Signal[float64], lo, hi, step float64, format func(float64) string) {
 	ui.Column().Style(s.Width(s.Fill), s.Gap(4)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Align(s.Center)).Children(func() {
-			// TODO(mygo 1.0): .TextColor(theme.Of().TextSecondary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(label).Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(theme.Of().TextSecondary), s.Grow(1), s.SingleLine(true))
-			// TODO(mygo 1.0): .TextColor(theme.Of().TextTertiary) became an attribute of a style made once, as the view runs once: if it changes, give the attribute a signal or a function reading signals, s.TextColor(func() … {…}), or the style s.Dynamic(func() s.Attr {…})
-			ui.Text(format(*v)).Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(theme.Of().TextTertiary), s.FontFeatures("tnum"), s.SingleLine(true))
+			ui.Text(label).Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(s.Palette.TextMuted), s.Grow(1), s.SingleLine(true))
+			ui.Text(func() string { return format(v.Get()) }).Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(func() s.Color { return theme.Of().TextTertiary }), s.FontFeatures("tnum"), s.SingleLine(true))
 		})
 		vui.Slider(v, lo, hi, vui.SliderProps{Step: step}).Label(label)
 	})

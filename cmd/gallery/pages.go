@@ -3,8 +3,6 @@ package main
 import (
 	"strings"
 
-	"github.com/egoist/mygo/ui"
-
 	vui "github.com/vleny/vleny-ui/ui"
 )
 
@@ -16,9 +14,9 @@ type pageDef struct {
 	id, label, title, subtitle, icon string
 	// draw builds a page without parts. A page with parts leaves it nil and
 	// draws part by part.
-	draw func(*gallery, *ui.Context)
+	draw func(*gallery)
 	// action builds the trailing control of the page header.
-	action func(*gallery, *ui.Context)
+	action func(*gallery)
 	// parts are the components the page shows, in the order the sidebar
 	// lists them and the page draws them.
 	parts []partDef
@@ -32,7 +30,7 @@ type partDef struct {
 	// plain leaves the sample on the page surface instead of putting it on
 	// a specimen panel, for a block that already is a surface of its own.
 	plain bool
-	body  func(*gallery, *ui.Context)
+	body  func(*gallery)
 }
 
 // pages is the gallery's information architecture. The order follows the
@@ -44,9 +42,7 @@ var pages = []pageDef{
 		subtitle: "Vleny UI 的组件画廊：按家族分页，所有控件都可以直接操作。",
 		icon:     "house", draw: drawOverview,
 		action: func(g *gallery) {
-			if vui.PrimaryButton("打开命令面板").Clicked() {
-				g.openPalette()
-			}
+			vui.PrimaryButton("打开命令面板").OnClick(g.openPalette)
 		},
 	},
 	{
