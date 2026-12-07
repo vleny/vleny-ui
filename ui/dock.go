@@ -343,6 +343,13 @@ type DockProps struct {
 // reported instead, since both may depend on unsaved state; DockRemoveTab
 // applies a close the program accepts.
 //
+// The dock redraws after the changes it makes itself, and after a handler
+// it calls changes the layout, as an OnClose that calls DockRemoveTab. A
+// program that changes the model outside such a handler, as one loading a
+// saved layout or editing the tree in place, must rebuild the view that
+// calls Dock; drawing the dock inside ui.Dynamic over a signal is the usual
+// way. Writing to the layout alone does not redraw the dock.
+//
 // Only the chosen tab's body is built. Switching tabs, moving one to another
 // tabset, or maximizing rebuilds the bodies around it, so widget state kept
 // inside a body (scroll, focus, a component's own signals) is lost when its
@@ -1047,9 +1054,10 @@ type dockRenderState struct {
 	events      dockEvents
 
 	// Requests the next build satisfies: the tab to take the focus and the
-	// one to scroll into view, by host.
-	focus  map[dockHost]int
-	scroll map[dockHost]int
+	// one to scroll into view, by host key. The key names a floating panel
+	// by ID, since raising one reorders Floating and moves its address.
+	focus  map[string]int
+	scroll map[string]int
 
 	// Split sizes, kept across builds so a drag survives them.
 	splits map[*DockNode]*ui.Signal[float32]
@@ -1061,6 +1069,11 @@ type dockRenderState struct {
 	strips      map[string]*dockStripOverState
 	borderOvers map[string]*dockOverState
 	emptyOver   *dockOverState
+
+	// Auto-hide borders' hover state, shared by the rail and an overlay
+	// panel, and the generation of the last leave.
+	borderHovered map[string]bool
+	borderLeaves  map[string]uint64
 
 	// Floating panels' position, size and stacking, bound by their styles so
 	// a move or a resize repaints them without a rebuild.

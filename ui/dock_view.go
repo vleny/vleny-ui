@@ -234,6 +234,10 @@ func (s *dockRenderState) tabsetBody(n *DockNode, host dockHost) {
 			if len(n.Tabs) > 0 {
 				holder.Hidden(true)
 				s.changed = true
+				// The header was drawn before this slot ran, with the tabset
+				// empty. A rebuild after the handler gives it the new tab;
+				// the next build finds tabs, so it does not ask again.
+				s.c.Post(s.bump)
 			}
 		})
 	}
@@ -407,7 +411,7 @@ func (s *dockRenderState) border(b *DockBorder, vertical bool) {
 		}
 		box := ui.Row().Style(style.Width(w), style.Height(style.Fill), style.NoShrink(true), style.Align(style.Stretch))
 		if b.AutoHide && b.Open {
-			box.OnHover(func(in bool) { s.borderAutoHide(b, in) })
+			box.OnHover(func(in bool) { s.borderHover(b, in) })
 		}
 		box.Children(func() {
 			// The rail sits on the window's edge, the panel inside it.
@@ -428,7 +432,7 @@ func (s *dockRenderState) border(b *DockBorder, vertical bool) {
 	}
 	box := ui.Column().Style(style.Height(h), style.NoShrink(true), style.Width(style.Fill))
 	if b.AutoHide && b.Open {
-		box.OnHover(func(in bool) { s.borderAutoHide(b, in) })
+		box.OnHover(func(in bool) { s.borderHover(b, in) })
 	}
 	box.Children(func() {
 		if b.Edge == DockTop {
@@ -441,15 +445,42 @@ func (s *dockRenderState) border(b *DockBorder, vertical bool) {
 	})
 }
 
-// borderAutoHide puts an open border back to its rail when the pointer
-// leaves it.
-func (s *dockRenderState) borderAutoHide(b *DockBorder, in bool) {
-	if in || !b.Open || !b.AutoHide {
+// borderHover follows the pointer across an auto-hide border's regions. An
+// overlay border's panel sits outside the box that holds its rail, so the
+// pointer leaves the box on its way into the panel; a leave closes the
+// border after the pointer moves finish, and an enter cancels it. Without
+// that, reaching for the open panel would close the border first.
+func (s *dockRenderState) borderHover(b *DockBorder, in bool) {
+	if b == nil || !b.AutoHide {
 		return
 	}
-	b.Open = false
-	s.changed = true
-	s.bump()
+	if s.borderHovered == nil {
+		s.borderHovered = map[string]bool{}
+	}
+	if s.borderLeaves == nil {
+		s.borderLeaves = map[string]uint64{}
+	}
+	key := string(b.Edge)
+	if in {
+		s.borderHovered[key] = true
+		s.borderLeaves[key]++
+		return
+	}
+	s.borderHovered[key] = false
+	s.borderLeaves[key]++
+	seq := s.borderLeaves[key]
+	s.c.Post(func() {
+		if s.borderLeaves[key] != seq || s.borderHovered[key] {
+			return
+		}
+		b := s.borderAt(DockEdge(key))
+		if b == nil || !b.Open || !b.AutoHide {
+			return
+		}
+		b.Open = false
+		s.changed = true
+		s.bump()
+	})
 }
 
 // borderRail returns a builder for the strip of tab buttons along an edge.
@@ -615,6 +646,10 @@ func (s *dockRenderState) borderPanel(b *DockBorder) {
 	panel = tk.Elevate(panel, theme.ElevationOverlay)
 	if !open {
 		panel.Hidden(true)
+	} else if b.AutoHide {
+		// The panel is outside the rail's box; the two share one hover, so
+		// moving between them does not close the border.
+		panel.OnHover(func(in bool) { s.borderHover(b, in) })
 	}
 	tabs := append([]DockTab(nil), b.Tabs...)
 	s.noteSelected(host, tabs[b.Selected])
@@ -882,8 +917,18 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int, fs *dockFloatSignals) 
 // shows the new box. The build is a binding and only reads, so a Watch's
 // apply calls this after the model is settled.
 func (s *dockRenderState) syncFloatBounds() {
-	for i := range s.layout.Floating {
+	present := make(map[string]bool, len(s.layout.Floating))
+	normal, top := 0, 0
+	for _, i := range s.floatOrder() {
 		f := &s.layout.Floating[i]
+		present[f.ID] = true
+		tier, order := 0, normal
+		if f.AlwaysOnTop {
+			tier, order = 1, top
+			top++
+		} else {
+			normal++
+		}
 		fs := s.floatStates[f.ID]
 		if fs == nil {
 			continue
@@ -892,6 +937,18 @@ func (s *dockRenderState) syncFloatBounds() {
 		fs.y.Set(f.Y)
 		fs.w.Set(f.W)
 		fs.h.Set(f.H)
+		// The panel the signals belonged to may have closed and a new one
+		// taken its ID; the stacking follows the new panel's tier and place.
+		if z := dockFloatZBase + tier*dockFloatZTop + order; fs.z.Peek() != z {
+			fs.z.Set(z)
+		}
+	}
+	// A panel that left the layout keeps no state: its ID may be given to a
+	// panel made later, which must start from its own model.
+	for id := range s.floatStates {
+		if !present[id] {
+			delete(s.floatStates, id)
+		}
 	}
 }
 
@@ -1058,6 +1115,9 @@ func (s *dockRenderState) floatHandles(f *DockFloat, fs *dockFloatSignals) {
 	}
 	for _, g := range handles {
 		grip := g
+		// The grips follow the box the panel draws, not the model's size it
+		// may exceed when the dock is smaller, or the panel's clip would hide
+		// its right and bottom ones.
 		handle := ui.Box().Style(
 			style.Position(style.Absolute),
 			style.Cursor(grip.cursor),
@@ -1066,7 +1126,7 @@ func (s *dockRenderState) floatHandles(f *DockFloat, fs *dockFloatSignals) {
 					return style.Px(0)
 				}
 				if grip.right {
-					return style.Px(fs.w.Get() - grip.w)
+					return style.Px(s.floatW(fs) - grip.w)
 				}
 				return style.Px(grip.x)
 			}),
@@ -1075,7 +1135,7 @@ func (s *dockRenderState) floatHandles(f *DockFloat, fs *dockFloatSignals) {
 					return style.Px(0)
 				}
 				if grip.bottom {
-					return style.Px(fs.h.Get() - grip.h)
+					return style.Px(s.floatH(fs) - grip.h)
 				}
 				return style.Px(grip.y)
 			}),
@@ -1083,13 +1143,13 @@ func (s *dockRenderState) floatHandles(f *DockFloat, fs *dockFloatSignals) {
 				if grip.left || grip.right {
 					return style.Px(grip.w)
 				}
-				return style.Px(max(fs.w.Get()-2*grip.x, 0))
+				return style.Px(max(s.floatW(fs)-2*grip.x, 0))
 			}),
 			style.Height(func() style.Length {
 				if grip.top || grip.bottom {
 					return style.Px(grip.h)
 				}
-				return style.Px(max(fs.h.Get()-2*grip.y, 0))
+				return style.Px(max(s.floatH(fs)-2*grip.y, 0))
 			}),
 		)
 		s.gripPointer(handle, f, fs, grip)
@@ -1112,7 +1172,19 @@ func (s *dockRenderState) gripPointer(handle ui.Element, f *DockFloat, fs *dockF
 			press = true
 			moved = false
 			from = ev.Window
+			// Resize from the box the panel shows: a panel wider than the
+			// dock is drawn clipped, and its grip must move the edge the user
+			// sees, not one beyond the dock.
 			x, y, w, h = fs.x.Peek(), fs.y.Peek(), fs.w.Peek(), fs.h.Peek()
+			db := s.dock.LayoutBounds()
+			if db.W > 0 {
+				w = min(w, db.W)
+				x = max(0, min(x, db.W-w))
+			}
+			if db.H > 0 {
+				h = min(h, db.H)
+				y = max(0, min(y, db.H-h))
+			}
 		case ui.PointerMove:
 			if !press {
 				return
