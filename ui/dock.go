@@ -410,6 +410,11 @@ func (s *dockRenderState) build() {
 	// the dock, so they stay inside its box instead of the window's.
 	s.floats()
 	s.settle()
+	// The model is the caller's and may have moved a panel, and floats
+	// clamps a panel into the dock; the panel styles read these signals, so
+	// take the settled boxes into them from a Watch's apply, where writes
+	// are allowed.
+	ui.Watch(s.rev.Get, func(_, _ uint64) { s.syncFloatBounds() })
 	// The frame's bodies and the layout they left behind become the events
 	// after it. A Watch applies outside the tracked build, so the callbacks
 	// it runs may change the caller's state as a handler does.

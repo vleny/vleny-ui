@@ -77,7 +77,9 @@ func NavPane(selected *ui.Signal[string], p NavPaneProps, body func()) ui.Elemen
 	// of its own and commits that to selected once BeforeSelect allows it.
 	choice := selected
 	if p.BeforeSelect != nil {
-		pending := ui.NewSignal(selected.Get())
+		// The pending choice starts where the pane is; the Watch below
+		// follows it after this one build.
+		pending := ui.NewSignal(selected.Peek())
 		choice = pending
 		ui.Watch(func() string { return pending.Get() }, func(v, _ string) {
 			if v == selected.Get() {

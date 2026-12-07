@@ -836,11 +836,6 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int, fs *dockFloatSignals) 
 	if f.ID == "" {
 		key = i
 	}
-	// Take the model as the caller left it, after the clamp above.
-	fs.x.Set(f.X)
-	fs.y.Set(f.Y)
-	fs.w.Set(f.W)
-	fs.h.Set(f.H)
 	panel := ui.Column().Key(key).Style(
 		style.Position(style.Absolute),
 		style.Left(func() style.Length { return style.Px(s.floatX(fs)) }),
@@ -880,6 +875,24 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int, fs *dockFloatSignals) 
 			s.floatHandles(f, fs)
 		}
 	})
+}
+
+// syncFloatBounds copies the model's boxes into the signals the panel styles
+// read, so a build after the caller moved a panel or the dock clamped it
+// shows the new box. The build is a binding and only reads, so a Watch's
+// apply calls this after the model is settled.
+func (s *dockRenderState) syncFloatBounds() {
+	for i := range s.layout.Floating {
+		f := &s.layout.Floating[i]
+		fs := s.floatStates[f.ID]
+		if fs == nil {
+			continue
+		}
+		fs.x.Set(f.X)
+		fs.y.Set(f.Y)
+		fs.w.Set(f.W)
+		fs.h.Set(f.H)
+	}
 }
 
 // floatX and its siblings return a floating panel's box within the dock,

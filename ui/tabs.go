@@ -49,7 +49,7 @@ func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element {
 			)
 			// An idle tab hovers on the tertiary fill; the chosen tab's fill is
 			// the sliding pill under it, so the two never read alike.
-			styleChoicePart(tab, i == selected.Get(), tabDisabled(p, i))
+			styleChoicePart(tab, func() bool { return i == selected.Get() }, tabDisabled(p, i))
 			tab.Children(func() { ui.Text(label).Style(s.SingleLine(true)) })
 			parts[i] = tab
 		}
@@ -66,24 +66,31 @@ func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element {
 
 // styleChoicePart gives a tab or a segment the look the two share: the body
 // type, the pointer cursor, the choice text tone, the chosen weight and the
-// idle hover fill. A disabled choice keeps the idle tone; the base dims it.
-func styleChoicePart(e ui.Element, on, disabled bool) ui.Element {
+// idle hover fill. chosen reports whether this part is the selected one,
+// read as a binding so the tone and weight follow the selection signal. A
+// disabled choice keeps the idle tone; the base dims it.
+func styleChoicePart(e ui.Element, chosen func() bool, disabled bool) ui.Element {
 	e.Disabled(disabled).Style(
 		s.Align(s.Center),
 		s.FontSize(func() float32 { return theme.Of().FontSize }),
 		s.Cursor(s.CursorPointer),
 		RowTransition,
-	)
-	if on {
-		e.Style(s.TextColor(s.Palette.Text), s.FontWeight(fontWeightMedium))
-		return e
-	}
-	e.Style(
-		s.TextColor(s.Palette.TextMuted),
+		s.TextColor(func() s.Color {
+			if chosen() {
+				return s.Palette.Text
+			}
+			return s.Palette.TextMuted
+		}),
+		s.When(chosen, s.FontWeight(fontWeightMedium)),
 		s.Hover(s.TextColor(s.Palette.Text)),
 	)
 	if !disabled {
+		// The chosen part keeps its pill alone, so only an idle part takes
+		// the hover fill; the binding reads the choice and the theme.
 		e.Style(themed(func(tk *theme.Tokens) s.Attr {
+			if chosen() {
+				return s.Attr{}
+			}
 			return s.Of(s.Hover(s.Background(tk.FillSubtle)))
 		}))
 	}
