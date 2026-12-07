@@ -42,13 +42,13 @@ vui.PickerButtonMarked("未修改", false, "")
 ### PickerButton
 
 ```go title="func" sig
-func PickerButton(label string) ui.Element
+func PickerButton[V ui.StringValue](label V) ui.Element
 ```
 
 ### PickerButtonMarked
 
 ```go title="func" sig
-func PickerButtonMarked(label string, marked bool, markedName string) ui.Element
+func PickerButtonMarked[V ui.StringValue](label V, marked bool, markedName string) ui.Element
 ```
 
 ## 行为与约束

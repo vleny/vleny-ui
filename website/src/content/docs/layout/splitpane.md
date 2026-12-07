@@ -32,7 +32,7 @@ vui.SplitPane(split, vui.SplitPaneProps{Reset: 280},
 ## 签名
 
 ```go title="func" sig
-func SplitPane(size *ui.Signal[float32], p SplitPaneProps, first, second func()) ui.Element
+func SplitPane(size *ui.Signal[float32], p SplitPaneProps, first, second func()) *ui.SplitElement
 ```
 
 ## 参数

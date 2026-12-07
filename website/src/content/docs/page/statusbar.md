@@ -67,25 +67,25 @@ vui.StatusBar(func() {
 ### StatusBar
 
 ```go title="func" sig
-func StatusBar(body func())
+func StatusBar(body func()) ui.Element
 ```
 
 ### StatusItem
 
 ```go title="func" sig
-func StatusItem(label, tooltip string, onClick func())
+func StatusItem(label, tooltip string, onClick func()) ui.Element
 ```
 
 ### StatusItemColor
 
 ```go title="func" sig
-func StatusItemColor(label, tooltip string, col style.Color, onClick func())
+func StatusItemColor(label, tooltip string, col style.Color, onClick func()) ui.Element
 ```
 
 ### StatusSpacer
 
 ```go title="func" sig
-func StatusSpacer()
+func StatusSpacer() ui.Element
 ```
 
 ## 行为与约束

@@ -11,8 +11,9 @@ import (
 // an unpressed phone-shaped toggle with no dot and no icon.
 type ChipProps struct {
 	// Selected keeps the pressed fill and reports the state to assistive
-	// technology.
-	Selected bool
+	// technology while it is true. A nil signal reads as false. The chip
+	// follows the signal; the caller owns it and sets it in OnClick.
+	Selected *ui.Signal[bool]
 	// Disabled blocks the pointer and the keys. Explain it with DisabledTip.
 	Disabled bool
 	// DotColor draws a small dot before the text, tying the chip to a color
@@ -29,14 +30,16 @@ type ChipProps struct {
 // Chip is a toggle drawn as a pill: the class filter above a picture wall, a
 // tag picker, a set of quick filters. The base owns the button role, Space and
 // Enter, the focus and the checked state; the kit owns the pill, its dot and
-// its colors. The caller owns Selected and toggles it in OnClick, so a set of
-// chips can be driven from one slice.
+// its colors. The caller owns Selected and sets it in OnClick, so a set of
+// chips can be driven from one source.
 //
 // A selected chip takes the spotlight fill, a resting one only an outline, and
 // the pointer steps it up. Empty text draws no text but still leaves the dot
 // and icon, so an icon-only chip needs its accessible name from somewhere
-// else: pass it through the caller's own label or wrap the chip.
-func Chip(text string, p ChipProps) ui.Element {
+// else: pass it through the caller's own label or wrap the chip. text may be a
+// string, a function, a signal, a memo or an async: the label follows it.
+func Chip[V ui.StringValue](text V, p ChipProps) ui.Element {
+	isSelected := func() bool { return p.Selected != nil && p.Selected.Get() }
 	b := ui.ButtonBase().Style(
 		s.Height(chipHeight),
 		s.Padding(0, chipPadX, 0, chipPadX),
@@ -47,9 +50,9 @@ func Chip(text string, p ChipProps) ui.Element {
 		s.NoShrink(true),
 		s.Cursor(s.CursorPointer),
 		RowTransition,
-		chipStyle(p.Selected, p.Disabled),
-	).Unselectable().Checked(p.Selected).Disabled(p.Disabled)
-	if text != "" {
+		s.Dynamic(func() s.Attr { return chipStyle(isSelected(), p.Disabled) }),
+	).Unselectable().Checked(isSelected).Disabled(p.Disabled)
+	if !stringIsEmpty(text) {
 		b.Label(text)
 	}
 	b.Children(func() {
@@ -61,7 +64,7 @@ func Chip(text string, p ChipProps) ui.Element {
 			// pointer and the choice as the text does.
 			ui.Icon(p.Icon).Style(s.FontSize(chipGlyphSize), s.NoShrink(true)).AccessHidden(true)
 		}
-		if text != "" {
+		if !stringIsEmpty(text) {
 			ui.Text(text).Style(s.FontSize(ControlTextSize), s.FixedLineHeight(ControlTextLine), s.SingleLine(true))
 		}
 	})

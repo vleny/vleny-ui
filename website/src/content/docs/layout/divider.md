@@ -49,7 +49,7 @@ func Divider()
 ### ColumnRule
 
 ```go title="func" sig
-func ColumnRule()
+func ColumnRule() ui.Element
 ```
 
 ## 行为与约束

@@ -14,9 +14,9 @@ func Divider() {
 
 // ColumnRule separates two groups of actions in a row: a short vertical rule
 // with 12px of air on each side, so the groups read as blocks without adding a
-// second gap.
-func ColumnRule() {
-	ui.Box().Style(s.Width(columnRuleWidth), s.Height(ColumnRuleHeight), s.NoShrink(true), s.Margin(0, columnRuleGap, 0, columnRuleGap), s.Background(s.Palette.Border))
+// second gap. It returns the rule.
+func ColumnRule() ui.Element {
+	return ui.Box().Style(s.Width(columnRuleWidth), s.Height(ColumnRuleHeight), s.NoShrink(true), s.Margin(0, columnRuleGap, 0, columnRuleGap), s.Background(s.Palette.Border))
 }
 
 // RowTransition fades a row's fill as the pointer moves or the choice changes:
@@ -165,8 +165,16 @@ func EllipsisText(text string, width float32) ui.Element {
 	return e
 }
 
+// stringIsEmpty reports whether v, a string property, is the empty string. A
+// function, signal, memo or async is never treated as empty: it may carry text
+// later.
+func stringIsEmpty[V ui.StringValue](v V) bool {
+	text, ok := any(v).(string)
+	return ok && text == ""
+}
+
 // PrimaryButton is the single main action of a region.
-func PrimaryButton(label string) ui.Element {
+func PrimaryButton[V ui.StringValue](label V) ui.Element {
 	return Button(label, ButtonProps{
 		Variant: Primary,
 		Size:    Middle,
@@ -174,7 +182,7 @@ func PrimaryButton(label string) ui.Element {
 }
 
 // SecondaryButton is a normal action.
-func SecondaryButton(label string) ui.Element {
+func SecondaryButton[V ui.StringValue](label V) ui.Element {
 	return Button(label, ButtonProps{
 		Variant: Default,
 		Size:    Middle,
@@ -183,7 +191,7 @@ func SecondaryButton(label string) ui.Element {
 
 // PickerButton opens a list of choices. It carries a chevron so the button
 // reads as a menu, not as an action that does something on its own.
-func PickerButton(label string) ui.Element {
+func PickerButton[V ui.StringValue](label V) ui.Element {
 	return PickerButtonMarked(label, false, "")
 }
 
@@ -191,12 +199,13 @@ func PickerButton(label string) ui.Element {
 // changes what the page shows. The dot survives at a glance; markedName carries
 // the same fact for a reader, in the program's own words, and is appended to
 // the accessible name only when marked.
-func PickerButtonMarked(label string, marked bool, markedName string) ui.Element {
-	name := label
-	if marked && markedName != "" {
-		name += markedName
+func PickerButtonMarked[V ui.StringValue](label V, marked bool, markedName string) ui.Element {
+	b := ui.ButtonBase().Style(s.NoShrink(true))
+	if text, ok := any(label).(string); ok && marked && markedName != "" {
+		b.Label(text + markedName)
+	} else {
+		b.Label(label)
 	}
-	b := ui.ButtonBase().Style(s.NoShrink(true)).Label(name)
 	b.Children(func() {
 		ui.Text(label).Style(s.SingleLine(true))
 		if marked {
@@ -217,13 +226,13 @@ func PickerButtonMarked(label string, marked bool, markedName string) ui.Element
 }
 
 // GhostButton is a borderless action; only the pointer fill marks it.
-func GhostButton(label string) ui.Element {
+func GhostButton[V ui.StringValue](label V) ui.Element {
 	return GhostButtonColor(label, s.Palette.Text)
 }
 
 // SmallGhostButton is GhostButton at the small size, so it sits on a section
 // title's line without making the header taller.
-func SmallGhostButton(label string) ui.Element {
+func SmallGhostButton[V ui.StringValue](label V) ui.Element {
 	return Button(label, ButtonProps{
 		Variant: Text,
 		Size:    Small,
@@ -232,7 +241,7 @@ func SmallGhostButton(label string) ui.Element {
 
 // GhostButtonColor is GhostButton in a given text color, for destructive or
 // warning actions that stay quiet until used.
-func GhostButtonColor(label string, col s.Color) ui.Element {
+func GhostButtonColor[V ui.StringValue](label V, col s.Color) ui.Element {
 	return Button(label, ButtonProps{
 		Variant: Text,
 		Size:    Middle,
@@ -240,14 +249,14 @@ func GhostButtonColor(label string, col s.Color) ui.Element {
 }
 
 // DangerButton is a destructive action that is not yet confirmed.
-func DangerButton(label string) ui.Element {
+func DangerButton[V ui.StringValue](label V) ui.Element {
 	return GhostButtonColor(label, s.Palette.Danger)
 }
 
 // DangerConfirmButton commits the destructive action itself. The red keeps its
 // three states: the kit's primary hover would otherwise stop at one red and
 // leave its light border on the dark fill.
-func DangerConfirmButton(label string) ui.Element {
+func DangerConfirmButton[V ui.StringValue](label V) ui.Element {
 	return Button(label, ButtonProps{
 		Variant: Primary,
 		Size:    Middle,

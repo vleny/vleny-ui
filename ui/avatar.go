@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"fmt"
 	"unicode"
 
 	s "github.com/egoist/mygo/style"
@@ -28,9 +29,10 @@ type AvatarProps struct {
 // its name-derived fill in at build, so none of them can be replaced from the
 // returned element. This draws the same circle from elements to honour Size and
 // the kit's fill and text tokens. A blank name with no image draws nothing,
-// rather than an unnamed image node.
-func Avatar(name string, image *ui.Bitmap, p AvatarProps) ui.Element {
-	if name == "" && image == nil {
+// rather than an unnamed image node. name may be a string, a function, a
+// signal, a memo or an async: the accessible name and the initials follow it.
+func Avatar[V ui.StringValue](name V, image *ui.Bitmap, p AvatarProps) ui.Element {
+	if stringIsEmpty(name) && image == nil {
 		return ui.Element{}
 	}
 	size := avatarSize(p)
@@ -49,7 +51,8 @@ func Avatar(name string, image *ui.Bitmap, p AvatarProps) ui.Element {
 			ui.Image(image).Fit(ui.Cover).Style(s.Width(size), s.Height(size))
 			return
 		}
-		ui.Text(avatarInitials(name)).Style(
+		read := stringReader(name)
+		ui.Text(func() string { return avatarInitials(read()) }).Style(
 			s.FontSize(size*avatarInitialScale),
 			s.FontWeight(s.Weight(FontWeightSemibold)),
 			s.TextColor(theme.TextLabel),
@@ -57,6 +60,23 @@ func Avatar(name string, image *ui.Bitmap, p AvatarProps) ui.Element {
 		)
 	})
 	return a
+}
+
+// stringReader returns v's current text. Called inside a binding, it follows
+// the signal, memo or async it reads; a plain string is fixed.
+func stringReader[V ui.StringValue](v V) func() string {
+	switch x := any(v).(type) {
+	case func() string:
+		return x
+	case *ui.Signal[string]:
+		return x.Get
+	case *ui.Memo[string]:
+		return x.Get
+	case *ui.Async[string]:
+		return x.Get
+	}
+	text := fmt.Sprint(v)
+	return func() string { return text }
 }
 
 // avatarSize is the diameter the avatar draws at: p.Size, or AvatarSize when it

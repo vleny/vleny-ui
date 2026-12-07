@@ -24,7 +24,7 @@ vui.Tag("可移除", vui.TagProps{
 ## 签名
 
 ```go title="func" sig
-func Tag(text string, p TagProps) ui.Element
+func Tag[V ui.StringValue](text V, p TagProps) ui.Element
 ```
 
 ## 参数
@@ -48,5 +48,6 @@ func Tag(text string, p TagProps) ui.Element
 ## 行为与约束
 
 - 零值是中性描边标签，没有圆点、图标和移除按钮。
+- `text` 可以是字符串、函数、信号、memo 或 async，标签文字随值更新。
 - 库不提供默认的“移除”字样；两个字段缺一，按钮就不出现。
 - 标签高 24，移除按钮是 18 的盒子，刚好放进标签高度。
