@@ -28,7 +28,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#StatusBar"
 vui.StatusBar(func() {
 	vui.StatusItem("就绪", "", nil)
 	vui.StatusSpacer()
-	vui.StatusItemColor("已连接", "网络正常", theme.Of().Success, nil)
+	vui.StatusItemColor("已连接", "网络正常", theme.Success, nil)
 })
 ```
 
@@ -46,8 +46,8 @@ vui.StatusItem("同步", "打开同步面板", func() { syncOpen.Set(true) })
 `StatusItem` 的带色版本，用于成功或问题状态。
 
 ```go title="view.go"
-vui.StatusItemColor("同步失败", "点击查看详情", theme.Of().Error, openSyncLog)
-vui.StatusItemColor("已保存", "", theme.Of().Success, nil)
+vui.StatusItemColor("同步失败", "点击查看详情", theme.Error, openSyncLog)
+vui.StatusItemColor("已保存", "", theme.Success, nil)
 ```
 
 ### StatusSpacer
@@ -94,13 +94,16 @@ func StatusSpacer() ui.Element
 
 - 在 `Shell` 的 `Status` 槽里调用，或直接放在窗口底部。
 - 带高 28，条目高 24，上下各留 2。
+- 返回状态带根元素，可以继续 `.Style(...)` 或交给外层布局。
 
 ### StatusItem
 
 - `tooltip` 为空时不挂提示。
 - 回调在点击发生的帧执行。
+- 返回条目根元素，可继续 `.Style(...)`。
 
 ### StatusItemColor
 
-- 颜色取令牌，状态色已为暗色页降低饱和。
+- 颜色取 `theme` 的包级角色（`theme.Success`、`theme.Error` 等），状态色已为暗色页降低饱和；明暗切换时角色在绘制中解析。
 - 颜色不是唯一的信息：文字本身要说出状态。
+- 返回条目根元素，可继续 `.Style(...)`。

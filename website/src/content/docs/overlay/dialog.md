@@ -125,6 +125,11 @@ func Confirm(open *ui.Signal[bool], p ConfirmProps, onConfirm func())
 
 ## 行为与约束
 
+### DialogSection
+
+- 返回区块根元素，可以继续 `.Style(...)`；`body` 为 `nil` 时只画标题与分隔线。
+- 标题为空仍画出分隔线，所以只想要一条分组线时也可以用它。
+
 ### Dialog
 
 - 三个动作按 Windows 的次序排：提交在左，退出在右。

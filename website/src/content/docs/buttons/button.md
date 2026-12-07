@@ -43,7 +43,7 @@ vui.Button("保存", vui.ButtonProps{Variant: vui.Primary}).OnClick(func() {
 
 // A blank label lets children draw the content.
 vui.Button("", vui.ButtonProps{}).Children(func() {
-	vui.Lucide("plus", vui.IconSize, theme.Of().TextPrimary)
+	vui.Lucide("plus", vui.IconSize, theme.TextPrimary)
 	ui.Text("新建")
 })
 ```
@@ -100,8 +100,8 @@ vui.SmallGhostButton("查看全部")
 指定文字颜色的幽灵按钮，用于只用文字色强调的警示操作。
 
 ```go title="view.go"
-vui.GhostButtonColor("移除", theme.Of().Error)
-vui.GhostButtonColor("稍后处理", theme.Of().Warning)
+vui.GhostButtonColor("移除", theme.Error)
+vui.GhostButtonColor("稍后处理", theme.Warning)
 ```
 
 ### DangerButton
@@ -242,7 +242,7 @@ func DangerConfirmButton[V ui.StringValue](label V) ui.Element
 
 ### GhostButtonColor
 
-- 颜色取 `theme.Of()` 的令牌，不要写裸色值。
+- 颜色取 `theme` 的包级角色（如 `theme.Error`、`theme.Warning`），不要写裸色值；明暗切换时角色在绘制中解析。
 - 颜色只是强化；文字本身要说清楚动作。
 
 ### DangerConfirmButton

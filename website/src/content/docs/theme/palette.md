@@ -71,8 +71,8 @@ func WithAccent(t Tokens, c style.Color) Tokens
 
 ### theme.Dark
 
-- 改完必须 `theme.Compile`，`theme.Of` 才能找到这组令牌。
-- 深色表面之间只差几档灰，控件靠半透明填充和描边浮出；改色时按阶梯整体调整，别只动一个值。
+- 改完用 `theme.Compile` 编译，或直接交给 `theme.Apply`；两条路径都会登记调色板，`theme.Of` / `theme.OfTheme` 才能找到它。
+- 深色表面之间只差几档灰，控件靠半透明填充和描边浮出；改色时按阶梯整体调整，别只动一个值，并先看 [Roles](/components/theme/roles/) 是否已经给了语义名。
 
 ### theme.WithAccent
 

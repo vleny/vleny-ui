@@ -71,6 +71,7 @@ type TextAreaProps = InputProps
 ### Input
 
 - 零值是“可编辑、有效、无占位”的输入。
+- 返回 `*ui.TextInputElement`，可以继续调用 MyGo 的编辑方法；底层根元素在 `.Element`。
 - 和 `Field` 一起用时，`Label` 会命名控件。
 - `value` 为 nil 信号是编程错误，会 panic。
 - `Password` 让输入内容显示为遮蔽字符；MyGo 只在单行输入里遮蔽文字，所以 `TextArea` 接受同一字段但忽略它。
@@ -78,4 +79,5 @@ type TextAreaProps = InputProps
 ### TextArea
 
 - `TextAreaProps` 就是 `InputProps`，占位、只读和无效标记的含义相同。
+- 返回 `*ui.TextAreaElement`，可以继续调用 MyGo 的编辑方法；底层根元素在 `.Element`。
 - 高度随内容增长；如果需要固定高度，在外层限制。

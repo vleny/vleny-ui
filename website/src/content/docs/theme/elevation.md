@@ -3,18 +3,18 @@ title: "Elevation"
 summary: "库的阴影层级：对话框最高，浮层居中，tooltip 最低。"
 entries:
   - "Elevation"
-order: 5
+order: 6
 source: "https://github.com/vleny/vleny-ui/blob/main/theme/theme.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/theme#Elevation"
 ---
 
 ## 用法
 
-用 `tk.Elevate(e, level)` 给一个元素加上对应层级的阴影。
+用 `theme.Elevate(e, level)` 给一个元素加上对应层级的阴影。持有 `*theme.Tokens` 的代码也可以用 `tk.Elevate`，两者等价。
 
 ```go title="view.go"
-panel := ui.Column().Style(style.Background(theme.Of().SurfaceOverlay), style.Radius(theme.Of().RadiusLG))
-theme.Of().Elevate(panel, theme.ElevationOverlay)
+panel := ui.Column().Style(style.Background(theme.SurfaceOverlay), style.Radius(theme.RadiusLG))
+theme.Elevate(panel, theme.ElevationOverlay)
 ```
 
 ## 签名
@@ -28,6 +28,7 @@ const (
 	ElevationTooltip
 )
 
+func Elevate(e ui.Element, level Elevation) ui.Element
 func (t *Tokens) Elevate(e ui.Element, level Elevation) ui.Element
 ```
 

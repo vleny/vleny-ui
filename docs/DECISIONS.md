@@ -44,6 +44,12 @@
 | L-039 | 类型目录是声明式导出，迁移仍归代码 | 有效 |
 | L-040 | CommandBar 是 Toolbar 上的命令模型 | 有效 |
 | L-041 | 编译主题按 WinUI 角色映射 | 有效 |
+| L-042 | 单一令牌源与三层颜色 | 有效（细化 L-003、L-015） |
+| L-043 | Apply/FollowSystem 与自定义调色板契约 | 有效 |
+| L-044 | 值类型公开 API | 有效 |
+| L-045 | NavPane 采用 parts 模型 | 有效 |
+| L-046 | 选项列表用 ListValue 数据驱动 | 有效 |
+| L-047 | 扁平包结构与 internal/repo 门禁 | 有效 |
 
 ## L-001 独立库在上游，软件跟随库
 
@@ -55,7 +61,7 @@ MyGo 提供框架、控件行为与无障碍；本库只固定 Vleny 的选择�
 
 ## L-003 令牌是唯一来源
 
-颜色、字号基数、圆角只来自 `theme/tokens.go` 与 `theme.Of()`；DIP 度量与字号/行高阶梯只来自 `ui/tokens.go`；组件内不写裸值。`Of` 与 `Theme()` 返回共享值，调用方不得修改；需要变体时新建调色板并 `theme.Compile`。新增一档要先说明为什么现有档位不够。
+颜色、字号基数与圆角只来自 `theme/`；DIP 度量与字号/行高阶梯只来自 `ui/tokens.go`；组件内不写裸值。颜色分三层读取（细节见 L-042）：调色板值是 `theme/tokens.go` 的 `Tokens` 与 `Dark()` / `Light()`，组件样式读 `theme/roles.go` 的包级角色，只有自定义调色板与颜色计算才取 `Of` / `OfTheme` / `OfPainter` 快照；字号与圆角阶梯在 `theme/scale.go`。`Theme()` 与 `Of*` 返回共享值，调用方不得修改；需要变体时新建调色板并 `theme.Compile`。新增一档要先说明为什么现有档位不够。
 
 ## L-004 外壳给槽位，不给信息架构
 
@@ -111,7 +117,7 @@ MyGo 提供框架、控件行为与无障碍；本库只固定 Vleny 的选择�
 
 ## L-015 度量归属（补充 L-003）
 
-决定控件盒子与页面节奏的 DIP 度量进 `ui/tokens.go`，按家族分块注释；颜色、字号基数、圆角进 `theme/tokens.go`；时长、曲线与入场位移进 `ui/motion.go`。组件内只留以调用方给定尺寸为基准的比例与插值，它们不是独立的一档；出现第二个消费方的度量再进令牌。
+决定控件盒子与页面节奏的 DIP 度量进 `ui/tokens.go`，按家族分块注释；颜色进 `theme/tokens.go`，由 `theme/roles.go` 命名后供组件读取；字号、行高与圆角阶梯进 `theme/scale.go`；时长、曲线与入场位移进 `ui/motion.go`。组件内只留以调用方给定尺寸为基准的比例与插值，它们不是独立的一档；出现第二个消费方的度量再进令牌。
 
 ## L-016 子菜单交给基座
 
@@ -262,3 +268,54 @@ secondary 的「…」是 body 的最后一个子项，因此窄窗口会先被�
 焦点环取文字色、宽 2、偏移 1：WinUI 的外环紧贴控件外缘，不跟 accent，所以焦点环不再占 accent 预算。基座只画单笔，WinUI 的 1 DIP 内衬带画不出，环与控件之间的 1 DIP 透出的是控件背后的底色。基座也不给文本输入画焦点环（`kindInput` 被排除），文本控件的焦点提示仍是本库的 accent 底边；「焦点环不跟 accent」因此只覆盖按钮、选择控件、标签页、行、步进器与滑块。
 
 调用方若用 MyGo 的 `Theme.WithAccent` 改主题，`Selection` 与 `Focus` 会被它一并改回 accent 派生色；需要保持本库映射时用 `theme.Compile` 编译新调色板，不要改编译好的主题。
+
+## L-042 单一令牌源与三层颜色
+
+`theme/tokens.go` 的 `Tokens` 与 `Dark()` / `Light()` 是颜色的唯一数值来源；`theme/scale.go` 是字号与圆角的唯一阶梯。组件读取颜色分三层：
+
+1. 原生角色：`theme/roles.go` 直接别名 `s.Palette` 的二十个 token。它们按窗口或 `Themed` 子树的主题在绘制时解析。
+2. 组件角色：同样是包级变量，但用 `s.LightDark` 对把亮/暗两套中性色与状态色固定下来；两侧还可以是 `Palette` token，让 accent 派生色跟随自定义 accent。静态样式因此不需要绑定，主题切换时同一份样式重画即可。
+3. 动态出口：静态角色表达不了、且自定义调色板必须改变的角色才用 `theme.Dynamic`。
+
+组件样式读角色，不读 `theme.Of()`。`Of` 返回当前主题的令牌快照，适合颜色数学、自定义调色板和少数构建期计算；`Draw` / `DrawOver` 用 `OfPainter`，因为画笔的实际主题可能是 `Themed` 子树或非活动窗口的弱化副本。把 `Of()` 的值存进长期变量会冻结外观。
+
+`theme.Compile` 把 `Tokens` 映射成 MyGo 主题并登记调色板；同一份调色板编译一次、共享结果。`theme.Apply` 在应用时把编译主题与令牌一起更新。
+
+## L-043 Apply/FollowSystem 与自定义调色板契约
+
+`theme.Apply(tokens)` 给当前窗口应用一份令牌主题，并返回编译后的 `*ui.Theme`。随库的两套调色板复用包初始化时编译的共享主题；自定义 `Tokens` 在调用时编译并登记，之后 `OfTheme` 能按主题找回它。频繁切换同一份自定义调色板时，先用 `Compile` 编译一次并保留结果。调用点在视图、handler 或 effect，`ui.Current()` 可用的地方。
+
+`theme.FollowSystem()` 用亮、暗两套共享主题让窗口跟随系统外观。窗口一旦调用 `Apply` 就不再跟随系统，直到再次 `FollowSystem()` 或 `Context.SetTheme(nil)`。
+
+切换不需要重建外壳：角色是 `Palette` token 或 `LightDark` 对，在绘制时解析；`Apply` 换掉编译主题后，同一份静态样式直接按新外观重画。画廊的明暗切换是这条路径的样例。自定义调色板若改变静态角色无法表达的颜色，用 `theme.Dynamic` 按主题重建那一个属性。
+
+`OfTheme` 的回落契约：`Compile` 生成的主题返回原调色板；其他主题（外部主题、`Themed` 变体、非活动窗口的弱化副本、`WithPreferences` 生成的主题）以同外观的库调色板为底，把二十个原生角色从该主题读回。这样亮色原生主题不会配上暗色组件角色，非活动或高对比主题也能把原生状态传进组件颜色；没有已编译主题时取暗色调色板，不 panic。
+
+## L-044 值类型公开 API
+
+公开构造器用 MyGo 1.0 的值参数，不再要求调用方先建状态对象：
+
+- 文本与标签参数用 `ui.StringValue`（`string`、`func() string`、`*ui.Signal[string]`、`*ui.Memo[string]`、`*ui.Async[string]`）；`Button`、`StyleButton` 与预设按钮、`Badge`、`Tag`、`Chip`、`Avatar` 都如此。
+- 数值进度用 `ui.FloatValue`（数值、函数、信号、memo、async），`Progress` 如此。
+- 开关与选中状态用 `*ui.Signal[bool]` / `*ui.Signal[K]`；多选集合用 `*ui.Set[K]`，如 `CheckboxGroup`。
+- 需要调用基座方法的控件返回类型化元素（`*ui.TextInputElement`、`*ui.TextAreaElement`、`*ui.SplitElement`、`*ui.ListElement[T,K]`）；纯静态 helper 返回根 `ui.Element`，调用方可以继续 `Style` 或交给布局。
+
+值参数由绑定或 `For` 跟随；零值保持「按默认 / 不画」，不 panic。只有 nil 状态信号等编程错误 panic。这样调用方既不丢基座能力，也不必为每种变化写一遍适配。
+
+## L-045 NavPane 采用 parts 模型
+
+`NavPane(selected, props)` 返回 `*NavPaneParts`：`Root` 是侧栏本体，调用方在 `nav.Root.Children` 里用 `nav.Item` / `nav.Section` 建条目与分组。选中信号与折叠标志由 parts 持有，行不再各带一份；选中条由侧栏统一画在行之上，换选时跨行移动。顶层 `NavItem` / `NavSection` 函数已移除。
+
+parts 在视图里创建，行为与 MyGo 的 parts 构造器一致：`Root` 挂到调用当下的父元素，`Item` / `Section` 挂到调用它们的位置。条目、分组、顺序、图标、徽标与选中模型仍归调用方，库只固定侧栏宽度、内边距、间距、表面与高度行为（L-012）。
+
+## L-046 选项列表用 ListValue 数据驱动
+
+`Select`、`Combobox`、`Autocomplete`、`TokenField` 接受 `ui.ListValue[T]`：切片、函数、信号、memo 或 async 列表。构造器用 `For` 建行并跟随列表变化，调用方不再传预先展开的快照，也不需要为动态选项重建整个控件。`TokenField` 的候选同样由 `ListValue` 跟随。行 key 由文本与同名出现序号组成，相同文本的选项各自成行，调用方不需要去重（L-032 的列表行规则同样适用）。
+
+## L-047 扁平包结构与 internal/repo 门禁
+
+`ui` 是单个扁平包 `vlenyui`：页面骨架、控件、布局、停靠与节点编辑器都在同一包作用域。`ui/graph` 是唯一子包，只依赖标准库；它拥有图模型，不导入 `ui`，因此图可以在无窗口程序里校验、迁移与执行。`theme` 不导入 `vlenyui`。
+
+这样做是为了 MyGo 1.0 的隐式父元素模型：构造器在调用当下挂到当前父节点，控件层不需要传递 `*ui.Context`；扁平包让薄封装与协助函数共享同一套未导出工具，不制造包装层。代价是包较大，用文件与家族分块控制。
+
+`internal/repo` 把这些边界变成测试：依赖边界、英文注释、颜色构造、构造器不接收 `*ui.Context`、决策编号可解析、文档 frontmatter 与 `entries` 和 Go 符号同步、站点令牌 / 家族 / 预览与版本一致。新增包或新符号时先跑 `go test ./internal/repo`。

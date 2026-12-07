@@ -51,5 +51,6 @@ func SplitPane(size *ui.Signal[float32], p SplitPaneProps, first, second func())
 > 分隔条的无障碍名称是 MyGo 自己的本地化词汇，因为基座自己构建分隔条，没有暴露给它命名的入口。需要自定义名称时只能把分栏拆成部件自己组合。
 
 - `size` 为 `nil` 是编程错误，会 panic；两个栏回调为 `nil` 时画空。
+- 返回 `*ui.SplitElement`，可以继续调用 MyGo 的分栏方法；底层根元素在 `.Element`。
 - 基座保证分隔条离两侧至少 10 DIP，并记住窗口太小时用户拖到过的尺寸。
 - `Reset` 只在大于零时生效，且按分隔条自己的单位解释。

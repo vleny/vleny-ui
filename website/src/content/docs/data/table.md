@@ -49,9 +49,9 @@ for i, f := range files {
 	vui.TableRow(f.ID, cols, i == len(files)-1, func(col int) {
 		switch col {
 		case 0:
-			vui.TableCell(cols[col], f.Name, theme.Of().TextPrimary)
+			vui.TableCell(cols[col], f.Name, theme.TextPrimary)
 		default:
-			vui.TableCell(cols[col], f.Size, theme.Of().TextSecondary)
+			vui.TableCell(cols[col], f.Size, theme.TextSecondary)
 		}
 	})
 }
@@ -62,9 +62,8 @@ for i, f := range files {
 `TableRow` 里的一个值：按列宽定尺寸和对齐；放不下时截断。`TableCellWrap` 保留换行。
 
 ```go title="view.go"
-tk := theme.Of()
-vui.TableCell(cols[0], f.Name, tk.TextPrimary)
-vui.TableCell(cols[1], f.Size, tk.TextSecondary)
+vui.TableCell(cols[0], f.Name, theme.TextPrimary)
+vui.TableCell(cols[1], f.Size, theme.TextSecondary)
 ```
 
 ### TableCellWrap
@@ -72,7 +71,7 @@ vui.TableCell(cols[1], f.Size, tk.TextSecondary)
 `TableCell` 的换行版本，用于可能跨行的值，例如文件失败的原因。最多两行，超出后截断。
 
 ```go title="view.go"
-vui.TableCellWrap(cols[3], f.Note, theme.Of().TextSecondary)
+vui.TableCellWrap(cols[3], f.Note, theme.TextSecondary)
 ```
 
 ### DataText
@@ -102,7 +101,7 @@ vui.DialogSection("失败的文件", func() {
 表格表头与行之间、以及行与行之间的细线。
 
 ```go title="view.go"
-vui.TableRule(theme.Of().BorderHairline)
+vui.TableRule(theme.BorderHairline)
 ```
 
 ### SizeTableColumn
@@ -171,13 +170,15 @@ func SizeTableColumn(e ui.Element, col TableCol)
 
 ## 行为与约束
 
+- 表格 helper 返回各自根元素，可以继续 `.Style(...)` 或交给布局；`SizeTableColumn` 例外，只设置尺寸、不返回元素。
+
 ### TableRow
 
 - 动态列表的每一行都要给唯一的 key；重复 key 是编程错误，增删行也会让状态错位。
 
 ### TableCell
 
-- 中间截断，并自动把完整文字放进 tooltip；颜色取 `theme.Of()` 的令牌，状态色用 `tk.Success`、`tk.Error` 等。
+- 中间截断，并自动把完整文字放进 tooltip；颜色取 `theme` 的包级角色（如 `theme.TextPrimary`、`theme.Success`、`theme.Error`），明暗切换时在绘制中解析。
 - 需要输入框或按钮时，直接在该单元格里构建控件，不必用 `TableCell`。
 
 ### DataText

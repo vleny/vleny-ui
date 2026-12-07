@@ -33,12 +33,15 @@ just web      # 浏览器里跑画廊（mygo dev）
 
 | 位置 | 职责 |
 |---|---|
-| `ui/`（包 `vlenyui`） | 页面骨架、通用控件、布局辅助、停靠布局与节点编辑器 |
-| `ui/graph/`（包 `graph`） | 节点编辑器的图模型、选择、命令与序列化 |
-| `theme/` | 调色板、主题编译、`theme.Of()`、阴影层级 |
+| `ui/`（包 `vlenyui`） | 一个扁平包：页面骨架、通用控件、布局辅助、停靠布局与节点编辑器 |
+| `ui/graph/`（包 `graph`） | 节点编辑器的图模型、选择、命令与序列化；只依赖标准库，不依赖 `ui` |
+| `theme/tokens.go` | `Tokens` 结构与 `Dark()` / `Light()` 两套调色板值 |
+| `theme/scale.go` | 字号/行高阶梯、圆角阶梯、字号基数与对话框视觉策略 |
+| `theme/roles.go` | 包级角色颜色：原生角色取 `s.Palette`，其余是 `s.LightDark` 对 |
+| `theme/theme.go` | `Compile` 把令牌映射到 MyGo 主题；`Of` / `OfTheme` / `OfPainter` 取令牌快照；混合、对比度与阴影 |
+| `theme/apply.go` | `Theme` / `LightTheme` 共享主题，`Apply` / `FollowSystem` 运行时切换，`Dynamic` 与原生控件的主题变体 |
 | `ui/icons/` | 内嵌的常用 Lucide SVG 图标 |
-| `ui/tokens.go` | DIP 度量、字号/行高阶梯、共享主题 `Theme()` 与 `LightTheme()` |
-| `theme/tokens.go` | 颜色、字号基数、圆角、主题编译设置 |
+| `ui/tokens.go` | DIP 度量、字号阶梯常量的兼容转发、共享主题 `Theme()` / `LightTheme()` 的薄转发 |
 | `ui/motion.go` | 时长、曲线、入场位移 |
 | `internal/match/` | 模糊匹配；画廊侧栏与命令面板共用 |
 | `internal/repo/` | 仓库级检查：依赖边界、源码规则、文档与符号同步、版本与令牌镜像 |
@@ -47,6 +50,20 @@ just web      # 浏览器里跑画廊（mygo dev）
 | `website/` | 文档站：Astro + Bun，内容在 `src/content/`，不属于库 API |
 
 不维护逐文件清单；以 `go doc` 和源码为准。
+
+## 分层与令牌流
+
+`ui` 是一个扁平包：所有控件都在 `vlenyui` 下，`ui/graph` 是唯一子包，且只做图模型，不依赖界面。扁平结构让控件、令牌和薄封装共享同一个包作用域，也避免 MyGo 1.0 的隐式父元素模型被层层包装打散；`theme` 与 `ui/graph` 都能单独理解，前者不导入 `vlenyui`，后者只依赖标准库。
+
+颜色分三层，改一处不会要求全仓替换：
+
+1. **调色板值**：`theme/tokens.go` 的 `Tokens` 与 `Dark()` / `Light()` 是唯一数值来源；字号阶梯与圆角在 `theme/scale.go`。
+2. **包级角色**：`theme/roles.go` 给每个语义角色起名。原生角色（`Canvas`、`ControlFill`、`TextPrimary`、`Accent`、`Success` 等）直接是 `s.Palette` token，跟随窗口或 `Themed` 子树的主题；组件自己的中性色与状态色是 `s.LightDark` 对，在绘制时按外观解析。组件样式直接读这些角色，不取 `theme.Of()` 快照。
+3. **动态出口**：只有自定义调色板必须改变、静态角色又表达不了的角色才用 `theme.Dynamic`。需要颜色计算、读自定义调色板或写 `Draw`/`DrawOver` 时，用 `theme.OfTheme`；`Draw` 里用 `theme.OfPainter`，它取画笔实际使用的主题（含 `Themed` 子树与非活动窗口的弱化 accent）。
+
+`theme.Compile` 把一份 `Tokens` 映射成 MyGo 的主题，并登记这份调色板供 `OfTheme` 查找；`theme.Apply` 是运行时切换的推荐入口，它把窗口的原生主题与库令牌一起更新：原生控件读编译后的 `ui.Theme`，本库角色读同一份令牌。`Theme()` / `LightTheme()` 返回共享编译主题，只读。系统外观用 `theme.FollowSystem()`。
+
+一次视觉改动的路径是：先确认现有阶梯能否表达；不能才在 `theme/tokens.go` 或 `theme/scale.go` 加值，再在 `theme/roles.go` 给它一个语义名，最后让 recipe 读角色。不要在组件里写裸值，也不要把 `theme.Of()` 的值存进长期变量——那会冻结外观。
 
 ## 演示程序
 
@@ -93,15 +110,15 @@ go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.5 build -platform web ./cmd/g
 
 1. **先找基座**：MyGo 是否已有行为、焦点、键盘与无障碍？有就薄封装。
 2. **决定封装方式**（L-010）：能从返回元素改外观就薄封装；基座把外观写死时才用 Element 组合纯视觉外壳。不要复制基座行为。
-3. **定 API**：构造器不接收 `*ui.Context`，它挂到调用当下的隐式父元素栈；需要窗口服务时在视图或 handler 里取 `ui.Current()`。可变值用 `*ui.Signal`，两个以上字段用 `Props`；可选回调接受 `nil`；零值可用；只有编程错误可以 panic；需要报告是否绘制时返回 `bool`。
-4. **取令牌**：颜色、字号基数、圆角用 `theme.Of()`；DIP 度量用 `ui/tokens.go`；动效用 `ui/motion.go`。不要写裸值；新增一档先说明理由。
+3. **定 API**：构造器不接收 `*ui.Context`，它挂到调用当下的隐式父元素栈；需要窗口服务时在视图或 handler 里取 `ui.Current()`。文本/数值参数用 `ui.StringValue` / `ui.FloatValue`；选项列表用 `ui.ListValue`；多选用 `*ui.Set`，单选用 `*ui.Signal`；两个以上字段用 `Props`；可选回调接受 `nil`；零值可用；只有编程错误可以 panic；需要基座方法时返回类型化元素，静态 helper 返回根 `ui.Element`，需要报告是否绘制时返回 `bool`。
+4. **取令牌**：颜色读 `theme/roles.go` 的包级角色；字号与圆角用 `theme/scale.go`；DIP 度量用 `ui/tokens.go`；动效用 `ui/motion.go`。只有自定义调色板、颜色计算或 `Draw`/`DrawOver` 才用 `theme.OfTheme`/`OfPainter` 快照。不要写裸值；新增一档先说明理由。
 5. **写注释**：英文，解释为什么和边界，不重复代码。调用方须知写进导出函数的 doc comment。
 6. **记决策**：只有会约束未来代码的跨控件选择才写进 `docs/DECISIONS.md`；不写实现细节、PR 编号或变更史。
 7. **更新文档**：文档按概念分页，写在 `website/src/content/docs/<家族>/<id>.md`；frontmatter 的 `entries` 列出该页覆盖的全部 Go 符号，正文首屏给摘要与入口表，下面按入口分节。兄弟形态与薄封装并进同一页；符号换页时更新两边页面的 `entries`。只有出现新的控件家族或改变定位的能力，才动 README 与 `website/src/data/families.ts`；不要加文件表。
 
 ### 基座构造器的挂载位置
 
-MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`CollapsibleBase`、`AccordionBase`、`MenuBase` 一类会同时产出多个部件或依赖父节点的基座，必须在 `Children` 闭包里创建；否则部件挂到调用方的父级，面板跑到触发器上方，返回元素也不含触发器。
+MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`CollapsibleBase`、`AccordionBase`、`MenuBase` 一类会同时产出多个部件或依赖父节点的基座，必须在 `Children` 闭包里创建；否则部件挂到调用方的父级，面板跑到触发器上方，返回元素也不含触发器。本库的 `NavPane` 同理：先拿 `*NavPaneParts`，再在 `nav.Root.Children` 里用 `nav.Item` / `nav.Section` 建行，行才落在侧栏里。
 
 ### 薄封装与纯组合
 
@@ -111,11 +128,13 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 
 ## 令牌
 
-- 颜色、字号基数、圆角：`theme/tokens.go`，通过 `theme.Of()` 读取。`Of` 与 `Theme()` 都返回共享值，只读；需要变体时新建 `theme.Tokens` 并 `theme.Compile`。
+- 颜色：`theme/tokens.go` 存调色板值，`theme/roles.go` 给出组件读取的包级角色。组件只读角色；`theme.Of()` / `OfTheme` / `OfPainter` 返回快照，只用于自定义调色板、颜色计算与 `Draw`。
+- 字号阶梯、圆角与字号基数：`theme/scale.go`。
 - DIP 度量与字号/行高：`ui/tokens.go`，按家族分块。
 - 动效：`ui/motion.go`。
+- 运行时切换：`theme.Apply(tokens)` 同时更新原生主题与令牌；`theme.FollowSystem()` 跟随系统。二者都在视图、handler 或 effect 里调用。原生控件主题用 `theme.Compile` 编译，`Theme()` / `LightTheme()` 返回共享只读主题。
 - 组件内只保留以调用方尺寸为基准的比例与插值（如 `avatarInitialScale`、`radioDotRectState`），它们不是独立的一档。
-- 改颜色前先读 `docs/DESIGN.md` 的预算与阶梯，再看 `theme/tokens.go` 的注释；不要只改一个值。
+- 改颜色前先读 `docs/DESIGN.md` 的预算与阶梯，再看 `theme/tokens.go` 与 `theme/roles.go` 的注释；不要只改一个值。
 
 ## 测试
 
@@ -153,5 +172,5 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 - `docs/DEVELOPMENT.md`：贡献者。本文件。
 - `docs/DESIGN.md`：视觉契约。颜色、字体、几何、材质与组件 recipe；改视觉前先读。
 - `docs/DECISIONS.md`：只记仍约束未来的决定；细节在代码注释。
-- `AGENTS.md`：Agent 每次任务都要用的规则，≤3,000 字符。
+- `AGENTS.md`：Agent 每次任务都要用的规则，保持精简。
 - 代码示例一律以 `vui` 别名引用本包（`vui "github.com/vleny/vleny-ui/ui"`），不直接写包名 `vlenyui`。
