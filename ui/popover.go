@@ -29,7 +29,7 @@ func Popover(anchor ui.Element, open *ui.Signal[bool], p PopoverProps, body func
 	}
 	tk := theme.Of()
 	ui.PopoverBase(anchor, open, func(panel ui.Element) {
-		applyPanel(panel, open, popoverMetrics(tk))
+		applyPanel(panel, popoverMetrics(tk))
 		// The panel hangs below the anchor by default; the layout reads the
 		// same margin as the gap above it when it flips.
 		panel.Style(s.Margin(popoverGap, 0, 0, 0))
@@ -41,27 +41,39 @@ func Popover(anchor ui.Element, open *ui.Signal[bool], p PopoverProps, body func
 }
 
 // popupRowProps is what one popup row varies: the gap before its trailing
-// mark, its text tone and whether the pointer or the keys are on it. The box,
-// inset, corner and type are the shared popup recipe.
+// mark, its text tone and the states that fill it. The box, inset, corner and
+// type are the shared popup recipe.
 type popupRowProps struct {
-	gap         float32
-	fg          s.Color
-	highlighted bool
+	gap     float32
+	fg      s.Color
+	hover   bool
+	focused bool
+	checked bool
 }
 
 // stylePopupRow gives row the kit's popup row surface. The select popup, the
 // combobox list and the menu draw the same row, so a change to the recipe
-// cannot reach one surface and miss another. The highlight fades in and out
-// as the pointer or the keys move, on the same transition as the kit's other
-// rows. The roles resolve as the theme paints.
+// cannot reach one surface and miss another. Each surface passes the states
+// its base reports: the select options take the focus, the combobox options
+// are checked while highlighted, and the menu rows take the pointer and the
+// focus. The highlight fades in and out as the pointer or the keys move, on
+// the same transition as the kit's other rows.
 func stylePopupRow(row ui.Element, p popupRowProps) ui.Element {
-	bg := s.Transparent
-	if p.highlighted {
-		bg = theme.FillSubtle
-	}
-	return row.Style(s.Padding(SelectItemPadY, SelectItemPadX), s.Radius(theme.RadiusSM),
+	attrs := []s.Attr{
+		s.Padding(SelectItemPadY, SelectItemPadX), s.Radius(theme.RadiusSM),
 		s.Gap(p.gap), s.Align(s.Center), s.FontSize(theme.BodySize),
-		s.Background(bg), s.TextColor(p.fg), RowTransition)
+		s.Background(s.Transparent), s.TextColor(p.fg), RowTransition,
+	}
+	if p.hover {
+		attrs = append(attrs, s.Hover(s.Background(theme.FillSubtle)))
+	}
+	if p.focused {
+		attrs = append(attrs, s.Focused(s.Background(theme.FillSubtle)))
+	}
+	if p.checked {
+		attrs = append(attrs, s.Checked(s.Background(theme.FillSubtle)))
+	}
+	return row.Style(attrs...)
 }
 
 // panelMetrics is a floating panel's box: its inset, the bounds a short panel
@@ -109,17 +121,7 @@ func dropdownMetrics(tk *theme.Tokens) panelMetrics {
 // hairline edge Win11 draws around a flyout, and the overlay shadow. The text
 // color cascades to the caller's plain text: a body drawn on the elevated
 // surface would otherwise keep the window's text color and go dim.
-//
-// key identifies the panel across frames: MyGo names an unkeyed overlay child
-// by its place among the siblings built in the frame, so a toast, a tooltip or
-// another popover appearing before it would give it another identity and
-// replay its entry. Pass the caller's open or value pointer, the same every
-// frame and different from every other overlay shown at once. A nil key leaves
-// the panel unkeyed, for a base that keys the panel itself.
-func applyPanel(panel ui.Element, key any, m panelMetrics) {
-	if key != nil {
-		panel.Key(key)
-	}
+func applyPanel(panel ui.Element, m panelMetrics) {
 	panel.Style(s.Padding(m.padding), s.Radius(m.radius),
 		s.BorderWidth(1), s.TextColor(s.Palette.Text),
 		s.Background(theme.SurfaceRaised), s.BorderColor(theme.BorderHairline))

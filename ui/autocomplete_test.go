@@ -153,7 +153,7 @@ func TestAutocompleteHeight(t *testing.T) {
 // caught before the context is read.
 func TestAutocompleteNilValuePanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		Autocomplete(nil, nil, AutocompleteProps{})
+		Autocomplete[[]string](nil, nil, AutocompleteProps{})
 	})
 	if !panicked {
 		t.Fatal("Autocomplete with a nil value pointer did not panic")

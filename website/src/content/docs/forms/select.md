@@ -10,7 +10,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Select"
 
 ## 用法
 
-在 `options` 里选择 `selected`；触发器显示匹配选项的标签，没有匹配时显示占位文字。触发器焦点、方向键、Home / End、Enter / Space、Escape、点击外部和 popup button 角色由 MyGo 提供；库提供触发器盒子与弹出层表面。
+在 `options` 里选择 `selected`；触发器显示匹配选项的标签，没有匹配时显示占位文字。触发器焦点、方向键、Home / End、Enter / Space、Escape、点击外部和 popup button 角色由 MyGo 提供；库提供触发器盒子与弹出层表面。`options` 可以是切片，也可以是函数、signal、memo 或 async 列表，弹出层跟随其变化。
 
 ```go title="view.go"
 choice := ui.NewSignal("a")
@@ -24,7 +24,7 @@ vui.Select(choice, []vui.SelectOption[string]{
 ## 签名
 
 ```go title="func" sig
-func Select[T comparable](selected *ui.Signal[T], options []SelectOption[T], p SelectProps) ui.Element
+func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T], options L, p SelectProps) ui.Element
 ```
 
 ## 参数

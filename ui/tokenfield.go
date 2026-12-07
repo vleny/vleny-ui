@@ -7,14 +7,9 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// TokenFieldProps is a token field's suggestions, name and state. The zero
-// value is an enabled field that offers no suggestions and shows no
-// placeholder.
+// TokenFieldProps is a token field's name and state. The zero value is an
+// enabled field that shows no placeholder.
 type TokenFieldProps struct {
-	// Suggestions offers values while the user types; those already tokens
-	// are left out. An empty list offers none, and assistive technology sees
-	// the inner input as a plain text field rather than a combo box.
-	Suggestions []string
 	// Placeholder shows in the input while it is empty. An empty placeholder
 	// draws none.
 	Placeholder string
@@ -50,13 +45,19 @@ func tokenFieldMetrics(tk *theme.Tokens) inputMetric {
 // by the chips and input inside it. Tokens must be unique: the base keys each
 // chip by its token, so a repeated token is a programming error that panics in
 // the Tester as a duplicate key.
-func TokenField(tokens *ui.Signal[[]string], p TokenFieldProps) ui.Element {
+//
+// suggestions offers values while the user types; those already tokens are
+// left out. It is a slice, or a function, signal, memo or async list giving
+// one, followed as it changes. An empty slice offers none, and assistive
+// technology sees the inner input as a plain text field rather than a combo
+// box.
+func TokenField[L ui.ListValue[string]](tokens *ui.Signal[[]string], suggestions L, p TokenFieldProps) ui.Element {
 	if tokens == nil {
 		panic("vlenyui: TokenField needs a non-nil tokens pointer")
 	}
 	tk := theme.Of()
 	m := tokenFieldMetrics(tk)
-	f := ui.TokenField(tokens, p.Suggestions)
+	f := ui.TokenField(tokens, suggestions)
 	if p.Placeholder != "" {
 		f.Placeholder(p.Placeholder)
 	}

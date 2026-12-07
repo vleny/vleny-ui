@@ -101,8 +101,7 @@ var tokenPlay = playDef{
 		p := &g.play
 		placeholder := p.tokenPlaceholder.Get()
 		ui.Column().Style(s.Width(320)).Children(func() {
-			vui.TokenField(p.tokens, vui.TokenFieldProps{
-				Suggestions: []string{"ada@example.com", "grace@example.com", "linus@example.com"},
+			vui.TokenField(p.tokens, []string{"ada@example.com", "grace@example.com", "linus@example.com"}, vui.TokenFieldProps{
 				Placeholder: placeholder,
 				Label:       "收件人",
 			})
@@ -110,7 +109,7 @@ var tokenPlay = playDef{
 	},
 	code: func(g *gallery) string {
 		p := &g.play
-		return fmt.Sprintf("vui.TokenField(tokens, vui.TokenFieldProps{\n\tSuggestions: []string{\"ada@example.com\"},\n\tPlaceholder: %q,\n\tLabel:       \"收件人\",\n})",
+		return fmt.Sprintf("vui.TokenField(tokens, []string{\"ada@example.com\"}, vui.TokenFieldProps{\n\tPlaceholder: %q,\n\tLabel:       \"收件人\",\n})",
 			p.tokenPlaceholder.Peek())
 	},
 	reset: func(g *gallery) { g.play.resetToken() },

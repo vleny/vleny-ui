@@ -287,7 +287,7 @@ func TestComboboxPads(t *testing.T) {
 // before the context is read.
 func TestComboboxNilTextPanics(t *testing.T) {
 	msg, panicked := recoverMessage(func() {
-		Combobox(nil, nil, ComboboxProps{})
+		Combobox[[]string](nil, nil, ComboboxProps{})
 	})
 	if !panicked {
 		t.Fatal("Combobox with a nil text pointer did not panic")
