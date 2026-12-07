@@ -8,7 +8,7 @@ entries:
   - "theme.Apply"
   - "theme.FollowSystem"
 order: 0
-source: "https://github.com/vleny/vleny-ui/blob/main/ui/tokens.go"
+source: "https://github.com/vleny/vleny-ui/blob/main/theme/apply.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Theme"
 ---
 

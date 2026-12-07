@@ -77,3 +77,20 @@ func TestTeachingTipInspectorKeepsFocus(t *testing.T) {
 		t.Fatalf("title field after typing = %q, want abc", got)
 	}
 }
+
+// TestEveryGalleryFamilyBuilds draws each family page once. A family builds
+// every one of its component blocks in the wide layout, so a page whose sample
+// reads state the gallery never made panics here instead of only when that
+// family is rendered for the site.
+func TestEveryGalleryFamilyBuilds(t *testing.T) {
+	g := newGallery()
+	tt := newGalleryTester(t, g)
+	for _, p := range pages {
+		g.page.Set(p.id)
+		g.part.Set("")
+		tt.Frame()
+		if got := g.page.Peek(); got != p.id {
+			t.Fatalf("page after drawing %q = %q", p.id, got)
+		}
+	}
+}

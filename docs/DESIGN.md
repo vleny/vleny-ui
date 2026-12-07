@@ -1,6 +1,6 @@
 # 设计系统
 
-本文件定义 Vleny UI 的视觉契约：颜色、字体、几何、材质与组件 recipe。改视觉先读这里；与代码冲突时，以本文件为方向、以 `theme/tokens.go` 与 `ui/tokens.go` 为当前实现，两者在同一次改动中对齐。
+本文件定义 Vleny UI 的视觉契约：颜色、字体、几何、材质与组件 recipe。改视觉先读这里；与代码冲突时，以本文件为方向、以 `theme/tokens.go`、`theme/scale.go` 与 `ui/tokens.go` 为当前实现，两者在同一次改动中对齐。
 
 长期取舍记在 [DECISIONS](DECISIONS.md)，实现细节在代码注释。本文件只写能约束未来改动的规则。
 
