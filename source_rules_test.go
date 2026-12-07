@@ -4,7 +4,9 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -19,23 +21,71 @@ import (
 // constructor to the implicit parent element, so a component reads the window
 // through ui.Current() and never asks its caller for a context.
 
+const (
+	mygoStyleImport = "github.com/egoist/mygo/style"
+	mygoUIImport    = "github.com/egoist/mygo/ui"
+)
+
+// libraryFiles walks every library Go package in the repository, not just the
+// top of a fixed set of folders: a package added below ui/ or internal/ is
+// still part of the boundary. The apps under cmd/ and the site sources are
+// not library code and are left out.
 func libraryFiles(t *testing.T) []string {
 	t.Helper()
 	var files []string
-	for _, dir := range []string{"ui", "theme", "internal", filepath.Join("ui", "graph")} {
-		entries, err := os.ReadDir(dir)
+	err := filepath.WalkDir(".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
-			t.Fatal(err)
+			return err
 		}
-		for _, entry := range entries {
-			name := entry.Name()
-			if entry.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
-				continue
+		if !d.IsDir() {
+			name := d.Name()
+			if strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, "_test.go") {
+				files = append(files, p)
 			}
-			files = append(files, filepath.Join(dir, name))
+			return nil
 		}
+		if p == "." {
+			return nil
+		}
+		// Hidden directories hold tooling, not sources; the app, site and
+		// generated trees are outside the library rules.
+		if strings.HasPrefix(d.Name(), ".") {
+			return filepath.SkipDir
+		}
+		switch d.Name() {
+		case "cmd", "website", "testdata", "node_modules", "dist", "preview":
+			return filepath.SkipDir
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 	return files
+}
+
+// packageImports maps each import's local name, including an alias, to its
+// import path. Rules must identify a package by where it comes from, not by
+// the conventional identifier a file happens to use for it.
+func packageImports(file *ast.File) map[string]string {
+	imports := map[string]string{}
+	for _, imp := range file.Imports {
+		p, err := strconv.Unquote(imp.Path.Value)
+		if err != nil {
+			continue
+		}
+		name := path.Base(p)
+		if imp.Name != nil {
+			name = imp.Name.Name
+		}
+		imports[name] = p
+	}
+	return imports
+}
+
+// importsPackage reports whether the file imports importPath under name.
+func importsPackage(imports map[string]string, name, importPath string) bool {
+	return imports[name] == importPath
 }
 
 func hasHan(s string) bool {
@@ -83,13 +133,15 @@ func TestLibrarySourcesUseTokensForColor(t *testing.T) {
 	fset := token.NewFileSet()
 	for _, path := range libraryFiles(t) {
 		// theme defines the palette; the rule is that components read it.
-		if strings.HasPrefix(path, "theme") || strings.HasPrefix(path, "internal") {
+		relative := filepath.ToSlash(path)
+		if strings.HasPrefix(relative, "theme/") || strings.HasPrefix(relative, "internal/") {
 			continue
 		}
 		file, err := parser.ParseFile(fset, path, nil, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
+		imports := packageImports(file)
 		base := filepath.Base(path)
 		ast.Inspect(file, func(n ast.Node) bool {
 			switch node := n.(type) {
@@ -103,20 +155,17 @@ func TestLibrarySourcesUseTokensForColor(t *testing.T) {
 				// A style.Color struct literal leaves its flag unset, so the
 				// style attribute ignores it: the color silently disappears.
 				// Colors come from style.RGB/RGBA/Hex instead.
-				if isColorType(node.Type) && len(node.Elts) > 0 {
+				if isColorType(node.Type, imports) && len(node.Elts) > 0 {
 					t.Errorf("%s: style.Color{...} is not a color value; use style.RGB/RGBA/Hex", fset.Position(node.Pos()))
 				}
 			case *ast.CallExpr:
-				sel, ok := node.Fun.(*ast.SelectorExpr)
+				name, ok := styleColorCall(node.Fun, imports)
 				if !ok {
 					return true
 				}
-				switch sel.Sel.Name {
+				switch name {
 				case "RGB", "RGBA", "Hex":
 				default:
-					return true
-				}
-				if pkg, ok := sel.X.(*ast.Ident); !ok || (pkg.Name != "s" && pkg.Name != "style") {
 					return true
 				}
 				// The color picker's wheel is physical, not a theme value.
@@ -130,7 +179,7 @@ func TestLibrarySourcesUseTokensForColor(t *testing.T) {
 					}
 				}
 				if allLiteral {
-					t.Errorf("%s: style.%s with literal components is a hard-coded color", fset.Position(node.Pos()), sel.Sel.Name)
+					t.Errorf("%s: style.%s with literal components is a hard-coded color", fset.Position(node.Pos()), name)
 				}
 			}
 			return true
@@ -138,15 +187,36 @@ func TestLibrarySourcesUseTokensForColor(t *testing.T) {
 	}
 }
 
-// isColorType reports whether expr names style.Color (or its local alias
-// s.Color).
-func isColorType(expr ast.Expr) bool {
-	sel, ok := expr.(*ast.SelectorExpr)
-	if !ok || sel.Sel.Name != "Color" {
-		return false
+// styleColorCall names the constructor when fun is a style.RGB, style.RGBA or
+// style.Hex call, whether the package is imported under its own name, an
+// alias, or dotted into the file.
+func styleColorCall(fun ast.Expr, imports map[string]string) (string, bool) {
+	switch f := fun.(type) {
+	case *ast.SelectorExpr:
+		pkg, ok := f.X.(*ast.Ident)
+		if !ok || !importsPackage(imports, pkg.Name, mygoStyleImport) {
+			return "", false
+		}
+		return f.Sel.Name, true
+	case *ast.Ident:
+		if importsPackage(imports, ".", mygoStyleImport) {
+			return f.Name, true
+		}
 	}
-	pkg, ok := sel.X.(*ast.Ident)
-	return ok && (pkg.Name == "s" || pkg.Name == "style")
+	return "", false
+}
+
+// isColorType reports whether expr names style.Color, through the package's
+// own name, an alias, or a dot import.
+func isColorType(expr ast.Expr, imports map[string]string) bool {
+	switch e := expr.(type) {
+	case *ast.SelectorExpr:
+		pkg, ok := e.X.(*ast.Ident)
+		return ok && e.Sel.Name == "Color" && importsPackage(imports, pkg.Name, mygoStyleImport)
+	case *ast.Ident:
+		return e.Name == "Color" && importsPackage(imports, ".", mygoStyleImport)
+	}
+	return false
 }
 
 // TestConstructorsDoNotTakeContext guards the MyGo 1.0 view model: a
@@ -161,41 +231,45 @@ func TestConstructorsDoNotTakeContext(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		imports := packageImports(file)
 		for _, decl := range file.Decls {
 			fn, ok := decl.(*ast.FuncDecl)
 			if !ok || fn.Recv != nil || !fn.Name.IsExported() {
 				continue
 			}
-			if isContextType(fn.Type.Params) {
+			if isContextType(fn.Type.Params, imports) {
 				t.Errorf("%s: %s takes *ui.Context; a constructor attaches to the current parent, use ui.Current() inside", fset.Position(fn.Pos()), fn.Name.Name)
 			}
 		}
 	}
 }
 
-func isContextType(params *ast.FieldList) bool {
+func isContextType(params *ast.FieldList, imports map[string]string) bool {
 	if params == nil {
 		return false
 	}
 	for _, field := range params.List {
-		if isContextField(field.Type) {
+		if isContextField(field.Type, imports) {
 			return true
 		}
 	}
 	return false
 }
 
-func isContextField(expr ast.Expr) bool {
+func isContextField(expr ast.Expr, imports map[string]string) bool {
 	star, ok := expr.(*ast.StarExpr)
 	if !ok {
 		return false
 	}
-	sel, ok := star.X.(*ast.SelectorExpr)
-	if !ok {
-		return false
+	switch e := star.X.(type) {
+	case *ast.SelectorExpr:
+		pkg, ok := e.X.(*ast.Ident)
+		return ok && e.Sel.Name == "Context" && importsPackage(imports, pkg.Name, mygoUIImport)
+	case *ast.Ident:
+		// A dot import of MyGo's ui package leaves Context unqualified.
+		return e.Name == "Context" && importsPackage(imports, ".", mygoUIImport)
 	}
-	pkg, ok := sel.X.(*ast.Ident)
-	return ok && pkg.Name == "ui" && sel.Sel.Name == "Context"
+	return false
 }
 
 // returnsElement reports whether a function's results include ui.Element or a

@@ -436,11 +436,13 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 			withLabel(body, p.Label)
 			body.OnKey(func(ev ui.KeyEvent) bool {
 				x := st.Peek()
+				// A held key repeats; the recorder hears each repeat as a new
+				// press, so swallow them and keep the first chord.
+				if shortcutHeldKey(x.recording, ev.Repeat) {
+					return true
+				}
 				if !x.recording {
 					return false
-				}
-				if ev.Repeat {
-					return true
 				}
 				code := shortcutEventCode(ev)
 				if !shortcutRecordableCode(code) {
@@ -1004,6 +1006,13 @@ func shortcutEventCode(ev ui.KeyEvent) ui.KeyCode {
 		}
 	}
 	return shortcutKeyCode(ev.Key)
+}
+
+// shortcutHeldKey reports whether a key event is a repeat the recorder must
+// swallow: a held key repeats while recording, and each repeat must not add
+// another chord. Outside recording nothing repeats into the recorder.
+func shortcutHeldKey(recording, repeat bool) bool {
+	return recording && repeat
 }
 
 // shortcutRecordableCode says whether a key can end a chord: modifiers and the

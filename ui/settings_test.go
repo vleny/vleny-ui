@@ -357,3 +357,22 @@ func TestSettingsExpanderChevronFallsBackToHeader(t *testing.T) {
 		t.Fatalf("no disclosure named after the header; it has %q", tt.Texts())
 	}
 }
+
+// The expander chevron rests at zero, turns to 180 on the left-to-right open
+// state, and to -180 right to left: icons are not mirrored, so the turn swaps.
+func TestSettingsChevronTurn(t *testing.T) {
+	cases := []struct {
+		open, rtl bool
+		want      float32
+	}{
+		{false, false, 0},
+		{false, true, 0},
+		{true, false, disclosureTurn},
+		{true, true, -disclosureTurn},
+	}
+	for _, c := range cases {
+		if got := settingsChevronTurn(c.open, c.rtl); got != c.want {
+			t.Errorf("settingsChevronTurn(%v, %v) = %v, want %v", c.open, c.rtl, got, c.want)
+		}
+	}
+}

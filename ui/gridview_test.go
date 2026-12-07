@@ -122,6 +122,23 @@ func TestGridViewEmpty(t *testing.T) {
 		GridView(items, func(v string) string { return v }, GridViewProps{}, nil)
 	}, 300, 200)
 	tr.Frame()
+	// A nil cell still lays out one cell per item; it just draws nothing.
+	cells := 0
+	for _, a := range tr.AccessAll() {
+		if a.Role != ui.RoleListItem {
+			continue
+		}
+		cells++
+		if a.Name != "" {
+			t.Errorf("an empty cell is named %q, want no name", a.Name)
+		}
+	}
+	if cells != len(items) {
+		t.Errorf("the nil-cell grid shows %d cells, want %d", cells, len(items))
+	}
+	if texts := tr.Texts(); len(texts) != 0 {
+		t.Errorf("the nil-cell grid shows %q, want nothing", texts)
+	}
 }
 
 // A grid without a select signal shows its items, though the caller keeps no

@@ -20,6 +20,11 @@ build:
 vet:
     go vet ./...
 
+# Report suspicious constructs with MyGo's own vet pass.
+[group('check')]
+mygo-vet:
+    go run github.com/egoist/mygo/cmd/mygo@{{mygo_version}} vet ./...
+
 # Run the tests.
 [group('check')]
 test:
@@ -44,7 +49,7 @@ fmt-check:
 
 # Everything CI checks, plus the gofmt gate. Fails fast on formatting.
 [group('check')]
-check: fmt-check build vet test
+check: fmt-check build vet mygo-vet test
 
 # Open the component gallery.
 [group('run')]

@@ -246,18 +246,23 @@ func settingsChevron(tk *theme.Tokens, parts *ui.CollapsibleParts, open *ui.Sign
 		ui.Icon(Icon("chevron-down")).Style(
 			s.Width(settingsExpanderChevronGlyph), s.Height(settingsExpanderChevronGlyph),
 			s.TextColor(tk.Icon),
-			s.Rotate(func() float32 {
-				if !open.Get() {
-					return 0
-				}
-				if rtl {
-					return -disclosureTurn
-				}
-				return disclosureTurn
-			}),
+			s.Rotate(func() float32 { return settingsChevronTurn(open.Get(), rtl) }),
 			ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: MotionFast, Ease: EaseOut}, Pose: true}),
 		).AccessHidden(true)
 	})
+}
+
+// settingsChevronTurn is the expander chevron's angle: it rests down while the
+// panel is closed and turns up as the panel opens. Icons are not mirrored, so
+// right to left turns the other way.
+func settingsChevronTurn(open, rtl bool) float32 {
+	if !open {
+		return 0
+	}
+	if rtl {
+		return -disclosureTurn
+	}
+	return disclosureTurn
 }
 
 // settingsItems builds the rows of an expander's panel. The panel draws
