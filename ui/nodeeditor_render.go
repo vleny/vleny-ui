@@ -70,8 +70,8 @@ func (s *NodeEditorState) draw(pl *ui.Painter, r ui.Rect) {
 	s.sync()
 	// The theme may have changed since the view was made.
 	s.tk = theme.OfPainter(pl)
+	s.drawBackground(pl, r)
 	if s.active == nil {
-		pl.Fill(r, s.tk.Canvas, 0)
 		if s.focused {
 			pl.FocusRing(r, s.tk.RadiusMD)
 		}
@@ -101,19 +101,12 @@ func (s *NodeEditorState) worldTransform(offX, offY, k float32) ui.Matrix {
 // paints after it, without one.
 func (s *NodeEditorState) drawScene(p *ui.Painter, area ui.Rect, k float32) {
 	g := s.active
-	tk := s.tk
-	if g == nil || tk == nil {
+	if g == nil || s.tk == nil {
 		return
 	}
 	vis := s.View.Visible(s.size)
 	low := s.lowDetail()
 	world := s.worldTransform(area.X, area.Y, k)
-	p.Transform(world.Around(0, 0), func() {
-		p.Fill(uiRect(vis.Inflate(8)), tk.Canvas, 0)
-		if !s.props.HideGrid {
-			s.drawGrid(p, vis, k, k)
-		}
-	})
 	for _, gr := range g.SortedGroups() {
 		s.drawGroup(p, area, gr, k)
 	}
@@ -143,39 +136,197 @@ type nodeEdgeLabel struct {
 	at float64
 }
 
-func (s *NodeEditorState) drawGrid(p *ui.Painter, vis graph.Rect, k, zoom float32) {
-	step := s.gridSize()
+// drawBackground paints the canvas under the graph. A host renderer owns the
+// whole surface; otherwise the built-in fill and pattern draw.
+func (s *NodeEditorState) drawBackground(p *ui.Painter, area ui.Rect) {
+	if s.tk == nil || area.W <= 0 || area.H <= 0 {
+		return
+	}
+	size := graph.Size{W: float64(area.W), H: float64(area.H)}
+	if s.props.BackgroundRenderer != nil {
+		view := NodeEditorBackgroundView{
+			Area:     area,
+			Visible:  s.View.Visible(size),
+			View:     s.View,
+			Theme:    s.tk,
+			GridSize: s.gridSize(),
+			Size:     size,
+		}
+		p.Clip(area, 0, func() { s.props.BackgroundRenderer(p, view) })
+		return
+	}
+	fill := s.tk.Canvas
+	if c := s.props.Background.Colors.Fill; c.IsSet() {
+		fill = c
+	}
+	p.Fill(area, fill, 0)
+	style := s.backgroundStyle()
+	if style == NodeEditorBackgroundNone {
+		return
+	}
+	k := float32(s.View.Normalized().Zoom)
+	vis := s.View.Visible(size)
+	p.Transform(s.worldTransform(area.X, area.Y, k).Around(0, 0), func() {
+		s.drawBackgroundPattern(p, vis, k, style)
+	})
+}
+
+// drawBackgroundPattern paints one built-in style in world space. k is the
+// world-to-painter scale, so mark sizes divide by it to stay constant on screen.
+func (s *NodeEditorState) drawBackgroundPattern(p *ui.Painter, vis graph.Rect, k float32, style NodeEditorBackgroundStyle) {
+	marks := style == NodeEditorBackgroundDots || style == NodeEditorBackgroundCross
+	step := s.gridStep(vis, k, marks)
 	if step <= 0 {
 		return
 	}
+	r := nodeGridRangeFor(vis, step)
+	minor, major := s.backgroundColors(style)
+	switch style {
+	case NodeEditorBackgroundNone:
+		return
+	case NodeEditorBackgroundDots:
+		s.drawDots(p, r, k, minor)
+	case NodeEditorBackgroundCross:
+		s.drawCrosses(p, r, k, minor)
+	case NodeEditorBackgroundGraphPaper:
+		s.drawGraphPaper(p, r, k, minor, major, s.backgroundMajorEvery())
+	default:
+		s.drawLines(p, r, k, minor)
+	}
+}
+
+// gridStep keeps the pattern readable and bounded: the world step doubles until
+// the screen spacing reaches nodeGridMinSpacing, then grows by five when a view
+// would draw more marks than the style's cap.
+func (s *NodeEditorState) gridStep(vis graph.Rect, zoom float32, marks bool) float64 {
+	step := s.gridSize()
+	if step <= 0 {
+		return 0
+	}
 	for step*float64(zoom) < float64(nodeGridMinSpacing) {
 		step *= 2
+	}
+	limit := nodeGridMaxLines
+	if marks {
+		limit = nodeGridMaxMarks
+	}
+	for {
+		r := nodeGridRangeFor(vis, step)
+		n := r.cols + r.rows
+		if marks {
+			n = r.cols * r.rows
+		}
+		if n <= limit {
+			return step
+		}
+		step *= 5
+	}
+}
+
+type nodeGridRange struct {
+	x0, y0, x1, y1 float64
+	step           float64
+	cols, rows     int
+}
+
+// nodeGridRangeFor snaps a visible world rect out to whole grid cells, so a
+// pattern is anchored to the world origin and does not drift while panning.
+func nodeGridRangeFor(vis graph.Rect, step float64) nodeGridRange {
+	if step <= 0 {
+		return nodeGridRange{}
 	}
 	x0 := math.Floor(vis.X/step) * step
 	y0 := math.Floor(vis.Y/step) * step
 	x1 := math.Ceil(vis.Right()/step) * step
 	y1 := math.Ceil(vis.Bottom()/step) * step
-	cols := int((x1 - x0) / step)
-	rows := int((y1 - y0) / step)
-	for cols+rows > 4000 {
-		step *= 5
-		x0 = math.Floor(vis.X/step) * step
-		y0 = math.Floor(vis.Y/step) * step
-		x1 = math.Ceil(vis.Right()/step) * step
-		y1 = math.Ceil(vis.Bottom()/step) * step
-		cols = int((x1 - x0) / step)
-		rows = int((y1 - y0) / step)
+	return nodeGridRange{
+		x0: x0, y0: y0, x1: x1, y1: y1, step: step,
+		cols: int(math.Round((x1-x0)/step)) + 1,
+		rows: int(math.Round((y1-y0)/step)) + 1,
 	}
+}
+
+func (s *NodeEditorState) drawLines(p *ui.Painter, r nodeGridRange, k float32, col style.Color) {
 	var path ui.Path
-	for x := x0; x <= x1; x += step {
-		path.MoveTo(float32(x), float32(vis.Y))
-		path.LineTo(float32(x), float32(vis.Bottom()))
+	for x := r.x0; x <= r.x1; x += r.step {
+		path.MoveTo(float32(x), float32(r.y0))
+		path.LineTo(float32(x), float32(r.y1))
 	}
-	for y := y0; y <= y1; y += step {
-		path.MoveTo(float32(vis.X), float32(y))
-		path.LineTo(float32(vis.Right()), float32(y))
+	for y := r.y0; y <= r.y1; y += r.step {
+		path.MoveTo(float32(r.x0), float32(y))
+		path.LineTo(float32(r.x1), float32(y))
 	}
-	p.StrokePath(&path, 1/k, s.tk.BorderHairline.Alpha(0.7))
+	p.StrokePath(&path, 1/k, col)
+}
+
+func (s *NodeEditorState) drawDots(p *ui.Painter, r nodeGridRange, k float32, col style.Color) {
+	radius := float32(nodeGridDotRadius) / k
+	var path ui.Path
+	for x := r.x0; x <= r.x1; x += r.step {
+		for y := r.y0; y <= r.y1; y += r.step {
+			path.Circle(float32(x), float32(y), radius)
+		}
+	}
+	p.FillPath(&path, col)
+}
+
+func (s *NodeEditorState) drawCrosses(p *ui.Painter, r nodeGridRange, k float32, col style.Color) {
+	arm := float32(nodeGridCrossArm) / k
+	var path ui.Path
+	for x := r.x0; x <= r.x1; x += r.step {
+		for y := r.y0; y <= r.y1; y += r.step {
+			fx, fy := float32(x), float32(y)
+			path.MoveTo(fx-arm, fy)
+			path.LineTo(fx+arm, fy)
+			path.MoveTo(fx, fy-arm)
+			path.LineTo(fx, fy+arm)
+		}
+	}
+	p.StrokePath(&path, 1/k, col)
+}
+
+func (s *NodeEditorState) drawGraphPaper(p *ui.Painter, r nodeGridRange, k float32, minor, major style.Color, every int) {
+	if every < 1 {
+		every = 1
+	}
+	var minorPath, majorPath ui.Path
+	for x := r.x0; x <= r.x1; x += r.step {
+		minorPath.MoveTo(float32(x), float32(r.y0))
+		minorPath.LineTo(float32(x), float32(r.y1))
+	}
+	for y := r.y0; y <= r.y1; y += r.step {
+		minorPath.MoveTo(float32(r.x0), float32(y))
+		minorPath.LineTo(float32(r.x1), float32(y))
+	}
+	majorStep := r.step * float64(every)
+	for x := math.Ceil(r.x0/majorStep) * majorStep; x <= r.x1; x += majorStep {
+		majorPath.MoveTo(float32(x), float32(r.y0))
+		majorPath.LineTo(float32(x), float32(r.y1))
+	}
+	for y := math.Ceil(r.y0/majorStep) * majorStep; y <= r.y1; y += majorStep {
+		majorPath.MoveTo(float32(r.x0), float32(y))
+		majorPath.LineTo(float32(r.x1), float32(y))
+	}
+	p.StrokePath(&minorPath, 1/k, minor)
+	p.StrokePath(&majorPath, float32(nodeGridMajorWidth)/k, major)
+}
+
+// backgroundColors resolves the style's mark colors. A mark covers less of the
+// canvas than a line, so dots and crosses take a slightly stronger role than
+// the hairline the line styles use.
+func (s *NodeEditorState) backgroundColors(style NodeEditorBackgroundStyle) (minor, major style.Color) {
+	minor = s.tk.BorderHairline.Alpha(0.7)
+	if style == NodeEditorBackgroundDots || style == NodeEditorBackgroundCross {
+		minor = s.tk.BorderStrong.Alpha(0.7)
+	}
+	if c := s.props.Background.Colors.Minor; c.IsSet() {
+		minor = c
+	}
+	major = s.tk.Border.Alpha(0.85)
+	if c := s.props.Background.Colors.Major; c.IsSet() {
+		major = c
+	}
+	return minor, major
 }
 
 func (s *NodeEditorState) drawGroup(p *ui.Painter, area ui.Rect, gr *graph.Group, k float32) {

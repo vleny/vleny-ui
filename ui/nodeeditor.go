@@ -23,6 +23,72 @@ const (
 	NodeEditorEdgeStraight
 )
 
+// NodeEditorBackgroundStyle picks the built-in canvas pattern.
+type NodeEditorBackgroundStyle uint8
+
+const (
+	// NodeEditorBackgroundLines draws one line grid, the default and zero
+	// value, so an editor built without a background keeps the line grid.
+	NodeEditorBackgroundLines NodeEditorBackgroundStyle = iota
+	// NodeEditorBackgroundNone draws only the canvas fill.
+	NodeEditorBackgroundNone
+	// NodeEditorBackgroundDots draws a dot at every grid intersection.
+	NodeEditorBackgroundDots
+	// NodeEditorBackgroundCross draws a short cross at every grid
+	// intersection. A cross stays crisp where a small dot would blur.
+	NodeEditorBackgroundCross
+	// NodeEditorBackgroundGraphPaper draws a minor line grid with a heavier
+	// line every MajorEvery cells.
+	NodeEditorBackgroundGraphPaper
+)
+
+// NodeEditorBackgroundColors overrides the background's colors. A zero field
+// keeps the theme's role, which follows the window's light or dark appearance.
+// A field may be a style.LightDark pair for a host palette with two themes.
+type NodeEditorBackgroundColors struct {
+	// Fill paints the canvas behind the pattern. Zero uses the theme canvas.
+	Fill style.Color
+	// Minor paints lines, dots or crosses. Zero uses the theme hairline.
+	Minor style.Color
+	// Major paints the heavier graph-paper lines. Zero uses the theme border.
+	Major style.Color
+}
+
+// NodeEditorBackground configures the built-in canvas background. Its zero
+// value draws the default line grid, so callers that predate the field keep
+// the look they had.
+type NodeEditorBackground struct {
+	// Style picks the pattern. The zero value is NodeEditorBackgroundLines.
+	Style NodeEditorBackgroundStyle
+	// Size is the world spacing of the pattern and of SnapToGrid. Zero uses
+	// nodeGridSize; a negative value also takes the default.
+	Size float64
+	// MajorEvery is how many minor cells make one major cell on the graph
+	// paper style. Zero or negative uses nodeGridMajorEvery.
+	MajorEvery int
+	// Colors override the theme's role colors.
+	Colors NodeEditorBackgroundColors
+}
+
+// NodeEditorBackgroundView describes the canvas handed to a custom background
+// renderer. Area is in screen DIPs; Visible is in world units. The renderer
+// paints in screen space; View maps world points to area-local screen
+// coordinates, so add Area.X and Area.Y to place them on the painter. Theme is
+// a read-only snapshot; do not modify it.
+type NodeEditorBackgroundView struct {
+	Area     ui.Rect
+	Visible  graph.Rect
+	View     graph.Viewport
+	Theme    *theme.Tokens
+	GridSize float64
+	Size     graph.Size
+}
+
+// NodeEditorBackgroundRenderer paints the whole canvas background, including
+// its fill. It replaces the built-in style and runs once per repaint, so keep
+// it cheap. It must only paint: it must not query elements or mutate the graph.
+type NodeEditorBackgroundRenderer func(p *ui.Painter, view NodeEditorBackgroundView)
+
 // NodeEditorLabels are the few strings the editor itself can draw. Every one
 // is empty by default: product text belongs to the host, and an empty label is
 // skipped rather than replaced with English.
@@ -276,7 +342,15 @@ type NodeEditorProps struct {
 	Label string
 	// ReadOnly keeps selection, pan and zoom but refuses every edit.
 	ReadOnly bool
+	// Background configures the built-in canvas pattern. Its zero value
+	// draws the default line grid.
+	Background NodeEditorBackground
+	// BackgroundRenderer replaces the built-in background and grid. It owns
+	// the canvas fill and pattern, so nil draws Background. It runs once per
+	// repaint; keep it cheap.
+	BackgroundRenderer NodeEditorBackgroundRenderer
 	// HideGrid turns off the background grid.
+	// Deprecated: use Background.Style = NodeEditorBackgroundNone.
 	HideGrid bool
 	// SnapToGrid rounds a dragged or resized node to the grid.
 	SnapToGrid bool
@@ -307,6 +381,7 @@ type NodeEditorProps struct {
 	AddSearch bool
 
 	// GridSize overrides the world spacing of grid lines and grid snapping.
+	// Deprecated: use Background.Size.
 	GridSize float64
 	// MinZoom and MaxZoom bound the viewport scale; zero takes the editor's
 	// defaults.
@@ -1001,10 +1076,30 @@ func (s *NodeEditorState) maxZoom() float64 {
 }
 
 func (s *NodeEditorState) gridSize() float64 {
+	if s.props.Background.Size > 0 {
+		return s.props.Background.Size
+	}
 	if s.props.GridSize > 0 {
 		return s.props.GridSize
 	}
 	return float64(nodeGridSize)
+}
+
+// backgroundStyle resolves the pattern, with the deprecated HideGrid keeping
+// its old meaning: the strongest off switch.
+func (s *NodeEditorState) backgroundStyle() NodeEditorBackgroundStyle {
+	if s.props.HideGrid {
+		return NodeEditorBackgroundNone
+	}
+	return s.props.Background.Style
+}
+
+// backgroundMajorEvery resolves the graph-paper cell count.
+func (s *NodeEditorState) backgroundMajorEvery() int {
+	if n := s.props.Background.MajorEvery; n > 0 {
+		return n
+	}
+	return int(nodeGridMajorEvery)
 }
 
 // invalidate brings the projected state up to date and wakes everything that

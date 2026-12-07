@@ -95,7 +95,9 @@ type nodeCanvas struct {
 	demo  *nodeDemo
 	label string
 	band  func()
-	grid  bool
+	// bg is the shared background style control. The canvas rebuilds the
+	// editor when it changes, since NodeEditorProps are read at bind time.
+	bg *ui.Signal[int]
 	// height is the canvas's DIP height; zero takes the default the workflow
 	// sample opens at.
 	height     float32
@@ -126,27 +128,61 @@ func drawNodeCanvas(n nodeCanvas) {
 				d.st.ZoomTo(d.st.View.Normalized().Zoom * 1.25)
 			})
 		})
+		if n.bg != nil {
+			ui.Row().Style(style.Gap(8), style.Align(style.Center)).Children(func() {
+				ui.Text("背景").Style(style.FontSize(vui.MetaSize), style.TextColor(tk.TextTertiary))
+				vui.Segmented(n.bg, []string{"线条", "点阵", "十字", "格纸", "无"}).Label("背景风格")
+			})
+		}
 		ui.Box().Style(style.Width(style.Fill), style.Height(height), style.Overflow(style.Clip), style.Radius(tk.RadiusMD), style.BorderWidth(1), style.BorderColor(tk.Border)).Children(func() {
-			vui.NodeEditor(vui.NodeEditorProps{
-				Graph: d.g, Registry: d.reg, State: d.st,
-				Label: n.label, ReadOnly: true, HideGrid: !n.grid,
-				Renderers:    n.renderers,
-				EdgeRenderer: n.edge,
-				TypeColors:   n.typeColors,
-				Events: vui.NodeEditorEvents{
-					OnSelectionChange: func(sel graph.Selection) {
-						next := graph.NodeID(0)
-						for id := range sel.Nodes {
-							next = id
-							break
-						}
-						d.sel.Set(next)
-					},
-				},
+			if n.bg == nil {
+				drawNodeEditor(d, n, vui.NodeEditorBackgroundLines)
+				return
+			}
+			ui.DynamicOn(n.bg.Get, func(choice int) {
+				drawNodeEditor(d, n, nodeBackgroundStyle(choice))
 			})
 		})
 		ui.Dynamic(func() { vui.Hint(n.hint()) })
 	})
+}
+
+// drawNodeEditor builds the sample's canvas for one background style.
+func drawNodeEditor(d *nodeDemo, n nodeCanvas, bg vui.NodeEditorBackgroundStyle) {
+	vui.NodeEditor(vui.NodeEditorProps{
+		Graph: d.g, Registry: d.reg, State: d.st,
+		Label: n.label, ReadOnly: true,
+		Background:   vui.NodeEditorBackground{Style: bg},
+		Renderers:    n.renderers,
+		EdgeRenderer: n.edge,
+		TypeColors:   n.typeColors,
+		Events: vui.NodeEditorEvents{
+			OnSelectionChange: func(sel graph.Selection) {
+				next := graph.NodeID(0)
+				for id := range sel.Nodes {
+					next = id
+					break
+				}
+				d.sel.Set(next)
+			},
+		},
+	})
+}
+
+// nodeBackgroundStyle maps the gallery's segment order to the kit's styles.
+func nodeBackgroundStyle(choice int) vui.NodeEditorBackgroundStyle {
+	switch choice {
+	case 1:
+		return vui.NodeEditorBackgroundDots
+	case 2:
+		return vui.NodeEditorBackgroundCross
+	case 3:
+		return vui.NodeEditorBackgroundGraphPaper
+	case 4:
+		return vui.NodeEditorBackgroundNone
+	default:
+		return vui.NodeEditorBackgroundLines
+	}
 }
 
 func newWorkflowDemo() *nodeDemo {
@@ -224,6 +260,7 @@ func drawWorkflowGraph(g *gallery) {
 	drawNodeCanvas(nodeCanvas{
 		demo:  d,
 		label: "GitHub Actions 工作流图",
+		bg:    g.nodeBg,
 		band: func() {
 			vui.Lucide("git-branch", 16, tk.TextSecondary).Style(style.AlignSelf(style.Center))
 			ui.Text("CI").Style(style.FontSize(vui.BodySize), style.FontWeight(style.Weight(vui.FontWeightSemibold)), style.TextColor(tk.TextPrimary))
