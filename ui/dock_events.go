@@ -74,7 +74,14 @@ func dockHostKey(h dockHost) string {
 	h = h.live()
 	switch h.kind {
 	case dockHostBorder:
-		return "b:" + string(h.border.Edge)
+		base := "b:" + string(h.border.Edge)
+		if h.group == nil {
+			return base
+		}
+		if h.group.ID != "" {
+			return base + "#" + h.group.ID
+		}
+		return fmt.Sprintf("%s#%d", base, h.groupIndex)
 	case dockHostFloat:
 		return "f:" + h.float.ID
 	default:
@@ -284,7 +291,14 @@ func dockPlacements(l *DockLayout) map[string]dockPlaced {
 	}
 	walk(l.Root)
 	for i := range l.Borders {
-		add(dockHostOfBorder(&l.Borders[i]), DockInBorder)
+		b := &l.Borders[i]
+		if len(b.Groups) == 0 {
+			add(dockHostOfBorder(b), DockInBorder)
+			continue
+		}
+		for j := range b.Groups {
+			add(dockHostOfBorderGroup(b, j), DockInBorder)
+		}
 	}
 	for i := range l.Floating {
 		add(dockHostOfFloat(&l.Floating[i], l), DockFloating)
@@ -337,7 +351,10 @@ func (s *dockRenderState) setActive(h dockHost) {
 func hostTakesActive(h dockHost) bool {
 	switch h.kind {
 	case dockHostBorder:
-		return h.border != nil && h.border.Open && len(h.border.Tabs) > 0
+		if h.border == nil {
+			return false
+		}
+		return *h.openPtr() && len(h.tabs()) > 0
 	case dockHostFloat:
 		return h.float != nil && len(h.float.Tabs) > 0
 	default:
@@ -354,9 +371,11 @@ func (s *dockRenderState) hostFor(key string) (dockHost, bool) {
 	switch key[0] {
 	case 'b':
 		for i := range l.Borders {
-			h := dockHostOfBorder(&l.Borders[i])
-			if dockHostKey(h) == key && hostTakesActive(h) {
-				return h, true
+			b := &l.Borders[i]
+			for _, g := range dockGroups(b) {
+				if h := g.host(); dockHostKey(h) == key && hostTakesActive(h) {
+					return h, true
+				}
 			}
 		}
 	case 'f':
@@ -417,9 +436,18 @@ func (s *dockRenderState) firstHost() (dockHost, bool) {
 	if ok {
 		return found, true
 	}
-	for i := range l.Borders {
-		if h := dockHostOfBorder(&l.Borders[i]); hostTakesActive(h) {
-			return h, true
+	for open := true; ; open = false {
+		for i := range l.Borders {
+			b := &l.Borders[i]
+			for _, g := range dockGroups(b) {
+				h := g.host()
+				if hostTakesActive(h) && (*g.open() == open) {
+					return h, true
+				}
+			}
+		}
+		if !open {
+			break
 		}
 	}
 	for i := range l.Floating {

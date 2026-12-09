@@ -20,8 +20,8 @@ var dockDemoNotes = map[string]string{
 	"terminal": "右键标签可以浮动或停靠到窗口边缘。",
 	"output":   "拖动分栏线调整比例，双击回到一半。",
 	"problems": "关闭按钮只回报，删不删由调用方决定。",
-	"git":      "左侧边栏只在点开时占位。",
-	"ext":      "第二个边栏标签，点开才显示正文。",
+	"git":      "左侧两个工具分组上下叠放，中间的分隔条可以拖动。",
+	"ext":      "同一侧可以叠放多个分组，各自开合，互不影响。",
 	"outline":  "右侧边栏是浮层：指针移开就收回。",
 }
 
@@ -48,9 +48,14 @@ func galleryDock() *vui.DockLayout {
 			),
 		),
 		Borders: []vui.DockBorder{
-			{Edge: vui.DockLeft, Tabs: []vui.DockTab{
-				{ID: "git", Title: "源代码管理", Icon: "git-branch"},
-				{ID: "ext", Title: "扩展", Icon: "puzzle"},
+			// Two tool groups on one edge: both open, stacked.
+			{Edge: vui.DockLeft, Groups: []vui.DockBorderGroup{
+				{ID: "changes", Open: true, Tabs: []vui.DockTab{
+					{ID: "git", Title: "源代码管理", Icon: "git-branch"},
+				}},
+				{ID: "extensions", Open: true, Tabs: []vui.DockTab{
+					{ID: "ext", Title: "扩展", Icon: "puzzle"},
+				}},
 			}},
 			{
 				Edge: vui.DockRight, Size: 220, Overlay: true, AutoHide: true,

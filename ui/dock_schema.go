@@ -184,9 +184,21 @@ func DockValidate(l *DockLayout) error {
 			return fmt.Errorf("vlenyui: duplicate dock border edge %q", edge)
 		}
 		edges[edge] = true
-		for _, t := range l.Borders[i].Tabs {
+		b := &l.Borders[i]
+		for _, t := range b.Tabs {
 			if err := check(t.ID, "a border"); err != nil {
 				return err
+			}
+		}
+		for j := range b.Groups {
+			g := &b.Groups[j]
+			if err := check(g.ID, "a border group"); err != nil {
+				return err
+			}
+			for _, t := range g.Tabs {
+				if err := check(t.ID, "a border group"); err != nil {
+					return err
+				}
 			}
 		}
 	}
