@@ -154,6 +154,8 @@ type DockLabels struct {
 | --- | --- | --- |
 | Content | func(DockTab) | 画一个标签的正文；`nil` 画空正文。 |
 | Empty | func(*DockNode) | 画没有标签的标签组，或没有树的空白区域；可以向标签组加标签，下一帧重画。 |
+| TabTrailing | func(DockTab) | 在标签标题之后、关闭按钮之前画装饰，例如未保存点或问题数。 |
+| HeaderActions | func(DockDropTarget) | 在标签组标签条末尾、溢出与最大化按钮之前画分组命令；浮窗标题栏同样。边栏分组用按钮条，没有这一行。 |
 | OnClose | func(DockTab) | 关闭按钮被选中时调用；删标签、询问保存与拒绝都由调用方决定，库不改模型。 |
 | OnPopout | func(DockTab) | 标签被弹出为独立窗口时调用；不提供时不画弹出项。 |
 | Labels | DockLabels | 库自己绘制的按钮与菜单文字，全部由调用方提供。 |
@@ -225,6 +227,25 @@ type DockLabels struct {
 - `layout` 为 `nil`、两个非空标签 ID 相同、同一边出现两个 `DockBorder`，都是编程错误，会 panic；读存档请用 `DockDecode`，它把这类错误变成返回值。
 - 拖动、焦点、键盘与无障碍语义由 MyGo 提供；库负责标签条、落点、边框与浮窗的外观。
 - `CrossWindow` 打开后，拖动由系统接管：指针可以离开窗口，但拖到 dock 之外不再生成浮窗；浮窗改从标签的右键菜单进入。目标窗口拒绝落点或两个窗口都没有接手时不删除源标签。
+
+#### 内容生命周期
+
+- 默认只构建选中标签的正文。切换标签、把标签移动到另一个分组、最大化或跨窗移动都会重建正文；`KeepAlive` 只保住同一分组里未选中的正文。
+- 编辑器光标、选区、滚动位置、终端会话这类状态属于调用方：按标签 ID 存在程序自己的结构里，并在 `Content` 里按 ID 接回。库不持有文档或会话状态。
+- 正文离开时先收到 `OnUnmount`，新位置构建后收到 `OnMount`，随后 `OnDockStateChange` 报告新的 `DockPlacement`；跨窗移动时源窗口与目标窗口各收到自己那一侧的事件。
+
+```go title="view.go"
+docs := map[string]*editorState{} // the program's own, kept across frames
+
+props.Content = func(tab vui.DockTab) {
+	st := docs[tab.ID]
+	if st == nil {
+		st = &editorState{}
+		docs[tab.ID] = st
+	}
+	drawEditor(st) // scroll, selection and undo history come back with the tab
+}
+```
 
 ### DockLabels
 

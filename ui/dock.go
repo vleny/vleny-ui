@@ -307,6 +307,16 @@ type DockProps struct {
 	// one added to the empty layout's tabset starts the tree there. The kit
 	// redraws when tabs were added. nil draws nothing.
 	Empty func(tabset *DockNode)
+	// TabTrailing draws after a tab's title and before its close button, as
+	// the tab is built: an unsaved mark, a problem count. It draws into the
+	// tab, as Content draws into a body. nil draws nothing.
+	TabTrailing func(tab DockTab)
+	// HeaderActions draws at the trailing end of a tabset's strip, before
+	// the overflow and maximize buttons, for the group's own commands. It
+	// draws into that row. target names the tabset or floating panel the
+	// strip belongs to; a border shows its groups as rail buttons and has
+	// no such row. nil draws nothing.
+	HeaderActions func(target DockDropTarget)
 	// OnClose runs when a tab's close button is chosen. The kit calls it
 	// and leaves the model alone: removing the tab, asking to save, and
 	// refusing when the tab is dirty are the program's decisions. No close

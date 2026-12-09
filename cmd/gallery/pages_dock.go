@@ -72,6 +72,16 @@ func galleryDockProps(layout *vui.DockLayout) vui.DockProps {
 	return vui.DockProps{
 		Content:     drawDockTab,
 		CrossWindow: true,
+		TabTrailing: func(tab vui.DockTab) {
+			// An unsaved mark on the editor tab, drawn by the program.
+			if tab.ID != "editor" {
+				return
+			}
+			ui.Box().Style(
+				s.Width(6), s.Height(6), s.Radius(3), s.Background(tk.Primary),
+				s.NoShrink(true),
+			)
+		},
 		OnClose: func(tab vui.DockTab) {
 			vui.DockRemoveTab(layout, tab.ID)
 		},

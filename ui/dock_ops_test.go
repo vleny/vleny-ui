@@ -149,3 +149,32 @@ func TestDockMaximizeRestoreByID(t *testing.T) {
 		t.Fatal("an empty layout reported a restore")
 	}
 }
+
+// A tab's trailing mark and a group's header actions draw where the kit
+// leaves room for them.
+func TestDockTabTrailingAndHeaderActions(t *testing.T) {
+	layout := &DockLayout{Root: NewDockTabset(DockTab{ID: "a", Title: "Alpha"})}
+	seen := map[string]int{}
+	p := dockSampleProps()
+	p.TabTrailing = func(tab DockTab) {
+		seen["tab:"+tab.ID]++
+		ui.Text("dirty")
+	}
+	p.HeaderActions = func(target DockDropTarget) {
+		if target.Node != nil {
+			seen["header"]++
+		}
+		ui.Text("actions")
+	}
+	tt := dockTester(layout, p, 400, 300)
+
+	if seen["tab:a"] == 0 {
+		t.Fatal("the tab's trailing builder did not run")
+	}
+	if seen["header"] == 0 {
+		t.Fatal("the header actions builder did not run for a tabset")
+	}
+	if !dockHasText(tt, "dirty") || !dockHasText(tt, "actions") {
+		t.Fatal("the slots drew nothing")
+	}
+}
