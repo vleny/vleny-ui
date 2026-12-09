@@ -66,8 +66,18 @@ func DockShow(l *DockLayout, id string) bool {
 	}
 	switch host.kind {
 	case dockHostBorder:
-		host.border.Selected = i
-		host.border.Open = true
+		*host.selectedPtr() = i
+		if p := host.openPtr(); p != nil {
+			*p = true
+			// An overlay border shows one group at a time, as its rail does.
+			if host.border.Overlay {
+				for j := range host.border.Groups {
+					if j != host.groupIndex {
+						host.border.Groups[j].Open = false
+					}
+				}
+			}
+		}
 	case dockHostFloat:
 		host.float.Selected = i
 		dockRaiseFloat(l, host.float.ID)
@@ -128,13 +138,27 @@ func DockOpenBorder(l *DockLayout, edge DockEdge, open bool) bool {
 	}
 	for i := range l.Borders {
 		b := &l.Borders[i]
-		if string(b.Edge) == string(edge) {
+		if string(b.Edge) != string(edge) {
+			continue
+		}
+		changed := false
+		if len(b.Groups) == 0 {
 			if b.Open != open {
 				b.Open = open
-				dockBump(l)
+				changed = true
 			}
-			return true
+		} else {
+			for j := range b.Groups {
+				if b.Groups[j].Open != open {
+					b.Groups[j].Open = open
+					changed = true
+				}
+			}
 		}
+		if changed {
+			dockBump(l)
+		}
+		return true
 	}
 	return false
 }
@@ -197,8 +221,16 @@ func dockTabHost(l *DockLayout, id string) (dockHost, int, bool) {
 	}
 	for i := range l.Borders {
 		b := &l.Borders[i]
-		if j := dockTabIndex(b.Tabs, id); j >= 0 {
-			return dockHostOfBorder(b), j, true
+		if len(b.Groups) == 0 {
+			if j := dockTabIndex(b.Tabs, id); j >= 0 {
+				return dockHostOfBorder(b), j, true
+			}
+			continue
+		}
+		for k := range b.Groups {
+			if j := dockTabIndex(b.Groups[k].Tabs, id); j >= 0 {
+				return dockHostOfBorderGroup(b, k), j, true
+			}
 		}
 	}
 	for i := range l.Floating {

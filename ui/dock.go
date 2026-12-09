@@ -151,26 +151,54 @@ const (
 	// DockSplitFixedSize is a fixed pane's default size in DIPs, used when a
 	// split with DockSplitFirst or DockSplitSecond leaves Ratio zero.
 	DockSplitFixedSize float32 = 240
+	// dockBorderMin keeps a border's panel usable when its divider drags.
+	dockBorderMin float32 = 48
 )
 
-// DockBorder is a tabset along one edge of the layout. The rail of tab
-// buttons stays in view; the open tab's body takes Size when Open, and
-// shrinks the layout, or overlays it when Overlay is set. AutoHide puts the
-// border back to its rail when the pointer leaves it. A border without tabs
-// draws nothing until the caller gives it tabs again; one border per edge is
+// DockBorder is the tool area along one edge of the layout. The rail of tab
+// buttons stays in view; the open groups' bodies take Size and shrink the
+// layout, or overlay it when Overlay is set. AutoHide puts the border back
+// to its rail when the pointer leaves it. A border without tabs draws
+// nothing until the caller gives it tabs again; one border per edge is
 // allowed, a second one is a programming error.
+//
+// The border holds its tool groups in Groups. A border from an older
+// document, with Tabs, Selected and Open and no Groups, draws those as its
+// one group; the two forms do not mix, and Groups wins when both are set.
 type DockBorder struct {
 	// Edge is the side the border docks to; an empty edge reads as
 	// DockLeft.
 	Edge DockEdge `json:"edge,omitempty"`
-	// Size is the open panel's width or height in DIPs; zero takes
+	// Size is the open panels' width or height in DIPs; zero takes
 	// DockBorderSize.
-	Size     float32   `json:"size,omitempty"`
+	Size float32 `json:"size,omitempty"`
+	// Groups are the tool groups of the border, in the order their panels
+	// stack: the first at the leading edge of the border, or the top.
+	Groups []DockBorderGroup `json:"groups,omitempty"`
+	// Tabs, Selected and Open are the border's one tool group, for a layout
+	// written before Groups. Groups replaces them.
 	Tabs     []DockTab `json:"tabs,omitempty"`
 	Selected int       `json:"selected,omitempty"`
 	Open     bool      `json:"open,omitempty"`
-	AutoHide bool      `json:"autoHide,omitempty"`
-	Overlay  bool      `json:"overlay,omitempty"`
+	// AutoHide and Overlay apply to every group: the pointer leaving closes
+	// them, and they overlay the layout instead of shrinking it.
+	AutoHide bool `json:"autoHide,omitempty"`
+	Overlay  bool `json:"overlay,omitempty"`
+}
+
+// DockBorderGroup is one tool group of an edge border: its tabs, the chosen
+// one, whether its panel shows, and the share of the edge it takes when
+// another group of the border is open too.
+type DockBorderGroup struct {
+	// ID names the group across frames and in the focus of a rail tab. A
+	// group without one is named by its place.
+	ID       string    `json:"id,omitempty"`
+	Tabs     []DockTab `json:"tabs,omitempty"`
+	Selected int       `json:"selected,omitempty"`
+	Open     bool      `json:"open,omitempty"`
+	// Ratio is the group's share of the room the open groups take, in
+	// percent; zero or less shares it evenly with them.
+	Ratio float32 `json:"ratio,omitempty"`
 }
 
 // DockFloat is a floating tabset inside the dock's box. X and Y are its
@@ -688,6 +716,13 @@ func dockNormalize(l *DockLayout) {
 			b.Size = DockBorderSize
 		}
 		b.Selected = dockClampIndex(b.Selected, len(b.Tabs))
+		for j := range b.Groups {
+			g := &b.Groups[j]
+			g.Selected = dockClampIndex(g.Selected, len(g.Tabs))
+			if g.Ratio < 0 || g.Ratio > 100 {
+				g.Ratio = 0
+			}
+		}
 	}
 	for i := range l.Floating {
 		f := &l.Floating[i]
@@ -803,8 +838,16 @@ func dockCheckIDs(l *DockLayout) {
 	}
 	walk(l.Root)
 	for i := range l.Borders {
-		for _, t := range l.Borders[i].Tabs {
+		b := &l.Borders[i]
+		for _, t := range b.Tabs {
 			check(t.ID)
+		}
+		for j := range b.Groups {
+			g := &b.Groups[j]
+			check(g.ID)
+			for _, t := range g.Tabs {
+				check(t.ID)
+			}
 		}
 	}
 	for i := range l.Floating {
@@ -855,8 +898,17 @@ func DockRemoveTab(l *DockLayout, id string) bool {
 	}
 	walk(&l.Root)
 	for i := range l.Borders {
-		if !removed && dockRemoveTabFrom(dockHostOfBorder(&l.Borders[i]), id) {
-			removed = true
+		b := &l.Borders[i]
+		if len(b.Groups) == 0 {
+			if !removed && dockRemoveTabFrom(dockHostOfBorder(b), id) {
+				removed = true
+			}
+			continue
+		}
+		for j := range b.Groups {
+			if !removed && dockRemoveTabFrom(dockHostOfBorderGroup(b, j), id) {
+				removed = true
+			}
 		}
 	}
 	floats := l.Floating[:0]
@@ -978,8 +1030,12 @@ type dockHost struct {
 	kind   dockHostKind
 	node   *DockNode
 	border *DockBorder
-	float  *DockFloat
-	layout *DockLayout
+	// group is the border group holding the tabs, nil for a border from
+	// before groups, whose own Tabs hold them.
+	group      *DockBorderGroup
+	groupIndex int
+	float      *DockFloat
+	layout     *DockLayout
 }
 
 type dockHostKind uint8
@@ -990,8 +1046,24 @@ const (
 	dockHostFloat
 )
 
-func dockHostOfNode(n *DockNode) dockHost     { return dockHost{kind: dockHostNode, node: n} }
-func dockHostOfBorder(b *DockBorder) dockHost { return dockHost{kind: dockHostBorder, border: b} }
+func dockHostOfNode(n *DockNode) dockHost { return dockHost{kind: dockHostNode, node: n} }
+
+// dockHostOfBorder returns the border's first tool group, the one a drop on
+// its rail joins.
+func dockHostOfBorder(b *DockBorder) dockHost {
+	if len(b.Groups) > 0 {
+		return dockHostOfBorderGroup(b, 0)
+	}
+	return dockHost{kind: dockHostBorder, border: b}
+}
+
+// dockHostOfBorderGroup returns one tool group of a border as a host.
+func dockHostOfBorderGroup(b *DockBorder, i int) dockHost {
+	if i < 0 || i >= len(b.Groups) {
+		return dockHost{kind: dockHostBorder, border: b}
+	}
+	return dockHost{kind: dockHostBorder, border: b, group: &b.Groups[i], groupIndex: i}
+}
 func dockHostOfFloat(f *DockFloat, l *DockLayout) dockHost {
 	return dockHost{kind: dockHostFloat, float: f, layout: l}
 }
@@ -1022,6 +1094,9 @@ func (h dockHost) tabs() []DockTab {
 	h = h.live()
 	switch h.kind {
 	case dockHostBorder:
+		if h.group != nil {
+			return h.group.Tabs
+		}
 		return h.border.Tabs
 	case dockHostFloat:
 		return h.float.Tabs
@@ -1034,6 +1109,11 @@ func (h dockHost) setTabs(tabs []DockTab) {
 	h = h.live()
 	switch h.kind {
 	case dockHostBorder:
+		if h.group != nil {
+			h.group.Tabs = tabs
+			h.group.Selected = dockClampIndex(h.group.Selected, len(tabs))
+			return
+		}
 		h.border.Tabs = tabs
 		h.border.Selected = dockClampIndex(h.border.Selected, len(tabs))
 	case dockHostFloat:
@@ -1049,6 +1129,9 @@ func (h dockHost) selectedPtr() *int {
 	h = h.live()
 	switch h.kind {
 	case dockHostBorder:
+		if h.group != nil {
+			return &h.group.Selected
+		}
 		return &h.border.Selected
 	case dockHostFloat:
 		return &h.float.Selected
@@ -1063,6 +1146,19 @@ const (
 	dockFloatZBase = 10
 	dockFloatZTop  = 1 << 20
 )
+
+// openPtr returns where the host keeps whether its panel shows. A tree
+// tabset and a floating panel have no such place; nil reports none.
+func (h dockHost) openPtr() *bool {
+	h = h.live()
+	if h.kind != dockHostBorder {
+		return nil
+	}
+	if h.group != nil {
+		return &h.group.Open
+	}
+	return &h.border.Open
+}
 
 // dockRenderState is one build's view of a dock: the model, the caller's
 // props and the theme, and the signals the build binds and the state it
@@ -1105,6 +1201,11 @@ type dockRenderState struct {
 	// panel, and the generation of the last leave.
 	borderHovered map[string]bool
 	borderLeaves  map[string]uint64
+
+	// Border depths as their dividers drag them, and stacked groups' shares,
+	// bound by the splits they size, by edge and group key.
+	borderSizes map[string]*ui.Signal[float32]
+	groupShares map[string]*ui.Signal[float32]
 
 	// Floating panels' position, size and stacking, bound by their styles so
 	// a move or a resize repaints them without a rebuild.
@@ -1153,46 +1254,25 @@ type dockFloatSignals struct {
 // frame draws the borders, the split tree and, when a tabset is maximized,
 // only that tabset.
 func (s *dockRenderState) frame() {
-	top, bottom := s.borderAt(DockTop), s.borderAt(DockBottom)
-	left, right := s.borderAt(DockLeft), s.borderAt(DockRight)
-	center := func() {
-		ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Align(style.Stretch)).Children(func() {
-			if top != nil {
-				s.border(top, false)
-			}
-			ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Overflow(style.Clip)).Children(func() {
-				s.tree()
-				if top != nil && top.Overlay {
-					s.borderPanel(top)
+	build := func() {
+		ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Height(style.Fill), style.Overflow(style.Clip)).Children(func() {
+			s.tree()
+			for i := range s.layout.Borders {
+				b := &s.layout.Borders[i]
+				if b.Overlay {
+					s.borderPanel(b)
 				}
-				if bottom != nil && bottom.Overlay {
-					s.borderPanel(bottom)
-				}
-				if left != nil && left.Overlay {
-					s.borderPanel(left)
-				}
-				if right != nil && right.Overlay {
-					s.borderPanel(right)
-				}
-			})
-			if bottom != nil {
-				s.border(bottom, false)
 			}
 		})
 	}
-	if left == nil && right == nil {
-		center()
-		return
-	}
-	ui.Row().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch)).Children(func() {
-		if left != nil {
-			s.border(left, true)
-		}
-		center()
-		if right != nil {
-			s.border(right, true)
-		}
-	})
+	// Each edge wraps what the edges before it drew: top and bottom run
+	// between the left and right borders, as they did before the edges had
+	// dividers.
+	build = s.edge(DockTop, s.borderAt(DockTop), build)
+	build = s.edge(DockBottom, s.borderAt(DockBottom), build)
+	build = s.edge(DockLeft, s.borderAt(DockLeft), build)
+	build = s.edge(DockRight, s.borderAt(DockRight), build)
+	build()
 }
 
 // borderAt returns the border on edge, or nil.

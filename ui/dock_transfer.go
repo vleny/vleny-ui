@@ -292,6 +292,11 @@ func dockHasTab(l *DockLayout, id string) bool {
 		if dockTabIndex(b.Tabs, id) >= 0 {
 			return true
 		}
+		for _, g := range b.Groups {
+			if dockTabIndex(g.Tabs, id) >= 0 {
+				return true
+			}
+		}
 	}
 	for _, f := range l.Floating {
 		if dockTabIndex(f.Tabs, id) >= 0 {
