@@ -1613,7 +1613,7 @@ func (s *NodeEditorState) contextMenuAt(world, screen graph.Point) {
 		}
 	case hitPort:
 		ref = graph.PortRef(hit.port)
-	case hitEdge:
+	case hitEdge, hitReroute:
 		ref = graph.EdgeRef(hit.edge)
 		if !s.Selection.HasEdge(hit.edge) {
 			s.Selection.Clear()

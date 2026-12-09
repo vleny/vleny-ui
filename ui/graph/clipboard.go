@@ -308,9 +308,13 @@ func (g *Graph) Paste(cb *Clipboard, offset Point, reg *Registry) (*PasteResult,
 		if !okFrom || !okTo {
 			continue
 		}
+		points := make([]Point, len(e.Points))
+		for i, p := range e.Points {
+			points[i] = p.Add(offset)
+		}
 		cp := &Edge{
 			ID: EdgeID(g.allocate()), From: from, To: to, Label: e.Label,
-			Points: append([]Point(nil), e.Points...),
+			Points: points,
 		}
 		g.Edges[cp.ID] = cp
 		res.Edges[e.ID] = cp.ID
