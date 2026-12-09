@@ -307,6 +307,14 @@ type DockProps struct {
 	// false cancels it, and the preview does not show. Every tab of a
 	// multi-tab drag must be allowed. nil allows all.
 	DropAllowed func(tab DockTab, target DockDropTarget) bool
+	// CrossWindow lets a tab dragged out of this dock leave its window
+	// through the system's drag, so a dock of this app in another window
+	// takes it as a tab of its own. The other window sets it too, since
+	// only then does it take tabs in. A tab crosses by its ID, so a tab
+	// without one stays in its window. The system's drag owns the pointer,
+	// so a drag let go where no dock takes it leaves the layout as it was
+	// instead of making a floating panel.
+	CrossWindow bool
 	// OnMount runs after the frame that first built a tab's body: the
 	// layout gained the tab, a chosen tab without KeepAlive was chosen
 	// again, or the tab moved to another host and built a new body.

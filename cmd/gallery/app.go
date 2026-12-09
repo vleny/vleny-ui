@@ -165,6 +165,9 @@ type gallery struct {
 	// toggle repaints its pre-paint background to match the chosen side; a
 	// headless render leaves it nil.
 	window *mygo.Window
+	// dockWindow is the second window the dock page opens, so a tab can be
+	// dragged from one window's dock into the other's.
+	dockWindow *mygo.Window
 	// pageTotal and familyTotal count the tour for the overview's figures.
 	// They are filled once from pages, so the overview does not close an
 	// initialization cycle by reading the page list itself.

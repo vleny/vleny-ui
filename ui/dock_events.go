@@ -39,10 +39,20 @@ type dockEvents struct {
 }
 
 // dockDragSession is one drag of a tab or a whole tabset, named by the
-// identities it carries so its end can tell whether a move took it.
+// identities it carries so its end can tell whether a move took it, and
+// shared with a dock of another window that takes the drag's value.
 type dockDragSession struct {
 	tabs []DockTab
 	ids  []string
+	// tabIDs are the IDs the tabs had in the source, for taking them out
+	// after another window took the drag.
+	tabIDs []string
+	// dragID names the drag in the payload it carries out of the window,
+	// empty until the drag starts.
+	dragID string
+	// moved says this dock took the drop itself, so the source keeps the
+	// tabs it already placed instead of taking them out.
+	moved bool
 }
 
 type dockStateChange struct {
@@ -139,11 +149,22 @@ func (s *dockRenderState) noteDropped(ids []string) {
 }
 
 // beginDrag starts a drag of a tab or a whole tabset, reporting it at once,
-// since no build is reading the model in a handler.
+// since no build is reading the model in a handler. The session is the drag
+// value's own, so a drop in another window marks the same one.
 func (s *dockRenderState) beginDrag(d dockDrag) {
-	s.dragSession = &dockDragSession{tabs: d.tabs(), ids: d.identities()}
+	sess := d.session
+	if sess == nil {
+		sess = &dockDragSession{}
+	}
+	sess.tabs, sess.ids, sess.moved = d.tabs(), d.identities(), false
+	sess.dragID = ""
+	sess.tabIDs = make([]string, 0, len(sess.tabs))
+	for _, t := range sess.tabs {
+		sess.tabIDs = append(sess.tabIDs, t.ID)
+	}
+	s.dragSession = sess
 	if s.props.OnDragStart != nil {
-		for _, t := range s.dragSession.tabs {
+		for _, t := range sess.tabs {
 			s.props.OnDragStart(t)
 		}
 	}

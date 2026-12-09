@@ -2,6 +2,7 @@ package vlenyui
 
 import (
 	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -241,16 +242,15 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 		tab.ScrollIntoView(ui.ScrollIntoViewOptions{})
 	}
 	if s.canDragTab(host, t) {
-		d := dockDrag{host: host, indexes: []int{model}}
-		tab.Drag(d).
-			OnDragging(func(in bool) {
-				if in {
-					s.beginDrag(d)
-					return
-				}
-				s.endDrag()
-			}).
-			OnDragMissed(func(at ui.Point) { s.dragMissed(d, at) })
+		d := dockDrag{host: host, indexes: []int{model}, owner: s, session: &dockDragSession{}}
+		tab = s.withTabData(tab.Drag(d).OnDragging(func(in bool) {
+			if in {
+				s.beginDrag(d)
+				return
+			}
+			s.endDrag()
+		}).
+			OnDragMissed(func(at ui.Point) { s.dragMissed(d, at) }), d, []DockTab{t})
 	}
 	if items := s.tabMenu(host, model, t); len(items) > 0 {
 		tab = ContextMenu(tab, items, nil)
@@ -371,6 +371,12 @@ func (s *dockRenderState) bindStripDrop(host dockHost, row ui.Element, res dockS
 	ov := s.stripOver(host)
 	row.OnDrop(func(v dockDrag, at ui.Point) {
 		idx, _ := s.stripInsertionAt(row, res, at)
+		if s.foreignDrag(v) {
+			// Another window's tab takes the place the pointer shows, before
+			// this strip's own pinned rule, which reads the source's model.
+			s.adopt(host, v, dockZoneCenter, idx)
+			return
+		}
 		slot := dockInsertSlot(res.data, v, idx)
 		target := dockTargetFor(host, dockZoneCenter, 0)
 		if !s.allowsDrop(v, target) {
@@ -379,7 +385,7 @@ func (s *dockRenderState) bindStripDrop(host dockHost, row ui.Element, res dockS
 		s.queue(dockAction{kind: dockActDrop, host: host, drag: v, zone: dockZoneCenter, at: slot})
 	})
 	row.OnDragMove(func(v dockDrag, at ui.Point) {
-		if !s.allowsDrop(v, dockTargetFor(host, dockZoneCenter, 0)) {
+		if !s.overOK(v, dockTargetFor(host, dockZoneCenter, 0)) {
 			ov.over.Set(false)
 			return
 		}
@@ -392,10 +398,17 @@ func (s *dockRenderState) bindStripDrop(host dockHost, row ui.Element, res dockS
 			ov.over.Set(false)
 			return
 		}
-		if s.allowsDrop(v, dockTargetFor(host, dockZoneCenter, 0)) {
+		if s.overOK(v, dockTargetFor(host, dockZoneCenter, 0)) {
 			ov.over.Set(true)
 		}
 	})
+	if s.props.CrossWindow {
+		// Data from another window carries no value of this one, so the tab
+		// joins at the end of the strip rather than where the pointer was.
+		row.OnDataDrop(dockDataOptions(), func(drop transfer.Drop) {
+			s.adoptData(host, drop, dockZoneCenter, len(host.tabs()))
+		})
+	}
 	row.Children(func() {
 		ui.Show(ov.over, func() {
 			ui.Box().IgnoreInput(true).Style(
@@ -504,10 +517,15 @@ func dockInsertX(res dockStripRow, rb ui.Rect, at int) float32 {
 
 // dockDrag is the value a tab or a whole tabset drags. Indexes name the
 // tabs by their place in the host's Tabs; whole drags every one of them.
+// Owner is the dock the tabs live in, so a dock of another window that
+// takes the value knows it is not its own, and session is shared by both
+// windows for as long as the drag lasts.
 type dockDrag struct {
 	host    dockHost
 	indexes []int
 	whole   bool
+	owner   *dockRenderState
+	session *dockDragSession
 }
 
 // dockZone is where a dragged tab is dropped on a tabset body.
