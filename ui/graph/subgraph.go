@@ -161,7 +161,10 @@ func mergeGraphInto(dst, src *Graph) (*idMaps, error) {
 		if !okFrom || !okTo {
 			continue
 		}
-		cp := &Edge{ID: EdgeID(dst.allocate()), From: from, To: to, Label: e.Label}
+		cp := &Edge{
+			ID: EdgeID(dst.allocate()), From: from, To: to, Label: e.Label,
+			Points: append([]Point(nil), e.Points...),
+		}
 		dst.Edges[cp.ID] = cp
 		dst.bumpNext(uint64(cp.ID))
 		ids.Edges[oldID] = cp.ID
@@ -194,6 +197,137 @@ func (g *Graph) SubgraphFor(node NodeID) (*Subgraph, bool) {
 	}
 	s := g.Subgraphs[n.Subgraph]
 	return s, s != nil
+}
+
+// BoundaryPorts returns a host's proxy ports in Boundary order. A binding
+// whose proxy port is gone is skipped.
+func (g *Graph) BoundaryPorts(host NodeID) []*Port {
+	n := g.Nodes[host]
+	if n == nil {
+		return nil
+	}
+	out := make([]*Port, 0, len(n.Boundary))
+	for _, b := range n.Boundary {
+		if p := g.Ports[b.HostPort]; p != nil {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// BoundaryPortFor returns the host proxy bound to an inner port.
+func (g *Graph) BoundaryPortFor(host NodeID, inner PortID) (*Port, bool) {
+	n := g.Nodes[host]
+	if n == nil {
+		return nil, false
+	}
+	for _, b := range n.Boundary {
+		if b.InnerPort == inner {
+			if p := g.Ports[b.HostPort]; p != nil {
+				return p, true
+			}
+		}
+	}
+	return nil, false
+}
+
+// AddBoundaryPort adds a proxy port to a subgraph host and binds it to a port
+// inside the definition. The proxy keeps the inner port's direction, type and
+// cardinality; key empty uses the inner key. Edges attach to the proxy and
+// become crossings when the subgraph is expanded.
+func (g *Graph) AddBoundaryPort(host NodeID, inner PortID, key, name string) (*Port, error) {
+	if g == nil {
+		return nil, ErrNoGraph
+	}
+	n := g.Nodes[host]
+	if n == nil {
+		return nil, ErrNoNode
+	}
+	if n.Subgraph == 0 || g.Subgraphs[n.Subgraph] == nil {
+		return nil, ErrNoSubgraph
+	}
+	sub := g.Subgraphs[n.Subgraph]
+	ip := sub.Graph.Ports[inner]
+	if ip == nil {
+		return nil, ErrNoPort
+	}
+	if sub.Graph.Nodes[ip.Node] == nil {
+		return nil, ErrNoNode
+	}
+	for _, b := range n.Boundary {
+		if b.InnerPort == inner {
+			return nil, fmt.Errorf("graph: inner port %d is already promoted", inner)
+		}
+	}
+	if key == "" {
+		key = ip.Key
+	}
+	display := name
+	if display == "" {
+		display = ip.Name
+	}
+	p, err := g.AddPort(host, PortSpec{
+		Key: key, Name: display, Direction: ip.Direction, DataType: ip.DataType,
+		MaxConnections: ip.MaxConnections, Required: ip.Required, Default: cloneValue(ip.Default),
+	})
+	if err != nil {
+		return nil, err
+	}
+	n.Boundary = append(n.Boundary, BoundaryBinding{HostPort: p.ID, InnerPort: inner})
+	g.touch()
+	return p, nil
+}
+
+// RemoveBoundaryPort removes a host proxy and its binding. Edges attached to
+// the proxy go with it; the inner port and its edges are untouched.
+func (g *Graph) RemoveBoundaryPort(host NodeID, hostPort PortID) error {
+	if g == nil {
+		return ErrNoGraph
+	}
+	n := g.Nodes[host]
+	if n == nil {
+		return ErrNoNode
+	}
+	idx := -1
+	for i, b := range n.Boundary {
+		if b.HostPort == hostPort {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		return fmt.Errorf("graph: port %d is not a boundary proxy", hostPort)
+	}
+	n.Boundary = append(n.Boundary[:idx], n.Boundary[idx+1:]...)
+	g.RemovePort(hostPort)
+	g.touch()
+	return nil
+}
+
+// NewAddBoundaryPort returns a snapshot command that promotes an inner port,
+// or an error when the host, definition or inner port is invalid.
+func NewAddBoundaryPort(g *Graph, host NodeID, inner PortID, key, name string) (*SnapshotCommand, error) {
+	if g == nil {
+		return nil, ErrNoGraph
+	}
+	work := g.Clone()
+	if _, err := work.AddBoundaryPort(host, inner, key, name); err != nil {
+		return nil, err
+	}
+	return NewSnapshot("Promote port", g, work), nil
+}
+
+// NewRemoveBoundaryPort returns a snapshot command that removes a promoted
+// port, or an error when the binding does not exist.
+func NewRemoveBoundaryPort(g *Graph, host NodeID, hostPort PortID) (*SnapshotCommand, error) {
+	if g == nil {
+		return nil, ErrNoGraph
+	}
+	work := g.Clone()
+	if err := work.RemoveBoundaryPort(host, hostPort); err != nil {
+		return nil, err
+	}
+	return NewSnapshot("Demote port", g, work), nil
 }
 
 // NewCollapseCommand builds a command that replaces nodes with a subgraph
@@ -257,8 +391,7 @@ func NewCollapseCommand(g *Graph, ids []NodeID, name string, reg *Registry) (*Sn
 		if a == nil || b == nil || !selected[a.Node] || !selected[b.Node] {
 			continue
 		}
-		cp := *e
-		src.Edges[cp.ID] = &cp
+		src.Edges[e.ID] = cloneEdge(e)
 	}
 
 	bounds := Rect{}

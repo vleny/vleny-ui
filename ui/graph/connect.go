@@ -36,6 +36,17 @@ func rejected(issue ConnectIssue, format string, args ...any) ConnectCheck {
 // graph rules, port cardinality and the registry's type conversions. It
 // changes nothing.
 func (g *Graph) CheckConnect(reg *Registry, from, to PortID) ConnectCheck {
+	return g.checkConnect(reg, from, to, 0)
+}
+
+// CheckConnectExcluding tests a connection as if the edge ignore were already
+// gone. A reconnect that replaces an edge uses it so the old wire does not
+// count against a port's capacity or look like a duplicate.
+func (g *Graph) CheckConnectExcluding(reg *Registry, from, to PortID, ignore EdgeID) ConnectCheck {
+	return g.checkConnect(reg, from, to, ignore)
+}
+
+func (g *Graph) checkConnect(reg *Registry, from, to PortID, ignore EdgeID) ConnectCheck {
 	if g == nil {
 		return rejected(ConnectMissingPort, "graph is nil")
 	}
@@ -52,11 +63,14 @@ func (g *Graph) CheckConnect(reg *Registry, from, to PortID) ConnectCheck {
 		return rejected(ConnectSelfLoop, "a node cannot connect to itself")
 	}
 	for _, e := range g.Edges {
+		if e.ID == ignore {
+			continue
+		}
 		if e.From == from && e.To == to {
 			return rejected(ConnectDuplicate, "the connection already exists")
 		}
 	}
-	if check := g.capacity(from, to); !check.Allowed {
+	if check := g.capacity(from, to, ignore); !check.Allowed {
 		return check
 	}
 	check := ConnectCheck{Allowed: true}
@@ -76,11 +90,14 @@ func (g *Graph) CheckConnect(reg *Registry, from, to PortID) ConnectCheck {
 	return check
 }
 
-func (g *Graph) capacity(from, to PortID) ConnectCheck {
+func (g *Graph) capacity(from, to PortID, ignore EdgeID) ConnectCheck {
 	out := g.Ports[from]
 	in := g.Ports[to]
 	fanOut, fanIn := 0, 0
 	for _, e := range g.Edges {
+		if e.ID == ignore {
+			continue
+		}
 		if e.From == from {
 			fanOut++
 		}
@@ -109,6 +126,13 @@ func (g *Graph) capacity(from, to PortID) ConnectCheck {
 		return rejected(ConnectPortFull, "input fan-in limit reached")
 	}
 	return ConnectCheck{Allowed: true}
+}
+
+// Converts reports how a value of type from reaches type to and whether the
+// registry accepts the pair. It is the type-only part of CheckConnect, for a
+// picker that filters candidate node types before any port exists.
+func (r *Registry) Converts(from, to DataTypeID) (ConversionKind, bool) {
+	return conversionBetween(r, from, to)
 }
 
 // conversionBetween says how a value of type from reaches type to. An empty
@@ -159,8 +183,8 @@ func (g *Graph) InsertEdge(e *Edge) error {
 	if _, exists := g.Edges[e.ID]; exists {
 		return fmt.Errorf("graph: edge %d already exists", e.ID)
 	}
-	cp := *e
-	g.Edges[cp.ID] = &cp
+	cp := cloneEdge(e)
+	g.Edges[cp.ID] = cp
 	g.bumpNext(uint64(e.ID))
 	g.touch()
 	return nil

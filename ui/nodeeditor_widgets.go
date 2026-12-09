@@ -16,6 +16,12 @@ type nodeWidgetKey struct {
 	widget string
 }
 
+// edgeMarkerKey identifies one wire marker among the canvas's children.
+type edgeMarkerKey struct {
+	edge   graph.EdgeID
+	marker string
+}
+
 // nodeWidgetLayoutKey is what decides the inline controls' identity: the
 // projected geometry, the viewport that maps it to the screen and the canvas
 // size. Hover and selection changes leave it alone, so a control being edited
@@ -46,15 +52,16 @@ func (s *NodeEditorState) buildWidgets() {
 	if s == nil || s.ctx == nil || s.active == nil {
 		return
 	}
-	if s.props.Widgets == nil && s.props.DefaultWidgets == nil {
-		return
-	}
 	if s.size.W <= 0 || s.size.H <= 0 {
 		return
 	}
 	view := s.View.Normalized()
 	zoom := view.Zoom
 	if zoom < s.widgetMinZoom() {
+		return
+	}
+	s.buildEdgeMarkers(view, zoom)
+	if s.props.Widgets == nil && s.props.DefaultWidgets == nil {
 		return
 	}
 
@@ -80,6 +87,94 @@ func (s *NodeEditorState) buildWidgets() {
 	for _, n := range nodes {
 		s.buildNodeWidgets(n, view, zoom)
 	}
+}
+
+// buildEdgeMarkers places the real controls a host attaches to wires. They are
+// siblings of the canvas like node widgets, so a press on one never starts a
+// canvas gesture.
+func (s *NodeEditorState) buildEdgeMarkers(view graph.Viewport, zoom float64) {
+	if s.props.EdgeMarkers == nil || s.active == nil {
+		return
+	}
+	ids := s.edgeGrid.Query(view.Visible(s.size))
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	for _, id := range ids {
+		e := s.active.Edges[id]
+		if e == nil || !s.edgeShown(e) {
+			continue
+		}
+		path, ok := s.paths[id]
+		if !ok {
+			continue
+		}
+		from, to := s.active.Ports[e.From], s.active.Ports[e.To]
+		if from == nil || to == nil {
+			continue
+		}
+		ev := s.edgeView(e, path, from, to, float32(zoom))
+		if s.props.EdgeLabel != nil {
+			ev.Label = s.props.EdgeLabel(ev)
+		}
+		for _, marker := range s.props.EdgeMarkers(ev) {
+			s.buildEdgeMarker(ev, path, marker, view, zoom)
+		}
+	}
+}
+
+func (s *NodeEditorState) buildEdgeMarker(ev EdgeView, path graph.Path, marker EdgeMarker, view graph.Viewport, zoom float64) {
+	if marker.Build == nil || marker.Size.W <= 0 || marker.Size.H <= 0 {
+		return
+	}
+	if marker.Key == "" {
+		panic("vlenyui: EdgeMarker.Key must not be empty")
+	}
+	at := clampf(marker.At, 0, 1)
+	center := path.At(at)
+	rect := graph.Rect{
+		X: center.X - marker.Size.W/2, Y: center.Y - marker.Size.H/2,
+		W: marker.Size.W, H: marker.Size.H,
+	}
+	topLeft := view.WorldToScreen(graph.Point{X: rect.X, Y: rect.Y})
+	mv := EdgeMarkerView{
+		View: ev, Rect: rect, At: at, Zoom: zoom,
+		ReadOnly: s.props.ReadOnly, State: s,
+	}
+	box := ui.Box().
+		Key(edgeMarkerKey{edge: ev.Edge.ID, marker: marker.Key}).
+		Style(
+			style.Position(style.Absolute),
+			style.Left(float32(topLeft.X)),
+			style.Top(float32(topLeft.Y)),
+			style.Width(float32(rect.W)),
+			style.Height(float32(rect.H)),
+			style.Overflow(style.Clip),
+			style.Scale(float32(zoom)),
+			style.Origin(0, 0),
+		).
+		HitTest(func(x, y float32, _ ui.Rect) bool {
+			return x >= 0 && y >= 0 && float64(x) < rect.W && float64(y) < rect.H
+		})
+	if s.props.ReadOnly {
+		box = box.IgnoreInput(true)
+	}
+	// A wheel or pinch over a marker still pans or zooms the canvas when the
+	// marker itself does not use it.
+	box.OnScroll(func(ev ui.ScrollEvent) bool {
+		at := view.WorldToScreen(graph.Point{
+			X: rect.X + float64(ev.X),
+			Y: rect.Y + float64(ev.Y),
+		})
+		return s.scrollAt(at, ev.Mods, ev.DX*float32(zoom), ev.DY*float32(zoom))
+	}).OnPinch(func(pn ui.Pinch) {
+		at := view.WorldToScreen(graph.Point{
+			X: rect.X + float64(pn.X),
+			Y: rect.Y + float64(pn.Y),
+		})
+		s.zoomAtPoint(at, float64(pn.Scale))
+	})
+	box.Children(func() {
+		marker.Build(mv)
+	})
 }
 
 func (s *NodeEditorState) buildNodeWidgets(n *graph.Node, view graph.Viewport, zoom float64) {

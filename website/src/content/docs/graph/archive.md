@@ -119,6 +119,7 @@ type Migration struct {
 | `from` | number | 起点端口 ID，必须是输出端口。 |
 | `to` | number | 终点端口 ID，必须是输入端口。 |
 | `label` | string | 可选标签，由画布决定是否绘制。 |
+| `points` | array | 可选转折点，每项 `{"x","y"}`，从 `from` 到 `to` 顺序排列；只影响走线与命中，不改变连接。 |
 
 组、注释、扎带、书签与变量：
 

@@ -360,31 +360,66 @@ func (s *NodeEditorState) edgeEnds(e *graph.Edge) (from, to graph.Point, fromDir
 	return from, to, fromDir, toDir, true
 }
 
-// edgeBaseCurve routes an untied edge. A folded end leaves its frame on the
-// side it sits on, so its handle turns outward.
-func (s *NodeEditorState) edgeBaseCurve(e *graph.Edge) (graph.Curve, bool) {
+// edgeBasePath routes an untied edge. A folded end leaves its frame on the
+// side it sits on, so its handle turns outward. Waypoints split the route into
+// one segment per hop.
+func (s *NodeEditorState) edgeBasePath(e *graph.Edge) (graph.Path, bool) {
 	from, to, fromDir, toDir, ok := s.edgeEnds(e)
 	if !ok {
-		return graph.Curve{}, false
+		return nil, false
 	}
+	if len(e.Points) == 0 {
+		return graph.Path{s.baseCurve(from, to, fromDir, toDir)}, true
+	}
+	points := make([]graph.Point, 0, len(e.Points)+2)
+	points = append(points, from)
+	points = append(points, e.Points...)
+	points = append(points, to)
+	path := make(graph.Path, 0, len(points)-1)
+	for i := 0; i+1 < len(points); i++ {
+		if s.props.EdgeStyle == NodeEditorEdgeStraight {
+			path = append(path, linearCurve(points[i], points[i+1]))
+			continue
+		}
+		c := graph.CubicBetween(points[i], points[i+1])
+		if i == 0 {
+			c = s.anchorCurveStart(c, from, fromDir)
+		}
+		if i+2 == len(points) {
+			c = s.anchorCurveEnd(c, to, toDir)
+		}
+		path = append(path, c)
+	}
+	return path, true
+}
+
+// baseCurve is the single-segment route of an untied edge.
+func (s *NodeEditorState) baseCurve(from, to graph.Point, fromDir, toDir int) graph.Curve {
 	if s.props.EdgeStyle == NodeEditorEdgeStraight {
-		return linearCurve(from, to), true
+		return linearCurve(from, to)
 	}
-	if fromDir == 0 && toDir == 0 {
-		return graph.CubicBetween(from, to), true
-	}
-	// Start from the default S shape and turn only the anchored handles
-	// outward, so a folded end leaves its frame on the side it sits on.
 	c := graph.CubicBetween(from, to)
-	if fromDir != 0 {
+	c = s.anchorCurveStart(c, from, fromDir)
+	c = s.anchorCurveEnd(c, to, toDir)
+	return c
+}
+
+// anchorCurveStart turns a folded end's outgoing handle to its outward side.
+func (s *NodeEditorState) anchorCurveStart(c graph.Curve, from graph.Point, dir int) graph.Curve {
+	if dir != 0 {
 		reach := c.P1.X - from.X
-		c.P1 = graph.Point{X: from.X + reach*float64(fromDir), Y: from.Y}
+		c.P1 = graph.Point{X: from.X + reach*float64(dir), Y: from.Y}
 	}
-	if toDir != 0 {
+	return c
+}
+
+// anchorCurveEnd turns a folded end's incoming handle to its outward side.
+func (s *NodeEditorState) anchorCurveEnd(c graph.Curve, to graph.Point, dir int) graph.Curve {
+	if dir != 0 {
 		reach := to.X - c.P2.X
-		c.P2 = graph.Point{X: to.X + reach*float64(toDir), Y: to.Y}
+		c.P2 = graph.Point{X: to.X + reach*float64(dir), Y: to.Y}
 	}
-	return c, true
+	return c
 }
 
 // collapsedAnchor is where a port of a folded group meets its title bar. The
@@ -437,11 +472,11 @@ func (s *NodeEditorState) edgePath(e *graph.Edge) (graph.Path, bool) {
 	}
 	lanes := s.bundleLanes[e.ID]
 	if len(lanes) == 0 {
-		c, ok := s.edgeBaseCurve(e)
+		path, ok := s.edgeBasePath(e)
 		if !ok {
 			return nil, false
 		}
-		return graph.Path{c}, true
+		return path, true
 	}
 	straight := s.props.EdgeStyle == NodeEditorEdgeStraight
 	side := 1.0
@@ -457,6 +492,9 @@ func (s *NodeEditorState) edgePath(e *graph.Edge) (graph.Path, bool) {
 		endAlong = graph.Point{X: float64(toDir)}
 	}
 	travel := to.Sub(from)
+	if len(e.Points) > 0 {
+		return s.edgePathThrough(from, to, along, endAlong, travel, lanes, e.Points, straight), true
+	}
 	points := make([]graph.Point, 0, len(lanes)+2)
 	tangents := make([]graph.Point, 0, len(lanes)+2)
 	points = append(points, from)
@@ -485,6 +523,67 @@ func (s *NodeEditorState) edgePath(e *graph.Edge) (graph.Path, bool) {
 		path = append(path, graph.CubicJoin(points[i], points[i+1], tangents[i], tangents[i+1]))
 	}
 	return path, true
+}
+
+// edgePathThrough merges a tied edge's lanes with its waypoints. Both are
+// ordered by how far they sit along the port-to-port travel, so a wire meets
+// its ties and its waypoints in the order the user drew them.
+func (s *NodeEditorState) edgePathThrough(
+	from, to, along, endAlong, travel graph.Point,
+	lanes []nodeLane, points []graph.Point, straight bool,
+) graph.Path {
+	type stop struct {
+		at       graph.Point
+		dir      graph.Point
+		progress float64
+		order    int
+	}
+	sq := travel.Dot(travel)
+	progress := func(p graph.Point) float64 {
+		if sq < 1 {
+			return 0
+		}
+		return p.Sub(from).Dot(travel) / sq
+	}
+	stops := make([]stop, 0, len(lanes)+len(points))
+	for i, lane := range lanes {
+		dir := lane.dir
+		if dir.Length() < 0.001 {
+			dir = along
+		}
+		if travel.Dot(dir) < 0 {
+			dir = dir.Mul(-1)
+		}
+		stops = append(stops, stop{at: lane.at, dir: dir, progress: progress(lane.at), order: i})
+	}
+	for i, p := range points {
+		stops = append(stops, stop{at: p, dir: along, progress: progress(p), order: len(lanes) + i})
+	}
+	sort.SliceStable(stops, func(i, j int) bool {
+		if stops[i].progress != stops[j].progress {
+			return stops[i].progress < stops[j].progress
+		}
+		return stops[i].order < stops[j].order
+	})
+	route := make([]graph.Point, 0, len(stops)+2)
+	tangents := make([]graph.Point, 0, len(stops)+2)
+	route = append(route, from)
+	tangents = append(tangents, along)
+	for _, st := range stops {
+		route = append(route, st.at)
+		tangents = append(tangents, st.dir)
+	}
+	route = append(route, to)
+	tangents = append(tangents, endAlong)
+	path := make(graph.Path, 0, len(route)-1)
+	for i := 0; i+1 < len(route); i++ {
+		if straight {
+			path = append(path, linearCurve(route[i], route[i+1]))
+			continue
+		}
+		path = append(path, graph.CubicJoin(route[i], route[i+1], tangents[i], tangents[i+1]))
+	}
+	return path
 }
 
 // linearCurve is the cubic that draws the straight segment from a to b.

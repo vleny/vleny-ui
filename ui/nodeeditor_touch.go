@@ -62,6 +62,13 @@ func (s *NodeEditorState) edgeHitWidth() float64 {
 	return float64(nodeEdgeHitWidth)
 }
 
+func (s *NodeEditorState) rerouteHitRadius() float64 {
+	if s.touchSized() {
+		return float64(nodeTouchPortHitRadius)
+	}
+	return float64(nodeRerouteHitRadius)
+}
+
 func (s *NodeEditorState) bundleHitRadius() float64 {
 	if s.touchSized() {
 		return float64(nodeTouchBundleRadius)

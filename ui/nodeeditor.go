@@ -23,6 +23,19 @@ const (
 	NodeEditorEdgeStraight
 )
 
+// NodeEditorLinkVisibility controls when wires are painted and hit-tested.
+type NodeEditorLinkVisibility uint8
+
+const (
+	// NodeEditorLinkAlways paints every wire, the default and zero value.
+	NodeEditorLinkAlways NodeEditorLinkVisibility = iota
+	// NodeEditorLinkOnHover paints a wire only while it is selected, active,
+	// hovered, or attached to the node or port under the pointer.
+	NodeEditorLinkOnHover
+	// NodeEditorLinkHidden paints only selected and active wires.
+	NodeEditorLinkHidden
+)
+
 // NodeEditorBackgroundStyle picks the built-in canvas pattern.
 type NodeEditorBackgroundStyle uint8
 
@@ -132,19 +145,30 @@ type NodeView struct {
 	Extra any
 }
 
-// NodePortView is one port dot in world space.
+// NodePortView is one port dot in world space. Color is the resolved display
+// color the default dot uses, so a decorator can match it. Hovered is true
+// while the pointer is over this port.
 type NodePortView struct {
 	Port      *graph.Port
 	Center    graph.Point
 	Connected bool
 	Value     any
 	HasValue  bool
+	Color     style.Color
+	Hovered   bool
 }
 
 // NodeRenderer paints a node body. It runs during the scene paint, so it must
 // only paint from the view it is given and must not query elements or mutate
 // the graph. Returning early paints an empty body.
 type NodeRenderer func(p *ui.Painter, view NodeView)
+
+// NodeDecorator paints over a node's built-in chrome. It runs at full detail
+// inside the world transform, after the frame, ports and body renderer but
+// before the title text, so it can tint a header or draw badges, help icons
+// and port rings. It must only paint: it must not query elements or mutate the
+// graph. The node's own body remains NodeRenderer's job.
+type NodeDecorator func(p *ui.Painter, view NodeView)
 
 // EdgeView is what an EdgeRenderer or an EdgeLabel receives. Curve and the
 // port centers are in world units, the space the painter is already
@@ -169,6 +193,8 @@ type EdgeView struct {
 	Width float32
 	Zoom  float64
 	Label string
+	// Waypoints are the edge's world-space route points, in travel order.
+	Waypoints []graph.Point
 }
 
 // EdgeRenderer replaces the default wire, arrow and label of an edge. It runs
@@ -232,6 +258,34 @@ type NodeWidgetView struct {
 	State    *NodeEditorState
 }
 
+// EdgeMarker is one interactive control on a wire. At is the fraction along
+// the route, from 0 at the source to 1 at the target; Size is the control's
+// world size. Key must be unique within one edge. Build runs when the inline
+// controls rebuild and returns the element to centre on the route.
+type EdgeMarker struct {
+	Key   string
+	At    float64
+	Size  graph.Size
+	Build func(EdgeMarkerView) ui.Element
+}
+
+// EdgeMarkers returns a wire's inline controls in build order. It runs for
+// each visible edge when the inline controls rebuild; return nil for none.
+type EdgeMarkers func(view EdgeView) []EdgeMarker
+
+// EdgeMarkerView is what a marker builder receives. View is the edge around
+// the marker; Rect is the marker's absolute world rect, centred on At, and
+// Zoom is the viewport scale applied to it. State is the editor that owns the
+// edge, for Commit.
+type EdgeMarkerView struct {
+	View     EdgeView
+	Rect     graph.Rect
+	At       float64
+	Zoom     float64
+	ReadOnly bool
+	State    *NodeEditorState
+}
+
 // NodeEditorChangeKind names what a command did, for hosts that mirror the
 // graph in their own state or mark a document dirty.
 type NodeEditorChangeKind uint8
@@ -251,6 +305,7 @@ const (
 	NodeEditorChangeProperty
 	NodeEditorChangeClipboard
 	NodeEditorChangeBundle
+	NodeEditorChangeReroute
 )
 
 // NodeEditorChange is one committed change. The slices are the entities the
@@ -287,20 +342,67 @@ type NodeEditorPointer struct {
 	Local  graph.Point
 }
 
-// NodeEditorCreate asks the host to show its node palette. It is sent when a
-// link is dropped on empty canvas and, if OnContextMenu is nil, on a right
-// click on empty canvas.
+// NodeEditorLinkOptions configure what the editor's link gestures may do.
+// Its zero value keeps the original behavior: a link released on empty canvas
+// does nothing, only an edge's target end can be reconnected, and dragging a
+// connected input starts a new link instead of taking the existing one.
+type NodeEditorLinkOptions struct {
+	// CreateOnEmpty asks the editor to send NodeEditorCreate with the source
+	// port when a link is released on empty canvas. It needs OnCreateNodeMenu;
+	// without the callback the event has nowhere to go.
+	CreateOnEmpty bool
+	// PaletteOnEmpty opens the built-in add palette at the release point. A
+	// host OnCreateNodeMenu callback wins when CreateOnEmpty is also set.
+	PaletteOnEmpty bool
+	// FilterPalette limits a link-origin palette to node types with a port the
+	// link could connect to. It only affects PaletteOnEmpty.
+	FilterPalette bool
+	// AutoConnect connects the node chosen from a link-origin palette to the
+	// link's source when a compatible port exists. It only affects
+	// PaletteOnEmpty. A reconnect replaces the edge the drag started on.
+	AutoConnect bool
+	// DragFromInput lets a press on a connected input take over its edge and
+	// retarget the source output. An input with several edges still starts a
+	// new link.
+	DragFromInput bool
+	// DetachOnEmpty removes a reconnected edge when the drag ends on empty
+	// canvas. It does not apply when the drop opened a palette or sent a create
+	// event, since that action may connect the link.
+	DetachOnEmpty bool
+	// Reroute lets a double click on a wire add a waypoint, dragging a waypoint
+	// move it, and a double click on a waypoint remove it. Waypoints already in
+	// the graph are always drawn and routed; this flag only controls editing.
+	Reroute bool
+}
+
+// NodeEditorCreate asks the host to show its node palette. With CreateOnEmpty
+// it is sent when a link is released on empty canvas; it is also sent on a
+// right click on empty canvas when OnContextMenu is nil. The source fields are
+// zero for a plain right click.
 type NodeEditorCreate struct {
 	World      graph.Point
 	Screen     graph.Point
 	SourceNode graph.NodeID
 	SourcePort graph.PortID
 	Direction  graph.Direction
+	// Edge is the existing link a reconnect took over, or zero for a new link.
+	// A host that creates a node can remove it before connecting the new one.
+	Edge graph.EdgeID
 }
 
 // NodeEditorMenu identifies what a context menu was opened on. Target.Kind is
 // EntityNone for empty canvas.
 type NodeEditorMenu struct {
+	Target graph.EntityRef
+	World  graph.Point
+	Screen graph.Point
+}
+
+// NodeEditorHover reports the entity under the pointer. It fires when the
+// target changes, including a move onto empty canvas (Target.Kind is zero).
+// World and Screen are the position of the change; a host can anchor a tooltip
+// to Target and hide it when the target clears.
+type NodeEditorHover struct {
 	Target graph.EntityRef
 	World  graph.Point
 	Screen graph.Point
@@ -313,14 +415,22 @@ type NodeEditorEvents struct {
 	OnSelectionChange func(graph.Selection)
 	OnChange          func(NodeEditorChange)
 	OnNodeDoubleClick func(graph.NodeID)
-	OnCreateNodeMenu  func(NodeEditorCreate)
-	OnContextMenu     func(NodeEditorMenu)
-	OnDiagnostics     func([]graph.Diagnostic)
-	OnViewportChange  func(graph.Viewport)
-	OnNodePointer     func(NodeEditorPointer) bool
-	OnConnectRejected func(from, to graph.PortID, check graph.ConnectCheck)
-	OnDanglingLinks   func([]graph.Dangling)
-	OnSave            func()
+	// OnAnnotationDoubleClick reports a double click on a note, so the host
+	// can open its text editor.
+	OnAnnotationDoubleClick func(graph.AnnotationID)
+	// OnGroupTitleDoubleClick reports a double click on a group's title bar.
+	// When set, that click no longer toggles the group's collapsed state; a
+	// double click elsewhere on the frame still does.
+	OnGroupTitleDoubleClick func(graph.GroupID)
+	OnCreateNodeMenu        func(NodeEditorCreate)
+	OnContextMenu           func(NodeEditorMenu)
+	OnDiagnostics           func([]graph.Diagnostic)
+	OnViewportChange        func(graph.Viewport)
+	OnHover                 func(NodeEditorHover)
+	OnNodePointer           func(NodeEditorPointer) bool
+	OnConnectRejected       func(from, to graph.PortID, check graph.ConnectCheck)
+	OnDanglingLinks         func([]graph.Dangling)
+	OnSave                  func()
 }
 
 // NodeEditorProps configure the editor. Graph, Registry and State are the only
@@ -360,6 +470,16 @@ type NodeEditorProps struct {
 	// change its size through the history. Off by default; the left and right
 	// edges stay ports, so width changes come from the corners.
 	Resizable bool
+	// ResizableAnnotations gives a lone selected note corner and edge handles.
+	// It is separate from Resizable so notes can stay fixed while nodes resize.
+	ResizableAnnotations bool
+	// InlineTextEditing opens a text field over a note or group title on a
+	// double click instead of sending OnAnnotationDoubleClick or
+	// OnGroupTitleDoubleClick. Off by default.
+	InlineTextEditing bool
+	// RaiseOnSelect moves a pressed node above the others by changing its Z.
+	// It is a presentation-order change, not a history step; off by default.
+	RaiseOnSelect bool
 	// MinNodeSize floors a resized node in world units. Zero uses the
 	// editor's default, which also keeps the header and port rows visible.
 	MinNodeSize graph.Size
@@ -371,6 +491,12 @@ type NodeEditorProps struct {
 	Minimap bool
 	// EdgeStyle routes edges as curves or straight segments.
 	EdgeStyle NodeEditorEdgeStyle
+	// Links configures link gestures. Its zero value keeps the original
+	// behavior; each field opts into one action.
+	Links NodeEditorLinkOptions
+	// LinkVisibility controls when wires are painted and hit-tested. The zero
+	// value paints every wire.
+	LinkVisibility NodeEditorLinkVisibility
 	// DoubleClickEntersSubgraph makes a double click on a subgraph node open
 	// its definition. Without it the click only reaches OnNodeDoubleClick.
 	DoubleClickEntersSubgraph bool
@@ -391,6 +517,10 @@ type NodeEditorProps struct {
 	// used when a type has no entry; nil draws the standard body.
 	Renderers       map[graph.NodeTypeID]NodeRenderer
 	DefaultRenderer NodeRenderer
+	// Decorators paint over a node type's built-in chrome; DefaultDecorator is
+	// used when a type has no entry. Either may be nil.
+	Decorators       map[graph.NodeTypeID]NodeDecorator
+	DefaultDecorator NodeDecorator
 	// Widgets place interactive controls in a node body. DefaultWidgets is
 	// used when a type has no entry; nil draws none. The editor builds only
 	// visible, uncollapsed nodes, scales the controls with the viewport, and
@@ -400,6 +530,9 @@ type NodeEditorProps struct {
 	// WidgetMinZoom hides inline controls below this scale; zero takes the
 	// editor's default.
 	WidgetMinZoom float64
+	// EdgeMarkers places interactive controls on wires. It is built with the
+	// same visible-edge, zoom and rebuild rules as node widgets; nil adds none.
+	EdgeMarkers EdgeMarkers
 
 	// EdgeRenderer replaces the default wire, arrow and label of every edge.
 	// Hit-testing, selection and hover stay on the logical curve. Nil draws the
@@ -507,6 +640,7 @@ type NodeEditorState struct {
 	drag        nodeEditorDrag
 	resize      nodeEditorResize
 	gresize     nodeEditorGroupResize
+	aresize     nodeEditorAnnotationResize
 	gregion     nodeEditorGroupRegion
 	link        nodeEditorLink
 	marquee     graph.Rect
@@ -530,6 +664,18 @@ type NodeEditorState struct {
 
 	addWorld  graph.Point
 	addAnchor graph.Point
+	// addSource is the port a link-origin palette should connect to. addEdge is
+	// the old edge a reconnect would replace, or zero. Both are cleared when the
+	// palette closes.
+	addSource graph.PortID
+	addEdge   graph.EdgeID
+
+	editOpen  *ui.Signal[bool]
+	editValue *ui.Signal[string]
+	editKind  nodeEditorEditKind
+	editNote  graph.AnnotationID
+	editGroup graph.GroupID
+	editRect  graph.Rect
 
 	textWidths map[nodeEditorTextKey]float32
 	dashBuf    []float32
@@ -540,6 +686,15 @@ type nodeEditorFrame struct {
 	sub  graph.SubgraphID
 	g    *graph.Graph
 }
+
+// nodeEditorEditKind names what the inline text field is editing.
+type nodeEditorEditKind uint8
+
+const (
+	editNone nodeEditorEditKind = iota
+	editAnnotation
+	editGroupTitle
+)
 
 // NewNodeEditorState returns a state ready for a first frame.
 func NewNodeEditorState() *NodeEditorState {
@@ -588,6 +743,11 @@ func NodeEditor(p NodeEditorProps) ui.Element {
 			// click that press would have made.
 			area.Repaint()
 		})
+		area.OnHover(func(in bool) {
+			if !in && st.mode == modeIdle {
+				st.clearHover()
+			}
+		})
 		area.OnPointer(st.pointerEvent).
 			OnPointerMove(st.pointerHover).
 			OnKey(st.keyDown).
@@ -622,6 +782,9 @@ func NodeEditor(p NodeEditorProps) ui.Element {
 	root.Children(func() {
 		ui.Show(st.addOpen, func() { st.buildAddPalette() })
 	})
+	root.Children(func() {
+		ui.Show(st.editOpen, func() { st.buildTextEditor() })
+	})
 	st.flush()
 	return root
 }
@@ -651,6 +814,12 @@ func (s *NodeEditorState) ensure() {
 	}
 	if s.addCursor == nil {
 		s.addCursor = ui.NewSignal(0)
+	}
+	if s.editOpen == nil {
+		s.editOpen = ui.NewSignal(false)
+	}
+	if s.editValue == nil {
+		s.editValue = ui.NewSignal("")
 	}
 	if s.nodeGrid.Cell() == 0 {
 		s.nodeGrid = *graph.NewGrid[graph.NodeID](float64(nodeGridSize))

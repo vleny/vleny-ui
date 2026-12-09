@@ -65,8 +65,7 @@ func CopySelection(g *Graph, sel *Selection) *Clipboard {
 		inFrom, inTo := portSet[e.From], portSet[e.To]
 		switch {
 		case inFrom && inTo:
-			cp := *e
-			cb.Edges = append(cb.Edges, &cp)
+			cb.Edges = append(cb.Edges, cloneEdge(e))
 		case inFrom || inTo:
 			cb.Dangling = append(cb.Dangling, danglingOf(g, e))
 		}
@@ -309,7 +308,14 @@ func (g *Graph) Paste(cb *Clipboard, offset Point, reg *Registry) (*PasteResult,
 		if !okFrom || !okTo {
 			continue
 		}
-		cp := &Edge{ID: EdgeID(g.allocate()), From: from, To: to, Label: e.Label}
+		points := make([]Point, len(e.Points))
+		for i, p := range e.Points {
+			points[i] = p.Add(offset)
+		}
+		cp := &Edge{
+			ID: EdgeID(g.allocate()), From: from, To: to, Label: e.Label,
+			Points: points,
+		}
 		g.Edges[cp.ID] = cp
 		res.Edges[e.ID] = cp.ID
 	}
@@ -362,8 +368,8 @@ func EncodeClipboard(cb *Clipboard) ([]byte, error) {
 		tmp.Ports[cp.ID] = cp
 	}
 	for _, e := range cb.Edges {
-		cp := *e
-		tmp.Edges[cp.ID] = &cp
+		cp := cloneEdge(e)
+		tmp.Edges[cp.ID] = cp
 	}
 	for _, b := range cb.Bundles {
 		cp := *b
