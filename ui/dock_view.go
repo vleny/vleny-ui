@@ -2,6 +2,7 @@ package vlenyui
 
 import (
 	"github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -62,8 +63,8 @@ func (s *dockRenderState) headerDrag(header ui.Element, host dockHost) {
 	if len(host.tabs()) == 0 || !s.canDragHost(host) {
 		return
 	}
-	d := dockDrag{host: host, whole: true}
-	header.Drag(d).
+	d := dockDrag{host: host, whole: true, owner: s, session: &dockDragSession{}}
+	s.withTabData(header.Drag(d).
 		OnDragging(func(in bool) {
 			if in {
 				s.beginDrag(d)
@@ -71,7 +72,7 @@ func (s *dockRenderState) headerDrag(header ui.Element, host dockHost) {
 			}
 			s.endDrag()
 		}).
-		OnDragMissed(func(at ui.Point) { s.dragMissed(d, at) })
+		OnDragMissed(func(at ui.Point) { s.dragMissed(d, at) }), d, host.tabs())
 }
 
 // dragMissed floats a drag let go outside the dock, or cancels one let go
@@ -290,11 +291,15 @@ func (s *dockRenderState) bindBodyDrop(host dockHost, body ui.Element) {
 	ov := s.bodyOver(host)
 	size := body.Size()
 	body.OnDrop(func(v dockDrag, at ui.Point) {
+		if s.foreignDrag(v) {
+			s.adopt(host, v, dockZoneAtPoint(body, at), -1)
+			return
+		}
 		s.dropBody(host, body, v, at)
 	})
 	body.OnDragMove(func(v dockDrag, at ui.Point) {
 		zone := dockZoneAtPoint(body, at)
-		if !s.allowsDrop(v, dockTargetFor(host, zone, -1)) {
+		if !s.overOK(v, dockTargetFor(host, zone, -1)) {
 			ov.over.Set(false)
 			return
 		}
@@ -306,11 +311,18 @@ func (s *dockRenderState) bindBodyDrop(host dockHost, body ui.Element) {
 			ov.over.Set(false)
 			return
 		}
-		if !s.allowsDrop(v, dockTargetFor(host, ov.zone.Peek(), -1)) {
+		if !s.overOK(v, dockTargetFor(host, ov.zone.Peek(), -1)) {
 			return
 		}
 		ov.over.Set(true)
 	})
+	if s.props.CrossWindow {
+		// Data from another window carries no value of this one, so the tab
+		// joins the tabset at its center.
+		body.OnDataDrop(dockDataOptions(), func(drop transfer.Drop) {
+			s.adoptData(host, drop, dockZoneCenter, -1)
+		})
+	}
 	body.Children(func() {
 		ui.Show(ov.over, func() {
 			ui.Box().IgnoreInput(true).Style(
@@ -577,8 +589,8 @@ func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bo
 		Tooltip(btn, t.Title)
 	}
 	if s.canDragTab(host, t) {
-		d := dockDrag{host: host, indexes: []int{i}}
-		btn.Drag(d).
+		d := dockDrag{host: host, indexes: []int{i}, owner: s, session: &dockDragSession{}}
+		s.withTabData(btn.Drag(d).
 			OnDragging(func(in bool) {
 				if in {
 					s.beginDrag(d)
@@ -586,7 +598,7 @@ func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bo
 				}
 				s.endDrag()
 			}).
-			OnDragMissed(func(at ui.Point) { s.dragMissed(d, at) })
+			OnDragMissed(func(at ui.Point) { s.dragMissed(d, at) }), d, []DockTab{t})
 	}
 	if items := s.tabMenu(host, i, t); len(items) > 0 {
 		ContextMenu(btn, items, nil)
@@ -661,6 +673,10 @@ func (s *dockRenderState) borderPanel(b *DockBorder) {
 func (s *dockRenderState) borderDrop(host dockHost, e ui.Element) {
 	ov := s.borderOver(host)
 	e.OnDrop(func(v dockDrag, _ ui.Point) {
+		if s.foreignDrag(v) {
+			s.adopt(host, v, dockZoneCenter, len(host.tabs()))
+			return
+		}
 		if !s.allowsDrop(v, dockTargetFor(host, dockZoneCenter, 0)) {
 			return
 		}
@@ -668,7 +684,7 @@ func (s *dockRenderState) borderDrop(host dockHost, e ui.Element) {
 			zone: dockZoneCenter, at: len(host.tabs())})
 	})
 	e.OnDragMove(func(v dockDrag, _ ui.Point) {
-		if !s.allowsDrop(v, dockTargetFor(host, dockZoneCenter, 0)) {
+		if !s.overOK(v, dockTargetFor(host, dockZoneCenter, 0)) {
 			ov.over.Set(false)
 			return
 		}
@@ -679,10 +695,15 @@ func (s *dockRenderState) borderDrop(host dockHost, e ui.Element) {
 			ov.over.Set(false)
 			return
 		}
-		if s.allowsDrop(v, dockTargetFor(host, dockZoneCenter, 0)) {
+		if s.overOK(v, dockTargetFor(host, dockZoneCenter, 0)) {
 			ov.over.Set(true)
 		}
 	})
+	if s.props.CrossWindow {
+		e.OnDataDrop(dockDataOptions(), func(drop transfer.Drop) {
+			s.adoptData(host, drop, dockZoneCenter, len(host.tabs()))
+		})
+	}
 	e.Children(func() {
 		ui.Show(ov.over, func() {
 			ui.Box().IgnoreInput(true).Style(
@@ -1269,20 +1290,29 @@ func (s *dockRenderState) emptyRoot() {
 	}
 	ov := s.emptyOverState()
 	body.OnDrop(func(v dockDrag, _ ui.Point) {
+		if s.foreignDrag(v) {
+			s.adoptRoot(v)
+			return
+		}
 		if !s.allowsDrop(v, DockDropTarget{}) {
 			return
 		}
 		s.queue(dockAction{kind: dockActEmpty, drag: v})
 	})
+	if s.props.CrossWindow {
+		body.OnDataDrop(dockDataOptions(), func(drop transfer.Drop) {
+			s.adoptDataRoot(drop)
+		})
+	}
 	body.OnDragMove(func(v dockDrag, _ ui.Point) {
-		ov.over.Set(s.allowsDrop(v, DockDropTarget{}))
+		ov.over.Set(s.overOK(v, DockDropTarget{}))
 	})
 	body.OnDragOver(func(v dockDrag, in bool) {
 		if !in {
 			ov.over.Set(false)
 			return
 		}
-		if s.allowsDrop(v, DockDropTarget{}) {
+		if s.overOK(v, DockDropTarget{}) {
 			ov.over.Set(true)
 		}
 	})

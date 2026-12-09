@@ -109,6 +109,7 @@ type DockLabels struct {
 | OnChange | func(*DockLayout) | 布局在一帧结束时被改动（移动、选标签、最大化、开合边缘、移动浮窗）时调用，用于标记待保存。 |
 | Locked | bool | 锁定布局：不能拖动、关闭、弹出、拆分、浮动、固定或最大化，分栏也不再有可拖动的分隔线；标签仍可选中，边缘面板仍可从轨道开合。 |
 | DropAllowed | func(DockTab, DockDropTarget) bool | 逐次裁决落点；返回 `false` 取消移动，预览也不画。多标签拖动时每个标签都要同意。 |
+| CrossWindow | bool | 让标签被拖出窗口，另一个窗口的 dock 接住它。两个窗口都要打开；标签按 ID 迁移，没有 ID 的标签留在原窗口。 |
 | OnMount | func(DockTab) | 标签正文第一次构建后调用：布局新加了标签，没有 `KeepAlive` 的标签重新被选中，或标签换了标签组而新建正文。 |
 | OnUnmount | func(DockTab) | 标签正文被丢弃后调用：布局删了标签，没有 `KeepAlive` 的标签失去选中，或标签离开原来的标签组。 |
 | OnFocus | func(DockTab) | 某个标签组选中的标签变成它时调用；首次绘制不报告。 |
@@ -161,6 +162,7 @@ type DockLabels struct {
 | 标签条上的某个位置 | 标签移到该位置。 |
 | dock 之外 | 标签变成浮窗。 |
 | dock 内无人接收的位置 | 取消。 |
+| 另一个打开 `CrossWindow` 的窗口的 dock | 标签移到那个窗口；源窗口在系统报告移动后删除它。 |
 | `DockNode.Protected` 的标签组正文边缘 | 不拆分；标签组中央仍可接收标签。 |
 
 - dock 填满父元素给的盒子；给它一个高度，例如作为定高列里 `Grow` 的子元素。
@@ -168,6 +170,7 @@ type DockLabels struct {
 - `Locked` 只挡住会改布局的指针与键盘操作；选标签、开合边缘与滚动正文不受影响。`Protected` 只保护一个标签组，`Locked` 保护整个布局。
 - `layout` 为 `nil`、两个非空标签 ID 相同、同一边出现两个 `DockBorder`，都是编程错误，会 panic；读存档请用 `DockDecode`，它把这类错误变成返回值。
 - 拖动、焦点、键盘与无障碍语义由 MyGo 提供；库负责标签条、落点、边框与浮窗的外观。
+- `CrossWindow` 打开后，拖动由系统接管：指针可以离开窗口，但拖到 dock 之外不再生成浮窗；浮窗改从标签的右键菜单进入。目标窗口拒绝落点或两个窗口都没有接手时不删除源标签。
 
 ### DockLabels
 

@@ -16,15 +16,18 @@ const (
 	dockActFloatTab
 	dockActEdge
 	dockActPin
+	dockActAdopt
+	dockActAdoptRoot
 )
 
 // dockAction is one move to apply after the frame: a drop on a host, on the
-// empty root, a drag out to a floating panel, or a menu's float and edge
-// moves.
+// empty root, a drag out to a floating panel, a menu's float and edge
+// moves, or tabs another window dragged in.
 type dockAction struct {
 	kind  dockActionKind
 	host  dockHost
 	drag  dockDrag
+	tabs  []DockTab
 	zone  dockZone
 	at    int
 	point ui.Point
@@ -58,6 +61,13 @@ func (s *dockRenderState) run(a dockAction) {
 		s.moveTabToEdge(a.host, a.model, a.edge)
 	case dockActPin:
 		setPin(a.host, a.model, a.pin)
+	case dockActAdopt:
+		s.applyAdopt(a.host, a.tabs, a.zone, a.at)
+	case dockActAdoptRoot:
+		if s.layout != nil && len(a.tabs) > 0 {
+			s.layout.Root = NewDockTabset(a.tabs...)
+			s.layout.Root.Selected = 0
+		}
 	}
 }
 
@@ -142,6 +152,29 @@ func (s *dockRenderState) applyDrop(dst dockHost, d dockDrag, zone dockZone, at 
 // placeEmpty puts tabs on an empty tree tabset, where no split is possible.
 func placeEmpty(dst dockHost, tabs []DockTab) {
 	dockInsert(dst, 0, tabs)
+}
+
+// applyAdopt adds tabs another window dragged in to dst, joining its tabset
+// or splitting a tree tabset at zone. at is the strip place in dst's visual
+// order, or -1 for a body drop.
+func (s *dockRenderState) applyAdopt(dst dockHost, tabs []DockTab, zone dockZone, at int) {
+	if len(tabs) == 0 || s.layout == nil {
+		return
+	}
+	dst = dst.live()
+	if dst.kind == dockHostNode && zone != dockZoneCenter {
+		if len(dst.tabs()) == 0 {
+			placeEmpty(dst, tabs)
+			return
+		}
+		s.dockSplitNode(dst, zone, tabs)
+		return
+	}
+	place := len(dst.tabs())
+	if at >= 0 {
+		place = dockModelInsert(dst.tabs(), at)
+	}
+	dockInsert(dst, place, tabs)
 }
 
 // applyDropEmpty starts a layout from a tab dropped on empty room.

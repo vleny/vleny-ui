@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -59,6 +60,77 @@ func galleryDock() *vui.DockLayout {
 	}
 }
 
+// galleryDockProps is what both demo docks give Dock: one look, and tabs
+// that may cross into the other window.
+func galleryDockProps(layout *vui.DockLayout) vui.DockProps {
+	tk := theme.Of()
+	return vui.DockProps{
+		Content:     drawDockTab,
+		CrossWindow: true,
+		OnClose: func(tab vui.DockTab) {
+			vui.DockRemoveTab(layout, tab.ID)
+		},
+		Labels: vui.DockLabels{
+			CloseTab:   func(tab vui.DockTab) string { return "关闭 " + tab.Title },
+			FloatTab:   func(tab vui.DockTab) string { return "浮动 " + tab.Title },
+			PinTab:     "固定标签",
+			UnpinTab:   "取消固定",
+			Maximize:   "最大化",
+			Restore:    "还原",
+			Overflow:   "更多标签",
+			MoveTo:     "移到边缘",
+			MoveLeft:   "左侧",
+			MoveRight:  "右侧",
+			MoveTop:    "上方",
+			MoveBottom: "下方",
+		},
+		Groups: map[string]vui.DockGroup{
+			"workspace": {Color: tk.Primary},
+		},
+	}
+}
+
+// galleryDockSecond is the second window's layout: two tools of its own,
+// which the first window's tabs can join and it can send back.
+func galleryDockSecond() *vui.DockLayout {
+	return &vui.DockLayout{Root: vui.NewDockTabset(
+		vui.DockTab{ID: "search", Title: "搜索", Icon: "search"},
+		vui.DockTab{ID: "terminal", Title: "终端", Icon: "terminal"},
+	)}
+}
+
+// openDockWindow opens the second window of the dock demo.
+func openDockWindow(g *gallery) {
+	layout := galleryDockSecond()
+	w := mygo.NewWindow(mygo.WindowOptions{
+		Title:           "停靠布局 · 第二个窗口",
+		Width:           560,
+		Height:          420,
+		MinWidth:        320,
+		MinHeight:       240,
+		TitleBarStyle:   mygo.TitleBarHidden,
+		BackgroundColor: demoui.HexColor(theme.Of().Canvas),
+		Content: ui.View(func() {
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(12)).Children(func() {
+				tk := theme.Of()
+				ui.Column().Style(
+					s.Width(s.Fill), s.Height(s.Fill), s.Overflow(s.Clip),
+					s.Radius(tk.RadiusMD), s.BorderWidth(1), s.BorderColor(tk.Border),
+				).Children(func() {
+					vui.Dock(layout, galleryDockProps(layout))
+				})
+			})
+		}),
+	})
+	// The next press opens the window again once this one is closed.
+	g.dockWindow = w
+	w.OnClosed(func() {
+		if g.dockWindow == w {
+			g.dockWindow = nil
+		}
+	})
+}
+
 // drawDock shows the docking layout: splits, tabsets, edge borders and
 // floating panels, all of them driven by the tree the gallery holds.
 func drawDock(g *gallery) {
@@ -72,11 +144,18 @@ func drawDock(g *gallery) {
 	// The page header already names the family, so the block starts with the
 	// instruction instead of a section title that would repeat it.
 	ui.Column().Style(s.Gap(12)).Children(func() {
-		demoui.NoteLine("拖动标签换位，拖到正文边缘就地分栏，拖出停靠区成为浮窗；标题栏空白处拖动整个分组。")
+		demoui.NoteLine("拖动标签换位，拖到正文边缘就地分栏；打开第二个窗口后，标签可以拖到另一个窗口的停靠区，也可以拖回来。")
 		ui.Row().Style(s.Gap(8), s.Align(s.Center), s.Wrap(true)).Children(func() {
 			vui.SecondaryButton("重置布局").OnClick(func() {
 				g.dockLayout = galleryDock()
 				g.dockRevision.Update(func(n int) int { return n + 1 })
+			})
+			vui.SecondaryButton("打开第二个窗口").OnClick(func() {
+				if g.dockWindow != nil {
+					g.dockWindow.Show()
+					return
+				}
+				openDockWindow(g)
 			})
 			vui.Hint("关闭、浮动与停靠到边缘也可以从标签的右键菜单完成。")
 		})
@@ -86,31 +165,7 @@ func drawDock(g *gallery) {
 			g.dockRevision.Get()
 			layout := g.dockLayout
 			ui.Column().Style(s.Width(s.Fill), s.Height(500), s.Overflow(s.Clip), s.Radius(tk.RadiusMD), s.BorderWidth(1), s.BorderColor(tk.Border)).Children(func() {
-				vui.Dock(layout, vui.DockProps{
-					Content: func(tab vui.DockTab) {
-						drawDockTab(tab)
-					},
-					OnClose: func(tab vui.DockTab) {
-						vui.DockRemoveTab(layout, tab.ID)
-					},
-					Labels: vui.DockLabels{
-						CloseTab:   func(tab vui.DockTab) string { return "关闭 " + tab.Title },
-						FloatTab:   func(tab vui.DockTab) string { return "浮动 " + tab.Title },
-						PinTab:     "固定标签",
-						UnpinTab:   "取消固定",
-						Maximize:   "最大化",
-						Restore:    "还原",
-						Overflow:   "更多标签",
-						MoveTo:     "移到边缘",
-						MoveLeft:   "左侧",
-						MoveRight:  "右侧",
-						MoveTop:    "上方",
-						MoveBottom: "下方",
-					},
-					Groups: map[string]vui.DockGroup{
-						"workspace": {Color: tk.Primary},
-					},
-				})
+				vui.Dock(layout, galleryDockProps(layout))
 			})
 		})
 	})
