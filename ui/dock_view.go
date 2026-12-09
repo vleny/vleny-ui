@@ -32,6 +32,9 @@ func (s *dockRenderState) tabsetHeader(n *DockNode, host dockHost) {
 			// has a place here.
 			s.stripRow(host, true)
 			ui.Row().Style(style.NoShrink(true), style.Width(style.Fill), style.Padding(0, dockTabStripInset, 0, dockTabStripInset), style.Gap(dockTabStripGap), style.Justify(style.End)).Children(func() {
+				if s.props.HeaderActions != nil {
+					s.props.HeaderActions(dockTargetFor(host, dockZoneCenter, -1))
+				}
 				s.maximizeAction(n)
 			})
 		})
@@ -50,6 +53,9 @@ func (s *dockRenderState) tabsetHeader(n *DockNode, host dockHost) {
 		})
 		// The trailing actions keep their room while the strip scrolls.
 		ui.Row().Style(style.NoShrink(true), style.Padding(0, dockTabStripInset, 0, dockTabStripInset), style.Gap(dockTabStripGap), style.Align(style.Center)).Children(func() {
+			if s.props.HeaderActions != nil {
+				s.props.HeaderActions(dockTargetFor(host, dockZoneCenter, -1))
+			}
 			s.overflowAction(host, view, res)
 			s.maximizeAction(n)
 		})
@@ -777,6 +783,9 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost, fs *dockFloat
 				s.props.OnPopout(t)
 				s.bump()
 			})
+		}
+		if s.props.HeaderActions != nil {
+			s.props.HeaderActions(dockTargetFor(host, dockZoneCenter, -1))
 		}
 	})
 	header.Draw(func(pl *ui.Painter, r ui.Rect) {

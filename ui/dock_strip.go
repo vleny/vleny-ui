@@ -155,6 +155,9 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 				style.GroupHover(style.TextColor(tk.TextPrimary)),
 			)
 		}
+		if p.TabTrailing != nil {
+			p.TabTrailing(t)
+		}
 		if s.showsClose(host, t) {
 			close := StyleActionIcon(ui.ButtonBase(), Icon("x"), ActionIconProps{
 				Size:      Small,
