@@ -35,6 +35,7 @@ func (s *dockRenderState) tabsetHeader(n *DockNode, host dockHost) {
 				s.maximizeAction(n)
 			})
 		})
+		header.OnPressInside(func() { s.setActive(host) })
 		s.headerDrag(header, host)
 		s.headerRule(header)
 		return
@@ -53,6 +54,7 @@ func (s *dockRenderState) tabsetHeader(n *DockNode, host dockHost) {
 			s.maximizeAction(n)
 		})
 	})
+	header.OnPressInside(func() { s.setActive(host) })
 	s.headerDrag(header, host)
 	s.headerRule(header)
 }
@@ -290,6 +292,7 @@ func (s *dockRenderState) tabBody(t DockTab, i int, fill bool) ui.Element {
 func (s *dockRenderState) bindBodyDrop(host dockHost, body ui.Element) {
 	ov := s.bodyOver(host)
 	size := body.Size()
+	body.OnPressInside(func() { s.setActive(host) })
 	body.OnDrop(func(v dockDrag, at ui.Point) {
 		if s.foreignDrag(v) {
 			s.adopt(host, v, dockZoneAtPoint(body, at), -1)
@@ -580,6 +583,7 @@ func (s *dockRenderState) borderTab(host dockHost, i int, t DockTab, vertical bo
 		} else {
 			host.border.Selected = i
 			host.border.Open = true
+			s.setActive(host)
 		}
 		s.changed = true
 		s.bump()
@@ -672,6 +676,7 @@ func (s *dockRenderState) borderPanel(b *DockBorder) {
 // borderDrop makes a border rail or panel take a dragged tab.
 func (s *dockRenderState) borderDrop(host dockHost, e ui.Element) {
 	ov := s.borderOver(host)
+	e.OnPressInside(func() { s.setActive(host) })
 	e.OnDrop(func(v dockDrag, _ ui.Point) {
 		if s.foreignDrag(v) {
 			s.adopt(host, v, dockZoneCenter, len(host.tabs()))
@@ -906,7 +911,10 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int, fs *dockFloatSignals) 
 		style.ZIndex(fs.z),
 	)
 	panel = tk.Elevate(panel, theme.ElevationOverlay)
-	panel.OnPressInside(func() { s.raiseFloat(f.ID) })
+	panel.OnPressInside(func() {
+		s.raiseFloat(f.ID)
+		s.setActive(host)
+	})
 	panel.Children(func() {
 		s.floatHeader(f, host, fs)
 		// The header's actions may close or pop out the chosen tab while the
