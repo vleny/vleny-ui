@@ -3,6 +3,7 @@ package theme
 import (
 	"sync"
 
+	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
@@ -36,6 +37,15 @@ func LightTheme() *ui.Theme { return lightTheme }
 // that keeps the native theme and the kit tokens in step. It runs in a view, a
 // handler or an effect, where ui.Current is available.
 //
+// Apply also sets the app's appearance source to the palette's side. Some
+// surfaces MyGo draws natively — the window chrome and the menus the platform
+// owns, such as a toolbar's overflow — follow that source, not the window
+// theme; without this they would paint in the system's appearance, so a dark
+// window on a light system shows light menus. The source is app-wide, while
+// the window theme is not: an app giving two windows different themes takes
+// the appearance of the last Apply for those native surfaces. FollowSystem
+// gives them back to the system.
+//
 // A custom palette reaches native MyGo widgets, the s.Palette roles in
 // roles.go, and theme.OfTheme readers through its compiled theme. The kit-only
 // s.LightDark roles stay on the shipped palettes' values for every non-accent
@@ -54,7 +64,28 @@ func Apply(tokens Tokens) *ui.Theme {
 		th = compiledCustom(tokens)
 	}
 	c.SetTheme(th)
+	followAppearance(th.Dark)
 	return th
+}
+
+// followAppearance keeps the app's appearance source on the side of the window
+// theme, so the surfaces MyGo draws natively match it. A source already on that
+// side is left alone: setting it redraws the native chrome of every window.
+//
+// A tester or a render before the app runs has no native chrome to match, and
+// MyGo would queue the change on an event loop that is not running, so it is
+// skipped there.
+func followAppearance(dark bool) {
+	if !mygo.App.IsReady() {
+		return
+	}
+	want := mygo.ThemeDark
+	if !dark {
+		want = mygo.ThemeLight
+	}
+	if mygo.Theme.Source() != want {
+		mygo.Theme.SetSource(want)
+	}
 }
 
 // compiledCustom returns tokens' compiled theme, compiling it once. Tokens is
@@ -80,8 +111,13 @@ var (
 // FollowSystem has the current window follow the system's light or dark
 // appearance with the kit's two themes, as MyGo's SetThemes does. A window that
 // calls Apply stops following the system until FollowSystem or
-// Context.SetTheme(nil) is called again.
+// Context.SetTheme(nil) is called again. The app's appearance source goes back
+// to the system too, so the surfaces MyGo draws natively follow it rather than
+// the palette Apply set last.
 func FollowSystem() {
+	if mygo.App.IsReady() && mygo.Theme.Source() != mygo.ThemeSystem {
+		mygo.Theme.SetSource(mygo.ThemeSystem)
+	}
 	ui.Current().SetThemes(lightTheme, darkTheme)
 }
 
