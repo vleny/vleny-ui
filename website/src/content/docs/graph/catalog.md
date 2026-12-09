@@ -18,6 +18,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/graph#EncodeCatalog"
 ```go title="catalog.go"
 data, err := graph.EncodeCatalog(reg)
 restored, err := graph.DecodeCatalog(data)
+_ = restored
 ```
 
 `DecodeCatalog` 返回的注册表只有声明部分；节点类型迁移是函数，仍由调用方在代码里注册。

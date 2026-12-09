@@ -22,6 +22,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/graph#Encode"
 ```go title="save.go"
 data, err := graph.Encode(g)
 restored, err := graph.Decode(data)
+_ = restored
 ```
 
 `Decode` 使用默认迁移与无类型注册表；需要按节点类型迁移时用 `DecodeWith`：
@@ -135,13 +136,13 @@ type Migration struct {
 ## 行为与约束
 
 - 输出是确定的：节点、端口、边等实体按 ID 排序，`encoding/json` 保证对象键有序。
-- 直接 `json.Marshal(g)` 得到的是不完整文档；存档必须走 `Encode` / `EncodeIndent`。
+- `Graph` 实现了 `MarshalJSON` / `UnmarshalJSON`，直接 `json.Marshal(g)` 也得到完整文档；`Encode` / `EncodeIndent` 仍是首选，因为它们把 nil 图变成显式错误。
 - 文件版本高于 `CurrentSchemaVersion` 时拒绝读取，不猜测字段。
-- 迁移函数在字段解码前修改原始 JSON 对象，可以读取后续版本删掉的字段；`DecodeOptions.Migrations` 为空时用 `DefaultMigrations`。
+- 迁移函数在字段解码前修改原始 JSON 对象，可以读取后续版本删掉的字段；`DecodeOptions.Migrations` 为 `nil` 时用 `DefaultMigrations`，显式的空切片表示不迁移。嵌套子图定义也走同一条迁移链。
 - 用 `DecodeWith` 传入注册表时，未知节点类型、找不到迁移链或迁移失败会把节点标为 `placeholder`，端口与 `data` 原样保留，不静默删除；无注册表的 `Decode` 不判断类型，保留原字段。
 - 读入后校验结构引用：端口必须属于其节点，节点列出的端口必须存在且归属一致，边的两端端口必须存在。违反时整份文档报错。
 - 引用修复只用于非用户数据：节点指向的组不存在时清空 `group`；子图定义缺失时写入 `missingSubgraph` 并标为占位。
-- 扎带不是连接：指向已不存在边的成员被丢弃，同一扎带内重复的成员只保留一次，去重后为空的扎带整条丢弃；一条边可以出现在多个扎带里。
+- 扎带不是连接：指向已不存在边的成员被丢弃，同一扎带内重复的成员只保留一次；成员全部丢失后保留空扎带（`AddBundle` 也允许空扎带）。一条边可以出现在多个扎带里。
 - `Decode` 不替调用方执行图策略校验；环、类型不兼容、必需输入未连接等由 `Validate` 报告。
 - 选中、视口、撤销历史与运行态（`Runtime`）不写入存档。
 - 子图定义递归保存完整图；宿主节点的 `boundary` 指向宿主端口与内部端口，读取方按此还原折叠前的连接。

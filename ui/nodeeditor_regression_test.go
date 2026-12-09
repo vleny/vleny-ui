@@ -36,7 +36,7 @@ func TestNodeEditorSpacePanUsesPressAnchor(t *testing.T) {
 	tr.Frame()
 	tr.ClickAt(ui.Point{X: 20, Y: 20})
 	tr.KeyPress(0, ui.KeySpace)
-	if !st.space {
+	if !st.input.space {
 		t.Fatal("space did not arm the pan")
 	}
 
@@ -60,15 +60,12 @@ func TestNodeEditorSpaceClearsOnFocusLoss(t *testing.T) {
 	st := NewNodeEditorState()
 	hits := 0
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph",
-			Widgets: knobWidgets(&hits),
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Style: NodeEditorStyle{Widgets: knobWidgets(&hits)}})
 	}, 600, 400)
 	tr.Frame()
 	tr.ClickAt(ui.Point{X: 20, Y: 20})
 	tr.KeyPress(0, ui.KeySpace)
-	if !st.space {
+	if !st.input.space {
 		t.Fatal("space did not arm the pan")
 	}
 
@@ -77,7 +74,7 @@ func TestNodeEditorSpaceClearsOnFocusLoss(t *testing.T) {
 		t.Fatal(err)
 	}
 	tr.Frame()
-	if st.space {
+	if st.input.space {
 		t.Fatal("space stayed armed after the canvas lost focus")
 	}
 
@@ -109,9 +106,7 @@ func TestNodeEditorWidgetKeepsFocusAcrossHover(t *testing.T) {
 		},
 	}
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph", Widgets: widgets,
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Style: NodeEditorStyle{Widgets: widgets}})
 	}, 600, 400)
 	tr.Frame()
 
@@ -146,12 +141,12 @@ func TestNodeEditorRemovedPortLeavesGeometry(t *testing.T) {
 	tr := nodeEditorTester(t, g, r, st)
 	tr.Frame()
 
-	source := g.Nodes[1]
+	source := g.Node(1)
 	if source == nil || len(source.Ports) != 1 {
 		t.Fatalf("source node ports = %v, want one", source)
 	}
 	pid := source.Ports[0]
-	at, ok := st.geom[source.ID].ports[pid]
+	at, ok := st.proj.geom[source.ID].ports[pid]
 	if !ok {
 		t.Fatal("the source port has no projected centre")
 	}
@@ -178,12 +173,9 @@ func TestNodeEditorInvalidateReportsView(t *testing.T) {
 	st := NewNodeEditorState()
 	var views []graph.Viewport
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph",
-			Events: NodeEditorEvents{OnViewportChange: func(v graph.Viewport) {
-				views = append(views, v)
-			}},
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Events: NodeEditorEvents{OnViewportChange: func(v graph.Viewport) {
+			views = append(views, v)
+		}}})
 	}, 600, 400)
 	tr.Frame()
 	if len(views) != 0 {

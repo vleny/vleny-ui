@@ -1,6 +1,9 @@
 package graph
 
-import "sort"
+import (
+	"maps"
+	"slices"
+)
 
 // Command is one reversible change to a graph. Apply performs it, Revert undoes
 // it, and Merge folds a following command of the same gesture into this one so
@@ -51,7 +54,7 @@ func ApplyNodeState(n *Node, s NodeState) {
 }
 
 func captureNode(g *Graph, id NodeID) (*Node, []*Port) {
-	n := g.Nodes[id]
+	n := g.Node(id)
 	if n == nil {
 		return nil, nil
 	}
@@ -59,7 +62,7 @@ func captureNode(g *Graph, id NodeID) (*Node, []*Port) {
 	cp.Ports = nil
 	ports := make([]*Port, 0, len(n.Ports))
 	for _, pid := range n.Ports {
-		if p := g.Ports[pid]; p != nil {
+		if p := g.Port(pid); p != nil {
 			ports = append(ports, clonePort(p))
 		}
 	}
@@ -114,34 +117,47 @@ func (c *AddNodeCommand) Merge(Command) bool { return false }
 // RemoveNodesCommand removes nodes with their ports and every attached edge,
 // and puts the exact entities back on undo.
 type RemoveNodesCommand struct {
-	Name  string
-	Nodes []*Node
-	Ports []*Port
-	Edges []*Edge
+	Name    string
+	Nodes   []*Node
+	Ports   []*Port
+	Edges   []*Edge
+	Bundles []*Bundle
 }
 
 // NewRemoveNodes captures nodes, their ports, and every edge attached to them.
 func NewRemoveNodes(g *Graph, ids []NodeID) *RemoveNodesCommand {
 	c := &RemoveNodesCommand{Name: "Delete"}
-	drop := map[NodeID]bool{}
-	ports := map[PortID]bool{}
+	seenNode := map[NodeID]bool{}
+	seenPort := map[PortID]bool{}
+	seenEdge := map[EdgeID]bool{}
 	for _, id := range ids {
-		if g.Nodes[id] == nil || drop[id] {
+		n := g.Node(id)
+		if n == nil || seenNode[id] {
 			continue
 		}
-		drop[id] = true
-		n, ps := captureNode(g, id)
-		c.Nodes = append(c.Nodes, n)
+		seenNode[id] = true
+		cp, ps := captureNode(g, id)
+		c.Nodes = append(c.Nodes, cp)
 		for _, p := range ps {
 			c.Ports = append(c.Ports, p)
-			ports[p.ID] = true
+			seenPort[p.ID] = true
+		}
+		for _, eid := range g.nodeEdges[id] {
+			if seenEdge[eid] {
+				continue
+			}
+			if e := g.Edge(eid); e != nil {
+				seenEdge[eid] = true
+				c.Edges = append(c.Edges, cloneEdge(e))
+			}
 		}
 	}
-	for _, e := range g.SortedEdges() {
-		if ports[e.From] || ports[e.To] {
-			c.Edges = append(c.Edges, cloneEdge(e))
-		}
+	slices.SortFunc(c.Edges, func(a, b *Edge) int { return cmpID(a.ID, b.ID) })
+	edgeIDs := make([]EdgeID, 0, len(c.Edges))
+	for _, e := range c.Edges {
+		edgeIDs = append(edgeIDs, e.ID)
 	}
+	c.Bundles = captureEdgeBundles(g, edgeIDs)
 	return c
 }
 
@@ -169,6 +185,7 @@ func (c *RemoveNodesCommand) Revert(g *Graph) {
 	for _, e := range c.Edges {
 		_ = g.InsertEdge(e)
 	}
+	restoreEdgeBundles(g, c.Bundles)
 }
 
 func (c *RemoveNodesCommand) Merge(Command) bool { return false }
@@ -184,7 +201,7 @@ type MoveNodesCommand struct {
 }
 
 func NewMoveNodes(before, after map[NodeID]Point, gesture string) *MoveNodesCommand {
-	return &MoveNodesCommand{Name: "Move", Gesture: gesture, Before: clonePoints(before), After: clonePoints(after)}
+	return &MoveNodesCommand{Name: "Move", Gesture: gesture, Before: maps.Clone(before), After: maps.Clone(after)}
 }
 
 func (c *MoveNodesCommand) Label() string { return labelOr(c.Name, "Move") }
@@ -198,16 +215,51 @@ func (c *MoveNodesCommand) Revert(g *Graph) { g.MoveNodes(c.Before) }
 
 func (c *MoveNodesCommand) Merge(next Command) bool {
 	n, ok := next.(*MoveNodesCommand)
-	if !ok || n.Gesture == "" || n.Gesture != c.Gesture || !samePointKeys(c.After, n.After) {
+	if !ok || n.Gesture == "" || n.Gesture != c.Gesture || !sameKeys(c.After, n.After) {
 		return false
 	}
 	if c.Name == "" {
 		c.Name = n.Name
 	}
-	for id, p := range n.After {
-		c.After[id] = p
+	maps.Copy(c.After, n.After)
+	return true
+}
+
+// applyStates writes one side of a state command and advances the revision.
+func applyStates[K comparable, S any](g *Graph, m map[K]S, write func(*Graph, K, S)) {
+	if len(m) == 0 {
+		return
+	}
+	for id, s := range m {
+		write(g, id, s)
+	}
+	g.touch()
+}
+
+// mergeStates folds next into the previous before/after command when both name
+// the same gesture and the same entity set.
+func mergeStates[K comparable, S any](
+	name *string, gesture string, after map[K]S,
+	nextName, nextGesture string, nextAfter map[K]S, cloneS func(S) S,
+) bool {
+	if nextGesture == "" || nextGesture != gesture || !sameKeys(after, nextAfter) {
+		return false
+	}
+	if *name == "" {
+		*name = nextName
+	}
+	for id, s := range nextAfter {
+		after[id] = cloneS(s)
 	}
 	return true
+}
+
+func cloneStateMap[K comparable, S any](in map[K]S, cloneS func(S) S) map[K]S {
+	out := make(map[K]S, len(in))
+	for id, s := range in {
+		out[id] = cloneS(s)
+	}
+	return out
 }
 
 // SetNodeStatesCommand changes node properties. A gesture key merges repeated
@@ -220,39 +272,40 @@ type SetNodeStatesCommand struct {
 }
 
 func NewSetNodeStates(before, after map[NodeID]NodeState, gesture, name string) *SetNodeStatesCommand {
-	return &SetNodeStatesCommand{Name: name, Gesture: gesture, Before: cloneStates(before), After: cloneStates(after)}
+	return &SetNodeStatesCommand{
+		Name: name, Gesture: gesture,
+		Before: cloneStateMap(before, cloneNodeState),
+		After:  cloneStateMap(after, cloneNodeState),
+	}
 }
 
 func (c *SetNodeStatesCommand) Label() string { return labelOr(c.Name, "Change") }
 
 func (c *SetNodeStatesCommand) Apply(g *Graph) error {
-	for id, s := range c.After {
-		if n := g.Nodes[id]; n != nil {
+	applyStates(g, c.After, func(g *Graph, id NodeID, s NodeState) {
+		if n := g.Node(id); n != nil {
 			ApplyNodeState(n, s)
 		}
-	}
-	g.touch()
+	})
 	return nil
 }
 
 func (c *SetNodeStatesCommand) Revert(g *Graph) {
-	for id, s := range c.Before {
-		if n := g.Nodes[id]; n != nil {
+	applyStates(g, c.Before, func(g *Graph, id NodeID, s NodeState) {
+		if n := g.Node(id); n != nil {
 			ApplyNodeState(n, s)
 		}
-	}
-	g.touch()
+	})
 }
 
 func (c *SetNodeStatesCommand) Merge(next Command) bool {
 	n, ok := next.(*SetNodeStatesCommand)
-	if !ok || n.Gesture == "" || n.Gesture != c.Gesture || !sameStateKeys(c.After, n.After) {
-		return false
-	}
-	for id, s := range n.After {
-		c.After[id] = s
-	}
-	return true
+	return ok && mergeStates(&c.Name, c.Gesture, c.After, n.Name, n.Gesture, n.After, cloneNodeState)
+}
+
+func cloneNodeState(s NodeState) NodeState {
+	s.Data = cloneMap(s.Data)
+	return s
 }
 
 // GroupState is the mutable part of a group apart from its members. A command
@@ -281,6 +334,8 @@ func ApplyGroupState(gr *Group, s GroupState) {
 	gr.Title, gr.Rect, gr.Color, gr.Collapsed = s.Title, s.Rect, s.Color, s.Collapsed
 }
 
+var copyGroupState = func(s GroupState) GroupState { return s }
+
 // SetGroupStatesCommand changes group frames, labels or palette keys. A
 // gesture key merges repeated edits of the same groups, so a resize drag is
 // one history step.
@@ -292,39 +347,35 @@ type SetGroupStatesCommand struct {
 }
 
 func NewSetGroupStates(before, after map[GroupID]GroupState, gesture, name string) *SetGroupStatesCommand {
-	return &SetGroupStatesCommand{Name: name, Gesture: gesture, Before: cloneGroupStates(before), After: cloneGroupStates(after)}
+	return &SetGroupStatesCommand{
+		Name: name, Gesture: gesture,
+		Before: cloneStateMap(before, copyGroupState),
+		After:  cloneStateMap(after, copyGroupState),
+	}
 }
 
 func (c *SetGroupStatesCommand) Label() string { return labelOr(c.Name, "Change group") }
 
 func (c *SetGroupStatesCommand) Apply(g *Graph) error {
-	for id, s := range c.After {
-		if gr := g.Groups[id]; gr != nil {
+	applyStates(g, c.After, func(g *Graph, id GroupID, s GroupState) {
+		if gr := g.Group(id); gr != nil {
 			ApplyGroupState(gr, s)
 		}
-	}
-	g.touch()
+	})
 	return nil
 }
 
 func (c *SetGroupStatesCommand) Revert(g *Graph) {
-	for id, s := range c.Before {
-		if gr := g.Groups[id]; gr != nil {
+	applyStates(g, c.Before, func(g *Graph, id GroupID, s GroupState) {
+		if gr := g.Group(id); gr != nil {
 			ApplyGroupState(gr, s)
 		}
-	}
-	g.touch()
+	})
 }
 
 func (c *SetGroupStatesCommand) Merge(next Command) bool {
 	n, ok := next.(*SetGroupStatesCommand)
-	if !ok || n.Gesture == "" || n.Gesture != c.Gesture || !sameGroupStateKeys(c.After, n.After) {
-		return false
-	}
-	for id, s := range n.After {
-		c.After[id] = s
-	}
-	return true
+	return ok && mergeStates(&c.Name, c.Gesture, c.After, n.Name, n.Gesture, n.After, copyGroupState)
 }
 
 // SetNodeDataCommand replaces one node's Data. A gesture key merges repeated
@@ -340,11 +391,8 @@ type SetNodeDataCommand struct {
 // NewSetNodeData captures the node's current Data and returns a command that
 // replaces it with after. It returns nil when the node is missing.
 func NewSetNodeData(g *Graph, id NodeID, after map[string]any, gesture, name string) *SetNodeDataCommand {
-	if g == nil {
-		return nil
-	}
-	n := g.Nodes[id]
-	if n == nil {
+	n := g.Node(id)
+	if g == nil || n == nil {
 		return nil
 	}
 	return &SetNodeDataCommand{
@@ -356,7 +404,7 @@ func NewSetNodeData(g *Graph, id NodeID, after map[string]any, gesture, name str
 func (c *SetNodeDataCommand) Label() string { return labelOr(c.Name, "Change") }
 
 func (c *SetNodeDataCommand) Apply(g *Graph) error {
-	if n := g.Nodes[c.ID]; n != nil {
+	if n := g.Node(c.ID); n != nil {
 		n.Data = cloneMap(c.After)
 	}
 	g.touch()
@@ -364,7 +412,7 @@ func (c *SetNodeDataCommand) Apply(g *Graph) error {
 }
 
 func (c *SetNodeDataCommand) Revert(g *Graph) {
-	if n := g.Nodes[c.ID]; n != nil {
+	if n := g.Node(c.ID); n != nil {
 		n.Data = cloneMap(c.Before)
 	}
 	g.touch()
@@ -380,6 +428,40 @@ func (c *SetNodeDataCommand) Merge(next Command) bool {
 	}
 	c.After = cloneMap(n.After)
 	return true
+}
+
+// captureEdgeBundles records the ties that hold any of edgeIDs, so an edge
+// removal can put its membership back on undo.
+func captureEdgeBundles(g *Graph, edgeIDs []EdgeID) []*Bundle {
+	seen := map[BundleID]bool{}
+	var out []*Bundle
+	for _, id := range edgeIDs {
+		for _, b := range g.BundlesOfEdge(id) {
+			if b == nil || seen[b.ID] {
+				continue
+			}
+			seen[b.ID] = true
+			cp := *b
+			cp.Edges = slices.Clone(b.Edges)
+			out = append(out, &cp)
+		}
+	}
+	return out
+}
+
+// restoreEdgeBundles puts captured ties back and rebuilds the edge-to-bundle
+// index.
+func restoreEdgeBundles(g *Graph, bundles []*Bundle) {
+	if len(bundles) == 0 {
+		return
+	}
+	for _, b := range bundles {
+		cp := *b
+		cp.Edges = slices.Clone(b.Edges)
+		g.bundles.set(cp.ID, &cp)
+	}
+	g.reindexBundles()
+	g.touch()
 }
 
 // AddEdgeCommand adds one connection.
@@ -411,21 +493,25 @@ func (c *AddEdgeCommand) Merge(Command) bool { return false }
 
 // RemoveEdgesCommand removes edges and restores them on undo.
 type RemoveEdgesCommand struct {
-	Name  string
-	Edges []*Edge
+	Name    string
+	Edges   []*Edge
+	Bundles []*Bundle
 }
 
 func NewRemoveEdges(g *Graph, ids []EdgeID) *RemoveEdgesCommand {
 	c := &RemoveEdgesCommand{Name: "Disconnect"}
 	seen := map[EdgeID]bool{}
+	kept := make([]EdgeID, 0, len(ids))
 	for _, id := range ids {
-		e := g.Edges[id]
+		e := g.Edge(id)
 		if e == nil || seen[id] {
 			continue
 		}
 		seen[id] = true
 		c.Edges = append(c.Edges, cloneEdge(e))
+		kept = append(kept, id)
 	}
+	c.Bundles = captureEdgeBundles(g, kept)
 	return c
 }
 
@@ -440,6 +526,7 @@ func (c *RemoveEdgesCommand) Revert(g *Graph) {
 	for _, e := range c.Edges {
 		_ = g.InsertEdge(e)
 	}
+	restoreEdgeBundles(g, c.Bundles)
 }
 func (c *RemoveEdgesCommand) Merge(Command) bool { return false }
 
@@ -456,29 +543,29 @@ type SetEdgePointsCommand struct {
 // NewSetEdgePoints captures an edge's waypoints and returns a command that
 // replaces them with after. It returns nil when the edge is missing.
 func NewSetEdgePoints(g *Graph, id EdgeID, after []Point, gesture, name string) *SetEdgePointsCommand {
-	if g == nil || g.Edges[id] == nil {
+	e := g.Edge(id)
+	if e == nil {
 		return nil
 	}
 	return &SetEdgePointsCommand{
 		Name: name, Gesture: gesture, Edge: id,
-		Before: append([]Point(nil), g.Edges[id].Points...),
-		After:  append([]Point(nil), after...),
+		Before: slices.Clone(e.Points), After: slices.Clone(after),
 	}
 }
 
 func (c *SetEdgePointsCommand) Label() string { return labelOr(c.Name, "Move point") }
 
 func (c *SetEdgePointsCommand) Apply(g *Graph) error {
-	if e := g.Edges[c.Edge]; e != nil {
-		e.Points = append([]Point(nil), c.After...)
+	if e := g.Edge(c.Edge); e != nil {
+		e.Points = slices.Clone(c.After)
 		g.touch()
 	}
 	return nil
 }
 
 func (c *SetEdgePointsCommand) Revert(g *Graph) {
-	if e := g.Edges[c.Edge]; e != nil {
-		e.Points = append([]Point(nil), c.Before...)
+	if e := g.Edge(c.Edge); e != nil {
+		e.Points = slices.Clone(c.Before)
 		g.touch()
 	}
 }
@@ -488,7 +575,10 @@ func (c *SetEdgePointsCommand) Merge(next Command) bool {
 	if !ok || n.Edge != c.Edge || n.Gesture == "" || n.Gesture != c.Gesture {
 		return false
 	}
-	c.After = append([]Point(nil), n.After...)
+	if c.Name == "" {
+		c.Name = n.Name
+	}
+	c.After = slices.Clone(n.After)
 	return true
 }
 
@@ -527,64 +617,39 @@ type SetAnnotationStatesCommand struct {
 	After   map[AnnotationID]AnnotationState
 }
 
+var copyAnnotationState = func(s AnnotationState) AnnotationState { return s }
+
 // NewSetAnnotationStates captures before and applies after, one map per side.
 func NewSetAnnotationStates(before, after map[AnnotationID]AnnotationState, gesture, name string) *SetAnnotationStatesCommand {
 	return &SetAnnotationStatesCommand{
 		Name: name, Gesture: gesture,
-		Before: cloneAnnotationStates(before), After: cloneAnnotationStates(after),
+		Before: cloneStateMap(before, copyAnnotationState),
+		After:  cloneStateMap(after, copyAnnotationState),
 	}
 }
 
 func (c *SetAnnotationStatesCommand) Label() string { return labelOr(c.Name, "Change note") }
 
 func (c *SetAnnotationStatesCommand) Apply(g *Graph) error {
-	for id, s := range c.After {
-		if a := g.Annotations[id]; a != nil {
+	applyStates(g, c.After, func(g *Graph, id AnnotationID, s AnnotationState) {
+		if a := g.Annotation(id); a != nil {
 			ApplyAnnotationState(a, s)
 		}
-	}
-	g.touch()
+	})
 	return nil
 }
 
 func (c *SetAnnotationStatesCommand) Revert(g *Graph) {
-	for id, s := range c.Before {
-		if a := g.Annotations[id]; a != nil {
+	applyStates(g, c.Before, func(g *Graph, id AnnotationID, s AnnotationState) {
+		if a := g.Annotation(id); a != nil {
 			ApplyAnnotationState(a, s)
 		}
-	}
-	g.touch()
+	})
 }
 
 func (c *SetAnnotationStatesCommand) Merge(next Command) bool {
 	n, ok := next.(*SetAnnotationStatesCommand)
-	if !ok || n.Gesture == "" || n.Gesture != c.Gesture || !sameAnnotationStateKeys(c.After, n.After) {
-		return false
-	}
-	for id, s := range n.After {
-		c.After[id] = s
-	}
-	return true
-}
-
-func cloneAnnotationStates(in map[AnnotationID]AnnotationState) map[AnnotationID]AnnotationState {
-	out := make(map[AnnotationID]AnnotationState, len(in))
-	for id, s := range in {
-		out[id] = s
-	}
-	return out
-}
-
-func sameAnnotationStateKeys(a, b map[AnnotationID]AnnotationState) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for id := range a {
-		if _, ok := b[id]; !ok {
-			return false
-		}
-	}
-	return true
+	return ok && mergeStates(&c.Name, c.Gesture, c.After, n.Name, n.Gesture, n.After, copyAnnotationState)
 }
 
 // BundlesCommand replaces the graph's bundle set. A bundle carries no geometry
@@ -607,7 +672,7 @@ func cloneBundles(in map[BundleID]*Bundle) map[BundleID]*Bundle {
 			continue
 		}
 		cp := *b
-		cp.Edges = append([]EdgeID(nil), b.Edges...)
+		cp.Edges = slices.Clone(b.Edges)
 		out[id] = &cp
 	}
 	return out
@@ -623,7 +688,7 @@ func NewBundleEdges(g *Graph, ids []EdgeID, at Point, title, gesture string) *Bu
 	seen := make(map[EdgeID]bool, len(ids))
 	b := &Bundle{ID: BundleID(g.allocate()), At: at, Title: title}
 	for _, id := range ids {
-		if g.Edges[id] == nil || seen[id] {
+		if g.Edge(id) == nil || seen[id] {
 			continue
 		}
 		seen[id] = true
@@ -632,9 +697,9 @@ func NewBundleEdges(g *Graph, ids []EdgeID, at Point, title, gesture string) *Bu
 	if len(b.Edges) == 0 {
 		return nil
 	}
-	sort.Slice(b.Edges, func(i, j int) bool { return b.Edges[i] < b.Edges[j] })
-	before := cloneBundles(g.Bundles)
-	after := cloneBundles(g.Bundles)
+	slices.Sort(b.Edges)
+	before := cloneBundles(currentBundles(g))
+	after := cloneBundles(currentBundles(g))
 	after[b.ID] = b
 	return &BundlesCommand{Name: "Tie", Gesture: gesture, Before: before, After: after, Created: b.ID}
 }
@@ -644,7 +709,8 @@ func NewUnbundle(g *Graph, ids []BundleID, gesture string) *BundlesCommand {
 	if g == nil {
 		return nil
 	}
-	after := cloneBundles(g.Bundles)
+	before := cloneBundles(currentBundles(g))
+	after := cloneBundles(before)
 	changed := false
 	for _, id := range ids {
 		if after[id] != nil {
@@ -655,33 +721,81 @@ func NewUnbundle(g *Graph, ids []BundleID, gesture string) *BundlesCommand {
 	if !changed {
 		return nil
 	}
-	return &BundlesCommand{Name: "Untie", Gesture: gesture, Before: cloneBundles(g.Bundles), After: after}
+	return &BundlesCommand{Name: "Untie", Gesture: gesture, Before: before, After: after}
+}
+
+// MoveBundleCommand moves one tie's cinch point. Unlike tie or untie it does
+// not snapshot the whole bundle set, so a drag stays cheap.
+type MoveBundleCommand struct {
+	Name    string
+	Gesture string
+	ID      BundleID
+	Before  Point
+	After   Point
 }
 
 // NewMoveBundle moves a bundle's cinch point.
-func NewMoveBundle(g *Graph, id BundleID, at Point, gesture string) *BundlesCommand {
-	if g == nil || g.Bundles[id] == nil {
+func NewMoveBundle(g *Graph, id BundleID, at Point, gesture string) *MoveBundleCommand {
+	b := g.Bundle(id)
+	if b == nil {
 		return nil
 	}
-	after := cloneBundles(g.Bundles)
-	after[id].At = at
-	return &BundlesCommand{Name: "Move tie", Gesture: gesture, Before: cloneBundles(g.Bundles), After: after}
+	return &MoveBundleCommand{Name: "Move tie", Gesture: gesture, ID: id, Before: b.At, After: at}
+}
+
+func (c *MoveBundleCommand) Label() string { return labelOr(c.Name, "Move tie") }
+
+func (c *MoveBundleCommand) Apply(g *Graph) error {
+	if b := g.Bundle(c.ID); b != nil {
+		b.At = c.After
+		g.touch()
+	}
+	return nil
+}
+
+func (c *MoveBundleCommand) Revert(g *Graph) {
+	if b := g.Bundle(c.ID); b != nil {
+		b.At = c.Before
+		g.touch()
+	}
+}
+
+func (c *MoveBundleCommand) Merge(next Command) bool {
+	n, ok := next.(*MoveBundleCommand)
+	if !ok || n.Gesture == "" || n.Gesture != c.Gesture || n.ID != c.ID {
+		return false
+	}
+	if c.Name == "" {
+		c.Name = n.Name
+	}
+	c.After = n.After
+	return true
+}
+
+func currentBundles(g *Graph) map[BundleID]*Bundle {
+	out := make(map[BundleID]*Bundle, g.BundleCount())
+	for id, b := range g.Bundles() {
+		out[id] = b
+	}
+	return out
 }
 
 func (c *BundlesCommand) Label() string { return labelOr(c.Name, "Tie") }
 
 func (c *BundlesCommand) Apply(g *Graph) error {
 	g.ensure()
-	g.Bundles = cloneBundles(c.After)
+	g.bundles = store[BundleID, Bundle]{m: cloneBundles(c.After)}
 	// The command may run in the same composite as an edge removal, whose
 	// snapshot predates the deletion; never keep a tie on a missing wire.
 	g.pruneBundles()
+	g.reindexBundles()
 	g.touch()
 	return nil
 }
 
 func (c *BundlesCommand) Revert(g *Graph) {
-	g.Bundles = cloneBundles(c.Before)
+	g.bundles = store[BundleID, Bundle]{m: cloneBundles(c.Before)}
+	g.reindexBundles()
 	g.touch()
 }
 
@@ -710,7 +824,7 @@ func NewGroupNodes(g *Graph, ids []NodeID, title string, reg *Registry) (*GroupN
 	members := make([]NodeID, 0, len(ids))
 	prev := map[NodeID]GroupID{}
 	for _, id := range ids {
-		n := g.Nodes[id]
+		n := g.Node(id)
 		if n == nil {
 			continue
 		}
@@ -726,9 +840,9 @@ func NewGroupNodes(g *Graph, ids []NodeID, title string, reg *Registry) (*GroupN
 	return &GroupNodesCommand{Name: "Group", Group: gr, Members: members, Previous: prev}, true
 }
 
-// NewGroup adds an empty group at rect, for a host that draws the region
-// itself. Members join later by changing their Group field.
-func NewGroup(g *Graph, rect Rect, title string) *GroupNodesCommand {
+// NewEmptyGroupCommand adds an empty group at rect, for a host that draws the
+// region itself. Members join later through SetNodeGroups or a drag.
+func NewEmptyGroupCommand(g *Graph, rect Rect, title string) *GroupNodesCommand {
 	return &GroupNodesCommand{Name: "New group", Group: &Group{ID: GroupID(g.allocate()), Title: title, Rect: rect}}
 }
 
@@ -739,14 +853,12 @@ func (c *GroupNodesCommand) Apply(g *Graph) error {
 	}
 	cp := *c.Group
 	g.ensure()
-	if _, exists := g.Groups[cp.ID]; exists {
+	if g.Group(cp.ID) != nil {
 		return ErrNoGroup
 	}
-	g.Groups[cp.ID] = &cp
+	g.groups.set(cp.ID, &cp)
 	for _, id := range c.Members {
-		if n := g.Nodes[id]; n != nil {
-			n.Group = cp.ID
-		}
+		g.SetNodeGroup(id, cp.ID)
 	}
 	g.touch()
 	return nil
@@ -755,12 +867,11 @@ func (c *GroupNodesCommand) Revert(g *Graph) {
 	if c.Group == nil {
 		return
 	}
-	delete(g.Groups, c.Group.ID)
 	for _, id := range c.Members {
-		if n := g.Nodes[id]; n != nil {
-			n.Group = c.Previous[id]
-		}
+		g.SetNodeGroup(id, c.Previous[id])
 	}
+	delete(g.groupNodes, c.Group.ID)
+	g.groups.del(c.Group.ID)
 	g.touch()
 }
 func (c *GroupNodesCommand) Merge(Command) bool { return false }
@@ -774,16 +885,14 @@ type UngroupCommand struct {
 }
 
 func NewUngroup(g *Graph, id GroupID) *UngroupCommand {
-	gr := g.Groups[id]
+	gr := g.Group(id)
 	if gr == nil {
 		return nil
 	}
 	cp := *gr
 	c := &UngroupCommand{Name: "Ungroup", Group: &cp, Members: map[NodeID]GroupID{}, DeleteIt: true}
-	for _, n := range g.Nodes {
-		if n.Group == id {
-			c.Members[n.ID] = id
-		}
+	for _, nid := range g.Members(id) {
+		c.Members[nid] = id
 	}
 	return c
 }
@@ -791,12 +900,11 @@ func NewUngroup(g *Graph, id GroupID) *UngroupCommand {
 func (c *UngroupCommand) Label() string { return labelOr(c.Name, "Ungroup") }
 func (c *UngroupCommand) Apply(g *Graph) error {
 	for id := range c.Members {
-		if n := g.Nodes[id]; n != nil {
-			n.Group = 0
-		}
+		g.SetNodeGroup(id, 0)
 	}
-	if c.DeleteIt {
-		delete(g.Groups, c.Group.ID)
+	if c.DeleteIt && c.Group != nil {
+		delete(g.groupNodes, c.Group.ID)
+		g.groups.del(c.Group.ID)
 	}
 	g.touch()
 	return nil
@@ -806,11 +914,9 @@ func (c *UngroupCommand) Revert(g *Graph) {
 		return
 	}
 	cp := *c.Group
-	g.Groups[cp.ID] = &cp
+	g.groups.set(cp.ID, &cp)
 	for id, gr := range c.Members {
-		if n := g.Nodes[id]; n != nil {
-			n.Group = gr
-		}
+		g.SetNodeGroup(id, gr)
 	}
 	g.touch()
 }
@@ -826,43 +932,38 @@ type SetNodeGroupsCommand struct {
 }
 
 func NewSetNodeGroups(before, after map[NodeID]GroupID, gesture, name string) *SetNodeGroupsCommand {
-	return &SetNodeGroupsCommand{Name: name, Gesture: gesture, Before: cloneNodeGroups(before), After: cloneNodeGroups(after)}
+	return &SetNodeGroupsCommand{Name: name, Gesture: gesture, Before: maps.Clone(before), After: maps.Clone(after)}
 }
 
 func (c *SetNodeGroupsCommand) Label() string { return labelOr(c.Name, "Group members") }
 
 func (c *SetNodeGroupsCommand) Apply(g *Graph) error {
 	for _, gr := range c.After {
-		if gr != 0 && g.Groups[gr] == nil {
+		if gr != 0 && g.Group(gr) == nil {
 			return ErrNoGroup
 		}
 	}
-	for id, gr := range c.After {
-		if n := g.Nodes[id]; n != nil {
-			n.Group = gr
-		}
-	}
-	g.touch()
+	applyStates(g, c.After, func(g *Graph, id NodeID, gr GroupID) {
+		g.SetNodeGroup(id, gr)
+	})
 	return nil
 }
 
 func (c *SetNodeGroupsCommand) Revert(g *Graph) {
-	for id, gr := range c.Before {
-		if n := g.Nodes[id]; n != nil {
-			n.Group = gr
-		}
-	}
-	g.touch()
+	applyStates(g, c.Before, func(g *Graph, id NodeID, gr GroupID) {
+		g.SetNodeGroup(id, gr)
+	})
 }
 
 func (c *SetNodeGroupsCommand) Merge(next Command) bool {
 	n, ok := next.(*SetNodeGroupsCommand)
-	if !ok || n.Gesture == "" || n.Gesture != c.Gesture || !sameGroupKeys(c.After, n.After) {
+	if !ok || n.Gesture == "" || n.Gesture != c.Gesture || !sameKeys(c.After, n.After) {
 		return false
 	}
-	for id, gr := range n.After {
-		c.After[id] = gr
+	if c.Name == "" {
+		c.Name = n.Name
 	}
+	maps.Copy(c.After, n.After)
 	return true
 }
 
@@ -889,7 +990,7 @@ func (c *AddAnnotationCommand) Apply(g *Graph) error {
 	}
 	cp := *c.Annotation
 	g.ensure()
-	g.Annotations[cp.ID] = &cp
+	g.annotations.set(cp.ID, &cp)
 	g.bumpNext(uint64(cp.ID))
 	g.touch()
 	return nil
@@ -910,7 +1011,7 @@ type RemoveAnnotationsCommand struct {
 func NewRemoveAnnotations(g *Graph, ids []AnnotationID) *RemoveAnnotationsCommand {
 	c := &RemoveAnnotationsCommand{Name: "Delete notes"}
 	for _, id := range ids {
-		if a := g.Annotations[id]; a != nil {
+		if a := g.Annotation(id); a != nil {
 			cp := *a
 			c.Items = append(c.Items, &cp)
 		}
@@ -928,7 +1029,7 @@ func (c *RemoveAnnotationsCommand) Revert(g *Graph) {
 	for _, a := range c.Items {
 		cp := *a
 		g.ensure()
-		g.Annotations[cp.ID] = &cp
+		g.annotations.set(cp.ID, &cp)
 		g.bumpNext(uint64(cp.ID))
 		g.touch()
 	}
@@ -996,76 +1097,8 @@ func labelOr(s, fallback string) string {
 	return s
 }
 
-func clonePoints(in map[NodeID]Point) map[NodeID]Point {
-	out := make(map[NodeID]Point, len(in))
-	for k, v := range in {
-		out[k] = v
-	}
-	return out
-}
-
-func cloneStates(in map[NodeID]NodeState) map[NodeID]NodeState {
-	out := make(map[NodeID]NodeState, len(in))
-	for k, v := range in {
-		v.Data = cloneMap(v.Data)
-		out[k] = v
-	}
-	return out
-}
-
-func samePointKeys(a, b map[NodeID]Point) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for k := range a {
-		if _, ok := b[k]; !ok {
-			return false
-		}
-	}
-	return true
-}
-
-func sameStateKeys(a, b map[NodeID]NodeState) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for k := range a {
-		if _, ok := b[k]; !ok {
-			return false
-		}
-	}
-	return true
-}
-
-func cloneGroupStates(in map[GroupID]GroupState) map[GroupID]GroupState {
-	out := make(map[GroupID]GroupState, len(in))
-	for k, v := range in {
-		out[k] = v
-	}
-	return out
-}
-
-func sameGroupStateKeys(a, b map[GroupID]GroupState) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for k := range a {
-		if _, ok := b[k]; !ok {
-			return false
-		}
-	}
-	return true
-}
-
-func cloneNodeGroups(in map[NodeID]GroupID) map[NodeID]GroupID {
-	out := make(map[NodeID]GroupID, len(in))
-	for k, v := range in {
-		out[k] = v
-	}
-	return out
-}
-
-func sameGroupKeys(a, b map[NodeID]GroupID) bool {
+// sameKeys reports whether two maps have exactly the same key set.
+func sameKeys[K comparable, V any](a, b map[K]V) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -1084,7 +1117,7 @@ func sortedNodeIDs(m map[NodeID]bool) []NodeID {
 	for id := range m {
 		out = append(out, id)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	slices.Sort(out)
 	return out
 }
 
@@ -1093,7 +1126,7 @@ func sortedPortIDs(m map[PortID]bool) []PortID {
 	for id := range m {
 		out = append(out, id)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	slices.Sort(out)
 	return out
 }
 
@@ -1117,7 +1150,7 @@ func (c *ConnectCommand) Label() string { return labelOr(c.Name, "Connect") }
 
 func (c *ConnectCommand) Apply(g *Graph) error {
 	if c.Edge != nil {
-		if g.Edges[c.Edge.ID] != nil {
+		if g.Edge(c.Edge.ID) != nil {
 			return nil
 		}
 		return g.InsertEdge(c.Edge)
@@ -1161,15 +1194,15 @@ type MoveGroupCommand struct {
 
 // NewMoveGroup captures a group's frame and the positions of its members.
 func NewMoveGroup(g *Graph, id GroupID, after Rect, gesture string) *MoveGroupCommand {
-	gr := g.Groups[id]
+	gr := g.Group(id)
 	if gr == nil {
 		return nil
 	}
 	c := &MoveGroupCommand{Name: "Move group", Gesture: gesture, Group: id, Before: gr.Rect, After: after, Nodes: map[NodeID]Point{}}
 	delta := Point{X: after.X - gr.Rect.X, Y: after.Y - gr.Rect.Y}
-	for _, n := range g.Nodes {
-		if n.Group == id {
-			c.Nodes[n.ID] = n.Position.Add(delta)
+	for _, nid := range g.Members(id) {
+		if n := g.Node(nid); n != nil {
+			c.Nodes[nid] = n.Position.Add(delta)
 		}
 	}
 	return c
@@ -1177,7 +1210,7 @@ func NewMoveGroup(g *Graph, id GroupID, after Rect, gesture string) *MoveGroupCo
 
 // MoveGroupBy moves a group by a delta, for a pointer drag.
 func MoveGroupBy(g *Graph, id GroupID, delta Point, gesture string) *MoveGroupCommand {
-	gr := g.Groups[id]
+	gr := g.Group(id)
 	if gr == nil {
 		return nil
 	}
@@ -1186,19 +1219,20 @@ func MoveGroupBy(g *Graph, id GroupID, delta Point, gesture string) *MoveGroupCo
 
 func (c *MoveGroupCommand) Label() string { return labelOr(c.Name, "Move group") }
 func (c *MoveGroupCommand) Apply(g *Graph) error {
-	if gr := g.Groups[c.Group]; gr != nil {
+	if gr := g.Group(c.Group); gr != nil {
 		gr.Rect = c.After
+		g.touch()
 	}
 	g.MoveNodes(c.Nodes)
 	return nil
 }
 func (c *MoveGroupCommand) Revert(g *Graph) {
-	if gr := g.Groups[c.Group]; gr != nil {
+	if gr := g.Group(c.Group); gr != nil {
 		gr.Rect = c.Before
 	}
 	d := Point{X: c.Before.X - c.After.X, Y: c.Before.Y - c.After.Y}
 	for id, at := range c.Nodes {
-		if n := g.Nodes[id]; n != nil {
+		if n := g.Node(id); n != nil {
 			n.Position = at.Add(d)
 		}
 	}
@@ -1206,11 +1240,11 @@ func (c *MoveGroupCommand) Revert(g *Graph) {
 }
 func (c *MoveGroupCommand) Merge(next Command) bool {
 	n, ok := next.(*MoveGroupCommand)
-	if !ok || n.Gesture == "" || n.Gesture != c.Gesture || n.Group != c.Group || !samePointKeys(c.Nodes, n.Nodes) {
+	if !ok || n.Gesture == "" || n.Gesture != c.Gesture || n.Group != c.Group || !sameKeys(c.Nodes, n.Nodes) {
 		return false
 	}
 	c.After = n.After
-	c.Nodes = n.Nodes
+	c.Nodes = maps.Clone(n.Nodes)
 	return true
 }
 
@@ -1223,7 +1257,7 @@ type SetGroupCollapsedCommand struct {
 }
 
 func NewSetGroupCollapsed(g *Graph, id GroupID, collapsed bool) *SetGroupCollapsedCommand {
-	gr := g.Groups[id]
+	gr := g.Group(id)
 	if gr == nil {
 		return nil
 	}
@@ -1232,14 +1266,14 @@ func NewSetGroupCollapsed(g *Graph, id GroupID, collapsed bool) *SetGroupCollaps
 
 func (c *SetGroupCollapsedCommand) Label() string { return labelOr(c.Name, "Collapse group") }
 func (c *SetGroupCollapsedCommand) Apply(g *Graph) error {
-	if gr := g.Groups[c.Group]; gr != nil {
+	if gr := g.Group(c.Group); gr != nil {
 		gr.Collapsed = c.After
 		g.touch()
 	}
 	return nil
 }
 func (c *SetGroupCollapsedCommand) Revert(g *Graph) {
-	if gr := g.Groups[c.Group]; gr != nil {
+	if gr := g.Group(c.Group); gr != nil {
 		gr.Collapsed = c.Before
 		g.touch()
 	}
@@ -1255,44 +1289,44 @@ type MoveAnnotationsCommand struct {
 }
 
 func NewMoveAnnotations(g *Graph, ids []AnnotationID, delta Point, gesture string) *MoveAnnotationsCommand {
-	c := &MoveAnnotationsCommand{Name: "Move note", Gesture: gesture, Before: map[AnnotationID]Rect{}, After: map[AnnotationID]Rect{}}
+	before := map[AnnotationID]Rect{}
+	after := map[AnnotationID]Rect{}
 	for _, id := range ids {
-		if a := g.Annotations[id]; a != nil {
-			c.Before[id] = a.Rect
-			c.After[id] = a.Rect.Translate(delta)
+		if a := g.Annotation(id); a != nil {
+			before[id] = a.Rect
+			after[id] = a.Rect.Translate(delta)
 		}
 	}
-	return c
+	return &MoveAnnotationsCommand{Name: "Move note", Gesture: gesture, Before: before, After: after}
 }
 
 func (c *MoveAnnotationsCommand) Label() string { return labelOr(c.Name, "Move note") }
+
 func (c *MoveAnnotationsCommand) Apply(g *Graph) error {
-	for id, r := range c.After {
-		if a := g.Annotations[id]; a != nil {
+	applyStates(g, c.After, func(g *Graph, id AnnotationID, r Rect) {
+		if a := g.Annotation(id); a != nil {
 			a.Rect = r
 		}
-	}
-	g.touch()
+	})
 	return nil
 }
+
 func (c *MoveAnnotationsCommand) Revert(g *Graph) {
-	for id, r := range c.Before {
-		if a := g.Annotations[id]; a != nil {
+	applyStates(g, c.Before, func(g *Graph, id AnnotationID, r Rect) {
+		if a := g.Annotation(id); a != nil {
 			a.Rect = r
 		}
-	}
-	g.touch()
+	})
 }
+
 func (c *MoveAnnotationsCommand) Merge(next Command) bool {
 	n, ok := next.(*MoveAnnotationsCommand)
-	if !ok || n.Gesture == "" || n.Gesture != c.Gesture || len(n.After) != len(c.After) {
+	if !ok || n.Gesture == "" || n.Gesture != c.Gesture || !sameKeys(c.After, n.After) {
 		return false
 	}
-	for id := range c.After {
-		if _, ok := n.After[id]; !ok {
-			return false
-		}
+	if c.Name == "" {
+		c.Name = n.Name
 	}
-	c.After = n.After
+	maps.Copy(c.After, n.After)
 	return true
 }

@@ -107,10 +107,10 @@ func (s *NodeEditorState) drawScene(p *ui.Painter, area ui.Rect, k float32) {
 	vis := s.View.Visible(s.size)
 	low := s.lowDetail()
 	world := s.worldTransform(area.X, area.Y, k)
-	for _, gr := range g.SortedGroups() {
+	for _, gr := range s.proj.groups {
 		s.drawGroup(p, area, gr, k)
 	}
-	for _, an := range g.SortedAnnotations() {
+	for _, an := range s.proj.annotations {
 		if an.Rect.Intersects(vis) {
 			s.drawAnnotation(p, area, an, k, low)
 		}
@@ -143,7 +143,7 @@ func (s *NodeEditorState) drawBackground(p *ui.Painter, area ui.Rect) {
 		return
 	}
 	size := graph.Size{W: float64(area.W), H: float64(area.H)}
-	if s.props.BackgroundRenderer != nil {
+	if s.props.Style.BackgroundRenderer != nil {
 		view := NodeEditorBackgroundView{
 			Area:     area,
 			Visible:  s.View.Visible(size),
@@ -152,11 +152,11 @@ func (s *NodeEditorState) drawBackground(p *ui.Painter, area ui.Rect) {
 			GridSize: s.gridSize(),
 			Size:     size,
 		}
-		p.Clip(area, 0, func() { s.props.BackgroundRenderer(p, view) })
+		p.Clip(area, 0, func() { s.props.Style.BackgroundRenderer(p, view) })
 		return
 	}
 	fill := s.tk.Canvas
-	if c := s.props.Background.Colors.Fill; c.IsSet() {
+	if c := s.props.Style.Background.Colors.Fill; c.IsSet() {
 		fill = c
 	}
 	p.Fill(area, fill, 0)
@@ -319,11 +319,11 @@ func (s *NodeEditorState) backgroundColors(style NodeEditorBackgroundStyle) (min
 	if style == NodeEditorBackgroundDots || style == NodeEditorBackgroundCross {
 		minor = s.tk.BorderStrong.Alpha(0.7)
 	}
-	if c := s.props.Background.Colors.Minor; c.IsSet() {
+	if c := s.props.Style.Background.Colors.Minor; c.IsSet() {
 		minor = c
 	}
 	major = s.tk.Border.Alpha(0.85)
-	if c := s.props.Background.Colors.Major; c.IsSet() {
+	if c := s.props.Style.Background.Colors.Major; c.IsSet() {
 		major = c
 	}
 	return minor, major
@@ -400,10 +400,10 @@ func (s *NodeEditorState) drawGroup(p *ui.Painter, area ui.Rect, gr *graph.Group
 // groupTint resolves a group's palette key through the host's GroupColors. The
 // editor never interprets the key itself; an unmapped key keeps default chrome.
 func (s *NodeEditorState) groupTint(gr *graph.Group) (style.Color, bool) {
-	if gr == nil || gr.Color == "" || s.props.GroupColors == nil {
+	if gr == nil || gr.Color == "" || s.props.Style.GroupColors == nil {
 		return unsetColor, false
 	}
-	c, ok := s.props.GroupColors[gr.Color]
+	c, ok := s.props.Style.GroupColors[gr.Color]
 	return c, ok
 }
 
@@ -446,34 +446,33 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 	if g == nil {
 		return nil
 	}
-	ids := s.edgeGrid.Query(vis)
-	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	ids := s.visibleEdgeIDs(vis)
 	var labels []nodeEdgeLabel
 	now := p.Now()
 	reduce := p.Preferences().ReduceMotion
 	moving := false
 	for _, id := range ids {
-		e := g.Edges[id]
+		e := g.Edge(id)
 		if e == nil || !s.edgeShown(e) {
 			continue
 		}
-		if s.mode == modeLink && s.link.edge == id {
+		if s.input.mode == modeLink && s.input.link.edge == id {
 			continue
 		}
-		from, to := g.Ports[e.From], g.Ports[e.To]
+		from, to := g.Port(e.From), g.Port(e.To)
 		if from == nil || to == nil {
 			continue
 		}
-		path, ok := s.paths[id]
+		path, ok := s.proj.paths[id]
 		if !ok {
 			continue
 		}
 		view := s.edgeView(e, path, from, to, zoom)
-		if s.props.EdgeRenderer != nil {
-			if s.props.EdgeLabel != nil && !low {
-				view.Label = s.props.EdgeLabel(view)
+		if s.props.Style.EdgeRenderer != nil {
+			if s.props.Style.EdgeLabel != nil && !low {
+				view.Label = s.props.Style.EdgeLabel(view)
 			}
-			s.props.EdgeRenderer(p, view)
+			s.props.Style.EdgeRenderer(p, view)
 			s.drawEdgePoints(p, e, k, zoom)
 			continue
 		}
@@ -513,8 +512,8 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 		if low {
 			continue
 		}
-		if s.props.EdgeLabel != nil {
-			view.Label = s.props.EdgeLabel(view)
+		if s.props.Style.EdgeLabel != nil {
+			view.Label = s.props.Style.EdgeLabel(view)
 		}
 		if view.Label != "" {
 			at := 0.5
@@ -534,10 +533,10 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 
 // edgeDash resolves the default wire's dash for one edge.
 func (s *NodeEditorState) edgeDash(view EdgeView) EdgeDash {
-	if s.props.Dash == nil {
+	if s.props.Style.Dash == nil {
 		return EdgeDash{}
 	}
-	return s.props.Dash(view)
+	return s.props.Style.Dash(view)
 }
 
 // edgeView resolves the state the default wire would draw with, so a custom
@@ -545,22 +544,22 @@ func (s *NodeEditorState) edgeDash(view EdgeView) EdgeDash {
 func (s *NodeEditorState) edgeView(e *graph.Edge, path graph.Path, from, to *graph.Port, zoom float32) EdgeView {
 	g := s.active
 	var bundle *graph.Bundle
-	if lanes := s.bundleLanes[e.ID]; len(lanes) > 0 {
-		bundle = g.Bundles[lanes[0].bundle]
+	if lanes := s.proj.bundleLanes[e.ID]; len(lanes) > 0 {
+		bundle = g.Bundle(lanes[0].bundle)
 	}
 	selected := s.Selection.HasEdge(e.ID)
-	hovered := s.hover.kind == hitEdge && s.hover.edge == e.ID
+	hovered := s.input.hover.kind == hitEdge && s.input.hover.edge == e.ID
 	active := s.props.Runtime != nil && s.props.Runtime.ActiveEdges[e.ID]
 	disabled := false
 	var fromNode, toNode *graph.Node
 	if from != nil {
-		fromNode = g.Nodes[from.Node]
+		fromNode = g.Node(from.Node)
 		if fromNode != nil && (fromNode.Disabled || fromNode.Bypassed) {
 			disabled = true
 		}
 	}
 	if to != nil {
-		toNode = g.Nodes[to.Node]
+		toNode = g.Node(to.Node)
 		if toNode != nil && (toNode.Disabled || toNode.Bypassed) {
 			disabled = true
 		}
@@ -703,8 +702,8 @@ func (s *NodeEditorState) drawEdgePoints(p *ui.Painter, e *graph.Edge, k, zoom f
 	r := float32(nodeRerouteRadius) / zoom
 	ring := float32(nodeRerouteRingWidth) / k
 	for i, at := range e.Points {
-		active := s.mode == modeRerouteDrag && s.drag.edge == e.ID && s.drag.point == i
-		hovered := s.hover.kind == hitReroute && s.hover.edge == e.ID && s.hover.point == i
+		active := s.input.mode == modeRerouteDrag && s.input.drag.edge == e.ID && s.input.drag.point == i
+		hovered := s.input.hover.kind == hitReroute && s.input.hover.edge == e.ID && s.input.hover.point == i
 		fill, border := s.tk.SurfaceOverlay, s.tk.AccentBorder
 		if active || hovered {
 			fill, border = s.tk.Accent, s.tk.Accent
@@ -742,22 +741,7 @@ func (s *NodeEditorState) drawNodes(p *ui.Painter, area ui.Rect, vis graph.Rect,
 	if g == nil {
 		return
 	}
-	ids := s.nodeGrid.Query(vis)
-	nodes := make([]*graph.Node, 0, len(ids))
-	for _, id := range ids {
-		if n := g.Nodes[id]; n != nil {
-			if gm := s.geom[id]; gm != nil && !gm.hidden {
-				nodes = append(nodes, n)
-			}
-		}
-	}
-	sort.Slice(nodes, func(i, j int) bool {
-		if nodes[i].Z != nodes[j].Z {
-			return nodes[i].Z < nodes[j].Z
-		}
-		return nodes[i].ID < nodes[j].ID
-	})
-	for _, n := range nodes {
+	for _, n := range s.visibleNodes(vis) {
 		s.drawNode(p, area, n, k, zoom, low)
 	}
 }
@@ -765,15 +749,15 @@ func (s *NodeEditorState) drawNodes(p *ui.Painter, area ui.Rect, vis graph.Rect,
 // bundleHot reports whether an edge belongs to a tie the user selected, is
 // pointing at, or would lose when untie runs on the selected wires.
 func (s *NodeEditorState) bundleHot(id graph.EdgeID) bool {
-	if s.hover.kind == hitBundle {
-		for _, lane := range s.bundleLanes[id] {
-			if lane.bundle == s.hover.bundle {
+	if s.input.hover.kind == hitBundle {
+		for _, lane := range s.proj.bundleLanes[id] {
+			if lane.bundle == s.input.hover.bundle {
 				return true
 			}
 		}
 	}
-	for _, lane := range s.bundleLanes[id] {
-		b := s.active.Bundles[lane.bundle]
+	for _, lane := range s.proj.bundleLanes[id] {
+		b := s.active.Bundle(lane.bundle)
 		if b == nil {
 			continue
 		}
@@ -787,15 +771,12 @@ func (s *NodeEditorState) bundleHot(id graph.EdgeID) bool {
 // bundleWouldUntie reports whether unbundling the selection would remove b:
 // no tie is selected, and a selected wire runs through it.
 func (s *NodeEditorState) bundleWouldUntie(b *graph.Bundle) bool {
-	if b == nil || len(s.Selection.BundleIDs()) > 0 {
+	if b == nil || s.Selection.Bundles.Len() > 0 {
 		return false
 	}
-	edges := s.Selection.EdgeIDs()
 	for _, id := range b.Edges {
-		for _, sel := range edges {
-			if sel == id {
-				return true
-			}
+		if s.Selection.Edges.Has(id) {
+			return true
 		}
 	}
 	return false
@@ -805,7 +786,7 @@ func (s *NodeEditorState) bundleWouldUntie(b *graph.Bundle) bool {
 // hidden wires has nothing to cinch and stays off the canvas.
 func (s *NodeEditorState) bundleVisible(b *graph.Bundle) bool {
 	for _, id := range b.Edges {
-		if _, ok := s.paths[id]; ok {
+		if _, ok := s.proj.paths[id]; ok {
 			return true
 		}
 	}
@@ -856,7 +837,7 @@ func bundleTailWorld(zoom float64) float64 {
 // gets no preview: tying again there is a no-op, and the ties that untie would
 // remove are ringed instead.
 func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zoom float32) {
-	if s.props.ReadOnly || len(s.Selection.BundleIDs()) > 0 {
+	if s.props.Behavior.ReadOnly || len(s.Selection.BundleIDs()) > 0 {
 		return
 	}
 	ids := s.Selection.EdgeIDs()
@@ -877,10 +858,10 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 	across := graph.Point{X: -flow.Y, Y: flow.X}
 	wires := make([]previewWire, 0, len(ids))
 	for _, id := range ids {
-		if len(s.bundleLanes[id]) > 0 {
+		if len(s.proj.bundleLanes[id]) > 0 {
 			return
 		}
-		e := s.active.Edges[id]
+		e := s.active.Edge(id)
 		if e == nil {
 			continue
 		}
@@ -913,7 +894,7 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 			along = graph.Point{X: -1}
 		}
 		var ghost graph.Path
-		if s.props.EdgeStyle == NodeEditorEdgeStraight {
+		if s.props.Behavior.EdgeStyle == NodeEditorEdgeStraight {
 			ghost = graph.Path{linearCurve(w.from, lane), linearCurve(lane, w.to)}
 		} else {
 			ghost = graph.Path{
@@ -967,7 +948,7 @@ func (s *NodeEditorState) drawBundles(p *ui.Painter, vis graph.Rect, k, zoom flo
 	if g == nil {
 		return
 	}
-	for _, b := range g.SortedBundles() {
+	for _, b := range s.proj.bundles {
 		if b == nil {
 			continue
 		}
@@ -975,7 +956,7 @@ func (s *NodeEditorState) drawBundles(p *ui.Painter, vis graph.Rect, k, zoom flo
 			continue
 		}
 		selected := s.Selection.HasBundle(b.ID)
-		hovered := s.hover.kind == hitBundle && s.hover.bundle == b.ID
+		hovered := s.input.hover.kind == hitBundle && s.input.hover.bundle == b.ID
 		s.drawBundle(p, b, k, zoom, selected, hovered, s.bundleWouldUntie(b))
 	}
 }
@@ -985,7 +966,7 @@ func (s *NodeEditorState) drawBundle(p *ui.Painter, b *graph.Bundle, k, zoom flo
 	half := float32(bundleHalfWorld(len(b.Edges), float64(zoom)))
 	thick := float32(bundleThickWorld(float64(zoom)))
 
-	dir := s.bundleDir[b.ID]
+	dir := s.proj.bundleDir[b.ID]
 	if dir.Length() < 0.001 {
 		dir = graph.Point{X: 1}
 	}
@@ -1032,7 +1013,7 @@ func (s *NodeEditorState) drawBundle(p *ui.Painter, b *graph.Bundle, k, zoom flo
 
 func (s *NodeEditorState) drawNode(p *ui.Painter, area ui.Rect, n *graph.Node, k, zoom float32, low bool) {
 	tk := s.tk
-	gm := s.geom[n.ID]
+	gm := s.proj.geom[n.ID]
 	if gm == nil {
 		return
 	}
@@ -1046,8 +1027,8 @@ func (s *NodeEditorState) drawNode(p *ui.Painter, area ui.Rect, n *graph.Node, k
 	runtime := s.props.Runtime
 	active := runtime != nil && (runtime.ActiveNodes[n.ID] || runtime.Current == n.ID)
 	failed := runtime != nil && runtime.Errors[n.ID] != ""
-	broken := s.nodeSev[n.ID] == graph.Error
-	warn := s.nodeSev[n.ID] == graph.Warning
+	broken := s.proj.nodeSev[n.ID] == graph.Error
+	warn := s.proj.nodeSev[n.ID] == graph.Warning
 
 	bodyFill := tk.SurfaceRaised
 	headerFill := tk.FillSubtle
@@ -1093,9 +1074,9 @@ func (s *NodeEditorState) drawNode(p *ui.Painter, area ui.Rect, n *graph.Node, k
 		if runtime != nil && runtime.Breakpoints[n.ID] {
 			s.dot(p, graph.Point{X: r.Right() - 14, Y: gm.header.Center().Y}, 3.5/zoom, tk.Warning, k)
 		}
-		if s.nodeSev[n.ID] != 0 && s.nodeSev[n.ID] != graph.Info {
+		if s.proj.nodeSev[n.ID] != 0 && s.proj.nodeSev[n.ID] != graph.Info {
 			col := tk.Warning
-			if s.nodeSev[n.ID] == graph.Error {
+			if s.proj.nodeSev[n.ID] == graph.Error {
 				col = tk.Error
 			}
 			s.dot(p, graph.Point{X: r.Right() - 7, Y: r.Y + 7}, 4/zoom, col, k)
@@ -1110,8 +1091,8 @@ func (s *NodeEditorState) drawNode(p *ui.Painter, area ui.Rect, n *graph.Node, k
 		}
 
 		if body.W > 0 && body.H > 0 {
-			renderer := s.props.DefaultRenderer
-			if r, ok := s.props.Renderers[n.Type]; ok && r != nil {
+			renderer := s.props.Style.DefaultRenderer
+			if r, ok := s.props.Style.Renderers[n.Type]; ok && r != nil {
 				renderer = r
 			}
 			if renderer != nil {
@@ -1144,8 +1125,8 @@ func (s *NodeEditorState) drawNode(p *ui.Painter, area ui.Rect, n *graph.Node, k
 				p.Fill(bar, tk.Accent, 1.5/k)
 			}
 		}
-		decorator := s.props.DefaultDecorator
-		if d, ok := s.props.Decorators[n.Type]; ok && d != nil {
+		decorator := s.props.Style.DefaultDecorator
+		if d, ok := s.props.Style.Decorators[n.Type]; ok && d != nil {
 			decorator = d
 		}
 		if decorator != nil {
@@ -1163,14 +1144,14 @@ func (s *NodeEditorState) nodeView(n *graph.Node, gm *nodeGeom, body graph.Rect)
 	}
 	ports := make([]NodePortView, 0, len(n.Ports))
 	for _, pid := range n.Ports {
-		p := g.Ports[pid]
+		p := g.Port(pid)
 		if p == nil {
 			continue
 		}
 		pv := NodePortView{
-			Port: p, Center: gm.ports[pid], Connected: s.connected[pid],
+			Port: p, Center: gm.ports[pid], Connected: s.proj.connected[pid],
 			Color:   s.portColor(p),
-			Hovered: s.hover.kind == hitPort && s.hover.port == pid,
+			Hovered: s.input.hover.kind == hitPort && s.input.hover.port == pid,
 		}
 		if s.props.Runtime != nil {
 			if v, ok := s.props.Runtime.PortValues[pid]; ok {
@@ -1215,13 +1196,13 @@ func (s *NodeEditorState) drawPortDots(p *ui.Painter, n *graph.Node, gm *nodeGeo
 	ring := float32(nodePortRingWidth) / k
 	halfW := float32(gm.rect.W) / 2
 	for _, pid := range n.Ports {
-		port := g.Ports[pid]
+		port := g.Port(pid)
 		at, ok := gm.ports[pid]
 		if port == nil || !ok {
 			continue
 		}
 		col := s.portColor(port)
-		connected := s.connected[pid]
+		connected := s.proj.connected[pid]
 		outline := col
 		if !connected {
 			outline = tk.BorderStrong
@@ -1229,10 +1210,10 @@ func (s *NodeEditorState) drawPortDots(p *ui.Painter, n *graph.Node, gm *nodeGeo
 				outline = tk.WarningBorder
 			}
 		}
-		if portSev := s.portSev[pid]; portSev == graph.Error {
+		if portSev := s.proj.portSev[pid]; portSev == graph.Error {
 			outline = tk.Error
 		}
-		if s.portSev[pid] == graph.Warning && port.Required {
+		if s.proj.portSev[pid] == graph.Warning && port.Required {
 			outline = tk.WarningBorder
 		}
 		if connected {
@@ -1242,7 +1223,7 @@ func (s *NodeEditorState) drawPortDots(p *ui.Painter, n *graph.Node, gm *nodeGeo
 		}
 		circle := ui.Rect{X: float32(at.X) - radius, Y: float32(at.Y) - radius, W: radius * 2, H: radius * 2}
 		p.Border(circle, outline, ring, radius)
-		if s.hover.kind == hitPort && s.hover.port == pid {
+		if s.input.hover.kind == hitPort && s.input.hover.port == pid {
 			grow := 3 / zoom
 			outer := ui.Rect{X: circle.X - grow, Y: circle.Y - grow, W: circle.W + 2*grow, H: circle.H + 2*grow}
 			p.Border(outer, tk.Accent, 1.5/k, radius+grow)
@@ -1306,7 +1287,7 @@ func (s *NodeEditorState) drawDefaultBody(p *ui.Painter, n *graph.Node, view Nod
 		}
 		return
 	}
-	if view.Type != nil && !s.props.HideTypeNames && view.Type.Name != "" && view.Type.Name != n.Title && y+size <= float32(body.Bottom()) {
+	if view.Type != nil && !s.props.Style.HideTypeNames && view.Type.Name != "" && view.Type.Name != n.Title && y+size <= float32(body.Bottom()) {
 		s.addText(nodeTextOp{x: x, y: y, size: size, text: s.fitText(p, view.Type.Name, size, w, 0), col: tk.TextTertiary})
 		y += size * 1.35
 	}
@@ -1364,7 +1345,7 @@ func (s *NodeEditorState) portColor(p *graph.Port) style.Color {
 	if p == nil {
 		return s.tk.TextTertiary
 	}
-	if c, ok := s.props.TypeColors[p.DataType]; ok {
+	if c, ok := s.props.Style.TypeColors[p.DataType]; ok {
 		return c
 	}
 	if p.DataType == "" || p.DataType == graph.AnyType {
@@ -1458,31 +1439,31 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 	// Selected entity outlines sit above node and group fills.
 	if !s.Selection.Empty() {
 		for _, id := range s.Selection.NodeIDs() {
-			gm := s.geom[id]
+			gm := s.proj.geom[id]
 			if gm == nil || gm.hidden {
 				continue
 			}
 			s.outlineRect(p, gm.rect, ox, oy, tk.Accent, 2, tk.RadiusLG)
 		}
 		for _, id := range s.Selection.GroupIDs() {
-			if gr := g.Groups[id]; gr != nil {
+			if gr := g.Group(id); gr != nil {
 				s.outlineRect(p, groupFrame(gr), ox, oy, tk.Accent, 2, tk.RadiusLG)
 			}
 		}
 		for _, id := range s.Selection.AnnotationIDs() {
-			if an := g.Annotations[id]; an != nil {
+			if an := g.Annotation(id); an != nil {
 				s.outlineRect(p, an.Rect, ox, oy, tk.Accent, 2, tk.RadiusSM)
 			}
 		}
 	}
-	switch s.hover.kind {
+	switch s.input.hover.kind {
 	case hitNode:
-		if gm := s.geom[s.hover.node]; gm != nil && !gm.hidden {
+		if gm := s.proj.geom[s.input.hover.node]; gm != nil && !gm.hidden {
 			s.outlineRect(p, gm.rect, ox, oy, tk.AccentBorder, 1.5, tk.RadiusLG)
 		}
 	case hitPort:
-		if gm := s.geom[s.hover.node]; gm != nil {
-			if at, ok := gm.ports[s.hover.port]; ok {
+		if gm := s.proj.geom[s.input.hover.node]; gm != nil {
+			if at, ok := gm.ports[s.input.hover.port]; ok {
 				sp := s.worldToScreen(at, ox, oy)
 				radius := float32(nodePortRadius)*float32(zoom) + 2
 				if radius < 5 {
@@ -1493,36 +1474,36 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 			}
 		}
 	case hitEdge:
-		if path, ok := s.paths[s.hover.edge]; ok {
+		if path, ok := s.proj.paths[s.input.hover.edge]; ok {
 			s.strokePathScreen(p, path, ox, oy, tk.AccentHover, 3, false)
 		}
 	}
 	s.drawResizeHandles(p, ox, oy)
 	s.drawGroupResizeHandles(p, ox, oy)
 	s.drawAnnotationResizeHandles(p, ox, oy)
-	if s.mode == modeNodeDrag && s.dropChangesMembership() {
+	if s.input.mode == modeNodeDrag && s.dropChangesMembership() {
 		// The frame a release would join is outlined before the drop, so a
 		// drag across several frames shows the one it will land in.
-		if gr := g.Groups[s.drag.drop]; gr != nil {
+		if gr := g.Group(s.input.drag.drop); gr != nil {
 			s.outlineRect(p, groupFrame(gr), ox, oy, tk.AccentBorder, 2, tk.RadiusLG)
 		}
 	}
-	if s.mode == modeLink {
-		if path, ok := s.paths[s.link.edge]; ok && s.link.edge != 0 {
+	if s.input.mode == modeLink {
+		if path, ok := s.proj.paths[s.input.link.edge]; ok && s.input.link.edge != 0 {
 			s.strokePathScreen(p, path, ox, oy, tk.TextTertiary.Alpha(0.35), 2, true)
 		}
-		from := s.link.anchor
-		to := s.link.pointer
-		if s.link.target != 0 {
-			if gm := s.geom[s.link.targetNode]; gm != nil {
-				if at, ok := gm.ports[s.link.target]; ok {
+		from := s.input.link.anchor
+		to := s.input.link.pointer
+		if s.input.link.target != 0 {
+			if gm := s.proj.geom[s.input.link.targetNode]; gm != nil {
+				if at, ok := gm.ports[s.input.link.target]; ok {
 					to = at
 				}
 			}
 		}
 		col := tk.AccentBorder
-		if s.link.target != 0 {
-			if s.link.valid {
+		if s.input.link.target != 0 {
+			if s.input.link.valid {
 				col = tk.Success
 			} else {
 				col = tk.Error
@@ -1530,9 +1511,9 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 		}
 		c := graph.CubicBetween(from, to)
 		s.strokeCurveScreen(p, c, ox, oy, col, 2.2, false)
-		if s.link.target != 0 {
-			if gm := s.geom[s.link.targetNode]; gm != nil {
-				if at, ok := gm.ports[s.link.target]; ok {
+		if s.input.link.target != 0 {
+			if gm := s.proj.geom[s.input.link.targetNode]; gm != nil {
+				if at, ok := gm.ports[s.input.link.target]; ok {
 					sp := s.worldToScreen(at, ox, oy)
 					radius := float32(nodePortRadius)*float32(zoom) + 3
 					if radius < 6 {
@@ -1544,7 +1525,7 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 			}
 		}
 	}
-	for _, gd := range s.guides {
+	for _, gd := range s.input.guides {
 		if gd.vertical {
 			a := s.worldToScreen(graph.Point{X: gd.pos, Y: gd.from}, ox, oy)
 			b := s.worldToScreen(graph.Point{X: gd.pos, Y: gd.to}, ox, oy)
@@ -1555,18 +1536,18 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 			p.Line(float32(a.X), float32(a.Y), float32(b.X), float32(b.Y), 1, tk.AccentBorder)
 		}
 	}
-	if s.mode == modeMarquee {
-		a := s.lastLocal
-		b := s.drag.localStart
+	if s.input.mode == modeMarquee {
+		a := s.input.lastLocal
+		b := s.input.drag.localStart
 		ax, ay := float32(a.X), float32(a.Y)
 		bx, by := float32(b.X), float32(b.Y)
 		mr := ui.Rect{X: nodeMin32(r.X+ax, r.X+bx), Y: nodeMin32(r.Y+ay, r.Y+by), W: nodeAbs32(ax - bx), H: nodeAbs32(ay - by)}
 		p.Fill(mr, tk.AccentSubtle, 2)
 		p.Border(mr, tk.AccentBorder, 1, 2)
 	}
-	if s.mode == modeGroupRegion {
-		a := s.lastLocal
-		b := s.gregion.local
+	if s.input.mode == modeGroupRegion {
+		a := s.input.lastLocal
+		b := s.input.gregion.local
 		ax, ay := float32(a.X), float32(a.Y)
 		bx, by := float32(b.X), float32(b.Y)
 		rr := ui.Rect{X: nodeMin32(r.X+ax, r.X+bx), Y: nodeMin32(r.Y+ay, r.Y+by), W: nodeAbs32(ax - bx), H: nodeAbs32(ay - by)}

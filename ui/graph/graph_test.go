@@ -69,17 +69,17 @@ func TestRemoveNodeCascadesPortsAndEdges(t *testing.T) {
 	out := mustPort(t, g, src.ID, "out")
 	in := mustPort(t, g, sink.ID, "in")
 	mustEdge(t, g, r, out.ID, in.ID)
-	if len(g.Edges) != 1 || len(g.Ports) != 2 {
-		t.Fatalf("setup: %d edges, %d ports", len(g.Edges), len(g.Ports))
+	if g.EdgeCount() != 1 || g.PortCount() != 2 {
+		t.Fatalf("setup: %d edges, %d ports", g.EdgeCount(), g.PortCount())
 	}
 	g.RemoveNodes([]NodeID{src.ID})
-	if len(g.Edges) != 0 {
-		t.Fatalf("removing a node left %d edges", len(g.Edges))
+	if g.EdgeCount() != 0 {
+		t.Fatalf("removing a node left %d edges", g.EdgeCount())
 	}
-	if len(g.Ports) != 1 {
-		t.Fatalf("removing a node left %d ports", len(g.Ports))
+	if g.PortCount() != 1 {
+		t.Fatalf("removing a node left %d ports", g.PortCount())
 	}
-	if _, ok := g.Nodes[src.ID]; ok {
+	if g.Node(src.ID) != nil {
 		t.Fatal("removed node is still in the graph")
 	}
 }
@@ -109,14 +109,14 @@ func TestConnectRules(t *testing.T) {
 	}
 	_ = first
 
-	g.Rules.AllowSelfLoops = true
+	g.UpdateRules(func(r *Rules) { r.AllowSelfLoops = true })
 	self := mustNode(t, g, r, "add", 500, 0)
 	if check := g.CheckConnect(r, mustPort(t, g, self.ID, "sum").ID, mustPort(t, g, self.ID, "b").ID); !check.Allowed {
 		t.Fatalf("self loop with AllowSelfLoops = %+v, want allowed", check)
 	}
 
 	g2 := New()
-	g2.Rules.Acyclic = true
+	g2.UpdateRules(func(r *Rules) { r.Acyclic = true })
 	s1 := mustNode(t, g2, r, "add", 0, 0)
 	s2 := mustNode(t, g2, r, "add", 300, 0)
 	mustEdge(t, g2, r, mustPort(t, g2, s1.ID, "sum").ID, mustPort(t, g2, s2.ID, "a").ID)
@@ -125,7 +125,7 @@ func TestConnectRules(t *testing.T) {
 		t.Fatalf("cycle = %+v, want rejected", back)
 	}
 	// Control case: the same edge is allowed when the policy permits cycles.
-	g2.Rules.Acyclic = false
+	g2.UpdateRules(func(r *Rules) { r.Acyclic = false })
 	if check := g2.CheckConnect(r, mustPort(t, g2, s2.ID, "sum").ID, mustPort(t, g2, s1.ID, "b").ID); !check.Allowed {
 		t.Fatalf("cycle with policy off = %+v, want allowed", check)
 	}
@@ -146,12 +146,12 @@ func TestTypeConversionAndGraphRules(t *testing.T) {
 	if !check.Allowed || check.Conversion != ExplicitConversion {
 		t.Fatalf("number to string = %+v, want explicit conversion", check)
 	}
-	g.Rules.RejectConversions = true
+	g.UpdateRules(func(r *Rules) { r.RejectConversions = true })
 	if check := g.CheckConnect(r, out.ID, in.ID); check.Allowed {
 		t.Fatalf("conversion with RejectConversions = %+v, want rejected", check)
 	}
-	g.Rules.RejectConversions = false
-	g.Rules.SkipTypeCheck = true
+	g.UpdateRules(func(r *Rules) { r.RejectConversions = false })
+	g.UpdateRules(func(r *Rules) { r.SkipTypeCheck = true })
 	if check := g.CheckConnect(r, out.ID, in.ID); !check.Allowed || check.Conversion != NoConversion {
 		t.Fatalf("skip type check = %+v, want allowed", check)
 	}
@@ -174,20 +174,20 @@ func TestHistoryUndoRedoAndMerge(t *testing.T) {
 	if undo, _ := h.Depth(); undo != 1 {
 		t.Fatalf("two moves in one gesture made %d undo steps, want 1", undo)
 	}
-	if g.Nodes[n.ID].Position != second[n.ID] {
-		t.Fatalf("position = %v, want %v", g.Nodes[n.ID].Position, second[n.ID])
+	if g.Node(n.ID).Position != second[n.ID] {
+		t.Fatalf("position = %v, want %v", g.Node(n.ID).Position, second[n.ID])
 	}
 	if !h.Undo(g) {
 		t.Fatal("undo ran nothing")
 	}
-	if g.Nodes[n.ID].Position != before[n.ID] {
-		t.Fatalf("undo position = %v, want %v", g.Nodes[n.ID].Position, before[n.ID])
+	if g.Node(n.ID).Position != before[n.ID] {
+		t.Fatalf("undo position = %v, want %v", g.Node(n.ID).Position, before[n.ID])
 	}
 	if !h.Redo(g) {
 		t.Fatal("redo ran nothing")
 	}
-	if g.Nodes[n.ID].Position != second[n.ID] {
-		t.Fatalf("redo position = %v, want %v", g.Nodes[n.ID].Position, second[n.ID])
+	if g.Node(n.ID).Position != second[n.ID] {
+		t.Fatalf("redo position = %v, want %v", g.Node(n.ID).Position, second[n.ID])
 	}
 
 	// A different gesture is a second step.
@@ -213,19 +213,19 @@ func TestSetNodeDataMergesGestureAndUndoes(t *testing.T) {
 	if undo, _ := h.Depth(); undo != 1 {
 		t.Fatalf("two edits in one gesture made %d undo steps, want 1", undo)
 	}
-	if got := g.Nodes[n.ID].Data["radius"]; got != 6.0 {
+	if got := g.Node(n.ID).Data["radius"]; got != 6.0 {
 		t.Fatalf("radius = %v, want 6", got)
 	}
 	if !h.Undo(g) {
 		t.Fatal("undo ran nothing")
 	}
-	if got := g.Nodes[n.ID].Data["radius"]; got != nil {
+	if got := g.Node(n.ID).Data["radius"]; got != nil {
 		t.Fatalf("undo left radius = %v, want nil", got)
 	}
 	if !h.Redo(g) {
 		t.Fatal("redo ran nothing")
 	}
-	if got := g.Nodes[n.ID].Data["radius"]; got != 6.0 {
+	if got := g.Node(n.ID).Data["radius"]; got != 6.0 {
 		t.Fatalf("redo radius = %v, want 6", got)
 	}
 }
@@ -240,13 +240,13 @@ func TestRemoveNodesUndoRestoresEdges(t *testing.T) {
 	if err := h.Do(g, NewRemoveNodes(g, []NodeID{a.ID})); err != nil {
 		t.Fatal(err)
 	}
-	if len(g.Edges) != 0 {
+	if g.EdgeCount() != 0 {
 		t.Fatal("delete left an edge")
 	}
 	if !h.Undo(g) {
 		t.Fatal("undo ran nothing")
 	}
-	if g.Nodes[a.ID] == nil || g.Edges[e.ID] == nil {
+	if g.Node(a.ID) == nil || g.Edge(e.ID) == nil {
 		t.Fatal("undo did not restore the node and its edge")
 	}
 }
@@ -254,7 +254,7 @@ func TestRemoveNodesUndoRestoresEdges(t *testing.T) {
 func TestSerializeRoundTrip(t *testing.T) {
 	r := testRegistry()
 	g := New()
-	g.Rules.Acyclic = true
+	g.UpdateRules(func(r *Rules) { r.Acyclic = true })
 	a := mustNode(t, g, r, "source", 10, 20)
 	b := mustNode(t, g, r, "add", 320, 20)
 	c := mustNode(t, g, r, "sink", 640, 20)
@@ -277,14 +277,14 @@ func TestSerializeRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(loaded.Nodes) != 3 || len(loaded.Edges) != 2 {
-		t.Fatalf("round trip = %d nodes, %d edges", len(loaded.Nodes), len(loaded.Edges))
+	if loaded.NodeCount() != 3 || loaded.EdgeCount() != 2 {
+		t.Fatalf("round trip = %d nodes, %d edges", loaded.NodeCount(), loaded.EdgeCount())
 	}
-	if loaded.Nodes[a.ID].Title != "Input" || loaded.Nodes[a.ID].Data["label"] != "value" {
-		t.Fatalf("node data lost: %+v", loaded.Nodes[a.ID])
+	if loaded.Node(a.ID).Title != "Input" || loaded.Node(a.ID).Data["label"] != "value" {
+		t.Fatalf("node data lost: %+v", loaded.Node(a.ID))
 	}
-	if loaded.Nodes[a.ID].Group != gr.ID {
-		t.Fatalf("group link lost: %d != %d", loaded.Nodes[a.ID].Group, gr.ID)
+	if loaded.Node(a.ID).Group != gr.ID {
+		t.Fatalf("group link lost: %d != %d", loaded.Node(a.ID).Group, gr.ID)
 	}
 	again, err := Encode(loaded)
 	if err != nil {
@@ -308,7 +308,7 @@ func TestDecodeMigrationAndUnknownType(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := loaded.Nodes[1]
+	n := loaded.Node(1)
 	if n == nil {
 		t.Fatal("node was dropped")
 	}
@@ -350,7 +350,7 @@ func TestNodeTypeMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := loaded.Nodes[1]
+	n := loaded.Node(1)
 	if n.TypeVersion != 2 || n.Data["migrated"] != true || n.Placeholder {
 		t.Fatalf("migration did not run: %+v", n)
 	}
@@ -372,19 +372,19 @@ func TestClipboardRemapAndDangling(t *testing.T) {
 	if len(cb.Nodes) != 2 || len(cb.Edges) != 1 || len(cb.Dangling) != 1 {
 		t.Fatalf("clipboard = %d nodes, %d edges, %d dangling", len(cb.Nodes), len(cb.Edges), len(cb.Dangling))
 	}
-	res, err := g.Paste(cb, Pt(1000, 0), r)
+	res, err := g.Paste(cb, Pt(1000, 0))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(res.Nodes) != 2 || len(res.Edges) != 1 {
 		t.Fatalf("paste mapped %d nodes, %d edges", len(res.Nodes), len(res.Edges))
 	}
-	newA := g.Nodes[res.Nodes[a.ID]]
+	newA := g.Node(res.Nodes[a.ID])
 	if newA == nil || newA.ID == a.ID || newA.Position.X != 1000 {
 		t.Fatalf("pasted node = %+v", newA)
 	}
-	if len(g.Edges) != 3 {
-		t.Fatalf("graph after paste has %d edges, want 3", len(g.Edges))
+	if g.EdgeCount() != 3 {
+		t.Fatalf("graph after paste has %d edges, want 3", g.EdgeCount())
 	}
 
 	raw, err := EncodeClipboard(cb)
@@ -417,20 +417,20 @@ func TestCollapseExpandRoundTrip(t *testing.T) {
 	if err := h.Do(g, cmd); err != nil {
 		t.Fatal(err)
 	}
-	if len(g.Nodes) != 3 {
-		t.Fatalf("after collapse: %d nodes, want host + 2", len(g.Nodes))
+	if g.NodeCount() != 3 {
+		t.Fatalf("after collapse: %d nodes, want host + 2", g.NodeCount())
 	}
 	var host *Node
-	for _, n := range g.Nodes {
+	for _, n := range g.Nodes() {
 		if n.Type == SubgraphNodeType {
 			host = n
 		}
 	}
-	if host == nil || g.Subgraphs[host.Subgraph] == nil {
+	if host == nil || g.Subgraph(host.Subgraph) == nil {
 		t.Fatalf("collapse made no subgraph host: %+v", host)
 	}
-	if len(g.Edges) != 2 {
-		t.Fatalf("collapse kept %d external edges, want 2", len(g.Edges))
+	if g.EdgeCount() != 2 {
+		t.Fatalf("collapse kept %d external edges, want 2", g.EdgeCount())
 	}
 	expand, dangling, err := NewExpandCommand(g, host.ID, r)
 	if err != nil {
@@ -442,11 +442,11 @@ func TestCollapseExpandRoundTrip(t *testing.T) {
 	if err := h.Do(g, expand); err != nil {
 		t.Fatal(err)
 	}
-	if len(g.Nodes) != 3 || len(g.Edges) != 2 {
-		t.Fatalf("after expand: %d nodes, %d edges", len(g.Nodes), len(g.Edges))
+	if g.NodeCount() != 3 || g.EdgeCount() != 2 {
+		t.Fatalf("after expand: %d nodes, %d edges", g.NodeCount(), g.EdgeCount())
 	}
 	restored := false
-	for _, n := range g.Nodes {
+	for _, n := range g.Nodes() {
 		if n.Type == "add" {
 			restored = true
 		}
@@ -457,7 +457,7 @@ func TestCollapseExpandRoundTrip(t *testing.T) {
 	// The restored topology must still run the same way.
 	out := mustPort(t, g, a.ID, "out")
 	var restoredAdd *Node
-	for _, n := range g.Nodes {
+	for _, n := range g.Nodes() {
 		if n.Type == "add" {
 			restoredAdd = n
 		}
@@ -466,7 +466,7 @@ func TestCollapseExpandRoundTrip(t *testing.T) {
 		t.Fatal("restored add node is missing")
 	}
 	connected := false
-	for _, e := range g.Edges {
+	for _, e := range g.Edges() {
 		if e.From == out.ID && portNode(g, e.To) == restoredAdd.ID {
 			connected = true
 		}
@@ -523,12 +523,12 @@ func TestValidationReportsRequiredAndCycle(t *testing.T) {
 		t.Fatalf("required-input diagnostics = %d, want at least 2", count)
 	}
 	// A cycle when the rule says acyclic.
-	g.Rules.Acyclic = true
+	g.UpdateRules(func(r *Rules) { r.Acyclic = true })
 	mustEdge(t, g, r, mustPort(t, g, a.ID, "sum").ID, mustPort(t, g, b.ID, "a").ID)
-	g.Rules.AllowSelfLoops = true
-	g.Rules.Acyclic = false
+	g.UpdateRules(func(r *Rules) { r.AllowSelfLoops = true })
+	g.UpdateRules(func(r *Rules) { r.Acyclic = false })
 	mustEdge(t, g, r, mustPort(t, g, b.ID, "sum").ID, mustPort(t, g, a.ID, "b").ID)
-	g.Rules.Acyclic = true
+	g.UpdateRules(func(r *Rules) { r.Acyclic = true })
 	ds = g.Validate(r)
 	found := false
 	for _, d := range ds {
@@ -551,5 +551,312 @@ func TestEncodeRejectsBadJSON(t *testing.T) {
 	var raw map[string]any
 	if err := json.Unmarshal([]byte(`{"schemaVersion":1}`), &raw); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestDerivedIndexesStayConsistent(t *testing.T) {
+	r := testRegistry()
+	g := New()
+	g.UpdateRules(func(r *Rules) { r.AllowSelfLoops = true })
+	n := mustNode(t, g, r, "add", 0, 0)
+	sum := mustPort(t, g, n.ID, "sum")
+	b := mustPort(t, g, n.ID, "b")
+	mustEdge(t, g, r, sum.ID, b.ID)
+	if got := len(g.EdgesOfNode(n.ID)); got != 1 {
+		t.Fatalf("self-loop edges = %d, want 1", got)
+	}
+	if got := len(g.EdgesOfPort(sum.ID)); got != 1 {
+		t.Fatalf("port edges = %d, want 1", got)
+	}
+
+	other := mustNode(t, g, r, "sink", 300, 0)
+	gr := g.GroupNodes([]NodeID{n.ID, other.ID}, "both", r)
+	if gr == nil || len(g.Members(gr.ID)) != 2 {
+		t.Fatalf("group members = %v, want both nodes", g.Members(gr.ID))
+	}
+	g.RemoveNodes([]NodeID{n.ID})
+	if got := len(g.Members(gr.ID)); got != 1 {
+		t.Fatalf("group members after removal = %d, want 1", got)
+	}
+	if got := len(g.EdgesOfPort(sum.ID)); got != 0 {
+		t.Fatalf("removed node left %d edges on its port", got)
+	}
+}
+
+func TestSetRulesAdvancesRevision(t *testing.T) {
+	g := New()
+	before := g.Revision()
+	g.SetRules(Rules{Acyclic: true})
+	if g.Revision() <= before {
+		t.Fatal("SetRules did not advance the revision")
+	}
+	if !g.Rules().Acyclic {
+		t.Fatal("SetRules lost the policy")
+	}
+}
+
+func TestSelectionSet(t *testing.T) {
+	var sel Selection
+	sel.AddNode(2)
+	sel.AddNode(1)
+	sel.AddEdge(7)
+	if got := sel.NodeIDs(); len(got) != 2 || got[0] != 1 || got[1] != 2 {
+		t.Fatalf("node IDs = %v, want [1 2]", got)
+	}
+	sel.Nodes.Toggle(2)
+	if sel.HasNode(2) || sel.Nodes.Len() != 1 {
+		t.Fatalf("toggle left %v", sel.NodeIDs())
+	}
+	clone := sel.Clone()
+	clone.Clear()
+	if !sel.HasNode(1) || clone.Count() != 0 {
+		t.Fatal("Clone shared state with the original")
+	}
+}
+
+func TestDecodeKeepsLargeIDs(t *testing.T) {
+	g := New()
+	const big = NodeID(1 << 60)
+	if err := g.InsertNode(&Node{ID: big, Type: "x"}); err != nil {
+		t.Fatal(err)
+	}
+	data, err := Encode(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	back, err := Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if back.Node(big) == nil {
+		t.Fatalf("large node ID %d was lost in the round trip", big)
+	}
+}
+
+func TestRemoveFanOutNodeDropsEveryEdge(t *testing.T) {
+	r := testRegistry()
+	g := New()
+	src := mustNode(t, g, r, "add", 0, 0)
+	sum := mustPort(t, g, src.ID, "sum")
+	var sinks []*Node
+	for i := 0; i < 4; i++ {
+		n := mustNode(t, g, r, "sink", 300, float64(i)*120)
+		sinks = append(sinks, n)
+		mustEdge(t, g, r, sum.ID, mustPort(t, g, n.ID, "in").ID)
+	}
+	if got := g.EdgeCount(); got != 4 {
+		t.Fatalf("setup edges = %d, want 4", got)
+	}
+	g.RemoveNodes([]NodeID{src.ID})
+	if got := g.EdgeCount(); got != 0 {
+		t.Fatalf("fan-out removal left %d edges", got)
+	}
+	if got := len(g.EdgeIDsOfPort(sum.ID)); got != 0 {
+		t.Fatalf("port index still lists %d edges", got)
+	}
+	_ = sinks
+}
+
+func TestUndoRestoresGroupMembershipIndex(t *testing.T) {
+	r := testRegistry()
+	g := New()
+	a := mustNode(t, g, r, "source", 0, 0)
+	b := mustNode(t, g, r, "sink", 300, 0)
+	gr := g.GroupNodes([]NodeID{a.ID, b.ID}, "both", r)
+	if gr == nil {
+		t.Fatal("group not created")
+	}
+	cmd := NewRemoveNodes(g, []NodeID{a.ID})
+	if err := cmd.Apply(g); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(g.Members(gr.ID)); got != 1 {
+		t.Fatalf("members after delete = %d, want 1", got)
+	}
+	cmd.Revert(g)
+	if got := len(g.Members(gr.ID)); got != 2 {
+		t.Fatalf("members after undo = %d, want 2", got)
+	}
+}
+
+func TestUndoRestoresBundleMembership(t *testing.T) {
+	r := testRegistry()
+	g := New()
+	a := mustNode(t, g, r, "source", 0, 0)
+	b := mustNode(t, g, r, "sink", 300, 0)
+	c := mustNode(t, g, r, "sink", 300, 200)
+	e1 := mustEdge(t, g, r, mustPort(t, g, a.ID, "out").ID, mustPort(t, g, b.ID, "in").ID)
+	e2 := mustEdge(t, g, r, mustPort(t, g, a.ID, "out").ID, mustPort(t, g, c.ID, "in").ID)
+	tie := g.BundleEdges(Pt(120, 60), []EdgeID{e1.ID, e2.ID}, "bus")
+	if tie == nil {
+		t.Fatal("tie not created")
+	}
+	cmd := NewRemoveEdges(g, []EdgeID{e1.ID})
+	if err := cmd.Apply(g); err != nil {
+		t.Fatal(err)
+	}
+	if got := g.Bundle(tie.ID); got == nil || len(got.Edges) != 1 || got.Edges[0] != e2.ID {
+		t.Fatalf("tie after removing one edge = %+v", got)
+	}
+	cmd.Revert(g)
+	if got := g.Bundle(tie.ID); got == nil || len(got.Edges) != 2 {
+		t.Fatalf("tie after undo = %+v", got)
+	}
+}
+
+func TestUndoRestoresSingleMemberBundle(t *testing.T) {
+	r := testRegistry()
+	g := New()
+	a := mustNode(t, g, r, "source", 0, 0)
+	b := mustNode(t, g, r, "sink", 300, 0)
+	e := mustEdge(t, g, r, mustPort(t, g, a.ID, "out").ID, mustPort(t, g, b.ID, "in").ID)
+	tie := g.BundleEdges(Pt(120, 60), []EdgeID{e.ID}, "only")
+	cmd := NewRemoveEdges(g, []EdgeID{e.ID})
+	if err := cmd.Apply(g); err != nil {
+		t.Fatal(err)
+	}
+	if g.Bundle(tie.ID) != nil {
+		t.Fatal("single-member tie survived its edge removal")
+	}
+	cmd.Revert(g)
+	if got := g.Bundle(tie.ID); got == nil || len(got.Edges) != 1 {
+		t.Fatalf("tie after undo = %+v", got)
+	}
+}
+
+func TestValidateNilRegistrySkipsTypeSystem(t *testing.T) {
+	r := testRegistry()
+	g := New()
+	a := mustNode(t, g, r, "source", 0, 0)
+	b := mustNode(t, g, r, "text", 300, 0)
+	if e, check := g.AddEdge(nil, mustPort(t, g, a.ID, "out").ID, mustPort(t, g, b.ID, "in").ID); !check.Allowed {
+		t.Fatalf("nil registry rejected a connection: %s", check.Message)
+	} else if e == nil {
+		t.Fatal("nil registry returned no edge")
+	}
+	for _, d := range g.Validate(nil) {
+		if d.Code == "unknown-node-type" || d.Code == "type-mismatch" {
+			t.Fatalf("nil registry produced %s: %s", d.Code, d.Message)
+		}
+	}
+}
+
+func TestDecodeRejectsNull(t *testing.T) {
+	for _, data := range [][]byte{nil, []byte("null")} {
+		if _, err := Decode(data); err == nil {
+			t.Fatalf("Decode(%q) accepted a null document", data)
+		}
+	}
+}
+
+func TestCollapseFanOutSharesOneProxy(t *testing.T) {
+	r := testRegistry()
+	g := New()
+	src := mustNode(t, g, r, "source", 0, 0)
+	out := mustPort(t, g, src.ID, "out")
+	for i := 0; i < 3; i++ {
+		n := mustNode(t, g, r, "sink", 300, float64(i)*120)
+		mustEdge(t, g, r, out.ID, mustPort(t, g, n.ID, "in").ID)
+	}
+	cmd, err := NewCollapseCommand(g, []NodeID{src.ID}, "fan", r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Apply(g); err != nil {
+		t.Fatal(err)
+	}
+	var host *Node
+	for _, n := range g.Nodes() {
+		if n.Type == SubgraphNodeType {
+			host = n
+		}
+	}
+	if host == nil {
+		t.Fatal("collapse made no host node")
+	}
+	proxies := g.BoundaryPorts(host.ID)
+	if len(proxies) != 1 {
+		t.Fatalf("fan-out collapse made %d proxy ports, want 1", len(proxies))
+	}
+	if got := len(g.EdgesOfPort(proxies[0].ID)); got != 3 {
+		t.Fatalf("proxy carries %d edges, want 3", got)
+	}
+	expand, _, err := NewExpandCommand(g, host.ID, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := expand.Apply(g); err != nil {
+		t.Fatal(err)
+	}
+	if got := g.EdgeCount(); got != 3 {
+		t.Fatalf("expand left %d edges, want 3", got)
+	}
+}
+
+func TestCollapsePreservesHostedSubgraph(t *testing.T) {
+	r := testRegistry()
+	g := New()
+	host := mustNode(t, g, r, "source", 0, 0)
+	inner := New()
+	sub := g.AddSubgraph(&Subgraph{Name: "inner", Graph: inner})
+	host.Subgraph = sub.ID
+
+	cmd, err := NewCollapseCommand(g, []NodeID{host.ID}, "outer", r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Apply(g); err != nil {
+		t.Fatal(err)
+	}
+	var outer *Node
+	for _, n := range g.Nodes() {
+		if n.Type == SubgraphNodeType {
+			outer = n
+		}
+	}
+	if outer == nil {
+		t.Fatal("collapse made no host")
+	}
+	expand, _, err := NewExpandCommand(g, outer.ID, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := expand.Apply(g); err != nil {
+		t.Fatal(err)
+	}
+	var restored *Node
+	for _, n := range g.Nodes() {
+		if n.Type == "source" {
+			restored = n
+		}
+	}
+	if restored == nil {
+		t.Fatal("expanded graph lost the original node")
+	}
+	if restored.Subgraph == 0 || g.Subgraph(restored.Subgraph) == nil {
+		t.Fatalf("hosted subgraph was not restored: node=%+v", restored)
+	}
+}
+
+func TestDecodeMigratesNestedSubgraph(t *testing.T) {
+	data := []byte(`{"schemaVersion":1,"subgraphs":[{"id":1,"name":"inner","graph":{"schemaVersion":0,"nodes":[]}}]}`)
+	migrations := []Migration{{
+		From: 0, To: 1,
+		Apply: func(doc map[string]any) error {
+			doc["schemaVersion"] = 1
+			doc["rules"] = map[string]any{"acyclic": true}
+			return nil
+		},
+	}}
+	g, err := DecodeWith(data, DecodeOptions{Migrations: migrations})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sub := g.Subgraph(1)
+	if sub == nil || sub.Graph == nil {
+		t.Fatal("nested subgraph was not decoded")
+	}
+	if !sub.Graph.Rules().Acyclic {
+		t.Fatal("migration did not run on the nested subgraph")
 	}
 }

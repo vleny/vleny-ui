@@ -9,15 +9,15 @@ func TestGroupCommands(t *testing.T) {
 	b := mustNode(t, g, r, "sink", 200, 0)
 
 	var h History
-	cmd := NewGroup(g, Rect{X: 10, Y: 20, W: 120, H: 60}, "Region")
+	cmd := NewEmptyGroupCommand(g, Rect{X: 10, Y: 20, W: 120, H: 60}, "Region")
 	if err := h.Do(g, cmd); err != nil {
 		t.Fatalf("new group: %v", err)
 	}
-	if len(g.Groups) != 1 {
-		t.Fatalf("groups = %d, want 1", len(g.Groups))
+	if g.GroupCount() != 1 {
+		t.Fatalf("groups = %d, want 1", g.GroupCount())
 	}
 	var id GroupID
-	for gid := range g.Groups {
+	for gid := range g.Groups() {
 		id = gid
 	}
 
@@ -33,7 +33,7 @@ func TestGroupCommands(t *testing.T) {
 		t.Fatalf("membership = %d/%d, want %d", a.Group, b.Group, id)
 	}
 
-	before := StateOfGroup(g.Groups[id])
+	before := StateOfGroup(g.Group(id))
 	after := before
 	after.Title = "Renamed"
 	after.Color = "warm"
@@ -44,12 +44,12 @@ func TestGroupCommands(t *testing.T) {
 	)); err != nil {
 		t.Fatalf("set state: %v", err)
 	}
-	if got := g.Groups[id]; got.Title != "Renamed" || got.Color != "warm" {
+	if got := g.Group(id); got.Title != "Renamed" || got.Color != "warm" {
 		t.Fatalf("group = %q/%q", got.Title, got.Color)
 	}
 
 	h.Undo(g)
-	if got := g.Groups[id]; got.Title != "Region" || got.Color != "" {
+	if got := g.Group(id); got.Title != "Region" || got.Color != "" {
 		t.Fatalf("undo left %q/%q, want the creation title", got.Title, got.Color)
 	}
 	h.Undo(g)
@@ -57,8 +57,8 @@ func TestGroupCommands(t *testing.T) {
 		t.Fatalf("undo membership left %d/%d", a.Group, b.Group)
 	}
 	h.Undo(g)
-	if len(g.Groups) != 0 {
-		t.Fatalf("undo creation left %d groups", len(g.Groups))
+	if g.GroupCount() != 0 {
+		t.Fatalf("undo creation left %d groups", g.GroupCount())
 	}
 }
 
@@ -107,7 +107,7 @@ func TestSetGroupStatesMergesGesture(t *testing.T) {
 		t.Fatalf("history depth = %d, want one merged step", depth)
 	}
 	h.Undo(g)
-	if got := g.Groups[gr.ID].Rect.W; got != one.Rect.W {
+	if got := g.Group(gr.ID).Rect.W; got != one.Rect.W {
 		t.Fatalf("undo left width %v, want the gesture start %v", got, one.Rect.W)
 	}
 }

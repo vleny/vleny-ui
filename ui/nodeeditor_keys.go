@@ -13,7 +13,7 @@ func hasMod(mods, want ui.Modifiers) bool { return mods&want == want }
 func (s *NodeEditorState) keyDown(ev ui.KeyEvent) bool {
 	// The palette owns the keyboard while it is open, even if a press or a
 	// focus change moved focus back to the canvas.
-	if s.addOpen.Peek() {
+	if s.overlay.addOpen.Peek() {
 		if ev.Key == ui.KeyEscape {
 			s.closeAdd(true)
 			return true
@@ -25,14 +25,14 @@ func (s *NodeEditorState) keyDown(ev ui.KeyEvent) bool {
 	shift := hasMod(mods, ui.Shift)
 	alt := hasMod(mods, ui.Alt)
 	if ev.Key == ui.KeySpace && mods == 0 {
-		s.space = true
+		s.input.space = true
 		s.updateCursor()
 		return true
 	}
 	if ev.Key == ui.KeyEscape {
-		if s.mode != modeIdle {
+		if s.input.mode != modeIdle {
 			s.cancelGesture()
-		} else if s.gregion.armed {
+		} else if s.input.gregion.armed {
 			s.cancelGroupRegion()
 		} else if !s.Selection.Empty() {
 			s.Selection.Clear()
@@ -115,7 +115,7 @@ func (s *NodeEditorState) keyDown(ev ui.KeyEvent) bool {
 		return true
 	case ui.KeyEnter:
 		for _, id := range s.Selection.NodeIDs() {
-			if n := s.active.Nodes[id]; n != nil && n.Subgraph != 0 {
+			if n := s.active.Node(id); n != nil && n.Subgraph != 0 {
 				if s.EnterSubgraph(s.root, id) {
 					return true
 				}
@@ -130,7 +130,7 @@ func (s *NodeEditorState) keyDown(ev ui.KeyEvent) bool {
 
 func (s *NodeEditorState) keyUp(ev ui.KeyEvent) bool {
 	if ev.Key == ui.KeySpace {
-		s.space = false
+		s.input.space = false
 		s.updateCursor()
 		return true
 	}
@@ -138,7 +138,7 @@ func (s *NodeEditorState) keyUp(ev ui.KeyEvent) bool {
 }
 
 func (s *NodeEditorState) command(name string) bool {
-	if s.addOpen.Peek() {
+	if s.overlay.addOpen.Peek() {
 		return false
 	}
 	switch name {
@@ -218,11 +218,11 @@ func (s *NodeEditorState) zoomAtCenter(factor float64) {
 
 func (s *NodeEditorState) nudge(key ui.Key, shift bool) bool {
 	g := s.active
-	if g == nil || s.props.ReadOnly {
+	if g == nil || s.props.Behavior.ReadOnly {
 		return false
 	}
 	step := 1.0
-	if s.props.SnapToGrid {
+	if s.props.Behavior.SnapToGrid {
 		step = s.gridSize()
 	}
 	if shift {
@@ -244,7 +244,7 @@ func (s *NodeEditorState) nudge(key ui.Key, shift bool) bool {
 		before := make(map[graph.NodeID]graph.Point, len(nodes))
 		after := make(map[graph.NodeID]graph.Point, len(nodes))
 		for _, id := range nodes {
-			if n := g.Nodes[id]; n != nil {
+			if n := g.Node(id); n != nil {
 				before[id] = n.Position
 				after[id] = n.Position.Add(d)
 			}
@@ -265,7 +265,7 @@ func (s *NodeEditorState) nudge(key ui.Key, shift bool) bool {
 		var cmds []graph.Command
 		var members []graph.NodeID
 		for _, id := range groups {
-			gr := g.Groups[id]
+			gr := g.Group(id)
 			if gr == nil {
 				continue
 			}
@@ -287,7 +287,7 @@ func (s *NodeEditorState) nudge(key ui.Key, shift bool) bool {
 		}
 		s.updateGeometryFor(members)
 		s.invalidate()
-		s.pendingChange(NodeEditorChangeGroup, "Nudge group", nil, nil)
+		s.pendingChange(NodeEditorChangeGroup, "Nudge group", nil, nil, groupRefs(groups)...)
 		return true
 	}
 	anns := s.Selection.AnnotationIDs()
@@ -299,8 +299,9 @@ func (s *NodeEditorState) nudge(key ui.Key, shift bool) bool {
 		if err := s.History.Do(g, cmd); err != nil {
 			return false
 		}
+		s.proj.rev = g.Revision()
 		s.invalidate()
-		s.pendingChange(NodeEditorChangeMove, "Nudge note", nil, nil)
+		s.pendingChange(NodeEditorChangeMove, "Nudge note", nil, nil, annotationRefs(anns)...)
 		return true
 	}
 	return false
@@ -327,7 +328,7 @@ func (s *NodeEditorState) copySelection() bool {
 
 func (s *NodeEditorState) paste() bool {
 	g := s.active
-	if g == nil || s.props.ReadOnly {
+	if g == nil || s.props.Behavior.ReadOnly {
 		return false
 	}
 	cb := s.Clipboard
@@ -346,8 +347,8 @@ func (s *NodeEditorState) paste() bool {
 		size = graph.Sz(800, 600)
 	}
 	target := graph.Point{X: size.W / 2, Y: size.H / 2}
-	if s.pointerSeen && s.lastLocal.X >= 0 && s.lastLocal.Y >= 0 && s.lastLocal.X < size.W && s.lastLocal.Y < size.H {
-		target = s.lastWorld
+	if s.input.pointerSeen && s.input.lastLocal.X >= 0 && s.input.lastLocal.Y >= 0 && s.input.lastLocal.X < size.W && s.input.lastLocal.Y < size.H {
+		target = s.input.lastWorld
 	} else {
 		target = s.View.ScreenToWorld(target)
 	}
@@ -357,7 +358,7 @@ func (s *NodeEditorState) paste() bool {
 		offset = target.Sub(graph.Point{X: bounds.X, Y: bounds.Y})
 	}
 	before := g.Clone()
-	res, err := g.Paste(cb, offset, s.props.Registry)
+	res, err := g.Paste(cb, offset)
 	if err != nil || res == nil {
 		return false
 	}
@@ -374,7 +375,7 @@ func (s *NodeEditorState) paste() bool {
 	}
 	s.selectionChanged()
 	s.fullGeometry()
-	s.diagRev = 0
+	s.proj.diagRev = 0
 	s.pendingChange(NodeEditorChangePaste, "Paste", nodes, nil)
 	if len(res.Dangling) > 0 {
 		if fn := s.props.Events.OnDanglingLinks; fn != nil {
@@ -387,7 +388,7 @@ func (s *NodeEditorState) paste() bool {
 
 func (s *NodeEditorState) deleteSelection() bool {
 	g := s.active
-	if g == nil || s.props.ReadOnly || s.Selection.Empty() {
+	if g == nil || s.props.Behavior.ReadOnly || s.Selection.Empty() {
 		return false
 	}
 	nodes := s.Selection.NodeIDs()
@@ -406,11 +407,11 @@ func (s *NodeEditorState) deleteSelection() bool {
 	}
 	var keepEdges []graph.EdgeID
 	for _, id := range edges {
-		e := g.Edges[id]
+		e := g.Edge(id)
 		if e == nil {
 			continue
 		}
-		a, b := g.Ports[e.From], g.Ports[e.To]
+		a, b := g.Port(e.From), g.Port(e.To)
 		if a != nil && b != nil && (removedNodes[a.Node] || removedNodes[b.Node]) {
 			continue
 		}
@@ -449,15 +450,15 @@ func (s *NodeEditorState) deleteSelection() bool {
 	s.Selection.Clear()
 	s.selectionChanged()
 	s.fullGeometry()
-	s.diagRev = 0
-	s.pendingChange(NodeEditorChangeRemove, "Delete", nodes, edges)
+	s.proj.diagRev = 0
+	s.pendingChange(NodeEditorChangeRemove, "Delete", nodes, edges, append(append(groupRefs(groups), annotationRefs(anns)...), bundleRefs(bundles)...)...)
 	s.invalidate()
 	return true
 }
 
 func (s *NodeEditorState) groupSelection() bool {
 	g := s.active
-	if g == nil || s.props.ReadOnly {
+	if g == nil || s.props.Behavior.ReadOnly {
 		return false
 	}
 	nodes := s.Selection.NodeIDs()
@@ -481,7 +482,7 @@ func (s *NodeEditorState) groupSelection() bool {
 	}
 	s.selectionChanged()
 	s.fullGeometry()
-	s.diagRev = 0
+	s.proj.diagRev = 0
 	s.pendingChange(NodeEditorChangeGroup, cmd.Label(), nodes, nil)
 	s.invalidate()
 	return true
@@ -489,7 +490,7 @@ func (s *NodeEditorState) groupSelection() bool {
 
 func (s *NodeEditorState) ungroupSelection() bool {
 	g := s.active
-	if g == nil || s.props.ReadOnly {
+	if g == nil || s.props.Behavior.ReadOnly {
 		return false
 	}
 	groups := s.Selection.GroupIDs()
@@ -515,8 +516,8 @@ func (s *NodeEditorState) ungroupSelection() bool {
 	s.Selection.Clear()
 	s.selectionChanged()
 	s.fullGeometry()
-	s.diagRev = 0
-	s.pendingChange(NodeEditorChangeGroup, "Ungroup", nil, nil)
+	s.proj.diagRev = 0
+	s.pendingChange(NodeEditorChangeGroup, "Ungroup", nil, nil, groupRefs(groups)...)
 	s.invalidate()
 	return true
 }
@@ -524,7 +525,7 @@ func (s *NodeEditorState) ungroupSelection() bool {
 // CollapseSelection replaces the selected nodes with one subgraph node. Name
 // becomes the host node's title; empty leaves it blank.
 func (s *NodeEditorState) CollapseSelection(name string) bool {
-	if s == nil || s.props.ReadOnly {
+	if s == nil || s.props.Behavior.ReadOnly {
 		return false
 	}
 	g := s.active
@@ -548,7 +549,7 @@ func (s *NodeEditorState) CollapseSelection(name string) bool {
 	s.Selection.Clear()
 	s.selectionChanged()
 	s.fullGeometry()
-	s.diagRev = 0
+	s.proj.diagRev = 0
 	s.pendingChange(NodeEditorChangeCollapse, "Collapse", nil, nil)
 	s.invalidate()
 	return true
@@ -557,7 +558,7 @@ func (s *NodeEditorState) CollapseSelection(name string) bool {
 // ExpandSelection replaces each selected subgraph node with its definition.
 // Connections the graph's rules reject come back through OnDanglingLinks.
 func (s *NodeEditorState) ExpandSelection() bool {
-	if s == nil || s.props.ReadOnly {
+	if s == nil || s.props.Behavior.ReadOnly {
 		return false
 	}
 	g := s.active
@@ -569,7 +570,7 @@ func (s *NodeEditorState) ExpandSelection() bool {
 	}
 	var hosts []graph.NodeID
 	for _, id := range s.Selection.NodeIDs() {
-		if n := g.Nodes[id]; n != nil && n.Subgraph != 0 {
+		if n := g.Node(id); n != nil && n.Subgraph != 0 {
 			hosts = append(hosts, id)
 		}
 	}
@@ -600,7 +601,7 @@ func (s *NodeEditorState) ExpandSelection() bool {
 	s.Selection.Clear()
 	s.selectionChanged()
 	s.fullGeometry()
-	s.diagRev = 0
+	s.proj.diagRev = 0
 	s.pendingChange(NodeEditorChangeCollapse, "Expand", nil, nil)
 	if len(dangling) > 0 {
 		if fn := s.props.Events.OnDanglingLinks; fn != nil {

@@ -149,24 +149,16 @@ func drawNodeCanvas(n nodeCanvas) {
 
 // drawNodeEditor builds the sample's canvas for one background style.
 func drawNodeEditor(d *nodeDemo, n nodeCanvas, bg vui.NodeEditorBackgroundStyle) {
-	vui.NodeEditor(vui.NodeEditorProps{
-		Graph: d.g, Registry: d.reg, State: d.st,
-		Label: n.label, ReadOnly: true,
-		Background:   vui.NodeEditorBackground{Style: bg},
-		Renderers:    n.renderers,
-		EdgeRenderer: n.edge,
-		TypeColors:   n.typeColors,
-		Events: vui.NodeEditorEvents{
-			OnSelectionChange: func(sel graph.Selection) {
-				next := graph.NodeID(0)
-				for id := range sel.Nodes {
-					next = id
-					break
-				}
-				d.sel.Set(next)
-			},
+	vui.NodeEditor(vui.NodeEditorProps{Graph: d.g, Registry: d.reg, State: d.st, AccessibleName: n.label, Events: vui.NodeEditorEvents{
+		OnSelectionChange: func(sel graph.Selection) {
+			next := graph.NodeID(0)
+			for id := range sel.Nodes.All() {
+				next = id
+				break
+			}
+			d.sel.Set(next)
 		},
-	})
+	}, Behavior: vui.NodeEditorBehavior{ReadOnly: true}, Style: vui.NodeEditorStyle{Background: vui.NodeEditorBackground{Style: bg}, Renderers: n.renderers, EdgeRenderer: n.edge, TypeColors: n.typeColors}})
 }
 
 // nodeBackgroundStyle maps the gallery's segment order to the kit's styles.
@@ -286,7 +278,7 @@ func drawWorkflowGraph(g *gallery) {
 // jobDetail names the selected job the way a run page summarises one, and
 // falls back to the gestures the canvas accepts.
 func jobDetail(g *graph.Graph, id graph.NodeID) string {
-	n := g.Nodes[id]
+	n := g.Node(id)
 	if n == nil {
 		return "点击作业查看详情；拖动空白处平移画布，滚轮或按钮缩放。"
 	}

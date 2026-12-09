@@ -205,7 +205,7 @@ func drawNetworkTopology(g *gallery) {
 // internet uplink. The band reports the graph rather than a number the sample's
 // copy would have to keep in step.
 func netSummary(g *graph.Graph) (devices, offline int) {
-	for _, n := range g.Nodes {
+	for _, n := range g.Nodes() {
 		if n.Type == netWANType {
 			continue
 		}
@@ -220,7 +220,7 @@ func netSummary(g *graph.Graph) (devices, offline int) {
 // netDetail names the selected device the way a network panel summarises one,
 // and otherwise spells out the map's wire styles.
 func netDetail(g *graph.Graph, id graph.NodeID) string {
-	n := g.Nodes[id]
+	n := g.Node(id)
 	if n == nil {
 		return "长虚线为有线、短虚线为 Wi-Fi；虚线流向即数据方向，停住的虚线表示离线；点击设备查看详情，拖动空白处平移画布。"
 	}

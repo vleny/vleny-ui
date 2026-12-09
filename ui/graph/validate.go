@@ -2,7 +2,7 @@ package graph
 
 import (
 	"fmt"
-	"sort"
+	"slices"
 )
 
 // Severity ranks a diagnostic. Errors block execution or publishing; warnings
@@ -51,33 +51,35 @@ func (g *Graph) Validate(reg *Registry) []Diagnostic {
 			Message:  fmt.Sprintf(format, args...),
 		})
 	}
-	nodeIDs := make([]NodeID, 0, len(g.Nodes))
-	for id := range g.Nodes {
+	nodeIDs := make([]NodeID, 0, g.NodeCount())
+	for id := range g.Nodes() {
 		nodeIDs = append(nodeIDs, id)
 	}
-	sort.Slice(nodeIDs, func(i, j int) bool { return nodeIDs[i] < nodeIDs[j] })
+	slices.Sort(nodeIDs)
 
-	seenPort := map[PortID]bool{}
+	seenPort := make(map[PortID]bool, g.PortCount())
 	for _, id := range nodeIDs {
-		n := g.Nodes[id]
+		n := g.Node(id)
 		ref := NodeRef(id)
 		if n.Type == SubgraphNodeType {
-			if n.Subgraph != 0 && g.Subgraphs[n.Subgraph] == nil {
+			if n.Subgraph != 0 && g.Subgraph(n.Subgraph) == nil {
 				add(Error, ref, "missing-subgraph", "subgraph %d is missing", n.Subgraph)
 			} else if n.MissingSubgraph != 0 {
 				add(Error, ref, "missing-subgraph", "subgraph %d is missing", n.MissingSubgraph)
 			}
-		} else if _, ok := reg.Node(n.Type); !ok {
-			add(Error, ref, "unknown-node-type", "node type %q is not registered", n.Type)
+		} else if reg != nil {
+			if _, ok := reg.Node(n.Type); !ok {
+				add(Error, ref, "unknown-node-type", "node type %q is not registered", n.Type)
+			}
 		}
 		if n.Placeholder {
 			add(Error, ref, "placeholder-node", "node is a placeholder; its type or version could not be resolved")
 		}
-		if n.Group != 0 && g.Groups[n.Group] == nil {
+		if n.Group != 0 && g.Group(n.Group) == nil {
 			add(Warning, ref, "group-missing", "node refers to missing group %d", n.Group)
 		}
 		for _, pid := range n.Ports {
-			p := g.Ports[pid]
+			p := g.Port(pid)
 			if p == nil {
 				add(Error, ref, "missing-port", "node lists missing port %d", pid)
 				continue
@@ -89,40 +91,31 @@ func (g *Graph) Validate(reg *Registry) []Diagnostic {
 			if p.Direction != In && p.Direction != Out {
 				add(Error, PortRef(pid), "port-direction", "port %d has no valid direction", pid)
 			}
-			if p.Direction == In && p.Required {
-				connected := false
-				for _, e := range g.Edges {
-					if e.To == pid {
-						connected = true
-						break
-					}
-				}
-				if !connected {
-					add(Warning, PortRef(pid), "required-input", "required input %q is not connected", PortLabel(p))
-				}
+			if p.Direction == In && p.Required && !g.portConnected(pid) {
+				add(Warning, PortRef(pid), "required-input", "required input %q is not connected", PortLabel(p))
 			}
 		}
 	}
-	for id := range g.Ports {
+	for id := range g.Ports() {
 		if !seenPort[id] {
 			add(Error, PortRef(id), "orphan-port", "port %d is not listed by its node", id)
 		}
 	}
-	edgeIDs := make([]EdgeID, 0, len(g.Edges))
-	for id := range g.Edges {
+	edgeIDs := make([]EdgeID, 0, g.EdgeCount())
+	for id := range g.Edges() {
 		edgeIDs = append(edgeIDs, id)
 	}
-	sort.Slice(edgeIDs, func(i, j int) bool { return edgeIDs[i] < edgeIDs[j] })
+	slices.Sort(edgeIDs)
 	seenEdge := map[[2]PortID]bool{}
 	for _, id := range edgeIDs {
-		e := g.Edges[id]
+		e := g.Edge(id)
 		ref := EdgeRef(id)
-		from, to := g.Ports[e.From], g.Ports[e.To]
+		from, to := g.Port(e.From), g.Port(e.To)
 		if from == nil || to == nil {
 			add(Error, ref, "dangling-edge", "edge %d has a missing endpoint", id)
 			continue
 		}
-		if g.Nodes[from.Node] == nil || g.Nodes[to.Node] == nil {
+		if g.Node(from.Node) == nil || g.Node(to.Node) == nil {
 			add(Error, ref, "dangling-edge", "edge %d has a missing node", id)
 			continue
 		}
@@ -130,7 +123,7 @@ func (g *Graph) Validate(reg *Registry) []Diagnostic {
 			add(Error, ref, "wrong-direction", "edge %d must run from an output to an input", id)
 			continue
 		}
-		if from.Node == to.Node && !g.Rules.AllowSelfLoops {
+		if from.Node == to.Node && !g.rules.AllowSelfLoops {
 			add(Error, ref, "self-loop", "edge %d loops on node %d", id, from.Node)
 		}
 		key := [2]PortID{e.From, e.To}
@@ -140,14 +133,14 @@ func (g *Graph) Validate(reg *Registry) []Diagnostic {
 		seenEdge[key] = true
 		if check := g.connectCheckWithoutCycle(reg, from, to); !check.Allowed {
 			add(Error, ref, check.Issue.code(), "%s", check.Message)
-		} else if check.Conversion != NoConversion && !g.Rules.SkipTypeCheck {
+		} else if check.Conversion != NoConversion && !g.rules.SkipTypeCheck {
 			add(Info, ref, "conversion", "edge %d converts %q to %q", id, from.DataType, to.DataType)
 		}
 	}
-	if g.Rules.Acyclic {
+	if g.rules.Acyclic {
 		order, ok := g.TopoSort()
 		if !ok {
-			inOrder := map[NodeID]bool{}
+			inOrder := make(map[NodeID]bool, len(order))
 			for _, id := range order {
 				inOrder[id] = true
 			}
@@ -158,45 +151,42 @@ func (g *Graph) Validate(reg *Registry) []Diagnostic {
 			}
 		}
 	}
-	for id, a := range g.Annotations {
-		if a.Anchor != 0 && g.Nodes[a.Anchor] == nil {
+	for id, a := range g.Annotations() {
+		if a.Anchor != 0 && g.Node(a.Anchor) == nil {
 			add(Warning, AnnotationRef(id), "missing-anchor", "annotation refers to missing node %d", a.Anchor)
 		}
 	}
-	sort.SliceStable(out, func(i, j int) bool {
-		a, b := out[i], out[j]
+	slices.SortStableFunc(out, func(a, b Diagnostic) int {
 		if a.Severity != b.Severity {
-			return a.Severity > b.Severity
+			return cmpInt(int(b.Severity), int(a.Severity))
 		}
 		if a.Target.Kind != b.Target.Kind {
-			return a.Target.Kind < b.Target.Kind
+			return cmpInt(int(a.Target.Kind), int(b.Target.Kind))
 		}
-		if x, y := refNum(a.Target), refNum(b.Target); x != y {
-			return x < y
+		if a.Target.ID != b.Target.ID {
+			if a.Target.ID < b.Target.ID {
+				return -1
+			}
+			return 1
 		}
-		return a.Code < b.Code
+		if a.Code < b.Code {
+			return -1
+		}
+		if a.Code > b.Code {
+			return 1
+		}
+		return 0
 	})
 	return out
 }
 
-func refNum(r EntityRef) uint64 {
-	switch r.Kind {
-	case EntityNode:
-		return uint64(r.Node)
-	case EntityPort:
-		return uint64(r.Port)
-	case EntityEdge:
-		return uint64(r.Edge)
-	case EntityGroup:
-		return uint64(r.Group)
-	case EntityAnnotation:
-		return uint64(r.Annotation)
-	case EntityBookmark:
-		return uint64(r.Bookmark)
-	case EntitySubgraph:
-		return uint64(r.Subgraph)
+func (g *Graph) portConnected(id PortID) bool {
+	for _, eid := range g.portEdges[id] {
+		if e := g.Edge(eid); e != nil && e.To == id {
+			return true
+		}
 	}
-	return 0
+	return false
 }
 
 func (c ConnectIssue) code() string {
@@ -214,15 +204,15 @@ func (g *Graph) connectCheckWithoutCycle(reg *Registry, from, to *Port) ConnectC
 		return rejected(ConnectWrongDirection, "edge must start at an output port")
 	case to.Direction != In:
 		return rejected(ConnectWrongDirection, "edge must end at an input port")
-	case from.Node == to.Node && !g.Rules.AllowSelfLoops:
+	case from.Node == to.Node && !g.rules.AllowSelfLoops:
 		return rejected(ConnectSelfLoop, "a node cannot connect to itself")
 	}
-	if !g.Rules.SkipTypeCheck {
+	if !g.rules.SkipTypeCheck {
 		kind, ok := conversionBetween(reg, from.DataType, to.DataType)
 		if !ok {
 			return rejected(ConnectTypeMismatch, "cannot connect %q to %q", from.DataType, to.DataType)
 		}
-		if kind == ExplicitConversion && g.Rules.RejectConversions {
+		if kind == ExplicitConversion && g.rules.RejectConversions {
 			return rejected(ConnectTypeMismatch, "conversion from %q to %q is not allowed", from.DataType, to.DataType)
 		}
 	}

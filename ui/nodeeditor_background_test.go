@@ -20,33 +20,25 @@ func TestNodeEditorBackgroundDefaults(t *testing.T) {
 		t.Fatalf("zero major every = %d, want the token", got)
 	}
 
-	st.props.GridSize = 32
-	if got := st.gridSize(); got != 32 {
-		t.Fatalf("GridSize = %v, want 32", got)
-	}
-	st.props.Background.Size = 48
+	st.props.Style.Background.Size = 48
 	if got := st.gridSize(); got != 48 {
-		t.Fatalf("Background.Size = %v, want 48 to win over GridSize", got)
+		t.Fatalf("Background.Size = %v, want 48", got)
 	}
 
-	st.props.Background.MajorEvery = 4
+	st.props.Style.Background.MajorEvery = 4
 	if got := st.backgroundMajorEvery(); got != 4 {
 		t.Fatalf("MajorEvery = %d, want 4", got)
 	}
 
-	st.props.Background.Style = NodeEditorBackgroundDots
+	st.props.Style.Background.Style = NodeEditorBackgroundDots
 	if got := st.backgroundStyle(); got != NodeEditorBackgroundDots {
 		t.Fatalf("background style = %v, want dots", got)
-	}
-	st.props.HideGrid = true
-	if got := st.backgroundStyle(); got != NodeEditorBackgroundNone {
-		t.Fatalf("HideGrid style = %v, want none", got)
 	}
 }
 
 func TestNodeEditorBackgroundGridStep(t *testing.T) {
 	st := &NodeEditorState{}
-	st.props.Background.Size = 20
+	st.props.Style.Background.Size = 20
 
 	vis := graph.Rect{X: 0, Y: 0, W: 1200, H: 800}
 	if got := st.gridStep(vis, 1, false); got != 20 {
@@ -83,14 +75,9 @@ func TestNodeEditorBackgroundRendererGetsView(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	var views []NodeEditorBackgroundView
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
-			Background: NodeEditorBackground{Style: NodeEditorBackgroundDots, Size: 24},
-			HideGrid:   true,
-			BackgroundRenderer: func(_ *ui.Painter, v NodeEditorBackgroundView) {
-				views = append(views, v)
-			},
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: NewNodeEditorState(), AccessibleName: "Graph", Style: NodeEditorStyle{Background: NodeEditorBackground{Style: NodeEditorBackgroundDots, Size: 24}, BackgroundRenderer: func(_ *ui.Painter, v NodeEditorBackgroundView) {
+			views = append(views, v)
+		}}})
 	}, 600, 400)
 	tr.Frame()
 
@@ -129,10 +116,7 @@ func TestNodeEditorBackgroundStylesPaint(t *testing.T) {
 		style := style
 		t.Run(backgroundStyleName(style), func(t *testing.T) {
 			tr := ui.NewTester(func() {
-				NodeEditor(NodeEditorProps{
-					Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
-					Background: NodeEditorBackground{Style: style, MajorEvery: 4},
-				})
+				NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: NewNodeEditorState(), AccessibleName: "Graph", Style: NodeEditorStyle{Background: NodeEditorBackground{Style: style, MajorEvery: 4}}})
 			}, 600, 400)
 			tr.Frame()
 		})

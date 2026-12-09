@@ -10,10 +10,10 @@ noteHtml: "控件不提供导航、页面清单或节点类型；类型、连接
 | 场景 | 入口 |
 | --- | --- |
 | 在窗口里编辑节点图 | `NodeEditor` |
-| 双击空白画布搜索并添加节点 | `NodeEditorProps.AddSearch` |
+| 双击空白画布搜索并添加节点 | `NodeEditorBehavior.AddSearch` |
 | 在节点主体里放可编辑控件 | `NodeWidget`、`NodeWidgets` |
 | 给连线加标签或自绘连线 | `EdgeLabel`、`EdgeRenderer` |
-| 在右下角小地图上总览并定位视图 | `NodeEditor`（`Minimap`） |
+| 在右下角小地图上总览并定位视图 | `NodeEditorBehavior.Minimap` |
 | 从工具栏或快捷键驱动视图与编辑 | `NodeEditorState` |
 | 保存、读取、校验与迁移图 | `Graph`、`Registry`、`Encode` / `Decode` |
 | 把类型定义导出给其他框架读取 | `EncodeCatalog` / `DecodeCatalog` |

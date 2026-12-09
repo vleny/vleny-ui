@@ -38,7 +38,7 @@ type nodeEditorLongPress struct {
 // the window says its primary pointer is coarse, as on a phone, or the press
 // in progress came from a finger on a hybrid device.
 func (s *NodeEditorState) touchSized() bool {
-	return s.coarse || s.touch
+	return s.input.coarse || s.input.touch
 }
 
 func (s *NodeEditorState) portHitRadius() float64 {
@@ -97,19 +97,19 @@ func (s *NodeEditorState) dragThreshold() float64 {
 // phone spends its frame budget on the movement the finger sees, not on text
 // that is about to be redrawn.
 func (s *NodeEditorState) lowDetail() bool {
-	return s.touch && (s.pinch.active || s.mode == modePan || s.mode == modeResize)
+	return s.input.touch && (s.input.pinch.active || s.input.mode == modePan || s.input.mode == modeResize)
 }
 
 // armLongPress starts watching a finger's press and asks the window to check
 // it once the delay is up.
 func (s *NodeEditorState) armLongPress(world, screen graph.Point) {
-	if !s.touch || s.ctx == nil {
+	if !s.input.touch || s.ctx == nil {
 		return
 	}
-	if s.props.Events.OnContextMenu == nil && s.props.Events.OnCreateNodeMenu == nil && !s.props.AddSearch {
+	if s.props.Events.OnContextMenu == nil && s.props.Events.OnCreateNodeMenu == nil && !s.props.Behavior.AddSearch {
 		return
 	}
-	s.longPress = nodeEditorLongPress{
+	s.input.longPress = nodeEditorLongPress{
 		armed:  true,
 		world:  world,
 		screen: screen,
@@ -119,23 +119,23 @@ func (s *NodeEditorState) armLongPress(world, screen graph.Point) {
 }
 
 func (s *NodeEditorState) disarmLongPress() {
-	s.longPress = nodeEditorLongPress{}
+	s.input.longPress = nodeEditorLongPress{}
 }
 
 // checkLongPress opens the context menu once a resting finger outlives the
 // delay. A press that moved or a host that takes the gesture cancels it.
 func (s *NodeEditorState) checkLongPress() {
-	lp := &s.longPress
+	lp := &s.input.longPress
 	if !lp.armed {
 		return
 	}
-	switch s.mode {
+	switch s.input.mode {
 	case modePressNode, modePressGroup, modePressAnnotation, modePressEdge, modePressEmpty:
 	default:
 		s.disarmLongPress()
 		return
 	}
-	if s.lastLocal.Distance(lp.from) > s.dragThreshold() {
+	if s.input.lastLocal.Distance(lp.from) > s.dragThreshold() {
 		s.disarmLongPress()
 		return
 	}
@@ -157,12 +157,12 @@ func (s *NodeEditorState) touchEvent(t ui.Touch) {
 	}
 	switch t.Phase {
 	case ui.TouchBegan, ui.TouchMoved:
-		if s.fingers == nil {
-			s.fingers = map[uint64]graph.Point{}
+		if s.input.fingers == nil {
+			s.input.fingers = map[uint64]graph.Point{}
 		}
-		s.fingers[t.ID] = graph.Point{X: float64(t.X), Y: float64(t.Y)}
+		s.input.fingers[t.ID] = graph.Point{X: float64(t.X), Y: float64(t.Y)}
 	case ui.TouchEnded, ui.TouchCanceled:
-		delete(s.fingers, t.ID)
+		delete(s.input.fingers, t.ID)
 	}
 	s.updatePinch()
 }
@@ -175,7 +175,7 @@ func (s *NodeEditorState) updatePinch() {
 	}
 	var points [2]graph.Point
 	n := 0
-	for _, at := range s.fingers {
+	for _, at := range s.input.fingers {
 		if n == 2 {
 			break
 		}
@@ -183,7 +183,7 @@ func (s *NodeEditorState) updatePinch() {
 		n++
 	}
 	if n < 2 {
-		s.pinch = nodeEditorPinch{}
+		s.input.pinch = nodeEditorPinch{}
 		return
 	}
 	mid := graph.Point{
@@ -191,27 +191,27 @@ func (s *NodeEditorState) updatePinch() {
 		Y: (points[0].Y + points[1].Y) / 2,
 	}
 	distance := points[0].Distance(points[1])
-	if !s.pinch.active {
+	if !s.input.pinch.active {
 		// A host gesture owns the press; let it finish before pinch takes over.
-		if s.mode == modeHost {
+		if s.input.mode == modeHost {
 			return
 		}
-		if s.mode != modeIdle {
+		if s.input.mode != modeIdle {
 			s.cancelGesture()
 		}
 		s.disarmLongPress()
-		s.touch = true
-		s.pinch = nodeEditorPinch{
+		s.input.touch = true
+		s.input.pinch = nodeEditorPinch{
 			active: true, start: mid, span: distance, view: s.View.Normalized(),
 		}
 		s.invalidate()
 		return
 	}
-	if s.pinch.span >= float64(nodeTouchPinchMin) && distance >= float64(nodeTouchPinchMin) {
+	if s.input.pinch.span >= float64(nodeTouchPinchMin) && distance >= float64(nodeTouchPinchMin) {
 		// Cumulative, not per frame: a frame that arrives with one finger
 		// already moved must not pan the world on its own.
-		zoom := clampf(s.pinch.view.Zoom*distance/s.pinch.span, s.minZoom(), s.maxZoom())
-		world := s.pinch.view.ScreenToWorld(s.pinch.start)
+		zoom := clampf(s.input.pinch.view.Zoom*distance/s.input.pinch.span, s.minZoom(), s.maxZoom())
+		world := s.input.pinch.view.ScreenToWorld(s.input.pinch.start)
 		next := graph.Viewport{
 			Pan:  graph.Point{X: world.X - mid.X/zoom, Y: world.Y - mid.Y/zoom},
 			Zoom: zoom,

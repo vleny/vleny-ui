@@ -31,14 +31,14 @@ func (s *NodeEditorState) openAddFromLink(world, screen graph.Point, source grap
 }
 
 func (s *NodeEditorState) openAddAt(world, screen graph.Point, source graph.PortID, edge graph.EdgeID, fromLink bool) bool {
-	if s == nil || s.props.ReadOnly {
+	if s == nil || s.props.Behavior.ReadOnly {
 		return false
 	}
 	if fromLink {
-		if !s.props.Links.PaletteOnEmpty {
+		if !s.props.Behavior.Links.PaletteOnEmpty {
 			return false
 		}
-	} else if !s.props.AddSearch {
+	} else if !s.props.Behavior.AddSearch {
 		return false
 	}
 	g := s.activeGraph()
@@ -48,30 +48,30 @@ func (s *NodeEditorState) openAddAt(world, screen graph.Point, source graph.Port
 	if len(s.props.Registry.NodeTypes()) == 0 {
 		return false
 	}
-	if source != 0 && g.Ports[source] == nil {
+	if source != 0 && g.Port(source) == nil {
 		return false
 	}
-	s.addOpen.Set(true)
-	s.addQuery.Set("")
-	s.addCursor.Set(0)
-	s.addWorld = world
-	s.addAnchor = screen
-	s.addSource = source
-	s.addEdge = edge
+	s.overlay.addOpen.Set(true)
+	s.overlay.addQuery.Set("")
+	s.overlay.addCursor.Set(0)
+	s.overlay.addWorld = world
+	s.overlay.addAnchor = screen
+	s.overlay.addSource = source
+	s.overlay.addEdge = edge
 	return true
 }
 
 // closeAdd dismisses the palette. focus returns the keyboard to the canvas so
 // the shortcuts work again once the input releases the keyboard.
 func (s *NodeEditorState) closeAdd(focus bool) {
-	if s == nil || !s.addOpen.Peek() {
+	if s == nil || !s.overlay.addOpen.Peek() {
 		return
 	}
-	s.addOpen.Set(false)
-	s.addQuery.Set("")
-	s.addCursor.Set(0)
-	s.addSource = 0
-	s.addEdge = 0
+	s.overlay.addOpen.Set(false)
+	s.overlay.addQuery.Set("")
+	s.overlay.addCursor.Set(0)
+	s.overlay.addSource = 0
+	s.overlay.addEdge = 0
 	if focus && s.ctx != nil && s.area.Valid() {
 		area := s.area
 		s.ctx.Post(func() {
@@ -92,7 +92,7 @@ func (s *NodeEditorState) chooseAdd(typeID graph.NodeTypeID) bool {
 	}
 	g := s.activeGraph()
 	reg := s.props.Registry
-	if s.props.ReadOnly || g == nil || reg == nil {
+	if s.props.Behavior.ReadOnly || g == nil || reg == nil {
 		return false
 	}
 	if _, ok := reg.Node(typeID); !ok {
@@ -101,17 +101,17 @@ func (s *NodeEditorState) chooseAdd(typeID graph.NodeTypeID) bool {
 	// Build the node on a clone and capture it with the same command a host
 	// uses, so the live graph is untouched until History applies it.
 	staged := g.Clone()
-	n, err := staged.NewNode(reg, typeID, s.addWorld)
+	n, err := staged.NewNode(reg, typeID, s.overlay.addWorld)
 	if err != nil || n == nil {
 		return false
 	}
 	addCmd := graph.NewAddNode(staged, n.ID)
 	addCmd.Name = "Add node"
 	cmds := []graph.Command{addCmd}
-	if s.addSource != 0 && s.props.Links.AutoConnect {
-		if from, to, ok := s.linkTarget(staged, n, s.addSource, s.addEdge); ok {
-			if s.addEdge != 0 && g.Edges[s.addEdge] != nil {
-				cmds = append(cmds, graph.NewRemoveEdges(g, []graph.EdgeID{s.addEdge}))
+	if s.overlay.addSource != 0 && s.props.Behavior.Links.AutoConnect {
+		if from, to, ok := s.linkTarget(staged, n, s.overlay.addSource, s.overlay.addEdge); ok {
+			if s.overlay.addEdge != 0 && g.Edge(s.overlay.addEdge) != nil {
+				cmds = append(cmds, graph.NewRemoveEdges(g, []graph.EdgeID{s.overlay.addEdge}))
 			}
 			cmds = append(cmds, graph.NewConnect(from, to, reg))
 		}
@@ -127,7 +127,7 @@ func (s *NodeEditorState) chooseAdd(typeID graph.NodeTypeID) bool {
 	s.Selection.AddNode(n.ID)
 	s.selectionChanged()
 	s.fullGeometry()
-	s.diagRev = 0
+	s.proj.diagRev = 0
 	label := n.Title
 	if label == "" {
 		label = addCmd.Name
@@ -141,7 +141,7 @@ func (s *NodeEditorState) chooseAdd(typeID graph.NodeTypeID) bool {
 // source. oldEdge is ignored so a reconnect can reuse its port.
 func (s *NodeEditorState) linkTarget(g *graph.Graph, n *graph.Node, source graph.PortID, oldEdge graph.EdgeID) (from, to graph.PortID, ok bool) {
 	reg := s.props.Registry
-	sp := g.Ports[source]
+	sp := g.Port(source)
 	if sp == nil || n == nil {
 		return 0, 0, false
 	}
@@ -178,7 +178,7 @@ func (s *NodeEditorState) filterAddTypes(types []*graph.NodeType) []*graph.NodeT
 	if g == nil {
 		return nil
 	}
-	sp := g.Ports[s.addSource]
+	sp := g.Port(s.overlay.addSource)
 	if sp == nil {
 		return types
 	}
@@ -205,7 +205,8 @@ func (s *NodeEditorState) typeAcceptsLink(g *graph.Graph, t *graph.NodeType, sp 
 	if len(specs) == 0 {
 		return false
 	}
-	if g.Rules.SkipTypeCheck {
+	rules := g.Rules()
+	if rules.SkipTypeCheck {
 		return true
 	}
 	for _, spec := range specs {
@@ -217,7 +218,7 @@ func (s *NodeEditorState) typeAcceptsLink(g *graph.Graph, t *graph.NodeType, sp 
 		if !ok {
 			continue
 		}
-		if kind == graph.ExplicitConversion && g.Rules.RejectConversions {
+		if kind == graph.ExplicitConversion && rules.RejectConversions {
 			continue
 		}
 		return true
@@ -251,10 +252,10 @@ func (s *NodeEditorState) buildAddPalette() {
 		return
 	}
 	types := s.props.Registry.NodeTypes()
-	if s.addSource != 0 && s.props.Links.FilterPalette {
+	if s.overlay.addSource != 0 && s.props.Behavior.Links.FilterPalette {
 		types = s.filterAddTypes(types)
 	}
-	if len(types) == 0 && s.addSource == 0 {
+	if len(types) == 0 && s.overlay.addSource == 0 {
 		return
 	}
 	tk, labels := theme.Of(), s.props.Labels
@@ -262,10 +263,10 @@ func (s *NodeEditorState) buildAddPalette() {
 	// A finger needs a full touch target per row; a mouse keeps the denser
 	// list it is used to.
 	rowH := float32(InlineHeight)
-	if s.coarse {
+	if s.input.coarse {
 		rowH = nodeTouchRowHeight
 	}
-	matches := commandMatches(commands, s.addQuery.Peek(), false)
+	matches := commandMatches(commands, s.overlay.addQuery.Peek(), false)
 	listH := float32(0)
 	switch {
 	case len(matches) == 0 && labels.AddEmpty != "":
@@ -322,8 +323,8 @@ func (s *NodeEditorState) buildAddPalette() {
 			ui.Text(labels.AddTitle).Style(style.FontSize(MetaSize), style.FixedLineHeight(MetaLine), style.FontWeight(style.Weight(
 				fontWeightMedium)), style.TextColor(theme.TextTertiary), style.SingleLine(true))
 		}
-		in := ui.TextInput(s.addQuery).Placeholder(labels.AddPlaceholder)
-		if s.coarse {
+		in := ui.TextInput(s.overlay.addQuery).Placeholder(labels.AddPlaceholder)
+		if s.input.coarse {
 			in.Style(style.Height(rowH))
 		}
 		in.AutoFocus()
@@ -331,16 +332,16 @@ func (s *NodeEditorState) buildAddPalette() {
 			// The field may hold text ahead of the bound query, so match the
 			// keys against the text as it comes.
 			found := commandMatches(commands, k.Text(), false)
-			cursor := s.addCursor.Peek()
+			cursor := s.overlay.addCursor.Peek()
 			switch k.Key {
 			case ui.KeyDown:
-				s.addCursor.Set(clampMatch(cursor+1, len(found)))
+				s.overlay.addCursor.Set(clampMatch(cursor+1, len(found)))
 			case ui.KeyUp:
-				s.addCursor.Set(clampMatch(cursor-1, len(found)))
+				s.overlay.addCursor.Set(clampMatch(cursor-1, len(found)))
 			case ui.KeyHome:
-				s.addCursor.Set(0)
+				s.overlay.addCursor.Set(0)
 			case ui.KeyEnd:
-				s.addCursor.Set(max(len(found)-1, 0))
+				s.overlay.addCursor.Set(max(len(found)-1, 0))
 			case ui.KeyEnter:
 				if len(found) > 0 {
 					s.chooseAdd(types[found[clampMatch(cursor, len(found))]].ID)
@@ -375,7 +376,7 @@ func (s *NodeEditorState) addList(
 	emptyText string, rowH, maxH float32,
 ) {
 	matches := ui.NewMemoFunc(func() []nodeAddMatch {
-		query := s.addQuery.Get()
+		query := s.overlay.addQuery.Get()
 		found := commandMatches(commands, query, false)
 		out := make([]nodeAddMatch, len(found))
 		for i, idx := range found {
@@ -414,7 +415,7 @@ func (s *NodeEditorState) addRow(
 	tk *theme.Tokens, t *graph.NodeType, cmd Command,
 	m nodeAddMatch, rowH float32,
 ) {
-	chosen := func() bool { return clampMatch(s.addCursor.Get(), m.count) == m.pos }
+	chosen := func() bool { return clampMatch(s.overlay.addCursor.Get(), m.count) == m.pos }
 	row := ui.ButtonBase().Key(nodeAddRowKey(t.ID)).Label(cmd.Label).
 		Style(
 			style.Height(rowH),
@@ -464,7 +465,7 @@ func (s *NodeEditorState) addOrigin(w, h float32) (float32, float32) {
 		availW, availH = 800, 600
 	}
 	w, h = min(w, availW), min(h, availH)
-	ax, ay := float32(s.addAnchor.X), float32(s.addAnchor.Y)
+	ax, ay := float32(s.overlay.addAnchor.X), float32(s.overlay.addAnchor.Y)
 	x, y := ax+nodeAddOffset, ay+nodeAddOffset
 	if x+w > availW {
 		x = ax - nodeAddOffset - w

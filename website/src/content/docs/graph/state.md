@@ -4,6 +4,8 @@ summary: "选中、视口、历史与对齐、分布、折叠等编辑动作。"
 entries:
   - "NodeEditorState"
   - "NewNodeEditorState"
+  - "Invalidate"
+  - "RefreshGeometry"
   - "NodeEditorAxis"
   - "NodeEditorAlignment"
   - "AlignSelection"
@@ -66,9 +68,9 @@ type NodeEditorState struct {
 | `SelectionBounds(g, reg)` | 选中实体的世界包围盒。 |
 | `CenterOn(p)` | 平移视图，使世界点落在画布中心。 |
 | `ZoomTo(zoom)` | 以画布中心缩放。 |
-| `Reveal(g, reg, target)` | 平移并缩放，使 `graph.EntityRef` 指向的实体可见。 |
+| `Reveal(g, reg, target)` | 平移视图，使 `graph.EntityRef` 指向的实体落在画布中心；子图沿宿主节点定位。 |
 
-视口变化通过 `OnViewportChange` 报告；直接写 `View` 不触发回调。
+视口变化通过 `OnViewportChange` 报告；直接写 `View` 后调用 `Invalidate()` 才会报告并重绘。通过 `Graph` 的 setter 或命令改图时，修订号会带着几何一起更新；如果直接写 `Node`、`Edge` 字段，改完调用 `RefreshGeometry()` 强制重建投影。
 
 ### 选中与历史
 
@@ -91,7 +93,7 @@ type NodeEditorState struct {
 | `EnterSubgraph(g, node)` | 打开子图宿主节点的定义。 |
 | `ExitSubgraph()` | 关闭最内层定义。 |
 | `Path()` | 由外到内的宿主节点 ID。 |
-| `ActiveGraph(root)` | 当前正在编辑的图。 |
+| `ActiveGraph(fallback...)` | 当前正在编辑的图；没有绑定根图时才用可选的 fallback。 |
 | `Root()` | 调用方最初传入的根图。 |
 
 进入与退出都会清空选中并请求一次适应视图。
@@ -122,7 +124,7 @@ type NodeEditorState struct {
 | `UngroupSelection()` | 删除选中组，保留全部节点与连线。 |
 | `CreateGroup(rect, title)` | 在给定世界矩形新建空组；之后可把节点拖进去。 |
 | `FitGroup(id)` | 把组框收紧到成员外接范围，留出标题栏与内边距。 |
-| `SetGroupTitle(id, title)` / `SetGroupColor(id, color)` | 改名或设置调色板键；键由 `NodeEditorProps.GroupColors` 解释。 |
+| `SetGroupTitle(id, title)` / `SetGroupColor(id, color)` | 改名或设置调色板键；键由 `NodeEditorProps.Style.GroupColors` 解释。 |
 | `SetGroupCollapsed(id, collapsed)` | 折叠或展开组框。 |
 | `BeginGroupRegion()` / `CancelGroupRegion()` | 待命「圈出区域」：下一次在空白处拖动直接画出空组。`GroupRegionArmed()` 查询是否待命。 |
 

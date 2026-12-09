@@ -85,14 +85,14 @@ func (s *NodeEditorState) resizeHandleRadius() float32 {
 // canResizeNode reports whether the node may show and use resize handles. A
 // collapsed node draws no body, so it has no handle either.
 func (s *NodeEditorState) canResizeNode(node graph.NodeID) bool {
-	if !s.props.Resizable || s.props.ReadOnly {
+	if !s.props.Behavior.Resizable || s.props.Behavior.ReadOnly {
 		return false
 	}
 	if s.active == nil {
 		return false
 	}
-	n := s.active.Nodes[node]
-	gm := s.geom[node]
+	n := s.active.Node(node)
+	gm := s.proj.geom[node]
 	return n != nil && gm != nil && !gm.hidden && !n.Collapsed
 }
 
@@ -103,7 +103,7 @@ func (s *NodeEditorState) nodeResizeHandleNear(node graph.NodeID, world graph.Po
 	if !s.canResizeNode(node) {
 		return nodeResizeNone, 0
 	}
-	gm := s.geom[node]
+	gm := s.proj.geom[node]
 	if gm == nil {
 		return nodeResizeNone, 0
 	}
@@ -133,7 +133,7 @@ func (s *NodeEditorState) nodeResizeHandleAt(node graph.NodeID, world graph.Poin
 // outside the rect, and at low zoom a bottom corner can sit inside the bottom
 // port's hit radius, where the handle is the more deliberate target.
 func (s *NodeEditorState) nodeResizeHandleUnder(world graph.Point) (graph.NodeID, nodeEditorResizeHandle) {
-	if !s.props.Resizable || s.props.ReadOnly || s.active == nil {
+	if !s.props.Behavior.Resizable || s.props.Behavior.ReadOnly || s.active == nil {
 		return 0, nodeResizeNone
 	}
 	radius := float64(s.resizeHandleRadius()) / s.View.Normalized().Zoom
@@ -141,7 +141,7 @@ func (s *NodeEditorState) nodeResizeHandleUnder(world graph.Point) (graph.NodeID
 	var node graph.NodeID
 	hit := nodeResizeNone
 	q := graph.RectXY(world.X-radius, world.Y-radius, 2*radius, 2*radius)
-	for _, id := range s.nodeGrid.Query(q) {
+	for _, id := range s.nodeQuery(q) {
 		h, d := s.nodeResizeHandleNear(id, world)
 		if h == nodeResizeNone {
 			continue
@@ -171,16 +171,16 @@ func (s *NodeEditorState) prepareNodeResize(node graph.NodeID, handle nodeEditor
 		active:     true,
 		handle:     handle,
 		node:       node,
-		start:      s.lastWorld,
-		localStart: s.lastLocal,
+		start:      s.input.lastWorld,
+		localStart: s.input.lastLocal,
 		additive:   additive,
 		before:     make(map[graph.NodeID]graph.NodeState, len(ids)),
 		sizes:      make(map[graph.NodeID]graph.Size, len(ids)),
 		gesture:    s.nextGesture("resize", uint64(node)),
 	}
 	for _, id := range ids {
-		n := g.Nodes[id]
-		gm := s.geom[id]
+		n := g.Node(id)
+		gm := s.proj.geom[id]
 		if n == nil || gm == nil || gm.hidden || n.Collapsed {
 			continue
 		}
@@ -191,7 +191,7 @@ func (s *NodeEditorState) prepareNodeResize(node graph.NodeID, handle nodeEditor
 	if len(rz.nodes) == 0 {
 		return false
 	}
-	s.resize = rz
+	s.input.resize = rz
 	return true
 }
 
@@ -200,15 +200,15 @@ func (s *NodeEditorState) prepareNodeResize(node graph.NodeID, handle nodeEditor
 func (s *NodeEditorState) minNodeSize(n *graph.Node) graph.Size {
 	w := float64(nodeResizeMinWidth)
 	h := float64(nodeResizeMinHeight)
-	if s.props.MinNodeSize.W > 0 {
-		w = s.props.MinNodeSize.W
+	if s.props.Behavior.MinNodeSize.W > 0 {
+		w = s.props.Behavior.MinNodeSize.W
 	}
-	if s.props.MinNodeSize.H > 0 {
-		h = s.props.MinNodeSize.H
+	if s.props.Behavior.MinNodeSize.H > 0 {
+		h = s.props.Behavior.MinNodeSize.H
 	} else if n != nil && s.active != nil {
 		ins, outs := 0, 0
 		for _, pid := range n.Ports {
-			p := s.active.Ports[pid]
+			p := s.active.Port(pid)
 			if p == nil {
 				continue
 			}
@@ -237,22 +237,22 @@ func (s *NodeEditorState) minNodeSize(n *graph.Node) graph.Size {
 // keeps one gesture, so the whole drag undoes in a single step.
 func (s *NodeEditorState) applyNodeResize(world graph.Point, aspect bool) {
 	g := s.active
-	rz := &s.resize
+	rz := &s.input.resize
 	if g == nil || !rz.active || len(rz.nodes) == 0 {
 		return
 	}
-	if s.lastLocal.Distance(rz.localStart) < s.dragThreshold() {
+	if s.input.lastLocal.Distance(rz.localStart) < s.dragThreshold() {
 		return
 	}
 	dx := world.X - rz.start.X
 	dy := world.Y - rz.start.Y
-	if s.props.SnapToGrid {
+	if s.props.Behavior.SnapToGrid {
 		dx, dy = s.snapResizeDelta(rz, dx, dy)
 	}
 	primary := rz.sizes[rz.node]
 	var dw, dh float64
 	if rz.handle.changesX() {
-		minW := s.minNodeSize(g.Nodes[rz.node]).W
+		minW := s.minNodeSize(g.Node(rz.node)).W
 		want := primary.W + dx
 		if rz.handle.west() {
 			want = primary.W - dx
@@ -260,7 +260,7 @@ func (s *NodeEditorState) applyNodeResize(world graph.Point, aspect bool) {
 		dw = max(want, minW) - primary.W
 	}
 	if rz.handle.changesY() {
-		minH := s.minNodeSize(g.Nodes[rz.node]).H
+		minH := s.minNodeSize(g.Node(rz.node)).H
 		want := primary.H + dy
 		if rz.handle.north() {
 			want = primary.H - dy
@@ -276,7 +276,7 @@ func (s *NodeEditorState) applyNodeResize(world graph.Point, aspect bool) {
 		} else {
 			dw = dh * ratio
 		}
-		minSize := s.minNodeSize(g.Nodes[rz.node])
+		minSize := s.minNodeSize(g.Node(rz.node))
 		if primary.W+dw < minSize.W || primary.H+dh < minSize.H {
 			scale := max(minSize.W/primary.W, minSize.H/primary.H)
 			dw = primary.W*scale - primary.W
@@ -289,7 +289,7 @@ func (s *NodeEditorState) applyNodeResize(world graph.Point, aspect bool) {
 		b := rz.before[id]
 		a := b
 		size := rz.sizes[id]
-		minSize := s.minNodeSize(g.Nodes[id])
+		minSize := s.minNodeSize(g.Node(id))
 		if rz.handle.changesX() {
 			a.Size.W = max(size.W+dw, minSize.W)
 			// A west handle moves the left edge with the width, so the right
@@ -350,7 +350,7 @@ func (s *NodeEditorState) snapResizeDelta(rz *nodeEditorResize, dx, dy float64) 
 }
 
 func (s *NodeEditorState) commitNodeResize() {
-	rz := &s.resize
+	rz := &s.input.resize
 	if !rz.active || !rz.applied {
 		return
 	}
@@ -374,14 +374,14 @@ func nodeResizeCursor(h nodeEditorResizeHandle) style.CursorShape {
 // the hovered node, or a lone selected node. A large selection does not paint
 // hundreds of handles.
 func (s *NodeEditorState) resizeHandleNodes() []graph.NodeID {
-	if !s.props.Resizable || s.props.ReadOnly || s.active == nil {
+	if !s.props.Behavior.Resizable || s.props.Behavior.ReadOnly || s.active == nil {
 		return nil
 	}
-	if s.mode == modeResize && s.resize.active {
-		return []graph.NodeID{s.resize.node}
+	if s.input.mode == modeResize && s.input.resize.active {
+		return []graph.NodeID{s.input.resize.node}
 	}
-	if s.hover.kind == hitNode {
-		return []graph.NodeID{s.hover.node}
+	if s.input.hover.kind == hitNode {
+		return []graph.NodeID{s.input.hover.node}
 	}
 	ids := s.Selection.NodeIDs()
 	if len(ids) == 1 {
@@ -405,15 +405,15 @@ func (s *NodeEditorState) drawResizeHandles(p *ui.Painter, ox, oy float32) {
 		if !s.canResizeNode(id) {
 			continue
 		}
-		gm := s.geom[id]
+		gm := s.proj.geom[id]
 		if gm == nil || gm.rect.W*zoom < float64(side)*2 || gm.rect.H*zoom < float64(side)*2 {
 			continue
 		}
 		active := nodeResizeNone
-		if s.mode == modeResize && s.resize.active {
-			active = s.resize.handle
-		} else if s.hover.kind == hitNode && s.hover.node == id {
-			active = s.nodeResizeHandleAt(id, s.lastWorld)
+		if s.input.mode == modeResize && s.input.resize.active {
+			active = s.input.resize.handle
+		} else if s.input.hover.kind == hitNode && s.input.hover.node == id {
+			active = s.nodeResizeHandleAt(id, s.input.lastWorld)
 		}
 		for _, hp := range nodeResizeHandlePoints(gm.rect) {
 			sp := s.worldToScreen(hp.at, ox, oy)
@@ -432,10 +432,10 @@ func (s *NodeEditorState) drawResizeHandles(p *ui.Painter, ox, oy float32) {
 
 // canResizeAnnotation reports whether a note may show and use frame handles.
 func (s *NodeEditorState) canResizeAnnotation(id graph.AnnotationID) bool {
-	if !s.props.ResizableAnnotations || s.props.ReadOnly || s.active == nil {
+	if !s.props.Behavior.ResizableAnnotations || s.props.Behavior.ReadOnly || s.active == nil {
 		return false
 	}
-	a := s.active.Annotations[id]
+	a := s.active.Annotation(id)
 	return a != nil && !a.Rect.Empty()
 }
 
@@ -445,7 +445,7 @@ func (s *NodeEditorState) annotationResizeHandleNear(id graph.AnnotationID, worl
 	if !s.canResizeAnnotation(id) {
 		return nodeResizeNone, 0
 	}
-	a := s.active.Annotations[id]
+	a := s.active.Annotation(id)
 	zoom := s.View.Normalized().Zoom
 	side := float64(s.resizeHandleSize())
 	if a.Rect.W*zoom < side*2 || a.Rect.H*zoom < side*2 {
@@ -464,7 +464,7 @@ func (s *NodeEditorState) annotationResizeHandleNear(id graph.AnnotationID, worl
 
 // annotationResizeHandleUnder finds the handle of the lone selected note.
 func (s *NodeEditorState) annotationResizeHandleUnder(world graph.Point) (graph.AnnotationID, nodeEditorResizeHandle) {
-	if !s.props.ResizableAnnotations || s.props.ReadOnly || s.active == nil {
+	if !s.props.Behavior.ResizableAnnotations || s.props.Behavior.ReadOnly || s.active == nil {
 		return 0, nodeResizeNone
 	}
 	ids := s.Selection.AnnotationIDs()
@@ -479,10 +479,10 @@ func (s *NodeEditorState) prepareAnnotationResize(id graph.AnnotationID, handle 
 	if !s.canResizeAnnotation(id) || handle == nodeResizeNone {
 		return false
 	}
-	a := s.active.Annotations[id]
-	s.aresize = nodeEditorAnnotationResize{
+	a := s.active.Annotation(id)
+	s.input.aresize = nodeEditorAnnotationResize{
 		active: true, handle: handle, annotation: id,
-		start: s.lastWorld, localStart: s.lastLocal,
+		start: s.input.lastWorld, localStart: s.input.lastLocal,
 		before: graph.StateOfAnnotation(a), gesture: s.nextGesture("note-resize", uint64(id)),
 	}
 	return true
@@ -490,21 +490,21 @@ func (s *NodeEditorState) prepareAnnotationResize(id graph.AnnotationID, handle 
 
 func (s *NodeEditorState) applyAnnotationResize(world graph.Point) {
 	g := s.active
-	rz := &s.aresize
+	rz := &s.input.aresize
 	if g == nil || !rz.active {
 		return
 	}
-	a := g.Annotations[rz.annotation]
+	a := g.Annotation(rz.annotation)
 	if a == nil {
 		return
 	}
-	if s.lastLocal.Distance(rz.localStart) < s.dragThreshold() {
+	if s.input.lastLocal.Distance(rz.localStart) < s.dragThreshold() {
 		return
 	}
 	dx := world.X - rz.start.X
 	dy := world.Y - rz.start.Y
 	step := 0.0
-	if s.props.SnapToGrid {
+	if s.props.Behavior.SnapToGrid {
 		step = s.gridSize()
 	}
 	b := rz.before.Rect
@@ -562,25 +562,27 @@ func (s *NodeEditorState) applyAnnotationResize(world graph.Point) {
 		return
 	}
 	rz.applied = true
+	// Notes are drawn from their own rect; the projection did not change.
+	s.proj.rev = g.Revision()
 	s.invalidate()
 }
 
 func (s *NodeEditorState) commitAnnotationResize() {
-	if !s.aresize.active || !s.aresize.applied {
+	if !s.input.aresize.active || !s.input.aresize.applied {
 		return
 	}
-	s.pendingChange(NodeEditorChangeResize, "Resize note", nil, nil)
+	s.pendingChange(NodeEditorChangeResize, "Resize note", nil, nil, graph.AnnotationRef(s.input.aresize.annotation))
 	s.invalidate()
 }
 
 // resizeHandleAnnotation picks the note whose frame handles to draw: the one
 // being resized or the lone selected one.
 func (s *NodeEditorState) resizeHandleAnnotation() graph.AnnotationID {
-	if !s.props.ResizableAnnotations || s.props.ReadOnly || s.active == nil {
+	if !s.props.Behavior.ResizableAnnotations || s.props.Behavior.ReadOnly || s.active == nil {
 		return 0
 	}
-	if s.mode == modeAnnotationResize && s.aresize.active {
-		return s.aresize.annotation
+	if s.input.mode == modeAnnotationResize && s.input.aresize.active {
+		return s.input.aresize.annotation
 	}
 	if ids := s.Selection.AnnotationIDs(); len(ids) == 1 {
 		return ids[0]
@@ -595,7 +597,7 @@ func (s *NodeEditorState) drawAnnotationResizeHandles(p *ui.Painter, ox, oy floa
 	if id == 0 || s.tk == nil || !s.canResizeAnnotation(id) {
 		return
 	}
-	a := s.active.Annotations[id]
+	a := s.active.Annotation(id)
 	if a == nil {
 		return
 	}
@@ -607,10 +609,10 @@ func (s *NodeEditorState) drawAnnotationResizeHandles(p *ui.Painter, ox, oy floa
 	half := side / 2
 	radius := float32(2)
 	active := nodeResizeNone
-	if s.mode == modeAnnotationResize && s.aresize.active {
-		active = s.aresize.handle
+	if s.input.mode == modeAnnotationResize && s.input.aresize.active {
+		active = s.input.aresize.handle
 	} else if s.Selection.HasAnnotation(id) {
-		active, _ = s.annotationResizeHandleNear(id, s.lastWorld)
+		active, _ = s.annotationResizeHandleNear(id, s.input.lastWorld)
 	}
 	for _, hp := range nodeResizeHandlePoints(a.Rect) {
 		sp := s.worldToScreen(hp.at, ox, oy)
