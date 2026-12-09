@@ -66,7 +66,7 @@ view := func() {
 
 ### theme.Apply
 
-给当前窗口应用 `tokens` 并返回编译后的 `*ui.Theme`。随库的两套调色板复用包初始化时编译的共享主题；自定义调色板在首次调用时编译并登记，相同令牌随后复用同一主题。它在视图、handler 或 effect 里运行，`ui.Current()` 必须可用。
+给当前窗口应用 `tokens` 并返回编译后的 `*ui.Theme`。随库的两套调色板复用包初始化时编译的共享主题；自定义调色板在首次调用时编译并登记，相同令牌随后复用同一主题。它同时把应用外观源设成调色板的一侧，让窗口框架与平台自建的弹出菜单也跟上。它在视图、handler 或 effect 里运行，`ui.Current()` 必须可用。
 
 ```go title="view.go"
 light := ui.NewSignal(false)
@@ -85,7 +85,7 @@ func view() {
 
 ### theme.FollowSystem
 
-让当前窗口跟随系统的亮色 / 暗色外观，用的是库的两套共享主题。窗口一旦调用过 `theme.Apply` 就不再跟随系统，直到再次调用 `FollowSystem()` 或 `Context.SetTheme(nil)`。
+让当前窗口跟随系统的亮色 / 暗色外观，用的是库的两套共享主题。窗口一旦调用过 `theme.Apply` 就不再跟随系统，直到再次调用 `FollowSystem()` 或 `Context.SetTheme(nil)`。应用外观源同时交回系统，原生框架与平台自建的菜单重新跟随系统。
 
 ```go title="view.go"
 view := func() {
@@ -164,6 +164,9 @@ func FollowSystem()
 ### theme.Apply
 
 - 一次调用同时更新窗口的 MyGo 主题与 `theme.Of` 找得到的令牌，原生控件和库角色因此同源。
+- 同时把 MyGo 的应用外观源设成调色板的一侧：窗口框架与平台自建的弹出菜单（如工具栏溢出）由基座按外观源绘制，窗口主题到不了那里；不设时它们跟随系统，深色窗口在浅色系统上会弹出浅色菜单。
+- 外观源是全应用级的，窗口主题不是：多个窗口用不同主题时，原生框架与平台菜单取最后一次 `Apply` 的一侧。需要交回系统时调用 `FollowSystem`。
+- 在 `mygo.App` 就绪前（headless 测试与渲染）不设外观源，那里没有原生框架需要匹配。
 - 原生角色是 `s.Palette` token，跟随窗口主题；组件角色是 `s.LightDark` 对，按亮 / 暗外观解析。两者都在绘制时取色，所以 `Apply` 后同一份静态样式直接重画，不需要重建外壳。
 - 随库的 `theme.Dark()` / `theme.Light()` 复用包初始化时编译的共享主题；自定义 `Tokens` 按值缓存，相等的调色板只编译一次，复用同一个 `*ui.Theme` 与同一次登记。因此 effect 或 dynamic 里反复调用 `Apply` 不会不断新建主题。
 - 自定义调色板的非 accent 字段会到达 MyGo 原生控件与 `s.Palette` 角色；`s.LightDark` 组件角色保持不变，accent 派生角色跟随自定义 accent。
@@ -172,5 +175,6 @@ func FollowSystem()
 ### theme.FollowSystem
 
 - 内部调用 `Context.SetThemes(lightTheme, darkTheme)`；系统外观变化时 MyGo 自行切换。
+- 同时把应用外观源交回系统，原生框架与平台自建的菜单重新跟随系统。
 - 在 `Apply` 之后再调用它即可恢复跟随。
 - 与 `Apply` 一样需要在视图、handler 或 effect 里调用。

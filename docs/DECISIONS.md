@@ -269,6 +269,8 @@ secondary 的「…」是 body 的最后一个子项，因此窄窗口会先被�
 
 调用方若用 MyGo 的 `Theme.WithAccent` 改主题，`Selection` 与 `Focus` 会被它一并改回 accent 派生色；需要保持本库映射时用 `theme.Compile` 编译新调色板，不要改编译好的主题。
 
+窗口主题只覆盖 MyGo 绘制的控件；窗口框架与平台自建的弹出菜单（如工具栏的 `»` 溢出）跟应用外观源走。`theme.Apply` 因此同时把外观源设成调色板的一侧，`FollowSystem` 交回系统；否则深色窗口在浅色系统上会弹出一块浅色菜单。外观源是全应用级的，窗口主题不是：多个窗口用不同主题时，这些原生表面取最后一次 `Apply` 的一侧。
+
 ## L-042 单一令牌源与三层颜色
 
 `theme/tokens.go` 的 `Tokens` 与 `Dark()` / `Light()` 是颜色的唯一数值来源；`theme/scale.go` 是字号与圆角的唯一阶梯。组件读取颜色分三层：
