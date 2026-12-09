@@ -18,6 +18,7 @@ type dockTrack struct {
 	selected  map[string]dockSelection
 	dropped   map[string]bool
 	placement map[string]dockPlaced
+	active    dockSelection
 }
 
 func newDockTrack() *dockTrack {
@@ -36,6 +37,7 @@ type dockEvents struct {
 	focused   []DockTab
 	blurred   []DockTab
 	moved     []dockStateChange
+	active    *DockActive
 }
 
 // dockDragSession is one drag of a tab or a whole tabset, named by the
@@ -218,11 +220,16 @@ func (s *dockRenderState) settle() {
 		}
 	}
 	tr.placement = now
+
+	if tr.active.ident != s.activeSel.ident {
+		s.events.active = s.activeOut
+	}
+	tr.active = s.activeSel
 }
 
 // fire runs the events the build left, in the order a program sees them:
-// bodies come and go, the choice moves, a tab changes its home. A drag's
-// end is reported after them, by finish.
+// bodies come and go, the choice moves, the active host changes, a tab
+// changes its home. A drag's end is reported after them, by finish.
 func (s *dockRenderState) fire() {
 	p := s.props
 	for _, t := range s.events.unmounted {
@@ -244,6 +251,9 @@ func (s *dockRenderState) fire() {
 		if p.OnFocus != nil {
 			p.OnFocus(t)
 		}
+	}
+	if s.events.active != nil && p.OnActiveChange != nil {
+		p.OnActiveChange(*s.events.active)
 	}
 	for _, m := range s.events.moved {
 		if p.OnDockStateChange != nil {
@@ -280,4 +290,198 @@ func dockPlacements(l *DockLayout) map[string]dockPlaced {
 		add(dockHostOfFloat(&l.Floating[i], l), DockFloating)
 	}
 	return out
+}
+
+// dockActivePast is how many hosts the active one remembers behind it, so a
+// closed or emptied host hands the place back to one the pointer was in
+// before it.
+const dockActivePast = 16
+
+// setActive makes h the host a command acts on without naming a tab,
+// remembering the one before it for when h can no longer be active. It
+// reports a changed active host or tab at once: nothing about the drawing
+// changes, so no build waits for it, and a press that rebuilds the dock
+// would take the click or the drag it started.
+func (s *dockRenderState) setActive(h dockHost) {
+	if h.node == nil && h.border == nil && h.float == nil {
+		return
+	}
+	sel, out := dockActiveOf(h)
+	if out == nil {
+		return
+	}
+	k := dockHostKey(h)
+	if k == s.active && sel.ident == s.activeSel.ident {
+		return
+	}
+	if s.active != k {
+		if s.active != "" {
+			s.history = append(s.history, s.active)
+			if len(s.history) > dockActivePast {
+				s.history = s.history[len(s.history)-dockActivePast:]
+			}
+		}
+		s.active = k
+	}
+	s.activeSel, s.activeOut = sel, out
+	if s.track != nil {
+		s.track.active = sel
+	}
+	if s.props.OnActiveChange != nil {
+		s.props.OnActiveChange(*out)
+	}
+}
+
+// hostTakesActive reports whether h can be the active host: it still has a
+// chosen tab worth acting on, and a border is open.
+func hostTakesActive(h dockHost) bool {
+	switch h.kind {
+	case dockHostBorder:
+		return h.border != nil && h.border.Open && len(h.border.Tabs) > 0
+	case dockHostFloat:
+		return h.float != nil && len(h.float.Tabs) > 0
+	default:
+		return h.node != nil && len(h.node.Tabs) > 0
+	}
+}
+
+// hostFor finds the host a key names, if it still takes the active place.
+func (s *dockRenderState) hostFor(key string) (dockHost, bool) {
+	l := s.layout
+	if l == nil || key == "" {
+		return dockHost{}, false
+	}
+	switch key[0] {
+	case 'b':
+		for i := range l.Borders {
+			h := dockHostOfBorder(&l.Borders[i])
+			if dockHostKey(h) == key && hostTakesActive(h) {
+				return h, true
+			}
+		}
+	case 'f':
+		for i := range l.Floating {
+			h := dockHostOfFloat(&l.Floating[i], l)
+			if dockHostKey(h) == key && hostTakesActive(h) {
+				return h, true
+			}
+		}
+	default:
+		var found dockHost
+		ok := false
+		var walk func(*DockNode)
+		walk = func(n *DockNode) {
+			if n == nil || ok {
+				return
+			}
+			if n.Type == DockSplitNode {
+				walk(n.First)
+				walk(n.Second)
+				return
+			}
+			h := dockHostOfNode(n)
+			if dockHostKey(h) == key && hostTakesActive(h) {
+				found, ok = h, true
+			}
+		}
+		walk(l.Root)
+		return found, ok
+	}
+	return dockHost{}, false
+}
+
+// firstHost returns the first host with tabs the layout draws: the tree's
+// first tabset, then a border, then a floating panel.
+func (s *dockRenderState) firstHost() (dockHost, bool) {
+	l := s.layout
+	if l == nil {
+		return dockHost{}, false
+	}
+	var found dockHost
+	ok := false
+	var walk func(*DockNode)
+	walk = func(n *DockNode) {
+		if n == nil || ok {
+			return
+		}
+		if n.Type == DockSplitNode {
+			walk(n.First)
+			walk(n.Second)
+			return
+		}
+		if h := dockHostOfNode(n); hostTakesActive(h) {
+			found, ok = h, true
+		}
+	}
+	walk(l.Root)
+	if ok {
+		return found, true
+	}
+	for i := range l.Borders {
+		if h := dockHostOfBorder(&l.Borders[i]); hostTakesActive(h) {
+			return h, true
+		}
+	}
+	for i := range l.Floating {
+		if h := dockHostOfFloat(&l.Floating[i], l); hostTakesActive(h) {
+			return h, true
+		}
+	}
+	return dockHost{}, false
+}
+
+// resolveActive finds this build's active host: the one the pointer or a
+// choice made, or the best of those before it that still takes the place,
+// or the first host with tabs.
+func (s *dockRenderState) resolveActive() (dockHost, bool) {
+	if h, ok := s.hostFor(s.active); ok {
+		return h, true
+	}
+	for len(s.history) > 0 {
+		k := s.history[len(s.history)-1]
+		s.history = s.history[:len(s.history)-1]
+		if h, ok := s.hostFor(k); ok {
+			s.active = k
+			return h, true
+		}
+	}
+	if h, ok := s.firstHost(); ok {
+		s.active = dockHostKey(h)
+		return h, true
+	}
+	s.active = ""
+	return dockHost{}, false
+}
+
+// noteActive records the host a command acts on in this build, and the tab
+// it shows, for the events and the operations.
+func (s *dockRenderState) noteActive() {
+	h, ok := s.resolveActive()
+	if !ok {
+		s.activeSel, s.activeOut = dockSelection{}, nil
+		return
+	}
+	s.activeSel, s.activeOut = dockActiveOf(h)
+}
+
+// dockActiveOf returns the record of h as the active host, and the tab it
+// shows, or nil when it has no chosen tab to act on.
+func dockActiveOf(h dockHost) (dockSelection, *DockActive) {
+	tabs := h.tabs()
+	i := dockClampIndex(*h.selectedPtr(), len(tabs))
+	if i < 0 || i >= len(tabs) {
+		return dockSelection{}, nil
+	}
+	t := tabs[i]
+	sel := dockSelection{ident: dockHostKey(h) + "/" + dockTabIdentity(h, t, i), tab: t}
+	a := DockActive{Tab: t}
+	switch h.kind {
+	case dockHostBorder:
+		a.Border = h.border
+	case dockHostFloat:
+		a.Float = h.float
+	default:
+		a.Node = h.node
+	}
+	return sel, &a
 }

@@ -328,6 +328,13 @@ type DockProps struct {
 	// had no choice before.
 	OnFocus func(tab DockTab)
 	OnBlur  func(tab DockTab)
+	// OnActiveChange runs as the pointer presses another host, as a tab of
+	// the active host becomes chosen, and after a frame that made another
+	// host active without one: the first frame, or a host closing. It
+	// names where a command acts when the command names no tab, as Close
+	// or Split in an editor. A host that can no longer be active, as a
+	// closed border, hands the place back to the one before it.
+	OnActiveChange func(active DockActive)
 	// OnDragStart runs after the frame a tab starts dragging. OnDragEnd runs
 	// after the frame it stops, with dropped reporting whether a move took
 	// it; a drag given up with Escape reports false.
@@ -410,6 +417,9 @@ func Dock(layout *DockLayout, p DockProps) ui.Element {
 	dock.Children(func() {
 		ui.Dynamic(state.build)
 	})
+	// The operations of dock_ops.go find the state that draws a layout
+	// through this, so a command redraws what it changed.
+	dockRemember(layout, state)
 	return dock
 }
 
@@ -433,6 +443,9 @@ func (s *dockRenderState) build() {
 	// Floating panels sit above the split tree, as their own children of
 	// the dock, so they stay inside its box instead of the window's.
 	s.floats()
+	// The active host is resolved last: every host this build could name
+	// exists by now, and closing one falls back to the one before it.
+	s.noteActive()
 	s.settle()
 	// The model is the caller's and may have moved a panel, and floats
 	// clamps a panel into the dock; the panel styles read these signals, so
@@ -865,6 +878,7 @@ func DockRemoveTab(l *DockLayout, id string) bool {
 	} else if l.Maximized != "" && dockTabset(l.Root, l.Maximized) == nil {
 		l.Maximized = ""
 	}
+	dockBump(l)
 	return true
 }
 
@@ -1101,6 +1115,15 @@ type dockRenderState struct {
 	dragSession *dockDragSession
 	endingDrag  *dockDragSession
 	dragDropped map[string]bool
+
+	// The host a press or a chosen tab made active, by key, and the hosts it
+	// was before, newest last. The build resolves the first of them that
+	// still takes the active place, so closing a tool window falls back to
+	// the group the pointer was in before it.
+	active    string
+	history   []string
+	activeSel dockSelection
+	activeOut *DockActive
 
 	gen   uint64
 	fired uint64

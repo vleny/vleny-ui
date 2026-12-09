@@ -150,6 +150,12 @@ func drawDock(g *gallery) {
 				g.dockLayout = galleryDock()
 				g.dockRevision.Update(func(n int) int { return n + 1 })
 			})
+			vui.SecondaryButton("关闭活动标签").OnClick(func() {
+				// The command acts on the group the pointer last pressed.
+				if active, ok := vui.DockActiveOf(g.dockLayout); ok {
+					vui.DockRemoveTab(g.dockLayout, active.Tab.ID)
+				}
+			})
 			vui.SecondaryButton("打开第二个窗口").OnClick(func() {
 				if g.dockWindow != nil {
 					g.dockWindow.Show()
@@ -157,7 +163,7 @@ func drawDock(g *gallery) {
 				}
 				openDockWindow(g)
 			})
-			vui.Hint("关闭、浮动与停靠到边缘也可以从标签的右键菜单完成。")
+			vui.Hint("先点一下某个分组，「关闭活动标签」只作用于那个分组；关闭、浮动与停靠到边缘也可以从标签的右键菜单完成。")
 		})
 		ui.Dynamic(func() {
 			// Follow the reset button: it replaces the plain tree the page

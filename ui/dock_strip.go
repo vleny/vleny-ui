@@ -191,6 +191,7 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 			s.changed = true
 			s.bump()
 		}
+		s.setActive(host)
 		s.focusTab(host, target)
 		s.scrollTab(host, target)
 	}

@@ -4,6 +4,13 @@ summary: "画出分栏、标签与浮窗；拖放改写调用方的布局树，�
 entries:
   - "Dock"
   - "DockLabels"
+  - "DockActive"
+  - "DockActiveOf"
+  - "DockShow"
+  - "DockMove"
+  - "DockOpenBorder"
+  - "DockMaximize"
+  - "DockRestore"
 order: 0
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/dock.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Dock"
@@ -13,6 +20,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Dock"
 | --- | --- |
 | [`Dock`](#dock) | 画出分栏、标签与浮窗；拖放改写调用方的布局树，并报告生命周期与拖动事件。 |
 | [`DockLabels`](#docklabels) | 库自己绘制的按钮与菜单文案，全部由调用方提供。 |
+| [`DockShow` 等](#布局操作) | 按稳定 ID 选中、移动、开合与最大化，和拖放走同一套规则。 |
 
 ## 用法
 
@@ -65,12 +73,57 @@ Labels: vui.DockLabels{
 }
 ```
 
+### 布局操作
+
+命令面板、快捷键与导航历史需要在不重建视图的情况下操作布局。这些函数按标签或标签组的稳定 ID 操作，规则与拖放一致（`Locked`、`Protected`、`DropAllowed` 与固定标签的顺序），并让正在显示该布局的 dock 立即重画；没有 dock 显示时只改模型，调用方的下一次重建会画出结果。
+
+```go title="commands.go"
+vui.DockShow(layout, "terminal")                  // 选中标签；边栏标签会打开面板
+vui.DockMove(layout, "main.go", vui.DockDropTarget{Node: right})             // 并入右侧分组
+vui.DockMove(layout, "main.go", vui.DockDropTarget{Node: right, Edge: vui.DockBottom}) // 在下方拆出
+vui.DockOpenBorder(layout, vui.DockLeft, false) // 收起左侧工具面板
+vui.DockMaximize(layout, "editor")              // 只显示这个标签组
+vui.DockRestore(layout)                         // 还原
+```
+
+活动分组是「命令没有点名标签时作用在哪里」。指针按进某个分组、或选中它的标签时，它成为活动分组；`OnActiveChange` 立即报告，并带上该分组的选中标签与 `Node` / `Border` / `Float` 之一。边栏关上或分组空掉后，活动位置退回到之前的那个分组。`DockActiveOf` 可随时取当前的活动位置。
+
+```go title="view.go"
+props.OnActiveChange = func(a vui.DockActive) {
+	if a.Tab.ID != "" {
+		app.lastEditor = a.Tab.ID
+	}
+}
+```
+
 ## 签名
 
 ### Dock
 
 ```go title="func" sig
 func Dock(layout *DockLayout, p DockProps) ui.Element
+```
+
+### DockActive
+
+```go title="type" sig
+type DockActive struct {
+    Tab    DockTab
+    Node   *DockNode
+    Border *DockBorder
+    Float  *DockFloat
+}
+```
+
+### 布局操作
+
+```go title="func" sig
+func DockActiveOf(l *DockLayout) (DockActive, bool)
+func DockShow(l *DockLayout, id string) bool
+func DockMove(l *DockLayout, id string, target DockDropTarget) bool
+func DockOpenBorder(l *DockLayout, edge DockEdge, open bool) bool
+func DockMaximize(l *DockLayout, id string) bool
+func DockRestore(l *DockLayout) bool
 ```
 
 ### DockLabels
@@ -114,6 +167,7 @@ type DockLabels struct {
 | OnUnmount | func(DockTab) | 标签正文被丢弃后调用：布局删了标签，没有 `KeepAlive` 的标签失去选中，或标签离开原来的标签组。 |
 | OnFocus | func(DockTab) | 某个标签组选中的标签变成它时调用；首次绘制不报告。 |
 | OnBlur | func(DockTab) | 某个标签组选中的标签离开它时调用。 |
+| OnActiveChange | func(DockActive) | 活动分组或它的选中标签变化时调用；首帧、边栏关合等由构建产生的变化在下一次构建后报告。 |
 | OnDragStart | func(DockTab) | 标签开始拖动后调用。 |
 | OnDragEnd | func(DockTab, bool) | 拖动结束后调用；第二个参数表示这次拖动是否真的移动了标签，Escape 取消为 `false`。 |
 | OnResize | func(DockTab, float32, float32) | 标签正文尺寸变化后调用，单位为 DIP；保活但隐藏的正文保留上次尺寸，不报告。 |
