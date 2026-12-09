@@ -17,6 +17,7 @@ noteHtml: "布局指针为空、非空标签 ID 重复、同一边出现两个�
 | 关闭标签 | `OnClose` 里决定，接受后调 `DockRemoveTab` |
 | 把标签弹成独立窗口 | `OnPopout` |
 | 保存、恢复与迁移布局 | `DockEncode` / `DockDecode` |
+| 多窗口工作台存档与屏幕恢复 | `DockWorkspace` |
 | 切换标签时保留正文状态 | `DockTab.KeepAlive` |
 | 锁定整个布局 | `DockProps.Locked` |
 | 保护主工作区 | `DockNode.Protected` |
