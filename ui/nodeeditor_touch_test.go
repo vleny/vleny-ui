@@ -27,8 +27,8 @@ func TestNodeEditorTouchDragPans(t *testing.T) {
 	tr.ReleaseButton(ui.Point{X: 60, Y: 60}, 0)
 	tr.Frame()
 
-	if st.mode != modeIdle {
-		t.Fatalf("the finger left the editor in mode %v", st.mode)
+	if st.input.mode != modeIdle {
+		t.Fatalf("the finger left the editor in mode %v", st.input.mode)
 	}
 	if st.View.Pan != graph.Pt(-30, -30) {
 		t.Fatalf("pan is %v, want (-30,-30)", st.View.Pan)
@@ -39,7 +39,7 @@ func TestNodeEditorTouchDragPans(t *testing.T) {
 	if !st.Selection.Empty() {
 		t.Fatalf("panning selected %d entities", st.Selection.Count())
 	}
-	if got := g.Nodes[1].Position; got != graph.Pt(80, 80) {
+	if got := g.Node(1).Position; got != graph.Pt(80, 80) {
 		t.Fatalf("panning moved the node to %v", got)
 	}
 }
@@ -58,7 +58,7 @@ func TestNodeEditorTouchDragsNode(t *testing.T) {
 	tr.FingerUp(ui.Point{X: 230, Y: 175})
 	tr.Frame()
 
-	if got := g.Nodes[1].Position; got != graph.Pt(160, 160) {
+	if got := g.Node(1).Position; got != graph.Pt(160, 160) {
 		t.Fatalf("the finger moved the node to %v, want (160,160)", got)
 	}
 }
@@ -73,8 +73,8 @@ func TestNodeEditorTouchPortTargetsAreLarger(t *testing.T) {
 	tr.UsePointer(ui.PointerTouch, 0.5)
 	tr.PressButton(ui.Point{X: 274, Y: 120}, 0, 1) // 14 DIP beside the source's out port
 	tr.Frame()
-	if st.mode != modeLink {
-		t.Fatalf("a finger beside the port started mode %v, want link", st.mode)
+	if st.input.mode != modeLink {
+		t.Fatalf("a finger beside the port started mode %v, want link", st.input.mode)
 	}
 	tr.ReleaseButton(ui.Point{X: 274, Y: 120}, 0)
 	tr.Frame()
@@ -84,8 +84,8 @@ func TestNodeEditorTouchPortTargetsAreLarger(t *testing.T) {
 	mtr.Frame()
 	mtr.Press(ui.Point{X: 274, Y: 120}, 0)
 	mtr.Frame()
-	if mouse.mode != modePressEmpty {
-		t.Fatalf("a mouse beside the port started mode %v, want empty press", mouse.mode)
+	if mouse.input.mode != modePressEmpty {
+		t.Fatalf("a mouse beside the port started mode %v, want empty press", mouse.input.mode)
 	}
 	mtr.Release(ui.Point{X: 274, Y: 120})
 	mtr.Frame()
@@ -103,7 +103,7 @@ func TestNodeEditorTouchPinchZooms(t *testing.T) {
 	tr.Touch(1, ui.TouchBegan, ui.Point{X: 260, Y: 200})
 	tr.Touch(2, ui.TouchBegan, ui.Point{X: 340, Y: 200})
 	tr.Frame()
-	if !st.pinch.active {
+	if !st.input.pinch.active {
 		t.Fatal("two fingers did not start a pinch")
 	}
 	if !st.Selection.Empty() {
@@ -123,7 +123,7 @@ func TestNodeEditorTouchPinchZooms(t *testing.T) {
 	if d := worldBefore.Distance(worldAfter); d > 1e-6 {
 		t.Fatalf("the pinch moved the world under its midpoint by %v", d)
 	}
-	if got := g.Nodes[1].Position; got != graph.Pt(80, 80) {
+	if got := g.Node(1).Position; got != graph.Pt(80, 80) {
 		t.Fatalf("the pinch moved a node to %v", got)
 	}
 
@@ -131,7 +131,7 @@ func TestNodeEditorTouchPinchZooms(t *testing.T) {
 	tr.Touch(2, ui.TouchEnded, ui.Point{X: 380, Y: 200})
 	tr.FingerUp(ui.Point{X: 300, Y: 200})
 	tr.Frame()
-	if st.pinch.active {
+	if st.input.pinch.active {
 		t.Fatal("the pinch did not end when the fingers lifted")
 	}
 }
@@ -142,10 +142,7 @@ func TestNodeEditorTouchLongPressOpensMenu(t *testing.T) {
 	st := NewNodeEditorState()
 	var got NodeEditorMenu
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph",
-			Events: NodeEditorEvents{OnContextMenu: func(m NodeEditorMenu) { got = m }},
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Events: NodeEditorEvents{OnContextMenu: func(m NodeEditorMenu) { got = m }}})
 	}, 600, 400)
 	tr.Frame()
 
@@ -154,11 +151,11 @@ func TestNodeEditorTouchLongPressOpensMenu(t *testing.T) {
 	tr.Advance(nodeLongPressDelay + 20*time.Millisecond)
 	tr.Frame()
 
-	if got.Target.Kind != graph.EntityNode || got.Target.Node != 1 {
+	if got.Target.Kind != graph.EntityNode || got.Target.Node() != 1 {
 		t.Fatalf("the long press opened a menu on %+v, want node 1", got.Target)
 	}
-	if st.mode != modeIdle {
-		t.Fatalf("the long press left mode %v", st.mode)
+	if st.input.mode != modeIdle {
+		t.Fatalf("the long press left mode %v", st.input.mode)
 	}
 
 	tr.ReleaseButton(ui.Point{X: 150, Y: 95}, 0)
@@ -172,13 +169,9 @@ func TestNodeEditorTouchLongPressOpensAdd(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph",
-			AddSearch: true,
-			Labels: NodeEditorLabels{
-				AddTitle: "Add", AddPlaceholder: "Search", AddEmpty: "None",
-			},
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Labels: NodeEditorLabels{
+			AddTitle: "Add", AddPlaceholder: "Search", AddEmpty: "None",
+		}, Behavior: NodeEditorBehavior{AddSearch: true}})
 	}, 600, 400)
 	tr.Frame()
 
@@ -187,14 +180,14 @@ func TestNodeEditorTouchLongPressOpensAdd(t *testing.T) {
 	tr.Advance(nodeLongPressDelay + 20*time.Millisecond)
 	tr.Frame()
 
-	if !st.addOpen.Peek() {
+	if !st.overlay.addOpen.Peek() {
 		t.Fatal("the resting finger did not open the add palette")
 	}
-	if got := st.addWorld; got != graph.Pt(300, 200) {
+	if got := st.overlay.addWorld; got != graph.Pt(300, 200) {
 		t.Fatalf("the palette opened at %v, want (300,200)", got)
 	}
-	if st.mode != modeIdle {
-		t.Fatalf("the long press left mode %v", st.mode)
+	if st.input.mode != modeIdle {
+		t.Fatalf("the long press left mode %v", st.input.mode)
 	}
 
 	tr.ReleaseButton(ui.Point{X: 300, Y: 200}, 0)

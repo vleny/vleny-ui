@@ -28,8 +28,11 @@ const (
 // AlignSelection moves the selected nodes to a shared edge or centre. It
 // needs at least two nodes and returns whether anything moved.
 func (s *NodeEditorState) AlignSelection(axis NodeEditorAxis, align NodeEditorAlignment) bool {
+	if s == nil || s.props.Behavior.ReadOnly {
+		return false
+	}
 	g := s.active
-	if s == nil || s.props.ReadOnly || g == nil {
+	if g == nil {
 		return false
 	}
 	ids := s.Selection.NodeIDs()
@@ -38,7 +41,7 @@ func (s *NodeEditorState) AlignSelection(axis NodeEditorAxis, align NodeEditorAl
 	}
 	var bounds graph.Rect
 	for _, id := range ids {
-		if n := g.Nodes[id]; n != nil {
+		if n := g.Node(id); n != nil {
 			bounds = bounds.Union(g.NodeBounds(n, s.props.Registry))
 		}
 	}
@@ -48,7 +51,7 @@ func (s *NodeEditorState) AlignSelection(axis NodeEditorAxis, align NodeEditorAl
 	before := map[graph.NodeID]graph.Point{}
 	after := map[graph.NodeID]graph.Point{}
 	for _, id := range ids {
-		n := g.Nodes[id]
+		n := g.Node(id)
 		if n == nil {
 			continue
 		}
@@ -96,8 +99,11 @@ func (s *NodeEditorState) AlignSelection(axis NodeEditorAxis, align NodeEditorAl
 // DistributeSelection spaces at least three selected nodes evenly between the
 // first and last along the axis, keeping those two where they are.
 func (s *NodeEditorState) DistributeSelection(axis NodeEditorAxis) bool {
+	if s == nil || s.props.Behavior.ReadOnly {
+		return false
+	}
 	g := s.active
-	if s == nil || s.props.ReadOnly || g == nil {
+	if g == nil {
 		return false
 	}
 	ids := s.Selection.NodeIDs()
@@ -111,7 +117,7 @@ func (s *NodeEditorState) DistributeSelection(axis NodeEditorAxis) bool {
 	}
 	items := make([]entry, 0, len(ids))
 	for _, id := range ids {
-		n := g.Nodes[id]
+		n := g.Node(id)
 		if n == nil {
 			continue
 		}
@@ -136,7 +142,7 @@ func (s *NodeEditorState) DistributeSelection(axis NodeEditorAxis) bool {
 	before := map[graph.NodeID]graph.Point{}
 	after := map[graph.NodeID]graph.Point{}
 	for i, it := range items {
-		n := g.Nodes[it.id]
+		n := g.Node(it.id)
 		if n == nil {
 			continue
 		}
@@ -168,7 +174,7 @@ func (s *NodeEditorState) DistributeSelection(axis NodeEditorAxis) bool {
 // RaiseSelection puts the selected nodes above every other node, keeping their
 // relative order. Unlike RaiseOnSelect, it is one undoable edit.
 func (s *NodeEditorState) RaiseSelection() bool {
-	if s == nil || s.props.ReadOnly {
+	if s == nil || s.props.Behavior.ReadOnly {
 		return false
 	}
 	g := s.active
@@ -181,7 +187,7 @@ func (s *NodeEditorState) RaiseSelection() bool {
 	}
 	selected := make(map[graph.NodeID]bool, len(ids))
 	for _, id := range ids {
-		if g.Nodes[id] != nil {
+		if g.Node(id) != nil {
 			selected[id] = true
 		}
 	}
@@ -190,7 +196,7 @@ func (s *NodeEditorState) RaiseSelection() bool {
 	}
 	top := 0
 	haveOther := false
-	for _, n := range g.Nodes {
+	for _, n := range g.Nodes() {
 		if n != nil && !selected[n.ID] {
 			if !haveOther || n.Z > top {
 				top = n.Z
@@ -203,7 +209,7 @@ func (s *NodeEditorState) RaiseSelection() bool {
 	}
 	nodes := make([]*graph.Node, 0, len(selected))
 	for id := range selected {
-		nodes = append(nodes, g.Nodes[id])
+		nodes = append(nodes, g.Node(id))
 	}
 	sort.Slice(nodes, func(i, j int) bool {
 		if nodes[i].Z != nodes[j].Z {
@@ -237,7 +243,7 @@ func (s *NodeEditorState) RaiseSelection() bool {
 		return false
 	}
 	s.fullGeometry()
-	s.diagRev = 0
+	s.proj.diagRev = 0
 	s.invalidate()
 	s.pendingChange(NodeEditorChangeProperty, "Raise", ids, nil)
 	return true
@@ -248,7 +254,7 @@ func (s *NodeEditorState) RaiseSelection() bool {
 // through it. title names the tie for the host and may be empty. It needs at
 // least one selected edge and returns whether a tie was made.
 func (s *NodeEditorState) BundleSelection(title string) bool {
-	if s == nil || s.props.ReadOnly {
+	if s == nil || s.props.Behavior.ReadOnly {
 		return false
 	}
 	g := s.active
@@ -287,8 +293,8 @@ func (s *NodeEditorState) BundleSelection(title string) bool {
 	}
 	s.selectionChanged()
 	s.fullGeometry()
-	s.diagRev = 0
-	s.pendingChange(NodeEditorChangeBundle, cmd.Label(), nil, edges)
+	s.proj.diagRev = 0
+	s.pendingChange(NodeEditorChangeBundle, cmd.Label(), nil, edges, bundleRefs([]graph.BundleID{cmd.Created})...)
 	s.invalidate()
 	return true
 }
@@ -304,7 +310,7 @@ func (s *NodeEditorState) bundleAnchor(ids []graph.EdgeID) (graph.Point, bool) {
 	var at graph.Point
 	count := 0
 	for _, id := range ids {
-		e := g.Edges[id]
+		e := g.Edge(id)
 		if e == nil {
 			continue
 		}
@@ -340,7 +346,7 @@ func sameEdgeSet(a, b []graph.EdgeID) bool {
 
 // UnbundleSelection removes the selected ties. Their edges stay connected.
 func (s *NodeEditorState) UnbundleSelection() bool {
-	if s == nil || s.props.ReadOnly {
+	if s == nil || s.props.Behavior.ReadOnly {
 		return false
 	}
 	g := s.active
@@ -379,8 +385,8 @@ func (s *NodeEditorState) UnbundleSelection() bool {
 	s.Selection.Clear()
 	s.selectionChanged()
 	s.fullGeometry()
-	s.diagRev = 0
-	s.pendingChange(NodeEditorChangeBundle, cmd.Label(), nil, nil)
+	s.proj.diagRev = 0
+	s.pendingChange(NodeEditorChangeBundle, cmd.Label(), nil, nil, bundleRefs(ids)...)
 	s.invalidate()
 	return true
 }
@@ -432,7 +438,7 @@ func (s *NodeEditorState) ToggleSelectionBreakpoints(on bool) bool {
 
 func (s *NodeEditorState) setSelectionStates(label string, edit func(*graph.Node)) bool {
 	g := s.active
-	if s == nil || s.props.ReadOnly || g == nil {
+	if s == nil || s.props.Behavior.ReadOnly || g == nil {
 		return false
 	}
 	ids := s.Selection.NodeIDs()
@@ -442,7 +448,7 @@ func (s *NodeEditorState) setSelectionStates(label string, edit func(*graph.Node
 	before := map[graph.NodeID]graph.NodeState{}
 	after := map[graph.NodeID]graph.NodeState{}
 	for _, id := range ids {
-		n := g.Nodes[id]
+		n := g.Node(id)
 		if n == nil {
 			continue
 		}
@@ -468,7 +474,7 @@ func (s *NodeEditorState) setSelectionStates(label string, edit func(*graph.Node
 		return false
 	}
 	s.fullGeometry()
-	s.diagRev = 0
+	s.proj.diagRev = 0
 	s.invalidate()
 	s.pendingChange(NodeEditorChangeProperty, label, ids, nil)
 	return true

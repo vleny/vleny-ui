@@ -29,6 +29,8 @@ func (h *History) Do(g *Graph, cmd Command) error {
 		return nil
 	}
 	if err := cmd.Apply(g); err != nil {
+		// The gesture never landed, so the next command is a fresh step.
+		h.skipMerge = false
 		return err
 	}
 	if !h.skipMerge && len(h.undo) > 0 && h.undo[len(h.undo)-1].Merge(cmd) {
@@ -75,10 +77,10 @@ func (h *History) Redo(g *Graph) bool {
 		return false
 	}
 	cmd := h.redo[len(h.redo)-1]
-	h.redo = h.redo[:len(h.redo)-1]
 	if err := cmd.Apply(g); err != nil {
 		return false
 	}
+	h.redo = h.redo[:len(h.redo)-1]
 	h.undo = append(h.undo, cmd)
 	h.dirty = true
 	h.skipMerge = true

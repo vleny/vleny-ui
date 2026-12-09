@@ -46,13 +46,10 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 	st := NewNodeEditorState()
 	hits := 0
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph",
-			Widgets: knobWidgets(&hits),
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Style: NodeEditorStyle{Widgets: knobWidgets(&hits)}})
 	}, 600, 400)
 	tr.Frame()
-	start := g.Nodes[id].Position
+	start := g.Node(id).Position
 	// The button sits at world (90, 120) to (190, 152).
 	if err := tr.Click("Hit"); err != nil {
 		t.Fatal(err)
@@ -61,7 +58,7 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 	if hits != 1 {
 		t.Fatalf("widget click ran %d times, want 1", hits)
 	}
-	if got := g.Nodes[id].Position; got != start {
+	if got := g.Node(id).Position; got != start {
 		t.Fatalf("widget click moved the node to %v, want %v", got, start)
 	}
 
@@ -81,7 +78,7 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 	tr.Release(ui.Point{X: 260, Y: 185})
 	tr.Frame()
 	moved := start.Add(graph.Pt(20, 10))
-	if got := g.Nodes[id].Position; got != moved {
+	if got := g.Node(id).Position; got != moved {
 		t.Fatalf("body drag moved the node to %v, want %v", got, moved)
 	}
 
@@ -90,7 +87,7 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 	tr.MoveTo(ui.Point{X: 250, Y: 145})
 	tr.Release(ui.Point{X: 250, Y: 145})
 	tr.Frame()
-	if got := g.Nodes[id].Position; got != moved.Add(graph.Pt(80, 40)) {
+	if got := g.Node(id).Position; got != moved.Add(graph.Pt(80, 40)) {
 		t.Fatalf("header drag moved the node to %v, want %v", got, moved.Add(graph.Pt(80, 40)))
 	}
 
@@ -99,7 +96,7 @@ func TestNodeEditorWidgetTakesInput(t *testing.T) {
 	st.View = graph.Viewport{Zoom: 2, Pan: graph.Pt(60, 60)}
 	st.Invalidate()
 	tr.Frame()
-	btn := g.Nodes[id].Position.Add(graph.Pt(60, 56))
+	btn := g.Node(id).Position.Add(graph.Pt(60, 56))
 	at := st.View.WorldToScreen(btn)
 	tr.ClickAt(ui.Point{X: float32(at.X), Y: float32(at.Y)})
 	tr.Frame()
@@ -113,20 +110,17 @@ func TestNodeEditorWidgetReadOnly(t *testing.T) {
 	st := NewNodeEditorState()
 	hits := 0
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph", ReadOnly: true,
-			Widgets: knobWidgets(&hits),
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Behavior: NodeEditorBehavior{ReadOnly: true}, Style: NodeEditorStyle{Widgets: knobWidgets(&hits)}})
 	}, 600, 400)
 	tr.Frame()
-	start := g.Nodes[id].Position
+	start := g.Node(id).Position
 
 	tr.ClickAt(ui.Point{X: 120, Y: 135})
 	tr.Frame()
 	if hits != 0 {
 		t.Fatalf("read-only widget ran %d times, want 0", hits)
 	}
-	if got := g.Nodes[id].Position; got != start {
+	if got := g.Node(id).Position; got != start {
 		t.Fatalf("read-only widget click moved the node to %v, want %v", got, start)
 	}
 }
@@ -148,9 +142,7 @@ func TestNodeEditorWidgetHiddenAtLowZoom(t *testing.T) {
 		},
 	}
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph", Widgets: widgets,
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Style: NodeEditorStyle{Widgets: widgets}})
 	}, 600, 400)
 	tr.Frame()
 	if built == 0 {
@@ -170,12 +162,9 @@ func TestNodeEditorCommitKeepsSelection(t *testing.T) {
 	st := NewNodeEditorState()
 	var changes []NodeEditorChange
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph",
-			Events: NodeEditorEvents{OnChange: func(ch NodeEditorChange) {
-				changes = append(changes, ch)
-			}},
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Events: NodeEditorEvents{OnChange: func(ch NodeEditorChange) {
+			changes = append(changes, ch)
+		}}})
 	}, 600, 400)
 	tr.Frame()
 	st.Selection.AddNode(id)
@@ -184,7 +173,7 @@ func TestNodeEditorCommitKeepsSelection(t *testing.T) {
 	if !st.Commit(cmd, NodeEditorChangeProperty, id) {
 		t.Fatal("Commit refused a property edit")
 	}
-	if got := g.Nodes[id].Data["radius"]; got != 4.0 {
+	if got := g.Node(id).Data["radius"]; got != 4.0 {
 		t.Fatalf("data radius = %v, want 4", got)
 	}
 	if !st.Selection.HasNode(id) {
@@ -197,7 +186,7 @@ func TestNodeEditorCommitKeepsSelection(t *testing.T) {
 	if !st.Undo() {
 		t.Fatal("undo did not run the property edit")
 	}
-	if got := g.Nodes[id].Data["radius"]; got != nil {
+	if got := g.Node(id).Data["radius"]; got != nil {
 		t.Fatalf("undo left radius = %v, want nil", got)
 	}
 }

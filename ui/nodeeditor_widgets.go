@@ -1,8 +1,6 @@
 package vlenyui
 
 import (
-	"sort"
-
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -33,13 +31,13 @@ type nodeWidgetLayoutKey struct {
 }
 
 func (s *NodeEditorState) widgetLayoutKey() nodeWidgetLayoutKey {
-	return nodeWidgetLayoutKey{geomRev: s.geomRev, view: s.View, size: s.size}
+	return nodeWidgetLayoutKey{geomRev: s.proj.rev, view: s.View, size: s.size}
 }
 
 // widgetMinZoom returns the scale below which inline controls are not built.
 func (s *NodeEditorState) widgetMinZoom() float64 {
-	if s.props.WidgetMinZoom > 0 {
-		return s.props.WidgetMinZoom
+	if s.props.Behavior.WidgetMinZoom > 0 {
+		return s.props.Behavior.WidgetMinZoom
 	}
 	return float64(nodeWidgetMinZoom)
 }
@@ -61,30 +59,15 @@ func (s *NodeEditorState) buildWidgets() {
 		return
 	}
 	s.buildEdgeMarkers(view, zoom)
-	if s.props.Widgets == nil && s.props.DefaultWidgets == nil {
+	if s.props.Style.Widgets == nil && s.props.Style.DefaultWidgets == nil {
 		return
 	}
 
-	ids := s.nodeGrid.Query(view.Visible(s.size))
-	nodes := make([]*graph.Node, 0, len(ids))
-	for _, id := range ids {
-		n := s.active.Nodes[id]
-		gm := s.geom[id]
-		if n == nil || gm == nil || gm.hidden || n.Collapsed || n.Placeholder {
+	for _, n := range s.visibleNodes(view.Visible(s.size)) {
+		gm := s.proj.geom[n.ID]
+		if gm == nil || n.Collapsed || n.Placeholder || gm.rect.Empty() || gm.rect.H <= gm.header.H {
 			continue
 		}
-		if gm.rect.Empty() || gm.rect.H <= gm.header.H {
-			continue
-		}
-		nodes = append(nodes, n)
-	}
-	sort.Slice(nodes, func(i, j int) bool {
-		if nodes[i].Z != nodes[j].Z {
-			return nodes[i].Z < nodes[j].Z
-		}
-		return nodes[i].ID < nodes[j].ID
-	})
-	for _, n := range nodes {
 		s.buildNodeWidgets(n, view, zoom)
 	}
 }
@@ -93,29 +76,27 @@ func (s *NodeEditorState) buildWidgets() {
 // siblings of the canvas like node widgets, so a press on one never starts a
 // canvas gesture.
 func (s *NodeEditorState) buildEdgeMarkers(view graph.Viewport, zoom float64) {
-	if s.props.EdgeMarkers == nil || s.active == nil {
+	if s.props.Style.EdgeMarkers == nil || s.active == nil {
 		return
 	}
-	ids := s.edgeGrid.Query(view.Visible(s.size))
-	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-	for _, id := range ids {
-		e := s.active.Edges[id]
+	for _, id := range s.visibleEdgeIDs(view.Visible(s.size)) {
+		e := s.active.Edge(id)
 		if e == nil || !s.edgeShown(e) {
 			continue
 		}
-		path, ok := s.paths[id]
+		path, ok := s.proj.paths[id]
 		if !ok {
 			continue
 		}
-		from, to := s.active.Ports[e.From], s.active.Ports[e.To]
+		from, to := s.active.Port(e.From), s.active.Port(e.To)
 		if from == nil || to == nil {
 			continue
 		}
 		ev := s.edgeView(e, path, from, to, float32(zoom))
-		if s.props.EdgeLabel != nil {
-			ev.Label = s.props.EdgeLabel(ev)
+		if s.props.Style.EdgeLabel != nil {
+			ev.Label = s.props.Style.EdgeLabel(ev)
 		}
-		for _, marker := range s.props.EdgeMarkers(ev) {
+		for _, marker := range s.props.Style.EdgeMarkers(ev) {
 			s.buildEdgeMarker(ev, path, marker, view, zoom)
 		}
 	}
@@ -137,7 +118,7 @@ func (s *NodeEditorState) buildEdgeMarker(ev EdgeView, path graph.Path, marker E
 	topLeft := view.WorldToScreen(graph.Point{X: rect.X, Y: rect.Y})
 	mv := EdgeMarkerView{
 		View: ev, Rect: rect, At: at, Zoom: zoom,
-		ReadOnly: s.props.ReadOnly, State: s,
+		ReadOnly: s.props.Behavior.ReadOnly, State: s, Graph: s.active,
 	}
 	box := ui.Box().
 		Key(edgeMarkerKey{edge: ev.Edge.ID, marker: marker.Key}).
@@ -154,7 +135,7 @@ func (s *NodeEditorState) buildEdgeMarker(ev EdgeView, path graph.Path, marker E
 		HitTest(func(x, y float32, _ ui.Rect) bool {
 			return x >= 0 && y >= 0 && float64(x) < rect.W && float64(y) < rect.H
 		})
-	if s.props.ReadOnly {
+	if s.props.Behavior.ReadOnly {
 		box = box.IgnoreInput(true)
 	}
 	// A wheel or pinch over a marker still pans or zooms the canvas when the
@@ -178,14 +159,14 @@ func (s *NodeEditorState) buildEdgeMarker(ev EdgeView, path graph.Path, marker E
 }
 
 func (s *NodeEditorState) buildNodeWidgets(n *graph.Node, view graph.Viewport, zoom float64) {
-	items := s.props.DefaultWidgets
-	if fn, ok := s.props.Widgets[n.Type]; ok {
+	items := s.props.Style.DefaultWidgets
+	if fn, ok := s.props.Style.Widgets[n.Type]; ok {
 		items = fn
 	}
 	if items == nil {
 		return
 	}
-	gm := s.geom[n.ID]
+	gm := s.proj.geom[n.ID]
 	if gm == nil {
 		return
 	}
@@ -264,13 +245,14 @@ func (s *NodeEditorState) buildNodeWidget(n *graph.Node, body graph.Rect, nodeVi
 		Rect:     graph.Rect{X: body.X + r.X, Y: body.Y + r.Y, W: r.W, H: r.H},
 		Local:    r,
 		Zoom:     zoom,
-		ReadOnly: s.props.ReadOnly,
+		ReadOnly: s.props.Behavior.ReadOnly,
 		State:    s,
+		Graph:    s.active,
 	}
 	box := ui.Box().
 		Key(nodeWidgetKey{node: n.ID, widget: item.Key}).
 		Style(style.Position(style.Absolute), style.Left(float32(r.X)), style.Top(float32(r.Y)), style.Width(float32(r.W)), style.Height(float32(r.H)))
-	if s.props.ReadOnly {
+	if s.props.Behavior.ReadOnly {
 		// The container still forwards the wheel to the canvas; only the
 		// controls themselves stop taking input.
 		box = box.IgnoreInput(true)

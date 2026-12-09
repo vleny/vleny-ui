@@ -4,6 +4,8 @@ summary: "节点画布：绘制图、处理拖动与连线，编辑通过命令�
 entries:
   - "NodeEditor"
   - "NodeEditorProps"
+  - "NodeEditorBehavior"
+  - "NodeEditorStyle"
   - "NodeEditorLabels"
   - "NodeRenderer"
   - "NodeDecorator"
@@ -50,103 +52,109 @@ g.NewNode(reg, "source", graph.Pt(80, 80))
 
 st := vui.NewNodeEditorState()
 vui.NodeEditor(vui.NodeEditorProps{
-	Graph: g, Registry: reg, State: st, Label: "节点图",
+	Graph: g, Registry: reg, State: st, AccessibleName: "节点图",
 })
 ```
 
 `State` 为零值时控件会自建内部状态；需要工具栏、快捷键或外部按钮驱动视图时，自己 `NewNodeEditorState()` 并把同一指针传进来。
 
-画布背景由 `Background` 选择。零值是线网格，颜色取主题角色，跟随亮 / 暗外观：
+画布外观集中在 `Style`，编辑行为集中在 `Behavior`。背景零值是线网格，颜色取主题角色，跟随亮 / 暗外观：
 
 ```go title="view.go"
 vui.NodeEditor(vui.NodeEditorProps{
-	Graph: g, Registry: reg, State: st, Label: "节点图",
-	Background: vui.NodeEditorBackground{
-		Style: vui.NodeEditorBackgroundDots,
-		Size:  24,
-		// 可选：零值字段保持主题角色；LightDark 对让自定义配色也跟随亮 / 暗。
-		Colors: vui.NodeEditorBackgroundColors{
-			Minor: style.LightDark(style.Hex("#C8CDD4"), style.Hex("#4A4F57")),
+	Graph: g, Registry: reg, State: st, AccessibleName: "节点图",
+	Style: vui.NodeEditorStyle{
+		Background: vui.NodeEditorBackground{
+			Style: vui.NodeEditorBackgroundDots,
+			Size:  24,
+			// 可选：零值字段保持主题角色；LightDark 对让自定义配色也跟随亮 / 暗。
+			Colors: vui.NodeEditorBackgroundColors{
+				Minor: style.LightDark(style.Hex("#C8CDD4"), style.Hex("#4A4F57")),
+			},
 		},
 	},
 })
 ```
 
-需要图片、渐变、等距或任意图案时，用 `BackgroundRenderer` 接管整块画布。它拥有底色，运行时内置风格不再绘制，`HideGrid` 也不会关掉它：
+需要图片、渐变、等距或任意图案时，用 `Style.BackgroundRenderer` 接管整块画布。它拥有底色，运行时内置风格不再绘制：
 
 ```go title="view.go"
-BackgroundRenderer: func(p *ui.Painter, v vui.NodeEditorBackgroundView) {
-	p.Fill(v.Area, v.Theme.Canvas, 0)
-	// v.Visible 是可见世界矩形；v.View.WorldToScreen 返回画布局部坐标，
-	// 落到 Painter 上时再加上 v.Area.X / v.Area.Y。回调每帧运行一次，
-	// 图片解码与布局不要放在这里。
+Style: vui.NodeEditorStyle{
+	BackgroundRenderer: func(p *ui.Painter, v vui.NodeEditorBackgroundView) {
+		p.Fill(v.Area, v.Theme.Canvas, 0)
+		// v.Visible 是可见世界矩形；v.View.WorldToScreen 返回画布局部坐标，
+		// 落到 Painter 上时再加上 v.Area.X / v.Area.Y。回调每帧运行一次，
+		// 图片解码与布局不要放在这里。
+	},
 },
 ```
 
-`HideGrid` 与 `GridSize` 是兼容字段：前者等价于 `Background.Style = NodeEditorBackgroundNone`，后者等价于 `Background.Size`；新字段优先。
-
-节点主体里的可编辑控件由 `Widgets` 声明，控件本身是真实的 MyGo 元素，与画布同层并按视口缩放：
+节点主体里的可编辑控件由 `Style.Widgets` 声明，控件本身是真实的 MyGo 元素，与画布同层并按视口缩放：
 
 ```go title="view.go"
-Widgets: map[graph.NodeTypeID]vui.NodeWidgets{
-	"blur": func(view vui.NodeView) []vui.NodeWidget {
-		on := ui.NewSignal(view.Node.Data["enabled"] == true)
-		return []vui.NodeWidget{{
-			Key:  "enabled",
-			Rect: graph.Rect{X: 12, Y: 12, W: 120, H: 24},
-			Build: func(w vui.NodeWidgetView) ui.Element {
-				box := vui.Checkbox(on, "Enabled")
-				box.OnClick(func() {
-					w.State.Commit(
-						graph.NewSetNodeData(g, view.Node.ID,
-							map[string]any{"enabled": on.Get()}, "enabled", "Toggle enabled"),
-						vui.NodeEditorChangeProperty, view.Node.ID)
-				})
-				return box
-			},
-		}}
+Style: vui.NodeEditorStyle{
+	Widgets: map[graph.NodeTypeID]vui.NodeWidgets{
+		"blur": func(view vui.NodeView) []vui.NodeWidget {
+			on := ui.NewSignal(view.Node.Data["enabled"] == true)
+			return []vui.NodeWidget{{
+				Key:  "enabled",
+				Rect: graph.Rect{X: 12, Y: 12, W: 120, H: 24},
+				Build: func(w vui.NodeWidgetView) ui.Element {
+					box := vui.Checkbox(on, "Enabled")
+					box.OnClick(func() {
+						w.State.Commit(
+							graph.NewSetNodeData(w.Graph, view.Node.ID,
+								map[string]any{"enabled": on.Get()}, "enabled", "Toggle enabled"),
+							vui.NodeEditorChangeProperty, view.Node.ID)
+					})
+					return box
+				},
+			}}
+		},
 	},
-}
+},
 ```
 
-`Rect` 用节点 body 的局部世界坐标：body 左上角是 `(0,0)`，随缩放一起放大。编辑器只构建视口内、未折叠且不是占位节点的控件；低于 `WidgetMinZoom` 时整层隐藏，由 `NodeRenderer` 继续画摘要。
+`Rect` 用节点 body 的局部世界坐标：body 左上角是 `(0,0)`，随缩放一起放大。编辑器只构建视口内、未折叠且不是占位节点的控件；低于 `Behavior.WidgetMinZoom` 时整层隐藏，由 `NodeRenderer` 继续画摘要。
 
 边的标签默认取 `Edge.Label`，画在曲线中点；用 `EdgeLabel` 可以把运行值拼进去，用 `EdgeRenderer` 可以整条自绘：
 
 ```go title="view.go"
 vui.NodeEditor(vui.NodeEditorProps{
-	Graph: g, Registry: reg, State: st, Label: "节点图",
-	// 没有钩子时画 Edge.Label；这里演示换成调用方的运行值。
-	EdgeLabel: func(v vui.EdgeView) string {
-		if text, ok := values[v.Edge.ID]; ok {
-			return text
-		}
-		return v.Edge.Label
-	},
-	// 正交连线：照抄 Color 与 Width，命中与选中仍按逻辑路径。
-	EdgeRenderer: func(p *ui.Painter, v vui.EdgeView) {
-		first, last := v.Path[0].P0, v.Path[len(v.Path)-1].P3
-		px, py := float32(first.X), float32(first.Y)
-		qx, qy := float32(last.X), float32(last.Y)
-		midX := (px + qx) / 2
-		var path ui.Path
-		path.MoveTo(px, py)
-		path.LineTo(midX, py)
-		path.LineTo(midX, qy)
-		path.LineTo(qx, qy)
-		p.StrokePath(&path, v.Width/float32(v.Zoom), v.Color)
+	Graph: g, Registry: reg, State: st, AccessibleName: "节点图",
+	Style: vui.NodeEditorStyle{
+		// 没有钩子时画 Edge.Label；这里演示换成调用方的运行值。
+		EdgeLabel: func(v vui.EdgeView) string {
+			if text, ok := values[v.Edge.ID]; ok {
+				return text
+			}
+			return v.Edge.Label
+		},
+		// 正交连线：照抄 Color 与 Width，命中与选中仍按逻辑路径。
+		EdgeRenderer: func(p *ui.Painter, v vui.EdgeView) {
+			first, last := v.Path[0].P0, v.Path[len(v.Path)-1].P3
+			px, py := float32(first.X), float32(first.Y)
+			qx, qy := float32(last.X), float32(last.Y)
+			midX := (px + qx) / 2
+			var path ui.Path
+			path.MoveTo(px, py)
+			path.LineTo(midX, py)
+			path.LineTo(midX, qy)
+			path.LineTo(qx, qy)
+			p.StrokePath(&path, v.Width/float32(v.Zoom), v.Color)
+		},
 	},
 })
 ```
 
-打开 `Minimap` 后，画布右下角出现一张小地图：点击或拖动它，就把对应的世界点移到画布中心。它只改视图，不改图，所以 `ReadOnly` 下仍然可用。
+打开 `Behavior.Minimap` 后，画布右下角出现一张小地图：点击或拖动它，就把对应的世界点移到画布中心。它只改视图，不改图，所以 `ReadOnly` 下仍然可用。
 
-开启 `AddSearch` 后，双击空白画布会打开按注册表列出的搜索面板。面板文案由 `Labels` 提供：
+开启 `Behavior.AddSearch` 后，双击空白画布会打开按注册表列出的搜索面板。面板文案由 `Labels` 提供：
 
 ```go title="view.go"
 vui.NodeEditor(vui.NodeEditorProps{
 	Graph: g, Registry: reg, State: st,
-	AddSearch: true,
+	Behavior: vui.NodeEditorBehavior{AddSearch: true},
 	Labels: vui.NodeEditorLabels{
 		AddTitle:       "添加节点",
 		AddPlaceholder: "搜索节点",
@@ -180,7 +188,7 @@ st.BundleSelection("数据总线")
 - 单指从空白处拖动平移视图，不再框选；桌面上的空白拖动仍是框选。
 - 两指张开或收拢时以两指中点为轴缩放，并跟随中点平移。变换按手势开始时的视图累计计算，手指来回移动不会让画面漂移。
 - 端口、连线与节点边缘的命中范围放大，拖动阈值也放大，轻触不会被当成拖动。
-- 长按 500 毫秒等同右键：宿主接了 `OnContextMenu` 或 `OnCreateNodeMenu` 时交给宿主；两者都为空且开启 `AddSearch` 时，在空白处长按直接打开添加面板。
+- 长按 500 毫秒等同右键：宿主接了 `OnContextMenu` 或 `OnCreateNodeMenu` 时交给宿主；两者都为空且开启 `Behavior.AddSearch` 时，在空白处长按直接打开添加面板。
 - 手指在画布上移动时暂不绘制边标签与富文本注释，松开后恢复，把帧时间留给跟手的画面。
 - 添加面板在粗粒度指针下每行高 44 DIP，搜索框同高，便于点选。
 
@@ -192,49 +200,95 @@ func NodeEditor(p NodeEditorProps) ui.Element
 
 ## 参数
 
+`NodeEditorProps` 只保留文档与依赖，编辑行为放进 `Behavior`，外观与渲染钩子放进 `Style`。
+
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | Graph | *graph.Graph | 根图；为空时不画内容，也不接受编辑。 |
 | Registry | *graph.Registry | 节点类型、端口类型、转换与迁移；为空时每个节点按占位方式绘制，连接规则放行。 |
 | State | *NodeEditorState | 视图、选中、历史与剪贴板；为空时由控件持有。 |
-| Runtime | *graph.Runtime | 运行态：活动节点与边、端口值、错误、断点、暂停与当前节点；控件只读，调用方填写，不写入存档。 |
+| Runtime | *graph.Runtime | 运行态：活动节点与边、端口值、错误、断点、暂停与当前节点；除 `NodeEditorState.ToggleSelectionBreakpoints` 写断点外控件只读；调用方填写，不写入存档。 |
 | Extra | any | 原样放进 `NodeView.Extra`，控件不读；渲染器用它取引擎状态或服务。 |
-| Label | string | 画布的无障碍名称；空字符串不命名。 |
-| ReadOnly | bool | 保留选中、平移与缩放，拒绝一切修改。 |
-| Background | NodeEditorBackground | 内置背景：风格、间距、格纸主格数与颜色覆盖；零值是线网格。 |
-| BackgroundRenderer | NodeEditorBackgroundRenderer | 完全接管背景（含底色），优先于 `Background`。 |
-| HideGrid | bool | 不画网格。已弃用：用 `Background.Style = NodeEditorBackgroundNone`。 |
-| SnapToGrid | bool | 拖动与缩放吸附网格；`Background.Size` 为零时取 `nodeGridSize`。 |
-| DisableSnapAlign | bool | 关闭拖动时对其他节点边缘与中心的对齐参考线。 |
-| Resizable | bool | 开启节点与组框的缩放：节点在悬停或单选、组在单选时显示四角与上下边中点手柄。零值关闭，不改变原有行为。 |
-| ResizableAnnotations | bool | 单选注释时显示缩放框与手柄；与节点的 `Resizable` 分开，零值关闭。 |
-| InlineTextEditing | bool | 双击注释或组标题时在画布上打开真实文本控件；关闭时只发 `OnAnnotationDoubleClick` / `OnGroupTitleDoubleClick`。 |
-| RaiseOnSelect | bool | 按下节点时把它的 `Z` 抬高到最上层；这是表现顺序修改，不进入撤销历史，零值关闭。 |
-| MinNodeSize | graph.Size | 缩放的最小尺寸，世界单位；零值取默认值，保留标题与所有端口行。 |
-| HideTypeNames | bool | 默认节点主体不显示类型名。 |
-| Minimap | bool | 右下角显示小地图；点击或拖动平移视图，不编辑图。零值不显示。 |
-| EdgeStyle | NodeEditorEdgeStyle | 连线走向：`NodeEditorEdgeBezier`（默认）或 `NodeEditorEdgeStraight`。 |
-| Links | NodeEditorLinkOptions | 连线手势选项：空白处创建、自动连接、类型过滤、从输入端起线、空拖删除与 reroute；零值保持原行为。 |
-| LinkVisibility | NodeEditorLinkVisibility | 连线可见性：`NodeEditorLinkAlways`（默认）、`NodeEditorLinkOnHover` 或 `NodeEditorLinkHidden`；隐藏的线不画也不参与命中。 |
-| DoubleClickEntersSubgraph | bool | 双击子图宿主进入其定义；关闭时只触发 `OnNodeDoubleClick`。 |
-| AddSearch | bool | 双击空白画布打开搜索添加面板；默认关闭，双击只清空选中。 |
-| GridSize | float64 | 网格间距与世界坐标吸附步长；零值取令牌。已弃用：用 `Background.Size`。 |
-| MinZoom, MaxZoom | float64 | 缩放上下限；零值取令牌。 |
-| Renderers | map[graph.NodeTypeID]NodeRenderer | 按类型替换节点主体。 |
-| DefaultRenderer | NodeRenderer | 没有类型条目时的主体渲染器；也为 `nil` 时画默认主体。 |
-| Decorators | map[graph.NodeTypeID]NodeDecorator | 按类型在节点 chrome 上叠画头部、角标、端口装饰等；只做绘制。 |
-| DefaultDecorator | NodeDecorator | 没有类型条目时的装饰器；`nil` 不叠画。 |
-| Widgets | map[graph.NodeTypeID]NodeWidgets | 按类型在节点 body 里放真实控件。 |
-| DefaultWidgets | NodeWidgets | 没有类型条目时的控件；`nil` 不放。 |
-| WidgetMinZoom | float64 | 低于此缩放不构建控件；零值取令牌。 |
-| EdgeMarkers | EdgeMarkers | 在可见连线上放可交互控件；与节点控件共用可见性、缩放与重建规则。 |
-| EdgeRenderer | EdgeRenderer | 替换每条边的连线、箭头与标签；命中、选中与悬停仍在逻辑曲线上。 |
-| EdgeLabel | EdgeLabel | 解析默认中点标签的文本；为空时用 `Edge.Label`，返回空串不画。 |
-| Dash | EdgeDashResolver | 默认连线的虚线与流动；零值或空 `Pattern` 画实线，`Pattern` 全为正且 `Speed` 非零时推进相位并请求动画帧（减弱动效时冻结）。 |
-| TypeColors | map[graph.DataTypeID]style.Color | 按数据类型覆盖端口与连线颜色。 |
-| GroupColors | map[string]style.Color | 把组的 `Color` 键映射到组框与标题栏的色调；缺失的键保持默认外观，控件不解释键本身。 |
+| AccessibleName | string | 画布的无障碍名称；空字符串不命名。 |
 | Labels | NodeEditorLabels | 控件自绘的占位、子图与添加面板文案。 |
+| Behavior | NodeEditorBehavior | 可选手势、只读、缩放上下限与小地图等编辑行为。 |
+| Style | NodeEditorStyle | 背景、节点与连线渲染器、颜色覆盖与内联控件。 |
 | Events | NodeEditorEvents | 选中、变更、诊断、右键、保存等回调，见[事件与覆盖层](events)。 |
+
+```go title="type" sig
+type NodeEditorBehavior struct {
+	ReadOnly                  bool
+	SnapToGrid                bool
+	DisableSnapAlign          bool
+	Resizable                 bool
+	ResizableAnnotations      bool
+	InlineTextEditing         bool
+	RaiseOnSelect             bool
+	Minimap                   bool
+	EdgeStyle                 NodeEditorEdgeStyle
+	Links                     NodeEditorLinkOptions
+	LinkVisibility            NodeEditorLinkVisibility
+	DoubleClickEntersSubgraph bool
+	AddSearch                 bool
+	MinNodeSize               graph.Size
+	MinZoom, MaxZoom          float64
+	WidgetMinZoom             float64
+}
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| ReadOnly | 保留选中、平移与缩放，拒绝一切修改。 |
+| SnapToGrid | 拖动与缩放吸附网格；`Style.Background.Size` 为零时取 `nodeGridSize`。 |
+| DisableSnapAlign | 关闭拖动时对其他节点边缘与中心的对齐参考线。 |
+| Resizable | 开启节点与组框的缩放：节点在悬停或单选、组在单选时显示四角与上下边中点手柄。零值关闭。 |
+| ResizableAnnotations | 单选注释时显示缩放框与手柄；与节点的 `Behavior.Resizable` 分开，零值关闭。 |
+| InlineTextEditing | 双击注释或组标题时在画布上打开真实文本控件；关闭时只发对应的双击回调。 |
+| RaiseOnSelect | 按下节点时把它的 `Z` 抬高到最上层；表现顺序修改，不进撤销历史。 |
+| Minimap | 右下角显示小地图；点击或拖动平移视图，不编辑图。 |
+| EdgeStyle | 连线走向：`NodeEditorEdgeBezier`（默认）或 `NodeEditorEdgeStraight`。 |
+| Links | 连线手势选项：空白处创建、自动连接、类型过滤、从输入端起线、空拖删除与 reroute；零值保持原行为。 |
+| LinkVisibility | 连线可见性：`NodeEditorLinkAlways`（默认）、`NodeEditorLinkOnHover` 或 `NodeEditorLinkHidden`；隐藏的线不画也不参与命中。 |
+| DoubleClickEntersSubgraph | 双击子图宿主进入其定义；关闭时只触发 `OnNodeDoubleClick`。 |
+| AddSearch | 双击空白画布打开搜索添加面板；默认关闭，双击只清空选中。 |
+| MinNodeSize | 缩放的最小尺寸，世界单位；零值保留标题与所有端口行。 |
+| MinZoom, MaxZoom | 缩放上下限；零值取令牌。 |
+| WidgetMinZoom | 低于此缩放不构建内联控件；零值取令牌。 |
+
+```go title="type" sig
+type NodeEditorStyle struct {
+	Background         NodeEditorBackground
+	BackgroundRenderer NodeEditorBackgroundRenderer
+	HideTypeNames      bool
+	Renderers          map[graph.NodeTypeID]NodeRenderer
+	DefaultRenderer    NodeRenderer
+	Decorators         map[graph.NodeTypeID]NodeDecorator
+	DefaultDecorator   NodeDecorator
+	Widgets            map[graph.NodeTypeID]NodeWidgets
+	DefaultWidgets     NodeWidgets
+	EdgeMarkers        EdgeMarkers
+	EdgeRenderer       EdgeRenderer
+	EdgeLabel          EdgeLabel
+	Dash               EdgeDashResolver
+	TypeColors         map[graph.DataTypeID]style.Color
+	GroupColors        map[string]style.Color
+}
+```
+
+| 字段 | 说明 |
+| --- | --- |
+| Background | 内置背景：风格、间距、格纸主格数与颜色覆盖；零值是线网格。 |
+| BackgroundRenderer | 完全接管背景（含底色），优先于 `Background`。 |
+| HideTypeNames | 默认节点主体不显示类型名。 |
+| Renderers / DefaultRenderer | 按类型替换节点主体；没有条目或为 `nil` 时画默认主体。 |
+| Decorators / DefaultDecorator | 在节点 chrome 上叠画头部、角标与端口装饰；只做绘制。 |
+| Widgets / DefaultWidgets | 按类型在节点 body 里放真实控件。 |
+| EdgeMarkers | 在可见连线上放可交互控件；与节点控件共用可见性、缩放与重建规则。 |
+| EdgeRenderer | 替换每条边的连线、箭头与标签；命中、选中与悬停仍在逻辑曲线上。 |
+| EdgeLabel | 解析默认中点标签的文本；为空时用 `Edge.Label`，返回空串不画。 |
+| Dash | 默认连线的虚线与流动；零值或空 `Pattern` 画实线。 |
+| TypeColors | 按数据类型覆盖端口与连线颜色。 |
+| GroupColors | 把组的 `Color` 键映射到组框与标题栏的色调；控件不解释键本身。 |
 
 ### NodeEditorBackground
 
@@ -341,7 +395,7 @@ type EdgeDash struct {
 
 type EdgeDashResolver func(view EdgeView) EdgeDash
 
-// NodeEditorProps.Dash
+// NodeEditorProps.Style.Dash
 Dash EdgeDashResolver
 ```
 
@@ -354,13 +408,15 @@ Dash EdgeDashResolver
 var flowDash = []float32{6, 4}
 
 vui.NodeEditor(vui.NodeEditorProps{
-	Graph: g, Registry: reg, State: st, Label: "节点图",
-	// 运行态只是这里的一种用法，换成任何宿主状态都可以。
-	Dash: func(v vui.EdgeView) vui.EdgeDash {
-		if v.Active {
-			return vui.EdgeDash{Pattern: flowDash, Speed: -12}
-		}
-		return vui.EdgeDash{}
+	Graph: g, Registry: reg, State: st, AccessibleName: "节点图",
+	Style: vui.NodeEditorStyle{
+		// 运行态只是这里的一种用法，换成任何宿主状态都可以。
+		Dash: func(v vui.EdgeView) vui.EdgeDash {
+			if v.Active {
+				return vui.EdgeDash{Pattern: flowDash, Speed: -12}
+			}
+			return vui.EdgeDash{}
+		},
 	},
 })
 ```
@@ -412,10 +468,11 @@ type NodeWidgetView struct {
 	Zoom     float64
 	ReadOnly bool
 	State    *NodeEditorState
+	Graph    *graph.Graph
 }
 ```
 
-`Key` 在节点内唯一且必须非空；它决定控件的焦点与本地状态。`Rect` 是节点 body 的局部世界坐标。`Build` 在控件挂载或重建时运行一次，返回的控件会成为画布的真实子元素，因此自带焦点、IME、键盘与可访问角色。`NodeWidgetView.Rect` 是换算后的绝对世界矩形，`Local` 是声明的局部矩形，`ReadOnly` 与 `Zoom` 供控件调整外观；`State` 用来把修改写回历史。
+`Key` 在节点内唯一且必须非空；它决定控件的焦点与本地状态。`Rect` 是节点 body 的局部世界坐标。`Build` 在控件挂载或重建时运行一次，返回的控件会成为画布的真实子元素，因此自带焦点、IME、键盘与可访问角色。`NodeWidgetView.Rect` 是换算后的绝对世界矩形，`Local` 是声明的局部矩形，`ReadOnly` 与 `Zoom` 供控件调整外观；`State` 用来把修改写回历史；`Graph` 是当前活动图，子图内不必再猜根图。
 
 ### NodeEditorLinkOptions
 
@@ -434,7 +491,7 @@ type NodeEditorLinkOptions struct {
 零值保持原有手势：新连线落到空白不做事，只有边的目标端能改接，从已连接输入起线仍会新建一条线。逐项打开后：
 
 - `CreateOnEmpty`：连线落在空白时向 `OnCreateNodeMenu` 发送带 `SourceNode`、`SourcePort` 和 `Direction` 的 `NodeEditorCreate`。宿主回调优先于内置面板。
-- `PaletteOnEmpty`：没有宿主创建回调时，在落点打开内置添加面板；不要求同时开启 `AddSearch`。
+- `PaletteOnEmpty`：没有宿主创建回调时，在落点打开内置添加面板；不要求同时开启 `Behavior.AddSearch`。
 - `FilterPalette`：面板只列出拥有可接端口的节点类型，按数据类型与转换判断。
 - `AutoConnect`：从面板选中节点后，连到与源端口兼容的第一个端口；是一次复合命令，和添加节点一起撤销。改接时先移除拖动前的旧边。
 - `DragFromInput`：按下只有一个连接线的输入端口，拿起这条线并换源输出；多连接输入仍按新连线处理。
@@ -472,31 +529,32 @@ type EdgeMarkerView struct {
 	Zoom     float64
 	ReadOnly bool
 	State    *NodeEditorState
+	Graph    *graph.Graph
 }
 ```
 
-`At` 是沿路径的比例（0 在起点，1 在终点），`Size` 是控件的世界尺寸；`Rect` 是落在该点的绝对世界矩形。控件与节点控件一样是画布的同层真实元素，自带焦点、指针与键盘处理，因此按下标记不会开始拖动或连线。它只在可见边、达到 `WidgetMinZoom` 且内联控件重建时构建；`EdgeLabel` 已解析的文本放在 `View.Label`。`HitTest` 由控件自身接收，滚轮与双指缩放会转给画布。`LinkVisibility` 为 `NodeEditorLinkOnHover` 时，标记只在重建那一刻可见的边上出现；悬停才显示的线不会即时补建标记。
+`At` 是沿路径的比例（0 在起点，1 在终点），`Size` 是控件的世界尺寸；`Rect` 是落在该点的绝对世界矩形。控件与节点控件一样是画布的同层真实元素，自带焦点、指针与键盘处理，因此按下标记不会开始拖动或连线。它只在可见边、达到 `WidgetMinZoom` 且内联控件重建时构建；`EdgeLabel` 已解析的文本放在 `View.Label`。`HitTest` 由控件自身接收，滚轮与双指缩放会转给画布。`Behavior.LinkVisibility` 为 `NodeEditorLinkOnHover` 时，标记只在重建那一刻可见的边上出现；悬停才显示的线不会即时补建标记。
 
 ## 行为与约束
 
 - 控件不构建页面、不提供导航；只绘制交给它的图与槽位。
 - 背景画在节点与连线之下，随视图平移、缩放；线宽、点半径与十字臂按屏幕 DIP 保持大小。
 - 内置风格共用一套 LOD：屏幕间距低于 `nodeGridMinSpacing` 时步长加倍；线数或交点标记数超过上限时再按五倍放大，避免低缩放画爆帧。
-- `Background.Size` 同时是 `SnapToGrid` 的步长；`GridSize` 是兼容字段，新字段优先。
-- 颜色零值取主题角色，亮 / 暗自动；覆盖色可传 `style.LightDark` 对。`BackgroundRenderer` 非 `nil` 时它拥有整个背景（包括底色），内置风格与 `HideGrid` 都不再生效。
-- `BackgroundRenderer` 在屏幕空间运行，适合同步绘制；图片解码、纹理上传与布局不能放进回调。
+- `Style.Background.Size` 同时是 `Behavior.SnapToGrid` 的步长。
+- 颜色零值取主题角色，亮 / 暗自动；覆盖色可传 `style.LightDark` 对。`Style.BackgroundRenderer` 非 `nil` 时它拥有整个背景（包括底色），内置风格不再绘制。
+- `Style.BackgroundRenderer` 在屏幕空间运行，适合同步绘制；图片解码、纹理上传与布局不能放进回调。
 - 指针以屏幕 DIP 进入，控件用视图逆变换换到世界坐标；平移和缩放不会改写节点位置。
 - 只渲染视口内的节点与边，长图滚动与框选不遍历整张图。
 - 节点主体、端口、连线与选中轮廓每帧重画；几何只在图修订号或注册表变化时重建。
 - 缩得很小时节点退化为单块填充、连线退化为直线，不为看不见的文字和端口付代价。
-- `Resizable` 只在节点未被折叠时给出手柄：四角同时改宽高，上下边中点只改高；左右边留给端口，宽度从四角改变。
+- `Behavior.Resizable` 只在节点未被折叠时给出手柄：四角同时改宽高，上下边中点只改高；左右边留给端口，宽度从四角改变。
 - 手柄按屏幕 DIP 保持大小，缩放画布不改变抓取面积；节点在屏幕上小到放不下独立手柄时不显示。
 - 按住 `Shift` 拖角保持起始宽高比，只作用于单个节点；多选时各节点按同一增量缩放。
 - 西侧与北侧手柄移动被拖的边，另一侧保持不动；某个节点缩到最小值后停住，不会越过。
 - `MinNodeSize` 为零时，默认最小高度保留标题与端口行；显式设置的两个分量各自覆盖默认。
-- `SnapToGrid` 开启时被拖动的边吸附网格。拖动过程中的每一帧写入同一个 gesture，整段缩放一次撤销。
+- `Behavior.SnapToGrid` 开启时被拖动的边吸附网格。拖动过程中的每一帧写入同一个 gesture，整段缩放一次撤销。
 - 松开时发出一次 `NodeEditorChangeResize`，`Nodes` 是被缩放的节点；`Escape` 取消并回到按下时的尺寸，不发变更。
-- `ReadOnly` 下不显示也不接受手柄；`Resizable` 为零值时手柄与缩放都不存在。
+- `ReadOnly` 下不显示也不接受手柄；`Behavior.Resizable` 为零值时手柄与缩放都不存在。
 - 组框画在节点与连线之下；标题栏或组框边缘可拖动整组，双击标题栏折叠或展开。组框内部仍是画布，拖动那里照常框选或平移。
 - 节点、端口与连线总是先拿命中，组框不会挡住它们；`NodeEditorState.BeginGroupRegion` 待命后可在空白处拖出矩形直接建空组。折叠后只画标题栏，跨组连线锚定到标题栏朝向另一端的一侧，展开时按原端口恢复。
 - 组框缩放手柄与节点手柄同样按屏幕 DIP 保持大小，只在单选一个展开的组时出现；最小尺寸是成员的外接范围，不会缩到盖住成员。
@@ -523,8 +581,8 @@ type EdgeMarkerView struct {
 - 小地图按内容包围盒等比缩放并居中，节点画成小色块，选中的节点用强调色；视口没有覆盖全部内容时画出当前视口框。
 - 小地图是画布的同层真实元素，指针落在上面时不会开始拖动、框选或连线；它只取指针，不抢键盘焦点。
 - 点击或拖动小地图把对应世界点移到画布中心；平移不算编辑，`ReadOnly` 下仍工作。小地图上的滚轮被忽略，不会变成画布手势。
-- 图没有节点、画布还没有尺寸或 `Minimap` 为零值时不构建小地图；组与注释只参与包围盒，不单独绘制。
-- `AddSearch` 只把双击空白画布接到搜索面板；双击节点、端口、组与注释仍走原有行为。`ReadOnly` 与空注册表都不打开面板。
+- 图没有节点、画布还没有尺寸或 `Behavior.Minimap` 为零值时不构建小地图；组与注释只参与包围盒，不单独绘制。
+- `Behavior.AddSearch` 只把双击空白画布接到搜索面板；双击节点、端口、组与注释仍走原有行为。`ReadOnly` 与空注册表都不打开面板。
 - 面板按指针的世界位置锚定，靠近画布边缘时翻到另一侧并夹回画布内；它挂在画布的同层兄弟元素上，不进入 `Draw` 回调。
 - 条目来自 `Registry.NodeTypes()`，标题是 `NodeType.Name`（空时用 ID），次要文字是 `Category`，没有分类时用 ID。筛选规则与命令面板相同：忽略大小写、按词匹配；不额外过滤或排序。
 - 选中一条会在面板打开的世界坐标插入一个节点，走 `AddNodeCommand` 与共用的 `History`，发出 `NodeEditorChangeAdd`、选中新节点并让键盘焦点回到画布；一次撤销即可移除。

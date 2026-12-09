@@ -3,8 +3,9 @@ package graph
 import (
 	"errors"
 	"fmt"
+	"iter"
 	"math"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -52,7 +53,7 @@ type Node struct {
 	TypeVersion int        `json:"typeVersion,omitempty"`
 	Title       string     `json:"title,omitempty"`
 	Position    Point      `json:"position"`
-	Size        Size       `json:"size,omitempty"`
+	Size        Size       `json:"size,omitzero"`
 	Z           int        `json:"z,omitempty"`
 	Collapsed   bool       `json:"collapsed,omitempty"`
 	Disabled    bool       `json:"disabled,omitempty"`
@@ -147,7 +148,7 @@ type Bundle struct {
 // Bookmark is a named viewport.
 type Bookmark struct {
 	ID       BookmarkID `json:"id"`
-	Name     string     `json:"name"`
+	Name     string     `json:"name,omitempty"`
 	Position Point      `json:"position"`
 	Zoom     float64    `json:"zoom,omitempty"`
 }
@@ -155,7 +156,7 @@ type Bookmark struct {
 // Variable is a graph-scoped value. Scope is the caller's word for where it is
 // visible; the model only preserves it.
 type Variable struct {
-	Name    string     `json:"name"`
+	Name    string     `json:"name,omitempty"`
 	Type    DataTypeID `json:"type,omitempty"`
 	Default any        `json:"default,omitempty"`
 	Exposed bool       `json:"exposed,omitempty"`
@@ -169,80 +170,144 @@ type Subgraph struct {
 	Graph *Graph     `json:"graph"`
 }
 
+// store is the uniform map behind every entity kind. Keeping it generic means
+// lookup, iteration, cloning and ID scanning are written once.
+type store[K comparable, V any] struct {
+	m map[K]*V
+}
+
+func (s *store[K, V]) get(id K) *V { return s.m[id] }
+
+func (s *store[K, V]) set(id K, v *V) {
+	if s.m == nil {
+		s.m = map[K]*V{}
+	}
+	s.m[id] = v
+}
+
+func (s *store[K, V]) del(id K) { delete(s.m, id) }
+
+func (s *store[K, V]) len() int { return len(s.m) }
+
+func (s *store[K, V]) all() iter.Seq2[K, *V] {
+	return func(yield func(K, *V) bool) {
+		for id, v := range s.m {
+			if !yield(id, v) {
+				return
+			}
+		}
+	}
+}
+
+func (s *store[K, V]) values() []*V {
+	out := make([]*V, 0, len(s.m))
+	for _, v := range s.m {
+		out = append(out, v)
+	}
+	return out
+}
+
 // Graph owns every entity of one level of a node graph. Subgraph definitions
-// hold graphs of their own.
+// hold graphs of their own. Entity maps are private: read through the lookup
+// and iterator methods, change through the mutation methods, a Command or the
+// History, so indexes, references and the revision stay consistent.
 type Graph struct {
-	SchemaVersion int                          `json:"schemaVersion"`
-	Rules         Rules                        `json:"rules,omitempty"`
-	Nodes         map[NodeID]*Node             `json:"-"`
-	Ports         map[PortID]*Port             `json:"-"`
-	Edges         map[EdgeID]*Edge             `json:"-"`
-	Groups        map[GroupID]*Group           `json:"-"`
-	Annotations   map[AnnotationID]*Annotation `json:"-"`
-	Bundles       map[BundleID]*Bundle         `json:"-"`
-	Bookmarks     map[BookmarkID]*Bookmark     `json:"-"`
-	Variables     []Variable                   `json:"-"`
-	Subgraphs     map[SubgraphID]*Subgraph     `json:"-"`
+	// SchemaVersion is the document format this graph was loaded or saved as.
+	SchemaVersion int `json:"schemaVersion"`
+
+	rules Rules
+
+	nodes       store[NodeID, Node]
+	ports       store[PortID, Port]
+	edges       store[EdgeID, Edge]
+	groups      store[GroupID, Group]
+	annotations store[AnnotationID, Annotation]
+	bundles     store[BundleID, Bundle]
+	bookmarks   store[BookmarkID, Bookmark]
+	subgraphs   store[SubgraphID, Subgraph]
+	variables   []Variable
 
 	nextID   uint64
 	revision uint64
+
+	// Indexes derived from the entities. Every mutation that changes an
+	// endpoint updates them; decoded and pasted graphs rebuild them once.
+	portEdges   map[PortID][]EdgeID
+	nodeEdges   map[NodeID][]EdgeID
+	groupNodes  map[GroupID]map[NodeID]struct{}
+	edgeBundles map[EdgeID][]BundleID
 }
 
 // New returns an empty graph with the current schema version.
 func New() *Graph {
-	return &Graph{
-		SchemaVersion: CurrentSchemaVersion,
-		Rules:         Rules{},
-		Nodes:         map[NodeID]*Node{},
-		Ports:         map[PortID]*Port{},
-		Edges:         map[EdgeID]*Edge{},
-		Groups:        map[GroupID]*Group{},
-		Annotations:   map[AnnotationID]*Annotation{},
-		Bundles:       map[BundleID]*Bundle{},
-		Bookmarks:     map[BookmarkID]*Bookmark{},
-		Subgraphs:     map[SubgraphID]*Subgraph{},
+	g := &Graph{SchemaVersion: CurrentSchemaVersion}
+	g.ensure()
+	return g
+}
+
+// Rules returns the graph's structural policy.
+func (g *Graph) Rules() Rules {
+	if g == nil {
+		return Rules{}
 	}
+	return g.rules
+}
+
+// SetRules replaces the structural policy and advances the revision, so a
+// validation cache notices the change.
+func (g *Graph) SetRules(r Rules) {
+	if g == nil {
+		return
+	}
+	g.rules = r
+	g.touch()
+}
+
+// UpdateRules edits the policy in place and advances the revision.
+func (g *Graph) UpdateRules(edit func(*Rules)) {
+	if g == nil || edit == nil {
+		return
+	}
+	r := g.rules
+	edit(&r)
+	g.SetRules(r)
 }
 
 func (g *Graph) ensure() {
-	if g.Nodes == nil {
-		g.Nodes = map[NodeID]*Node{}
-	}
-	if g.Ports == nil {
-		g.Ports = map[PortID]*Port{}
-	}
-	if g.Edges == nil {
-		g.Edges = map[EdgeID]*Edge{}
-	}
-	if g.Groups == nil {
-		g.Groups = map[GroupID]*Group{}
-	}
-	if g.Annotations == nil {
-		g.Annotations = map[AnnotationID]*Annotation{}
-	}
-	if g.Bookmarks == nil {
-		g.Bookmarks = map[BookmarkID]*Bookmark{}
-	}
-	if g.Bundles == nil {
-		g.Bundles = map[BundleID]*Bundle{}
-	}
-	if g.Subgraphs == nil {
-		g.Subgraphs = map[SubgraphID]*Subgraph{}
-	}
 	if g.SchemaVersion <= 0 {
 		g.SchemaVersion = CurrentSchemaVersion
+	}
+	if g.portEdges == nil {
+		g.portEdges = map[PortID][]EdgeID{}
+	}
+	if g.nodeEdges == nil {
+		g.nodeEdges = map[NodeID][]EdgeID{}
+	}
+	if g.groupNodes == nil {
+		g.groupNodes = map[GroupID]map[NodeID]struct{}{}
+	}
+	if g.edgeBundles == nil {
+		g.edgeBundles = map[EdgeID][]BundleID{}
 	}
 }
 
 // Revision changes on every mutation this package makes. An editor uses it to
 // invalidate geometry, indexes and caches without diffing the graph.
-func (g *Graph) Revision() uint64 { return g.revision }
+func (g *Graph) Revision() uint64 {
+	if g == nil {
+		return 0
+	}
+	return g.revision
+}
 
 func (g *Graph) touch() { g.revision++ }
 
 // NextID is the ID the graph will hand out next, for callers that need stable
 // IDs across a save and a load.
 func (g *Graph) NextID() uint64 {
+	if g == nil {
+		return 0
+	}
 	g.ensure()
 	if g.nextID == 0 {
 		g.nextID = g.maxID()
@@ -257,34 +322,35 @@ func (g *Graph) maxID() uint64 {
 			max = v
 		}
 	}
-	for id := range g.Nodes {
+	for id := range g.nodes.all() {
 		bump(uint64(id))
 	}
-	for id := range g.Ports {
+	for id := range g.ports.all() {
 		bump(uint64(id))
 	}
-	for id := range g.Edges {
+	for id := range g.edges.all() {
 		bump(uint64(id))
 	}
-	for id := range g.Groups {
+	for id := range g.groups.all() {
 		bump(uint64(id))
 	}
-	for id := range g.Annotations {
+	for id := range g.annotations.all() {
 		bump(uint64(id))
 	}
-	for id := range g.Bookmarks {
+	for id := range g.bookmarks.all() {
 		bump(uint64(id))
 	}
-	for id := range g.Bundles {
+	for id := range g.bundles.all() {
 		bump(uint64(id))
 	}
-	for id := range g.Subgraphs {
+	for id := range g.subgraphs.all() {
 		bump(uint64(id))
 	}
 	return max
 }
 
 func (g *Graph) allocate() uint64 {
+	g.ensure()
 	if g.nextID == 0 {
 		g.nextID = g.maxID()
 	}
@@ -310,6 +376,291 @@ var (
 	ErrUnknownType  = errors.New("graph: unknown node type")
 )
 
+// Node returns a node by ID, or nil.
+func (g *Graph) Node(id NodeID) *Node {
+	if g == nil {
+		return nil
+	}
+	return g.nodes.get(id)
+}
+
+// Port returns a port by ID, or nil.
+func (g *Graph) Port(id PortID) *Port {
+	if g == nil {
+		return nil
+	}
+	return g.ports.get(id)
+}
+
+// Edge returns an edge by ID, or nil.
+func (g *Graph) Edge(id EdgeID) *Edge {
+	if g == nil {
+		return nil
+	}
+	return g.edges.get(id)
+}
+
+// Group returns a group by ID, or nil.
+func (g *Graph) Group(id GroupID) *Group {
+	if g == nil {
+		return nil
+	}
+	return g.groups.get(id)
+}
+
+// Annotation returns an annotation by ID, or nil.
+func (g *Graph) Annotation(id AnnotationID) *Annotation {
+	if g == nil {
+		return nil
+	}
+	return g.annotations.get(id)
+}
+
+// Bundle returns a bundle by ID, or nil.
+func (g *Graph) Bundle(id BundleID) *Bundle {
+	if g == nil {
+		return nil
+	}
+	return g.bundles.get(id)
+}
+
+// Bookmark returns a bookmark by ID, or nil.
+func (g *Graph) Bookmark(id BookmarkID) *Bookmark {
+	if g == nil {
+		return nil
+	}
+	return g.bookmarks.get(id)
+}
+
+// Subgraph returns a subgraph definition by ID, or nil.
+func (g *Graph) Subgraph(id SubgraphID) *Subgraph {
+	if g == nil {
+		return nil
+	}
+	return g.subgraphs.get(id)
+}
+
+func emptySeq2[K comparable, V any]() iter.Seq2[K, *V] {
+	return func(func(K, *V) bool) {}
+}
+
+// Nodes iterates every node. Use SortedNodes when order matters.
+func (g *Graph) Nodes() iter.Seq2[NodeID, *Node] {
+	if g == nil {
+		return emptySeq2[NodeID, Node]()
+	}
+	return g.nodes.all()
+}
+
+// Ports iterates every port.
+func (g *Graph) Ports() iter.Seq2[PortID, *Port] {
+	if g == nil {
+		return emptySeq2[PortID, Port]()
+	}
+	return g.ports.all()
+}
+
+// Edges iterates every edge.
+func (g *Graph) Edges() iter.Seq2[EdgeID, *Edge] {
+	if g == nil {
+		return emptySeq2[EdgeID, Edge]()
+	}
+	return g.edges.all()
+}
+
+// Groups iterates every group.
+func (g *Graph) Groups() iter.Seq2[GroupID, *Group] {
+	if g == nil {
+		return emptySeq2[GroupID, Group]()
+	}
+	return g.groups.all()
+}
+
+// Annotations iterates every annotation.
+func (g *Graph) Annotations() iter.Seq2[AnnotationID, *Annotation] {
+	if g == nil {
+		return emptySeq2[AnnotationID, Annotation]()
+	}
+	return g.annotations.all()
+}
+
+// Bundles iterates every bundle.
+func (g *Graph) Bundles() iter.Seq2[BundleID, *Bundle] {
+	if g == nil {
+		return emptySeq2[BundleID, Bundle]()
+	}
+	return g.bundles.all()
+}
+
+// Bookmarks iterates every bookmark.
+func (g *Graph) Bookmarks() iter.Seq2[BookmarkID, *Bookmark] {
+	if g == nil {
+		return emptySeq2[BookmarkID, Bookmark]()
+	}
+	return g.bookmarks.all()
+}
+
+// Subgraphs iterates every subgraph definition.
+func (g *Graph) Subgraphs() iter.Seq2[SubgraphID, *Subgraph] {
+	if g == nil {
+		return emptySeq2[SubgraphID, Subgraph]()
+	}
+	return g.subgraphs.all()
+}
+
+func (g *Graph) NodeCount() int {
+	if g == nil {
+		return 0
+	}
+	return g.nodes.len()
+}
+func (g *Graph) PortCount() int {
+	if g == nil {
+		return 0
+	}
+	return g.ports.len()
+}
+func (g *Graph) EdgeCount() int {
+	if g == nil {
+		return 0
+	}
+	return g.edges.len()
+}
+func (g *Graph) GroupCount() int {
+	if g == nil {
+		return 0
+	}
+	return g.groups.len()
+}
+func (g *Graph) AnnotationCount() int {
+	if g == nil {
+		return 0
+	}
+	return g.annotations.len()
+}
+func (g *Graph) BundleCount() int {
+	if g == nil {
+		return 0
+	}
+	return g.bundles.len()
+}
+func (g *Graph) BookmarkCount() int {
+	if g == nil {
+		return 0
+	}
+	return g.bookmarks.len()
+}
+func (g *Graph) SubgraphCount() int {
+	if g == nil {
+		return 0
+	}
+	return g.subgraphs.len()
+}
+
+// Variables returns a copy of the graph-scoped variables.
+func (g *Graph) Variables() []Variable {
+	if g == nil {
+		return nil
+	}
+	return cloneVariables(g.variables)
+}
+
+// SetVariables replaces the graph-scoped variables.
+func (g *Graph) SetVariables(vars []Variable) {
+	if g == nil {
+		return
+	}
+	g.variables = cloneVariables(vars)
+	g.touch()
+}
+
+// AddVariable appends a graph-scoped variable and returns its index.
+func (g *Graph) AddVariable(v Variable) int {
+	if g == nil {
+		return -1
+	}
+	v.Default = cloneValue(v.Default)
+	g.variables = append(g.variables, v)
+	g.touch()
+	return len(g.variables) - 1
+}
+
+// RemoveVariable removes a variable by index. It reports whether the index
+// existed.
+func (g *Graph) RemoveVariable(index int) bool {
+	if g == nil || index < 0 || index >= len(g.variables) {
+		return false
+	}
+	g.variables = append(g.variables[:index], g.variables[index+1:]...)
+	g.touch()
+	return true
+}
+
+// SortedNodes returns nodes ordered by stacking order, then ID.
+func (g *Graph) SortedNodes() []*Node {
+	if g == nil {
+		return nil
+	}
+	out := g.nodes.values()
+	slices.SortFunc(out, func(a, b *Node) int {
+		if a.Z != b.Z {
+			return cmpInt(a.Z, b.Z)
+		}
+		return cmpID(a.ID, b.ID)
+	})
+	return out
+}
+
+// SortedEdges returns edges ordered by ID.
+func (g *Graph) SortedEdges() []*Edge {
+	if g == nil {
+		return nil
+	}
+	out := g.edges.values()
+	slices.SortFunc(out, func(a, b *Edge) int { return cmpID(a.ID, b.ID) })
+	return out
+}
+
+// SortedGroups returns groups ordered by ID.
+func (g *Graph) SortedGroups() []*Group {
+	if g == nil {
+		return nil
+	}
+	out := g.groups.values()
+	slices.SortFunc(out, func(a, b *Group) int { return cmpID(a.ID, b.ID) })
+	return out
+}
+
+// SortedAnnotations returns annotations ordered by ID.
+func (g *Graph) SortedAnnotations() []*Annotation {
+	if g == nil {
+		return nil
+	}
+	out := g.annotations.values()
+	slices.SortFunc(out, func(a, b *Annotation) int { return cmpID(a.ID, b.ID) })
+	return out
+}
+
+// SortedBundles returns bundles ordered by ID.
+func (g *Graph) SortedBundles() []*Bundle {
+	if g == nil {
+		return nil
+	}
+	out := g.bundles.values()
+	slices.SortFunc(out, func(a, b *Bundle) int { return cmpID(a.ID, b.ID) })
+	return out
+}
+
+// SortedSubgraphs returns subgraph definitions ordered by ID.
+func (g *Graph) SortedSubgraphs() []*Subgraph {
+	if g == nil {
+		return nil
+	}
+	out := g.subgraphs.values()
+	slices.SortFunc(out, func(a, b *Subgraph) int { return cmpID(a.ID, b.ID) })
+	return out
+}
+
 // InsertNode adds a node, assigning an ID when it has none. It does not create
 // ports; AddPort does.
 func (g *Graph) InsertNode(n *Node) error {
@@ -323,7 +674,7 @@ func (g *Graph) InsertNode(n *Node) error {
 	if n.ID == 0 {
 		n.ID = NodeID(g.allocate())
 	} else {
-		if _, exists := g.Nodes[n.ID]; exists {
+		if g.nodes.get(n.ID) != nil {
 			return fmt.Errorf("graph: node %d already exists", n.ID)
 		}
 		g.bumpNext(uint64(n.ID))
@@ -331,7 +682,10 @@ func (g *Graph) InsertNode(n *Node) error {
 	if n.TypeVersion <= 0 {
 		n.TypeVersion = 1
 	}
-	g.Nodes[n.ID] = n
+	g.nodes.set(n.ID, n)
+	if n.Group != 0 && g.groups.get(n.Group) != nil {
+		g.addGroupNode(n.Group, n.ID)
+	}
 	g.touch()
 	return nil
 }
@@ -381,15 +735,15 @@ func (g *Graph) AddPort(node NodeID, spec PortSpec) (*Port, error) {
 		return nil, ErrNoGraph
 	}
 	g.ensure()
-	n, ok := g.Nodes[node]
-	if !ok {
+	n := g.nodes.get(node)
+	if n == nil {
 		return nil, ErrNoNode
 	}
 	if spec.Key == "" {
 		return nil, errors.New("graph: port needs a key")
 	}
 	for _, id := range n.Ports {
-		if p := g.Ports[id]; p != nil && p.Key == spec.Key {
+		if p := g.ports.get(id); p != nil && p.Key == spec.Key {
 			return nil, fmt.Errorf("%w: %q", ErrDuplicateKey, spec.Key)
 		}
 	}
@@ -420,15 +774,18 @@ func (g *Graph) AddPort(node NodeID, spec PortSpec) (*Port, error) {
 		Default:        spec.Default,
 	}
 	n.Ports = append(n.Ports, p.ID)
-	g.Ports[p.ID] = p
+	g.ports.set(p.ID, p)
 	g.touch()
 	return p, nil
 }
 
 func (g *Graph) portCount(n *Node, dir Direction) int {
+	if n == nil {
+		return 0
+	}
 	count := 0
 	for _, id := range n.Ports {
-		if p := g.Ports[id]; p != nil && p.Direction == dir {
+		if p := g.ports.get(id); p != nil && p.Direction == dir {
 			count++
 		}
 	}
@@ -444,15 +801,12 @@ func (g *Graph) InsertPort(p *Port) error {
 		return errors.New("graph: port needs an ID")
 	}
 	g.ensure()
-	if _, exists := g.Ports[p.ID]; exists {
+	if g.ports.get(p.ID) != nil {
 		return fmt.Errorf("graph: port %d already exists", p.ID)
 	}
-	n, ok := g.Nodes[p.Node]
-	if !ok {
+	n := g.nodes.get(p.Node)
+	if n == nil {
 		return ErrNoNode
-	}
-	if _, exists := g.Ports[p.ID]; exists {
-		return fmt.Errorf("graph: port %d already exists", p.ID)
 	}
 	for _, id := range n.Ports {
 		if id == p.ID {
@@ -460,7 +814,7 @@ func (g *Graph) InsertPort(p *Port) error {
 		}
 	}
 	n.Ports = append(n.Ports, p.ID)
-	g.Ports[p.ID] = p
+	g.ports.set(p.ID, p)
 	g.bumpNext(uint64(p.ID))
 	g.touch()
 	return nil
@@ -471,33 +825,24 @@ func (g *Graph) RemovePort(id PortID) {
 	if g == nil {
 		return
 	}
-	p := g.Ports[id]
+	p := g.ports.get(id)
 	if p == nil {
 		return
 	}
 	g.removeEdgesOfPorts(map[PortID]bool{id: true})
-	if n := g.Nodes[p.Node]; n != nil {
-		n.Ports = removePortID(n.Ports, id)
+	if n := g.nodes.get(p.Node); n != nil {
+		n.Ports = removeID(n.Ports, id)
 		g.reindexPorts(n)
 	}
-	delete(g.Ports, id)
+	delete(g.portEdges, id)
+	g.ports.del(id)
 	g.touch()
-}
-
-func removePortID(ids []PortID, id PortID) []PortID {
-	out := ids[:0]
-	for _, v := range ids {
-		if v != id {
-			out = append(out, v)
-		}
-	}
-	return out
 }
 
 func (g *Graph) reindexPorts(n *Node) {
 	in, out := 0, 0
 	for _, id := range n.Ports {
-		if p := g.Ports[id]; p != nil {
+		if p := g.ports.get(id); p != nil {
 			if p.Direction == In {
 				p.Index = in
 				in++
@@ -519,7 +864,7 @@ func (g *Graph) RemoveNodes(ids []NodeID) {
 	g.ensure()
 	dropNodes := map[NodeID]bool{}
 	for _, id := range ids {
-		if g.Nodes[id] != nil {
+		if g.nodes.get(id) != nil {
 			dropNodes[id] = true
 		}
 	}
@@ -528,54 +873,55 @@ func (g *Graph) RemoveNodes(ids []NodeID) {
 	}
 	dropPorts := map[PortID]bool{}
 	for id := range dropNodes {
-		for _, pid := range g.Nodes[id].Ports {
+		for _, pid := range g.nodes.get(id).Ports {
 			dropPorts[pid] = true
 		}
 	}
 	g.removeEdgesOfPorts(dropPorts)
 	for pid := range dropPorts {
-		delete(g.Ports, pid)
+		g.ports.del(pid)
+		delete(g.portEdges, pid)
 	}
 	for id := range dropNodes {
-		delete(g.Nodes, id)
+		n := g.nodes.get(id)
+		g.unindexGroupNode(n)
+		delete(g.nodeEdges, id)
+		g.nodes.del(id)
 	}
 	g.touch()
 }
 
 func (g *Graph) removeEdgesOfPorts(ports map[PortID]bool) {
-	removed := false
-	for id, e := range g.Edges {
-		if ports[e.From] || ports[e.To] {
-			delete(g.Edges, id)
-			removed = true
+	if len(ports) == 0 {
+		return
+	}
+	seen := map[EdgeID]bool{}
+	for pid := range ports {
+		// removeEdgeRaw mutates portEdges[pid], so iterate a snapshot.
+		for _, id := range slices.Clone(g.portEdges[pid]) {
+			if seen[id] {
+				continue
+			}
+			seen[id] = true
+			if e := g.edges.get(id); e != nil {
+				g.removeEdgeRaw(e)
+			}
 		}
 	}
-	if removed {
+	if len(seen) > 0 {
 		g.pruneBundles()
 	}
 }
 
-// Port returns a port by ID.
-func (g *Graph) Port(id PortID) (*Port, bool) {
-	p, ok := g.Ports[id]
-	return p, ok
-}
-
-// Node returns a node by ID.
-func (g *Graph) Node(id NodeID) (*Node, bool) {
-	n, ok := g.Nodes[id]
-	return n, ok
-}
-
-// NodesOf returns the node's ports in the order the node lists them.
+// PortsOf returns the node's ports in the order the node lists them.
 func (g *Graph) PortsOf(id NodeID) []*Port {
-	n := g.Nodes[id]
+	n := g.nodes.get(id)
 	if n == nil {
 		return nil
 	}
 	out := make([]*Port, 0, len(n.Ports))
 	for _, pid := range n.Ports {
-		if p := g.Ports[pid]; p != nil {
+		if p := g.ports.get(pid); p != nil {
 			out = append(out, p)
 		}
 	}
@@ -584,73 +930,59 @@ func (g *Graph) PortsOf(id NodeID) []*Port {
 
 // PortByKey finds a port on a node by its stable key.
 func (g *Graph) PortByKey(node NodeID, key string) (*Port, bool) {
-	for _, p := range g.PortsOf(node) {
-		if p.Key == key {
+	for _, id := range g.nodePortIDs(node) {
+		if p := g.ports.get(id); p != nil && p.Key == key {
 			return p, true
 		}
 	}
 	return nil, false
 }
 
-// EdgesOfPort returns the edges attached to a port.
+func (g *Graph) nodePortIDs(id NodeID) []PortID {
+	n := g.nodes.get(id)
+	if n == nil {
+		return nil
+	}
+	return n.Ports
+}
+
+// EdgeIDsOfPort returns the IDs of edges attached to a port.
+func (g *Graph) EdgeIDsOfPort(id PortID) []EdgeID {
+	if g == nil {
+		return nil
+	}
+	return slices.Clone(g.portEdges[id])
+}
+
+// EdgesOfPort returns the edges attached to a port, ordered by ID.
 func (g *Graph) EdgesOfPort(id PortID) []*Edge {
-	out := make([]*Edge, 0, 1)
-	for _, e := range g.Edges {
-		if e.From == id || e.To == id {
+	ids := g.EdgeIDsOfPort(id)
+	slices.Sort(ids)
+	out := make([]*Edge, 0, len(ids))
+	for _, eid := range ids {
+		if e := g.edges.get(eid); e != nil {
 			out = append(out, e)
 		}
 	}
 	return out
 }
 
-// SortedEdges returns the edges ordered by ID, for deterministic drawing.
-func (g *Graph) SortedEdges() []*Edge {
-	out := make([]*Edge, 0, len(g.Edges))
-	for _, e := range g.Edges {
-		out = append(out, e)
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	return out
-}
-
-// SortedNodes returns nodes ordered by their stacking order, then ID.
-func (g *Graph) SortedNodes() []*Node {
-	out := make([]*Node, 0, len(g.Nodes))
-	for _, n := range g.Nodes {
-		out = append(out, n)
-	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Z != out[j].Z {
-			return out[i].Z < out[j].Z
+// EdgesOfNode returns the edges attached to any port of a node, ordered by ID.
+func (g *Graph) EdgesOfNode(id NodeID) []*Edge {
+	ids := slices.Clone(g.nodeEdges[id])
+	slices.Sort(ids)
+	out := make([]*Edge, 0, len(ids))
+	for _, eid := range ids {
+		if e := g.edges.get(eid); e != nil {
+			out = append(out, e)
 		}
-		return out[i].ID < out[j].ID
-	})
-	return out
-}
-
-// SortedGroups returns groups ordered by ID.
-func (g *Graph) SortedGroups() []*Group {
-	out := make([]*Group, 0, len(g.Groups))
-	for _, v := range g.Groups {
-		out = append(out, v)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	return out
-}
-
-// SortedAnnotations returns annotations ordered by ID.
-func (g *Graph) SortedAnnotations() []*Annotation {
-	out := make([]*Annotation, 0, len(g.Annotations))
-	for _, v := range g.Annotations {
-		out = append(out, v)
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out
 }
 
 // SetNodePosition moves one node.
 func (g *Graph) SetNodePosition(id NodeID, p Point) {
-	if n := g.Nodes[id]; n != nil {
+	if n := g.nodes.get(id); n != nil {
 		n.Position = p
 		g.touch()
 	}
@@ -663,7 +995,7 @@ func (g *Graph) MoveNodes(pos map[NodeID]Point) {
 	}
 	changed := false
 	for id, p := range pos {
-		if n := g.Nodes[id]; n != nil {
+		if n := g.nodes.get(id); n != nil {
 			n.Position = p
 			changed = true
 		}
@@ -676,7 +1008,7 @@ func (g *Graph) MoveNodes(pos map[NodeID]Point) {
 // SetNodeSize sets a node's explicit world size; zero dimensions ask the
 // layout for its default.
 func (g *Graph) SetNodeSize(id NodeID, size Size) {
-	if n := g.Nodes[id]; n != nil {
+	if n := g.nodes.get(id); n != nil {
 		n.Size = size
 		g.touch()
 	}
@@ -684,7 +1016,7 @@ func (g *Graph) SetNodeSize(id NodeID, size Size) {
 
 // SetNodeTitle changes the title.
 func (g *Graph) SetNodeTitle(id NodeID, title string) {
-	if n := g.Nodes[id]; n != nil {
+	if n := g.nodes.get(id); n != nil {
 		n.Title = title
 		g.touch()
 	}
@@ -692,7 +1024,7 @@ func (g *Graph) SetNodeTitle(id NodeID, title string) {
 
 // SetNodeCollapsed folds or unfolds a node.
 func (g *Graph) SetNodeCollapsed(id NodeID, collapsed bool) {
-	if n := g.Nodes[id]; n != nil && n.Collapsed != collapsed {
+	if n := g.nodes.get(id); n != nil && n.Collapsed != collapsed {
 		n.Collapsed = collapsed
 		g.touch()
 	}
@@ -700,7 +1032,7 @@ func (g *Graph) SetNodeCollapsed(id NodeID, collapsed bool) {
 
 // SetNodeDisabled disables or enables a node.
 func (g *Graph) SetNodeDisabled(id NodeID, disabled bool) {
-	if n := g.Nodes[id]; n != nil && n.Disabled != disabled {
+	if n := g.nodes.get(id); n != nil && n.Disabled != disabled {
 		n.Disabled = disabled
 		g.touch()
 	}
@@ -708,7 +1040,7 @@ func (g *Graph) SetNodeDisabled(id NodeID, disabled bool) {
 
 // SetNodeBypassed bypasses or restores a node.
 func (g *Graph) SetNodeBypassed(id NodeID, bypassed bool) {
-	if n := g.Nodes[id]; n != nil && n.Bypassed != bypassed {
+	if n := g.nodes.get(id); n != nil && n.Bypassed != bypassed {
 		n.Bypassed = bypassed
 		g.touch()
 	}
@@ -724,7 +1056,7 @@ func (g *Graph) RaiseNodes(ids []NodeID) bool {
 	}
 	raise := make(map[NodeID]bool, len(ids))
 	for _, id := range ids {
-		if g.Nodes[id] != nil {
+		if g.nodes.get(id) != nil {
 			raise[id] = true
 		}
 	}
@@ -733,7 +1065,7 @@ func (g *Graph) RaiseNodes(ids []NodeID) bool {
 	}
 	top := 0
 	haveOther := false
-	for _, n := range g.Nodes {
+	for _, n := range g.Nodes() {
 		if n != nil && !raise[n.ID] {
 			if !haveOther || n.Z > top {
 				top = n.Z
@@ -741,21 +1073,21 @@ func (g *Graph) RaiseNodes(ids []NodeID) bool {
 			haveOther = true
 		}
 	}
-	nodes := make([]*Node, 0, len(raise))
-	for id := range raise {
-		nodes = append(nodes, g.Nodes[id])
-	}
-	sort.Slice(nodes, func(i, j int) bool {
-		if nodes[i].Z != nodes[j].Z {
-			return nodes[i].Z < nodes[j].Z
-		}
-		return nodes[i].ID < nodes[j].ID
-	})
-	changed := false
 	if !haveOther {
 		return false
 	}
+	nodes := make([]*Node, 0, len(raise))
+	for id := range raise {
+		nodes = append(nodes, g.nodes.get(id))
+	}
+	slices.SortFunc(nodes, func(a, b *Node) int {
+		if a.Z != b.Z {
+			return cmpInt(a.Z, b.Z)
+		}
+		return cmpID(a.ID, b.ID)
+	})
 	next := top + 1
+	changed := false
 	for _, n := range nodes {
 		if n.Z < next {
 			n.Z = next
@@ -773,46 +1105,68 @@ func (g *Graph) RaiseNodes(ids []NodeID) bool {
 
 // SetNodeGroup puts a node in a group, or takes it out with 0.
 func (g *Graph) SetNodeGroup(id NodeID, group GroupID) {
-	n := g.Nodes[id]
+	n := g.nodes.get(id)
 	if n == nil || n.Group == group {
 		return
 	}
-	if group != 0 && g.Groups[group] == nil {
+	if group != 0 && g.groups.get(group) == nil {
 		return
 	}
+	g.unindexGroupNode(n)
 	n.Group = group
+	if group != 0 {
+		g.addGroupNode(group, id)
+	}
 	g.touch()
+}
+
+func (g *Graph) addGroupNode(group GroupID, id NodeID) {
+	if g.groupNodes[group] == nil {
+		g.groupNodes[group] = map[NodeID]struct{}{}
+	}
+	g.groupNodes[group][id] = struct{}{}
+}
+
+func (g *Graph) unindexGroupNode(n *Node) {
+	if n == nil || n.Group == 0 {
+		return
+	}
+	delete(g.groupNodes[n.Group], n.ID)
+	if len(g.groupNodes[n.Group]) == 0 {
+		delete(g.groupNodes, n.Group)
+	}
 }
 
 // AddAnnotation inserts an annotation.
 func (g *Graph) AddAnnotation(a *Annotation) *Annotation {
-	g.ensure()
-	if a == nil {
+	if g == nil || a == nil {
 		return nil
 	}
+	g.ensure()
 	if a.ID == 0 {
 		a.ID = AnnotationID(g.allocate())
 	} else {
 		g.bumpNext(uint64(a.ID))
 	}
-	g.Annotations[a.ID] = a
+	g.annotations.set(a.ID, a)
 	g.touch()
 	return a
 }
 
 // RemoveAnnotation deletes an annotation.
 func (g *Graph) RemoveAnnotation(id AnnotationID) {
-	if g.Annotations[id] != nil {
-		delete(g.Annotations, id)
+	if g == nil {
+		return
+	}
+	if g.annotations.get(id) != nil {
+		g.annotations.del(id)
 		g.touch()
 	}
 }
 
 // AddBundle inserts a bundle and assigns an ID when it has none. Edges that do
 // not exist are dropped and repeats are collapsed, so the same edge is listed
-// once per tie; an edge may still pass through several ties. A bundle that
-// ends with no edges is still inserted; callers that want at least one edge
-// check the result.
+// once per tie; an edge may still pass through several ties.
 func (g *Graph) AddBundle(b *Bundle) *Bundle {
 	if g == nil || b == nil {
 		return nil
@@ -827,21 +1181,23 @@ func (g *Graph) AddBundle(b *Bundle) *Bundle {
 	seen := make(map[EdgeID]bool, len(b.Edges))
 	out := make([]EdgeID, 0, len(b.Edges))
 	for _, id := range b.Edges {
-		if g.Edges[id] == nil || seen[id] {
+		if g.edges.get(id) == nil || seen[id] {
 			continue
 		}
 		seen[id] = true
 		out = append(out, id)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	slices.Sort(out)
 	cp.Edges = out
-	g.Bundles[cp.ID] = &cp
+	g.unindexBundleEdges(cp.ID)
+	g.bundles.set(cp.ID, &cp)
+	g.indexBundleEdges(&cp)
 	g.touch()
-	return g.Bundles[cp.ID]
+	return g.bundles.get(cp.ID)
 }
 
-// BundleEdges ties edges at a point in a new bundle, taking them from any
-// bundle that held them. It returns nil when no edge exists.
+// BundleEdges ties edges at a point in a new bundle. It returns nil when no
+// edge exists.
 func (g *Graph) BundleEdges(at Point, ids []EdgeID, title string) *Bundle {
 	if g == nil {
 		return nil
@@ -858,10 +1214,11 @@ func (g *Graph) BundleEdges(at Point, ids []EdgeID, title string) *Bundle {
 
 // RemoveBundle deletes the tie. Its edges stay connected and untied.
 func (g *Graph) RemoveBundle(id BundleID) {
-	if g == nil || g.Bundles[id] == nil {
+	if g == nil || g.bundles.get(id) == nil {
 		return
 	}
-	delete(g.Bundles, id)
+	g.unindexBundleEdges(id)
+	g.bundles.del(id)
 	g.touch()
 }
 
@@ -871,95 +1228,136 @@ func (g *Graph) BundleOfEdge(id EdgeID) *Bundle {
 	if g == nil {
 		return nil
 	}
-	var found *Bundle
-	for _, b := range g.Bundles {
-		if b == nil {
-			continue
-		}
-		for _, e := range b.Edges {
-			if e == id && (found == nil || b.ID < found.ID) {
-				found = b
-			}
+	for _, bid := range g.edgeBundles[id] {
+		if b := g.bundles.get(bid); b != nil {
+			return b
 		}
 	}
-	return found
+	return nil
 }
 
-// SortedBundles returns bundles ordered by ID, for deterministic drawing.
-func (g *Graph) SortedBundles() []*Bundle {
-	out := make([]*Bundle, 0, len(g.Bundles))
-	for _, b := range g.Bundles {
-		if b != nil {
+// BundlesOfEdge returns every tie an edge passes through, ordered by ID.
+func (g *Graph) BundlesOfEdge(id EdgeID) []*Bundle {
+	if g == nil {
+		return nil
+	}
+	ids := slices.Clone(g.edgeBundles[id])
+	slices.Sort(ids)
+	out := make([]*Bundle, 0, len(ids))
+	for _, bid := range ids {
+		if b := g.bundles.get(bid); b != nil {
 			out = append(out, b)
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out
+}
+
+func (g *Graph) indexBundleEdges(b *Bundle) {
+	if b == nil {
+		return
+	}
+	for _, id := range b.Edges {
+		list := g.edgeBundles[id]
+		if !slices.Contains(list, b.ID) {
+			list = append(list, b.ID)
+			slices.Sort(list)
+			g.edgeBundles[id] = list
+		}
+	}
+}
+
+func (g *Graph) unindexBundleEdges(id BundleID) {
+	b := g.bundles.get(id)
+	if b == nil {
+		return
+	}
+	for _, eid := range b.Edges {
+		g.edgeBundles[eid] = removeID(g.edgeBundles[eid], id)
+		if len(g.edgeBundles[eid]) == 0 {
+			delete(g.edgeBundles, eid)
+		}
+	}
 }
 
 // pruneBundles drops edges that no longer exist and removes bundles left with
 // none. Edge removals call it so a tie never points at a missing wire.
 func (g *Graph) pruneBundles() {
-	for id, b := range g.Bundles {
+	for id, b := range g.bundles.all() {
 		if b == nil {
-			delete(g.Bundles, id)
+			g.bundles.del(id)
 			continue
 		}
 		kept := b.Edges[:0]
 		changed := false
 		for _, e := range b.Edges {
-			if g.Edges[e] != nil {
+			if g.edges.get(e) != nil {
 				kept = append(kept, e)
 			} else {
 				changed = true
 			}
 		}
 		if changed {
+			g.unindexBundleEdges(id)
 			b.Edges = kept
+			g.indexBundleEdges(b)
 		}
 		if len(b.Edges) == 0 {
-			delete(g.Bundles, id)
+			g.unindexBundleEdges(id)
+			g.bundles.del(id)
 		}
+	}
+}
+
+// reindexBundles rebuilds the edge-to-bundle index after a command replaced the
+// whole bundle set.
+func (g *Graph) reindexBundles() {
+	g.ensure()
+	g.edgeBundles = map[EdgeID][]BundleID{}
+	for _, b := range g.bundles.all() {
+		g.indexBundleEdges(b)
 	}
 }
 
 // AddBookmark inserts a bookmark.
 func (g *Graph) AddBookmark(b *Bookmark) *Bookmark {
-	g.ensure()
-	if b == nil {
+	if g == nil || b == nil {
 		return nil
 	}
+	g.ensure()
 	if b.ID == 0 {
 		b.ID = BookmarkID(g.allocate())
 	} else {
 		g.bumpNext(uint64(b.ID))
 	}
-	g.Bookmarks[b.ID] = b
+	g.bookmarks.set(b.ID, b)
 	g.touch()
 	return b
 }
 
 // RemoveBookmark deletes a bookmark.
 func (g *Graph) RemoveBookmark(id BookmarkID) {
-	if g.Bookmarks[id] != nil {
-		delete(g.Bookmarks, id)
+	if g == nil {
+		return
+	}
+	if g.bookmarks.get(id) != nil {
+		g.bookmarks.del(id)
 		g.touch()
 	}
 }
 
-// AddSubgraph definitions. The definition's graph is not copied; the caller
-// owns it.
+// AddSubgraph adds a definition. The definition's graph is not copied; the
+// caller owns it.
 func (g *Graph) AddSubgraph(s *Subgraph) *Subgraph {
-	g.ensure()
-	if s == nil {
+	if g == nil || s == nil {
 		return nil
 	}
+	g.ensure()
 	if s.ID == 0 {
 		s.ID = SubgraphID(g.allocate())
 	} else {
 		g.bumpNext(uint64(s.ID))
 	}
-	g.Subgraphs[s.ID] = s
+	g.subgraphs.set(s.ID, s)
 	g.touch()
 	return s
 }
@@ -968,11 +1366,11 @@ func (g *Graph) AddSubgraph(s *Subgraph) *Subgraph {
 // MissingSubgraph and become placeholders, so a save never drops the reference
 // silently.
 func (g *Graph) RemoveSubgraph(id SubgraphID) {
-	if g.Subgraphs[id] == nil {
+	if g == nil || g.subgraphs.get(id) == nil {
 		return
 	}
-	delete(g.Subgraphs, id)
-	for _, n := range g.Nodes {
+	g.subgraphs.del(id)
+	for _, n := range g.nodes.all() {
 		if n.Subgraph == id {
 			n.Subgraph = 0
 			n.MissingSubgraph = id
@@ -985,11 +1383,14 @@ func (g *Graph) RemoveSubgraph(id SubgraphID) {
 // GroupNodes creates a group around nodes and puts them in it. It returns the
 // new group, or nil when no node exists.
 func (g *Graph) GroupNodes(ids []NodeID, title string, reg *Registry) *Group {
+	if g == nil {
+		return nil
+	}
 	g.ensure()
 	bounds := Rect{}
 	added := make([]NodeID, 0, len(ids))
 	for _, id := range ids {
-		n := g.Nodes[id]
+		n := g.nodes.get(id)
 		if n == nil {
 			continue
 		}
@@ -1000,11 +1401,10 @@ func (g *Graph) GroupNodes(ids []NodeID, title string, reg *Registry) *Group {
 		return nil
 	}
 	bounds = bounds.Inflate(24)
-	gr := &Group{Title: title, Rect: bounds}
-	gr.ID = GroupID(g.allocate())
-	g.Groups[gr.ID] = gr
+	gr := &Group{ID: GroupID(g.allocate()), Title: title, Rect: bounds}
+	g.groups.set(gr.ID, gr)
 	for _, id := range added {
-		g.Nodes[id].Group = gr.ID
+		g.SetNodeGroup(id, gr.ID)
 	}
 	g.touch()
 	return gr
@@ -1012,29 +1412,42 @@ func (g *Graph) GroupNodes(ids []NodeID, title string, reg *Registry) *Group {
 
 // Ungroup removes a group and clears its members' membership.
 func (g *Graph) Ungroup(id GroupID) {
-	if g.Groups[id] == nil {
+	if g == nil || g.groups.get(id) == nil {
 		return
 	}
-	for _, n := range g.Nodes {
-		if n.Group == id {
+	for nid := range g.groupNodes[id] {
+		if n := g.nodes.get(nid); n != nil && n.Group == id {
 			n.Group = 0
 		}
 	}
-	delete(g.Groups, id)
+	delete(g.groupNodes, id)
+	g.groups.del(id)
 	g.touch()
 }
 
-// Members returns the nodes of a group.
+// Members returns the nodes of a group, ordered by ID.
 func (g *Graph) Members(id GroupID) []NodeID {
-	var out []NodeID
-	for _, n := range g.Nodes {
-		if n.Group == id {
-			out = append(out, n.ID)
-		}
+	if g == nil {
+		return nil
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	members := g.groupNodes[id]
+	out := make([]NodeID, 0, len(members))
+	for id := range members {
+		out = append(out, id)
+	}
+	slices.Sort(out)
 	return out
 }
+
+const (
+	defaultNodeHeader    = 30.0
+	defaultNodeRow       = 20.0
+	defaultNodePadding   = 12.0
+	defaultNodeMinWidth  = 160.0
+	defaultNodeMaxWidth  = 300.0
+	defaultNodeTitleSize = 14.0
+	defaultNodeMetaSize  = 12.0
+)
 
 // NodeSize resolves a node's world size. Explicit dimensions win; otherwise
 // the type's default applies, and a node that still has none is sized from its
@@ -1051,35 +1464,32 @@ func (g *Graph) NodeSize(n *Node, reg *Registry) Size {
 	if h <= 0 && def != nil {
 		h = def.Size.H
 	}
-	const header = 30.0
-	const row = 20.0
-	const pad = 12.0
 	inCount, outCount := 0, 0
 	inLabel, outLabel := 0.0, 0.0
 	for _, pid := range n.Ports {
-		p := g.Ports[pid]
+		p := g.ports.get(pid)
 		if p == nil {
 			continue
 		}
 		if p.Direction == In {
 			inCount++
-			inLabel = math.Max(inLabel, approxTextWidth(PortLabel(p), 12))
+			inLabel = math.Max(inLabel, approxTextWidth(PortLabel(p), defaultNodeMetaSize))
 		} else {
 			outCount++
-			outLabel = math.Max(outLabel, approxTextWidth(PortLabel(p), 12))
+			outLabel = math.Max(outLabel, approxTextWidth(PortLabel(p), defaultNodeMetaSize))
 		}
 	}
 	if w <= 0 {
-		want := 40 + approxTextWidth(n.Title, 14)
+		want := 40 + approxTextWidth(n.Title, defaultNodeTitleSize)
 		want = math.Max(want, 40+inLabel+outLabel+24)
-		w = math.Max(160, math.Min(300, want))
+		w = math.Max(defaultNodeMinWidth, math.Min(defaultNodeMaxWidth, want))
 	}
 	if n.Collapsed {
-		h = header
+		h = defaultNodeHeader
 	} else if h <= 0 {
-		h = header + float64(max(inCount, outCount))*row + pad
-		if h < header+row+pad {
-			h = header + row + pad
+		h = defaultNodeHeader + float64(max(inCount, outCount))*defaultNodeRow + defaultNodePadding
+		if h < defaultNodeHeader+defaultNodeRow+defaultNodePadding {
+			h = defaultNodeHeader + defaultNodeRow + defaultNodePadding
 		}
 	}
 	return Size{W: w, H: h}
@@ -1114,31 +1524,26 @@ func (g *Graph) Bounds(reg *Registry) Rect {
 		return Rect{}
 	}
 	var r Rect
-	for _, n := range g.Nodes {
+	for _, n := range g.Nodes() {
 		r = r.Union(g.NodeBounds(n, reg))
 	}
-	for _, gr := range g.Groups {
+	for _, gr := range g.Groups() {
 		r = r.Union(gr.Rect)
 	}
-	for _, a := range g.Annotations {
+	for _, a := range g.Annotations() {
 		r = r.Union(a.Rect)
 	}
 	// A waypoint can sit outside every node; include it so Fit does not clip a
 	// route the user deliberately bent outward.
-	for _, e := range g.Edges {
-		if e == nil {
-			continue
-		}
+	for _, e := range g.Edges() {
 		for _, p := range e.Points {
 			r = r.Expand(p)
 		}
 	}
 	// A bundle is a point. Give it the size the editor draws with so Fit does
 	// not clip the tie at the edge of the view.
-	for _, b := range g.Bundles {
-		if b != nil {
-			r = r.Union(Rect{X: b.At.X - 12, Y: b.At.Y - 12, W: 24, H: 24})
-		}
+	for _, b := range g.Bundles() {
+		r = r.Union(Rect{X: b.At.X - 12, Y: b.At.Y - 12, W: 24, H: 24})
 	}
 	return r
 }
@@ -1151,47 +1556,51 @@ func (g *Graph) Clone() *Graph {
 	}
 	out := New()
 	out.SchemaVersion = g.SchemaVersion
-	out.Rules = g.Rules
-	out.Variables = cloneVariables(g.Variables)
+	out.rules = g.rules
+	out.variables = cloneVariables(g.variables)
 	out.nextID = g.nextID
 	out.revision = g.revision
-	for _, n := range g.Nodes {
-		out.Nodes[n.ID] = cloneNode(n)
+	for id, n := range g.nodes.all() {
+		out.nodes.set(id, cloneNode(n))
 	}
-	for _, p := range g.Ports {
-		out.Ports[p.ID] = clonePort(p)
+	for id, p := range g.ports.all() {
+		out.ports.set(id, clonePort(p))
 	}
-	for _, e := range g.Edges {
-		out.Edges[e.ID] = cloneEdge(e)
+	for id, e := range g.edges.all() {
+		out.edges.set(id, cloneEdge(e))
 	}
-	for _, gr := range g.Groups {
+	for id, gr := range g.groups.all() {
 		cp := *gr
-		out.Groups[cp.ID] = &cp
+		out.groups.set(id, &cp)
 	}
-	for _, a := range g.Annotations {
+	for id, a := range g.annotations.all() {
 		cp := *a
-		out.Annotations[cp.ID] = &cp
+		out.annotations.set(id, &cp)
 	}
-	for _, b := range g.Bundles {
+	for id, b := range g.bundles.all() {
 		cp := *b
-		cp.Edges = append([]EdgeID(nil), b.Edges...)
-		out.Bundles[cp.ID] = &cp
+		cp.Edges = slices.Clone(b.Edges)
+		out.bundles.set(id, &cp)
 	}
-	for _, b := range g.Bookmarks {
+	for id, b := range g.bookmarks.all() {
 		cp := *b
-		out.Bookmarks[cp.ID] = &cp
+		out.bookmarks.set(id, &cp)
 	}
-	for _, s := range g.Subgraphs {
+	for id, s := range g.subgraphs.all() {
 		cp := &Subgraph{ID: s.ID, Name: s.Name, Graph: s.Graph.Clone()}
-		out.Subgraphs[cp.ID] = cp
+		out.subgraphs.set(id, cp)
 	}
+	out.reindex()
 	return out
 }
 
 func cloneNode(n *Node) *Node {
+	if n == nil {
+		return nil
+	}
 	cp := *n
-	cp.Ports = append([]PortID(nil), n.Ports...)
-	cp.Boundary = append([]BoundaryBinding(nil), n.Boundary...)
+	cp.Ports = slices.Clone(n.Ports)
+	cp.Boundary = slices.Clone(n.Boundary)
 	cp.Data = cloneMap(n.Data)
 	return &cp
 }
@@ -1202,11 +1611,14 @@ func cloneEdge(e *Edge) *Edge {
 		return nil
 	}
 	cp := *e
-	cp.Points = append([]Point(nil), e.Points...)
+	cp.Points = slices.Clone(e.Points)
 	return &cp
 }
 
 func clonePort(p *Port) *Port {
+	if p == nil {
+		return nil
+	}
 	cp := *p
 	cp.Default = cloneValue(p.Default)
 	return &cp
@@ -1247,11 +1659,11 @@ func cloneValue(v any) any {
 		}
 		return out
 	case []string:
-		return append([]string(nil), x...)
+		return slices.Clone(x)
 	case []float64:
-		return append([]float64(nil), x...)
+		return slices.Clone(x)
 	case []int:
-		return append([]int(nil), x...)
+		return slices.Clone(x)
 	default:
 		return v
 	}
@@ -1263,27 +1675,91 @@ func (g *Graph) assign(src *Graph) {
 	cp := src.Clone()
 	rev := g.revision
 	g.SchemaVersion = cp.SchemaVersion
-	g.Rules = cp.Rules
-	g.Nodes = cp.Nodes
-	g.Ports = cp.Ports
-	g.Edges = cp.Edges
-	g.Groups = cp.Groups
-	g.Annotations = cp.Annotations
-	g.Bundles = cp.Bundles
-	g.Bookmarks = cp.Bookmarks
-	g.Variables = cp.Variables
-	g.Subgraphs = cp.Subgraphs
+	g.rules = cp.rules
+	g.nodes = cp.nodes
+	g.ports = cp.ports
+	g.edges = cp.edges
+	g.groups = cp.groups
+	g.annotations = cp.annotations
+	g.bundles = cp.bundles
+	g.bookmarks = cp.bookmarks
+	g.variables = cp.variables
+	g.subgraphs = cp.subgraphs
 	g.nextID = cp.nextID
 	g.revision = rev + 1
+	g.reindex()
+}
+
+// reindex rebuilds every derived index from the entities. Call it after a bulk
+// load that assigned maps directly.
+func (g *Graph) reindex() {
+	g.ensure()
+	g.portEdges = map[PortID][]EdgeID{}
+	g.nodeEdges = map[NodeID][]EdgeID{}
+	g.groupNodes = map[GroupID]map[NodeID]struct{}{}
+	for _, e := range g.edges.all() {
+		g.indexEdge(e)
+	}
+	for _, n := range g.nodes.all() {
+		if n.Group != 0 {
+			g.addGroupNode(n.Group, n.ID)
+		}
+	}
+	g.reindexBundles()
+}
+
+func (g *Graph) indexEdge(e *Edge) {
+	if e == nil {
+		return
+	}
+	g.portEdges[e.From] = append(g.portEdges[e.From], e.ID)
+	g.portEdges[e.To] = append(g.portEdges[e.To], e.ID)
+	from := g.ports.get(e.From)
+	to := g.ports.get(e.To)
+	if from != nil {
+		g.nodeEdges[from.Node] = append(g.nodeEdges[from.Node], e.ID)
+	}
+	if to != nil && (from == nil || to.Node != from.Node) {
+		g.nodeEdges[to.Node] = append(g.nodeEdges[to.Node], e.ID)
+	}
+	slices.Sort(g.portEdges[e.From])
+	slices.Sort(g.portEdges[e.To])
+}
+
+func (g *Graph) unindexEdge(e *Edge) {
+	if e == nil {
+		return
+	}
+	g.portEdges[e.From] = removeID(g.portEdges[e.From], e.ID)
+	if len(g.portEdges[e.From]) == 0 {
+		delete(g.portEdges, e.From)
+	}
+	g.portEdges[e.To] = removeID(g.portEdges[e.To], e.ID)
+	if len(g.portEdges[e.To]) == 0 {
+		delete(g.portEdges, e.To)
+	}
+	from := g.ports.get(e.From)
+	to := g.ports.get(e.To)
+	if from != nil {
+		g.nodeEdges[from.Node] = removeID(g.nodeEdges[from.Node], e.ID)
+		if len(g.nodeEdges[from.Node]) == 0 {
+			delete(g.nodeEdges, from.Node)
+		}
+	}
+	if to != nil && (from == nil || to.Node != from.Node) {
+		g.nodeEdges[to.Node] = removeID(g.nodeEdges[to.Node], e.ID)
+		if len(g.nodeEdges[to.Node]) == 0 {
+			delete(g.nodeEdges, to.Node)
+		}
+	}
 }
 
 // IsSubgraphNode reports whether n hosts a subgraph definition.
 func IsSubgraphNode(g *Graph, n *Node) bool {
-	return n != nil && n.Subgraph != 0 && g.Subgraphs[n.Subgraph] != nil
+	return n != nil && n.Subgraph != 0 && g.Subgraph(n.Subgraph) != nil
 }
 
-// PortLabel returns a port's display name, falling back to its key. The caller
-// decides whether to draw it.
+// PortLabel returns a port's display name, falling back to its key.
 func PortLabel(p *Port) string {
 	if p == nil {
 		return ""
@@ -1292,4 +1768,35 @@ func PortLabel(p *Port) string {
 		return p.Name
 	}
 	return p.Key
+}
+
+func cmpID[K ~uint64](a, b K) int {
+	switch {
+	case a < b:
+		return -1
+	case a > b:
+		return 1
+	default:
+		return 0
+	}
+}
+
+func cmpInt(a, b int) int {
+	switch {
+	case a < b:
+		return -1
+	case a > b:
+		return 1
+	default:
+		return 0
+	}
+}
+
+func removeID[K comparable](s []K, id K) []K {
+	for i, v := range s {
+		if v == id {
+			return append(s[:i], s[i+1:]...)
+		}
+	}
+	return s
 }

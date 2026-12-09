@@ -1,9 +1,7 @@
 package vlenyui
 
 import (
-	"hash/fnv"
 	"math"
-	"sort"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -68,8 +66,7 @@ type NodeEditorBackgroundColors struct {
 }
 
 // NodeEditorBackground configures the built-in canvas background. Its zero
-// value draws the default line grid, so callers that predate the field keep
-// the look they had.
+// value draws the default line grid.
 type NodeEditorBackground struct {
 	// Style picks the pattern. The zero value is NodeEditorBackgroundLines.
 	Style NodeEditorBackgroundStyle
@@ -89,12 +86,18 @@ type NodeEditorBackground struct {
 // coordinates, so add Area.X and Area.Y to place them on the painter. Theme is
 // a read-only snapshot; do not modify it.
 type NodeEditorBackgroundView struct {
-	Area     ui.Rect
-	Visible  graph.Rect
-	View     graph.Viewport
-	Theme    *theme.Tokens
+	// Area is the canvas rectangle in screen DIPs.
+	Area ui.Rect
+	// Visible is the world rectangle the canvas shows.
+	Visible graph.Rect
+	// View maps world points to area-local screen coordinates.
+	View graph.Viewport
+	// Theme is a read-only snapshot for this paint.
+	Theme *theme.Tokens
+	// GridSize is the effective grid spacing in world units.
 	GridSize float64
-	Size     graph.Size
+	// Size is the canvas size in screen DIPs.
+	Size graph.Size
 }
 
 // NodeEditorBackgroundRenderer paints the whole canvas background, including
@@ -170,7 +173,7 @@ type NodeRenderer func(p *ui.Painter, view NodeView)
 // graph. The node's own body remains NodeRenderer's job.
 type NodeDecorator func(p *ui.Painter, view NodeView)
 
-// EdgeView is what an EdgeRenderer or an EdgeLabel receives. Curve and the
+// EdgeView is what an EdgeRenderer or an EdgeLabel receives. Path and the
 // port centers are in world units, the space the painter is already
 // transformed into. Color and Width are the values the default wire would use,
 // so a renderer that only changes the shape still follows the data type,
@@ -256,6 +259,9 @@ type NodeWidgetView struct {
 	Zoom     float64
 	ReadOnly bool
 	State    *NodeEditorState
+	// Graph is the active graph that owns the node, so a builder can commit a
+	// command without knowing whether the editor is inside a subgraph.
+	Graph *graph.Graph
 }
 
 // EdgeMarker is one interactive control on a wire. At is the fraction along
@@ -284,6 +290,8 @@ type EdgeMarkerView struct {
 	Zoom     float64
 	ReadOnly bool
 	State    *NodeEditorState
+	// Graph is the active graph that owns the edge.
+	Graph *graph.Graph
 }
 
 // NodeEditorChangeKind names what a command did, for hosts that mirror the
@@ -308,13 +316,19 @@ const (
 	NodeEditorChangeReroute
 )
 
-// NodeEditorChange is one committed change. The slices are the entities the
-// editor knows were touched; a host that needs the full diff reads the graph.
+// NodeEditorChange is one committed change. Nodes and Edges are the typed ID
+// lists kept for the common cases; Entities names every touched entity,
+// including groups, annotations and bundles, as one comparable ref.
 type NodeEditorChange struct {
-	Kind  NodeEditorChangeKind
+	// Kind is the action that committed the change.
+	Kind NodeEditorChangeKind
+	// Label is the command's name, suitable for a status line.
 	Label string
+	// Nodes and Edges are the typed IDs the editor touched.
 	Nodes []graph.NodeID
 	Edges []graph.EdgeID
+	// Entities names every touched entity, including groups and notes.
+	Entities []graph.EntityRef
 }
 
 // NodeEditorPointerPhase is the stage of a node-level pointer gesture.
@@ -342,10 +356,10 @@ type NodeEditorPointer struct {
 	Local  graph.Point
 }
 
-// NodeEditorLinkOptions configure what the editor's link gestures may do.
-// Its zero value keeps the original behavior: a link released on empty canvas
-// does nothing, only an edge's target end can be reconnected, and dragging a
-// connected input starts a new link instead of taking the existing one.
+// NodeEditorLinkOptions configure the optional link gestures. Its zero value
+// enables none of them: a link released on empty canvas does nothing, only an
+// edge's target end can be reconnected, and dragging a connected input starts
+// a new link instead of taking the existing one.
 type NodeEditorLinkOptions struct {
 	// CreateOnEmpty asks the editor to send NodeEditorCreate with the source
 	// port when a link is released on empty canvas. It needs OnCreateNodeMenu;
@@ -412,8 +426,11 @@ type NodeEditorHover struct {
 // on the thread that builds the frame; a callback that edits the graph should
 // do so through the graph's commands, not by assigning fields.
 type NodeEditorEvents struct {
+	// OnSelectionChange reports the selection after it changed.
 	OnSelectionChange func(graph.Selection)
-	OnChange          func(NodeEditorChange)
+	// OnChange reports one committed command and the entities it touched.
+	OnChange func(NodeEditorChange)
+	// OnNodeDoubleClick reports a double click on a node or its port.
 	OnNodeDoubleClick func(graph.NodeID)
 	// OnAnnotationDoubleClick reports a double click on a note, so the host
 	// can open its text editor.
@@ -422,46 +439,32 @@ type NodeEditorEvents struct {
 	// When set, that click no longer toggles the group's collapsed state; a
 	// double click elsewhere on the frame still does.
 	OnGroupTitleDoubleClick func(graph.GroupID)
-	OnCreateNodeMenu        func(NodeEditorCreate)
-	OnContextMenu           func(NodeEditorMenu)
-	OnDiagnostics           func([]graph.Diagnostic)
-	OnViewportChange        func(graph.Viewport)
-	OnHover                 func(NodeEditorHover)
-	OnNodePointer           func(NodeEditorPointer) bool
-	OnConnectRejected       func(from, to graph.PortID, check graph.ConnectCheck)
-	OnDanglingLinks         func([]graph.Dangling)
-	OnSave                  func()
+	// OnCreateNodeMenu asks the host for its node palette.
+	OnCreateNodeMenu func(NodeEditorCreate)
+	// OnContextMenu asks the host for a context menu at the hit target.
+	OnContextMenu func(NodeEditorMenu)
+	// OnDiagnostics reports the graph's static diagnostics after a change.
+	OnDiagnostics func([]graph.Diagnostic)
+	// OnViewportChange reports pan, zoom or fit.
+	OnViewportChange func(graph.Viewport)
+	// OnHover reports the entity under the pointer, or a zero target.
+	OnHover func(NodeEditorHover)
+	// OnNodePointer lets the host take a node or port gesture. Returning true
+	// suppresses the editor's own drag and link handling for that gesture.
+	OnNodePointer func(NodeEditorPointer) bool
+	// OnConnectRejected reports a link the graph rules rejected.
+	OnConnectRejected func(from, to graph.PortID, check graph.ConnectCheck)
+	// OnDanglingLinks reports connections paste or expand could not restore.
+	OnDanglingLinks func([]graph.Dangling)
+	// OnSave runs for Cmd/Ctrl+S; the host owns the save.
+	OnSave func()
 }
 
-// NodeEditorProps configure the editor. Graph, Registry and State are the only
-// required fields; a nil Registry draws every node as a placeholder, and a nil
-// State keeps one locally for the element.
-type NodeEditorProps struct {
-	Graph    *graph.Graph
-	Registry *graph.Registry
-	State    *NodeEditorState
-	// Runtime holds run-state that must not be saved with the graph. The
-	// editor only reads it.
-	Runtime *graph.Runtime
-	// Extra is handed unchanged to every NodeRenderer through NodeView.Extra.
-	// The editor never reads it; use it to pass engine state or services to a
-	// renderer that should not close over them.
-	Extra any
-
-	// Label is the accessible name, for screen readers.
-	Label string
+// NodeEditorBehavior toggles the editor's optional gestures and limits.
+// Its zero value is a plain editable canvas with alignment guides.
+type NodeEditorBehavior struct {
 	// ReadOnly keeps selection, pan and zoom but refuses every edit.
 	ReadOnly bool
-	// Background configures the built-in canvas pattern. Its zero value
-	// draws the default line grid.
-	Background NodeEditorBackground
-	// BackgroundRenderer replaces the built-in background and grid. It owns
-	// the canvas fill and pattern, so nil draws Background. It runs once per
-	// repaint; keep it cheap.
-	BackgroundRenderer NodeEditorBackgroundRenderer
-	// HideGrid turns off the background grid.
-	// Deprecated: use Background.Style = NodeEditorBackgroundNone.
-	HideGrid bool
 	// SnapToGrid rounds a dragged or resized node to the grid.
 	SnapToGrid bool
 	// DisableSnapAlign turns off the alignment guides a drag snaps to.
@@ -480,19 +483,14 @@ type NodeEditorProps struct {
 	// RaiseOnSelect moves a pressed node above the others by changing its Z.
 	// It is a presentation-order change, not a history step; off by default.
 	RaiseOnSelect bool
-	// MinNodeSize floors a resized node in world units. Zero uses the
-	// editor's default, which also keeps the header and port rows visible.
-	MinNodeSize graph.Size
-	// HideTypeNames keeps the node type name out of a default node body.
-	HideTypeNames bool
 	// Minimap shows a small overview in the canvas's bottom-right corner.
 	// A click or drag recentres the view; it never edits the graph, so it
-	// works while ReadOnly. Zero hides it.
+	// works while ReadOnly.
 	Minimap bool
 	// EdgeStyle routes edges as curves or straight segments.
 	EdgeStyle NodeEditorEdgeStyle
-	// Links configures link gestures. Its zero value keeps the original
-	// behavior; each field opts into one action.
+	// Links configures link gestures. Its zero value enables no optional
+	// action; each field opts into one.
 	Links NodeEditorLinkOptions
 	// LinkVisibility controls when wires are painted and hit-tested. The zero
 	// value paints every wire.
@@ -506,12 +504,28 @@ type NodeEditorProps struct {
 	// default, which leaves the double click as a selection clear.
 	AddSearch bool
 
-	// GridSize overrides the world spacing of grid lines and grid snapping.
-	// Deprecated: use Background.Size.
-	GridSize float64
+	// MinNodeSize floors a resized node in world units. Zero uses the
+	// editor's default, which also keeps the header and port rows visible.
+	MinNodeSize graph.Size
 	// MinZoom and MaxZoom bound the viewport scale; zero takes the editor's
 	// defaults.
 	MinZoom, MaxZoom float64
+	// WidgetMinZoom hides inline controls below this scale; zero takes the
+	// editor's default.
+	WidgetMinZoom float64
+}
+
+// NodeEditorStyle is the editor's appearance and its rendering hooks.
+type NodeEditorStyle struct {
+	// Background configures the built-in canvas pattern. Its zero value
+	// draws the default line grid.
+	Background NodeEditorBackground
+	// BackgroundRenderer replaces the built-in background and grid. It owns
+	// the canvas fill and pattern, so nil draws Background. It runs once per
+	// repaint; keep it cheap.
+	BackgroundRenderer NodeEditorBackgroundRenderer
+	// HideTypeNames keeps the node type name out of a default node body.
+	HideTypeNames bool
 
 	// Renderers replace the default body for a node type. DefaultRenderer is
 	// used when a type has no entry; nil draws the standard body.
@@ -527,9 +541,6 @@ type NodeEditorProps struct {
 	// hides them below WidgetMinZoom.
 	Widgets        map[graph.NodeTypeID]NodeWidgets
 	DefaultWidgets NodeWidgets
-	// WidgetMinZoom hides inline controls below this scale; zero takes the
-	// editor's default.
-	WidgetMinZoom float64
 	// EdgeMarkers places interactive controls on wires. It is built with the
 	// same visible-edge, zoom and rebuild rules as node widgets; nil adds none.
 	EdgeMarkers EdgeMarkers
@@ -556,9 +567,84 @@ type NodeEditorProps struct {
 	// bar. A group whose key is missing keeps the editor's default chrome.
 	// The editor never interprets the key itself.
 	GroupColors map[string]style.Color
+}
 
+// NodeEditorProps configure the editor. Graph, Registry and State are the only
+// fields a working editor needs; a nil Registry draws every node as a
+// placeholder, and a nil State keeps one locally for the element.
+type NodeEditorProps struct {
+	// Graph is the root graph the editor shows. Nil draws an empty canvas.
+	Graph *graph.Graph
+	// Registry supplies node types, data types and conversions. Nil draws
+	// nodes as placeholders and skips type checks.
+	Registry *graph.Registry
+	// State holds the view, selection, history and clipboard. Nil creates one
+	// local to this element, so a rebuild starts a fresh view; a host that
+	// rebuilds the editor or drives its view should pass its own state.
+	State *NodeEditorState
+	// Runtime holds run-state that must not be saved with the graph. The
+	// editor reads it; the only write is ToggleSelectionBreakpoints, which
+	// changes the breakpoint overlay on the host's behalf.
+	Runtime *graph.Runtime
+	// Extra is handed unchanged to every NodeRenderer through NodeView.Extra.
+	// The editor never reads it; use it to pass engine state or services to a
+	// renderer that should not close over them.
+	Extra any
+
+	// AccessibleName is the canvas name screen readers announce.
+	AccessibleName string
+	// Labels are the few strings the editor itself can draw.
 	Labels NodeEditorLabels
-	Events NodeEditorEvents
+
+	Behavior NodeEditorBehavior
+	Style    NodeEditorStyle
+	Events   NodeEditorEvents
+}
+
+// nodeEditorProjection is the editor's presentation cache: projected node
+// geometry, wire routes, spatial indexes, hidden-group state and diagnostics.
+// It is rebuilt from the graph revision; a drag updates only the moved nodes.
+type nodeEditorProjection struct {
+	graph     *graph.Graph
+	rev       uint64
+	regSeen   *graph.Registry
+	geom      map[graph.NodeID]*nodeGeom
+	nodeGrid  graph.Grid[graph.NodeID]
+	edgeGrid  graph.Grid[graph.EdgeID]
+	paths     map[graph.EdgeID]graph.Path
+	connected map[graph.PortID]bool
+	hidden    map[graph.GroupID]bool
+	// bundleDir holds each tie's flow direction and bundleLanes where every
+	// member crosses each tie, ordered along the edge. A wire may pass through
+	// several ties, so its route is a chain of lanes rather than one anchor.
+	bundleDir   map[graph.BundleID]graph.Point
+	bundleLanes map[graph.EdgeID][]nodeLane
+	// nodeEdgeIDs mirrors the graph's node-to-edge index for the drag fast
+	// path, so moving a node re-routes only its own wires without allocating.
+	nodeEdgeIDs map[graph.NodeID][]graph.EdgeID
+	// edgeSeen stamps the edges one geometry pass already re-routed, so an
+	// edge shared by two moved nodes is not routed twice.
+	edgeSeen  map[graph.EdgeID]uint32
+	edgeStamp uint32
+
+	diag      []graph.Diagnostic
+	nodeSev   map[graph.NodeID]graph.Severity
+	portSev   map[graph.PortID]graph.Severity
+	diagRev   uint64
+	diagValid bool
+
+	// Ordered snapshots rebuilt with the geometry, so a paint does not sort
+	// the whole graph again.
+	nodes       []*graph.Node
+	groups      []*graph.Group
+	annotations []*graph.Annotation
+	bundles     []*graph.Bundle
+
+	// Per-frame query buffers. Sharing them between the canvas and the inline
+	// controls avoids allocating for every pan or zoom.
+	nodeIDs      []graph.NodeID
+	edgeIDs      []graph.EdgeID
+	visibleNodes []*graph.Node
 }
 
 // NodeEditorState is the view and editing state of one editor. Its zero value
@@ -570,6 +656,8 @@ type NodeEditorState struct {
 	// Selection is the current selection in the active graph.
 	Selection graph.Selection
 	// History is the undo stack shared by every graph the editor visits.
+	// Drive it through Undo, Redo or Commit: calling History methods directly
+	// changes the graph without refreshing the projection or firing callbacks.
 	History graph.History
 	// Clipboard is the last copy, kept when the system clipboard holds
 	// something that is not a graph.
@@ -583,13 +671,9 @@ type NodeEditorState struct {
 
 	// rev wakes the bindings that lay the canvas out: the inline controls
 	// rebuild and the canvas repaints whenever the editor's state changes.
-	// cursorSig is the pointer shape the canvas asks for. addOpen, addQuery
-	// and addCursor drive the add-node palette.
+	// cursorSig is the pointer shape the canvas asks for.
 	rev       *ui.Signal[uint64]
 	cursorSig *ui.Signal[style.CursorShape]
-	addOpen   *ui.Signal[bool]
-	addQuery  *ui.Signal[string]
-	addCursor *ui.Signal[int]
 
 	refreshing bool
 
@@ -598,37 +682,31 @@ type NodeEditorState struct {
 	frames  []nodeEditorFrame
 	wantFit bool
 
-	geomRev   uint64
-	regSeen   *graph.Registry
-	geom      map[graph.NodeID]*nodeGeom
-	nodeGrid  graph.Grid[graph.NodeID]
-	edgeGrid  graph.Grid[graph.EdgeID]
-	paths     map[graph.EdgeID]graph.Path
-	connected map[graph.PortID]bool
-	hidden    map[graph.GroupID]bool
+	proj nodeEditorProjection
+
 	// texts collects one entity's screen-space text runs while its shapes
 	// paint, so a frame reuses the slice instead of allocating per node.
 	texts []nodeTextOp
-	// bundleDir holds each tie's flow direction and bundleLanes where every
-	// member crosses each tie, ordered along the edge. A wire may pass through
-	// several ties, so its route is a chain of lanes rather than one anchor.
-	bundleDir   map[graph.BundleID]graph.Point
-	bundleLanes map[graph.EdgeID][]nodeLane
 
-	diag      []graph.Diagnostic
-	nodeSev   map[graph.NodeID]graph.Severity
-	portSev   map[graph.PortID]graph.Severity
-	diagRev   uint64
-	diagHash  uint64
-	diagsSent uint64
+	diagsSentRev uint64
 
-	selHash   uint64
 	selSent   uint64
 	viewSent  graph.Viewport
 	viewDirty bool
 
+	input   nodeEditorInteraction
+	overlay nodeEditorOverlay
+	area    ui.Element
+
+	textWidths map[nodeEditorTextKey]float32
+	dashBuf    []float32
+}
+
+// nodeEditorInteraction is the pointer and touch state machine. Keeping it
+// apart from the document, the projection and the overlays makes the gesture
+// code read as one object instead of scattered fields.
+type nodeEditorInteraction struct {
 	mode        nodeEditorMode
-	area        ui.Element
 	hover       nodeEditorHit
 	press       nodeEditorHit
 	selBefore   graph.Selection
@@ -646,7 +724,6 @@ type NodeEditorState struct {
 	marquee     graph.Rect
 	guides      []nodeEditorGuide
 	space       bool
-	miniDrag    bool
 	double      bool
 	gestureSeq  uint64
 	doubleHit   nodeEditorHit
@@ -661,7 +738,16 @@ type NodeEditorState struct {
 	pinch     nodeEditorPinch
 	longPress nodeEditorLongPress
 	fingers   map[uint64]graph.Point
+}
 
+// nodeEditorOverlay owns the editor's transient floating UI: the add-node
+// palette, the inline text field and the minimap drag. These are editor
+// chrome, not document state; the host can dismiss them without touching the
+// graph.
+type nodeEditorOverlay struct {
+	addOpen   *ui.Signal[bool]
+	addQuery  *ui.Signal[string]
+	addCursor *ui.Signal[int]
 	addWorld  graph.Point
 	addAnchor graph.Point
 	// addSource is the port a link-origin palette should connect to. addEdge is
@@ -677,8 +763,7 @@ type NodeEditorState struct {
 	editGroup graph.GroupID
 	editRect  graph.Rect
 
-	textWidths map[nodeEditorTextKey]float32
-	dashBuf    []float32
+	miniDrag bool
 }
 
 type nodeEditorFrame struct {
@@ -711,8 +796,8 @@ func NewNodeEditorState() *NodeEditorState {
 // pointer and keyboard input into commands on the graph's history.
 func NodeEditor(p NodeEditorProps) ui.Element {
 	root := ui.Box().Style(style.Width(style.Fill), style.Height(style.Fill), style.Overflow(style.Clip)).Role(ui.RoleGroup)
-	if p.Label != "" {
-		root.Label(p.Label)
+	if p.AccessibleName != "" {
+		root.Label(p.AccessibleName)
 	}
 	st := p.State
 	if st == nil {
@@ -733,8 +818,8 @@ func NodeEditor(p NodeEditorProps) ui.Element {
 			// A held Space pans; focus can leave while it is down, as when
 			// the pointer presses an inline control, and its key-up then
 			// goes elsewhere. Reset it so the next drag is not a pan.
-			if !on && st.space {
-				st.space = false
+			if !on && st.input.space {
+				st.input.space = false
 				st.updateCursor()
 			}
 			// The focus ring is drawn by the canvas itself, so a repaint is
@@ -744,7 +829,7 @@ func NodeEditor(p NodeEditorProps) ui.Element {
 			area.Repaint()
 		})
 		area.OnHover(func(in bool) {
-			if !in && st.mode == modeIdle {
+			if !in && st.input.mode == modeIdle {
 				st.clearHover()
 			}
 		})
@@ -780,21 +865,33 @@ func NodeEditor(p NodeEditorProps) ui.Element {
 	})
 	root.Children(func() { st.buildMinimap() })
 	root.Children(func() {
-		ui.Show(st.addOpen, func() { st.buildAddPalette() })
+		ui.Show(st.overlay.addOpen, func() { st.buildAddPalette() })
 	})
 	root.Children(func() {
-		ui.Show(st.editOpen, func() { st.buildTextEditor() })
+		ui.Show(st.overlay.editOpen, func() { st.buildTextEditor() })
 	})
 	st.flush()
 	return root
 }
 
-// Invalidate asks the editor to repaint and to rebuild its inline controls,
-// as after the host changed the graph or the view directly. A View that
-// differs from the last reported one is sent through OnViewportChange. Call it
-// from a handler, not from a goroutine.
+// Invalidate asks the editor to repaint and rebuild its inline controls after
+// the host changed the view or the graph through its setters. A View that
+// differs from the last reported one is sent through OnViewportChange. Graph
+// setters and commands advance the revision, so geometry follows them; after
+// writing a Node field directly, call RefreshGeometry instead. Call it from a
+// handler, not from a goroutine.
 func (s *NodeEditorState) Invalidate() {
 	if s != nil {
+		s.invalidate()
+	}
+}
+
+// RefreshGeometry forces the projection to rebuild from the graph on the next
+// frame. Use it after writing node or edge fields directly, bypassing the
+// setters and commands that bump the graph revision.
+func (s *NodeEditorState) RefreshGeometry() {
+	if s != nil {
+		s.fullGeometry()
 		s.invalidate()
 	}
 }
@@ -806,44 +903,44 @@ func (s *NodeEditorState) ensure() {
 	if s.cursorSig == nil {
 		s.cursorSig = ui.NewSignal[style.CursorShape](style.CursorDefault)
 	}
-	if s.addOpen == nil {
-		s.addOpen = ui.NewSignal(false)
+	if s.overlay.addOpen == nil {
+		s.overlay.addOpen = ui.NewSignal(false)
 	}
-	if s.addQuery == nil {
-		s.addQuery = ui.NewSignal("")
+	if s.overlay.addQuery == nil {
+		s.overlay.addQuery = ui.NewSignal("")
 	}
-	if s.addCursor == nil {
-		s.addCursor = ui.NewSignal(0)
+	if s.overlay.addCursor == nil {
+		s.overlay.addCursor = ui.NewSignal(0)
 	}
-	if s.editOpen == nil {
-		s.editOpen = ui.NewSignal(false)
+	if s.overlay.editOpen == nil {
+		s.overlay.editOpen = ui.NewSignal(false)
 	}
-	if s.editValue == nil {
-		s.editValue = ui.NewSignal("")
+	if s.overlay.editValue == nil {
+		s.overlay.editValue = ui.NewSignal("")
 	}
-	if s.nodeGrid.Cell() == 0 {
-		s.nodeGrid = *graph.NewGrid[graph.NodeID](float64(nodeGridSize))
+	if s.proj.nodeGrid.Cell() == 0 {
+		s.proj.nodeGrid = *graph.NewGrid[graph.NodeID](float64(nodeGridSize))
 	}
-	if s.edgeGrid.Cell() == 0 {
-		s.edgeGrid = *graph.NewGrid[graph.EdgeID](float64(nodeGridSize) * 2)
+	if s.proj.edgeGrid.Cell() == 0 {
+		s.proj.edgeGrid = *graph.NewGrid[graph.EdgeID](float64(nodeGridSize) * 2)
 	}
-	if s.geom == nil {
-		s.geom = map[graph.NodeID]*nodeGeom{}
+	if s.proj.geom == nil {
+		s.proj.geom = map[graph.NodeID]*nodeGeom{}
 	}
-	if s.paths == nil {
-		s.paths = map[graph.EdgeID]graph.Path{}
+	if s.proj.paths == nil {
+		s.proj.paths = map[graph.EdgeID]graph.Path{}
 	}
-	if s.connected == nil {
-		s.connected = map[graph.PortID]bool{}
+	if s.proj.connected == nil {
+		s.proj.connected = map[graph.PortID]bool{}
 	}
-	if s.hidden == nil {
-		s.hidden = map[graph.GroupID]bool{}
+	if s.proj.hidden == nil {
+		s.proj.hidden = map[graph.GroupID]bool{}
 	}
-	if s.bundleDir == nil {
-		s.bundleDir = map[graph.BundleID]graph.Point{}
+	if s.proj.bundleDir == nil {
+		s.proj.bundleDir = map[graph.BundleID]graph.Point{}
 	}
-	if s.bundleLanes == nil {
-		s.bundleLanes = map[graph.EdgeID][]nodeLane{}
+	if s.proj.bundleLanes == nil {
+		s.proj.bundleLanes = map[graph.EdgeID][]nodeLane{}
 	}
 	if s.textWidths == nil {
 		s.textWidths = map[nodeEditorTextKey]float32{}
@@ -860,7 +957,7 @@ func (s *NodeEditorState) bind(p *NodeEditorProps, area ui.Element) {
 	s.tk = theme.Of()
 	// The pointer type is read once, at build; a hybrid device that switches
 	// between mouse and touch reaches the editor as a new view.
-	s.coarse = ui.Untrack(c.Preferences).Pointer == ui.PointerCoarse
+	s.input.coarse = ui.Untrack(c.Preferences).Pointer == ui.PointerCoarse
 	s.area = area
 	if s.size.W <= 0 || s.size.H <= 0 {
 		// draw records the viewport size after the first paint; the layout
@@ -877,7 +974,7 @@ func (s *NodeEditorState) bind(p *NodeEditorProps, area ui.Element) {
 		s.root = p.Graph
 		s.active = p.Graph
 		s.fullGeometry()
-		s.diagRev = 0
+		s.proj.diagRev = 0
 	} else if s.active == nil {
 		s.active = s.ActiveGraph(p.Graph)
 	}
@@ -885,16 +982,24 @@ func (s *NodeEditorState) bind(p *NodeEditorProps, area ui.Element) {
 }
 
 // ActiveGraph returns the graph the editor is showing. With no subgraph open it
-// is root itself; after EnterSubgraph it is the open definition's graph.
-func (s *NodeEditorState) ActiveGraph(root *graph.Graph) *graph.Graph {
+// is the root bound to the state; after EnterSubgraph it is the open
+// definition's graph. fallback is used only when no root is bound yet, so a
+// caller may pass nil or omit it.
+func (s *NodeEditorState) ActiveGraph(fallback ...*graph.Graph) *graph.Graph {
+	var root *graph.Graph
+	if len(fallback) > 0 {
+		root = fallback[0]
+	}
 	if s == nil {
 		return root
 	}
-	if len(s.frames) == 0 {
-		return root
+	if len(s.frames) > 0 {
+		if g := s.frames[len(s.frames)-1].g; g != nil {
+			return g
+		}
 	}
-	if g := s.frames[len(s.frames)-1].g; g != nil {
-		return g
+	if s.root != nil {
+		return s.root
 	}
 	return root
 }
@@ -907,11 +1012,11 @@ func (s *NodeEditorState) EnterSubgraph(root *graph.Graph, node graph.NodeID) bo
 	if active == nil {
 		return false
 	}
-	n := active.Nodes[node]
+	n := active.Node(node)
 	if n == nil || n.Subgraph == 0 {
 		return false
 	}
-	sub := active.Subgraphs[n.Subgraph]
+	sub := active.Subgraph(n.Subgraph)
 	if sub == nil || sub.Graph == nil {
 		return false
 	}
@@ -1014,27 +1119,27 @@ func (s *NodeEditorState) SelectionBounds(g *graph.Graph, reg *graph.Registry) g
 		return r
 	}
 	for _, id := range s.Selection.NodeIDs() {
-		if n := g.Nodes[id]; n != nil {
+		if n := g.Node(id); n != nil {
 			r = r.Union(g.NodeBounds(n, reg))
 		}
 	}
 	for _, id := range s.Selection.GroupIDs() {
-		if gr := g.Groups[id]; gr != nil {
+		if gr := g.Group(id); gr != nil {
 			r = r.Union(groupFrame(gr))
 		}
 	}
 	for _, id := range s.Selection.AnnotationIDs() {
-		if a := g.Annotations[id]; a != nil {
+		if a := g.Annotation(id); a != nil {
 			r = r.Union(a.Rect)
 		}
 	}
 	for _, id := range s.Selection.EdgeIDs() {
-		if p, ok := s.paths[id]; ok {
+		if p, ok := s.proj.paths[id]; ok {
 			r = r.Union(p.Bounds())
 		}
 	}
 	for _, id := range s.Selection.BundleIDs() {
-		if b := g.Bundles[id]; b != nil {
+		if b := g.Bundle(id); b != nil {
 			r = r.Union(graph.Rect{X: b.At.X - 12, Y: b.At.Y - 12, W: 24, H: 24})
 		}
 	}
@@ -1085,35 +1190,43 @@ func (s *NodeEditorState) Reveal(g *graph.Graph, reg *graph.Registry, target gra
 	var r graph.Rect
 	switch target.Kind {
 	case graph.EntityNode:
-		if n := g.Nodes[target.Node]; n != nil {
+		if n := g.Node(target.Node()); n != nil {
 			r = g.NodeBounds(n, reg)
 		}
 	case graph.EntityPort:
-		if p := g.Ports[target.Port]; p != nil {
-			if n := g.Nodes[p.Node]; n != nil {
+		if p := g.Port(target.Port()); p != nil {
+			if n := g.Node(p.Node); n != nil {
 				r = g.NodeBounds(n, reg)
 			}
 		}
 	case graph.EntityEdge:
-		if e := g.Edges[target.Edge]; e != nil {
-			if p, ok := s.paths[e.ID]; ok {
+		if e := g.Edge(target.Edge()); e != nil {
+			if p, ok := s.proj.paths[e.ID]; ok {
 				r = p.Bounds()
 			}
 		}
 	case graph.EntityGroup:
-		if gr := g.Groups[target.Group]; gr != nil {
+		if gr := g.Group(target.Group()); gr != nil {
 			r = groupFrame(gr)
 		}
 	case graph.EntityAnnotation:
-		if a := g.Annotations[target.Annotation]; a != nil {
+		if a := g.Annotation(target.Annotation()); a != nil {
 			r = a.Rect
 		}
 	case graph.EntitySubgraph:
-		if n := g.Nodes[target.Node]; n != nil {
-			r = g.NodeBounds(n, reg)
+		sub := target.Subgraph()
+		for _, n := range g.Nodes() {
+			if n.Subgraph == sub {
+				r = g.NodeBounds(n, reg)
+				break
+			}
+		}
+	case graph.EntityBookmark:
+		if b := g.Bookmark(target.Bookmark()); b != nil {
+			r = graph.Rect{X: b.Position.X, Y: b.Position.Y, W: 1, H: 1}
 		}
 	case graph.EntityBundle:
-		if b := g.Bundles[target.Bundle]; b != nil {
+		if b := g.Bundle(target.Bundle()); b != nil {
 			r = graph.Rect{X: b.At.X - 12, Y: b.At.Y - 12, W: 24, H: 24}
 		}
 	}
@@ -1130,19 +1243,19 @@ func (s *NodeEditorState) SelectAll(g *graph.Graph) {
 		return
 	}
 	s.Selection.Clear()
-	for id := range g.Nodes {
+	for id := range g.Nodes() {
 		s.Selection.AddNode(id)
 	}
-	for id := range g.Edges {
+	for id := range g.Edges() {
 		s.Selection.AddEdge(id)
 	}
-	for id := range g.Groups {
+	for id := range g.Groups() {
 		s.Selection.AddGroup(id)
 	}
-	for id := range g.Annotations {
+	for id := range g.Annotations() {
 		s.Selection.AddAnnotation(id)
 	}
-	for id := range g.Bundles {
+	for id := range g.Bundles() {
 		s.Selection.AddBundle(id)
 	}
 	s.selectionChanged()
@@ -1178,6 +1291,9 @@ func (s *NodeEditorState) RedoLabel() string {
 
 // Undo and Redo drive the same history the editor uses.
 func (s *NodeEditorState) Undo() bool {
+	if s == nil {
+		return false
+	}
 	s.ensure()
 	if s.active == nil || !s.History.Undo(s.active) {
 		return false
@@ -1187,6 +1303,9 @@ func (s *NodeEditorState) Undo() bool {
 }
 
 func (s *NodeEditorState) Redo() bool {
+	if s == nil {
+		return false
+	}
 	s.ensure()
 	if s.active == nil || !s.History.Redo(s.active) {
 		return false
@@ -1202,7 +1321,7 @@ func (s *NodeEditorState) Redo() bool {
 // size, title or ports may have changed; pass the edited node for a data
 // change, or no nodes when the command is structural. ReadOnly refuses it.
 func (s *NodeEditorState) Commit(cmd graph.Command, kind NodeEditorChangeKind, nodes ...graph.NodeID) bool {
-	if s == nil || cmd == nil || s.props.ReadOnly {
+	if s == nil || cmd == nil || s.props.Behavior.ReadOnly {
 		return false
 	}
 	g := s.activeGraph()
@@ -1217,7 +1336,7 @@ func (s *NodeEditorState) Commit(cmd graph.Command, kind NodeEditorChangeKind, n
 	} else {
 		s.updateGeometryFor(nodes)
 	}
-	s.diagRev = 0
+	s.proj.diagRev = 0
 	s.invalidate()
 	s.pendingChange(kind, cmd.Label(), nodes, nil)
 	return true
@@ -1231,41 +1350,34 @@ func (s *NodeEditorState) activeGraph() *graph.Graph {
 }
 
 func (s *NodeEditorState) minZoom() float64 {
-	if s.props.MinZoom > 0 {
-		return s.props.MinZoom
+	if s.props.Behavior.MinZoom > 0 {
+		return s.props.Behavior.MinZoom
 	}
 	return float64(nodeZoomMin)
 }
 
 func (s *NodeEditorState) maxZoom() float64 {
-	if s.props.MaxZoom > 0 {
-		return s.props.MaxZoom
+	if s.props.Behavior.MaxZoom > 0 {
+		return s.props.Behavior.MaxZoom
 	}
 	return float64(nodeZoomMax)
 }
 
 func (s *NodeEditorState) gridSize() float64 {
-	if s.props.Background.Size > 0 {
-		return s.props.Background.Size
-	}
-	if s.props.GridSize > 0 {
-		return s.props.GridSize
+	if size := s.props.Style.Background.Size; size > 0 {
+		return size
 	}
 	return float64(nodeGridSize)
 }
 
-// backgroundStyle resolves the pattern, with the deprecated HideGrid keeping
-// its old meaning: the strongest off switch.
+// backgroundStyle resolves the built-in pattern.
 func (s *NodeEditorState) backgroundStyle() NodeEditorBackgroundStyle {
-	if s.props.HideGrid {
-		return NodeEditorBackgroundNone
-	}
-	return s.props.Background.Style
+	return s.props.Style.Background.Style
 }
 
 // backgroundMajorEvery resolves the graph-paper cell count.
 func (s *NodeEditorState) backgroundMajorEvery() int {
-	if n := s.props.Background.MajorEvery; n > 0 {
+	if n := s.props.Style.Background.MajorEvery; n > 0 {
 		return n
 	}
 	return int(nodeGridMajorEvery)
@@ -1308,7 +1420,9 @@ func (s *NodeEditorState) fitActive() {
 
 // fullGeometry forces a rebuild on the next sync.
 func (s *NodeEditorState) fullGeometry() {
-	s.geomRev = 0
+	s.proj.graph = nil
+	s.proj.rev = 0
+	s.proj.diagValid = false
 }
 
 // sync refreshes the projected geometry and diagnostics for the active graph.
@@ -1317,24 +1431,30 @@ func (s *NodeEditorState) sync() {
 	active := s.activeGraph()
 	s.active = active
 	if active == nil {
-		s.geom = map[graph.NodeID]*nodeGeom{}
-		s.nodeGrid.Clear()
-		s.edgeGrid.Clear()
-		s.paths = map[graph.EdgeID]graph.Path{}
-		s.bundleDir = map[graph.BundleID]graph.Point{}
-		s.bundleLanes = map[graph.EdgeID][]nodeLane{}
-		s.diag = nil
-		s.nodeSev = nil
-		s.portSev = nil
-		s.geomRev = 0
+		s.proj.geom = map[graph.NodeID]*nodeGeom{}
+		s.proj.nodeGrid.Clear()
+		s.proj.edgeGrid.Clear()
+		s.proj.paths = map[graph.EdgeID]graph.Path{}
+		s.proj.bundleDir = map[graph.BundleID]graph.Point{}
+		s.proj.bundleLanes = map[graph.EdgeID][]nodeLane{}
+		s.proj.diag = nil
+		s.proj.nodeSev = nil
+		s.proj.portSev = nil
+		s.proj.diagValid = false
+		s.proj.rev = 0
+		s.proj.graph = nil
 		return
 	}
-	if s.geomRev != active.Revision() || s.regSeen != s.props.Registry {
-		s.rebuildGeometry()
-		s.geomRev = active.Revision()
-		s.regSeen = s.props.Registry
+	if s.proj.regSeen != s.props.Registry {
+		s.proj.diagValid = false
 	}
-	if s.mode == modeIdle && (s.diagRev != active.Revision() || s.diag == nil) {
+	if s.proj.graph != active || s.proj.rev != active.Revision() || s.proj.regSeen != s.props.Registry || s.proj.nodes == nil {
+		s.rebuildGeometry()
+		s.proj.graph = active
+		s.proj.rev = active.Revision()
+		s.proj.regSeen = s.props.Registry
+	}
+	if s.input.mode == modeIdle && (!s.proj.diagValid || s.proj.diagRev != active.Revision()) {
 		s.refreshDiagnostics()
 	}
 }
@@ -1342,84 +1462,33 @@ func (s *NodeEditorState) sync() {
 func (s *NodeEditorState) refreshDiagnostics() {
 	g := s.active
 	if g == nil {
-		s.diag = nil
+		s.proj.diag = nil
 		return
 	}
 	// A nil registry still validates structure and graph rules; it only has
 	// no type compatibility to check.
-	s.diag = g.Validate(s.props.Registry)
-	s.diagRev = g.Revision()
-}
-
-func (s *NodeEditorState) diagnosticHash() uint64 {
-	h := fnv.New64a()
-	for _, d := range s.diag {
-		var b [8]byte
-		b[0] = byte(d.Severity)
-		b[1] = byte(d.Target.Kind)
-		order := [...]uint64{uint64(d.Target.Node), uint64(d.Target.Port), uint64(d.Target.Edge), uint64(d.Target.Group), uint64(d.Target.Annotation)}
-		for _, v := range order {
-			for i := 0; i < 8; i++ {
-				b[i] = byte(v >> (8 * i))
-			}
-			h.Write(b[:])
-		}
-		h.Write([]byte(d.Code))
-	}
-	return h.Sum64()
-}
-
-func (s *NodeEditorState) selectionHash() uint64 {
-	h := fnv.New64a()
-	writeIDs := func(vals []uint64) {
-		var b [8]byte
-		for _, v := range vals {
-			for i := 0; i < 8; i++ {
-				b[i] = byte(v >> (8 * i))
-			}
-			h.Write(b[:])
+	s.proj.diag = g.Validate(s.props.Registry)
+	s.proj.diagRev = g.Revision()
+	s.proj.diagValid = true
+	s.proj.nodeSev = map[graph.NodeID]graph.Severity{}
+	s.proj.portSev = map[graph.PortID]graph.Severity{}
+	for _, d := range s.proj.diag {
+		switch d.Target.Kind {
+		case graph.EntityNode:
+			bumpSeverity(s.proj.nodeSev, d.Target.Node(), d.Severity)
+		case graph.EntityPort:
+			bumpSeverity(s.proj.portSev, d.Target.Port(), d.Severity)
 		}
 	}
-	nodes := s.Selection.NodeIDs()
-	edges := s.Selection.EdgeIDs()
-	groups := s.Selection.GroupIDs()
-	anns := s.Selection.AnnotationIDs()
-	bundles := s.Selection.BundleIDs()
-	ns := make([]uint64, len(nodes))
-	for i, v := range nodes {
-		ns[i] = uint64(v)
+}
+
+func bumpSeverity[K comparable](m map[K]graph.Severity, id K, sev graph.Severity) {
+	if sev > m[id] {
+		m[id] = sev
 	}
-	es := make([]uint64, len(edges))
-	for i, v := range edges {
-		es[i] = uint64(v)
-	}
-	gs := make([]uint64, len(groups))
-	for i, v := range groups {
-		gs[i] = uint64(v)
-	}
-	as := make([]uint64, len(anns))
-	for i, v := range anns {
-		as[i] = uint64(v)
-	}
-	bs := make([]uint64, len(bundles))
-	for i, v := range bundles {
-		bs[i] = uint64(v)
-	}
-	sort.Slice(ns, func(i, j int) bool { return ns[i] < ns[j] })
-	sort.Slice(es, func(i, j int) bool { return es[i] < es[j] })
-	sort.Slice(gs, func(i, j int) bool { return gs[i] < gs[j] })
-	sort.Slice(as, func(i, j int) bool { return as[i] < as[j] })
-	sort.Slice(bs, func(i, j int) bool { return bs[i] < bs[j] })
-	writeIDs(ns)
-	writeIDs(es)
-	writeIDs(gs)
-	writeIDs(as)
-	writeIDs(bs)
-	return h.Sum64()
 }
 
 func (s *NodeEditorState) selectionChanged() {
-	s.selHash = s.selectionHash()
 	s.invalidate()
 }
 
@@ -1431,27 +1500,22 @@ func (s *NodeEditorState) notifyView() {
 func (s *NodeEditorState) afterHistory(kind NodeEditorChangeKind, label string) {
 	s.Selection.Clear()
 	s.fullGeometry()
-	s.diagRev = 0
+	s.proj.diagRev = 0
 	s.invalidate()
 	s.pendingChange(kind, label, nil, nil)
 }
 
 // flush sends selection, diagnostics and viewport notices once per frame.
 func (s *NodeEditorState) flush() {
-	h := s.selectionHash()
-	if h != s.selSent {
-		s.selSent = h
-		if cb := s.props.Events.OnSelectionChange; cb != nil {
-			cb(*s.Selection.Clone())
+	if cb := s.props.Events.OnSelectionChange; cb != nil {
+		if rev := s.Selection.Revision(); rev != s.selSent {
+			s.selSent = rev
+			cb(s.Selection.Clone())
 		}
 	}
-	if s.props.Events.OnDiagnostics != nil {
-		dh := s.diagnosticHash()
-		if dh != s.diagsSent {
-			s.diagsSent = dh
-			cb := s.props.Events.OnDiagnostics
-			cb(append([]graph.Diagnostic(nil), s.diag...))
-		}
+	if cb := s.props.Events.OnDiagnostics; cb != nil && s.proj.diagRev != s.diagsSentRev {
+		s.diagsSentRev = s.proj.diagRev
+		cb(append([]graph.Diagnostic(nil), s.proj.diag...))
 	}
 	if cb := s.props.Events.OnViewportChange; cb != nil {
 		// A host that writes View directly reports it through Invalidate, so
@@ -1464,10 +1528,50 @@ func (s *NodeEditorState) flush() {
 	}
 }
 
-func (s *NodeEditorState) pendingChange(kind NodeEditorChangeKind, label string, nodes []graph.NodeID, edges []graph.EdgeID) {
-	if cb := s.props.Events.OnChange; cb != nil {
-		cb(NodeEditorChange{Kind: kind, Label: label, Nodes: nodes, Edges: edges})
+func groupRefs(ids []graph.GroupID) []graph.EntityRef {
+	out := make([]graph.EntityRef, 0, len(ids))
+	for _, id := range ids {
+		if id != 0 {
+			out = append(out, graph.GroupRef(id))
+		}
 	}
+	return out
+}
+
+func annotationRefs(ids []graph.AnnotationID) []graph.EntityRef {
+	out := make([]graph.EntityRef, 0, len(ids))
+	for _, id := range ids {
+		if id != 0 {
+			out = append(out, graph.AnnotationRef(id))
+		}
+	}
+	return out
+}
+
+func bundleRefs(ids []graph.BundleID) []graph.EntityRef {
+	out := make([]graph.EntityRef, 0, len(ids))
+	for _, id := range ids {
+		if id != 0 {
+			out = append(out, graph.BundleRef(id))
+		}
+	}
+	return out
+}
+
+func (s *NodeEditorState) pendingChange(kind NodeEditorChangeKind, label string, nodes []graph.NodeID, edges []graph.EdgeID, refs ...graph.EntityRef) {
+	cb := s.props.Events.OnChange
+	if cb == nil {
+		return
+	}
+	entities := make([]graph.EntityRef, 0, len(refs)+len(nodes)+len(edges))
+	entities = append(entities, refs...)
+	for _, id := range nodes {
+		entities = append(entities, graph.NodeRef(id))
+	}
+	for _, id := range edges {
+		entities = append(entities, graph.EdgeRef(id))
+	}
+	cb(NodeEditorChange{Kind: kind, Label: label, Nodes: nodes, Edges: edges, Entities: entities})
 }
 
 func absf(v float64) float64 {

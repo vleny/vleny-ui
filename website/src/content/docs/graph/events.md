@@ -82,14 +82,15 @@ type NodeEditorEvents struct {
 
 ```go title="type" sig
 type NodeEditorChange struct {
-	Kind  NodeEditorChangeKind
-	Label string
-	Nodes []graph.NodeID
-	Edges []graph.EdgeID
+	Kind     NodeEditorChangeKind
+	Label    string
+	Nodes    []graph.NodeID
+	Edges    []graph.EdgeID
+	Entities []graph.EntityRef
 }
 ```
 
-`Kind` 取值：`NodeEditorChangeAdd`、`Remove`、`Move`、`Resize`、`Connect`、`Disconnect`、`Group`、`Bundle`、`Reroute`、`Collapse`、`Paste`、`Undo`、`Redo`、`Property`、`Clipboard`。`Label` 适合放进状态栏或通知。
+`Nodes` 与 `Edges` 保留常用的类型化列表；`Entities` 是所有被触及实体的 `graph.EntityRef`，包括组、注释与扎带，宿主可以统一按 Kind 处理。`Kind` 取值：`NodeEditorChangeAdd`、`Remove`、`Move`、`Resize`、`Connect`、`Disconnect`、`Group`、`Bundle`、`Reroute`、`Collapse`、`Paste`、`Undo`、`Redo`、`Property`、`Clipboard`。`Label` 适合放进状态栏或通知。
 
 ### 指针与菜单
 
@@ -129,7 +130,7 @@ type NodeEditorHover struct {
 
 - 诊断只在空闲态、图修订号变化后重算，不会在拖动中途逐帧校验。
 - 运行态放在 `graph.Runtime`，不进入 `Graph`，序列化时被忽略。
-- `Runtime` 不执行图。调用方每执行一步填一次，用 `SetActiveNode`、`SetPortValue` 这类方法，或直接改字段后 `Touch()`；控件只读。
+- `Runtime` 不执行图。调用方每执行一步填一次，用 `SetActiveNode`、`SetPortValue` 这类方法，或直接改字段后 `Touch()`；除 `ToggleSelectionBreakpoints` 写断点外，控件只读。
 - 节点主体里的运行态外观由渲染器画，`Runtime` 只提供活动、错误、断点、端口值与当前节点。
 - `OnNodePointer` 返回 `true` 后，控件不再选择、拖动或连线该节点；宿主负责后续手势。
 - 回调在 UI 线程同步执行，不要阻塞。

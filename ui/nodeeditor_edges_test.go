@@ -49,10 +49,7 @@ func TestNodeEditorEdgeHookPerEdge(t *testing.T) {
 
 	var views []EdgeView
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
-			EdgeRenderer: func(_ *ui.Painter, v EdgeView) { views = append(views, v) },
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: NewNodeEditorState(), AccessibleName: "Graph", Style: NodeEditorStyle{EdgeRenderer: func(_ *ui.Painter, v EdgeView) { views = append(views, v) }}})
 	}, 600, 400)
 	tr.Frame()
 
@@ -81,14 +78,11 @@ func TestNodeEditorEdgeViewFields(t *testing.T) {
 
 	var views []EdgeView
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
-			EdgeRenderer: func(_ *ui.Painter, v EdgeView) {
-				if v.Edge == e1 {
-					views = append(views, v)
-				}
-			},
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: NewNodeEditorState(), AccessibleName: "Graph", Style: NodeEditorStyle{EdgeRenderer: func(_ *ui.Painter, v EdgeView) {
+			if v.Edge == e1 {
+				views = append(views, v)
+			}
+		}}})
 	}, 600, 400)
 	tr.Frame()
 
@@ -119,14 +113,10 @@ func TestNodeEditorEdgeLabelHook(t *testing.T) {
 	var views []EdgeView
 	labelCalls := 0
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
-			EdgeRenderer: func(_ *ui.Painter, v EdgeView) { views = append(views, v) },
-			EdgeLabel: func(v EdgeView) string {
-				labelCalls++
-				return "value " + v.Label
-			},
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: NewNodeEditorState(), AccessibleName: "Graph", Style: NodeEditorStyle{EdgeRenderer: func(_ *ui.Painter, v EdgeView) { views = append(views, v) }, EdgeLabel: func(v EdgeView) string {
+			labelCalls++
+			return "value " + v.Label
+		}}})
 	}, 600, 400)
 	tr.Frame()
 
@@ -151,10 +141,7 @@ func TestNodeEditorEdgeLabelEmpty(t *testing.T) {
 
 	var views []EdgeView
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
-			EdgeRenderer: func(_ *ui.Painter, v EdgeView) { views = append(views, v) },
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: NewNodeEditorState(), AccessibleName: "Graph", Style: NodeEditorStyle{EdgeRenderer: func(_ *ui.Painter, v EdgeView) { views = append(views, v) }}})
 	}, 600, 400)
 	tr.Frame()
 	if len(views) == 0 || views[0].Label != "" {
@@ -165,11 +152,7 @@ func TestNodeEditorEdgeLabelEmpty(t *testing.T) {
 	views = views[:0]
 	hookCalls := 0
 	tr = ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
-			EdgeRenderer: func(_ *ui.Painter, v EdgeView) { views = append(views, v) },
-			EdgeLabel:    func(EdgeView) string { hookCalls++; return "" },
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: NewNodeEditorState(), AccessibleName: "Graph", Style: NodeEditorStyle{EdgeRenderer: func(_ *ui.Painter, v EdgeView) { views = append(views, v) }, EdgeLabel: func(EdgeView) string { hookCalls++; return "" }}})
 	}, 600, 400)
 	tr.Frame()
 	if hookCalls == 0 {
@@ -191,10 +174,7 @@ func TestNodeEditorEdgeLabelLOD(t *testing.T) {
 
 	calls := 0
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph",
-			EdgeLabel: func(EdgeView) string { calls++; return "amount" },
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Style: NodeEditorStyle{EdgeLabel: func(EdgeView) string { calls++; return "amount" }}})
 	}, 600, 400)
 	tr.Frame()
 	if calls == 0 {
@@ -211,7 +191,7 @@ func TestNodeEditorEdgeLabelLOD(t *testing.T) {
 		t.Fatalf("label hook ran %d times below the edge LOD", calls)
 	}
 	// The edge stays in view; only the LOD skips its label.
-	if ids := st.edgeGrid.Query(st.View.Visible(st.size)); len(ids) == 0 {
+	if ids := st.proj.edgeGrid.Query(st.View.Visible(st.size)); len(ids) == 0 {
 		t.Fatal("edge was culled, so the LOD check proved nothing")
 	}
 }
@@ -225,10 +205,7 @@ func TestNodeEditorEdgeViewSelectionSemantics(t *testing.T) {
 
 	var views []EdgeView
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph",
-			EdgeRenderer: func(_ *ui.Painter, v EdgeView) { views = append(views, v) },
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Style: NodeEditorStyle{EdgeRenderer: func(_ *ui.Painter, v EdgeView) { views = append(views, v) }}})
 	}, 600, 400)
 	// The first frame binds the graph and clears any selection made before it.
 	tr.Frame()

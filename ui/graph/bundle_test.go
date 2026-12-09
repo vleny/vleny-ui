@@ -86,14 +86,14 @@ func TestBundlesShareMembers(t *testing.T) {
 		t.Fatalf("second tie holds %v, want both edges once", second.Edges)
 	}
 	// A wire can run through several ties, so the first one keeps its member.
-	if got := g.Bundles[first.ID]; got == nil || len(got.Edges) != 1 || got.Edges[0] != e1.ID {
+	if got := g.Bundle(first.ID); got == nil || len(got.Edges) != 1 || got.Edges[0] != e1.ID {
 		t.Fatalf("first tie after the second = %+v, want edge %d", got, e1.ID)
 	}
 	g.RemoveBundle(second.ID)
-	if g.Bundles[second.ID] != nil {
+	if g.Bundle(second.ID) != nil {
 		t.Fatal("removed tie survived")
 	}
-	if len(g.Bundles[first.ID].Edges) != 1 {
+	if len(g.Bundle(first.ID).Edges) != 1 {
 		t.Fatal("removing a tie changed another tie's members")
 	}
 }
@@ -105,11 +105,11 @@ func TestEdgeRemovalPrunesBundles(t *testing.T) {
 		t.Fatal("tie was not created")
 	}
 	g.RemoveEdge(e1.ID)
-	if got := g.Bundles[b.ID]; got == nil || len(got.Edges) != 1 || got.Edges[0] != e2.ID {
+	if got := g.Bundle(b.ID); got == nil || len(got.Edges) != 1 || got.Edges[0] != e2.ID {
 		t.Fatalf("tie after removing one edge = %+v, want only the other edge", got)
 	}
 	g.RemoveEdge(e2.ID)
-	if g.Bundles[b.ID] != nil {
+	if g.Bundle(b.ID) != nil {
 		t.Fatal("tie on no edges survived")
 	}
 }
@@ -126,10 +126,10 @@ func TestBundleRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(restored.Bundles) != 2 {
-		t.Fatalf("decoded %d ties, want 2", len(restored.Bundles))
+	if restored.BundleCount() != 2 {
+		t.Fatalf("decoded %d ties, want 2", restored.BundleCount())
 	}
-	got := restored.Bundles[b.ID]
+	got := restored.Bundle(b.ID)
 	if got == nil {
 		t.Fatal("decoded tie is missing")
 	}
@@ -139,7 +139,7 @@ func TestBundleRoundTrip(t *testing.T) {
 }
 
 func TestClipboardCarriesBundles(t *testing.T) {
-	g, r, e1, e2 := bundleSample(t)
+	g, _, e1, e2 := bundleSample(t)
 	b := g.BundleEdges(Pt(120, 60), []EdgeID{e1.ID, e2.ID}, "bus")
 	sel := &Selection{}
 	for _, n := range g.SortedNodes() {
@@ -149,7 +149,7 @@ func TestClipboardCarriesBundles(t *testing.T) {
 	if len(cb.Bundles) != 1 {
 		t.Fatalf("clipboard holds %d ties, want 1", len(cb.Bundles))
 	}
-	res, err := g.Paste(cb, Pt(1000, 0), r)
+	res, err := g.Paste(cb, Pt(1000, 0))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,12 +157,12 @@ func TestClipboardCarriesBundles(t *testing.T) {
 	if !ok {
 		t.Fatal("paste did not remap the tie")
 	}
-	got := g.Bundles[mapped]
+	got := g.Bundle(mapped)
 	if got == nil || got.At != Pt(1120, 60) || got.Title != "bus" || len(got.Edges) != 2 {
 		t.Fatalf("pasted tie = %+v, want both wires at the offset anchor", got)
 	}
 	for _, id := range got.Edges {
-		if g.Edges[id] == nil {
+		if g.Edge(id) == nil {
 			t.Fatalf("pasted tie holds missing edge %d", id)
 		}
 	}
@@ -188,5 +188,24 @@ func TestClipboardCarriesBundles(t *testing.T) {
 	}
 	if got := CopySelection(g, partial).Bundles; len(got) != 0 {
 		t.Fatalf("partial copy carried %d ties", len(got))
+	}
+}
+
+func TestEmptyBundleRoundTrip(t *testing.T) {
+	g := New()
+	b := g.AddBundle(&Bundle{At: Pt(10, 20), Title: "empty"})
+	if b == nil {
+		t.Fatal("empty bundle was refused")
+	}
+	data, err := Encode(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	back, err := Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := back.Bundle(b.ID); got == nil || got.Title != "empty" || len(got.Edges) != 0 {
+		t.Fatalf("empty bundle round trip = %+v", got)
 	}
 }

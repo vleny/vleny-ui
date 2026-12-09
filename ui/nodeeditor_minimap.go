@@ -27,7 +27,7 @@ type nodeMinimap struct {
 // cannot start a node drag, marquee or link; KeepFocus leaves the keyboard
 // focus on the canvas.
 func (s *NodeEditorState) buildMinimap() {
-	if s == nil || !s.props.Minimap {
+	if s == nil || !s.props.Behavior.Minimap {
 		return
 	}
 	// The overlay exists while the graph has something to show; the canvas
@@ -63,21 +63,21 @@ func (s *NodeEditorState) minimapPointer(ev ui.PointerEvent) {
 		if ev.Button != 0 {
 			return
 		}
-		s.miniDrag = true
+		s.overlay.miniDrag = true
 		s.minimapCenterAt(float64(ev.X), float64(ev.Y))
 	case ui.PointerMove:
-		if !s.miniDrag {
+		if !s.overlay.miniDrag {
 			return
 		}
 		s.minimapCenterAt(float64(ev.X), float64(ev.Y))
 	case ui.PointerRelease:
-		if !s.miniDrag {
+		if !s.overlay.miniDrag {
 			return
 		}
-		s.miniDrag = false
+		s.overlay.miniDrag = false
 		s.minimapCenterAt(float64(ev.X), float64(ev.Y))
 	case ui.PointerCancel:
-		s.miniDrag = false
+		s.overlay.miniDrag = false
 	}
 }
 
@@ -86,7 +86,7 @@ func (s *NodeEditorState) minimapPointer(ev ui.PointerEvent) {
 // the frame instead of walking the graph anew.
 func (s *NodeEditorState) minimapContent() graph.Rect {
 	var r graph.Rect
-	for _, gm := range s.geom {
+	for _, gm := range s.proj.geom {
 		if gm != nil && !gm.hidden && !gm.rect.Empty() {
 			r = r.Union(gm.rect)
 		}
@@ -95,12 +95,12 @@ func (s *NodeEditorState) minimapContent() graph.Rect {
 	if g == nil {
 		return r
 	}
-	for _, gr := range g.Groups {
+	for _, gr := range g.Groups() {
 		if gr != nil {
 			r = r.Union(groupFrame(gr))
 		}
 	}
-	for _, an := range g.Annotations {
+	for _, an := range g.Annotations() {
 		if an != nil {
 			r = r.Union(an.Rect)
 		}
@@ -187,11 +187,11 @@ func (s *NodeEditorState) drawMinimap(pl *ui.Painter, r ui.Rect) {
 	radius := tk.RadiusSM
 	pl.Fill(r, tk.SurfaceOverlay.Alpha(0.94), radius)
 	pl.Border(r, tk.Border, 1, radius)
-	for _, n := range g.SortedNodes() {
+	for _, n := range s.proj.nodes {
 		if n == nil {
 			continue
 		}
-		gm := s.geom[n.ID]
+		gm := s.proj.geom[n.ID]
 		if gm == nil || gm.rect.Empty() || gm.hidden {
 			continue
 		}

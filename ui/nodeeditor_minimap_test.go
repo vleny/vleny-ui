@@ -12,10 +12,7 @@ import (
 func nodeMinimapTester(t *testing.T, g *graph.Graph, r *graph.Registry, st *NodeEditorState, readOnly bool) *ui.Tester {
 	t.Helper()
 	return ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph",
-			Minimap: true, ReadOnly: readOnly,
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Behavior: NodeEditorBehavior{Minimap: true, ReadOnly: readOnly}})
 	}, 600, 400)
 }
 
@@ -122,7 +119,7 @@ func TestNodeEditorMinimapReadOnly(t *testing.T) {
 	tr := nodeMinimapTester(t, g, r, st, true)
 	tr.Frame()
 	before := st.View.Normalized()
-	start := g.Nodes[1].Position
+	start := g.Node(1).Position
 
 	box := nodeMinimapBox()
 	tr.ClickAt(ui.Point{X: float32(box.X + box.W/2), Y: float32(box.Y + box.H/2)})
@@ -132,7 +129,7 @@ func TestNodeEditorMinimapReadOnly(t *testing.T) {
 	if !pointsClose(st.View.Pan, want.Pan, 1e-4) {
 		t.Fatalf("read-only click left the view at %v, want %v", st.View.Pan, want.Pan)
 	}
-	if got := g.Nodes[1].Position; got != start {
+	if got := g.Node(1).Position; got != start {
 		t.Fatalf("read-only minimap moved a node to %v", got)
 	}
 }
@@ -147,7 +144,7 @@ func TestNodeEditorMinimapKeepsCanvasFocus(t *testing.T) {
 	if !st.Selection.HasNode(1) {
 		t.Fatal("click did not select the source node")
 	}
-	start := g.Nodes[1].Position
+	start := g.Node(1).Position
 
 	box := nodeMinimapBox()
 	tr.ClickAt(ui.Point{X: float32(box.X + box.W/2), Y: float32(box.Y + box.H/2)})
@@ -159,7 +156,7 @@ func TestNodeEditorMinimapKeepsCanvasFocus(t *testing.T) {
 	// A key still reaches the canvas, so the press left focus where it was.
 	tr.Key(0, ui.KeyRight)
 	tr.Frame()
-	if got := g.Nodes[1].Position; got != start.Add(graph.Pt(1, 0)) {
+	if got := g.Node(1).Position; got != start.Add(graph.Pt(1, 0)) {
 		t.Fatalf("arrow key nudged the node to %v, want %v", got, start.Add(graph.Pt(1, 0)))
 	}
 }
@@ -174,7 +171,7 @@ func TestNodeEditorMinimapDoesNotStartNodeDrag(t *testing.T) {
 	st := NewNodeEditorState()
 	tr := nodeMinimapTester(t, g, r, st, false)
 	tr.Frame()
-	start := g.Nodes[third.ID].Position
+	start := g.Node(third.ID).Position
 
 	box := nodeMinimapBox()
 	// (box.X+14, box.Y+14) is inside both the overlay and the node.
@@ -183,7 +180,7 @@ func TestNodeEditorMinimapDoesNotStartNodeDrag(t *testing.T) {
 	tr.Release(ui.Point{X: float32(box.X + 64), Y: float32(box.Y + 44)})
 	tr.Frame()
 
-	if got := g.Nodes[third.ID].Position; got != start {
+	if got := g.Node(third.ID).Position; got != start {
 		t.Fatalf("press on the minimap moved node %d to %v, want %v", third.ID, got, start)
 	}
 
@@ -200,7 +197,7 @@ func TestNodeEditorMinimapDoesNotStartNodeDrag(t *testing.T) {
 	tr2.MoveTo(ui.Point{X: float32(box.X + 64), Y: float32(box.Y + 44)})
 	tr2.Release(ui.Point{X: float32(box.X + 64), Y: float32(box.Y + 44)})
 	tr2.Frame()
-	if got := g2.Nodes[under.ID].Position; got == graph.Pt(400, 260) {
+	if got := g2.Node(under.ID).Position; got == graph.Pt(400, 260) {
 		t.Fatal("the same press missed the node even without the minimap")
 	}
 }

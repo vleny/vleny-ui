@@ -8,7 +8,8 @@
 // the parent package projects this model. That split is what lets a program
 // store, diff, validate, migrate and execute a graph without a window.
 //
-// A Graph owns its entities and is not safe for concurrent use. Read its maps
-// directly; change it through its methods, a Command or the History, so that
-// indexes, references and the revision stay consistent.
+// A Graph owns its entities and is not safe for concurrent use. Read through
+// its lookup methods and iterators; change it through its methods, a Command or
+// the History, so that indexes, references and the revision stay consistent.
+// The entity maps are private, which keeps every caller on that path.
 package graph

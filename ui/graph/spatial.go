@@ -14,6 +14,8 @@ type Grid[K comparable] struct {
 	cells    map[cellKey][]K
 	rects    map[K]Rect
 	overflow map[K]struct{}
+	seen     map[K]uint32
+	stamp    uint32
 }
 
 type cellKey struct{ X, Y int }
@@ -129,12 +131,16 @@ func (g *Grid[K]) cellsOf(r Rect) []cellKey {
 // order follows the cells and is not sorted; a caller that cares sorts by its
 // own rule.
 func (g *Grid[K]) Query(r Rect) []K {
-	if g == nil || r.Empty() {
-		return nil
+	return g.QueryInto(nil, r)
+}
+
+// QueryInto is Query appending into dst, so a frame can reuse one buffer.
+func (g *Grid[K]) QueryInto(dst []K, r Rect) []K {
+	dst = dst[:0]
+	if g == nil || r.Empty() || len(g.rects) == 0 {
+		return dst
 	}
-	if len(g.rects) == 0 {
-		return nil
-	}
+	g.nextStamp()
 	lo := g.key(r.X, r.Y)
 	hi := g.key(r.Right(), r.Bottom())
 	w := hi.X - lo.X + 1
@@ -142,69 +148,74 @@ func (g *Grid[K]) Query(r Rect) []K {
 	// A very large query is cheaper as a linear pass than as millions of
 	// empty cell lookups.
 	if w <= 0 || h <= 0 || w*h > 4096 || w*h > len(g.cells)*4 {
-		return g.scan(r)
+		for id, rect := range g.rects {
+			if rect.Intersects(r) {
+				dst = append(dst, id)
+			}
+		}
+		return dst
 	}
-	seen := make(map[K]struct{})
 	for y := lo.Y; y <= hi.Y; y++ {
 		for x := lo.X; x <= hi.X; x++ {
 			for _, id := range g.cells[cellKey{X: x, Y: y}] {
-				if _, ok := seen[id]; ok {
+				if g.seen[id] == g.stamp {
 					continue
 				}
 				if g.rects[id].Intersects(r) {
-					seen[id] = struct{}{}
+					g.seen[id] = g.stamp
+					dst = append(dst, id)
 				}
 			}
 		}
 	}
 	for id := range g.overflow {
-		if _, ok := seen[id]; ok {
+		if g.seen[id] == g.stamp {
 			continue
 		}
 		if g.rects[id].Intersects(r) {
-			seen[id] = struct{}{}
+			g.seen[id] = g.stamp
+			dst = append(dst, id)
 		}
 	}
-	out := make([]K, 0, len(seen))
-	for id := range seen {
-		out = append(out, id)
-	}
-	return out
+	return dst
 }
 
-func (g *Grid[K]) scan(r Rect) []K {
-	var out []K
-	for id, rect := range g.rects {
-		if rect.Intersects(r) {
-			out = append(out, id)
-		}
+func (g *Grid[K]) nextStamp() {
+	if g.seen == nil {
+		g.seen = map[K]uint32{}
 	}
-	return out
+	g.stamp++
+	if g.stamp == 0 {
+		clear(g.seen)
+		g.stamp = 1
+	}
 }
 
 // At returns the IDs whose rectangles contain p.
 func (g *Grid[K]) At(p Point) []K {
+	return g.AtInto(nil, p)
+}
+
+// AtInto is At appending into dst, so a frame can reuse one buffer.
+func (g *Grid[K]) AtInto(dst []K, p Point) []K {
+	dst = dst[:0]
 	if g == nil {
-		return nil
+		return dst
 	}
-	ids := g.cells[g.key(p.X, p.Y)]
-	var out []K
-	seen := make(map[K]struct{}, len(ids))
-	for _, id := range ids {
-		if g.rects[id].Contains(p) {
-			seen[id] = struct{}{}
-			out = append(out, id)
+	g.nextStamp()
+	for _, id := range g.cells[g.key(p.X, p.Y)] {
+		if g.seen[id] != g.stamp && g.rects[id].Contains(p) {
+			g.seen[id] = g.stamp
+			dst = append(dst, id)
 		}
 	}
 	for id := range g.overflow {
-		if _, ok := seen[id]; ok {
-			continue
-		}
-		if g.rects[id].Contains(p) {
-			out = append(out, id)
+		if g.seen[id] != g.stamp && g.rects[id].Contains(p) {
+			g.seen[id] = g.stamp
+			dst = append(dst, id)
 		}
 	}
-	return out
+	return dst
 }
 
 // Len is how many rectangles are indexed.
@@ -223,6 +234,8 @@ func (g *Grid[K]) Clear() {
 	g.cells = map[cellKey][]K{}
 	g.rects = map[K]Rect{}
 	g.overflow = nil
+	g.seen = nil
+	g.stamp = 0
 }
 
 // Bounds returns the union of indexed rectangles.

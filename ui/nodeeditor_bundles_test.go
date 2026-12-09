@@ -37,11 +37,11 @@ func TestNodeEditorBundlesSelectedEdges(t *testing.T) {
 		t.Fatal("bundling the selected edges failed")
 	}
 	tr.Frame()
-	if len(g.Bundles) != 1 {
-		t.Fatalf("graph has %d ties, want 1", len(g.Bundles))
+	if g.BundleCount() != 1 {
+		t.Fatalf("graph has %d ties, want 1", g.BundleCount())
 	}
 	var b *graph.Bundle
-	for _, x := range g.Bundles {
+	for _, x := range g.Bundles() {
 		b = x
 	}
 	if len(b.Edges) != 2 {
@@ -51,7 +51,7 @@ func TestNodeEditorBundlesSelectedEdges(t *testing.T) {
 		t.Fatal("the new tie is not selected")
 	}
 	for _, id := range []graph.EdgeID{e1.ID, e2.ID} {
-		path, ok := st.paths[id]
+		path, ok := st.proj.paths[id]
 		if !ok {
 			t.Fatalf("edge %d has no route", id)
 		}
@@ -77,7 +77,7 @@ func TestNodeEditorDragsTie(t *testing.T) {
 	}
 	tr.Frame()
 	var b *graph.Bundle
-	for _, x := range g.Bundles {
+	for _, x := range g.Bundles() {
 		b = x
 	}
 	start := b.At
@@ -89,25 +89,25 @@ func TestNodeEditorDragsTie(t *testing.T) {
 	tr.Release(ui.Point{X: float32(start.X + 40), Y: float32(start.Y + 20)})
 	tr.Frame()
 	want := start.Add(graph.Pt(40, 20))
-	moved := g.Bundles[b.ID]
+	moved := g.Bundle(b.ID)
 	if moved == nil {
 		t.Fatal("dragging deleted the tie")
 	}
 	if moved.At != want {
 		t.Fatalf("tie moved to %v, want %v", moved.At, want)
 	}
-	if len(g.Edges) != 2 {
-		t.Fatalf("dragging the tie changed the edge count to %d", len(g.Edges))
+	if g.EdgeCount() != 2 {
+		t.Fatalf("dragging the tie changed the edge count to %d", g.EdgeCount())
 	}
 	for _, id := range []graph.EdgeID{e1.ID, e2.ID} {
-		if got := st.paths[id].At(0.5); got.Distance(want) > float64(nodeBundleLane) {
+		if got := st.proj.paths[id].At(0.5); got.Distance(want) > float64(nodeBundleLane) {
 			t.Fatalf("edge %d did not follow the tie: %v vs %v", id, got, want)
 		}
 	}
 
 	tr.Key(ui.Cmd, ui.KeyZ)
 	tr.Frame()
-	if got := g.Bundles[b.ID]; got == nil || got.At != start {
+	if got := g.Bundle(b.ID); got == nil || got.At != start {
 		t.Fatalf("undo left the tie at %v, want %v", got, start)
 	}
 }
@@ -132,19 +132,19 @@ func TestNodeEditorUnbundleKeepsEdges(t *testing.T) {
 		t.Fatal("unbundling the selected tie failed")
 	}
 	tr.Frame()
-	if len(g.Bundles) != 0 {
-		t.Fatalf("graph kept %d ties", len(g.Bundles))
+	if g.BundleCount() != 0 {
+		t.Fatalf("graph kept %d ties", g.BundleCount())
 	}
-	if len(g.Edges) != 2 {
-		t.Fatalf("unbundling left %d edges, want 2", len(g.Edges))
+	if g.EdgeCount() != 2 {
+		t.Fatalf("unbundling left %d edges, want 2", g.EdgeCount())
 	}
 	// The wires go back to their own curves, no longer through a point.
 	for _, id := range []graph.EdgeID{e1.ID, e2.ID} {
-		e := g.Edges[id]
-		from := g.Ports[e.From]
-		to := g.Ports[e.To]
-		want := graph.CubicBetween(st.geom[from.Node].ports[from.ID], st.geom[to.Node].ports[to.ID])
-		if got := st.paths[id]; len(got) != 1 || got[0] != want {
+		e := g.Edge(id)
+		from := g.Port(e.From)
+		to := g.Port(e.To)
+		want := graph.CubicBetween(st.proj.geom[from.Node].ports[from.ID], st.proj.geom[to.Node].ports[to.ID])
+		if got := st.proj.paths[id]; len(got) != 1 || got[0] != want {
 			t.Fatalf("edge %d route after untie = %+v, want %+v", id, got, want)
 		}
 	}
@@ -153,8 +153,8 @@ func TestNodeEditorUnbundleKeepsEdges(t *testing.T) {
 		t.Fatal("undo of unbundle failed")
 	}
 	tr.Frame()
-	if len(g.Bundles) != 1 {
-		t.Fatalf("undo left %d ties, want 1", len(g.Bundles))
+	if g.BundleCount() != 1 {
+		t.Fatalf("undo left %d ties, want 1", g.BundleCount())
 	}
 }
 
@@ -173,7 +173,7 @@ func TestNodeEditorTwoTiesRouteThroughBoth(t *testing.T) {
 	// Each wire visits both bands, so its route is three cubics: port to the
 	// first lane, between the lanes, and the second lane to the port.
 	for _, id := range []graph.EdgeID{e1.ID, e2.ID} {
-		path := st.paths[id]
+		path := st.proj.paths[id]
 		if len(path) != 3 {
 			t.Fatalf("wire %d has %d segments, want 3", id, len(path))
 		}
@@ -197,17 +197,14 @@ func TestNodeEditorBundleViewAndDelete(t *testing.T) {
 
 	var sawBundle bool
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph",
-			EdgeRenderer: func(_ *ui.Painter, v EdgeView) {
-				if v.Bundle != nil && v.Bundle.ID == b.ID {
-					sawBundle = true
-					if got := v.Path.At(0.5); got.Distance(b.At) > float64(nodeBundleLane) {
-						t.Fatalf("edge view crosses the band at %v, want a lane near %v", got, b.At)
-					}
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Style: NodeEditorStyle{EdgeRenderer: func(_ *ui.Painter, v EdgeView) {
+			if v.Bundle != nil && v.Bundle.ID == b.ID {
+				sawBundle = true
+				if got := v.Path.At(0.5); got.Distance(b.At) > float64(nodeBundleLane) {
+					t.Fatalf("edge view crosses the band at %v, want a lane near %v", got, b.At)
 				}
-			},
-		})
+			}
+		}}})
 	}, 600, 400)
 	tr.Frame()
 	if !sawBundle {
@@ -221,11 +218,11 @@ func TestNodeEditorBundleViewAndDelete(t *testing.T) {
 	}
 	tr.Key(0, ui.KeyDelete)
 	tr.Frame()
-	if len(g.Bundles) != 0 {
-		t.Fatalf("delete left %d ties", len(g.Bundles))
+	if g.BundleCount() != 0 {
+		t.Fatalf("delete left %d ties", g.BundleCount())
 	}
-	if len(g.Edges) != 2 {
-		t.Fatalf("delete took edges with the tie: %d left", len(g.Edges))
+	if g.EdgeCount() != 2 {
+		t.Fatalf("delete took edges with the tie: %d left", g.EdgeCount())
 	}
 }
 
@@ -233,7 +230,7 @@ func TestNodeEditorBundleReadOnly(t *testing.T) {
 	g, r, e1, e2 := nodeEditorBundleSample(t)
 	st := NewNodeEditorState()
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, Label: "Graph", ReadOnly: true})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Behavior: NodeEditorBehavior{ReadOnly: true}})
 	}, 600, 400)
 	tr.Frame()
 	st.Selection.AddEdge(e1.ID)
@@ -257,7 +254,7 @@ func TestNodeEditorUntiesThroughSelectedEdges(t *testing.T) {
 	}
 	tr.Frame()
 	var first *graph.Bundle
-	for _, b := range g.Bundles {
+	for _, b := range g.Bundles() {
 		first = b
 	}
 	if first == nil {
@@ -267,8 +264,8 @@ func TestNodeEditorUntiesThroughSelectedEdges(t *testing.T) {
 		t.Fatal("second tie was not created")
 	}
 	tr.Frame()
-	if len(g.Bundles) != 2 {
-		t.Fatalf("graph has %d ties, want 2", len(g.Bundles))
+	if g.BundleCount() != 2 {
+		t.Fatalf("graph has %d ties, want 2", g.BundleCount())
 	}
 
 	// Selecting the wires alone and untying takes off every tie they run
@@ -280,14 +277,14 @@ func TestNodeEditorUntiesThroughSelectedEdges(t *testing.T) {
 		t.Fatal("untying selected wires failed")
 	}
 	tr.Frame()
-	if len(g.Bundles) != 0 {
-		t.Fatalf("graph still has %d ties", len(g.Bundles))
+	if g.BundleCount() != 0 {
+		t.Fatalf("graph still has %d ties", g.BundleCount())
 	}
 	for _, id := range []graph.EdgeID{e1.ID, e2.ID} {
-		if g.Edges[id] == nil {
+		if g.Edge(id) == nil {
 			t.Fatalf("edge %d was removed with its ties", id)
 		}
-		path, ok := st.paths[id]
+		path, ok := st.proj.paths[id]
 		if !ok || len(path) != 1 {
 			t.Fatalf("edge %d route after untying = %v, want one segment", id, path)
 		}
@@ -307,7 +304,7 @@ func TestNodeEditorHighlightsTiesUntieWouldRemove(t *testing.T) {
 	}
 	tr.Frame()
 	var b *graph.Bundle
-	for _, x := range g.Bundles {
+	for _, x := range g.Bundles() {
 		b = x
 	}
 
@@ -338,7 +335,7 @@ func TestNodeEditorTieHitCoversBandAtZoom(t *testing.T) {
 	}
 	tr.Frame()
 	var b *graph.Bundle
-	for _, x := range g.Bundles {
+	for _, x := range g.Bundles() {
 		b = x
 	}
 
@@ -348,7 +345,7 @@ func TestNodeEditorTieHitCoversBandAtZoom(t *testing.T) {
 	tr.Frame()
 	// Aim near the end of the band, outside the old fixed-radius hit circle:
 	// the whole drawn tie stays grabbable at any zoom.
-	dir := st.bundleDir[b.ID]
+	dir := st.proj.bundleDir[b.ID]
 	at := b.At.Add(graph.Point{X: -dir.Y, Y: dir.X}.Mul(bundleHalfWorld(len(b.Edges), 2) - 2))
 	sp := st.View.WorldToScreen(at)
 	tr.ClickAt(ui.Point{X: float32(sp.X), Y: float32(sp.Y)})

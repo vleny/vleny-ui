@@ -38,7 +38,7 @@ func nodeEditorSample(t *testing.T) (*graph.Graph, *graph.Registry) {
 func nodeEditorTester(t *testing.T, g *graph.Graph, r *graph.Registry, st *NodeEditorState) *ui.Tester {
 	t.Helper()
 	return ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, Label: "Graph"})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph"})
 	}, 600, 400)
 }
 
@@ -49,7 +49,7 @@ func TestNodeEditorSelectsAndDrags(t *testing.T) {
 
 	tr.ClickAt(ui.Point{X: 150, Y: 95})
 	tr.Frame()
-	source := g.Nodes[1]
+	source := g.Node(1)
 	if source == nil {
 		t.Fatal("source node missing")
 	}
@@ -61,13 +61,13 @@ func TestNodeEditorSelectsAndDrags(t *testing.T) {
 	tr.MoveTo(ui.Point{X: 230, Y: 135})
 	tr.Release(ui.Point{X: 230, Y: 135})
 	tr.Frame()
-	if got := g.Nodes[1].Position; got != graph.Pt(160, 120) {
+	if got := g.Node(1).Position; got != graph.Pt(160, 120) {
 		t.Fatalf("drag moved node to %v, want (160,120)", got)
 	}
 
 	tr.Key(ui.Cmd, ui.KeyZ)
 	tr.Frame()
-	if got := g.Nodes[1].Position; got != graph.Pt(80, 80) {
+	if got := g.Node(1).Position; got != graph.Pt(80, 80) {
 		t.Fatalf("undo left node at %v, want (80,80)", got)
 	}
 }
@@ -81,12 +81,12 @@ func TestNodeEditorConnectsPorts(t *testing.T) {
 	tr.MoveTo(ui.Point{X: 360, Y: 120})
 	tr.Release(ui.Point{X: 360, Y: 120})
 	tr.Frame()
-	if len(g.Edges) != 1 {
-		t.Fatalf("link drag made %d edges, want 1", len(g.Edges))
+	if g.EdgeCount() != 1 {
+		t.Fatalf("link drag made %d edges, want 1", g.EdgeCount())
 	}
-	for _, e := range g.Edges {
-		from := g.Ports[e.From]
-		to := g.Ports[e.To]
+	for _, e := range g.Edges() {
+		from := g.Port(e.From)
+		to := g.Port(e.To)
 		if from == nil || to == nil || from.Direction != graph.Out || to.Direction != graph.In {
 			t.Fatalf("edge %d connects wrong directions", e.ID)
 		}
@@ -94,8 +94,8 @@ func TestNodeEditorConnectsPorts(t *testing.T) {
 
 	tr.Key(ui.Cmd, ui.KeyZ)
 	tr.Frame()
-	if len(g.Edges) != 0 {
-		t.Fatalf("undo left %d edges", len(g.Edges))
+	if g.EdgeCount() != 0 {
+		t.Fatalf("undo left %d edges", g.EdgeCount())
 	}
 }
 
@@ -107,7 +107,7 @@ func TestNodeEditorMarqueeAndEscape(t *testing.T) {
 	tr.Press(ui.Point{X: 20, Y: 20}, 0)
 	tr.MoveTo(ui.Point{X: 580, Y: 220})
 	tr.Frame()
-	if st.Selection.Count() != len(g.Nodes) {
+	if st.Selection.Count() != g.NodeCount() {
 		t.Fatalf("marquee selected %v, want both nodes", st.Selection.NodeIDs())
 	}
 	tr.Release(ui.Point{X: 580, Y: 220})
@@ -129,7 +129,7 @@ func TestNodeEditorMarqueeAndEscape(t *testing.T) {
 	tr.Key(0, ui.KeyEscape)
 	tr.Release(ui.Point{X: 250, Y: 160})
 	tr.Frame()
-	if got := g.Nodes[1].Position; got != graph.Pt(80, 80) {
+	if got := g.Node(1).Position; got != graph.Pt(80, 80) {
 		t.Fatalf("canceled drag left the node at %v", got)
 	}
 }
@@ -172,14 +172,14 @@ func TestNodeEditorReadOnlyRefusesEdits(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, Label: "Graph", ReadOnly: true})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Behavior: NodeEditorBehavior{ReadOnly: true}})
 	}, 600, 400)
 	tr.ClickAt(ui.Point{X: 150, Y: 95})
 	tr.Press(ui.Point{X: 150, Y: 95}, 0)
 	tr.MoveTo(ui.Point{X: 250, Y: 150})
 	tr.Release(ui.Point{X: 250, Y: 150})
 	tr.Frame()
-	if got := g.Nodes[1].Position; got != graph.Pt(80, 80) {
+	if got := g.Node(1).Position; got != graph.Pt(80, 80) {
 		t.Fatalf("read-only editor moved a node to %v", got)
 	}
 	if !st.Selection.HasNode(1) {
@@ -193,24 +193,24 @@ func TestNodeEditorCopyPasteAndNudge(t *testing.T) {
 	tr := nodeEditorTester(t, g, r, st)
 	tr.ClickAt(ui.Point{X: 150, Y: 95})
 	tr.Frame()
-	start := g.Nodes[1].Position
+	start := g.Node(1).Position
 
 	tr.Key(0, ui.KeyRight)
 	tr.Frame()
-	if got := g.Nodes[1].Position; got != start.Add(graph.Pt(1, 0)) {
+	if got := g.Node(1).Position; got != start.Add(graph.Pt(1, 0)) {
 		t.Fatalf("nudge moved node to %v, want %v", got, start.Add(graph.Pt(1, 0)))
 	}
 
 	tr.Key(ui.Cmd, ui.KeyC)
 	tr.Key(ui.Cmd, ui.KeyV)
 	tr.Frame()
-	if len(g.Nodes) != 3 {
-		t.Fatalf("paste left %d nodes, want 4", len(g.Nodes))
+	if g.NodeCount() != 3 {
+		t.Fatalf("paste left %d nodes, want 4", g.NodeCount())
 	}
 	tr.Key(ui.Cmd, ui.KeyZ)
 	tr.Frame()
-	if len(g.Nodes) != 2 {
-		t.Fatalf("undo paste left %d nodes, want 2", len(g.Nodes))
+	if g.NodeCount() != 2 {
+		t.Fatalf("undo paste left %d nodes, want 2", g.NodeCount())
 	}
 }
 
@@ -226,11 +226,11 @@ func TestNodeEditorGroupsAndCollapses(t *testing.T) {
 		t.Fatal("grouping selected nodes failed")
 	}
 	tr.Frame()
-	if len(g.Groups) != 1 {
-		t.Fatalf("groups = %d, want 1", len(g.Groups))
+	if g.GroupCount() != 1 {
+		t.Fatalf("groups = %d, want 1", g.GroupCount())
 	}
 	var gr *graph.Group
-	for _, x := range g.Groups {
+	for _, x := range g.Groups() {
 		gr = x
 	}
 	if len(g.Members(gr.ID)) != 2 {
@@ -243,20 +243,20 @@ func TestNodeEditorGroupsAndCollapses(t *testing.T) {
 	tr.MoveTo(ui.Point{X: float32(px + 40), Y: float32(py + 20)})
 	tr.Release(ui.Point{X: float32(px + 40), Y: float32(py + 20)})
 	tr.Frame()
-	if got := g.Nodes[1].Position; got != graph.Pt(120, 100) {
+	if got := g.Node(1).Position; got != graph.Pt(120, 100) {
 		t.Fatalf("group drag left node at %v, want (120,100)", got)
 	}
 
 	// Collapsing the selection into a subgraph keeps the two nodes inside.
 	st.Selection.Clear()
-	for _, n := range g.Nodes {
+	for _, n := range g.Nodes() {
 		st.Selection.AddNode(n.ID)
 	}
 	if !st.CollapseSelection("Block") {
 		t.Fatal("collapse failed")
 	}
 	var host *graph.Node
-	for _, n := range g.Nodes {
+	for _, n := range g.Nodes() {
 		if n.Type == graph.SubgraphNodeType {
 			host = n
 		}
@@ -268,7 +268,7 @@ func TestNodeEditorGroupsAndCollapses(t *testing.T) {
 		t.Fatal("enter subgraph failed")
 	}
 	tr.Frame()
-	if got := len(st.ActiveGraph(g).Nodes); got != 2 {
+	if got := st.ActiveGraph(g).NodeCount(); got != 2 {
 		t.Fatalf("inside subgraph: %d nodes, want 2", got)
 	}
 	if !st.ExitSubgraph() {
@@ -284,8 +284,8 @@ func TestNodeEditorGroupsAndCollapses(t *testing.T) {
 		t.Fatal("expand failed")
 	}
 	tr.Frame()
-	if len(g.Nodes) != 2 {
-		t.Fatalf("after expand: %d nodes, want 2", len(g.Nodes))
+	if g.NodeCount() != 2 {
+		t.Fatalf("after expand: %d nodes, want 2", g.NodeCount())
 	}
 }
 
@@ -309,18 +309,18 @@ func TestNodeEditorReconnectEdge(t *testing.T) {
 	tr.MoveTo(ui.Point{X: 360, Y: 280})
 	tr.Release(ui.Point{X: 360, Y: 280})
 	tr.Frame()
-	if len(g.Edges) != 1 {
-		t.Fatalf("reconnect left %d edges, want 1", len(g.Edges))
+	if g.EdgeCount() != 1 {
+		t.Fatalf("reconnect left %d edges, want 1", g.EdgeCount())
 	}
-	for _, e := range g.Edges {
-		if p := g.Ports[e.To]; p == nil || p.Node != 5 {
+	for _, e := range g.Edges() {
+		if p := g.Port(e.To); p == nil || p.Node != 5 {
 			t.Fatalf("edge landed on node %v, want node 5", p)
 		}
 	}
 	tr.Key(ui.Cmd, ui.KeyZ)
 	tr.Frame()
-	for _, e := range g.Edges {
-		if p := g.Ports[e.To]; p == nil || p.Node != 3 {
+	for _, e := range g.Edges() {
+		if p := g.Port(e.To); p == nil || p.Node != 3 {
 			t.Fatalf("undo reconnect landed on node %v, want node 3", p)
 		}
 	}
@@ -337,14 +337,14 @@ func TestNodeEditorAlignDistributeAndStates(t *testing.T) {
 	tr := nodeEditorTester(t, g, r, st)
 	tr.Frame()
 
-	for _, n := range g.Nodes {
+	for _, n := range g.Nodes() {
 		st.Selection.AddNode(n.ID)
 	}
 	if !st.AlignSelection(NodeEditorY, NodeEditorAlignStart) {
 		t.Fatal("align failed")
 	}
-	if g.Nodes[1].Position.Y != 80 || g.Nodes[3].Position.Y != 80 || third.Position.Y != 80 {
-		t.Fatalf("align Y = %v %v %v", g.Nodes[1].Position.Y, g.Nodes[3].Position.Y, third.Position.Y)
+	if g.Node(1).Position.Y != 80 || g.Node(3).Position.Y != 80 || third.Position.Y != 80 {
+		t.Fatalf("align Y = %v %v %v", g.Node(1).Position.Y, g.Node(3).Position.Y, third.Position.Y)
 	}
 	if !st.DistributeSelection(NodeEditorX) {
 		t.Fatal("distribute failed")
@@ -352,13 +352,13 @@ func TestNodeEditorAlignDistributeAndStates(t *testing.T) {
 	if !st.SetSelectionDisabled(true) {
 		t.Fatal("disable failed")
 	}
-	if !g.Nodes[1].Disabled {
+	if !g.Node(1).Disabled {
 		t.Fatal("node was not disabled")
 	}
 	if !st.ToggleSelectionCollapsed() {
 		t.Fatal("collapse nodes failed")
 	}
-	if !g.Nodes[1].Collapsed {
+	if !g.Node(1).Collapsed {
 		t.Fatal("node was not collapsed")
 	}
 }
@@ -376,10 +376,7 @@ func TestNodeEditorDiagnosticsCallback(t *testing.T) {
 	var got []graph.Diagnostic
 	st := NewNodeEditorState()
 	ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph",
-			Events: NodeEditorEvents{OnDiagnostics: func(ds []graph.Diagnostic) { got = ds }},
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Events: NodeEditorEvents{OnDiagnostics: func(ds []graph.Diagnostic) { got = ds }}})
 	}, 400, 300)
 	if len(got) == 0 {
 		t.Fatal("no diagnostics were reported")
@@ -405,12 +402,9 @@ func TestNodeEditorRendererAndRuntimeOverlay(t *testing.T) {
 	var views []NodeView
 	st := NewNodeEditorState()
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph", Runtime: rt,
-			Renderers: map[graph.NodeTypeID]NodeRenderer{
-				"source": func(_ *ui.Painter, v NodeView) { views = append(views, v) },
-			},
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Runtime: rt, Style: NodeEditorStyle{Renderers: map[graph.NodeTypeID]NodeRenderer{
+			"source": func(_ *ui.Painter, v NodeView) { views = append(views, v) },
+		}}})
 	}, 600, 400)
 	tr.Frame()
 	if len(views) == 0 {
@@ -426,12 +420,9 @@ func TestNodeEditorRendererAndRuntimeOverlay(t *testing.T) {
 
 	var selected int
 	tr = ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph",
-			Events: NodeEditorEvents{OnSelectionChange: func(sel graph.Selection) {
-				selected = sel.Count()
-			}},
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Events: NodeEditorEvents{OnSelectionChange: func(sel graph.Selection) {
+			selected = sel.Count()
+		}}})
 	}, 600, 400)
 	tr.ClickAt(ui.Point{X: 150, Y: 95})
 	tr.Frame()
@@ -447,13 +438,9 @@ func TestNodeEditorRendererExtra(t *testing.T) {
 
 	var got []any
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
-			Extra: want,
-			Renderers: map[graph.NodeTypeID]NodeRenderer{
-				"source": func(_ *ui.Painter, v NodeView) { got = append(got, v.Extra) },
-			},
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: NewNodeEditorState(), AccessibleName: "Graph", Extra: want, Style: NodeEditorStyle{Renderers: map[graph.NodeTypeID]NodeRenderer{
+			"source": func(_ *ui.Painter, v NodeView) { got = append(got, v.Extra) },
+		}}})
 	}, 600, 400)
 	tr.Frame()
 	if len(got) == 0 {
@@ -465,12 +452,9 @@ func TestNodeEditorRendererExtra(t *testing.T) {
 
 	var without []any
 	tr = ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: NewNodeEditorState(), Label: "Graph",
-			Renderers: map[graph.NodeTypeID]NodeRenderer{
-				"source": func(_ *ui.Painter, v NodeView) { without = append(without, v.Extra) },
-			},
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: NewNodeEditorState(), AccessibleName: "Graph", Style: NodeEditorStyle{Renderers: map[graph.NodeTypeID]NodeRenderer{
+			"source": func(_ *ui.Painter, v NodeView) { without = append(without, v.Extra) },
+		}}})
 	}, 600, 400)
 	tr.Frame()
 	if len(without) == 0 {
@@ -478,5 +462,20 @@ func TestNodeEditorRendererExtra(t *testing.T) {
 	}
 	if without[0] != nil {
 		t.Fatalf("renderer Extra = %v, want nil", without[0])
+	}
+}
+
+func TestNodeEditorRevealSubgraphHost(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	host := g.SortedNodes()[0]
+	sub := g.AddSubgraph(&graph.Subgraph{Graph: graph.New()})
+	host.Subgraph = sub.ID
+
+	st := NewNodeEditorState()
+	st.Reveal(g, r, graph.SubgraphRef(sub.ID))
+	center := g.NodeBounds(host, r).Center()
+	screen := st.View.WorldToScreen(center)
+	if screen != graph.Pt(400, 300) {
+		t.Fatalf("revealed host at %v, want the canvas centre", screen)
 	}
 }

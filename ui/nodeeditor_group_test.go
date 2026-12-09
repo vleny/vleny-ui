@@ -12,7 +12,7 @@ import (
 func nodeEditorResizableTester(t *testing.T, g *graph.Graph, r *graph.Registry, st *NodeEditorState) *ui.Tester {
 	t.Helper()
 	return ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, Resizable: true, Label: "Graph"})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Behavior: NodeEditorBehavior{Resizable: true}})
 	}, 600, 400)
 }
 
@@ -27,10 +27,10 @@ func sampleNodes(t *testing.T, g *graph.Graph) (graph.NodeID, graph.NodeID) {
 
 func onlyGroup(t *testing.T, g *graph.Graph) *graph.Group {
 	t.Helper()
-	if len(g.Groups) != 1 {
-		t.Fatalf("groups = %d, want 1", len(g.Groups))
+	if g.GroupCount() != 1 {
+		t.Fatalf("groups = %d, want 1", g.GroupCount())
 	}
-	for _, gr := range g.Groups {
+	for _, gr := range g.Groups() {
 		return gr
 	}
 	return nil
@@ -38,10 +38,10 @@ func onlyGroup(t *testing.T, g *graph.Graph) *graph.Group {
 
 func onlyEdge(t *testing.T, g *graph.Graph) *graph.Edge {
 	t.Helper()
-	if len(g.Edges) != 1 {
-		t.Fatalf("edges = %d, want 1", len(g.Edges))
+	if g.EdgeCount() != 1 {
+		t.Fatalf("edges = %d, want 1", g.EdgeCount())
 	}
-	for _, e := range g.Edges {
+	for _, e := range g.Edges() {
 		return e
 	}
 	return nil
@@ -67,7 +67,7 @@ func TestNodeEditorCollapsedGroupAnchorsEdges(t *testing.T) {
 	e := onlyEdge(t, g)
 	tr.Frame()
 
-	before := st.paths[e.ID][0]
+	before := st.proj.paths[e.ID][0]
 	if before.P0 != (graph.Point{X: 260, Y: 120}) {
 		t.Fatalf("expanded edge starts at %v, want the source port", before.P0)
 	}
@@ -76,10 +76,10 @@ func TestNodeEditorCollapsedGroupAnchorsEdges(t *testing.T) {
 		t.Fatal("collapse failed")
 	}
 	tr.Frame()
-	if !st.hidden[gr.ID] {
+	if !st.proj.hidden[gr.ID] {
 		t.Fatal("folded group did not hide its members")
 	}
-	route, ok := st.paths[e.ID]
+	route, ok := st.proj.paths[e.ID]
 	if !ok {
 		t.Fatal("crossing edge disappeared with the folded group")
 	}
@@ -99,7 +99,7 @@ func TestNodeEditorCollapsedGroupAnchorsEdges(t *testing.T) {
 		t.Fatal("expand failed")
 	}
 	tr.Frame()
-	after := st.paths[e.ID][0]
+	after := st.proj.paths[e.ID][0]
 	if after.P0 != (graph.Point{X: 260, Y: 120}) {
 		t.Fatalf("expanded edge starts at %v, want the source port again", after.P0)
 	}
@@ -126,15 +126,15 @@ func TestNodeEditorInternalEdgeHidesWithGroup(t *testing.T) {
 	gr := onlyGroup(t, g)
 	tr.Frame()
 
-	if len(st.paths) != 1 {
-		t.Fatalf("curves = %d before collapse, want 1", len(st.paths))
+	if len(st.proj.paths) != 1 {
+		t.Fatalf("curves = %d before collapse, want 1", len(st.proj.paths))
 	}
 	if !st.SetGroupCollapsed(gr.ID, true) {
 		t.Fatal("collapse failed")
 	}
 	tr.Frame()
-	if len(st.paths) != 0 {
-		t.Fatalf("curves = %d with the frame folded, want none", len(st.paths))
+	if len(st.proj.paths) != 0 {
+		t.Fatalf("curves = %d with the frame folded, want none", len(st.proj.paths))
 	}
 }
 
@@ -157,18 +157,18 @@ func TestNodeEditorDragChangesGroupMembership(t *testing.T) {
 	tr.MoveTo(ui.Point{X: 500, Y: 300})
 	tr.Release(ui.Point{X: 500, Y: 300})
 	tr.Frame()
-	if got := g.Nodes[src].Group; got != 0 {
+	if got := g.Node(src).Group; got != 0 {
 		t.Fatalf("node still in group %d after leaving the frame", got)
 	}
 
 	// Drag it back so the pointer lands inside the frame.
-	press := g.Nodes[src].Position.Add(graph.Pt(30, 10))
+	press := g.Node(src).Position.Add(graph.Pt(30, 10))
 	center := gr.Rect.Center()
 	tr.Press(ui.Point{X: float32(press.X), Y: float32(press.Y)}, 0)
 	tr.MoveTo(ui.Point{X: float32(center.X), Y: float32(center.Y)})
 	tr.Release(ui.Point{X: float32(center.X), Y: float32(center.Y)})
 	tr.Frame()
-	if got := g.Nodes[src].Group; got != gr.ID {
+	if got := g.Node(src).Group; got != gr.ID {
 		t.Fatalf("node in group %d after dropping inside, want %d", got, gr.ID)
 	}
 }
@@ -263,8 +263,8 @@ func TestNodeEditorGroupActions(t *testing.T) {
 
 	st.Undo()
 	tr.Frame()
-	if len(g.Groups) != 0 {
-		t.Fatalf("undo left %d groups, want 0", len(g.Groups))
+	if g.GroupCount() != 0 {
+		t.Fatalf("undo left %d groups, want 0", g.GroupCount())
 	}
 
 	// FitGroup frames the members with the title bar and padding.
@@ -319,8 +319,8 @@ func TestNodeEditorGroupRegionCreatesFrame(t *testing.T) {
 	tr.MoveTo(ui.Point{X: 440, Y: 340})
 	tr.Release(ui.Point{X: 440, Y: 340})
 	tr.Frame()
-	if len(g.Groups) != 1 {
-		t.Fatalf("disarmed drag made %d groups, want the one already there", len(g.Groups))
+	if g.GroupCount() != 1 {
+		t.Fatalf("disarmed drag made %d groups, want the one already there", g.GroupCount())
 	}
 
 	// A click without a drag creates nothing either.
@@ -329,8 +329,8 @@ func TestNodeEditorGroupRegionCreatesFrame(t *testing.T) {
 	}
 	tr.ClickAt(ui.Point{X: 500, Y: 350})
 	tr.Frame()
-	if len(g.Groups) != 1 {
-		t.Fatalf("click made %d groups, want 1", len(g.Groups))
+	if g.GroupCount() != 1 {
+		t.Fatalf("click made %d groups, want 1", g.GroupCount())
 	}
 }
 
@@ -359,8 +359,8 @@ func TestNodeEditorDragsGroupByRim(t *testing.T) {
 	if want := frame.Translate(graph.Pt(40, 30)); gr.Rect != want {
 		t.Fatalf("frame %v after a rim drag, want %v", gr.Rect, want)
 	}
-	if want := graph.Pt(120, 110); g.Nodes[src].Position != want {
-		t.Fatalf("member at %v, want %v with the frame", g.Nodes[src].Position, want)
+	if want := graph.Pt(120, 110); g.Node(src).Position != want {
+		t.Fatalf("member at %v, want %v with the frame", g.Node(src).Position, want)
 	}
 }
 
@@ -373,7 +373,7 @@ func TestNodeEditorNodeKeepsPressOnGroupCorner(t *testing.T) {
 
 	// The frame starts exactly on the node's corner, so the group's north-west
 	// resize handle sits under it while the group is selected.
-	bounds := g.NodeBounds(g.Nodes[src], r)
+	bounds := g.NodeBounds(g.Node(src), r)
 	if !st.CreateGroup(bounds, "Corner") {
 		t.Fatal("creating the group failed")
 	}
@@ -391,8 +391,8 @@ func TestNodeEditorNodeKeepsPressOnGroupCorner(t *testing.T) {
 	if !st.Selection.HasNode(src) {
 		t.Fatal("the node under the corner was not selected")
 	}
-	if want := graph.Pt(bounds.X+10, bounds.Y+10); g.Nodes[src].Position != want {
-		t.Fatalf("node at %v, want %v", g.Nodes[src].Position, want)
+	if want := graph.Pt(bounds.X+10, bounds.Y+10); g.Node(src).Position != want {
+		t.Fatalf("node at %v, want %v", g.Node(src).Position, want)
 	}
 }
 
@@ -400,10 +400,7 @@ func TestNodeEditorGroupColorTintsFrame(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()
 	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{
-			Graph: g, Registry: r, State: st, Label: "Graph",
-			GroupColors: map[string]s.Color{"warm": s.RGB(200, 120, 60)},
-		})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Style: NodeEditorStyle{GroupColors: map[string]s.Color{"warm": s.RGB(200, 120, 60)}}})
 	}, 600, 400)
 	src, _ := sampleNodes(t, g)
 	tr.Frame()

@@ -23,8 +23,8 @@ func benchGraph(b *testing.B, nodes, edges int) (*graph.Graph, *graph.Registry) 
 			b.Fatal(err)
 		}
 	}
-	ids := make([]graph.NodeID, 0, len(g.Nodes))
-	for id := range g.Nodes {
+	ids := make([]graph.NodeID, 0, g.NodeCount())
+	for id := range g.Nodes() {
 		ids = append(ids, id)
 	}
 	for i := 0; i < edges && i+1 < len(ids); i++ {
@@ -71,8 +71,8 @@ func BenchmarkGraphDecode5000(b *testing.B) {
 
 func BenchmarkGraphMoveAndUndo5000(b *testing.B) {
 	g, _ := benchGraph(b, 5000, 1000)
-	ids := make([]graph.NodeID, 0, len(g.Nodes))
-	for id := range g.Nodes {
+	ids := make([]graph.NodeID, 0, g.NodeCount())
+	for id := range g.Nodes() {
 		ids = append(ids, id)
 	}
 	h := &graph.History{}
@@ -84,7 +84,7 @@ func BenchmarkGraphMoveAndUndo5000(b *testing.B) {
 			before := make(map[graph.NodeID]graph.Point, len(ids))
 			after := make(map[graph.NodeID]graph.Point, len(ids))
 			for _, id := range ids {
-				n := g.Nodes[id]
+				n := g.Node(id)
 				before[id] = n.Position
 				after[id] = n.Position.Add(graph.Pt(1, 1))
 			}

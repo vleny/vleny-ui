@@ -3,7 +3,7 @@ package graph
 import (
 	"encoding/json"
 	"fmt"
-	"sort"
+	"slices"
 )
 
 // Clipboard is a detached copy of some graph entities. It holds its own deep
@@ -42,17 +42,15 @@ func CopySelection(g *Graph, sel *Selection) *Clipboard {
 	if g == nil || sel == nil {
 		return cb
 	}
-	nodeSet := map[NodeID]bool{}
 	for _, id := range sel.NodeIDs() {
-		n := g.Nodes[id]
+		n := g.Node(id)
 		if n == nil {
 			continue
 		}
-		nodeSet[id] = true
 		cb.Nodes = append(cb.Nodes, cloneNode(n))
 		cb.Roots = append(cb.Roots, id)
 		for _, pid := range n.Ports {
-			if p := g.Ports[pid]; p != nil {
+			if p := g.Port(pid); p != nil {
 				cb.Ports = append(cb.Ports, clonePort(p))
 			}
 		}
@@ -86,13 +84,13 @@ func CopySelection(g *Graph, sel *Selection) *Clipboard {
 		}
 		if whole {
 			cp := *b
-			cp.Edges = append([]EdgeID(nil), b.Edges...)
+			cp.Edges = slices.Clone(b.Edges)
 			cb.Bundles = append(cb.Bundles, &cp)
 		}
 	}
 	groupSet := map[GroupID]bool{}
 	for _, id := range sel.GroupIDs() {
-		if gr := g.Groups[id]; gr != nil {
+		if gr := g.Group(id); gr != nil {
 			cp := *gr
 			cb.Groups = append(cb.Groups, &cp)
 			groupSet[id] = true
@@ -104,7 +102,7 @@ func CopySelection(g *Graph, sel *Selection) *Clipboard {
 		}
 	}
 	for _, id := range sel.AnnotationIDs() {
-		if a := g.Annotations[id]; a != nil {
+		if a := g.Annotation(id); a != nil {
 			cp := *a
 			cb.Annotations = append(cb.Annotations, &cp)
 		}
@@ -113,15 +111,17 @@ func CopySelection(g *Graph, sel *Selection) *Clipboard {
 	seen := map[SubgraphID]bool{}
 	var capture func(id SubgraphID)
 	capture = func(id SubgraphID) {
-		if id == 0 || seen[id] || g.Subgraphs[id] == nil {
+		if id == 0 || seen[id] {
+			return
+		}
+		s := g.Subgraph(id)
+		if s == nil {
 			return
 		}
 		seen[id] = true
-		s := g.Subgraphs[id]
-		cp := &Subgraph{ID: s.ID, Name: s.Name, Graph: s.Graph.Clone()}
-		cb.Subgraphs[id] = cp
-		for _, child := range s.Graph.Subgraphs {
-			capture(child.ID)
+		cb.Subgraphs[id] = &Subgraph{ID: s.ID, Name: s.Name, Graph: s.Graph.Clone()}
+		for sid := range s.Graph.Subgraphs() {
+			capture(sid)
 		}
 	}
 	for _, n := range cb.Nodes {
@@ -132,11 +132,11 @@ func CopySelection(g *Graph, sel *Selection) *Clipboard {
 
 func danglingOf(g *Graph, e *Edge) Dangling {
 	d := Dangling{Edge: e.ID, FromPort: e.From, ToPort: e.To}
-	if p := g.Ports[e.From]; p != nil {
+	if p := g.Port(e.From); p != nil {
 		d.From = p.Node
 		d.FromTitle = portTitle(g, e.From)
 	}
-	if p := g.Ports[e.To]; p != nil {
+	if p := g.Port(e.To); p != nil {
 		d.To = p.Node
 		d.ToTitle = portTitle(g, e.To)
 	}
@@ -157,12 +157,12 @@ func (c *Clipboard) Bounds(reg *Registry) Rect {
 	for _, n := range c.Nodes {
 		cp := cloneNode(n)
 		cp.Ports = nil
-		tmp.Nodes[cp.ID] = cp
+		tmp.nodes.set(cp.ID, cp)
 	}
 	for _, p := range c.Ports {
 		cp := clonePort(p)
-		tmp.Ports[cp.ID] = cp
-		if n := tmp.Nodes[cp.Node]; n != nil {
+		tmp.ports.set(cp.ID, cp)
+		if n := tmp.Node(cp.Node); n != nil {
 			n.Ports = append(n.Ports, cp.ID)
 		}
 	}
@@ -192,7 +192,7 @@ type PasteResult struct {
 // Paste inserts the clipboard into g, offset in world units, with fresh IDs.
 // Edges internal to the copy are remapped; the clipboard's Dangling list is
 // carried to the result.
-func (g *Graph) Paste(cb *Clipboard, offset Point, reg *Registry) (*PasteResult, error) {
+func (g *Graph) Paste(cb *Clipboard, offset Point) (*PasteResult, error) {
 	if g == nil {
 		return nil, ErrNoGraph
 	}
@@ -208,25 +208,28 @@ func (g *Graph) Paste(cb *Clipboard, offset Point, reg *Registry) (*PasteResult,
 		Groups:      map[GroupID]GroupID{},
 		Annotations: map[AnnotationID]AnnotationID{},
 		Subgraphs:   map[SubgraphID]SubgraphID{},
-		Dangling:    append([]Dangling(nil), cb.Dangling...),
+		Dangling:    slices.Clone(cb.Dangling),
 	}
 	inner := map[SubgraphID]*idMaps{}
 	subIDs := make([]SubgraphID, 0, len(cb.Subgraphs))
 	for id := range cb.Subgraphs {
 		subIDs = append(subIDs, id)
 	}
-	sort.Slice(subIDs, func(i, j int) bool { return subIDs[i] < subIDs[j] })
+	slices.Sort(subIDs)
 	for _, oldID := range subIDs {
 		s := cb.Subgraphs[oldID]
+		if s == nil || s.Graph == nil {
+			continue
+		}
 		child := New()
 		child.SchemaVersion = s.Graph.SchemaVersion
-		child.Rules = s.Graph.Rules
+		child.SetRules(s.Graph.Rules())
 		maps, err := mergeGraphInto(child, s.Graph)
 		if err != nil {
 			return nil, err
 		}
 		newID := SubgraphID(g.allocate())
-		g.Subgraphs[newID] = &Subgraph{ID: newID, Name: s.Name, Graph: child}
+		g.subgraphs.set(newID, &Subgraph{ID: newID, Name: s.Name, Graph: child})
 		res.Subgraphs[oldID] = newID
 		inner[newID] = maps
 	}
@@ -235,7 +238,7 @@ func (g *Graph) Paste(cb *Clipboard, offset Point, reg *Registry) (*PasteResult,
 		cp := *gr
 		cp.ID = GroupID(g.allocate())
 		cp.Rect = cp.Rect.Translate(offset)
-		g.Groups[cp.ID] = &cp
+		g.groups.set(cp.ID, &cp)
 		res.Groups[gr.ID] = cp.ID
 	}
 	// Allocate every node ID first, so boundary host ports and edges can be
@@ -258,7 +261,7 @@ func (g *Graph) Paste(cb *Clipboard, offset Point, reg *Registry) (*PasteResult,
 				cp.Placeholder = true
 			}
 		}
-		g.Nodes[cp.ID] = cp
+		g.nodes.set(cp.ID, cp)
 		res.Nodes[n.ID] = cp.ID
 	}
 	for _, p := range cb.Ports {
@@ -268,15 +271,15 @@ func (g *Graph) Paste(cb *Clipboard, offset Point, reg *Registry) (*PasteResult,
 		if cp.Node == 0 {
 			continue
 		}
-		g.Ports[cp.ID] = cp
-		g.Nodes[cp.Node].Ports = append(g.Nodes[cp.Node].Ports, cp.ID)
+		g.ports.set(cp.ID, cp)
+		g.Node(cp.Node).Ports = append(g.Node(cp.Node).Ports, cp.ID)
 		res.Ports[p.ID] = cp.ID
 	}
 	for _, n := range cb.Nodes {
 		if len(n.Boundary) == 0 {
 			continue
 		}
-		target := g.Nodes[res.Nodes[n.ID]]
+		target := g.Node(res.Nodes[n.ID])
 		m := inner[target.Subgraph]
 		for _, b := range n.Boundary {
 			host, ok := res.Ports[b.HostPort]
@@ -299,7 +302,7 @@ func (g *Graph) Paste(cb *Clipboard, offset Point, reg *Registry) (*PasteResult,
 		if cp.Anchor != 0 {
 			cp.Anchor = res.Nodes[cp.Anchor]
 		}
-		g.Annotations[cp.ID] = &cp
+		g.annotations.set(cp.ID, &cp)
 		res.Annotations[a.ID] = cp.ID
 	}
 	for _, e := range cb.Edges {
@@ -316,7 +319,7 @@ func (g *Graph) Paste(cb *Clipboard, offset Point, reg *Registry) (*PasteResult,
 			ID: EdgeID(g.allocate()), From: from, To: to, Label: e.Label,
 			Points: points,
 		}
-		g.Edges[cp.ID] = cp
+		g.edges.set(cp.ID, cp)
 		res.Edges[e.ID] = cp.ID
 	}
 	for _, b := range cb.Bundles {
@@ -330,9 +333,10 @@ func (g *Graph) Paste(cb *Clipboard, offset Point, reg *Registry) (*PasteResult,
 			continue
 		}
 		cp := &Bundle{ID: BundleID(g.allocate()), At: b.At.Add(offset), Title: b.Title, Color: b.Color, Edges: members}
-		g.Bundles[cp.ID] = cp
+		g.bundles.set(cp.ID, cp)
 		res.Bundles[b.ID] = cp.ID
 	}
+	g.reindex()
 	g.touch()
 	return res, nil
 }
@@ -347,7 +351,7 @@ const ClipboardVersion = 1
 type clipboardDoc struct {
 	Format   string     `json:"format"`
 	Version  int        `json:"version"`
-	Graph    *wireGraph `json:"graph"`
+	Graph    *graphDoc  `json:"graph"`
 	Roots    []NodeID   `json:"roots,omitempty"`
 	Dangling []Dangling `json:"dangling,omitempty"`
 }
@@ -360,34 +364,31 @@ func EncodeClipboard(cb *Clipboard) ([]byte, error) {
 	}
 	tmp := New()
 	for _, n := range cb.Nodes {
-		cp := cloneNode(n)
-		tmp.Nodes[cp.ID] = cp
+		tmp.nodes.set(n.ID, cloneNode(n))
 	}
 	for _, p := range cb.Ports {
-		cp := clonePort(p)
-		tmp.Ports[cp.ID] = cp
+		tmp.ports.set(p.ID, clonePort(p))
 	}
 	for _, e := range cb.Edges {
-		cp := cloneEdge(e)
-		tmp.Edges[cp.ID] = cp
+		tmp.edges.set(e.ID, cloneEdge(e))
 	}
 	for _, b := range cb.Bundles {
 		cp := *b
-		cp.Edges = append([]EdgeID(nil), b.Edges...)
-		tmp.Bundles[cp.ID] = &cp
+		cp.Edges = slices.Clone(b.Edges)
+		tmp.bundles.set(cp.ID, &cp)
 	}
 	for _, gr := range cb.Groups {
 		cp := *gr
-		tmp.Groups[cp.ID] = &cp
+		tmp.groups.set(cp.ID, &cp)
 	}
 	for _, a := range cb.Annotations {
 		cp := *a
-		tmp.Annotations[cp.ID] = &cp
+		tmp.annotations.set(cp.ID, &cp)
 	}
 	for id, s := range cb.Subgraphs {
-		tmp.Subgraphs[id] = &Subgraph{ID: s.ID, Name: s.Name, Graph: s.Graph.Clone()}
+		tmp.subgraphs.set(id, &Subgraph{ID: s.ID, Name: s.Name, Graph: s.Graph.Clone()})
 	}
-	wire, err := graphToWire(tmp)
+	wire, err := graphToDoc(tmp)
 	if err != nil {
 		return nil, err
 	}
@@ -411,7 +412,7 @@ func DecodeClipboard(data []byte) (*Clipboard, error) {
 	if doc.Graph == nil {
 		return nil, fmt.Errorf("graph: clipboard has no graph")
 	}
-	parsed, err := wireToGraph(doc.Graph)
+	parsed, err := docToGraph(doc.Graph)
 	if err != nil {
 		return nil, err
 	}
@@ -419,7 +420,7 @@ func DecodeClipboard(data []byte) (*Clipboard, error) {
 	for _, n := range parsed.SortedNodes() {
 		cb.Nodes = append(cb.Nodes, n)
 	}
-	for _, p := range parsed.Ports {
+	for _, p := range parsed.Ports() {
 		cb.Ports = append(cb.Ports, p)
 	}
 	for _, e := range parsed.SortedEdges() {
@@ -434,7 +435,7 @@ func DecodeClipboard(data []byte) (*Clipboard, error) {
 	for _, a := range parsed.SortedAnnotations() {
 		cb.Annotations = append(cb.Annotations, a)
 	}
-	for id, s := range parsed.Subgraphs {
+	for id, s := range parsed.Subgraphs() {
 		cb.Subgraphs[id] = s
 	}
 	return cb, nil

@@ -2,7 +2,7 @@ package graph
 
 import (
 	"fmt"
-	"sort"
+	"slices"
 )
 
 // idMaps records how a source graph's IDs became the target graph's IDs.
@@ -38,46 +38,49 @@ func mergeGraphInto(dst, src *Graph) (*idMaps, error) {
 	ids := newIDMaps()
 	inner := map[SubgraphID]*idMaps{}
 
-	subIDs := make([]SubgraphID, 0, len(src.Subgraphs))
-	for id := range src.Subgraphs {
-		subIDs = append(subIDs, id)
-	}
-	sort.Slice(subIDs, func(i, j int) bool { return subIDs[i] < subIDs[j] })
-	for _, oldID := range subIDs {
-		s := src.Subgraphs[oldID]
+	for _, s := range src.SortedSubgraphs() {
+		if s == nil || s.Graph == nil {
+			continue
+		}
 		child := New()
 		child.SchemaVersion = s.Graph.SchemaVersion
-		child.Rules = s.Graph.Rules
+		child.SetRules(s.Graph.Rules())
 		childIDs, err := mergeGraphInto(child, s.Graph)
 		if err != nil {
 			return nil, err
 		}
 		newID := SubgraphID(dst.allocate())
-		dst.Subgraphs[newID] = &Subgraph{ID: newID, Name: s.Name, Graph: child}
-		ids.Subgraphs[oldID] = newID
+		dst.subgraphs.set(newID, &Subgraph{ID: newID, Name: s.Name, Graph: child})
+		ids.Subgraphs[s.ID] = newID
 		inner[newID] = childIDs
 	}
 
-	groupIDs := make([]GroupID, 0, len(src.Groups))
-	for id := range src.Groups {
+	groupIDs := make([]GroupID, 0, src.GroupCount())
+	for id := range src.Groups() {
 		groupIDs = append(groupIDs, id)
 	}
-	sort.Slice(groupIDs, func(i, j int) bool { return groupIDs[i] < groupIDs[j] })
+	slices.Sort(groupIDs)
 	for _, oldID := range groupIDs {
-		gr := src.Groups[oldID]
+		gr := src.Group(oldID)
+		if gr == nil {
+			continue
+		}
 		cp := *gr
 		cp.ID = GroupID(dst.allocate())
-		dst.Groups[cp.ID] = &cp
+		dst.groups.set(cp.ID, &cp)
 		ids.Groups[oldID] = cp.ID
 	}
 
-	nodeIDs := make([]NodeID, 0, len(src.Nodes))
-	for id := range src.Nodes {
+	nodeIDs := make([]NodeID, 0, src.NodeCount())
+	for id := range src.Nodes() {
 		nodeIDs = append(nodeIDs, id)
 	}
-	sort.Slice(nodeIDs, func(i, j int) bool { return nodeIDs[i] < nodeIDs[j] })
+	slices.Sort(nodeIDs)
 	for _, oldID := range nodeIDs {
-		n := src.Nodes[oldID]
+		n := src.Node(oldID)
+		if n == nil {
+			continue
+		}
 		cp := cloneNode(n)
 		cp.ID = NodeID(dst.allocate())
 		cp.Ports = nil
@@ -95,41 +98,42 @@ func mergeGraphInto(dst, src *Graph) (*idMaps, error) {
 			}
 		}
 		if cp.MissingSubgraph != 0 {
-			// A missing definition stays missing; there is no copy to
-			// point at.
-			cp.MissingSubgraph = 0
+			// A missing definition stays missing; there is no copy to point at.
 			cp.MissingSubgraph = n.MissingSubgraph
 		}
-		dst.Nodes[cp.ID] = cp
+		dst.nodes.set(cp.ID, cp)
 		dst.bumpNext(uint64(cp.ID))
 		ids.Nodes[oldID] = cp.ID
 	}
 
-	portIDs := make([]PortID, 0, len(src.Ports))
-	for id := range src.Ports {
+	portIDs := make([]PortID, 0, src.PortCount())
+	for id := range src.Ports() {
 		portIDs = append(portIDs, id)
 	}
-	sort.Slice(portIDs, func(i, j int) bool { return portIDs[i] < portIDs[j] })
+	slices.Sort(portIDs)
 	for _, oldID := range portIDs {
-		p := src.Ports[oldID]
+		p := src.Port(oldID)
+		if p == nil {
+			continue
+		}
 		cp := clonePort(p)
 		cp.ID = PortID(dst.allocate())
 		cp.Node = ids.Nodes[p.Node]
 		if cp.Node == 0 {
 			continue
 		}
-		dst.Ports[cp.ID] = cp
+		dst.ports.set(cp.ID, cp)
 		dst.bumpNext(uint64(cp.ID))
-		dst.Nodes[cp.Node].Ports = append(dst.Nodes[cp.Node].Ports, cp.ID)
+		dst.Node(cp.Node).Ports = append(dst.Node(cp.Node).Ports, cp.ID)
 		ids.Ports[oldID] = cp.ID
 	}
 
 	for _, oldID := range nodeIDs {
-		n := src.Nodes[oldID]
-		if len(n.Boundary) == 0 {
+		n := src.Node(oldID)
+		if n == nil || len(n.Boundary) == 0 {
 			continue
 		}
-		target := dst.Nodes[ids.Nodes[oldID]]
+		target := dst.Node(ids.Nodes[oldID])
 		if target == nil {
 			continue
 		}
@@ -149,13 +153,16 @@ func mergeGraphInto(dst, src *Graph) (*idMaps, error) {
 		}
 	}
 
-	edgeIDs := make([]EdgeID, 0, len(src.Edges))
-	for id := range src.Edges {
+	edgeIDs := make([]EdgeID, 0, src.EdgeCount())
+	for id := range src.Edges() {
 		edgeIDs = append(edgeIDs, id)
 	}
-	sort.Slice(edgeIDs, func(i, j int) bool { return edgeIDs[i] < edgeIDs[j] })
+	slices.Sort(edgeIDs)
 	for _, oldID := range edgeIDs {
-		e := src.Edges[oldID]
+		e := src.Edge(oldID)
+		if e == nil {
+			continue
+		}
 		from, okFrom := ids.Ports[e.From]
 		to, okTo := ids.Ports[e.To]
 		if !okFrom || !okTo {
@@ -163,52 +170,56 @@ func mergeGraphInto(dst, src *Graph) (*idMaps, error) {
 		}
 		cp := &Edge{
 			ID: EdgeID(dst.allocate()), From: from, To: to, Label: e.Label,
-			Points: append([]Point(nil), e.Points...),
+			Points: slices.Clone(e.Points),
 		}
-		dst.Edges[cp.ID] = cp
+		dst.edges.set(cp.ID, cp)
 		dst.bumpNext(uint64(cp.ID))
 		ids.Edges[oldID] = cp.ID
 	}
 
-	annIDs := make([]AnnotationID, 0, len(src.Annotations))
-	for id := range src.Annotations {
+	annIDs := make([]AnnotationID, 0, src.AnnotationCount())
+	for id := range src.Annotations() {
 		annIDs = append(annIDs, id)
 	}
-	sort.Slice(annIDs, func(i, j int) bool { return annIDs[i] < annIDs[j] })
+	slices.Sort(annIDs)
 	for _, oldID := range annIDs {
-		a := src.Annotations[oldID]
+		a := src.Annotation(oldID)
+		if a == nil {
+			continue
+		}
 		cp := *a
 		cp.ID = AnnotationID(dst.allocate())
 		cp.Anchor = ids.Nodes[a.Anchor]
-		dst.Annotations[cp.ID] = &cp
+		dst.annotations.set(cp.ID, &cp)
 		dst.bumpNext(uint64(cp.ID))
 		ids.Annotations[oldID] = cp.ID
 	}
-	dst.Variables = append(dst.Variables, cloneVariables(src.Variables)...)
+	dst.variables = append(dst.variables, cloneVariables(src.variables)...)
+	dst.reindex()
 	dst.touch()
 	return ids, nil
 }
 
 // SubgraphFor returns the definition hosted by a node.
 func (g *Graph) SubgraphFor(node NodeID) (*Subgraph, bool) {
-	n := g.Nodes[node]
+	n := g.Node(node)
 	if n == nil || n.Subgraph == 0 {
 		return nil, false
 	}
-	s := g.Subgraphs[n.Subgraph]
+	s := g.Subgraph(n.Subgraph)
 	return s, s != nil
 }
 
 // BoundaryPorts returns a host's proxy ports in Boundary order. A binding
 // whose proxy port is gone is skipped.
 func (g *Graph) BoundaryPorts(host NodeID) []*Port {
-	n := g.Nodes[host]
+	n := g.Node(host)
 	if n == nil {
 		return nil
 	}
 	out := make([]*Port, 0, len(n.Boundary))
 	for _, b := range n.Boundary {
-		if p := g.Ports[b.HostPort]; p != nil {
+		if p := g.Port(b.HostPort); p != nil {
 			out = append(out, p)
 		}
 	}
@@ -217,13 +228,13 @@ func (g *Graph) BoundaryPorts(host NodeID) []*Port {
 
 // BoundaryPortFor returns the host proxy bound to an inner port.
 func (g *Graph) BoundaryPortFor(host NodeID, inner PortID) (*Port, bool) {
-	n := g.Nodes[host]
+	n := g.Node(host)
 	if n == nil {
 		return nil, false
 	}
 	for _, b := range n.Boundary {
 		if b.InnerPort == inner {
-			if p := g.Ports[b.HostPort]; p != nil {
+			if p := g.Port(b.HostPort); p != nil {
 				return p, true
 			}
 		}
@@ -239,19 +250,19 @@ func (g *Graph) AddBoundaryPort(host NodeID, inner PortID, key, name string) (*P
 	if g == nil {
 		return nil, ErrNoGraph
 	}
-	n := g.Nodes[host]
+	n := g.Node(host)
 	if n == nil {
 		return nil, ErrNoNode
 	}
-	if n.Subgraph == 0 || g.Subgraphs[n.Subgraph] == nil {
+	if n.Subgraph == 0 || g.Subgraph(n.Subgraph) == nil {
 		return nil, ErrNoSubgraph
 	}
-	sub := g.Subgraphs[n.Subgraph]
-	ip := sub.Graph.Ports[inner]
+	sub := g.Subgraph(n.Subgraph)
+	ip := sub.Graph.Port(inner)
 	if ip == nil {
 		return nil, ErrNoPort
 	}
-	if sub.Graph.Nodes[ip.Node] == nil {
+	if sub.Graph.Node(ip.Node) == nil {
 		return nil, ErrNoNode
 	}
 	for _, b := range n.Boundary {
@@ -284,7 +295,7 @@ func (g *Graph) RemoveBoundaryPort(host NodeID, hostPort PortID) error {
 	if g == nil {
 		return ErrNoGraph
 	}
-	n := g.Nodes[host]
+	n := g.Node(host)
 	if n == nil {
 		return ErrNoNode
 	}
@@ -343,7 +354,7 @@ func NewCollapseCommand(g *Graph, ids []NodeID, name string, reg *Registry) (*Sn
 	work := g.Clone()
 	selected := map[NodeID]bool{}
 	for _, id := range ids {
-		if work.Nodes[id] != nil {
+		if work.Node(id) != nil {
 			selected[id] = true
 		}
 	}
@@ -353,18 +364,19 @@ func NewCollapseCommand(g *Graph, ids []NodeID, name string, reg *Registry) (*Sn
 
 	// Build the definition's source graph with the selection's internal edges.
 	src := New()
-	src.Rules = work.Rules
+	src.SetRules(work.Rules())
 	for _, id := range sortedNodeIDs(selected) {
-		src.Nodes[id] = cloneNode(work.Nodes[id])
-		for _, pid := range work.Nodes[id].Ports {
-			if p := work.Ports[pid]; p != nil {
-				src.Ports[pid] = clonePort(p)
+		n := cloneNode(work.Node(id))
+		src.nodes.set(id, n)
+		for _, pid := range n.Ports {
+			if p := work.Port(pid); p != nil {
+				src.ports.set(pid, clonePort(p))
 			}
 		}
 	}
 	fullGroups := map[GroupID]bool{}
-	for gid, gr := range work.Groups {
-		members := work.Members(gid)
+	for _, gr := range work.Groups() {
+		members := work.Members(gr.ID)
 		if len(members) == 0 {
 			continue
 		}
@@ -377,35 +389,49 @@ func NewCollapseCommand(g *Graph, ids []NodeID, name string, reg *Registry) (*Sn
 		}
 		if all {
 			cp := *gr
-			src.Groups[gid] = &cp
-			fullGroups[gid] = true
+			src.groups.set(gr.ID, &cp)
+			fullGroups[gr.ID] = true
 		}
 	}
 	for _, id := range sortedNodeIDs(selected) {
-		if !fullGroups[work.Nodes[id].Group] {
-			src.Nodes[id].Group = 0
+		if !fullGroups[work.Node(id).Group] {
+			src.Node(id).Group = 0
 		}
 	}
-	for _, e := range work.Edges {
-		a, b := work.Ports[e.From], work.Ports[e.To]
+	for _, e := range work.Edges() {
+		a, b := work.Port(e.From), work.Port(e.To)
 		if a == nil || b == nil || !selected[a.Node] || !selected[b.Node] {
 			continue
 		}
-		src.Edges[e.ID] = cloneEdge(e)
+		src.edges.set(e.ID, cloneEdge(e))
 	}
+	src.reindex()
 
 	bounds := Rect{}
 	for id := range selected {
-		bounds = bounds.Union(work.NodeBounds(work.Nodes[id], reg))
+		bounds = bounds.Union(work.NodeBounds(work.Node(id), reg))
 	}
 	host := &Node{Type: SubgraphNodeType, TypeVersion: 1, Title: name, Position: Point{X: bounds.X, Y: bounds.Y}}
 	if err := work.InsertNode(host); err != nil {
 		return nil, err
 	}
 
+	// A selected node may host a subgraph. Copy those definitions into the
+	// source graph so mergeGraphInto can remap the reference instead of
+	// turning the node into a placeholder.
+	for _, id := range sortedNodeIDs(selected) {
+		n := work.Node(id)
+		if n == nil || n.Subgraph == 0 {
+			continue
+		}
+		if def := work.Subgraph(n.Subgraph); def != nil && def.Graph != nil {
+			src.subgraphs.set(def.ID, &Subgraph{ID: def.ID, Name: def.Name, Graph: def.Graph.Clone()})
+		}
+	}
+
 	sg := New()
 	sg.SchemaVersion = CurrentSchemaVersion
-	sg.Rules = work.Rules
+	sg.SetRules(work.Rules())
 	maps, err := mergeGraphInto(sg, src)
 	if err != nil {
 		return nil, err
@@ -437,7 +463,7 @@ func NewCollapseCommand(g *Graph, ids []NodeID, name string, reg *Registry) (*Sn
 	var crossings []crossingInfo
 	proxyByInner := map[PortID]PortID{}
 	for _, e := range work.SortedEdges() {
-		a, b := work.Ports[e.From], work.Ports[e.To]
+		a, b := work.Port(e.From), work.Port(e.To)
 		if a == nil || b == nil {
 			continue
 		}
@@ -451,24 +477,26 @@ func NewCollapseCommand(g *Graph, ids []NodeID, name string, reg *Registry) (*Sn
 		} else {
 			inside = b
 		}
-		prefix := "in"
-		if inside.Direction == Out {
-			prefix = "out"
+		if proxyByInner[inside.ID] == 0 {
+			prefix := "in"
+			if inside.Direction == Out {
+				prefix = "out"
+			}
+			spec := PortSpec{
+				Key:            uniqueKey(prefix),
+				Name:           inside.Name,
+				Direction:      inside.Direction,
+				DataType:       inside.DataType,
+				MaxConnections: inside.MaxConnections,
+				Required:       inside.Required,
+			}
+			proxy, err := work.AddPort(host.ID, spec)
+			if err != nil {
+				return nil, err
+			}
+			host.Boundary = append(host.Boundary, BoundaryBinding{HostPort: proxy.ID, InnerPort: maps.Ports[inside.ID]})
+			proxyByInner[inside.ID] = proxy.ID
 		}
-		spec := PortSpec{
-			Key:            uniqueKey(prefix),
-			Name:           inside.Name,
-			Direction:      inside.Direction,
-			DataType:       inside.DataType,
-			MaxConnections: inside.MaxConnections,
-			Required:       inside.Required,
-		}
-		proxy, err := work.AddPort(host.ID, spec)
-		if err != nil {
-			return nil, err
-		}
-		host.Boundary = append(host.Boundary, BoundaryBinding{HostPort: proxy.ID, InnerPort: maps.Ports[inside.ID]})
-		proxyByInner[inside.ID] = proxy.ID
 		crossings = append(crossings, crossingInfo{edge: e, inside: inside.ID})
 		// Take the original crossing away before its replacement is added:
 		// the outside input may be single-connection, and both edges would
@@ -476,7 +504,7 @@ func NewCollapseCommand(g *Graph, ids []NodeID, name string, reg *Registry) (*Sn
 		work.RemoveEdge(e.ID)
 	}
 	for _, x := range crossings {
-		a, b := work.Ports[x.edge.From], work.Ports[x.edge.To]
+		a, b := work.Port(x.edge.From), work.Port(x.edge.To)
 		if a == nil || b == nil {
 			continue
 		}
@@ -496,11 +524,12 @@ func NewCollapseCommand(g *Graph, ids []NodeID, name string, reg *Registry) (*Sn
 	}
 	work.RemoveNodes(sortedNodeIDs(selected))
 	for gid := range fullGroups {
-		delete(work.Groups, gid)
+		delete(work.groupNodes, gid)
+		work.groups.del(gid)
 	}
 
 	subID := SubgraphID(work.allocate())
-	work.Subgraphs[subID] = &Subgraph{ID: subID, Name: name, Graph: sg}
+	work.subgraphs.set(subID, &Subgraph{ID: subID, Name: name, Graph: sg})
 	host.Subgraph = subID
 	host.TypeVersion = 1
 	work.touch()
@@ -516,14 +545,14 @@ func NewExpandCommand(g *Graph, node NodeID, reg *Registry) (*SnapshotCommand, [
 	}
 	before := g.Clone()
 	work := g.Clone()
-	host := work.Nodes[node]
+	host := work.Node(node)
 	if host == nil {
 		return nil, nil, ErrNoNode
 	}
 	if host.Subgraph == 0 {
 		return nil, nil, ErrNoSubgraph
 	}
-	sub := work.Subgraphs[host.Subgraph]
+	sub := work.Subgraph(host.Subgraph)
 	if sub == nil {
 		return nil, nil, ErrNoSubgraph
 	}
@@ -538,7 +567,7 @@ func NewExpandCommand(g *Graph, node NodeID, reg *Registry) (*SnapshotCommand, [
 		boundary[b.HostPort] = b.InnerPort
 	}
 	for _, e := range work.SortedEdges() {
-		a, b := work.Ports[e.From], work.Ports[e.To]
+		a, b := work.Port(e.From), work.Port(e.To)
 		if a == nil || b == nil {
 			continue
 		}
@@ -559,9 +588,9 @@ func NewExpandCommand(g *Graph, node NodeID, reg *Registry) (*SnapshotCommand, [
 	}
 	var dangling []Dangling
 	for _, x := range crossings {
-		outer := work.Ports[x.outside]
+		outer := work.Port(x.outside)
 		innerID := maps.Ports[x.inner]
-		inner := work.Ports[innerID]
+		inner := work.Port(innerID)
 		if outer == nil || inner == nil {
 			continue
 		}
@@ -582,32 +611,32 @@ func NewExpandCommand(g *Graph, node NodeID, reg *Registry) (*SnapshotCommand, [
 	}
 	// Drop the definition when no remaining node hosts it.
 	used := false
-	for _, n := range work.Nodes {
+	for _, n := range work.Nodes() {
 		if n.Subgraph == host.Subgraph {
 			used = true
 			break
 		}
 	}
 	if !used {
-		delete(work.Subgraphs, host.Subgraph)
+		work.subgraphs.del(host.Subgraph)
 	}
 	work.touch()
 	return NewSnapshot("Expand", before, work), dangling, nil
 }
 
 func portNode(g *Graph, id PortID) NodeID {
-	if p := g.Ports[id]; p != nil {
+	if p := g.Port(id); p != nil {
 		return p.Node
 	}
 	return 0
 }
 
 func portTitle(g *Graph, id PortID) string {
-	p := g.Ports[id]
+	p := g.Port(id)
 	if p == nil {
 		return ""
 	}
-	if n := g.Nodes[p.Node]; n != nil {
+	if n := g.Node(p.Node); n != nil {
 		return n.Title
 	}
 	return ""

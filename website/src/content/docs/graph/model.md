@@ -7,6 +7,8 @@ entries:
   - "Runtime"
   - "History"
   - "Selection"
+  - "Set"
+  - "Rules"
   - "Bundle"
   - "Edge"
   - "Path"
@@ -27,7 +29,7 @@ entries:
   - "RemoveBoundaryPort"
   - "NewAddBoundaryPort"
   - "NewRemoveBoundaryPort"
-  - "NewGroup"
+  - "NewEmptyGroupCommand"
 order: 3
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/graph/model.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/graph"
@@ -50,7 +52,7 @@ reg.RegisterNode(graph.NodeType{
 	Outputs: []graph.PortSpec{{Key: "sum", Name: "Sum", DataType: "number"}},
 })
 
-id, err := g.NewNode(reg, "add", graph.Pt(40, 40))
+node, err := g.NewNode(reg, "add", graph.Pt(40, 40))
 if err != nil {
 	return err
 }
@@ -60,6 +62,11 @@ if err != nil {
 	return err
 }
 restored, err := graph.Decode(data)
+if err != nil {
+	return err
+}
+_ = node
+_ = restored
 ```
 
 ## 签名
@@ -68,13 +75,19 @@ restored, err := graph.Decode(data)
 func New() *Graph
 func Encode(g *Graph) ([]byte, error)
 func Decode(data []byte) (*Graph, error)
+
+func (g *Graph) Node(id NodeID) *Node
+func (g *Graph) Nodes() iter.Seq2[NodeID, *Node]
+func (g *Graph) EdgesOfNode(id NodeID) []*Edge
+func (g *Graph) SetRules(r Rules)
+func (g *Graph) UpdateRules(edit func(*Rules))
 ```
 
 ## 参数与组成
 
 | 类型 | 说明 |
 | --- | --- |
-| `Graph` | 拥有节点、端口、边、组、注释、扎带、书签、变量与子图；直接读 map，修改走方法或命令。 |
+| `Graph` | 拥有节点、端口、边、组、注释、扎带、书签、变量与子图；用 `Node`/`Edge` 这类访问器与迭代器读取，修改走方法或命令。 |
 | `Bundle` | 扎带：一个锚点与一组成员边。边穿过锚点只为收束画面，不属于连接规则；同一条边可以穿过多个扎带。 |
 | `Path` | 一条边的整条路线，由一到多段三次曲线首尾相接。未打扎带时只有一段，穿过扎带后每两个锚点之间各一段。 |
 | `Registry` | 数据类型、转换、节点定义与节点类型迁移。`nil` 注册表接受未知类型。 |
@@ -86,9 +99,10 @@ func Decode(data []byte) (*Graph, error)
 
 ## 行为与约束
 
-- 图改动必须走 `Graph` 方法、`Command` 或 `History`，否则空间索引与修订号会落后。
+- 实体 map 不导出：用 `Node`、`Port`、`Edge` 等访问器按 ID 读取，用 `Nodes()`、`Edges()` 等迭代器遍历；需要顺序时用 `SortedNodes` 这类方法。图改动必须走 `Graph` 方法、`Command` 或 `History`，否则索引与修订号会落后。
+- 结构规则用 `Rules()` 读取，`SetRules` / `UpdateRules` 修改；它们会推进修订号，让画布的校验缓存失效。
 - 节点参数用 `NewSetNodeData` 生成命令；同一 `gesture` 的连续修改会合并成一步。
-- 组框与成员关系分开存：`Group.Rect`、`Title`、`Color`、`Collapsed` 用 `NewSetGroupStates` 修改，成员的 `Node.Group` 用 `NewSetNodeGroups` 修改；`NewGroup` 添加空组。
+- 组框与成员关系分开存：`Group.Rect`、`Title`、`Color`、`Collapsed` 用 `NewSetGroupStates` 修改，成员的 `Node.Group` 用 `NewSetNodeGroups` 修改；`NewEmptyGroupCommand` 添加空组。
 - 删除节点会原子清理依附的边与悬空引用；单独删除边不会删除端口。
 - 边可以带 `Label`，随图存档；`NodeEditor` 默认画在中点，文本与自绘形态由画布决定。
 - 边可以有 `Points` 转折点，随图存档；它们只改变走线与命中，不改变连接。`NewSetEdgePoints` 与 `History` 一起提供可撤销的加点、移点与删点。
