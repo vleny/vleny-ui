@@ -165,6 +165,84 @@ func (s *NodeEditorState) DistributeSelection(axis NodeEditorAxis) bool {
 	return true
 }
 
+// RaiseSelection puts the selected nodes above every other node, keeping their
+// relative order. Unlike RaiseOnSelect, it is one undoable edit.
+func (s *NodeEditorState) RaiseSelection() bool {
+	if s == nil || s.props.ReadOnly {
+		return false
+	}
+	g := s.active
+	if g == nil {
+		return false
+	}
+	ids := s.Selection.NodeIDs()
+	if len(ids) == 0 {
+		return false
+	}
+	selected := make(map[graph.NodeID]bool, len(ids))
+	for _, id := range ids {
+		if g.Nodes[id] != nil {
+			selected[id] = true
+		}
+	}
+	if len(selected) == 0 {
+		return false
+	}
+	top := 0
+	haveOther := false
+	for _, n := range g.Nodes {
+		if n != nil && !selected[n.ID] {
+			if !haveOther || n.Z > top {
+				top = n.Z
+			}
+			haveOther = true
+		}
+	}
+	if !haveOther {
+		return false
+	}
+	nodes := make([]*graph.Node, 0, len(selected))
+	for id := range selected {
+		nodes = append(nodes, g.Nodes[id])
+	}
+	sort.Slice(nodes, func(i, j int) bool {
+		if nodes[i].Z != nodes[j].Z {
+			return nodes[i].Z < nodes[j].Z
+		}
+		return nodes[i].ID < nodes[j].ID
+	})
+	before := make(map[graph.NodeID]graph.NodeState, len(nodes))
+	after := make(map[graph.NodeID]graph.NodeState, len(nodes))
+	next := top + 1
+	for _, n := range nodes {
+		b := graph.StateOf(n)
+		a := b
+		if a.Z < next {
+			a.Z = next
+		}
+		if a.Z+1 > next {
+			next = a.Z + 1
+		}
+		if a.Z == b.Z {
+			continue
+		}
+		before[n.ID] = b
+		after[n.ID] = a
+	}
+	if len(after) == 0 {
+		return false
+	}
+	cmd := graph.NewSetNodeStates(before, after, "", "Raise")
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.fullGeometry()
+	s.diagRev = 0
+	s.invalidate()
+	s.pendingChange(NodeEditorChangeProperty, "Raise", ids, nil)
+	return true
+}
+
 // BundleSelection cinches the selected edges with a new tie at their average
 // midpoint. The tie can then be dragged, which re-routes every member edge
 // through it. title names the tie for the host and may be empty. It needs at

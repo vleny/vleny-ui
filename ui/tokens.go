@@ -815,6 +815,11 @@ const (
 	nodePortSnapRadius float32 = 14
 	nodeEdgeWidth      float32 = 2
 	nodeEdgeHitWidth   float32 = 8
+	// A link waypoint is a small dot on the wire, with a wider screen-DIP hit
+	// radius so it stays easy to grab when the canvas is zoomed out.
+	nodeRerouteRadius    float32 = 4
+	nodeRerouteRingWidth float32 = 1.5
+	nodeRerouteHitRadius float32 = 9
 	// nodeLODHeight is the on-screen height below which a node draws as one
 	// filled pill: its text, ports and body would be unreadable and cost more
 	// than they show. nodeEdgeLODZoom likewise straightens an edge when its
@@ -904,9 +909,12 @@ const (
 	// drag there still marquees instead of moving the group by accident.
 	nodeGroupBorderSlop float32 = 4
 	nodeAnnotationPad   float32 = 8
-	nodeChevronSize     float32 = 10
-	nodeTitleSize       float32 = ControlTextSize
-	nodeMetaSize        float32 = MetaSize
+	// A note stays large enough to show a line of text and its padding.
+	nodeAnnotationMinWidth  float32 = 48
+	nodeAnnotationMinHeight float32 = 28
+	nodeChevronSize         float32 = 10
+	nodeTitleSize           float32 = ControlTextSize
+	nodeMetaSize            float32 = MetaSize
 
 	// A finger needs a larger resize square than a mouse's 8 DIP.
 	nodeTouchResizeHandleSize   float32 = 14

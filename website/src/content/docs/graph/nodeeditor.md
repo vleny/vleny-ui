@@ -6,6 +6,7 @@ entries:
   - "NodeEditorProps"
   - "NodeEditorLabels"
   - "NodeRenderer"
+  - "NodeDecorator"
   - "NodeWidget"
   - "NodeWidgets"
   - "NodeWidgetView"
@@ -16,7 +17,12 @@ entries:
   - "EdgeLabel"
   - "EdgeDash"
   - "EdgeDashResolver"
+  - "EdgeMarker"
+  - "EdgeMarkers"
+  - "EdgeMarkerView"
   - "NodeEditorEdgeStyle"
+  - "NodeEditorLinkOptions"
+  - "NodeEditorLinkVisibility"
   - "NodeEditorBackground"
   - "NodeEditorBackgroundStyle"
   - "NodeEditorBackgroundColors"
@@ -201,19 +207,27 @@ func NodeEditor(p NodeEditorProps) ui.Element
 | SnapToGrid | bool | 拖动与缩放吸附网格；`Background.Size` 为零时取 `nodeGridSize`。 |
 | DisableSnapAlign | bool | 关闭拖动时对其他节点边缘与中心的对齐参考线。 |
 | Resizable | bool | 开启节点与组框的缩放：节点在悬停或单选、组在单选时显示四角与上下边中点手柄。零值关闭，不改变原有行为。 |
+| ResizableAnnotations | bool | 单选注释时显示缩放框与手柄；与节点的 `Resizable` 分开，零值关闭。 |
+| InlineTextEditing | bool | 双击注释或组标题时在画布上打开真实文本控件；关闭时只发 `OnAnnotationDoubleClick` / `OnGroupTitleDoubleClick`。 |
+| RaiseOnSelect | bool | 按下节点时把它的 `Z` 抬高到最上层；这是表现顺序修改，不进入撤销历史，零值关闭。 |
 | MinNodeSize | graph.Size | 缩放的最小尺寸，世界单位；零值取默认值，保留标题与所有端口行。 |
 | HideTypeNames | bool | 默认节点主体不显示类型名。 |
 | Minimap | bool | 右下角显示小地图；点击或拖动平移视图，不编辑图。零值不显示。 |
 | EdgeStyle | NodeEditorEdgeStyle | 连线走向：`NodeEditorEdgeBezier`（默认）或 `NodeEditorEdgeStraight`。 |
+| Links | NodeEditorLinkOptions | 连线手势选项：空白处创建、自动连接、类型过滤、从输入端起线、空拖删除与 reroute；零值保持原行为。 |
+| LinkVisibility | NodeEditorLinkVisibility | 连线可见性：`NodeEditorLinkAlways`（默认）、`NodeEditorLinkOnHover` 或 `NodeEditorLinkHidden`；隐藏的线不画也不参与命中。 |
 | DoubleClickEntersSubgraph | bool | 双击子图宿主进入其定义；关闭时只触发 `OnNodeDoubleClick`。 |
 | AddSearch | bool | 双击空白画布打开搜索添加面板；默认关闭，双击只清空选中。 |
 | GridSize | float64 | 网格间距与世界坐标吸附步长；零值取令牌。已弃用：用 `Background.Size`。 |
 | MinZoom, MaxZoom | float64 | 缩放上下限；零值取令牌。 |
 | Renderers | map[graph.NodeTypeID]NodeRenderer | 按类型替换节点主体。 |
 | DefaultRenderer | NodeRenderer | 没有类型条目时的主体渲染器；也为 `nil` 时画默认主体。 |
+| Decorators | map[graph.NodeTypeID]NodeDecorator | 按类型在节点 chrome 上叠画头部、角标、端口装饰等；只做绘制。 |
+| DefaultDecorator | NodeDecorator | 没有类型条目时的装饰器；`nil` 不叠画。 |
 | Widgets | map[graph.NodeTypeID]NodeWidgets | 按类型在节点 body 里放真实控件。 |
 | DefaultWidgets | NodeWidgets | 没有类型条目时的控件；`nil` 不放。 |
 | WidgetMinZoom | float64 | 低于此缩放不构建控件；零值取令牌。 |
+| EdgeMarkers | EdgeMarkers | 在可见连线上放可交互控件；与节点控件共用可见性、缩放与重建规则。 |
 | EdgeRenderer | EdgeRenderer | 替换每条边的连线、箭头与标签；命中、选中与悬停仍在逻辑曲线上。 |
 | EdgeLabel | EdgeLabel | 解析默认中点标签的文本；为空时用 `Edge.Label`，返回空串不画。 |
 | Dash | EdgeDashResolver | 默认连线的虚线与流动；零值或空 `Pattern` 画实线，`Pattern` 全为正且 `Speed` 非零时推进相位并请求动画帧（减弱动效时冻结）。 |
@@ -305,13 +319,14 @@ type EdgeView struct {
 	Width            float32
 	Zoom             float64
 	Label            string
+	Waypoints        []graph.Point
 }
 
 type EdgeRenderer func(p *ui.Painter, view EdgeView)
 type EdgeLabel func(view EdgeView) string
 ```
 
-`Path` 的每段与端口中心都是世界坐标：painter 已在视图变换里，渲染器直接用这些值画，不需要再换算。`Color` 与 `Width` 是默认连线此刻会用的值——数据类型色、禁用端点透明度、选中 / 悬停 / 运行态覆盖都已解析好；自绘只改形状时照抄即可。`Width` 以屏幕 DIP 计，painter 在世界单位里，`Width / Zoom` 得到与默认线一致的屏幕粗细。`Label` 是解析后的文本：没有 `EdgeLabel` 时取 `Edge.Label`。
+`Path` 的每段与端口中心都是世界坐标：painter 已在视图变换里，渲染器直接用这些值画，不需要再换算。`Color` 与 `Width` 是默认连线此刻会用的值——数据类型色、禁用端点透明度、选中 / 悬停 / 运行态覆盖都已解析好；自绘只改形状时照抄即可。`Width` 以屏幕 DIP 计，painter 在世界单位里，`Width / Zoom` 得到与默认线一致的屏幕粗细。`Label` 是解析后的文本：没有 `EdgeLabel` 时取 `Edge.Label`。`Waypoints` 是这条边的世界坐标转折点；`EdgeRenderer` 会替换连线本身，但编辑手柄仍由控件绘制。
 
 `EdgeRenderer` 替换整条边的连线、箭头与默认标签。它在所有缩放都运行，需要分级显示时自己看 `Zoom`；命中、选中、悬停与框选仍用缓存的逻辑曲线，不受自绘形状影响。接上渲染器时 `Label` 在所有缩放都是解析后的文本。`EdgeLabel` 不设置时默认画 `Edge.Label`；返回空串不画。只有默认标签受 LOD 限制：缩放低于 `nodeEdgeLODZoom` 时不解析，与连线的退化阈值一致。
 
@@ -374,10 +389,12 @@ type NodePortView struct {
 	Connected bool
 	Value     any
 	HasValue  bool
+	Color     style.Color
+	Hovered   bool
 }
 ```
 
-`Type` 是注册表解析出的定义，未知类型为 `nil` 且节点按占位绘制。`PortValues` 来自运行态，不在图里。
+`Type` 是注册表解析出的定义，未知类型为 `nil` 且节点按占位绘制。`PortValues` 来自运行态，不在图里。`Color` 是默认端口点解析后的颜色，`Hovered` 表示指针当前在这个端口上，供装饰器复用。
 
 ### NodeWidget 与 NodeWidgetView
 
@@ -399,6 +416,66 @@ type NodeWidgetView struct {
 ```
 
 `Key` 在节点内唯一且必须非空；它决定控件的焦点与本地状态。`Rect` 是节点 body 的局部世界坐标。`Build` 在控件挂载或重建时运行一次，返回的控件会成为画布的真实子元素，因此自带焦点、IME、键盘与可访问角色。`NodeWidgetView.Rect` 是换算后的绝对世界矩形，`Local` 是声明的局部矩形，`ReadOnly` 与 `Zoom` 供控件调整外观；`State` 用来把修改写回历史。
+
+### NodeEditorLinkOptions
+
+```go title="type" sig
+type NodeEditorLinkOptions struct {
+	CreateOnEmpty  bool
+	PaletteOnEmpty bool
+	FilterPalette  bool
+	AutoConnect    bool
+	DragFromInput  bool
+	DetachOnEmpty  bool
+	Reroute        bool
+}
+```
+
+零值保持原有手势：新连线落到空白不做事，只有边的目标端能改接，从已连接输入起线仍会新建一条线。逐项打开后：
+
+- `CreateOnEmpty`：连线落在空白时向 `OnCreateNodeMenu` 发送带 `SourceNode`、`SourcePort` 和 `Direction` 的 `NodeEditorCreate`。宿主回调优先于内置面板。
+- `PaletteOnEmpty`：没有宿主创建回调时，在落点打开内置添加面板；不要求同时开启 `AddSearch`。
+- `FilterPalette`：面板只列出拥有可接端口的节点类型，按数据类型与转换判断。
+- `AutoConnect`：从面板选中节点后，连到与源端口兼容的第一个端口；是一次复合命令，和添加节点一起撤销。改接时先移除拖动前的旧边。
+- `DragFromInput`：按下只有一个连接线的输入端口，拿起这条线并换源输出；多连接输入仍按新连线处理。
+- `DetachOnEmpty`：改接拖到空白画布时删除旧边。落点已打开面板或发送创建事件时不触发，避免与后续创建冲突。
+- `Reroute`：双击连线加点、拖动点移动、双击点删除；已经存在的转折点总是参与绘制与选路，这个开关只控制编辑手势。
+
+### NodeEditorLinkVisibility
+
+`NodeEditorLinkAlways`（零值）画全部连线；`NodeEditorLinkOnHover` 只画选中、运行中、悬停的线，以及指针所在节点/端口相连的线；`NodeEditorLinkHidden` 只画选中与运行中的线。隐藏的线不画、不标签、不参与命中与框选；扎带随其成员线一起隐藏。
+
+### NodeDecorator
+
+```go title="type" sig
+type NodeDecorator func(p *ui.Painter, view NodeView)
+```
+
+装饰器在完整 LOD 下运行，顺序在默认边框、端口和 body 渲染器之后、标题文字之前，因此可以给头部重新着色，也可以画角标、帮助图标和端口外环；`NodeRenderer` 仍只负责 body。它不替换任何内置部件，要完全接管节点外观时应由宿主绘制。装饰器只绘制，不能回查元素或修改图；颜色可用 `theme.OfPainter(p)` 取当前快照。`NodePortView.Color` 与 `Hovered` 可直接复用。
+
+### EdgeMarker 与 EdgeMarkers
+
+```go title="type" sig
+type EdgeMarker struct {
+	Key   string
+	At    float64
+	Size  graph.Size
+	Build func(EdgeMarkerView) ui.Element
+}
+
+type EdgeMarkers func(view EdgeView) []EdgeMarker
+
+type EdgeMarkerView struct {
+	View     EdgeView
+	Rect     graph.Rect
+	At       float64
+	Zoom     float64
+	ReadOnly bool
+	State    *NodeEditorState
+}
+```
+
+`At` 是沿路径的比例（0 在起点，1 在终点），`Size` 是控件的世界尺寸；`Rect` 是落在该点的绝对世界矩形。控件与节点控件一样是画布的同层真实元素，自带焦点、指针与键盘处理，因此按下标记不会开始拖动或连线。它只在可见边、达到 `WidgetMinZoom` 且内联控件重建时构建；`EdgeLabel` 已解析的文本放在 `View.Label`。`HitTest` 由控件自身接收，滚轮与双指缩放会转给画布。`LinkVisibility` 为 `NodeEditorLinkOnHover` 时，标记只在重建那一刻可见的边上出现；悬停才显示的线不会即时补建标记。
 
 ## 行为与约束
 
@@ -428,6 +505,13 @@ type NodeWidgetView struct {
 - 边的标签默认画在曲线中点上方的小胶囊上，用主题令牌填充与描边；文本为空或缩放低于连线 LOD 时不画。
 - 设置 `EdgeRenderer` 后默认连线、箭头与标签都不再绘制；自定义渲染器在所有缩放运行，命中与选中仍按逻辑曲线。
 - `Dash` 只改变默认连线的虚线相位，颜色、线宽、箭头、命中与选中都不变；模式里有非正长度时按实线画。
+- 连线转折点随边存档，参与路径、命中、标签与扎带；`Links.Reroute` 只控制双击加点、拖动与双击删点的手势。
+- `EdgeRenderer` 替换连线外观但不替换转折点手柄；自定义渲染器可从 `EdgeView.Waypoints` 读取路线点自己绘制。
+- 隐藏连线时不画标签、不参与命中与框选；`OnHover` 在目标变化时报告实体，离开画布时报告空目标。
+- 节点装饰器在所有内置绘制之后、标题文字之前运行；它不裁剪到 body，跨出节点框的绘制由宿主负责。
+- 节点 resize 与 note resize 都不进入文本编辑；双击注释通过 `OnAnnotationDoubleClick` 交给宿主，组标题双击通过 `OnGroupTitleDoubleClick` 交给宿主。
+- `InlineTextEditing` 打开时，双击注释或组标题栏会出现真实文本控件：注释用多行输入，`Cmd/Ctrl+Enter` 提交，`Escape` 取消；组标题用单行输入，回车提交。失焦也提交，提交与取消都回到同一历史。
+- `RaiseOnSelect` 直接改节点 `Z`，不进入撤销；需要可撤销的置顶时用 `RaiseSelection`。
 - 节点渲染器在场景绘制中调用，不能回查捕获的 `ui.Element`，否则浮层重放时会 panic。
 - 节点控件是与画布同层的真实元素，随视口平移、缩放与节点拖动；指针落在控件上时由控件接管，画布不再开始拖动或连线。
 - 只构建视口内、未折叠、非占位节点的控件；低于 `WidgetMinZoom` 时整层不构建，避免为看不见的小控件付代价。

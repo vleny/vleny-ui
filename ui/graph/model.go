@@ -99,12 +99,15 @@ type Port struct {
 // one connection, outputs take MultiConnection.
 const MultiConnection = -1
 
-// Edge is a directed connection from an output port to an input port.
+// Edge is a directed connection from an output port to an input port. Points
+// are optional world-space waypoints the wire visits, in order from From to
+// To. They are presentation data: changing them does not reconnect anything.
 type Edge struct {
-	ID    EdgeID `json:"id"`
-	From  PortID `json:"from"`
-	To    PortID `json:"to"`
-	Label string `json:"label,omitempty"`
+	ID     EdgeID  `json:"id"`
+	From   PortID  `json:"from"`
+	To     PortID  `json:"to"`
+	Label  string  `json:"label,omitempty"`
+	Points []Point `json:"points,omitempty"`
 }
 
 // Group is a named region that can be moved and collapsed as a unit. Color is
@@ -711,6 +714,63 @@ func (g *Graph) SetNodeBypassed(id NodeID, bypassed bool) {
 	}
 }
 
+// RaiseNodes puts the given nodes above every other node, keeping their
+// relative order. It returns whether any Z changed. This is presentation
+// order, not an edit command; a caller that wants undo should capture node
+// states around it.
+func (g *Graph) RaiseNodes(ids []NodeID) bool {
+	if g == nil || len(ids) == 0 {
+		return false
+	}
+	raise := make(map[NodeID]bool, len(ids))
+	for _, id := range ids {
+		if g.Nodes[id] != nil {
+			raise[id] = true
+		}
+	}
+	if len(raise) == 0 {
+		return false
+	}
+	top := 0
+	haveOther := false
+	for _, n := range g.Nodes {
+		if n != nil && !raise[n.ID] {
+			if !haveOther || n.Z > top {
+				top = n.Z
+			}
+			haveOther = true
+		}
+	}
+	nodes := make([]*Node, 0, len(raise))
+	for id := range raise {
+		nodes = append(nodes, g.Nodes[id])
+	}
+	sort.Slice(nodes, func(i, j int) bool {
+		if nodes[i].Z != nodes[j].Z {
+			return nodes[i].Z < nodes[j].Z
+		}
+		return nodes[i].ID < nodes[j].ID
+	})
+	changed := false
+	if !haveOther {
+		return false
+	}
+	next := top + 1
+	for _, n := range nodes {
+		if n.Z < next {
+			n.Z = next
+			changed = true
+		}
+		if n.Z+1 > next {
+			next = n.Z + 1
+		}
+	}
+	if changed {
+		g.touch()
+	}
+	return changed
+}
+
 // SetNodeGroup puts a node in a group, or takes it out with 0.
 func (g *Graph) SetNodeGroup(id NodeID, group GroupID) {
 	n := g.Nodes[id]
@@ -1063,6 +1123,16 @@ func (g *Graph) Bounds(reg *Registry) Rect {
 	for _, a := range g.Annotations {
 		r = r.Union(a.Rect)
 	}
+	// A waypoint can sit outside every node; include it so Fit does not clip a
+	// route the user deliberately bent outward.
+	for _, e := range g.Edges {
+		if e == nil {
+			continue
+		}
+		for _, p := range e.Points {
+			r = r.Expand(p)
+		}
+	}
 	// A bundle is a point. Give it the size the editor draws with so Fit does
 	// not clip the tie at the edge of the view.
 	for _, b := range g.Bundles {
@@ -1092,8 +1162,7 @@ func (g *Graph) Clone() *Graph {
 		out.Ports[p.ID] = clonePort(p)
 	}
 	for _, e := range g.Edges {
-		cp := *e
-		out.Edges[cp.ID] = &cp
+		out.Edges[e.ID] = cloneEdge(e)
 	}
 	for _, gr := range g.Groups {
 		cp := *gr
@@ -1124,6 +1193,16 @@ func cloneNode(n *Node) *Node {
 	cp.Ports = append([]PortID(nil), n.Ports...)
 	cp.Boundary = append([]BoundaryBinding(nil), n.Boundary...)
 	cp.Data = cloneMap(n.Data)
+	return &cp
+}
+
+// cloneEdge copies an edge, including its waypoint slice.
+func cloneEdge(e *Edge) *Edge {
+	if e == nil {
+		return nil
+	}
+	cp := *e
+	cp.Points = append([]Point(nil), e.Points...)
 	return &cp
 }
 

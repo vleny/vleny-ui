@@ -9,6 +9,7 @@ entries:
   - "NodeEditorPointerPhase"
   - "NodeEditorCreate"
   - "NodeEditorMenu"
+  - "NodeEditorHover"
 order: 2
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/nodeeditor.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NodeEditorEvents"
@@ -43,17 +44,20 @@ vui.NodeEditor(vui.NodeEditorProps{
 
 ```go title="type" sig
 type NodeEditorEvents struct {
-	OnSelectionChange func(graph.Selection)
-	OnChange          func(NodeEditorChange)
-	OnNodeDoubleClick func(graph.NodeID)
-	OnCreateNodeMenu  func(NodeEditorCreate)
-	OnContextMenu     func(NodeEditorMenu)
-	OnDiagnostics     func([]graph.Diagnostic)
-	OnViewportChange  func(graph.Viewport)
-	OnNodePointer     func(NodeEditorPointer) bool
-	OnConnectRejected func(from, to graph.PortID, check graph.ConnectCheck)
-	OnDanglingLinks   func([]graph.Dangling)
-	OnSave            func()
+	OnSelectionChange       func(graph.Selection)
+	OnChange                func(NodeEditorChange)
+	OnNodeDoubleClick       func(graph.NodeID)
+	OnAnnotationDoubleClick func(graph.AnnotationID)
+	OnGroupTitleDoubleClick func(graph.GroupID)
+	OnCreateNodeMenu        func(NodeEditorCreate)
+	OnContextMenu           func(NodeEditorMenu)
+	OnDiagnostics           func([]graph.Diagnostic)
+	OnViewportChange        func(graph.Viewport)
+	OnHover                 func(NodeEditorHover)
+	OnNodePointer           func(NodeEditorPointer) bool
+	OnConnectRejected       func(from, to graph.PortID, check graph.ConnectCheck)
+	OnDanglingLinks         func([]graph.Dangling)
+	OnSave                  func()
 }
 ```
 
@@ -62,10 +66,13 @@ type NodeEditorEvents struct {
 | `OnSelectionChange` | 选中集合变化后，每帧最多一次。 |
 | `OnChange` | 命令提交后报告种类、名称与涉及的节点、边。 |
 | `OnNodeDoubleClick` | 双击节点或端口；先于可选的子图进入。 |
-| `OnCreateNodeMenu` | 右键空白处，或宿主没有处理右键时。 |
+| `OnAnnotationDoubleClick` | 双击注释；宿主可在此打开文本编辑。 |
+| `OnGroupTitleDoubleClick` | 双击组标题栏；设置后标题栏双击不再折叠组，组框其他位置仍会。 |
+| `OnCreateNodeMenu` | 右键空白处、宿主没有处理右键时，或 `Links.CreateOnEmpty` 下连线落到空白时。 |
 | `OnContextMenu` | 右键命中了实体。返回后控件不再弹自己的菜单。 |
 | `OnDiagnostics` | 静态诊断在空闲帧重算后变化时，附带完整列表。 |
 | `OnViewportChange` | 平移、缩放或适应视图后。 |
+| `OnHover` | 指针下的实体变化时；移到空白或离开画布时目标为空。 |
 | `OnNodePointer` | 节点或端口的按下、移动、抬起；返回 `true` 时控件把该手势交给宿主。 |
 | `OnConnectRejected` | 连线校验失败，附带双方端口与原因。 |
 | `OnDanglingLinks` | 粘贴或展开后，原本的连接找不到目标。 |
@@ -82,7 +89,7 @@ type NodeEditorChange struct {
 }
 ```
 
-`Kind` 取值：`NodeEditorChangeAdd`、`Remove`、`Move`、`Resize`、`Connect`、`Disconnect`、`Group`、`Bundle`、`Collapse`、`Paste`、`Undo`、`Redo`、`Property`、`Clipboard`。`Label` 适合放进状态栏或通知。
+`Kind` 取值：`NodeEditorChangeAdd`、`Remove`、`Move`、`Resize`、`Connect`、`Disconnect`、`Group`、`Bundle`、`Reroute`、`Collapse`、`Paste`、`Undo`、`Redo`、`Property`、`Clipboard`。`Label` 适合放进状态栏或通知。
 
 ### 指针与菜单
 
@@ -102,15 +109,21 @@ type NodeEditorCreate struct {
 	SourceNode    graph.NodeID
 	SourcePort    graph.PortID
 	Direction     graph.Direction
+	Edge          graph.EdgeID
 }
 
 type NodeEditorMenu struct {
 	Target        graph.EntityRef
 	World, Screen graph.Point
 }
+
+type NodeEditorHover struct {
+	Target        graph.EntityRef
+	World, Screen graph.Point
+}
 ```
 
-`NodeEditorPointer` 的 `Node` 与 `Port` 分别是节点和端口 ID；从端口拖线时两项都有值。`NodeEditorCreate` 的 `SourceNode` / `SourcePort` 只在从端口拉出时非零，`Direction` 是新节点端口应有的方向。`NodeEditorMenu.Target.Kind` 为 `graph.EntityNone` 表示空白处。
+`NodeEditorPointer` 的 `Node` 与 `Port` 分别是节点和端口 ID；从端口拖线时两项都有值。`NodeEditorCreate` 的 `SourceNode` / `SourcePort` 在开启 `Links.CreateOnEmpty` 后由从端口拉出的连线填写，`Direction` 是这条连线源端口的方向，`Edge` 是被改接的旧边（新连线为零）；普通右键空白处这些字段为零。`NodeEditorMenu.Target.Kind` 为 `graph.EntityNone` 表示空白处。`NodeEditorHover.Target` 是命中实体，零 Kind 表示指针已移到空白或离开画布；位置是发生变化时的世界与画布局部坐标，可直接作为提示框锚点。开启 `InlineTextEditing` 时，双击注释或组标题栏由内置文本控件处理，不再发对应的双击回调。
 
 ## 行为与约束
 

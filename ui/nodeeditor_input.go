@@ -21,10 +21,13 @@ const (
 	modePressAnnotation
 	modePressBundle
 	modePressEdge
+	modePressReroute
+	modeRerouteDrag
 	modePressEmpty
 	modeNodeDrag
 	modeResize
 	modeGroupResize
+	modeAnnotationResize
 	modeGroupDrag
 	modeGroupRegion
 	modeAnnotationDrag
@@ -42,6 +45,7 @@ const (
 	hitNode
 	hitPort
 	hitEdge
+	hitReroute
 	hitGroup
 	hitAnnotation
 	hitBundle
@@ -54,12 +58,26 @@ type nodeEditorHit struct {
 	node       graph.NodeID
 	port       graph.PortID
 	edge       graph.EdgeID
+	point      int
 	group      graph.GroupID
 	annotation graph.AnnotationID
 	bundle     graph.BundleID
 }
 
 func (h nodeEditorHit) empty() bool { return h.kind == hitNone }
+
+// nodeEditorAnnotationResize is one drag on a note's frame handle. before is
+// the state at the press, so the whole drag undoes in one step.
+type nodeEditorAnnotationResize struct {
+	active     bool
+	handle     nodeEditorResizeHandle
+	annotation graph.AnnotationID
+	start      graph.Point
+	localStart graph.Point
+	before     graph.AnnotationState
+	gesture    string
+	applied    bool
+}
 
 type nodeEditorDrag struct {
 	start      graph.Point
@@ -76,6 +94,11 @@ type nodeEditorDrag struct {
 	gesture    string
 	applied    bool
 	moved      bool
+	// edge and point name a link waypoint being dragged; pointsBefore is the
+	// full route at the press, so every move derives from it.
+	edge         graph.EdgeID
+	point        int
+	pointsBefore []graph.Point
 	// drop is the group under the pointer during a node drag. Release moves
 	// the dragged nodes into it, or takes them out when it is 0.
 	drop graph.GroupID
@@ -250,6 +273,19 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 			}
 		}
 	}
+	// A note's frame handle sits on its rim, inside the same rule: nodes, ports
+	// and wires keep the press.
+	if hit.kind != hitNode && hit.kind != hitPort && hit.kind != hitEdge {
+		if id, handle := s.annotationResizeHandleUnder(s.lastWorld); handle != nodeResizeNone {
+			s.selectAnnotation(id, additive)
+			if s.prepareAnnotationResize(id, handle) {
+				s.disarmLongPress()
+				s.mode = modeAnnotationResize
+				s.updateCursor()
+				return true
+			}
+		}
+	}
 	switch hit.kind {
 	case hitPort:
 		if !s.Selection.HasNode(hit.node) {
@@ -263,12 +299,17 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 			s.mode = modePressNode
 			return true
 		}
-		s.startLink(hit.port)
+		s.raiseOnSelect(hit.node)
+		edge := s.inputEdgeForDrag(hit.port)
+		if edge == 0 || !s.startReconnectEdge(edge, graph.In) {
+			s.startLink(hit.port)
+		}
 		s.mode = modeLink
 		s.updateCursor()
 		return true
 	case hitNode:
 		s.selectNode(hit.node, additive)
+		s.raiseOnSelect(hit.node)
 		s.prepareNodeDrag(hit.node, additive)
 		s.mode = modePressNode
 		s.updateCursor()
@@ -308,6 +349,17 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 		s.mode = modePressBundle
 		s.updateCursor()
 		return true
+	case hitReroute:
+		s.selectEdge(hit.edge, additive)
+		s.drag.localStart = s.lastLocal
+		s.drag.start = s.lastWorld
+		s.drag.edge = hit.edge
+		s.drag.point = hit.point
+		s.drag.pointsBefore = append([]graph.Point(nil), s.active.Edges[hit.edge].Points...)
+		s.drag.gesture = s.nextGesture("point", uint64(hit.edge))
+		s.mode = modePressReroute
+		s.updateCursor()
+		return true
 	case hitEdge:
 		s.selectEdge(hit.edge, additive)
 		s.drag.localStart = s.lastLocal
@@ -327,6 +379,17 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 	s.mode = modePressEmpty
 	s.updateCursor()
 	return true
+}
+
+// raiseOnSelect puts a pressed node above the others when the host opted in.
+// It is a presentation-order change, so it does not enter the history.
+func (s *NodeEditorState) raiseOnSelect(id graph.NodeID) {
+	if !s.props.RaiseOnSelect || s.props.ReadOnly || s.active == nil {
+		return
+	}
+	if s.active.RaiseNodes([]graph.NodeID{id}) {
+		s.invalidate()
+	}
 }
 
 func (s *NodeEditorState) selectNode(id graph.NodeID, additive bool) {
@@ -440,6 +503,34 @@ func (s *NodeEditorState) startLink(port graph.PortID) {
 	}
 }
 
+// inputEdgeForDrag returns the edge a press on a connected input takes over.
+// A multi-connection input with several wires keeps the old behavior and
+// starts a new link instead of guessing which one the user meant.
+func (s *NodeEditorState) inputEdgeForDrag(port graph.PortID) graph.EdgeID {
+	if s == nil || s.active == nil || !s.props.Links.DragFromInput {
+		return 0
+	}
+	p := s.active.Ports[port]
+	if p == nil || p.Direction != graph.In {
+		return 0
+	}
+	var found graph.EdgeID
+	count := 0
+	for _, e := range s.active.EdgesOfPort(port) {
+		if e == nil || e.To != port {
+			continue
+		}
+		count++
+		if found == 0 || e.ID < found {
+			found = e.ID
+		}
+	}
+	if count != 1 {
+		return 0
+	}
+	return found
+}
+
 func (s *NodeEditorState) pointerMove(ev ui.PointerEvent) bool {
 	s.pointerSeen = true
 	s.lastLocal = s.localAt(ev.X, ev.Y)
@@ -487,6 +578,9 @@ func (s *NodeEditorState) pointerMove(ev ui.PointerEvent) bool {
 	case modeGroupResize:
 		s.applyGroupResize(world)
 		return true
+	case modeAnnotationResize:
+		s.applyAnnotationResize(world)
+		return true
 	case modeGroupRegion:
 		s.gregion.rect = graph.RectBetween(s.gregion.start, world)
 		s.invalidate()
@@ -526,6 +620,17 @@ func (s *NodeEditorState) pointerMove(ev ui.PointerEvent) bool {
 		return true
 	case modeBundleDrag:
 		s.applyBundleDrag(world)
+		return true
+	case modePressReroute:
+		if s.props.ReadOnly || s.dragDistance() < s.dragThreshold() {
+			return true
+		}
+		s.mode = modeRerouteDrag
+		s.drag.moved = true
+		s.applyPointDrag(world)
+		return true
+	case modeRerouteDrag:
+		s.applyPointDrag(world)
 		return true
 	case modePressEdge:
 		if s.props.ReadOnly || s.dragDistance() < s.dragThreshold() {
@@ -646,6 +751,8 @@ func (s *NodeEditorState) pointerUp(ev ui.PointerEvent) bool {
 		s.commitNodeResize()
 	case modeGroupResize:
 		s.commitGroupResize()
+	case modeAnnotationResize:
+		s.commitAnnotationResize()
 	case modeGroupRegion:
 		s.finishGroupRegion()
 	case modeGroupDrag:
@@ -654,10 +761,14 @@ func (s *NodeEditorState) pointerUp(ev ui.PointerEvent) bool {
 		s.commitAnnotationDrag()
 	case modeBundleDrag:
 		s.commitBundleDrag()
+	case modeRerouteDrag:
+		s.commitPointDrag()
 	case modeMarquee:
 		s.updateMarquee(s.lastWorld)
 	case modeLink:
 		s.finishLink()
+	case modePressReroute:
+		// A click on a waypoint only selects its edge.
 	case modePressEdge:
 		// A click on an edge only selects it.
 	case modePressEmpty:
@@ -668,7 +779,7 @@ func (s *NodeEditorState) pointerUp(ev ui.PointerEvent) bool {
 		}
 	}
 	switch was {
-	case modePressNode, modePressGroup, modePressAnnotation, modePressEdge, modeLink:
+	case modePressNode, modePressGroup, modePressAnnotation, modePressEdge, modePressReroute, modeLink:
 		if s.double {
 			s.doubleClick(s.doubleHit)
 		}
@@ -684,6 +795,7 @@ func (s *NodeEditorState) resetInteraction() {
 	s.drag = nodeEditorDrag{}
 	s.resize = nodeEditorResize{}
 	s.gresize = nodeEditorGroupResize{}
+	s.aresize = nodeEditorAnnotationResize{}
 	s.gregion = nodeEditorGroupRegion{}
 	s.link = nodeEditorLink{}
 	s.guides = nil
@@ -695,7 +807,7 @@ func (s *NodeEditorState) resetInteraction() {
 }
 
 func (s *NodeEditorState) cancelGesture() {
-	if s.drag.applied || s.resize.applied || s.gresize.applied {
+	if s.drag.applied || s.resize.applied || s.gresize.applied || s.aresize.applied {
 		s.History.Undo(s.active)
 		s.fullGeometry()
 		s.diagRev = 0
@@ -703,8 +815,9 @@ func (s *NodeEditorState) cancelGesture() {
 	if s.mode == modeMarquee || s.mode == modeLink || s.mode == modePressNode ||
 		s.mode == modePressGroup || s.mode == modePressAnnotation ||
 		s.mode == modePressBundle || s.mode == modePressEdge ||
+		s.mode == modePressReroute || s.mode == modeRerouteDrag ||
 		s.mode == modePressEmpty || s.mode == modeResize ||
-		s.mode == modeGroupResize {
+		s.mode == modeGroupResize || s.mode == modeAnnotationResize {
 		s.Selection = *s.selBefore.Clone()
 		s.selectionChanged()
 	}
@@ -774,6 +887,45 @@ func (s *NodeEditorState) applyAnnotationDrag(world graph.Point) {
 	s.invalidate()
 }
 
+// applyPointDrag moves one link waypoint. Every frame derives the route from
+// the points at the press, so a drag back to the start leaves it where it was.
+func (s *NodeEditorState) applyPointDrag(world graph.Point) {
+	g := s.active
+	if g == nil || s.drag.edge == 0 || s.drag.point < 0 || s.drag.point >= len(s.drag.pointsBefore) {
+		return
+	}
+	after := append([]graph.Point(nil), s.drag.pointsBefore...)
+	point := world
+	if s.props.SnapToGrid {
+		step := s.gridSize()
+		if step > 0 {
+			point.X = math.Round(point.X/step) * step
+			point.Y = math.Round(point.Y/step) * step
+		}
+	}
+	after[s.drag.point] = point
+	cmd := graph.NewSetEdgePoints(g, s.drag.edge, after, s.drag.gesture, "Move link point")
+	if cmd == nil {
+		return
+	}
+	if err := s.History.Do(g, cmd); err != nil {
+		return
+	}
+	s.drag.applied = true
+	if e := g.Edges[s.drag.edge]; e != nil {
+		s.updateEdgePath(e)
+	}
+	s.invalidate()
+}
+
+func (s *NodeEditorState) commitPointDrag() {
+	if !s.drag.applied {
+		return
+	}
+	s.pendingChange(NodeEditorChangeReroute, "Move link point", nil, []graph.EdgeID{s.drag.edge})
+	s.invalidate()
+}
+
 func (s *NodeEditorState) applyBundleDrag(world graph.Point) {
 	g := s.active
 	if g == nil || s.drag.bundle == 0 {
@@ -829,27 +981,39 @@ func (s *NodeEditorState) commitAnnotationDrag() {
 }
 
 func (s *NodeEditorState) startReconnect() {
-	g := s.active
-	if g == nil || s.press.kind != hitEdge {
-		return
+	if s.press.kind == hitEdge {
+		s.startReconnectEdge(s.press.edge, graph.Out)
 	}
-	e := g.Edges[s.press.edge]
-	if e == nil {
-		return
+}
+
+// startReconnectEdge takes over an existing edge and keeps the end named by
+// anchor fixed while the drag retargets the other one. A wire drag keeps its
+// source output and offers another input; a press on a connected input keeps
+// the input and offers another source output.
+func (s *NodeEditorState) startReconnectEdge(id graph.EdgeID, anchor graph.Direction) bool {
+	g := s.active
+	if g == nil || g.Edges[id] == nil {
+		return false
+	}
+	e := g.Edges[id]
+	port := e.From
+	if anchor == graph.In {
+		port = e.To
 	}
 	s.link = nodeEditorLink{
-		source: e.From, edge: e.ID, sourceDir: graph.Out,
+		source: port, edge: e.ID, sourceDir: anchor,
 		anchor: s.lastWorld, pointer: s.lastWorld,
 	}
-	if p := g.Ports[e.From]; p != nil {
+	if p := g.Ports[port]; p != nil {
 		s.link.sourceNode = p.Node
 		s.link.sourceDir = p.Direction
 		if gm := s.geom[p.Node]; gm != nil {
-			if at, ok := gm.ports[e.From]; ok {
+			if at, ok := gm.ports[port]; ok {
 				s.link.anchor = at
 			}
 		}
 	}
+	return true
 }
 
 func (s *NodeEditorState) updateLink(world graph.Point) {
@@ -876,10 +1040,16 @@ func (s *NodeEditorState) checkLink(target graph.PortID) graph.ConnectCheck {
 	if g == nil || target == 0 {
 		return graph.ConnectCheck{}
 	}
+	var from, to graph.PortID
 	if s.link.sourceDir == graph.Out {
-		return g.CheckConnect(reg, s.link.source, target)
+		from, to = s.link.source, target
+	} else {
+		from, to = target, s.link.source
 	}
-	return g.CheckConnect(reg, target, s.link.source)
+	if s.link.edge != 0 {
+		return g.CheckConnectExcluding(reg, from, to, s.link.edge)
+	}
+	return g.CheckConnect(reg, from, to)
 }
 
 func (s *NodeEditorState) finishLink() {
@@ -890,15 +1060,17 @@ func (s *NodeEditorState) finishLink() {
 	if !s.link.moved {
 		return
 	}
-	if s.link.target == 0 || !s.link.check.Allowed {
-		if s.link.target != 0 {
-			if cb := s.props.Events.OnConnectRejected; cb != nil {
-				from, to := s.link.source, s.link.target
-				if s.link.sourceDir != graph.Out {
-					from, to = to, from
-				}
-				cb(from, to, s.link.check)
+	if s.link.target == 0 {
+		s.finishLinkOnEmpty()
+		return
+	}
+	if !s.link.check.Allowed {
+		if cb := s.props.Events.OnConnectRejected; cb != nil {
+			from, to := s.link.source, s.link.target
+			if s.link.sourceDir != graph.Out {
+				from, to = to, from
 			}
+			cb(from, to, s.link.check)
 		}
 		return
 	}
@@ -943,6 +1115,50 @@ func (s *NodeEditorState) finishLink() {
 	s.invalidate()
 }
 
+// finishLinkOnEmpty handles a link released on empty canvas: it may ask the
+// host to create a node, open the built-in palette, detach a reconnected edge,
+// or do nothing. The options decide, and the zero value keeps the old no-op.
+func (s *NodeEditorState) finishLinkOnEmpty() {
+	world := s.link.pointer
+	screen := s.View.WorldToScreen(world)
+	if s.props.Links.CreateOnEmpty {
+		if cb := s.props.Events.OnCreateNodeMenu; cb != nil {
+			cb(NodeEditorCreate{
+				World: world, Screen: screen,
+				SourceNode: s.link.sourceNode, SourcePort: s.link.source, Direction: s.link.sourceDir,
+				Edge: s.link.edge,
+			})
+			return
+		}
+	}
+	if s.props.Links.PaletteOnEmpty && s.openAddFromLink(world, screen, s.link.source, s.link.edge) {
+		return
+	}
+	if s.props.Links.DetachOnEmpty && s.link.edge != 0 {
+		s.detachLinkEdge(s.link.edge)
+	}
+}
+
+// detachLinkEdge removes an edge through the history, for a reconnect that
+// ends on empty canvas.
+func (s *NodeEditorState) detachLinkEdge(id graph.EdgeID) bool {
+	g := s.active
+	if g == nil || g.Edges[id] == nil {
+		return false
+	}
+	cmd := graph.NewRemoveEdges(g, []graph.EdgeID{id})
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.Selection.Clear()
+	s.selectionChanged()
+	s.fullGeometry()
+	s.diagRev = 0
+	s.pendingChange(NodeEditorChangeDisconnect, "Disconnect", nil, []graph.EdgeID{id})
+	s.invalidate()
+	return true
+}
+
 func (s *NodeEditorState) rejectConnect(from, to graph.PortID, err error) {
 	if ce, ok := err.(*graph.ConnectError); ok {
 		if cb := s.props.Events.OnConnectRejected; cb != nil {
@@ -973,6 +1189,9 @@ func (s *NodeEditorState) updateMarquee(world graph.Point) {
 		}
 	}
 	for _, id := range s.edgeGrid.Query(r) {
+		if e := g.Edges[id]; e == nil || !s.edgeShown(e) {
+			continue
+		}
 		if p, ok := s.paths[id]; ok && p.IntersectsRect(r) {
 			sel.AddEdge(id)
 		}
@@ -1000,9 +1219,123 @@ func (s *NodeEditorState) updateHover(world graph.Point) {
 	h := s.hitTest(world)
 	if h != s.hover {
 		s.hover = h
+		if cb := s.props.Events.OnHover; cb != nil {
+			cb(NodeEditorHover{
+				Target: h.ref(), World: world,
+				Screen: s.View.WorldToScreen(world),
+			})
+		}
 		s.invalidate()
 	}
 	s.updateCursor()
+}
+
+// clearHover drops the pointer target when it leaves the canvas, so a host
+// tooltip does not stay behind.
+func (s *NodeEditorState) clearHover() {
+	if s == nil || s.hover.kind == hitNone {
+		return
+	}
+	s.hover = nodeEditorHit{}
+	if cb := s.props.Events.OnHover; cb != nil {
+		cb(NodeEditorHover{})
+	}
+	s.updateCursor()
+	s.invalidate()
+}
+
+// ref names the entity a hit points at; an empty hit is EntityNone.
+func (h nodeEditorHit) ref() graph.EntityRef {
+	switch h.kind {
+	case hitNode:
+		return graph.NodeRef(h.node)
+	case hitPort:
+		return graph.PortRef(h.port)
+	case hitEdge:
+		return graph.EdgeRef(h.edge)
+	case hitReroute:
+		return graph.EdgeRef(h.edge)
+	case hitGroup:
+		return graph.GroupRef(h.group)
+	case hitAnnotation:
+		return graph.AnnotationRef(h.annotation)
+	case hitBundle:
+		return graph.BundleRef(h.bundle)
+	}
+	return graph.EntityRef{}
+}
+
+// edgeShown reports whether a wire is painted and takes the pointer under the
+// current LinkVisibility. Selection and run state always stay visible, so a
+// hidden view never strands an entity the host can still act on.
+func (s *NodeEditorState) edgeShown(e *graph.Edge) bool {
+	if e == nil {
+		return false
+	}
+	switch s.props.LinkVisibility {
+	case NodeEditorLinkHidden:
+		return s.edgeAlwaysShown(e)
+	case NodeEditorLinkOnHover:
+		if s.edgeAlwaysShown(e) {
+			return true
+		}
+		if s.hover.kind == hitEdge && s.hover.edge == e.ID {
+			return true
+		}
+		if s.hover.kind == hitReroute && s.hover.edge == e.ID {
+			return true
+		}
+		return s.hoveredNode() != 0 && s.edgeTouchesNode(e, s.hoveredNode())
+	default:
+		return true
+	}
+}
+
+func (s *NodeEditorState) edgeAlwaysShown(e *graph.Edge) bool {
+	if s.Selection.HasEdge(e.ID) {
+		return true
+	}
+	return s.props.Runtime != nil && s.props.Runtime.ActiveEdges[e.ID]
+}
+
+func (s *NodeEditorState) hoveredNode() graph.NodeID {
+	switch s.hover.kind {
+	case hitNode:
+		return s.hover.node
+	case hitPort:
+		if s.active != nil {
+			if p := s.active.Ports[s.hover.port]; p != nil {
+				return p.Node
+			}
+		}
+		return s.hover.node
+	}
+	return 0
+}
+
+func (s *NodeEditorState) edgeTouchesNode(e *graph.Edge, node graph.NodeID) bool {
+	if s.active == nil || e == nil {
+		return false
+	}
+	a, b := s.active.Ports[e.From], s.active.Ports[e.To]
+	return a != nil && a.Node == node || b != nil && b.Node == node
+}
+
+// bundleShown reports whether a tie is painted. It follows its members: a tie
+// with every wire hidden goes with them.
+func (s *NodeEditorState) bundleShown(b *graph.Bundle) bool {
+	if b == nil || s.active == nil {
+		return false
+	}
+	if s.props.LinkVisibility == NodeEditorLinkAlways {
+		return true
+	}
+	for _, id := range b.Edges {
+		if s.edgeShown(s.active.Edges[id]) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *NodeEditorState) updateCursor() {
@@ -1019,6 +1352,8 @@ func (s *NodeEditorState) updateCursor() {
 		cur = style.CursorGrabbing
 	case modeResize:
 		cur = nodeResizeCursor(s.resize.handle)
+	case modeAnnotationResize:
+		cur = nodeResizeCursor(s.aresize.handle)
 	case modeGroupRegion:
 		cur = style.CursorCrosshair
 	case modePressNode, modePressGroup, modePressAnnotation, modePressBundle:
@@ -1117,9 +1452,32 @@ func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
 			return nodeEditorHit{kind: hitAnnotation, annotation: an.ID}
 		}
 	}
+	if s.props.Links.Reroute {
+		pointR := s.rerouteHitRadius() / zoom
+		best = pointR
+		var pointHit nodeEditorHit
+		for _, id := range s.edgeGrid.Query(graph.RectXY(world.X-pointR, world.Y-pointR, 2*pointR, 2*pointR)) {
+			e := g.Edges[id]
+			if e == nil || !s.edgeShown(e) {
+				continue
+			}
+			for i, at := range e.Points {
+				if d := at.Distance(world); d <= best {
+					best = d
+					pointHit = nodeEditorHit{kind: hitReroute, edge: id, point: i}
+				}
+			}
+		}
+		if pointHit.kind == hitReroute {
+			return pointHit
+		}
+	}
 	edgeR := s.edgeHitWidth() / zoom
 	best = edgeR
 	for _, id := range s.edgeGrid.Query(graph.RectXY(world.X-edgeR, world.Y-edgeR, 2*edgeR, 2*edgeR)) {
+		if e := g.Edges[id]; e == nil || !s.edgeShown(e) {
+			continue
+		}
 		p, ok := s.paths[id]
 		if !ok {
 			continue
@@ -1175,7 +1533,7 @@ func (s *NodeEditorState) bundleAt(world graph.Point, zoom float64) (graph.Bundl
 	var best graph.BundleID
 	bestD := math.Inf(1)
 	for _, b := range g.Bundles {
-		if b == nil || !s.bundleVisible(b) {
+		if b == nil || !s.bundleVisible(b) || !s.bundleShown(b) {
 			continue
 		}
 		dir := s.bundleDir[b.ID]
@@ -1305,15 +1663,127 @@ func (s *NodeEditorState) doubleClick(hit nodeEditorHit) {
 		if s.props.DoubleClickEntersSubgraph {
 			s.EnterSubgraph(s.root, node)
 		}
+	case hitReroute:
+		if s.props.Links.Reroute {
+			s.removePoint(hit.edge, hit.point)
+		}
+	case hitEdge:
+		if s.props.Links.Reroute {
+			s.insertPoint(hit.edge, s.pressAt)
+		}
 	case hitGroup:
 		// SetGroupCollapsed keeps the gesture on the history and respects
-		// ReadOnly, which a bare double click must not bypass.
+		// ReadOnly, which a bare double click must not bypass. A host that
+		// edits the title takes the title-bar click instead.
 		if gr := s.active.Groups[hit.group]; gr != nil {
-			s.SetGroupCollapsed(gr.ID, !gr.Collapsed)
+			if s.props.InlineTextEditing && s.groupTitleAt(gr, s.pressAt) && s.openGroupTitleEditor(gr.ID) {
+				return
+			}
+			if cb := s.props.Events.OnGroupTitleDoubleClick; cb != nil && s.groupTitleAt(gr, s.pressAt) {
+				cb(gr.ID)
+			} else {
+				s.SetGroupCollapsed(gr.ID, !gr.Collapsed)
+			}
 		}
 	case hitAnnotation:
-		// Double-click on a note is left to the host's menu or editor.
+		if s.props.InlineTextEditing && s.openAnnotationEditor(hit.annotation) {
+			return
+		}
+		if cb := s.props.Events.OnAnnotationDoubleClick; cb != nil {
+			cb(hit.annotation)
+		}
 	}
+}
+
+// groupTitleAt reports whether a world point lies on a group's title bar.
+func (s *NodeEditorState) groupTitleAt(gr *graph.Group, world graph.Point) bool {
+	if gr == nil {
+		return false
+	}
+	r := groupFrame(gr)
+	if r.Empty() {
+		return false
+	}
+	h := float64(nodeGroupHeader)
+	if gr.Collapsed || h > r.H {
+		h = r.H
+	}
+	return world.X >= r.X && world.X < r.Right() && world.Y >= r.Y && world.Y < r.Y+h
+}
+
+// insertPoint adds a waypoint at world. Its index follows the route's travel
+// so a point added in the middle of existing ones keeps that order.
+func (s *NodeEditorState) insertPoint(id graph.EdgeID, world graph.Point) bool {
+	g := s.active
+	if g == nil || g.Edges[id] == nil || s.props.ReadOnly {
+		return false
+	}
+	e := g.Edges[id]
+	after := append([]graph.Point(nil), e.Points...)
+	idx := s.pointIndex(e, world)
+	after = append(after, graph.Point{})
+	copy(after[idx+1:], after[idx:])
+	after[idx] = world
+	return s.setEdgePoints(id, after, "Add link point")
+}
+
+func (s *NodeEditorState) removePoint(id graph.EdgeID, idx int) bool {
+	g := s.active
+	if g == nil || g.Edges[id] == nil || s.props.ReadOnly {
+		return false
+	}
+	points := g.Edges[id].Points
+	if idx < 0 || idx >= len(points) {
+		return false
+	}
+	after := make([]graph.Point, 0, len(points)-1)
+	after = append(after, points[:idx]...)
+	after = append(after, points[idx+1:]...)
+	return s.setEdgePoints(id, after, "Remove link point")
+}
+
+// pointIndex orders a new waypoint among the existing ones by its projection
+// onto the port-to-port travel.
+func (s *NodeEditorState) pointIndex(e *graph.Edge, world graph.Point) int {
+	from, to, _, _, ok := s.edgeEnds(e)
+	if !ok {
+		return len(e.Points)
+	}
+	d := to.Sub(from)
+	sq := d.Dot(d)
+	if sq < 1 {
+		return len(e.Points)
+	}
+	at := world.Sub(from).Dot(d) / sq
+	idx := 0
+	for _, p := range e.Points {
+		if p.Sub(from).Dot(d)/sq <= at {
+			idx++
+		}
+	}
+	return idx
+}
+
+// setEdgePoints writes a route through the history and selects its edge.
+func (s *NodeEditorState) setEdgePoints(id graph.EdgeID, points []graph.Point, name string) bool {
+	g := s.active
+	if g == nil || g.Edges[id] == nil || s.props.ReadOnly {
+		return false
+	}
+	cmd := graph.NewSetEdgePoints(g, id, points, "", name)
+	if cmd == nil {
+		return false
+	}
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.updateEdgePath(g.Edges[id])
+	s.Selection.Clear()
+	s.Selection.AddEdge(id)
+	s.selectionChanged()
+	s.pendingChange(NodeEditorChangeReroute, name, nil, []graph.EdgeID{id})
+	s.invalidate()
+	return true
 }
 
 // snapDrag adjusts a drag delta to the grid or to another node's edges. It

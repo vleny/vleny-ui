@@ -454,7 +454,7 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 	moving := false
 	for _, id := range ids {
 		e := g.Edges[id]
-		if e == nil {
+		if e == nil || !s.edgeShown(e) {
 			continue
 		}
 		if s.mode == modeLink && s.link.edge == id {
@@ -474,6 +474,7 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 				view.Label = s.props.EdgeLabel(view)
 			}
 			s.props.EdgeRenderer(p, view)
+			s.drawEdgePoints(p, e, k, zoom)
 			continue
 		}
 		dash := s.edgeDash(view)
@@ -499,6 +500,7 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 				p.StrokePath(&line, (view.Width+3)/k, s.tk.Accent.Alpha(0.22))
 			}
 			s.strokeEdgePath(p, &line, k, view.Width, view.Color, dash, now)
+			s.drawEdgePoints(p, e, k, zoom)
 			continue
 		}
 		if hot {
@@ -507,6 +509,7 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 		}
 		s.edgeRoute(p, path, k, view.Width, view.Color, dash, now)
 		s.drawArrow(p, path.Last(), k, zoom, view.Color)
+		s.drawEdgePoints(p, e, k, zoom)
 		if low {
 			continue
 		}
@@ -585,6 +588,7 @@ func (s *NodeEditorState) edgeView(e *graph.Edge, path graph.Path, from, to *gra
 		Edge: e, Path: path, From: from, To: to, FromNode: fromNode, ToNode: toNode,
 		Bundle: bundle, Selected: selected, Hovered: hovered, Active: active, Disabled: disabled,
 		Color: col, Width: width, Zoom: float64(zoom), Label: e.Label,
+		Waypoints: append([]graph.Point(nil), e.Points...),
 	}
 }
 
@@ -688,6 +692,27 @@ func (s *NodeEditorState) edgeDashStroke(dash EdgeDash, k float32, now time.Time
 	}
 	s.dashBuf = lengths
 	return float32(phase) / k, lengths
+}
+
+// drawEdgePoints paints a wire's waypoints as small screen-sized dots. They
+// are editing handles, so an EdgeRenderer does not replace them.
+func (s *NodeEditorState) drawEdgePoints(p *ui.Painter, e *graph.Edge, k, zoom float32) {
+	if e == nil || len(e.Points) == 0 || s.tk == nil {
+		return
+	}
+	r := float32(nodeRerouteRadius) / zoom
+	ring := float32(nodeRerouteRingWidth) / k
+	for i, at := range e.Points {
+		active := s.mode == modeRerouteDrag && s.drag.edge == e.ID && s.drag.point == i
+		hovered := s.hover.kind == hitReroute && s.hover.edge == e.ID && s.hover.point == i
+		fill, border := s.tk.SurfaceOverlay, s.tk.AccentBorder
+		if active || hovered {
+			fill, border = s.tk.Accent, s.tk.Accent
+		}
+		box := ui.Rect{X: float32(at.X) - r, Y: float32(at.Y) - r, W: r * 2, H: r * 2}
+		p.Fill(box, fill, r)
+		p.Border(box, border, ring, r)
+	}
 }
 
 func (s *NodeEditorState) drawArrow(p *ui.Painter, c graph.Curve, k, zoom float32, col style.Color) {
@@ -946,7 +971,7 @@ func (s *NodeEditorState) drawBundles(p *ui.Painter, vis graph.Rect, k, zoom flo
 		if b == nil {
 			continue
 		}
-		if !s.bundleVisible(b) || !vis.Inflate(24).Contains(b.At) {
+		if !s.bundleVisible(b) || !s.bundleShown(b) || !vis.Inflate(24).Contains(b.At) {
 			continue
 		}
 		selected := s.Selection.HasBundle(b.ID)
@@ -1053,6 +1078,7 @@ func (s *NodeEditorState) drawNode(p *ui.Painter, area ui.Rect, n *graph.Node, k
 	}
 
 	body := graph.Rect{X: r.X, Y: r.Y + gm.header.H, W: r.W, H: r.H - gm.header.H}
+	view := s.nodeView(n, gm, body)
 	p.Transform(s.worldTransform(area.X, area.Y, k).Around(0, 0), func() {
 		if float32(r.H)*zoom < float32(nodeLODHeight) {
 			p.Fill(rect, bodyFill, radius)
@@ -1084,7 +1110,6 @@ func (s *NodeEditorState) drawNode(p *ui.Painter, area ui.Rect, n *graph.Node, k
 		}
 
 		if body.W > 0 && body.H > 0 {
-			view := s.nodeView(n, gm, body)
 			renderer := s.props.DefaultRenderer
 			if r, ok := s.props.Renderers[n.Type]; ok && r != nil {
 				renderer = r
@@ -1119,6 +1144,13 @@ func (s *NodeEditorState) drawNode(p *ui.Painter, area ui.Rect, n *graph.Node, k
 				p.Fill(bar, tk.Accent, 1.5/k)
 			}
 		}
+		decorator := s.props.DefaultDecorator
+		if d, ok := s.props.Decorators[n.Type]; ok && d != nil {
+			decorator = d
+		}
+		if decorator != nil {
+			decorator(p, view)
+		}
 	})
 	s.paintTexts(p, area, s.texts, zoom)
 }
@@ -1135,7 +1167,11 @@ func (s *NodeEditorState) nodeView(n *graph.Node, gm *nodeGeom, body graph.Rect)
 		if p == nil {
 			continue
 		}
-		pv := NodePortView{Port: p, Center: gm.ports[pid], Connected: s.connected[pid]}
+		pv := NodePortView{
+			Port: p, Center: gm.ports[pid], Connected: s.connected[pid],
+			Color:   s.portColor(p),
+			Hovered: s.hover.kind == hitPort && s.hover.port == pid,
+		}
 		if s.props.Runtime != nil {
 			if v, ok := s.props.Runtime.PortValues[pid]; ok {
 				pv.Value, pv.HasValue = v, true
@@ -1463,6 +1499,7 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 	}
 	s.drawResizeHandles(p, ox, oy)
 	s.drawGroupResizeHandles(p, ox, oy)
+	s.drawAnnotationResizeHandles(p, ox, oy)
 	if s.mode == modeNodeDrag && s.dropChangesMembership() {
 		// The frame a release would join is outlined before the drop, so a
 		// drag across several frames shows the one it will land in.

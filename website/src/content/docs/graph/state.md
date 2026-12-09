@@ -7,6 +7,7 @@ entries:
   - "NodeEditorAxis"
   - "NodeEditorAlignment"
   - "AlignSelection"
+  - "RaiseSelection"
   - "GroupSelection"
   - "UngroupSelection"
   - "CreateGroup"
@@ -100,6 +101,7 @@ type NodeEditorState struct {
 | 方法 | 说明 |
 | --- | --- |
 | `AlignSelection(axis, align)` | 至少两个节点对齐到共享边或中心。 |
+| `RaiseSelection()` | 把选中节点抬到所有其他节点之上，保持相对顺序；一次撤销可还原。 |
 | `DistributeSelection(axis)` | 至少三个节点沿轴等距分布，首尾不动。 |
 | `SetSelectionDisabled(bool)` | 禁用或启用选中节点。 |
 | `SetSelectionBypassed(bool)` | 旁路或恢复选中节点。 |

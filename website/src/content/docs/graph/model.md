@@ -8,12 +8,25 @@ entries:
   - "History"
   - "Selection"
   - "Bundle"
+  - "Edge"
   - "Path"
   - "Clipboard"
   - "Command"
   - "GroupState"
   - "SetGroupStatesCommand"
   - "SetNodeGroupsCommand"
+  - "SetEdgePointsCommand"
+  - "AnnotationState"
+  - "SetAnnotationStatesCommand"
+  - "CheckConnectExcluding"
+  - "Converts"
+  - "RaiseNodes"
+  - "BoundaryPorts"
+  - "BoundaryPortFor"
+  - "AddBoundaryPort"
+  - "RemoveBoundaryPort"
+  - "NewAddBoundaryPort"
+  - "NewRemoveBoundaryPort"
   - "NewGroup"
 order: 3
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/graph/model.go"
@@ -78,6 +91,11 @@ func Decode(data []byte) (*Graph, error)
 - 组框与成员关系分开存：`Group.Rect`、`Title`、`Color`、`Collapsed` 用 `NewSetGroupStates` 修改，成员的 `Node.Group` 用 `NewSetNodeGroups` 修改；`NewGroup` 添加空组。
 - 删除节点会原子清理依附的边与悬空引用；单独删除边不会删除端口。
 - 边可以带 `Label`，随图存档；`NodeEditor` 默认画在中点，文本与自绘形态由画布决定。
+- 边可以有 `Points` 转折点，随图存档；它们只改变走线与命中，不改变连接。`NewSetEdgePoints` 与 `History` 一起提供可撤销的加点、移点与删点。
+- 注释的文本、矩形与颜色可用 `NewSetAnnotationStates` 一起改；`NewMoveAnnotations` 只移动。
+- `RaiseNodes` 直接把节点抬到所有其他节点之上，保持相对顺序；它是表现顺序修改，不进历史；需要撤销时由调用方捕获前后状态。
+- `CheckConnectExcluding` 在检查时忽略一条旧边，用于“拿起已连接输入换源输出”的改接手势；`Registry.Converts` 只做类型兼容判断，供节点筛选使用。
+- 子图宿主的代理端口用 `BoundaryPorts` 读取、`AddBoundaryPort` / `RemoveBoundaryPort` 增删，`NewAddBoundaryPort` / `NewRemoveBoundaryPort` 生成可撤销快照；代理端口与内部端口方向、类型一致，展开时按它们还原连接。
 - 连接前可用 `CheckConnect` 得到允许 / 拒绝原因；`Graph.AddEdge` 会再校验一次。
 - 序列化带 `schemaVersion` 与节点类型版本；配合注册表读取时，未知类型与已弃用类型成为占位节点，不丢数据。
 - `Runtime` 不写入 `Encode` 的结果。

@@ -195,10 +195,11 @@ type wirePort struct {
 }
 
 type wireEdge struct {
-	ID    EdgeID `json:"id"`
-	From  PortID `json:"from"`
-	To    PortID `json:"to"`
-	Label string `json:"label,omitempty"`
+	ID     EdgeID  `json:"id"`
+	From   PortID  `json:"from"`
+	To     PortID  `json:"to"`
+	Label  string  `json:"label,omitempty"`
+	Points []Point `json:"points,omitempty"`
 }
 
 type wireSubgraph struct {
@@ -268,7 +269,10 @@ func graphToWire(g *Graph) (*wireGraph, error) {
 	sort.Slice(edgeIDs, func(i, j int) bool { return edgeIDs[i] < edgeIDs[j] })
 	for _, id := range edgeIDs {
 		e := g.Edges[id]
-		w.Edges = append(w.Edges, wireEdge{ID: id, From: e.From, To: e.To, Label: e.Label})
+		w.Edges = append(w.Edges, wireEdge{
+			ID: id, From: e.From, To: e.To, Label: e.Label,
+			Points: append([]Point(nil), e.Points...),
+		})
 	}
 	for _, gr := range g.SortedGroups() {
 		w.Groups = append(w.Groups, gr)
@@ -383,7 +387,10 @@ func wireToGraph(w *wireGraph) (*Graph, error) {
 		if g.Ports[we.From] == nil || g.Ports[we.To] == nil {
 			return nil, fmt.Errorf("graph: decode: edge %d has a dangling port", we.ID)
 		}
-		e := &Edge{ID: we.ID, From: we.From, To: we.To, Label: we.Label}
+		e := &Edge{
+			ID: we.ID, From: we.From, To: we.To, Label: we.Label,
+			Points: append([]Point(nil), we.Points...),
+		}
 		g.Edges[e.ID] = e
 		g.bumpNext(uint64(e.ID))
 	}

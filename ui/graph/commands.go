@@ -139,8 +139,7 @@ func NewRemoveNodes(g *Graph, ids []NodeID) *RemoveNodesCommand {
 	}
 	for _, e := range g.SortedEdges() {
 		if ports[e.From] || ports[e.To] {
-			cp := *e
-			c.Edges = append(c.Edges, &cp)
+			c.Edges = append(c.Edges, cloneEdge(e))
 		}
 	}
 	return c
@@ -393,8 +392,7 @@ func NewAddEdge(e *Edge) *AddEdgeCommand {
 	if e == nil {
 		return &AddEdgeCommand{Name: "Connect"}
 	}
-	cp := *e
-	return &AddEdgeCommand{Name: "Connect", Edge: &cp}
+	return &AddEdgeCommand{Name: "Connect", Edge: cloneEdge(e)}
 }
 
 func (c *AddEdgeCommand) Label() string { return labelOr(c.Name, "Connect") }
@@ -426,8 +424,7 @@ func NewRemoveEdges(g *Graph, ids []EdgeID) *RemoveEdgesCommand {
 			continue
 		}
 		seen[id] = true
-		cp := *e
-		c.Edges = append(c.Edges, &cp)
+		c.Edges = append(c.Edges, cloneEdge(e))
 	}
 	return c
 }
@@ -445,6 +442,150 @@ func (c *RemoveEdgesCommand) Revert(g *Graph) {
 	}
 }
 func (c *RemoveEdgesCommand) Merge(Command) bool { return false }
+
+// SetEdgePointsCommand replaces an edge's waypoints. A gesture key lets a
+// pointer drag merge its updates into one history step.
+type SetEdgePointsCommand struct {
+	Name    string
+	Gesture string
+	Edge    EdgeID
+	Before  []Point
+	After   []Point
+}
+
+// NewSetEdgePoints captures an edge's waypoints and returns a command that
+// replaces them with after. It returns nil when the edge is missing.
+func NewSetEdgePoints(g *Graph, id EdgeID, after []Point, gesture, name string) *SetEdgePointsCommand {
+	if g == nil || g.Edges[id] == nil {
+		return nil
+	}
+	return &SetEdgePointsCommand{
+		Name: name, Gesture: gesture, Edge: id,
+		Before: append([]Point(nil), g.Edges[id].Points...),
+		After:  append([]Point(nil), after...),
+	}
+}
+
+func (c *SetEdgePointsCommand) Label() string { return labelOr(c.Name, "Move point") }
+
+func (c *SetEdgePointsCommand) Apply(g *Graph) error {
+	if e := g.Edges[c.Edge]; e != nil {
+		e.Points = append([]Point(nil), c.After...)
+		g.touch()
+	}
+	return nil
+}
+
+func (c *SetEdgePointsCommand) Revert(g *Graph) {
+	if e := g.Edges[c.Edge]; e != nil {
+		e.Points = append([]Point(nil), c.Before...)
+		g.touch()
+	}
+}
+
+func (c *SetEdgePointsCommand) Merge(next Command) bool {
+	n, ok := next.(*SetEdgePointsCommand)
+	if !ok || n.Edge != c.Edge || n.Gesture == "" || n.Gesture != c.Gesture {
+		return false
+	}
+	c.After = append([]Point(nil), n.After...)
+	return true
+}
+
+// AnnotationState is the mutable part of a note. A command carries both sides,
+// so undo restores text, frame and palette key together.
+type AnnotationState struct {
+	Text   string
+	Rect   Rect
+	Color  string
+	Anchor NodeID
+}
+
+// StateOfAnnotation reads a note's state.
+func StateOfAnnotation(a *Annotation) AnnotationState {
+	if a == nil {
+		return AnnotationState{}
+	}
+	return AnnotationState{Text: a.Text, Rect: a.Rect, Color: a.Color, Anchor: a.Anchor}
+}
+
+// ApplyAnnotationState writes a state to a note.
+func ApplyAnnotationState(a *Annotation, s AnnotationState) {
+	if a == nil {
+		return
+	}
+	a.Text, a.Rect, a.Color, a.Anchor = s.Text, s.Rect, s.Color, s.Anchor
+}
+
+// SetAnnotationStatesCommand changes note text, frames or palette keys. A
+// gesture key merges repeated edits of the same notes, so a resize drag is one
+// history step.
+type SetAnnotationStatesCommand struct {
+	Name    string
+	Gesture string
+	Before  map[AnnotationID]AnnotationState
+	After   map[AnnotationID]AnnotationState
+}
+
+// NewSetAnnotationStates captures before and applies after, one map per side.
+func NewSetAnnotationStates(before, after map[AnnotationID]AnnotationState, gesture, name string) *SetAnnotationStatesCommand {
+	return &SetAnnotationStatesCommand{
+		Name: name, Gesture: gesture,
+		Before: cloneAnnotationStates(before), After: cloneAnnotationStates(after),
+	}
+}
+
+func (c *SetAnnotationStatesCommand) Label() string { return labelOr(c.Name, "Change note") }
+
+func (c *SetAnnotationStatesCommand) Apply(g *Graph) error {
+	for id, s := range c.After {
+		if a := g.Annotations[id]; a != nil {
+			ApplyAnnotationState(a, s)
+		}
+	}
+	g.touch()
+	return nil
+}
+
+func (c *SetAnnotationStatesCommand) Revert(g *Graph) {
+	for id, s := range c.Before {
+		if a := g.Annotations[id]; a != nil {
+			ApplyAnnotationState(a, s)
+		}
+	}
+	g.touch()
+}
+
+func (c *SetAnnotationStatesCommand) Merge(next Command) bool {
+	n, ok := next.(*SetAnnotationStatesCommand)
+	if !ok || n.Gesture == "" || n.Gesture != c.Gesture || !sameAnnotationStateKeys(c.After, n.After) {
+		return false
+	}
+	for id, s := range n.After {
+		c.After[id] = s
+	}
+	return true
+}
+
+func cloneAnnotationStates(in map[AnnotationID]AnnotationState) map[AnnotationID]AnnotationState {
+	out := make(map[AnnotationID]AnnotationState, len(in))
+	for id, s := range in {
+		out[id] = s
+	}
+	return out
+}
+
+func sameAnnotationStateKeys(a, b map[AnnotationID]AnnotationState) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for id := range a {
+		if _, ok := b[id]; !ok {
+			return false
+		}
+	}
+	return true
+}
 
 // BundlesCommand replaces the graph's bundle set. A bundle carries no geometry
 // of its own, so one whole-set snapshot keeps tie, retie, drag and untie on a

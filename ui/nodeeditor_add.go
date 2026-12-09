@@ -20,13 +20,35 @@ type nodeAddRowKey string
 // It refuses a read-only editor, a missing type system and an empty one: a
 // palette with no rows has nothing to add.
 func (s *NodeEditorState) openAdd(world, screen graph.Point) bool {
-	if s == nil || !s.props.AddSearch || s.props.ReadOnly {
+	return s.openAddAt(world, screen, 0, 0, false)
+}
+
+// openAddFromLink opens the palette for a link released on empty canvas. It
+// remembers the source port and the edge a reconnect replaces so choosing a
+// row can connect it.
+func (s *NodeEditorState) openAddFromLink(world, screen graph.Point, source graph.PortID, edge graph.EdgeID) bool {
+	return s.openAddAt(world, screen, source, edge, true)
+}
+
+func (s *NodeEditorState) openAddAt(world, screen graph.Point, source graph.PortID, edge graph.EdgeID, fromLink bool) bool {
+	if s == nil || s.props.ReadOnly {
 		return false
 	}
-	if s.activeGraph() == nil || s.props.Registry == nil {
+	if fromLink {
+		if !s.props.Links.PaletteOnEmpty {
+			return false
+		}
+	} else if !s.props.AddSearch {
+		return false
+	}
+	g := s.activeGraph()
+	if g == nil || s.props.Registry == nil {
 		return false
 	}
 	if len(s.props.Registry.NodeTypes()) == 0 {
+		return false
+	}
+	if source != 0 && g.Ports[source] == nil {
 		return false
 	}
 	s.addOpen.Set(true)
@@ -34,6 +56,8 @@ func (s *NodeEditorState) openAdd(world, screen graph.Point) bool {
 	s.addCursor.Set(0)
 	s.addWorld = world
 	s.addAnchor = screen
+	s.addSource = source
+	s.addEdge = edge
 	return true
 }
 
@@ -46,6 +70,8 @@ func (s *NodeEditorState) closeAdd(focus bool) {
 	s.addOpen.Set(false)
 	s.addQuery.Set("")
 	s.addCursor.Set(0)
+	s.addSource = 0
+	s.addEdge = 0
 	if focus && s.ctx != nil && s.area.Valid() {
 		area := s.area
 		s.ctx.Post(func() {
@@ -58,7 +84,8 @@ func (s *NodeEditorState) closeAdd(focus bool) {
 
 // chooseAdd inserts one node of typeID at the palette's world point and
 // closes it. The node goes in through the editor's history, so one undo
-// removes it.
+// removes it. A link-origin palette with AutoConnect also connects the new
+// node to the link's source, replacing the edge the drag took over.
 func (s *NodeEditorState) chooseAdd(typeID graph.NodeTypeID) bool {
 	if s == nil {
 		return false
@@ -78,8 +105,21 @@ func (s *NodeEditorState) chooseAdd(typeID graph.NodeTypeID) bool {
 	if err != nil || n == nil {
 		return false
 	}
-	cmd := graph.NewAddNode(staged, n.ID)
-	cmd.Name = "Add node"
+	addCmd := graph.NewAddNode(staged, n.ID)
+	addCmd.Name = "Add node"
+	cmds := []graph.Command{addCmd}
+	if s.addSource != 0 && s.props.Links.AutoConnect {
+		if from, to, ok := s.linkTarget(staged, n, s.addSource, s.addEdge); ok {
+			if s.addEdge != 0 && g.Edges[s.addEdge] != nil {
+				cmds = append(cmds, graph.NewRemoveEdges(g, []graph.EdgeID{s.addEdge}))
+			}
+			cmds = append(cmds, graph.NewConnect(from, to, reg))
+		}
+	}
+	var cmd graph.Command = cmds[0]
+	if len(cmds) > 1 {
+		cmd = &graph.CompositeCommand{Name: "Add node", Commands: cmds}
+	}
 	if err := s.History.Do(g, cmd); err != nil {
 		return false
 	}
@@ -90,11 +130,99 @@ func (s *NodeEditorState) chooseAdd(typeID graph.NodeTypeID) bool {
 	s.diagRev = 0
 	label := n.Title
 	if label == "" {
-		label = cmd.Name
+		label = addCmd.Name
 	}
 	s.pendingChange(NodeEditorChangeAdd, label, []graph.NodeID{n.ID}, nil)
 	s.closeAdd(true)
 	return true
+}
+
+// linkTarget finds the first port on the new node that accepts the link's
+// source. oldEdge is ignored so a reconnect can reuse its port.
+func (s *NodeEditorState) linkTarget(g *graph.Graph, n *graph.Node, source graph.PortID, oldEdge graph.EdgeID) (from, to graph.PortID, ok bool) {
+	reg := s.props.Registry
+	sp := g.Ports[source]
+	if sp == nil || n == nil {
+		return 0, 0, false
+	}
+	for _, p := range g.PortsOf(n.ID) {
+		if p == nil {
+			continue
+		}
+		switch {
+		case sp.Direction == graph.Out && p.Direction == graph.In:
+			from, to = sp.ID, p.ID
+		case sp.Direction == graph.In && p.Direction == graph.Out:
+			from, to = p.ID, sp.ID
+		default:
+			continue
+		}
+		var check graph.ConnectCheck
+		if oldEdge != 0 {
+			check = g.CheckConnectExcluding(reg, from, to, oldEdge)
+		} else {
+			check = g.CheckConnect(reg, from, to)
+		}
+		if check.Allowed {
+			return from, to, true
+		}
+	}
+	return 0, 0, false
+}
+
+// filterAddTypes keeps the node types that have a port the link's source can
+// connect to. It is the type-only half of CheckConnect, so a candidate with a
+// full port still appears; the connect step reports the real rejection.
+func (s *NodeEditorState) filterAddTypes(types []*graph.NodeType) []*graph.NodeType {
+	g := s.activeGraph()
+	if g == nil {
+		return nil
+	}
+	sp := g.Ports[s.addSource]
+	if sp == nil {
+		return types
+	}
+	out := make([]*graph.NodeType, 0, len(types))
+	for _, t := range types {
+		if t != nil && s.typeAcceptsLink(g, t, sp) {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+func (s *NodeEditorState) typeAcceptsLink(g *graph.Graph, t *graph.NodeType, sp *graph.Port) bool {
+	reg := s.props.Registry
+	var specs []graph.PortSpec
+	switch sp.Direction {
+	case graph.Out:
+		specs = t.Inputs
+	case graph.In:
+		specs = t.Outputs
+	default:
+		return false
+	}
+	if len(specs) == 0 {
+		return false
+	}
+	if g.Rules.SkipTypeCheck {
+		return true
+	}
+	for _, spec := range specs {
+		from, to := sp.DataType, spec.DataType
+		if sp.Direction == graph.In {
+			from, to = spec.DataType, sp.DataType
+		}
+		kind, ok := reg.Converts(from, to)
+		if !ok {
+			continue
+		}
+		if kind == graph.ExplicitConversion && g.Rules.RejectConversions {
+			continue
+		}
+		return true
+	}
+	return false
 }
 
 // addCommands turns the registered types into palette rows. The label is the
@@ -123,7 +251,10 @@ func (s *NodeEditorState) buildAddPalette() {
 		return
 	}
 	types := s.props.Registry.NodeTypes()
-	if len(types) == 0 {
+	if s.addSource != 0 && s.props.Links.FilterPalette {
+		types = s.filterAddTypes(types)
+	}
+	if len(types) == 0 && s.addSource == 0 {
 		return
 	}
 	tk, labels := theme.Of(), s.props.Labels

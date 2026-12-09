@@ -429,3 +429,199 @@ func (s *NodeEditorState) drawResizeHandles(p *ui.Painter, ox, oy float32) {
 		}
 	}
 }
+
+// canResizeAnnotation reports whether a note may show and use frame handles.
+func (s *NodeEditorState) canResizeAnnotation(id graph.AnnotationID) bool {
+	if !s.props.ResizableAnnotations || s.props.ReadOnly || s.active == nil {
+		return false
+	}
+	a := s.active.Annotations[id]
+	return a != nil && !a.Rect.Empty()
+}
+
+// annotationResizeHandleNear returns the handle of one note under a world
+// point and its distance, or none. The radius is screen-constant.
+func (s *NodeEditorState) annotationResizeHandleNear(id graph.AnnotationID, world graph.Point) (nodeEditorResizeHandle, float64) {
+	if !s.canResizeAnnotation(id) {
+		return nodeResizeNone, 0
+	}
+	a := s.active.Annotations[id]
+	zoom := s.View.Normalized().Zoom
+	side := float64(s.resizeHandleSize())
+	if a.Rect.W*zoom < side*2 || a.Rect.H*zoom < side*2 {
+		return nodeResizeNone, 0
+	}
+	best := float64(s.resizeHandleRadius()) / zoom
+	hit := nodeResizeNone
+	for _, p := range nodeResizeHandlePoints(a.Rect) {
+		if d := p.at.Distance(world); d <= best {
+			best = d
+			hit = p.handle
+		}
+	}
+	return hit, best
+}
+
+// annotationResizeHandleUnder finds the handle of the lone selected note.
+func (s *NodeEditorState) annotationResizeHandleUnder(world graph.Point) (graph.AnnotationID, nodeEditorResizeHandle) {
+	if !s.props.ResizableAnnotations || s.props.ReadOnly || s.active == nil {
+		return 0, nodeResizeNone
+	}
+	ids := s.Selection.AnnotationIDs()
+	if len(ids) != 1 {
+		return 0, nodeResizeNone
+	}
+	h, _ := s.annotationResizeHandleNear(ids[0], world)
+	return ids[0], h
+}
+
+func (s *NodeEditorState) prepareAnnotationResize(id graph.AnnotationID, handle nodeEditorResizeHandle) bool {
+	if !s.canResizeAnnotation(id) || handle == nodeResizeNone {
+		return false
+	}
+	a := s.active.Annotations[id]
+	s.aresize = nodeEditorAnnotationResize{
+		active: true, handle: handle, annotation: id,
+		start: s.lastWorld, localStart: s.lastLocal,
+		before: graph.StateOfAnnotation(a), gesture: s.nextGesture("note-resize", uint64(id)),
+	}
+	return true
+}
+
+func (s *NodeEditorState) applyAnnotationResize(world graph.Point) {
+	g := s.active
+	rz := &s.aresize
+	if g == nil || !rz.active {
+		return
+	}
+	a := g.Annotations[rz.annotation]
+	if a == nil {
+		return
+	}
+	if s.lastLocal.Distance(rz.localStart) < s.dragThreshold() {
+		return
+	}
+	dx := world.X - rz.start.X
+	dy := world.Y - rz.start.Y
+	step := 0.0
+	if s.props.SnapToGrid {
+		step = s.gridSize()
+	}
+	b := rz.before.Rect
+	left, top, right, bottom := b.X, b.Y, b.Right(), b.Bottom()
+	if rz.handle.changesX() {
+		if rz.handle.west() {
+			left = b.X + dx
+			if step > 0 {
+				left = math.Round(left/step) * step
+			}
+		} else {
+			right = b.Right() + dx
+			if step > 0 {
+				right = math.Round(right/step) * step
+			}
+		}
+	}
+	if rz.handle.changesY() {
+		if rz.handle.north() {
+			top = b.Y + dy
+			if step > 0 {
+				top = math.Round(top/step) * step
+			}
+		} else {
+			bottom = b.Bottom() + dy
+			if step > 0 {
+				bottom = math.Round(bottom/step) * step
+			}
+		}
+	}
+	minW := float64(nodeAnnotationMinWidth)
+	minH := float64(nodeAnnotationMinHeight)
+	if right-left < minW {
+		if rz.handle.west() {
+			left = right - minW
+		} else {
+			right = left + minW
+		}
+	}
+	if bottom-top < minH {
+		if rz.handle.north() {
+			top = bottom - minH
+		} else {
+			bottom = top + minH
+		}
+	}
+	after := rz.before
+	after.Rect = graph.Rect{X: left, Y: top, W: right - left, H: bottom - top}
+	cmd := graph.NewSetAnnotationStates(
+		map[graph.AnnotationID]graph.AnnotationState{rz.annotation: rz.before},
+		map[graph.AnnotationID]graph.AnnotationState{rz.annotation: after},
+		rz.gesture, "Resize note",
+	)
+	if err := s.History.Do(g, cmd); err != nil {
+		return
+	}
+	rz.applied = true
+	s.invalidate()
+}
+
+func (s *NodeEditorState) commitAnnotationResize() {
+	if !s.aresize.active || !s.aresize.applied {
+		return
+	}
+	s.pendingChange(NodeEditorChangeResize, "Resize note", nil, nil)
+	s.invalidate()
+}
+
+// resizeHandleAnnotation picks the note whose frame handles to draw: the one
+// being resized or the lone selected one.
+func (s *NodeEditorState) resizeHandleAnnotation() graph.AnnotationID {
+	if !s.props.ResizableAnnotations || s.props.ReadOnly || s.active == nil {
+		return 0
+	}
+	if s.mode == modeAnnotationResize && s.aresize.active {
+		return s.aresize.annotation
+	}
+	if ids := s.Selection.AnnotationIDs(); len(ids) == 1 {
+		return ids[0]
+	}
+	return 0
+}
+
+// drawAnnotationResizeHandles paints note handles in screen space, matching
+// node and group handles.
+func (s *NodeEditorState) drawAnnotationResizeHandles(p *ui.Painter, ox, oy float32) {
+	id := s.resizeHandleAnnotation()
+	if id == 0 || s.tk == nil || !s.canResizeAnnotation(id) {
+		return
+	}
+	a := s.active.Annotations[id]
+	if a == nil {
+		return
+	}
+	side := s.resizeHandleSize()
+	zoom := s.View.Normalized().Zoom
+	if a.Rect.W*zoom < float64(side)*2 || a.Rect.H*zoom < float64(side)*2 {
+		return
+	}
+	half := side / 2
+	radius := float32(2)
+	active := nodeResizeNone
+	if s.mode == modeAnnotationResize && s.aresize.active {
+		active = s.aresize.handle
+	} else if s.Selection.HasAnnotation(id) {
+		active, _ = s.annotationResizeHandleNear(id, s.lastWorld)
+	}
+	for _, hp := range nodeResizeHandlePoints(a.Rect) {
+		sp := s.worldToScreen(hp.at, ox, oy)
+		box := ui.Rect{X: float32(sp.X) - half, Y: float32(sp.Y) - half, W: side, H: side}
+		fill := s.tk.SurfaceRaised
+		border := s.tk.AccentBorder
+		if hp.handle == active {
+			fill = s.tk.Accent
+			border = s.tk.Accent
+		}
+		p.Fill(box, fill, radius)
+		p.Border(box, border, 1, radius)
+	}
+}
