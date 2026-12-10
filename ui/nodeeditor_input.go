@@ -24,6 +24,7 @@ const (
 	modePressReroute
 	modeRerouteDrag
 	modePressEmpty
+	modePressContext
 	modeNodeDrag
 	modeResize
 	modeGroupResize
@@ -185,7 +186,10 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 	switch ev.Button {
 	case 0:
 	case 1:
-		s.contextMenu(ev)
+		// A right press only arms the menu. The menu opens on release, so a
+		// press that never lifts leaves nothing behind and the anchor is where
+		// the user finished the click.
+		s.input.mode = modePressContext
 		return true
 	case 2:
 		s.startPan()
@@ -678,6 +682,10 @@ func (s *NodeEditorState) pointerMove(ev ui.PointerEvent) bool {
 		s.input.mode = modeLink
 		s.updateLink(world)
 		return true
+	case modePressContext:
+		// A right press is one click: moving before release keeps it armed,
+		// and the menu opens where the button comes up.
+		return true
 	case modePressEmpty:
 		if s.dragDistance() < s.dragThreshold() {
 			return true
@@ -808,6 +816,10 @@ func (s *NodeEditorState) pointerUp(ev ui.PointerEvent) bool {
 		// A click on a waypoint only selects its edge.
 	case modePressEdge:
 		// A click on an edge only selects it.
+	case modePressContext:
+		// The complete right click opens the menu. A canceled press that never
+		// lifts its button opens nothing.
+		s.contextMenuAt(s.input.lastWorld, s.input.lastLocal)
 	case modePressEmpty:
 		// A pan-on-empty press kept the selection so a drag could move the
 		// view without clearing it; a click that never moved clears here.
@@ -1697,11 +1709,6 @@ func (s *NodeEditorState) nearestPort(world graph.Point, radius float64, skip gr
 		}
 	}
 	return port, node, at, port != 0
-}
-
-func (s *NodeEditorState) contextMenu(ev ui.PointerEvent) {
-	local := s.localAt(ev.X, ev.Y)
-	s.contextMenuAt(s.View.ScreenToWorld(local), local)
 }
 
 // contextMenuAt opens the host's menu at a world point and the screen anchor to
