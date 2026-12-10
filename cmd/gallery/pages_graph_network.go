@@ -189,8 +189,7 @@ func drawNetworkTopology(g *gallery) {
 			netWANType: device, netRouterType: device, netSwitchType: device,
 			netAPType: device, netLeafType: device,
 		},
-		height: 520,
-		edge:   link,
+		edge: link,
 		typeColors: map[graph.DataTypeID]style.Color{
 			// The renderer paints the wire, and the port dot the editor would
 			// draw under it would only crowd a device's edge, so it stays

@@ -72,8 +72,14 @@ type gallery struct {
 	// nodeDemos holds each node editor sample's graph, registry and view
 	// state, keyed by the sample's part ID and built on its first frame.
 	nodeDemos map[string]*nodeDemo
+	// comfy is the ComfyUI sample's graph plus the widget values and the
+	// presentation-only queue state its canvas keeps.
+	comfy *comfyDemo
 	// nodeBg is the background style every node editor sample shows.
 	nodeBg *ui.Signal[int]
+	// comfyBg is the ComfyUI sample's own background picker; it opens on the
+	// dot grid that canvas uses.
+	comfyBg *ui.Signal[int]
 	// light draws the light palette instead of the dark one.
 	light *ui.Signal[bool]
 
@@ -202,6 +208,7 @@ func newGallery() *gallery {
 		navQuery: ui.NewSignal(""),
 		light:    ui.NewSignal(false),
 		nodeBg:   ui.NewSignal(0),
+		comfyBg:  ui.NewSignal(1),
 		open:     sectionToggles(),
 		seen:     map[string]bool{},
 		name:     ui.NewSignal("Vleny"),
