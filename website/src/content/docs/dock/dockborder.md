@@ -23,25 +23,25 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockBorder"
 layout.Borders = []vui.DockBorder{{
 	Edge: vui.DockLeft,
 	Size: 260,
-	Open: true,
+	Open: false,
 	Tabs: []vui.DockTab{
 		{ID: "git", Title: "源代码管理", Icon: "git-branch"},
 	},
 }}
 ```
 
-结果：窗口左边缘有一条 32 DIP 宽的轨道；点击轨道上的按钮展开 260 DIP 宽的面板，再点一次收起。`Open` 是当前展开状态：布局用它初始化，按钮、命令和自动收起会改写它。
+结果：dock 左边缘有一条 32 DIP 宽的轨道；点击轨道上的按钮展开 260 DIP 宽的面板，再点一次收起。`Open` 是当前展开状态：布局用它初始化，按钮、命令和自动收起会改写它。
 
-顺序和位置是固定的：**轨道贴在窗口边缘，面板在轨道内侧**。左边和右边的面板占满高度；上边和下边的面板从左右面板之间穿过。
+顺序和位置是固定的：**轨道贴在 dock 边缘，面板在轨道内侧**。左边和右边的面板占满高度；上边和下边的面板从左右面板之间穿过。
 
-`Size` 为 0 时取 `DockBorderSize`（240）。展开后拖动面板与布局之间的分隔线，会把新宽度或高度写回 `Size`；拖动不会小于 48 DIP。
+`Size` 为 0 时取 `DockBorderSize`（240）。展开后拖动面板与布局之间的分隔线，会把新宽度或高度写回 `Size`；拖动不会小于 48 DIP。只有非 `Overlay` 的边有这条分隔线；覆盖面板没有分隔线，尺寸由 `Size` 决定。
 
 ### 收起与自动收起
 
-- `Open: false` 时只留轨道，不占布局空间。
+- `Open: false` 时只留轨道，不展开面板；轨道仍占 32 DIP（左右）或 28 DIP（上下）。
 - `AutoHide: true` 时，指针离开覆盖面板后，所有打开的分组一起收起；它用于 `Overlay` 边，挤压布局的边没有可收起的浮出层。
 - `Overlay: true` 时，面板覆盖在布局上，不挤压布局；用轨道点击时，一次只展开一个分组。
-- `AutoHide` 与 `Overlay` 可以一起用：右侧的大纲或属性面板可以只在指针进入时滑出。
+- `AutoHide` 与 `Overlay` 可以一起用：由轨道按钮打开，指针离开后自动收起。
 
 ```go title="view.go"
 layout.Borders = append(layout.Borders, vui.DockBorder{
@@ -81,7 +81,7 @@ layout.Borders = []vui.DockBorder{{
 ```
 
 - `Groups` 的顺序就是轨道的顺序，也是面板从上到下（或从左到右）的叠放顺序。
-- 打开的分组分享这条边给面板的空间。`Ratio` 是它在这部分空间里的百分比；为 0 或负数时，按“打开组数均分”的权重参与分配。
+- 打开的分组分享这条边给面板的空间。`Ratio` 是它在这部分空间里的百分比；为 0、负数或大于 100 时，按“打开组数均分”的权重参与分配。
 - 拖动分组之间的分隔条会把新比例写回 `Ratio`。原本没有比例的分组会先被写上当前实际份额，再跟随拖动，这样拖动的结果和看到的一致。
 - 每个分组有自己的 `ID`、`Selected` 与 `Open`。`ID` 让命令和焦点在重建后仍找得到它；没有 ID 时按位置命名。
 - 关闭其中一个分组的轨道按钮只收起这个分组，其他分组保持不变。
@@ -92,7 +92,7 @@ layout.Borders = []vui.DockBorder{{
 
 | 取值 | 说明 |
 | --- | --- |
-| `DockLeft` | 左边；零值。 |
+| `DockLeft` | 左边；空值也按左处理。 |
 | `DockRight` | 右边。 |
 | `DockTop` | 上边。 |
 | `DockBottom` | 下边。 |
@@ -150,7 +150,7 @@ type DockEdge string
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| Edge | DockEdge | 停靠的边；零值按 `DockLeft` 处理。 |
+| Edge | DockEdge | 停靠的边；空值也按 `DockLeft` 处理。 |
 | Size | float32 | 打开时面板的宽或高；零取 `DockBorderSize`（240）。 |
 | Groups | []DockBorderGroup | 边上的工具分组；打开的分组沿边叠放，`Ratio` 为零或负数时按打开组数均分的权重参与分配。 |
 | Tabs / Selected / Open | []DockTab / int / bool | 旧版布局的单分组字段；没有 `Groups` 时作为一个分组使用。 |
@@ -165,13 +165,13 @@ type DockEdge string
 | Tabs | []DockTab | 分组里的标签。 |
 | Selected | int | 被选中的标签下标。 |
 | Open | bool | 是否展开这个分组的面板。 |
-| Ratio | float32 | 在打开分组分享的空间里占的百分比；0 或负数按“打开组数均分”的权重参与分配。 |
+| Ratio | float32 | 在打开分组分享的空间里占的百分比；0、负数或大于 100 按“打开组数均分”的权重参与分配。 |
 
 ### DockEdge
 
 | 取值 | 说明 |
 | --- | --- |
-| DockLeft | 左边；零值。 |
+| DockLeft | 左边；空值也按左处理。 |
 | DockRight | 右边。 |
 | DockTop | 上边。 |
 | DockBottom | 下边。 |
@@ -180,7 +180,7 @@ type DockEdge string
 
 ### 显示与占位
 
-- 没有标签的边不画任何东西，也不占空间；重新给它标签后再次出现。
+- 没有标签的边保留一条空轨道，仍占 32 DIP（左右）或 28 DIP（上下），但不展开面板；重新给它标签后出现按钮。
 - 有标签但全部收起时，只占轨道的宽度或高度。
 - 打开的分组面板占据 `Size`；`Overlay` 为真时改为覆盖，不占布局空间。
 - 覆盖面板画在布局之上，与其他浮层一样有阴影；它的层级在浮窗之下。
@@ -225,7 +225,7 @@ type DockEdge string
 
 | 现象 | 原因 |
 | --- | --- |
-| 边缘完全看不见 | 边上没有标签；空边不画轨道。 |
+| 边缘只剩一条空轨道 | 边上没有标签；空边保留轨道，但不展开面板。 |
 | 只看到轨道，没有面板 | 所有分组都 `Open: false`；点击轨道按钮展开。 |
 | 同一侧只显示一个分组 | `Overlay` 边用轨道点击时一次只展开一个；命令 `DockOpenBorder` 会同时开合。 |
 | 面板盖住了编辑区 | `Overlay: true` 的预期行为；需要挤压布局时关掉它。 |

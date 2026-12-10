@@ -92,9 +92,9 @@ func saveWorkspace(windows []*appWindow) error {
 
 编码会逐窗口校验布局，并写出当前工作区版本：
 
-- 窗口 ID 重复是错误。
+- 非空窗口 ID 重复是错误。
 - 某个窗口的布局有错（重复 ID、同边两个边缘面板、负版本、树过深）时返回错误，不写出读不回来的文档。
-- 每个非空布局都会被复制、规范化，并写成 `DockSchemaVersion`。
+- 每个非空布局都会被复制、规范化，并写成 `DockSchemaVersion`；`Groups` 的共享细节同 `DockClone`。
 - 空布局保持 `nil`。
 
 ```go title="func" sig
@@ -118,7 +118,7 @@ func loadWorkspace() (*vui.DockWorkspace, error) {
 - 文档版本比当前工作区版本新时拒绝，避免用旧程序读坏新格式。
 - 版本 0 的旧文档可以读；工作区自身的格式没有单独的迁移钩子。
 - 每个窗口的布局按 `DockDecode` 的规则迁移；`m` 就是传给它的 `DockMigrations`，用于旧布局。
-- 窗口 ID 重复、布局损坏、JSON 损坏都会返回错误。
+- 非空窗口 ID 重复、布局损坏、JSON 损坏都会返回错误。
 - 返回新的 `DockWorkspace` 与新的布局指针；把它们交给窗口，而不是继续用旧指针。
 
 ```go title="func" sig
@@ -202,25 +202,47 @@ type DockWorkspace struct {
     Version int
     Windows []DockWindow
 }
+```
 
+### DockWindow
+
+```go title="type" sig
 type DockWindow struct {
     ID     string
     Layout *DockLayout
     X, Y, W, H float32
 }
+```
 
+### DockScreen
+
+```go title="type" sig
 type DockScreen struct {
     X, Y, W, H float32
 }
 ```
 
-### 编码、读取与恢复
+### DockWorkspaceVersion
+
+```go title="const" sig
+const DockWorkspaceVersion = 1
+```
+
+### DockWorkspaceEncode
 
 ```go title="func" sig
-const DockWorkspaceVersion = 1
-
 func DockWorkspaceEncode(w *DockWorkspace) ([]byte, error)
+```
+
+### DockWorkspaceDecode
+
+```go title="func" sig
 func DockWorkspaceDecode(data []byte, m DockMigrations) (*DockWorkspace, error)
+```
+
+### DockRecoverWorkspace
+
+```go title="func" sig
 func DockRecoverWorkspace(w *DockWorkspace, screens []DockScreen) bool
 ```
 
@@ -230,7 +252,7 @@ func DockRecoverWorkspace(w *DockWorkspace, screens []DockScreen) bool
 
 | 字段 | 说明 |
 | --- | --- |
-| ID | 窗口在工作区里的名字，重启后布局据此回到同一个窗口；同一个工作区里不能重复。 |
+| ID | 窗口在工作区里的名字，重启后布局据此回到同一个窗口；同一个工作区里非空 ID 不能重复。 |
 | Layout | 该窗口的停靠布局；没有停靠区的窗口留 `nil`。 |
 | X / Y / W / H | 窗口在屏幕坐标里的位置与大小，单位为 DIP。 |
 

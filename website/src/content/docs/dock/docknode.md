@@ -5,6 +5,7 @@ entries:
   - "DockNode"
   - "NewDockTabset"
   - "NewDockSplit"
+  - "DockNodeType"
   - "DockSplitUnit"
   - "DockLimits"
 order: 2
@@ -139,7 +140,7 @@ bottom.SplitUnit = vui.DockSplitSecond // Ratio 是下侧的 DIP 高
 
 | 取值 | `Ratio` 的含义 |
 | --- | --- |
-| `DockSplitPercent` | 第一个孩子的百分比；零值，两侧同比缩放。 |
+| `DockSplitPercent` | 第一个孩子的百分比；空值也按百分比处理，两侧同比缩放。 |
 | `DockSplitFirst` | 第一个孩子的 DIP 宽或高；第二个拿走剩余空间。 |
 | `DockSplitSecond` | 第二个孩子的 DIP 宽或高；第一个拿走剩余空间，适合右侧检查器或底部终端。 |
 
@@ -179,14 +180,33 @@ type DockNode struct {
 }
 ```
 
-### 构造与相关类型
+### NewDockSplit
 
 ```go title="func" sig
 func NewDockSplit(vertical bool, ratio float32, first, second *DockNode) *DockNode
+```
+
+### NewDockTabset
+
+```go title="func" sig
 func NewDockTabset(tabs ...DockTab) *DockNode
+```
 
+### DockNodeType
+
+```go title="type" sig
+type DockNodeType string
+```
+
+### DockSplitUnit
+
+```go title="type" sig
 type DockSplitUnit string
+```
 
+### DockLimits
+
+```go title="type" sig
 type DockLimits struct {
     FirstMin  float32
     FirstMax  float32
@@ -203,7 +223,7 @@ type DockLimits struct {
 | ID | string | 标签组跨帧的身份，也让 `Maximized` 指到它；分栏没有自己的 ID。 |
 | Vertical | bool | 分栏方向：`true` 为上下，`false` 为左右。 |
 | Ratio | float32 | 由 `SplitUnit` 决定含义：默认是第一个孩子占的百分比，零或负数按 50；固定尺寸时是该侧的 DIP，零或负数按 `DockSplitFixedSize`。 |
-| SplitUnit | DockSplitUnit | 分栏的计量单位：百分比，或第一侧/第二侧的固定 DIP。零值是百分比。 |
+| SplitUnit | DockSplitUnit | 分栏的计量单位：百分比，或第一侧/第二侧的固定 DIP。空值也按百分比处理。 |
 | Limits | DockLimits | 两侧的最小/最大尺寸，单位 DIP；零表示该边界不限制。 |
 | Protected | bool | 保护标签组：标签不能拖出，正文边缘不能拆分，不画关闭与弹出按钮；中央仍可接收其他标签。 |
 | First / Second | *DockNode | 分栏的两个孩子，First 在左或上。 |
@@ -221,7 +241,7 @@ type DockLimits struct {
 
 | 取值 | 说明 |
 | --- | --- |
-| `DockSplitPercent` | `Ratio` 是 First 的百分比；两侧随窗口同比缩放。零值即此。 |
+| `DockSplitPercent` | `Ratio` 是 First 的百分比；两侧随窗口同比缩放。空值也按此处理。 |
 | `DockSplitFirst` | `Ratio` 是 First 的 DIP 宽/高；Second 拿走剩余空间。 |
 | `DockSplitSecond` | `Ratio` 是 Second 的 DIP 宽/高；First 拿走剩余空间，适合右侧检查器或底部终端。 |
 
@@ -272,4 +292,4 @@ type DockLimits struct {
 | 面板宽度不随窗口变 | `SplitUnit` 是固定 DIP；改回百分比。 |
 | 拖分隔线拖不动 | 布局 `Locked`；或窗口空间被 `Limits` 卡住。 |
 | 最大化按钮不起作用 | 树里只有一个标签组；最大化需要至少两个组。 |
-| 存档后标签组 ID 变了 | 原本没有 ID；需要稳定身份时显式给标签组设 `ID`。 |
+| 最大化命令找不到标签组 | 标签组没有 `ID`；需要稳定身份时显式设 `ID`。 |

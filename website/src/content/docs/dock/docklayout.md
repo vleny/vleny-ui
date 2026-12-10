@@ -22,7 +22,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockLayout"
 
 ### DockLayout
 
-一份布局由四部分组成，都是普通值：
+一份布局由树、边缘面板、浮窗与最大化状态组成，都是普通值：
 
 ```go title="view.go"
 layout := &vui.DockLayout{
@@ -71,7 +71,7 @@ func saveLayout(layout *vui.DockLayout) error {
 `DockEncode` 写出的是 `DockClone` 后再规范化的结果，所以：
 
 - 编码在副本上进行规范化，不会把规范化后的布局替换调用方持有的指针。
-- 重复的非空 ID、同边两个 `DockBorder`、负版本号会返回错误，而不是写出读不回来的文档。
+- 重复的非空 ID、同边两个 `DockBorder`、负版本号会返回错误，而不是写出读不回来的文档。边缘面板的 `Groups` 内层切片在克隆里仍与原件共享（见 `DockClone`），规范化可能写回分组比例或选中项。
 - 输出总是 `DockSchemaVersion`；`Version == 0` 只出现在旧文档里。
 
 ### DockSchemaVersion
@@ -219,18 +219,51 @@ type DockLayout struct {
 }
 ```
 
-### 存取与校验
+### DockEncode
 
 ```go title="func" sig
-const DockSchemaVersion = 1
-
-type DockMigration func(raw map[string]any) (map[string]any, error)
-type DockMigrations map[int]DockMigration
-
 func DockEncode(l *DockLayout) ([]byte, error)
+```
+
+### DockSchemaVersion
+
+```go title="const" sig
+const DockSchemaVersion = 1
+```
+
+### DockMigration
+
+```go title="type" sig
+type DockMigration func(raw map[string]any) (map[string]any, error)
+```
+
+### DockMigrations
+
+```go title="type" sig
+type DockMigrations map[int]DockMigration
+```
+
+### DockDecode
+
+```go title="func" sig
 func DockDecode(data []byte, m DockMigrations) (*DockLayout, error)
+```
+
+### DockValidate
+
+```go title="func" sig
 func DockValidate(l *DockLayout) error
+```
+
+### DockClone
+
+```go title="func" sig
 func DockClone(l *DockLayout) *DockLayout
+```
+
+### DockRemoveTab
+
+```go title="func" sig
 func DockRemoveTab(l *DockLayout, id string) bool
 ```
 
@@ -267,7 +300,7 @@ func DockRemoveTab(l *DockLayout, id string) bool
 库不保存布局副本。`Dock` 收到指针后直接读写调用方给的结构；拖动标签、开合面板、移动浮窗都会落在同一个指针上。因此：
 
 - 不要每帧新建 `DockLayout`，否则上一帧的改动会丢。
-- 不要在视图的普通 `if` / `for` 里根据信号替换布局指针；视图只运行一次。换指针后用 `ui.Dynamic` 重建，或用 `DockShow` 这类命令让正在显示的 dock 重画。
+- 不要在视图的普通 `if` / `for` 里根据信号替换布局指针；视图只运行一次。换指针后必须用 `ui.Dynamic` 重建；`DockShow` 这类命令只对仍在显示同一个指针的 dock 触发重画。
 - 需要快照时用 `DockClone`，不要浅拷贝结构体。
 
 ### 版本与迁移
@@ -293,13 +326,15 @@ func DockRemoveTab(l *DockLayout, id string) bool
 | `Selected` 越界 | 夹到合法下标；没有标签时为 0。 |
 | `DockBorder.Size <= 0` | 改成 `DockBorderSize`（240）。 |
 | `DockBorder.Edge` 不是 right/top/bottom | 按 left。 |
+| `DockBorderGroup.Ratio` 小于 0 或大于 100 | 改成 0（按打开组数均分的权重参与分配）。 |
 | 空 `DockFloat.ID` | 自动补一个稳定 ID。 |
 | `DockFloat.W/H <= 0` | 改成默认宽高。 |
 | `DockFloat.X/Y < 0` | 改成 0。 |
 | 没有标签的 `DockFloat` | 从布局里删掉。 |
 | 空分栏的一侧为 `nil` | 分栏塌缩成另一个孩子。 |
 | `Maximized` 指向不存在的标签组 | 清空。 |
-| 重复的非空 ID、同边两个边缘面板、负版本、过深的树 | 错误；`Dock` 会 panic，`DockDecode` / `DockValidate` 返回错误。 |
+| 重复的非空 ID、同边两个边缘面板、过深的树 | 错误；`Dock` 会 panic，`DockDecode` / `DockValidate` 返回错误。 |
+| 负版本号 | `DockEncode` / `DockValidate` / `DockDecode` 返回错误；`Dock` 不检查 `Version`，不会因此 panic。 |
 
 `DockEncode` 写出的是规范化后的克隆，所以“读进来再写出去”通常得到稳定的文档；不要依赖内存里零值的原始写法。
 
@@ -307,7 +342,7 @@ func DockRemoveTab(l *DockLayout, id string) bool
 
 - `Root == nil` 时，dock 画其余部分，并给空白区域一个可以接住拖放的落点；`Empty` 槽位也可以在空白区域里创建第一组标签。
 - 一个没有标签的标签组仍然有标签条和 `Empty` 槽位；标签组不会因为构建而自动消失，删除要经过 `DockRemoveTab` 或拖走最后一个标签。
-- 所有边缘面板都没有标签时，这条边不占空间，也不画轨道。
+- 空边缘面板保留一条空轨道，仍占轨道宽度或高度（左右 32 DIP，上下 28 DIP），但不展开面板。
 
 ### 删除标签后的状态
 
