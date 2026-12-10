@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"math"
 	"testing"
 
 	"github.com/egoist/mygo/style"
@@ -203,6 +204,124 @@ func TestNodeEditorReadOnlyDoesNotAdvertiseEdit(t *testing.T) {
 	tr.MoveTo(ui.Point{X: 260, Y: 120})
 	if got := tr.Cursor(); got != style.CursorDefault {
 		t.Fatalf("read-only port hover cursor = %v, want default", got)
+	}
+}
+
+func TestNodeEditorZoomOnWheel(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Behavior: NodeEditorBehavior{ZoomOnWheel: true}})
+	}, 600, 400)
+	tr.Frame()
+
+	at := ui.Point{X: 300, Y: 260}
+	before := st.View.Normalized()
+	anchor := graph.Pt(300, 260)
+	anchorWorld := before.ScreenToWorld(anchor)
+	tr.Wheel(at, 0, -40, false, 0)
+	after := st.View.Normalized()
+	if after.Zoom <= before.Zoom {
+		t.Fatalf("mouse wheel zoom = %v, want more than %v", after.Zoom, before.Zoom)
+	}
+	if got := after.ScreenToWorld(anchor); got.Distance(anchorWorld) > 1e-6 {
+		t.Fatalf("zoom moved the world point under the pointer from %v to %v", anchorWorld, got)
+	}
+
+	// A precise scroll is a touchpad's two-finger move: it still pans.
+	st.View = before
+	st.Invalidate()
+	tr.Wheel(at, 0, 40, true, 0)
+	if got := st.View.Normalized(); got.Zoom != before.Zoom || got.Pan == before.Pan {
+		t.Fatalf("precise scroll = %+v, want the same zoom and a new pan", got)
+	}
+
+	// Shift and a horizontal wheel pan a notched wheel.
+	st.View = before
+	st.Invalidate()
+	tr.Wheel(at, 0, 40, false, ui.Shift)
+	if got := st.View.Normalized(); got.Zoom != before.Zoom || got.Pan == before.Pan {
+		t.Fatalf("Shift wheel = %+v, want the same zoom and a new pan", got)
+	}
+	st.View = before
+	st.Invalidate()
+	tr.Wheel(at, 40, 0, false, 0)
+	if got := st.View.Normalized(); got.Zoom != before.Zoom || got.Pan == before.Pan {
+		t.Fatalf("horizontal wheel = %+v, want the same zoom and a new pan", got)
+	}
+}
+
+func TestNodeEditorPanOnEmptyDrag(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Behavior: NodeEditorBehavior{PanOnEmptyDrag: true}})
+	}, 600, 400)
+	tr.Frame()
+
+	tr.ClickAt(ui.Point{X: 150, Y: 95})
+	if !st.Selection.HasNode(1) {
+		t.Fatal("click did not select the source")
+	}
+	before := st.View
+	tr.Press(ui.Point{X: 500, Y: 300}, 0)
+	tr.MoveTo(ui.Point{X: 520, Y: 320})
+	tr.MoveTo(ui.Point{X: 560, Y: 340})
+	tr.Release(ui.Point{X: 560, Y: 340})
+	tr.Frame()
+	if st.View.Pan == before.Pan {
+		t.Fatal("empty drag did not pan the canvas")
+	}
+	if !st.Selection.HasNode(1) {
+		t.Fatal("empty pan cleared the selection")
+	}
+
+	// A click that never pans clears the selection on release.
+	tr.ClickAt(ui.Point{X: 500, Y: 300})
+	if !st.Selection.Empty() {
+		t.Fatal("empty click did not clear the selection")
+	}
+
+	// Shift+drag still marquees.
+	st.View = before
+	st.Invalidate()
+	tr.Frame()
+	tr.HoldModifiers(ui.Shift)
+	tr.Press(ui.Point{X: 60, Y: 60}, ui.Shift)
+	tr.MoveTo(ui.Point{X: 300, Y: 180})
+	tr.Release(ui.Point{X: 300, Y: 180})
+	tr.HoldModifiers(0)
+	tr.Frame()
+	if !st.Selection.HasNode(1) {
+		t.Fatal("Shift+drag did not marquee the source node")
+	}
+}
+
+func TestNodeEditorWidgetScrollKeepsScreenSpeed(t *testing.T) {
+	g, r, id := nodeWidgetSample(t)
+	st := NewNodeEditorState()
+	hits := 0
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Style: NodeEditorStyle{Widgets: knobWidgets(&hits)}})
+	}, 600, 400)
+	tr.Frame()
+
+	st.View = graph.Viewport{Zoom: 2, Pan: graph.Pt(40, 40)}
+	st.Invalidate()
+	tr.Frame()
+
+	// The knob's button is at body-local (10,10) to (110,42), so its centre
+	// is 60 by 56 worlds from the node's top-left.
+	node := g.Node(id)
+	at := st.View.WorldToScreen(node.Position.Add(graph.Pt(60, 56)))
+	before := st.View.Normalized()
+	tr.Wheel(ui.Point{X: float32(at.X), Y: float32(at.Y)}, 0, 40, false, 0)
+	after := st.View.Normalized()
+	if after.Zoom != before.Zoom {
+		t.Fatalf("wheel over a widget zoomed to %v, want %v", after.Zoom, before.Zoom)
+	}
+	if got := (after.Pan.Y - before.Pan.Y) * before.Zoom; math.Abs(got-40) > 1e-6 {
+		t.Fatalf("wheel over a widget moved the view by %v screen DIPs, want 40", got)
 	}
 }
 

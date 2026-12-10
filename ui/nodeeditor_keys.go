@@ -167,12 +167,14 @@ func (s *NodeEditorState) command(name string) bool {
 }
 
 func (s *NodeEditorState) scroll(ev ui.ScrollEvent) bool {
-	return s.scrollAt(s.localAt(ev.X, ev.Y), ev.Mods, ev.DX, ev.DY)
+	return s.scrollAt(s.localAt(ev.X, ev.Y), ev.Mods, ev.DX, ev.DY, ev.Precise)
 }
 
-// scrollAt pans the view or, with a modifier, zooms around a local point, as
-// a wheel over the canvas or a widget forwarding it would.
-func (s *NodeEditorState) scrollAt(local graph.Point, mods ui.Modifiers, dx, dy float32) bool {
+// scrollAt pans the view or zooms around a local point, as a wheel over the
+// canvas or a widget forwarding it would. precise marks a touchpad's move:
+// it keeps panning even with ZoomOnWheel, so two fingers still scroll the
+// canvas, while a mouse notch zooms.
+func (s *NodeEditorState) scrollAt(local graph.Point, mods ui.Modifiers, dx, dy float32, precise bool) bool {
 	if s.active == nil {
 		return false
 	}
@@ -180,14 +182,23 @@ func (s *NodeEditorState) scrollAt(local graph.Point, mods ui.Modifiers, dx, dy 
 		if dy == 0 {
 			return false
 		}
-		factor := math.Pow(float64(nodeZoomStep), -float64(dy)/120)
-		s.View = s.View.ZoomAt(local, factor, s.minZoom(), s.maxZoom())
-		s.notifyView()
+		s.zoomByScroll(local, dy)
+		return true
+	}
+	if s.props.Behavior.ZoomOnWheel && !precise && !hasMod(mods, ui.Shift) && dx == 0 && dy != 0 {
+		s.zoomByScroll(local, dy)
 		return true
 	}
 	s.View = s.View.PanBy(graph.Point{X: -float64(dx), Y: -float64(dy)})
 	s.notifyView()
 	return true
+}
+
+// zoomByScroll applies a wheel's vertical travel as a zoom around local.
+func (s *NodeEditorState) zoomByScroll(local graph.Point, dy float32) {
+	factor := math.Pow(float64(nodeZoomStep), -float64(dy)/120)
+	s.View = s.View.ZoomAt(local, factor, s.minZoom(), s.maxZoom())
+	s.notifyView()
 }
 
 func (s *NodeEditorState) zoom(ev ui.Pinch) {
