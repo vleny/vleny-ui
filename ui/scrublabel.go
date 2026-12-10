@@ -63,7 +63,7 @@ func ScrubLabel(value *ui.Signal[float64], lo, hi, step float64, p ScrubLabelPro
 	hovered := ui.NewSignal(false)
 	pressed := ui.NewSignal(false)
 
-	row := ui.ButtonBase().Style(s.Height(InlineHeight), s.Padding(0, controlPadX, 0, controlPadX), s.Gap(scrubGap), s.Align(s.Center), s.NoShrink(true), s.Radius(theme.RadiusSM)).Unselectable().
+	row := ui.ButtonBase().Style(s.Height(InlineHeight), s.Padding(0, controlPadX, 0, controlPadX), s.Gap(scrubGap), s.Align(s.Center), s.NoShrink(true), s.Radius(theme.RadiusSM)).
 		Role(ui.RoleSlider).Style(RowTransition).Disabled(p.Disabled)
 	if !p.Disabled {
 		row = row.Style(s.Cursor(s.CursorResizeEW))

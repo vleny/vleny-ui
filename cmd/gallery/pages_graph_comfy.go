@@ -797,7 +797,7 @@ func (d *comfyDemo) valueRow(n *graph.Node, key, caption string, value func() st
 		style.Radius(theme.RadiusSM), style.Cursor(style.CursorPointer),
 		style.Hover(style.Background(theme.FillSubtle)),
 		style.When(open, style.Background(theme.FillSubtle)),
-	).Unselectable()
+	)
 	row.OnClick(func() { d.toggleOpen(n, key) })
 	// The caption is painted outside the chip, so name the button with both
 	// the row's name and its reading for assistive technology.

@@ -131,7 +131,7 @@ func breadcrumbLink(label string, i, n int, onPick func(int)) ui.Element {
 		s.Hover(s.TextColor(s.Palette.Text)),
 		s.Hover(s.Background(theme.FillSubtle)),
 		s.Pressed(s.Background(theme.Fill)),
-	).Unselectable().
+	).
 		Role(ui.RoleLink).Label(label).PositionInSet(i+1, n)
 	b.OnClick(func() {
 		if onPick != nil {
