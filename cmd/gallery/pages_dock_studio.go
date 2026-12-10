@@ -446,64 +446,52 @@ func (g *gallery) showDockWindow() {
 	openDockWindow(g)
 }
 
-// drawStudioStatus is the workspace's status band: the branch, the problems
-// the demo found, and the caret and language of the file in front.
+// drawStudioStatus is the workspace's status band: the branch and the problems
+// the demo found at the leading edge, the caret and language of the file in
+// front at the trailing edge. It uses the kit's band, so the workspace keeps
+// the same frame as every other window.
 func (g *gallery) drawStudioStatus() {
-	ui.Row().Style(
-		s.Width(s.Fill), s.Height(26), s.NoShrink(true), s.Padding(0, 12), s.Gap(14),
-		s.Align(s.Center), s.Background(theme.Surface),
-		s.BorderWidth(1, 0, 0, 0), s.BorderColor(theme.Border),
-	).Children(func() {
-		studioStatusText("git-branch", theme.TextSecondary, func() string { return "main" })
-		studioStatusText("circle-alert", theme.TextSecondary, func() string {
-			n := 0
-			for _, id := range g.dockFileOrder {
-				f := g.dockFiles[id]
-				f.state.Version()
-				n += len(studioDiagnostics(f.state.Buffer))
-			}
-			return fmt.Sprintf("%d 个问题", n)
-		})
-		ui.Box().Style(s.Grow(1))
-		ui.Dynamic(func() {
-			f := g.studioCurrentFile()
-			if f == nil {
-				studioStatusText("", theme.TextSecondary, func() string { return "就绪" })
-				return
-			}
-			st := f.state
-			studioStatusText("", theme.TextSecondary, func() string {
-				st.Version()
-				p := st.CursorPos()
-				return fmt.Sprintf("行 %d，列 %d", p.Line+1, p.Col+1)
-			})
-			studioStatusText("", theme.TextSecondary, func() string {
-				st.Version()
-				return fmt.Sprintf("%d 行", st.Buffer.LineCount())
-			})
-			studioStatusText("", theme.TextSecondary, func() string { return "缩进: 4" })
-			studioStatusText("", theme.TextSecondary, func() string { return "UTF-8" })
-			studioStatusText("", theme.TextSecondary, func() string {
-				if l := st.Buffer.Language(); l != nil {
-					return l.Name
+	vui.StatusBar(vui.StatusBarProps{Label: "工作区状态"}, func() {
+		vui.StatusLeading(func() {
+			vui.StatusItem("main", vui.StatusItemProps{Icon: vui.Icon("git-branch"), Tooltip: "当前分支"})
+			vui.StatusItem(func() string {
+				n := 0
+				for _, id := range g.dockFileOrder {
+					f := g.dockFiles[id]
+					f.state.Version()
+					n += len(studioDiagnostics(f.state.Buffer))
 				}
-				return "纯文本"
-			})
-			studioStatusText("", theme.TextPrimary, func() string { return f.name })
+				return fmt.Sprintf("%d 个问题", n)
+			}, vui.StatusItemProps{Icon: vui.Icon("circle-alert")})
 		})
-	})
-}
-
-// studioStatusText is one status entry: an optional glyph and a value that
-// follows whatever it reads.
-func studioStatusText(icon string, color s.Color, value func() string) {
-	ui.Row().Style(s.Gap(5), s.Align(s.Center), s.NoShrink(true)).Children(func() {
-		if icon != "" {
-			ui.Icon(vui.Icon(icon)).Style(s.Width(13), s.Height(13), s.TextColor(color)).AccessHidden(true)
-		}
-		ui.Text(value).Style(
-			s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine),
-			s.TextColor(color), s.SingleLine(true))
+		vui.StatusTrailing(func() {
+			ui.Dynamic(func() {
+				f := g.studioCurrentFile()
+				if f == nil {
+					vui.StatusItem("就绪", vui.StatusItemProps{})
+					return
+				}
+				st := f.state
+				vui.StatusItem(func() string {
+					st.Version()
+					p := st.CursorPos()
+					return fmt.Sprintf("行 %d，列 %d", p.Line+1, p.Col+1)
+				}, vui.StatusItemProps{})
+				vui.StatusItem(func() string {
+					st.Version()
+					return fmt.Sprintf("%d 行", st.Buffer.LineCount())
+				}, vui.StatusItemProps{})
+				vui.StatusItem("缩进: 4", vui.StatusItemProps{})
+				vui.StatusItem("UTF-8", vui.StatusItemProps{})
+				vui.StatusItem(func() string {
+					if l := st.Buffer.Language(); l != nil {
+						return l.Name
+					}
+					return "纯文本"
+				}, vui.StatusItemProps{})
+				vui.StatusItem(f.name, vui.StatusItemProps{})
+			})
+		})
 	})
 }
 
