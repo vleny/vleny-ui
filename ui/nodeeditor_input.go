@@ -386,14 +386,17 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 		s.updateCursor()
 		return true
 	}
-	if !additive {
+	mousePan := s.props.Behavior.PanOnEmptyDrag && !s.input.touch && !additive
+	if !additive && !mousePan {
 		s.Selection.Clear()
 		s.selectionChanged()
 	}
 	s.input.drag.localStart = s.input.lastLocal
 	s.input.drag.start = s.input.lastWorld
 	s.input.drag.additive = additive
-	s.input.drag.panOnEmpty = s.input.touch
+	// A desktop pan keeps the selection until release: moving the view
+	// should not wipe the entity a host shows in a detail line.
+	s.input.drag.panOnEmpty = s.input.touch || mousePan
 	s.input.mode = modePressEmpty
 	s.updateCursor()
 	return true
@@ -806,8 +809,13 @@ func (s *NodeEditorState) pointerUp(ev ui.PointerEvent) bool {
 	case modePressEdge:
 		// A click on an edge only selects it.
 	case modePressEmpty:
-		// A click on empty canvas cleared the selection on press; a double
-		// click opens the add-node palette when the editor opted in.
+		// A pan-on-empty press kept the selection so a drag could move the
+		// view without clearing it; a click that never moved clears here.
+		// A double click opens the add-node palette when the editor opted in.
+		if !s.input.touch && !s.input.drag.additive && s.props.Behavior.PanOnEmptyDrag {
+			s.Selection.Clear()
+			s.selectionChanged()
+		}
 		if s.input.double {
 			s.openAdd(s.input.pressAt, s.input.pressScr)
 		}
@@ -1437,6 +1445,10 @@ func (s *NodeEditorState) updateCursor() {
 		cur = style.CursorCrosshair
 	case modePressNode, modePressGroup, modePressAnnotation, modePressBundle:
 		cur = style.CursorDefault
+	case modePressEmpty:
+		if s.input.drag.panOnEmpty {
+			cur = style.CursorGrab
+		}
 	case modeMarquee:
 		cur = style.CursorCrosshair
 	}

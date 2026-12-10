@@ -145,7 +145,7 @@ func (s *NodeEditorState) buildEdgeMarker(ev EdgeView, path graph.Path, marker E
 			X: rect.X + float64(ev.X),
 			Y: rect.Y + float64(ev.Y),
 		})
-		return s.scrollAt(at, ev.Mods, ev.DX*float32(zoom), ev.DY*float32(zoom))
+		return s.scrollAt(at, ev.Mods, ev.DX, ev.DY, ev.Precise)
 	}).OnPinch(func(pn ui.Pinch) {
 		at := view.WorldToScreen(graph.Point{
 			X: rect.X + float64(pn.X),
@@ -217,7 +217,7 @@ func (s *NodeEditorState) buildNodeWidgets(n *graph.Node, view graph.Viewport, z
 			X: body.X + float64(ev.X),
 			Y: body.Y + float64(ev.Y),
 		})
-		return s.scrollAt(at, ev.Mods, ev.DX*float32(zoom), ev.DY*float32(zoom))
+		return s.scrollAt(at, ev.Mods, ev.DX, ev.DY, ev.Precise)
 	}).OnPinch(func(pn ui.Pinch) {
 		at := view.WorldToScreen(graph.Point{
 			X: body.X + float64(pn.X),

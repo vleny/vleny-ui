@@ -602,6 +602,16 @@ type NodeEditorBehavior struct {
 	// through the history; Escape or a press outside closes it. Off by
 	// default, which leaves the double click as a selection clear.
 	AddSearch bool
+	// ZoomOnWheel makes a notched wheel zoom the view around the pointer
+	// instead of panning it. A precise scroll, as a touchpad's two-finger
+	// move, still pans; Shift and a horizontal wheel pan too, and Ctrl, Cmd
+	// or Alt always zooms. Off by default, which leaves the wheel panning.
+	ZoomOnWheel bool
+	// PanOnEmptyDrag makes a primary-button drag on empty canvas pan the
+	// view with a mouse, as a finger already does. A drag with Shift, Cmd or
+	// Ctrl still marquees, and a click that never moved clears the selection
+	// on release. Off by default, which leaves a desktop drag marqueeing.
+	PanOnEmptyDrag bool
 
 	// MinNodeSize floors a resized node in world units. Zero uses the
 	// editor's default, which also keeps the header and port rows visible.

@@ -303,6 +303,9 @@ func drawWorkflowGraph(g *gallery) {
 		demo:  d,
 		label: "GitHub Actions 工作流图",
 		bg:    g.nodeBg,
+		// The sample reads as a picture, but it still follows the node
+		// editor gestures users bring from ComfyUI and Blender.
+		behavior: vui.NodeEditorBehavior{ZoomOnWheel: true, PanOnEmptyDrag: true},
 		band: func() {
 			vui.Lucide("git-branch", 16, tk.TextSecondary).Style(style.AlignSelf(style.Center))
 			ui.Text("CI").Style(style.FontSize(vui.BodySize), style.FontWeight(style.Weight(vui.FontWeightSemibold)), style.TextColor(tk.TextPrimary))
@@ -330,7 +333,7 @@ func drawWorkflowGraph(g *gallery) {
 func jobDetail(g *graph.Graph, id graph.NodeID) string {
 	n := g.Node(id)
 	if n == nil {
-		return "点击作业查看详情；拖动空白处平移画布，滚轮或按钮缩放。"
+		return "点击作业查看详情；拖动空白处平移画布，滚轮缩放，Shift+拖动框选。"
 	}
 	status := jobStatusText(jobStatusOf(n))
 	line := n.Title + " · " + status

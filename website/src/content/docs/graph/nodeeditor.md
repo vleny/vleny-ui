@@ -444,11 +444,11 @@ func openDocument(path string, reg *graph.Registry) (*document, error) {
 
 | 操作 | 手势 |
 | --- | --- |
-| 移动节点 / 框选 | 拖动节点 / 拖动空白 |
+| 移动节点 / 框选 | 拖动节点 / 拖动空白；`PanOnEmptyDrag` 开时空白拖动平移，`Shift`+拖动框选 |
 | 连线 / 改接 | 从端口拖到端口；拖动边的目标端改接，`Links.DragFromInput` 可改为从输入端起线 |
 | 追加或切换选中 | `Shift`、`Cmd` 或 `Ctrl` + 点击 |
-| 平移 | 中键拖动、`Space` + 左键拖动、滚轮 |
-| 缩放 | `Ctrl/Cmd/Alt` + 滚轮、双指捏合 |
+| 平移 | 中键拖动、`Space` + 左键拖动、滚轮；`ZoomOnWheel` 开时滚轮缩放，触控板两指仍平移 |
+| 缩放 | `Ctrl/Cmd/Alt` + 滚轮、双指捏合；`ZoomOnWheel` 开时普通鼠标滚轮也缩放 |
 | 添加节点 / 清空选中 | 双击空白：`AddSearch` 开时打开面板，否则清空选中 |
 | 打开节点回调 / 进入子图 | 双击节点或端口；`Behavior.DoubleClickEntersSubgraph` 时进入子图 |
 | 右键菜单 | 空白优先 `OnCreateNodeMenu`，其次 `OnContextMenu`，再其次添加面板；实体优先 `OnContextMenu`，未设置时用内置菜单，没有可用行再回退 `OnCreateNodeMenu` |
@@ -526,7 +526,7 @@ st.BundleSelection("数据总线")
 
 指针为粗粒度（手机、平板）或按下来自手指时，控件按手指而不是鼠标安排命中与手势：
 
-- 单指从空白处拖动平移视图，不再框选；桌面上的空白拖动仍是框选。
+- 单指从空白处拖动平移视图，不再框选；桌面上的空白拖动默认框选，`Behavior.PanOnEmptyDrag` 开时改为平移，`Shift`+拖动仍框选。
 - 两指张开或收拢时以两指中点为轴缩放，并跟随中点平移。变换按手势开始时的视图累计计算，手指来回移动不会让画面漂移。
 - 端口、连线与节点边缘的命中范围放大，拖动阈值也放大，轻触不会被当成拖动。
 - 长按 500 毫秒等同右键：宿主接了 `OnContextMenu` 或 `OnCreateNodeMenu` 时交给宿主；两者都为空且开启 `Behavior.AddSearch` 时，在空白处长按直接打开添加面板。
@@ -580,6 +580,8 @@ type NodeEditorBehavior struct {
 | 字段 | 说明 |
 | --- | --- |
 | ReadOnly | 保留选中、平移与缩放，拒绝一切修改；悬停节点与端口不再显示编辑光标，端口也不画连接提示环。 |
+| ZoomOnWheel | 普通鼠标刻度滚轮以指针为锚缩放；`Precise` 触控板滚动仍平移，`Shift` 与横向滚动平移，`Ctrl/Cmd/Alt` 始终缩放。零值关闭，滚轮默认平移。 |
+| PanOnEmptyDrag | 桌面空白左拖平移视图；`Shift/Cmd/Ctrl`+拖动仍框选。平移不清选中，单击空白在松开时清。零值关闭，桌面空白拖动默认框选。 |
 | SnapToGrid | 拖动与缩放吸附网格；`Style.Background.Size` 为零时取 `nodeGridSize`。 |
 | DisableSnapAlign | 关闭拖动时对其他节点边缘与中心的对齐参考线。 |
 | DisableResizable | 关闭节点与组框的缩放。默认节点在悬停或单选、组在单选时显示四角与上下边中点手柄。 |
