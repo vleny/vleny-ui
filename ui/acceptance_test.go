@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -342,5 +343,20 @@ func TestScrollViewMovesAndClips(t *testing.T) {
 			t.Errorf("pixel %v shows clipped content below the scroll view", p)
 			break
 		}
+	}
+
+	// The scroll bar shows while the content moves and hides again once the
+	// pointer leaves and the view comes to rest.
+	bar := func() bool { return tr.Image().RGBAAt(216, 40) != base }
+	if !bar() {
+		t.Error("the scroll bar is hidden right after the wheel")
+	}
+	tr.MoveTo(ui.Point{X: 5, Y: 250})
+	for range 80 { // 80 frames, past the hide delay
+		tr.Advance(16 * time.Millisecond)
+		tr.Frame()
+	}
+	if bar() {
+		t.Error("the scroll bar stayed visible after the pointer left and the view rested")
 	}
 }
