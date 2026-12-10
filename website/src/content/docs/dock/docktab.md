@@ -1,26 +1,126 @@
 ---
 title: "DockTab"
-summary: "标签的身份、标题、外观、保活与禁用，以及分组色。"
+summary: "一个标签从身份到外观：ID、标题、图标、分组色、固定、保活与禁用；正文状态留给程序。"
 entries:
   - "DockTab"
+  - "DockGroup"
 order: 3
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/dock.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockTab"
 ---
 
+`DockTab` 是一个标签的身份与外观，不含正文。正文由 `DockProps.Content` 按标签画出；标签本身只回答“我是谁、叫什么、长什么样、能不能被操作”。
+
 ## 用法
 
-停靠布局里的一个标签。它只带身份与外观，不持有业务状态；正文由 `DockProps.Content` 按标签画出。
+### DockTab
+
+最小的标签只需要 ID 和标题：
 
 ```go title="view.go"
-vui.NewDockTabset(
+tab := vui.DockTab{
+	ID:    "main.go",
+	Title: "main.go",
+	Icon:  "code",
+}
+```
+
+`ID` 决定标签在跨帧、存档和跨窗口时的身份。同一个布局里，两个非空 ID 相同会 panic。`Title` 显示在标签条上，也是读屏名称；库不提供默认标题。
+
+没有 ID 的标签按“宿主 + 位置”保留身份：位置不变时正文身份稳定，但标签一移动就会被当成新标签；跨窗口拖动也要求 ID。持久化的工作区应当给每个标签一个稳定 ID。
+
+标签是值类型。拖动时整份值一起搬到新位置，`Pinned`、`KeepAlive`、`Disabled` 都跟着走；库只在固定或取消固定时改写 `Pinned`，其余字段由调用方维护。
+
+### 给标签加上外观
+
+```go title="view.go"
+tabs := vui.NewDockTabset(
 	vui.DockTab{ID: "files", Title: "文件", Icon: "folder", Pinned: true},
-	vui.DockTab{ID: "code", Title: "main.go", Icon: "code", Group: "workspace"},
+	vui.DockTab{
+		ID: "main.go", Title: "main.go", Icon: "code",
+		Group: "workspace",
+	},
 	vui.DockTab{ID: "output", Title: "输出", Icon: "list", NoClose: true},
 )
 ```
 
+- `Icon` 是内嵌 Lucide 图标名；空字符串不画。存档里的未知名字只会丢图标，不会 panic。
+- `Pinned` 把标签固定在标签条前端；有图标时只画图标，并隐藏关闭按钮；与普通标签之间有一条分隔线。
+- `Group` 指向 `DockProps.Groups` 里的名字，标签条会在标题前画一个该组的圆点。
+- `NoClose` 隐藏这个标签的关闭按钮；`NoPopout` 隐藏它的弹出菜单项。
+- `Disabled` 让标签变灰，不接点选、键盘选择、拖动、关闭和菜单；如果调用方把它设为选中项，正文仍会显示。
+
+未保存点、问题数这种“标题后面的小标记”放在 `DockProps.TabTrailing`，属于标签条构造的一部分：
+
+```go title="view.go"
+TabTrailing: func(tab vui.DockTab) {
+	if !app.unsaved[tab.ID] {
+		return
+	}
+	ui.Box().Style(
+		style.Width(6), style.Height(6), style.Radius(3),
+		style.Background(theme.Primary),
+	)
+}
+```
+
+### DockGroup
+
+分组色由名字查表，标签只存名字：
+
+```go title="view.go"
+Groups: map[string]vui.DockGroup{
+	"workspace": {Color: theme.Primary},
+	"debug":     {Color: theme.Error},
+},
+```
+
+库在分组标签的标题前画一个该颜色的圆点；`Color` 的 alpha 为 0 时不画。颜色从主题角色取，亮暗主题切换时跟着变；需要自定义时传 `style.RGB` / `style.Hex`，不要把颜色写死在标签里。
+
+名字是普通的字符串键：同一个标签组里可以混用多个分组，也可以把不同标签组的同组标签给同一种颜色。
+
+### 状态放在哪里
+
+| 状态 | 放在哪 | 原因 |
+| --- | --- | --- |
+| 标签身份、标题、图标 | `DockTab` | 随布局保存，拖动时跟着走。 |
+| 固定、分组、是否可关闭 | `DockTab` | 是布局的一部分。 |
+| 选中的标签 | `DockNode.Selected` / 边缘分组 / 浮窗 | 是宿主的布局状态。 |
+| 未保存标记、问题数 | 程序自己的 map，按标签 ID 查 | 业务状态，随正文变化。 |
+| 滚动、光标、撤销历史、会话 | 程序自己的结构，按标签 ID 保存 | 正文生命周期可能重建，库不持有。 |
+| 标签正文 | `DockProps.Content` | 视图只画，不存。 |
+
+```go title="view.go"
+docs := map[string]*editorState{} // 程序的状态，跨帧保留
+
+props.Content = func(tab vui.DockTab) {
+	st := docs[tab.ID]
+	if st == nil {
+		st = &editorState{}
+		docs[tab.ID] = st
+	}
+	drawEditor(st)
+}
+```
+
+这样即使标签被移到另一个分组、经历卸载与挂载，文档本身还在。`KeepAlive` 解决的是“同一个分组里切换标签时别重建”，不是跨宿主保留业务状态。
+
+### 标签上的操作
+
+| 操作 | 结果 |
+| --- | --- |
+| 单击标签 | 选中；宿主成为活动宿主。 |
+| 双击标签 | 只显示它所在的标签组（树里至少两个组）；固定标签不参与，布局 `Locked` 时无效。 |
+| `←` / `→` / `Home` / `End` | 在标签之间移动选择，跳过禁用标签。 |
+| `Delete` | 关闭选中的标签；只有关闭按钮本来会显示时才有效。 |
+| 右键标签 | 打开菜单：关闭、弹出、固定/取消固定、浮动、停靠到边缘；每一项都受标签与布局规则约束。 |
+| 拖动标签 | 换位、并组、拆分或变成浮窗；详见 [`Dock`](/components/dock/dock/#dock)。 |
+
+关闭按钮的显示条件是全部满足：`DockProps.OnClose` 非空、`DockLabels.CloseTab` 非空、标签没有 `Pinned` / `NoClose` / `Disabled`、宿主没有被 `Locked` 或 `Protected` 挡住。
+
 ## 签名
+
+### DockTab
 
 ```go title="type" sig
 type DockTab struct {
@@ -33,6 +133,14 @@ type DockTab struct {
     NoPopout  bool
     KeepAlive bool
     Disabled  bool
+}
+```
+
+### DockGroup
+
+```go title="type" sig
+type DockGroup struct {
+    Color style.Color
 }
 ```
 
@@ -52,15 +160,48 @@ type DockTab struct {
 
 ### DockGroup
 
-```go title="type"
-type DockGroup struct {
-    Color style.Color
-}
-```
-
-分组的外观：库在分组标签的标题前画一个该颜色的圆点。名字由 `DockTab.Group` 给出。
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| Color | style.Color | 分组圆点的颜色；alpha 为 0 时不画。 |
 
 ## 行为与约束
 
-- 标签是值类型；库只读它，不修改。拖放会搬动整份值，`KeepAlive` 与 `Disabled` 随标签一起走。
-- 正文状态（滚动、焦点、组件内的信号状态）不放在标签里；默认只构建选中的正文，需要跨选中保留时打开 `KeepAlive`。
+### 身份规则
+
+- ID 在整个布局里唯一：树、边缘面板、浮窗和标签组共享同一个命名空间。
+- 空 ID 不参与匹配，也不会被 `DockShow` / `DockRemoveTab` 命中。
+- 标签没有 ID 时，正文身份按“宿主 + 位置”计算；换位置就换了身份，正文状态随之丢失。
+- 跨窗口拖动只迁移有 ID 的标签；目标窗口已经有同 ID 标签时会拒绝。
+
+### 固定与顺序
+
+固定标签在视觉上总排在普通标签前面，各组内部保持模型顺序。往标签条插入标签时，固定标签仍在前，非固定标签不会插到它前面。固定标签只显示图标，标题通过 tooltip 和读屏名称保留。
+
+固定标签没有关闭按钮；想关闭它，先取消固定或从调用方删除。
+
+### 保活的范围
+
+`KeepAlive` 保留的是**同一个宿主内、未被选中**的正文：
+
+- 切换标签再切回来，滚动、焦点和组件内信号都在。
+- 关闭边缘面板时，带 `KeepAlive` 的标签正文仍构建但隐藏；重新打开不重建。
+- 标签移到另一个标签组、边缘面板或浮窗时，旧正文仍会卸载，新正文会挂载。
+- 最大化另一个标签组时，其他正文会被丢弃；还原后重新构建。
+
+需要跨宿主保留的状态，按标签 ID 存在程序里，不要依赖 `KeepAlive`。
+
+### 禁用与保护
+
+`Disabled` 是标签级：只挡住这个标签的交互，不影响同组其他标签。`DockNode.Protected` 是组级：整组标签不能拖出、不能从边缘拆分、没有关闭与弹出按钮。`DockProps.Locked` 是布局级：所有会改布局的操作都停下。
+
+被禁用或被保护的标签，调用方仍可通过代码改 `Selected`、移动或删除；这些机制只约束指针与键盘。
+
+### 排错速查
+
+| 现象 | 原因 |
+| --- | --- |
+| 标签切换后滚动位置丢了 | 没有 `KeepAlive`；或标签移到了另一个宿主。 |
+| 关闭按钮不显示 | 缺 `OnClose` / `CloseTab`；标签固定或 `NoClose`；标签禁用；布局锁定或分组保护。 |
+| 分组圆点不显示 | `Group` 为空、`Groups` 里没有这个名字，或颜色 alpha 为 0。 |
+| 拖到另一个窗口失败 | 标签没有 ID，或目标窗口已有同 ID 标签。 |
+| 标签不能点选 | `Disabled` 为真；调用方仍可代码选中。 |
