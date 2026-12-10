@@ -154,7 +154,9 @@ func (s *NodeEditorState) buildEdgeMarker(ev EdgeView, path graph.Path, marker E
 		s.zoomAtPoint(at, float64(pn.Scale))
 	})
 	box.Children(func() {
-		marker.Build(mv)
+		// A popup a marker opens is a layer of its own: build it knowing the
+		// viewport scale so that its panel scales with the marker.
+		withCanvasPopupScale(s.ctx, zoom, func() { marker.Build(mv) })
 	})
 }
 
@@ -226,9 +228,13 @@ func (s *NodeEditorState) buildNodeWidgets(n *graph.Node, view graph.Viewport, z
 		s.zoomAtPoint(at, float64(pn.Scale))
 	})
 	container.Children(func() {
-		for _, item := range widgets {
-			s.buildNodeWidget(n, body, nodeView, item, zoom)
-		}
+		// The controls are scaled with their container; a popup they open is
+		// a layer of its own, so build them knowing the scale the panel takes.
+		withCanvasPopupScale(s.ctx, zoom, func() {
+			for _, item := range widgets {
+				s.buildNodeWidget(n, body, nodeView, item, zoom)
+			}
+		})
 	})
 }
 

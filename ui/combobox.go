@@ -49,6 +49,8 @@ func Combobox[L ui.ListValue[string]](text *ui.Signal[string], options L, p Comb
 	}
 	c := ui.Current()
 	tk := theme.Snapshot()
+	// A popup opened inside a zoomed canvas takes the canvas's scale.
+	scale := popupScale(c)
 	cb := ui.ComboboxBase(text)
 	in := cb.Input
 	rtl := ui.Untrack(c.Direction) == ui.RightToLeft
@@ -111,6 +113,7 @@ func Combobox[L ui.ListValue[string]](text *ui.Signal[string], options L, p Comb
 	// text matches.
 	shown := comboboxOptions(cb, text, options)
 	cb.Popup(func(panel ui.Element) {
+		scalePopup(panel, scale)
 		// The base attaches the popup flush to the input, as the select's
 		// popup sits against its trigger.
 		applyPanel(panel, dropdownMetrics(tk))

@@ -30,7 +30,10 @@ func Tooltip(anchor ui.Element, text string) {
 	if text == "" {
 		return
 	}
+	// A tip over a control inside a zoomed canvas takes the canvas's scale.
+	scale := popupScale(ui.Current())
 	ui.TooltipBase(anchor, text, func(tip ui.Element) {
+		scalePopup(tip, scale)
 		// A tip caps at the floating panel's width: it is a short read, and
 		// past that a long hint belongs in the page, not over it.
 		tip.Style(s.Padding(tooltipPaddingY, tooltipPaddingX), s.Radius(theme.RadiusSM), s.MaxWidth(popoverMaxWidth),

@@ -102,6 +102,8 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 		panic("vlenyui: Select needs a non-nil selected pointer")
 	}
 	tk := theme.Snapshot()
+	// A popup opened inside a zoomed canvas takes the canvas's scale.
+	scale := popupScale(ui.Current())
 	m := selectMetrics(tk)
 	open := ui.NewSignal(false)
 	sel := ui.SelectBaseOpen(selected, open)
@@ -155,6 +157,7 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 	})
 
 	sel.Popup(func(panel ui.Element) {
+		scalePopup(panel, scale)
 		// The base attaches the popup flush to the trigger, as WinUI's
 		// drop-down does; no offset keeps it there. The layout reads the
 		// placement as the gap above the popup when it flips, and a flush

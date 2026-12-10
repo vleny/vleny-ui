@@ -140,11 +140,15 @@ func (s *dockRenderState) overflowAction(host dockHost, view ui.Element, res doc
 				s.bump()
 			}})
 		}
+		// The dock is laid out in the window, not inside a zoomed node, so its
+		// menu keeps the window's scale.
+		scale := popupScale(ui.Current())
 		mb := ui.MenuBase(s.menuOpen(host))
 		mb.Popup(func(panel ui.Element) {
+			scalePopup(panel, scale)
 			panel.Style(style.Margin(popoverGap, 0, 0, 0))
 			applyPanel(panel, popupMetrics(s.tk))
-			menuRows(s.tk, mb, items, nil)
+			menuRows(s.tk, mb, items, nil, scale)
 		})
 		StyleActionIcon(mb.Trigger, Icon("ellipsis"), ActionIconProps{
 			BlockSize: dockHeaderActionSize,

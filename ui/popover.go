@@ -28,7 +28,10 @@ func Popover(anchor ui.Element, open *ui.Signal[bool], p PopoverProps, body func
 		body = func() {}
 	}
 	tk := theme.Snapshot()
+	// A popover opened inside a zoomed canvas takes the canvas's scale.
+	scale := popupScale(ui.Current())
 	ui.PopoverBase(anchor, open, func(panel ui.Element) {
+		scalePopup(panel, scale)
 		applyPanel(panel, popoverMetrics(tk))
 		// The panel hangs below the anchor by default; the layout reads the
 		// same margin as the gap above it when it flips.
