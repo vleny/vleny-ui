@@ -168,6 +168,7 @@ type NodeEditorState struct {
 | `BundleSelection(title)` | 把选中的边打成一条新扎带，锚点在边端口中点的平均处，`title` 可空；同时选中扎带时，改为把这些边加入每一条选中的扎带（`title` 只用于新建）。至少需要一条边。同一组线同一位置已有扎带时改为选中它，不再新建。 |
 | `UnbundleSelection()` | 同时选中扎带和线时，把选中的线从这些扎带移出，最后一根线移出后空扎带删除；只选中扎带时撤掉这些扎带；只选中线时，撤掉这些线穿过的每一个扎带。连线保持连接。 |
 | `AddEdgePoint(id, at)` | 在连线 `id` 的世界坐标 `at` 处插入一个转折点（锚点），投影到当前走线并按走向排序；只改路线，不改连接，可撤销。 |
+| `RemoveEdgePoint(id, index)` | 删除连线 `id` 的第 `index` 个转折点并选中该连线；只改路线，不改连接，可撤销。 |
 
 每个动作都经过 `History`，可撤销；失败时返回 `false`，不改图。`NodeEditorAxis` 取 `NodeEditorX` 或 `NodeEditorY`，`NodeEditorAlignment` 取 `NodeEditorAlignStart`、`NodeEditorAlignCenter` 或 `NodeEditorAlignEnd`。
 

@@ -134,6 +134,10 @@ type NodeEditorLabels struct {
 	// point to the wire under the pointer. Empty leaves the menu to the host,
 	// which can call NodeEditorState.AddEdgePoint from OnContextMenu.
 	AddAnchor string
+	// RemoveAnchor labels the built-in right-click menu row that removes the
+	// route point under the pointer. Empty leaves the menu to the host, which
+	// can call NodeEditorState.RemoveEdgePoint from OnContextMenu.
+	RemoveAnchor string
 	// FitGroup names the group header's tighten button for assistive
 	// technology and its tooltip. Empty hides the button.
 	FitGroup string
@@ -792,13 +796,16 @@ type nodeEditorOverlay struct {
 	editRect  graph.Rect
 
 	// menuOpen is the built-in wire menu's open state, positioned by menuX and
-	// menuY in canvas-local screen units. menuEdge and menuWorld are the wire
-	// and route point its only row acts on.
-	menuOpen  *ui.Signal[bool]
-	menuX     *ui.Signal[float32]
-	menuY     *ui.Signal[float32]
-	menuEdge  graph.EdgeID
-	menuWorld graph.Point
+	// menuY in canvas-local screen units. menuEdge is the wire it acts on;
+	// menuWorld is the point an added route point lands on, or menuPoint the
+	// existing route point it removes when menuOnPoint is set.
+	menuOpen    *ui.Signal[bool]
+	menuX       *ui.Signal[float32]
+	menuY       *ui.Signal[float32]
+	menuEdge    graph.EdgeID
+	menuWorld   graph.Point
+	menuPoint   int
+	menuOnPoint bool
 
 	miniDrag bool
 }
