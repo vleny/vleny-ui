@@ -1,9 +1,11 @@
 ---
 title: "Dock"
-summary: "画出分栏、标签与浮窗；拖放改写调用方的布局树，并报告生命周期与拖动事件。"
+summary: "一份布局指针驱动分栏、工具面板与浮窗；拖放改写模型，事件报告生命周期，命令按 ID 操作。"
 entries:
   - "Dock"
+  - "DockProps"
   - "DockLabels"
+  - "DockDropTarget"
   - "DockActive"
   - "DockActiveOf"
   - "DockShow"
@@ -11,49 +13,89 @@ entries:
   - "DockOpenBorder"
   - "DockMaximize"
   - "DockRestore"
+  - "DockPlacement"
 order: 0
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/dock.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Dock"
 ---
 
-| 入口 | 用途 |
-| --- | --- |
-| [`Dock`](#dock) | 画出分栏、标签与浮窗；拖放改写调用方的布局树，并报告生命周期与拖动事件。 |
-| [`DockLabels`](#docklabels) | 库自己绘制的按钮与菜单文案，全部由调用方提供。 |
-| [`DockShow` 等](#布局操作) | 按稳定 ID 选中、移动、开合与最大化，和拖放走同一套规则。 |
+`Dock` 画出一份停靠布局，并把拖放、键盘和菜单的结果写回调用方的结构。布局、交互与事件都由调用方持有的 `DockLayout` 驱动；库不保存页面清单、标签标题或业务状态。分栏节点与标签字段分别见 [`DockNode`](/components/dock/docknode/) 和 [`DockTab`](/components/dock/docktab/)。
+
+三个前提：
+
+- **布局归调用方所有。** `DockLayout` 是一个可序列化的结构体，里面是分栏、标签组、边缘面板和浮窗。
+- **`Dock` 只负责绘制与改写。** 它按结构体画出画面，把拖放、键盘和菜单的结果写回同一个结构体，再报告事件。
+- **业务状态不进库。** 文档内容、未保存标记、会话状态放在程序自己的结构里，按标签 ID 接回正文。
 
 ## 用法
 
 ### Dock
 
-画出一份停靠布局：分栏树、边缘面板与浮窗。布局归调用方所有，拖放只改写调用方给的树；库不保存页面清单、标签标题或业务状态。
+最小的停靠区只有一组标签，没有分栏、关闭按钮或需要提供的文案：
 
 ```go title="view.go"
 layout := &vui.DockLayout{
-	Root: vui.NewDockSplit(false, 70,
-		vui.NewDockTabset(vui.DockTab{ID: "code", Title: "代码"}),
-		vui.NewDockTabset(vui.DockTab{ID: "files", Title: "文件"}),
+	Root: vui.NewDockTabset(
+		vui.DockTab{ID: "welcome", Title: "欢迎"},
 	),
 }
 
-ui.Column().Style(style.Width(style.Fill), style.Height(500), style.Overflow(style.Clip)).Children(func() {
-	vui.Dock(layout, vui.DockProps{
-		Content: func(tab vui.DockTab) {
-			ui.Text(tab.Title)
-		},
-		Labels: vui.DockLabels{
-			CloseTab: func(tab vui.DockTab) string { return "关闭 " + tab.Title },
-		},
-		OnClose: func(tab vui.DockTab) {
-			vui.DockRemoveTab(layout, tab.ID)
-		},
+ui.Column().
+	Style(style.Width(style.Fill), style.Height(500), style.Overflow(style.Clip)).
+	Children(func() {
+		vui.Dock(layout, vui.DockProps{
+			Content: func(tab vui.DockTab) {
+				ui.Text(tab.Title).Style(style.Padding(16))
+			},
+		})
 	})
-})
 ```
+
+三个容易踩空的点：
+
+- `Dock` 填满父元素给的盒子，**自己不带高度**。放在定高列里，或作为 `Grow` 的子元素；Dock 自己会裁剪浮窗，外层按需要再加 `Overflow(Clip)`。
+- `layout` 必须是**长期持有的指针**。拖放会改写它；如果每次构建视图都新建一份，用户刚拖好的位置会在下一帧消失。
+- `Content` 只画被选中的标签，正文里的滚动、焦点和组件信号默认不跨标签保留。需要保留时给标签打开 `KeepAlive`，详见 [`DockTab`](/components/dock/docktab/#docktab)。
+
+布局的骨架长这样，后面所有操作都围绕它：
+
+```text
+DockLayout
+├─ Root       *DockNode        分栏树：DockSplitNode 或 DockTabsetNode
+├─ Borders    []DockBorder     每边最多一个；内部可放多个分组
+├─ Floating   []DockFloat      浮在树和边缘之上的浮窗
+└─ Maximized  string           只显示这个标签组；空表示不最大化
+```
+
+### DockProps
+
+`DockProps` 是程序与 dock 之间的全部接口：画什么、叫什么、允许什么、报告什么。最小布局之后，通常先接这四个：
+
+```go title="view.go"
+props := vui.DockProps{
+	Content: drawTab,
+	OnClose: func(tab vui.DockTab) {
+		// 库只报告“用户想关”；删不删、要不要先保存，由程序决定。
+		if app.confirmClose(tab) {
+			vui.DockRemoveTab(app.layout, tab.ID)
+		}
+	},
+	OnChange: func(*vui.DockLayout) {
+		app.dirty.Set(true) // 下一帧或退出时保存
+	},
+	Labels: vui.DockLabels{
+		CloseTab: func(tab vui.DockTab) string { return "关闭 " + tab.Title },
+	},
+}
+```
+
+再按需要加事件。回调里只改信号与模型，不要在回调里调用 `Dock` 或其他构造器——那一刻没有当前父元素。
+
+`OnChange` 在一帧结束时、布局确实改变后运行：选标签、拖动、最大化、开合边缘面板、固定标签、移动或缩放浮窗都会触发。它是标记“待保存”的位置，不是渲染入口。
 
 ### DockLabels
 
-dock 自己绘制的按钮与菜单文字。每一项都由调用方提供；空字符串隐藏对应控件，库里没有默认文案。
+dock 自己画的按钮和菜单没有内置文案。凡是需要库画出来的控件，都由 `DockLabels` 提供名字；空字符串或 `nil` 会让对应控件不出现，所以不会出现无名按钮。
 
 ```go title="view.go"
 Labels: vui.DockLabels{
@@ -73,28 +115,147 @@ Labels: vui.DockLabels{
 }
 ```
 
-### 布局操作
+只给用户语言需要的项。比如暂时不做弹出窗口，就把 `PopoutTab` 和 `OnPopout` 一起留空，标签菜单里不会出现这一行。关闭按钮同理：`OnClose` 与 `CloseTab` 缺一个就不画。
 
-命令面板、快捷键与导航历史需要在不重建视图的情况下操作布局。这些函数按标签或标签组的稳定 ID 操作，规则与拖放一致（`Locked`、`Protected`、`DropAllowed` 与固定标签的顺序），并让正在显示该布局的 dock 立即重画；没有 dock 显示时只改模型，调用方的下一次重建会画出结果。
+### DockDropTarget
 
-```go title="commands.go"
-vui.DockShow(layout, "terminal")                  // 选中标签；边栏标签会打开面板
-vui.DockMove(layout, "main.go", vui.DockDropTarget{Node: right})             // 并入右侧分组
-vui.DockMove(layout, "main.go", vui.DockDropTarget{Node: right, Edge: vui.DockBottom}) // 在下方拆出
-vui.DockOpenBorder(layout, vui.DockLeft, false) // 收起左侧工具面板
-vui.DockMaximize(layout, "editor")              // 只显示这个标签组
-vui.DockRestore(layout)                         // 还原
-```
+拖放、菜单移动和 `DockMove` 共用一套落点描述。它不要求调用方先计算坐标，而是回答“这个标签将落在哪”：
 
-活动分组是「命令没有点名标签时作用在哪里」。指针按进某个分组、或选中它的标签时，它成为活动分组；`OnActiveChange` 立即报告，并带上该分组的选中标签与 `Node` / `Border` / `Float` 之一。边栏关上或分组空掉后，活动位置退回到之前的那个分组。`DockActiveOf` 可随时取当前的活动位置。
+| 字段 | 含义 |
+| --- | --- |
+| `Node` | 落在树里的某个标签组。 |
+| `Border` | 落在某个边缘工具组。 |
+| `Float` | 落在某个浮窗。 |
+| `Edge` | 要沿哪条边拆开；并入、插队或新建浮窗时为空。 |
+| `Split` | 这次落下会把目标标签组拆成两组。 |
+| `NewFloat` | 这次落下会新建浮窗（拖到 dock 之外）。 |
+
+`Node`、`Border`、`Float` 至多一个非空，表示落点宿主。用户在正文上的落点按位置决定：**中间的 50% 区域并组，靠近四边各 25% 的区域分栏**；角落按更近的边算。拖到标签条上是插入到某个位置，拖到 dock 外是新建浮窗。
+
+`DropAllowed` 每落一次都会收到这个结构，可以用它做业务规则：
 
 ```go title="view.go"
-props.OnActiveChange = func(a vui.DockActive) {
-	if a.Tab.ID != "" {
-		app.lastEditor = a.Tab.ID
-	}
+DropAllowed: func(tab vui.DockTab, target vui.DockDropTarget) bool {
+	// 例如：设置页不允许离开主分组。
+	return tab.ID != "settings" || target.Node == settingsGroup
 }
 ```
+
+返回 `false` 时移动被取消，连落点预览也不画。拖动整个分组时，每个标签都要同意。
+
+### DockActive
+
+命令面板、快捷键和“关闭当前标签”这类操作通常不点名标签，而是作用于**活动宿主**：最近被按下或最近选过标签的那个分组。`DockActive` 描述这个位置：
+
+```go title="type"
+type DockActive struct {
+	Tab    DockTab
+	Node   *DockNode
+	Border *DockBorder
+	Float  *DockFloat
+}
+```
+
+`Tab` 是该宿主当前显示的标签；`Node`、`Border`、`Float` 只有一个是非空的，表示它住在树、边缘面板还是浮窗里。
+
+活动宿主会随手势和选择移动：按下某个分组的正文或标签、打开边缘面板、在浮窗里选标签，都会让它成为活动宿主。宿主关闭或空掉后，位置回退到之前用过的宿主；没有可回退的就落在第一个有标签的宿主上。
+
+### DockActiveOf
+
+随时读取当前活动宿主：
+
+```go title="commands.go"
+if active, ok := vui.DockActiveOf(app.layout); ok {
+	// 例如把“关闭当前标签”接到活动宿主上。
+	vui.DockRemoveTab(app.layout, active.Tab.ID)
+}
+```
+
+没有 dock 正在显示这份布局，或布局里没有任何带标签的宿主时，第二个返回值为 `false`。这个函数只读，不触发重画。
+
+### DockShow
+
+按稳定 ID 选中标签；标签在边缘面板里时顺带打开那个面板，在浮窗里时把它提到同层最前。它还会让对应宿主成为活动宿主，并在树分组里把标签条滚到可见位置。
+
+```go title="commands.go"
+vui.DockShow(app.layout, "terminal")   // 选中终端
+vui.DockShow(app.layout, "outline")    // 选中边栏标签并展开边栏
+vui.DockShow(app.layout, "preview")    // 选中浮窗标签并提升浮窗
+```
+
+返回是否找到这个标签。没有 dock 显示布局时只改模型，下一次构建才看得到。
+
+### DockMove
+
+按 ID 把标签移到另一个宿主，走的是和拖放完全相同的规则：`Locked`、`DropAllowed`、`Protected`、固定标签的顺序都生效。
+
+```go title="commands.go"
+// 并入右侧分组，放在标签条末尾。
+vui.DockMove(app.layout, "main.go", vui.DockDropTarget{Node: right})
+
+// 从右侧分栏的下方拆出一组。
+vui.DockMove(app.layout, "main.go", vui.DockDropTarget{Node: right, Edge: vui.DockBottom})
+
+// 移到某个边缘工具组的末尾。
+vui.DockMove(app.layout, "problems", vui.DockDropTarget{Border: problemsBorder})
+
+// 移到浮窗。
+vui.DockMove(app.layout, "preview", vui.DockDropTarget{Float: previewFloat})
+```
+
+`Edge` 只对树里的标签组拆分；对边缘面板和浮窗，标签总是并入末尾。目标是空标签组时不拆，直接放进去。
+
+### DockOpenBorder
+
+按边开合工具面板；一次作用于这条边的所有分组（点击轨道上的按钮一次只切换一个分组）。
+
+```go title="commands.go"
+vui.DockOpenBorder(app.layout, vui.DockLeft, true)   // 展开左侧
+vui.DockOpenBorder(app.layout, vui.DockRight, false) // 收起右侧
+```
+
+返回这条边是否有面板。收起后活动宿主若正好在里面，会自动回退到前一个宿主。
+
+### DockMaximize
+
+只显示某个标签组，其他分栏暂时让位；边缘面板与浮窗仍然在。参数是标签组的 `ID`，不是标签 ID。
+
+```go title="commands.go"
+vui.DockMaximize(app.layout, "editor") // editor 组的 DockNode.ID
+vui.DockMaximize(app.layout, "")       // 等价于 DockRestore
+```
+
+双击标签、点击标签条上的最大化按钮，走的是同一条路径。双击与按钮在树里只有一个标签组时不动作；命令按 ID 写入，即使只有一个组也会记录，画面通常看不出变化。命令本身不受 `Locked` 限制；`Locked` 只挡住指针和键盘触发的最大化。
+
+### DockRestore
+
+取消最大化，回到原来的分栏：
+
+```go title="commands.go"
+if vui.DockRestore(app.layout) {
+	// 之前确实处于最大化
+}
+```
+
+返回是否真的还原了布局。
+
+### DockPlacement
+
+标签在树、边缘面板和浮窗之间移动时，`OnDockStateChange` 会报告它现在住在哪：
+
+| 取值 | 说明 |
+| --- | --- |
+| `DockInTree` | 在分栏树里。 |
+| `DockInBorder` | 在贴边工具面板里。 |
+| `DockFloating` | 在浮窗里。 |
+
+```go title="view.go"
+OnDockStateChange: func(tab vui.DockTab, placement vui.DockPlacement) {
+	app.tabPlacement[tab.ID] = placement
+}
+```
+
+它报告的是“位置换了”，不是每次构建。同一位置内的选择变化用 `OnFocus` / `OnBlur`。
 
 ## 签名
 
@@ -102,6 +263,17 @@ props.OnActiveChange = func(a vui.DockActive) {
 
 ```go title="func" sig
 func Dock(layout *DockLayout, p DockProps) ui.Element
+```
+
+### 布局操作
+
+```go title="func" sig
+func DockActiveOf(l *DockLayout) (DockActive, bool)
+func DockShow(l *DockLayout, id string) bool
+func DockMove(l *DockLayout, id string, target DockDropTarget) bool
+func DockOpenBorder(l *DockLayout, edge DockEdge, open bool) bool
+func DockMaximize(l *DockLayout, id string) bool
+func DockRestore(l *DockLayout) bool
 ```
 
 ### DockActive
@@ -115,15 +287,17 @@ type DockActive struct {
 }
 ```
 
-### 布局操作
+### DockDropTarget
 
-```go title="func" sig
-func DockActiveOf(l *DockLayout) (DockActive, bool)
-func DockShow(l *DockLayout, id string) bool
-func DockMove(l *DockLayout, id string, target DockDropTarget) bool
-func DockOpenBorder(l *DockLayout, edge DockEdge, open bool) bool
-func DockMaximize(l *DockLayout, id string) bool
-func DockRestore(l *DockLayout) bool
+```go title="type" sig
+type DockDropTarget struct {
+    Node     *DockNode
+    Border   *DockBorder
+    Float    *DockFloat
+    Edge     DockEdge
+    Split    bool
+    NewFloat bool
+}
 ```
 
 ### DockLabels
@@ -148,20 +322,20 @@ type DockLabels struct {
 
 ## 参数
 
-### Dock
+### DockProps
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | Content | func(DockTab) | 画一个标签的正文；`nil` 画空正文。 |
 | Empty | func(*DockNode) | 画没有标签的标签组，或没有树的空白区域；可以向标签组加标签，下一帧重画。 |
 | TabTrailing | func(DockTab) | 在标签标题之后、关闭按钮之前画装饰，例如未保存点或问题数。 |
-| HeaderActions | func(DockDropTarget) | 在标签组标签条末尾、溢出与最大化按钮之前画分组命令；浮窗标题栏同样。边栏分组用按钮条，没有这一行。 |
+| HeaderActions | func(DockDropTarget) | 在标签组标签条末尾画分组命令；树分组在溢出与最大化按钮之前，浮窗在标题栏末尾。边栏分组用轨道按钮，没有这一行。 |
 | OnClose | func(DockTab) | 关闭按钮被选中时调用；删标签、询问保存与拒绝都由调用方决定，库不改模型。 |
 | OnPopout | func(DockTab) | 标签被弹出为独立窗口时调用；不提供时不画弹出项。 |
 | Labels | DockLabels | 库自己绘制的按钮与菜单文字，全部由调用方提供。 |
 | Groups | map[string]DockGroup | 按 `DockTab.Group` 的名字取分组色。 |
 | WrapTabs | bool | 标签条放不下时换行，而不是横向滚动。 |
-| OnChange | func(*DockLayout) | 布局在一帧结束时被改动（移动、选标签、最大化、开合边缘、移动浮窗）时调用，用于标记待保存。 |
+| OnChange | func(*DockLayout) | 布局在一帧结束时被改动（移动、选标签、最大化、开合边缘、固定标签、移动浮窗）时调用，用于标记待保存。 |
 | Locked | bool | 锁定布局：不能拖动、关闭、弹出、拆分、浮动、固定或最大化，分栏也不再有可拖动的分隔线；标签仍可选中，边缘面板仍可从轨道开合。 |
 | DropAllowed | func(DockTab, DockDropTarget) bool | 逐次裁决落点；返回 `false` 取消移动，预览也不画。多标签拖动时每个标签都要同意。 |
 | CrossWindow | bool | 让标签被拖出窗口，另一个窗口的 dock 接住它。两个窗口都要打开；标签按 ID 迁移，没有 ID 的标签留在原窗口。 |
@@ -169,21 +343,13 @@ type DockLabels struct {
 | OnUnmount | func(DockTab) | 标签正文被丢弃后调用：布局删了标签，没有 `KeepAlive` 的标签失去选中，或标签离开原来的标签组。 |
 | OnFocus | func(DockTab) | 某个标签组选中的标签变成它时调用；首次绘制不报告。 |
 | OnBlur | func(DockTab) | 某个标签组选中的标签离开它时调用。 |
-| OnActiveChange | func(DockActive) | 活动分组或它的选中标签变化时调用；首帧、边栏关合等由构建产生的变化在下一次构建后报告。 |
+| OnActiveChange | func(DockActive) | 活动分组或它的选中标签变化时调用；首帧、边栏关合等由构建产生的变化在构建结束后报告。 |
 | OnDragStart | func(DockTab) | 标签开始拖动后调用。 |
 | OnDragEnd | func(DockTab, bool) | 拖动结束后调用；第二个参数表示这次拖动是否真的移动了标签，Escape 取消为 `false`。 |
 | OnResize | func(DockTab, float32, float32) | 标签正文尺寸变化后调用，单位为 DIP；保活但隐藏的正文保留上次尺寸，不报告。 |
 | OnDockStateChange | func(DockTab, DockPlacement) | 标签在树、边缘面板与浮窗之间移动后调用。 |
 
-#### DockPlacement
-
-| 取值 | 说明 |
-| --- | --- |
-| `DockInTree` | 标签在分栏树里。 |
-| `DockInBorder` | 标签在贴边面板里。 |
-| `DockFloating` | 标签在浮窗里。 |
-
-#### DockDropTarget
+### DockDropTarget
 
 | 字段 | 说明 |
 | --- | --- |
@@ -199,43 +365,60 @@ type DockLabels struct {
 | CloseTab | func(DockTab) string | 关闭按钮的名称；为 `nil` 时不画。只在同时给了 `DockProps.OnClose` 时使用。 |
 | PopoutTab | func(DockTab) string | 弹出到独立窗口的菜单项；为 `nil` 时不画。只在同时给了 `DockProps.OnPopout` 时使用。 |
 | FloatTab | func(DockTab) string | 移到浮窗的菜单项。 |
-| PinTab / UnpinTab | string | 固定与取消固定的菜单项；任一为空就隐藏该行。 |
-| Maximize / Restore | string | 最大化与还原按钮；任一为空就隐藏。 |
+| PinTab / UnpinTab | string | 固定与取消固定的菜单项；分别控制对应的行，为空的那一行不出现。 |
+| Maximize / Restore | string | 最大化与还原按钮；`Maximize` 为空时不画，处于最大化且 `Restore` 为空时沿用 `Maximize`。 |
 | Overflow | string | 放不下的标签列表按钮。 |
 | MoveTo | string | 停靠到边缘的子菜单标题。 |
 | MoveLeft / Right / Top / Bottom | string | 四个方向的菜单项；`MoveTo` 或对应方向为空时隐藏该行。 |
 
+### DockPlacement
+
+| 取值 | 说明 |
+| --- | --- |
+| `DockInTree` | 标签在分栏树里。 |
+| `DockInBorder` | 标签在贴边面板里。 |
+| `DockFloating` | 标签在浮窗里。 |
+
 ## 行为与约束
 
-### Dock
-
-#### 行为
+### 拖放会落到哪里
 
 | 拖动落点 | 结果 |
 | --- | --- |
 | 标签组正文的中央 | 标签加入该标签组。 |
-| 标签组正文的边缘 | 从该标签组拆出，沿边缘新建一组。 |
-| 标签条上的某个位置 | 标签移到该位置。 |
+| 标签组正文的边缘 | 从该标签组拆出，沿边缘新建一组；角落按更近的边。 |
+| 标签条上的某个位置 | 标签移到该位置；固定标签仍排在非固定标签前面。 |
 | dock 之外 | 标签变成浮窗。 |
-| dock 内无人接收的位置 | 取消。 |
+| dock 内无人接收的位置 | 取消，不产生浮窗。 |
 | 另一个打开 `CrossWindow` 的窗口的 dock | 标签移到那个窗口；源窗口在系统报告移动后删除它。 |
 | `DockNode.Protected` 的标签组正文边缘 | 不拆分；标签组中央仍可接收标签。 |
 
-- dock 填满父元素给的盒子；给它一个高度，例如作为定高列里 `Grow` 的子元素。
-- 默认只构建选中标签的正文。给标签设 `KeepAlive` 后，它的正文在未被选中时也保持构建并隐藏，滚动、焦点和组件内的信号状态得以保留；跨标签组移动与最大化仍会重建其他正文。
-- `Locked` 只挡住会改布局的指针与键盘操作；选标签、开合边缘与滚动正文不受影响。`Protected` 只保护一个标签组，`Locked` 保护整个布局。
-- `layout` 为 `nil`、两个非空标签 ID 相同、同一边出现两个 `DockBorder`，都是编程错误，会 panic；读存档请用 `DockDecode`，它把这类错误变成返回值。
-- 拖动、焦点、键盘与无障碍语义由 MyGo 提供；库负责标签条、落点、边框与浮窗的外观。
-- `CrossWindow` 打开后，拖动由系统接管：指针可以离开窗口，但拖到 dock 之外不再生成浮窗；浮窗改从标签的右键菜单进入。目标窗口拒绝落点或两个窗口都没有接手时不删除源标签。
+拖动标签条末尾的空白处会搬动**整个标签组**，组里的标签一起走。拖到自己的树里或自己身上没有意义，会被忽略。拖走最后一个标签后，分组从树里消失，浮窗空了以后从布局里消失；空边缘面板会保留在模型里，但不画轨道，调用方重新给它标签后再次出现。
 
-#### 内容生命周期
+### 锁定、保护与逐次裁决
 
-- 默认只构建选中标签的正文。切换标签、把标签移动到另一个分组、最大化或跨窗移动都会重建正文；`KeepAlive` 只保住同一分组里未选中的正文。
-- 编辑器光标、选区、滚动位置、终端会话这类状态属于调用方：按标签 ID 存在程序自己的结构里，并在 `Content` 里按 ID 接回。库不持有文档或会话状态。
-- 正文离开时先收到 `OnUnmount`，新位置构建后收到 `OnMount`，随后 `OnDockStateChange` 报告新的 `DockPlacement`；跨窗移动时源窗口与目标窗口各收到自己那一侧的事件。
+| 机制 | 挡什么 | 不挡什么 |
+| --- | --- | --- |
+| `DockProps.Locked` | 拖动、关闭、弹出、拆分、浮动、固定、最大化；分栏树不再画可拖动的分隔线，也不画关闭按钮。 | 选标签、滚动正文、从轨道开合边缘面板、按下浮窗提升层级。 |
+| `DockNode.Protected` | 该组的标签拖出、正文边缘拆分、关闭与弹出按钮。 | 其他标签并入该组；调用方直接改树。 |
+| `DockTab.Disabled` | 该标签的点选、键盘选择、拖动、关闭、菜单。 | 调用方把它设为选中项；正文仍显示。 |
+| `DockProps.DropAllowed` | 返回 `false` 的那一次落点及其预览。 | 其他落点；不影响命令式调用以外的模型修改。 |
+
+`Locked` 保护整个布局，`Protected` 只保护一个标签组。两者都只约束指针与键盘；`DockShow`、`DockMove`、`DockRemoveTab` 等命令里，只有 `DockMove` 会重新走 `DropAllowed` 与锁定规则。
+
+### 正文生命周期
+
+默认只构建选中标签的正文。下面这些动作会丢弃正文并重新构建：
+
+- 切换到另一个标签（离开的标签没有 `KeepAlive`）。
+- 把标签移到另一个标签组、边缘面板或浮窗；旧位置卸载，新位置挂载。
+- 最大化另一个标签组，或从最大化还原。
+- 关闭边缘面板（除非其中的标签是 `KeepAlive`）。
+
+`KeepAlive` 只保住**同一宿主里未被选中**的正文：切换标签再切回来，滚动、焦点和组件内信号都还在；把标签移到别处仍会重建。正文真正需要跨宿主保留的状态——编辑器文档、撤销历史、终端会话——由程序按标签 ID 保存，在 `Content` 里接回：
 
 ```go title="view.go"
-docs := map[string]*editorState{} // the program's own, kept across frames
+docs := map[string]*editorState{} // 程序自己的状态
 
 props.Content = func(tab vui.DockTab) {
 	st := docs[tab.ID]
@@ -243,11 +426,61 @@ props.Content = func(tab vui.DockTab) {
 		st = &editorState{}
 		docs[tab.ID] = st
 	}
-	drawEditor(st) // scroll, selection and undo history come back with the tab
+	drawEditor(st)
 }
 ```
 
-### DockLabels
+### 事件顺序
 
-- 库不写任何默认文案；缺少名称的按钮不会出现，避免出现无名控件。
-- 关闭与弹出是报告，不是动作：真正的删除、保存询问与拒绝在应用的回调里完成。
+一次构建**产生**的事件按固定顺序报告：
+
+1. `OnUnmount`：正文被丢弃。
+2. `OnMount`：新正文已建好。
+3. `OnBlur` / `OnFocus`：某个宿主的选中标签换了。
+4. `OnActiveChange`：活动宿主或它的选中标签变了。
+5. `OnDockStateChange`：标签换了家。
+6. `OnDragEnd`：拖动结束，附带是否真的移动了标签。
+7. `OnChange`：布局确实改了。
+
+按下另一个分组、在标签条上选择标签时，`OnActiveChange` 会立即报告，不等这次构建；其余的构建后事件在构建结束时统一报告。首帧不会报告 `OnFocus` / `OnBlur`，因为没有“之前”，但会报告一次 `OnActiveChange`，说明命令默认作用于哪里。拖动开始的 `OnDragStart` 在按下并开始拖动时立即报告，早于上面的构建后事件。
+
+### 什么时候会重画
+
+- dock 自己完成的操作会立即重画：拖放、选择标签、开合边缘、最大化、移动浮窗、右键菜单。
+- 在 dock 调用的 handler 里改模型也会重画，例如 `OnClose` 里调用 `DockRemoveTab`。
+- `DockShow`、`DockMove`、`DockOpenBorder`、`DockMaximize`、`DockRestore` 会找到正在显示这份布局的 dock 并让它重画；没有 dock 显示时只改模型。
+- 在其他地方直接改模型（例如启动时换了一份存档、批量改标签）不会触发重画。把调用 `Dock` 的子树放进 `ui.Dynamic`，并在换指针或改完后更新信号：
+
+```go title="view.go"
+ui.Dynamic(func() {
+	app.layoutRevision.Get() // 换布局或批量改模型后更新
+	vui.Dock(app.layout, props)
+})
+```
+
+### 跨窗口拖动
+
+两个窗口的 dock 都打开 `CrossWindow` 后，拖动交给系统：指针可以离开窗口，目标窗口的 dock 接住标签。
+
+- 标签按 `ID` 迁移，**两个窗口的标签都必须有 ID**；没有 ID 的标签留在原窗口。
+- 目标窗口只接住自己的布局里还没有的 ID；重复 ID、禁用标签都会拒绝。
+- 系统接管后，拖到本窗口的 dock 之外不再生成浮窗；需要浮窗时从标签右键菜单进入。
+- 目标拒绝或没有窗口接手时，源标签保持原位，不会丢失。
+
+### 编程错误与修复
+
+这些是编程错误，会 panic：`layout` 为空、非空 ID 重复（标签、标签组、浮窗）、同一条边出现两个 `DockBorder`、树深超过 512 层（通常是指向自己的节点）。
+
+存档读取请用 `DockDecode`，它把同样的错误变成返回值。绘制前库会修复能修复的值：空的节点类型、越界的比例与选中下标、负的浮窗坐标、零尺寸的边缘面板与浮窗。布局里的未知图标名只会丢图标，不会 panic——布局是数据，代码里的字面量才是编程错误。
+
+### 排错速查
+
+| 现象 | 常见原因 |
+| --- | --- |
+| dock 不显示，或高度为 0 | 父元素没有给它高度；用定高列或 `Grow`。 |
+| 拖动后下一帧恢复原样 | 每帧新建了 `DockLayout`，或直接改了另一个副本。持有同一个指针。 |
+| 关闭按钮不出现 | 缺 `OnClose` 或 `Labels.CloseTab`；标签是 `Pinned` / `NoClose` / `Disabled`；布局 `Locked` 或分组 `Protected`。 |
+| 菜单里没有“浮动”或“停靠到” | 缺少对应的 `Labels` 文案；`DropAllowed` 拒绝；布局 `Locked` 或分组 `Protected`。 |
+| 最大化按钮点了没反应 | 树里只有一个标签组；或布局被 `Locked`。 |
+| 切换标签后滚动位置丢了 | 没有开 `KeepAlive`；或标签被移到了另一个宿主。 |
+| 启动时读回布局但画面没变 | 换了布局指针却没有重建视图；把 `Dock` 放进 `Dynamic` 并更新信号。 |
