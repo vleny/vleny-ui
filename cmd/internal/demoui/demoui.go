@@ -17,7 +17,6 @@ import (
 // The demo pages' own measures. They mirror the kit's type steps, which stay
 // public, and choose their own layout values, which the kit keeps internal.
 const (
-	pageColumnWidth    = vui.PageColumnWidth
 	pageColumnGap      = 32
 	pageColumnBottom   = 40
 	pageHeaderHeight   = 72
@@ -36,29 +35,22 @@ const (
 	metricCardGap     = 6
 )
 
-// PageFullWidth tells PageHeader to run to the page's edges, for a body that is
-// a full-bleed grid rather than a centred text column.
-const PageFullWidth float32 = 0
-
-// PageColumn is the single 720 wide column the demo pages share. Each page
-// draws its own head, so the column starts with the body. The column is centered
-// in the content area and carries a band of empty space under its last row, so
-// the final action never sits on the fold.
+// PageColumn is the scrolling body the demo pages share. It runs the content
+// area's full width, inset by the page padding, so a sample as wide as a dock
+// or a table has the room it needs. Each page draws its own head, so the column
+// starts with the body. The band of empty space under the last row keeps the
+// final action off the fold.
 func PageColumn(body func()) {
 	ui.ScrollView().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-		ui.Row().Style(s.Width(s.Fill), s.Justify(s.Center), s.Align(s.Start)).Children(func() {
-			ui.Column().Style(s.Padding(vui.PageSidePadding, vui.PageSidePadding, vui.PageSidePadding+pageColumnBottom, vui.PageSidePadding), s.Gap(pageColumnGap), s.Width(pageColumnWidth), s.MaxWidth(s.Percent(
-
-				100))).Children(body)
-		})
+		ui.Column().Style(s.Width(s.Fill), s.Padding(vui.PageSidePadding, vui.PageSidePadding, vui.PageSidePadding+pageColumnBottom, vui.PageSidePadding), s.Gap(pageColumnGap)).Children(body)
 	})
 }
 
 // PageHeader is the one title row of a demo page: the title, an optional
-// guidance line, and the air below it. width is the body column the title lines
-// up with; PageFullWidth follows a full-bleed body.
-func PageHeader(width float32, title, subtitle string, actions func()) {
-	head := func() {
+// guidance line, and the air below it. The title lines up with the body
+// column's inset.
+func PageHeader(title, subtitle string, actions func()) {
+	ui.Column().Style(s.Height(pageHeaderHeight), s.NoShrink(true), s.Width(s.Fill), s.Padding(0, vui.PageSidePadding, 0, vui.PageSidePadding), s.Justify(s.Center), s.Gap(pageHeaderStackGap)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(pageHeaderGap), s.Align(s.Center)).Children(func() {
 			ui.Text(title).Style(s.FontSize(vui.PageTitleSize), s.FixedLineHeight(vui.PageTitleLine), s.FontWeight(600), s.TextColor(s.Palette.Text), s.SingleLine(true))
 			ui.Box().Style(s.Grow(1))
@@ -69,14 +61,7 @@ func PageHeader(width float32, title, subtitle string, actions func()) {
 		if subtitle != "" {
 			ui.Text(subtitle).Style(s.FontSize(vui.BodySize), s.FixedLineHeight(vui.BodyLine), s.TextColor(s.Palette.TextMuted), s.MaxLines(1))
 		}
-	}
-	if width == PageFullWidth {
-		ui.Column().Style(s.Height(pageHeaderHeight), s.NoShrink(true), s.Width(s.Fill), s.Padding(0, vui.PageSidePadding, 0, vui.PageSidePadding), s.Justify(s.Center), s.Gap(pageHeaderStackGap)).Children(head)
-	} else {
-		ui.Row().Style(s.Height(pageHeaderHeight), s.NoShrink(true), s.Width(s.Fill), s.Justify(s.Center)).Children(func() {
-			ui.Column().Style(s.Width(width), s.MaxWidth(s.Percent(100)), s.Height(pageHeaderHeight), s.Padding(0, vui.PageSidePadding, 0, vui.PageSidePadding), s.Justify(s.Center), s.Gap(pageHeaderStackGap)).Children(head)
-		})
-	}
+	})
 }
 
 // Section is a borderless page section: its title with an optional note beside

@@ -596,7 +596,7 @@ func (g *gallery) drawPage() {
 	if onePart {
 		part = g.compactPart(p)
 	}
-	demoui.PageHeader(vui.PageColumnWidth, p.title, subtitle, action)
+	demoui.PageHeader(p.title, subtitle, action)
 	if onePart {
 		g.drawPartBar(p)
 	}
@@ -707,15 +707,13 @@ func (g *gallery) drawPartBar(p pageDef) {
 	for i, part := range p.parts {
 		options[i] = vui.SelectOption[string]{Value: part.id, Label: part.label}
 	}
-	ui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Justify(s.Center)).Children(func() {
-		ui.Column().Style(s.Width(vui.PageColumnWidth), s.MaxWidth(s.Percent(100)), s.Padding(0, vui.PageSidePadding, 8, vui.PageSidePadding)).Children(func() {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
-				demoui.InlineLabel("组件")
-				vui.Select(g.part, options, vui.SelectProps{Placeholder: "选择组件"}).
-					Label("选择组件").
-					Style(s.Grow(1)).
-					Key("compact-part:" + p.id)
-			})
+	ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Padding(0, vui.PageSidePadding, 8, vui.PageSidePadding)).Children(func() {
+		ui.Row().Style(s.Width(s.Fill), s.Gap(12), s.Align(s.Center)).Children(func() {
+			demoui.InlineLabel("组件")
+			vui.Select(g.part, options, vui.SelectProps{Placeholder: "选择组件"}).
+				Label("选择组件").
+				Style(s.Grow(1)).
+				Key("compact-part:" + p.id)
 		})
 	})
 }
