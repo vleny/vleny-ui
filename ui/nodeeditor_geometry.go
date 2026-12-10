@@ -473,12 +473,43 @@ func nodeGroupOf(g *graph.Graph, id graph.NodeID) graph.GroupID {
 	return 0
 }
 
-// edgePath routes one edge. An untied edge is the usual single cubic. A tied
+// edgePath routes one edge, then lets the host reshape the route.
+func (s *NodeEditorState) edgePath(e *graph.Edge) (graph.Path, bool) {
+	path, ok := s.defaultEdgePath(e)
+	if !ok {
+		return nil, false
+	}
+	return s.routeEdge(e, path), true
+}
+
+// routeEdge applies the host's EdgeRoute hook. The hook sees the route the
+// default wire would take, so a host can bend one segment while keeping ties,
+// folded ends and waypoints.
+func (s *NodeEditorState) routeEdge(e *graph.Edge, path graph.Path) graph.Path {
+	hook := s.props.Style.EdgeRoute
+	if hook == nil || s.active == nil || s.tk == nil {
+		return path
+	}
+	if len(s.proj.bundleLanes[e.ID]) > 0 {
+		// A tie owns its members' routes: its lanes only line up while every
+		// wire passes through the band, so a reshaped member would slip out
+		// of it. The editor's tie routing wins over the host's shape.
+		return path
+	}
+	g := s.active
+	view := s.edgeView(e, path, g.Port(e.From), g.Port(e.To), float32(s.View.Normalized().Zoom))
+	if routed := hook(view); len(routed) > 0 {
+		return routed
+	}
+	return path
+}
+
+// defaultEdgePath routes one edge. An untied edge is the usual single cubic. A tied
 // edge is a chain through its lanes, ordered along its travel, and meets each
 // band along that tie's flow: the strands run parallel through every tie
 // instead of all bending through one point, and the run between two ties
 // stays a neat bundle.
-func (s *NodeEditorState) edgePath(e *graph.Edge) (graph.Path, bool) {
+func (s *NodeEditorState) defaultEdgePath(e *graph.Edge) (graph.Path, bool) {
 	from, to, fromDir, toDir, ok := s.edgeEnds(e)
 	if !ok {
 		return nil, false

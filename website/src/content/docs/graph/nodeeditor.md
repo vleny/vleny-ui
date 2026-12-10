@@ -16,6 +16,7 @@ entries:
   - "NodePortView"
   - "EdgeView"
   - "EdgeRenderer"
+  - "EdgeRoute"
   - "EdgeLabel"
   - "EdgeDash"
   - "EdgeDashResolver"
@@ -575,6 +576,7 @@ type NodeEditorStyle struct {
 	Widgets            map[graph.NodeTypeID]NodeWidgets
 	DefaultWidgets     NodeWidgets
 	EdgeMarkers        EdgeMarkers
+	EdgeRoute          EdgeRoute
 	EdgeRenderer       EdgeRenderer
 	EdgeLabel          EdgeLabel
 	Dash               EdgeDashResolver
@@ -592,7 +594,8 @@ type NodeEditorStyle struct {
 | Decorators / DefaultDecorator | 在节点 chrome 上叠画头部、角标与端口装饰；只做绘制。 |
 | Widgets / DefaultWidgets | 按类型在节点 body 里放真实控件。 |
 | EdgeMarkers | 在可见连线上放可交互控件；与节点控件共用可见性、缩放与重建规则。 |
-| EdgeRenderer | 替换每条边的连线、箭头与标签；命中、选中与悬停仍在逻辑曲线上。 |
+| EdgeRoute | 改写每条边在绘制、命中与标签前使用的路由；配合自绘形状弯开连线的渲染器。 |
+| EdgeRenderer | 替换每条边的连线、箭头与标签；命中、选中与悬停按 `EdgeRoute` 的路由，未设置时为逻辑曲线。 |
 | EdgeLabel | 解析默认中点标签的文本；为空时用 `Edge.Label`，返回空串不画。 |
 | Dash | 默认连线的虚线与流动；零值或空 `Pattern` 画实线。 |
 | TypeColors | 按数据类型覆盖端口与连线颜色。 |
@@ -688,12 +691,17 @@ type EdgeView struct {
 }
 
 type EdgeRenderer func(p *ui.Painter, view EdgeView)
+type EdgeRoute func(view EdgeView) graph.Path
 type EdgeLabel func(view EdgeView) string
 ```
 
 `Path` 的每段与端口中心都是世界坐标：painter 已在视图变换里，渲染器直接用这些值画，不需要再换算。`Color` 与 `Width` 是默认连线此刻会用的值——数据类型色、禁用端点透明度、选中 / 悬停 / 运行态覆盖都已解析好；自绘只改形状时照抄即可。`Width` 以屏幕 DIP 计，painter 在世界单位里，`Width / Zoom` 得到与默认线一致的屏幕粗细。`Label` 是解析后的文本：没有 `EdgeLabel` 时取 `Edge.Label`。`Waypoints` 是这条边的世界坐标转折点；`EdgeRenderer` 会替换连线本身，但编辑手柄仍由控件绘制。
 
-`EdgeRenderer` 替换整条边的连线、箭头与默认标签。它在所有缩放都运行，需要分级显示时自己看 `Zoom`；命中、选中、悬停与框选仍用缓存的逻辑曲线，不受自绘形状影响。接上渲染器时 `Label` 在所有缩放都是解析后的文本。`EdgeLabel` 不设置时默认画 `Edge.Label`；返回空串不画。只有默认标签受 LOD 限制：缩放低于 `nodeEdgeLODZoom` 时不解析，与连线的退化阈值一致。
+`EdgeRenderer` 替换整条边的连线、箭头与默认标签。它在所有缩放都运行，需要分级显示时自己看 `Zoom`；命中、选中、悬停与框选仍用缓存的逻辑曲线，不受自绘形状影响；要让交互跟着自绘形状走，接上 `EdgeRoute`。接上渲染器时 `Label` 在所有缩放都是解析后的文本。`EdgeLabel` 不设置时默认画 `Edge.Label`；返回空串不画。只有默认标签受 LOD 限制：缩放低于 `nodeEdgeLODZoom` 时不解析，与连线的退化阈值一致。
+
+`EdgeRoute` 在布局时改写连线的路由。它拿到默认连线会用的 `EdgeView`，`Path` 是编辑器已算好的路由（端口、折叠端与转折点都已并入），返回的路径替换它；返回 `nil` 保持默认。之后绘制、命中、悬停、选中、标签与连线上的 inline 控件都沿返回的路径工作，所以把连线从端口弯开的自绘渲染器，交互也落在用户看到的线上。
+
+它只改线，不改端口：端口点、端口悬停环和拖线起点仍在端口中心。经过束线的边不调用回调、保持编辑器路由，保证成员的 lane 对齐；转折点手柄只在返回路径经过该点时显示和命中，仍要加点 / 拖点的宿主应让路由穿过 `View.Waypoints`。整图适应视图会并上已绘制路由的边界，不会被弯出节点范围的线裁掉。路由随布局缓存，回调拿到的 `EdgeView` 是布局时的快照，选中、悬停与缩放都不会让它重算；换回调后要调用 `NodeEditorState.RefreshGeometry`。回调要保持便宜。
 
 ### EdgeDash
 
@@ -874,7 +882,8 @@ type EdgeMarkerView struct {
 - 设置 `Labels.FitGroup` 后，展开的组标题栏在悬停或单选该组时，右侧出现收紧按钮；点击等同 `FitGroup(id)`。按钮按屏幕 DIP 保持大小，触屏、`ReadOnly` 与标题栏过小时不显示。
 - 组框颜色只来自 `GroupColors` 映射：调用方给 `Group.Color` 一个键，控件用映射出的颜色染组框与标题栏，缺失时保持主题默认。
 - 边的标签默认画在曲线中点上方的小胶囊上，用主题令牌填充与描边；文本为空或缩放低于连线 LOD 时不画。
-- 设置 `EdgeRenderer` 后默认连线、箭头与标签都不再绘制；自定义渲染器在所有缩放运行，命中与选中仍按逻辑曲线。
+- 设置 `EdgeRenderer` 后默认连线、箭头与标签都不再绘制；自定义渲染器在所有缩放运行，命中与选中按 `EdgeRoute` 的路由，未设置时为逻辑曲线。
+- `EdgeRoute` 返回的路径同时决定绘制、命中、悬停、标签与 inline 控件的位置；它只在布局变化时重算，不因选中、悬停或缩放改路由。
 - `Dash` 只改变默认连线的虚线相位，颜色、线宽、箭头、命中与选中都不变；模式里有非正长度时按实线画。
 - 连线转折点随边存档，参与路径、命中、标签与扎带；`Links.Reroute` 只控制双击加点、悬停圆钮、右键菜单、拖动与双击删点的手势。
 - 转折点画成菱形手柄，与圆形端口区分开；悬停或拖动时填满强调色。圆钮与手柄都按屏幕 DIP 保持大小；指针离开连线、开始拖动或打开菜单时圆钮隐藏，圆钮只在 `ReadOnly` 为零且 `Links.Reroute` 打开时出现。

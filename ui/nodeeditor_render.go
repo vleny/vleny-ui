@@ -712,9 +712,16 @@ func (s *NodeEditorState) drawEdgePoints(p *ui.Painter, e *graph.Edge, k, zoom f
 		return
 	}
 	d := float32(nodeRerouteHalf) / zoom
+	route, routed := s.proj.paths[e.ID]
+	tol := float64(nodeRerouteHalf) / float64(zoom)
 	ring := float32(nodeRerouteRingWidth) / k
 	var path ui.Path
 	for i, at := range e.Points {
+		// A custom route may not pass through the stored points; a handle
+		// floating off its wire would only offer a drag that changes nothing.
+		if routed && !pathPasses(route, at, tol) {
+			continue
+		}
 		active := s.input.mode == modeRerouteDrag && s.input.drag.edge == e.ID && s.input.drag.point == i
 		hovered := s.input.hover.kind == hitReroute && s.input.hover.edge == e.ID && s.input.hover.point == i
 		fill := s.tk.SurfaceOverlay

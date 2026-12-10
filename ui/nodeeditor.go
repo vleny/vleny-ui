@@ -190,12 +190,12 @@ type NodeRenderer func(p *ui.Painter, view NodeView)
 // graph. The node's own body remains NodeRenderer's job.
 type NodeDecorator func(p *ui.Painter, view NodeView)
 
-// EdgeView is what an EdgeRenderer or an EdgeLabel receives. Path and the
-// port centers are in world units, the space the painter is already
-// transformed into. Color and Width are the values the default wire would use,
-// so a renderer that only changes the shape still follows the data type,
-// disabled endpoints, selection, hover and run state. Label is Edge.Label, or
-// EdgeLabel's result when that hook is set.
+// EdgeView is what an EdgeRenderer, an EdgeRoute or an EdgeLabel receives.
+// Path and the port centers are in world units, the space the painter is
+// already transformed into. Color and Width are the values the default wire
+// would use, so a renderer that only changes the shape still follows the data
+// type, disabled endpoints, selection, hover and run state. Label is
+// Edge.Label, or EdgeLabel's result when that hook is set.
 type EdgeView struct {
 	Edge             *graph.Edge
 	Path             graph.Path
@@ -221,8 +221,29 @@ type EdgeView struct {
 // during the scene paint under the same rules as NodeRenderer: paint only from
 // the view and do not query elements or mutate the graph. It runs at every
 // zoom, so a renderer that wants a level of detail checks view.Zoom itself.
-// Hit-testing, selection, hover and the marquee keep using the logical curve.
+// Hit-testing, selection, hover and the marquee use the logical curve, or the
+// route EdgeRoute returns.
 type EdgeRenderer func(p *ui.Painter, view EdgeView)
+
+// EdgeRoute reshapes the route of an edge before it is drawn or hit-tested. It
+// receives the view the default wire would draw, with Path holding the route
+// the editor computed, and returns the route to use instead; nil keeps the
+// default. Hit-testing, hover, selection, labels and the wire's inline
+// controls then all follow the returned route, so a renderer that bends a wire
+// away from its ports keeps its interactions on the shape the pointer sees.
+//
+// The hook moves the wire, not the ports: a port dot, its hover ring and a
+// link drag still start at the port's own center. An edge routed through a tie
+// keeps the editor's route so its lanes stay aligned. A waypoint handle is
+// drawn and hit-tested only where the returned route passes it, so a host that
+// keeps rerouting on should build the route through view.Waypoints.
+//
+// The hook runs while the projection is laid out, not while painting. After
+// replacing it, call NodeEditorState.RefreshGeometry to reroute. The view is
+// the one from that layout, so selection, hover and zoom are incidental and do
+// not reroute an edge. Keep it cheap and rely only on the graph and the routed
+// geometry.
+type EdgeRoute func(view EdgeView) graph.Path
 
 // EdgeLabel resolves the text of an edge's default midpoint label. It receives
 // the view before the default wire and label are drawn; returning "" skips the
@@ -568,9 +589,16 @@ type NodeEditorStyle struct {
 	// same visible-edge, zoom and rebuild rules as node widgets; nil adds none.
 	EdgeMarkers EdgeMarkers
 
+	// EdgeRoute reshapes the route of every untied edge before the editor
+	// draws, hit-tests or labels it. Use it with an EdgeRenderer whose wire
+	// does not follow the default port-to-port curve. Nil, or a nil return,
+	// keeps the editor's route; tied wires always keep it, so their lanes stay
+	// aligned. Routes are computed with the layout, so a host that swaps the
+	// callback calls NodeEditorState.RefreshGeometry.
+	EdgeRoute EdgeRoute
 	// EdgeRenderer replaces the default wire, arrow and label of every edge.
-	// Hit-testing, selection and hover stay on the logical curve. Nil draws the
-	// default edge.
+	// Hit-testing, selection and hover stay on the route EdgeRoute returns,
+	// which defaults to the logical curve. Nil draws the default edge.
 	EdgeRenderer EdgeRenderer
 	// EdgeLabel resolves the text of the default midpoint label. Nil draws
 	// Edge.Label. An empty result draws no label.
@@ -1151,8 +1179,26 @@ func (s *NodeEditorState) Fit(g *graph.Graph, reg *graph.Registry) {
 	if size.W <= 0 || size.H <= 0 {
 		size = graph.Sz(800, 600)
 	}
-	s.View = graph.Fit(g.Bounds(reg), size, float64(nodeFitPadding), s.minZoom(), s.maxZoom())
+	s.View = graph.Fit(s.fitBounds(g, reg), size, float64(nodeFitPadding), s.minZoom(), s.maxZoom())
 	s.notifyView()
+}
+
+// fitBounds is the graph's extent plus the routes the editor actually draws.
+// An EdgeRoute may bow a wire past every node, and a whole-graph fit should
+// frame that wire instead of clipping it. A wire hidden by LinkVisibility is
+// not drawn, so it does not widen the fit.
+func (s *NodeEditorState) fitBounds(g *graph.Graph, reg *graph.Registry) graph.Rect {
+	bounds := g.Bounds(reg)
+	if s.proj.graph != g {
+		return bounds
+	}
+	for id, p := range s.proj.paths {
+		if e := g.Edge(id); e != nil && !s.edgeShown(e) {
+			continue
+		}
+		bounds = bounds.Union(p.Bounds())
+	}
+	return bounds
 }
 
 // FitSelection frames the selected entities, or the whole graph when nothing
@@ -1471,11 +1517,13 @@ func (s *NodeEditorState) refresh() {
 	}
 	s.refreshing = true
 	defer func() { s.refreshing = false }()
+	// Rebuild the projection first: the fit frames the routed wires, and a
+	// subgraph switch invalidates the projection before asking for a fit.
+	s.sync()
 	if s.wantFit && s.size.W > 0 {
 		s.wantFit = false
 		s.fitActive()
 	}
-	s.sync()
 	s.flush()
 }
 

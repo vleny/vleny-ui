@@ -189,7 +189,8 @@ func drawNetworkTopology(g *gallery) {
 			netWANType: device, netRouterType: device, netSwitchType: device,
 			netAPType: device, netLeafType: device,
 		},
-		edge: link,
+		edge:  link,
+		route: netEdgeRoute,
 		typeColors: map[graph.DataTypeID]style.Color{
 			// The renderer paints the wire, and the port dot the editor would
 			// draw under it would only crowd a device's edge, so it stays
@@ -409,23 +410,11 @@ func drawNetworkEdge(p *ui.Painter, view vui.EdgeView, tk *theme.Tokens) {
 		col, width = tk.Success, 2.2
 	}
 	zoom := float32(view.Zoom)
-	route := view.Path
-	if start, end, ok := netAnchor(from, to); ok {
-		// A cubic that leaves straight down and enters straight down keeps the
-		// tiers apart without a shared bus between a parent and its children.
-		mid := (end.Y - start.Y) / 2
-		route = graph.Path{{
-			P0: start,
-			P1: graph.Pt(start.X, start.Y+mid),
-			P2: graph.Pt(end.X, end.Y-mid),
-			P3: end,
-		}}
-	}
 	// A wire may pass through ties, so its route is one or more cubics joined
 	// end to end.
 	buildPath := func() ui.Path {
 		var q ui.Path
-		for i, seg := range route {
+		for i, seg := range view.Path {
 			if i == 0 {
 				q.MoveTo(float32(seg.P0.X), float32(seg.P0.Y))
 			}
@@ -461,6 +450,25 @@ func drawNetworkEdge(p *ui.Painter, view vui.EdgeView, tk *theme.Tokens) {
 	}
 	path.Dash(phase/zoom, dash/zoom, gap/zoom)
 	p.StrokePath(&path, width/zoom, col)
+}
+
+// netEdgeRoute bends every wire to the tier below it. The editor draws, hovers
+// and hit-tests this route, so the interaction follows the wire the viewer
+// sees instead of the port-to-port curve the editor would otherwise use.
+func netEdgeRoute(view vui.EdgeView) graph.Path {
+	start, end, ok := netAnchor(view.FromNode, view.ToNode)
+	if !ok {
+		return nil
+	}
+	// A cubic that leaves straight down and enters straight down keeps the
+	// tiers apart without a shared bus between a parent and its children.
+	mid := (end.Y - start.Y) / 2
+	return graph.Path{{
+		P0: start,
+		P1: graph.Pt(start.X, start.Y+mid),
+		P2: graph.Pt(end.X, end.Y-mid),
+		P3: end,
+	}}
 }
 
 // netAnchor returns where a link leaves its source and enters its target: the

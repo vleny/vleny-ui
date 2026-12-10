@@ -1540,7 +1540,13 @@ func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
 			if e == nil || !s.edgeShown(e) {
 				continue
 			}
+			path, routed := s.proj.paths[id]
 			for i, at := range e.Points {
+				// Match the handle the paint pass shows: a stored point the
+				// route misses is not a target.
+				if routed && !pathPasses(path, at, float64(nodeRerouteHalf)/zoom) {
+					continue
+				}
 				if d := at.Distance(world); d <= best {
 					best = d
 					pointHit = nodeEditorHit{kind: hitReroute, edge: id, point: i}
