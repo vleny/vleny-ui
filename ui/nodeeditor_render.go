@@ -362,18 +362,22 @@ func (s *NodeEditorState) drawGroup(p *ui.Painter, area ui.Rect, gr *graph.Group
 	if gr.Collapsed {
 		headerRadius = [4]float32{radius, radius, radius, radius}
 	}
+	// The chevron is wide and shallow with round ends, the shape a Lucide
+	// chevron has: a square V reads as the letter beside the title. The short
+	// side is a fixed share of the long one, so folding keeps the same angle.
 	chev := float32(nodeChevronSize)
+	short := chev * 0.6
 	cx := float32(frame.X) + chev/2 + 8
 	cy := float32(frame.Y + headerH/2)
 	var path ui.Path
 	if gr.Collapsed {
-		path.MoveTo(cx-chev/2, cy-chev/2)
-		path.LineTo(cx+chev/2, cy)
-		path.LineTo(cx-chev/2, cy+chev/2)
+		path.MoveTo(cx-short/2, cy-chev/2)
+		path.LineTo(cx+short/2, cy)
+		path.LineTo(cx-short/2, cy+chev/2)
 	} else {
-		path.MoveTo(cx-chev/2, cy-chev/2)
-		path.LineTo(cx, cy+chev/2)
-		path.LineTo(cx+chev/2, cy-chev/2)
+		path.MoveTo(cx-chev/2, cy-short/2)
+		path.LineTo(cx, cy+short/2)
+		path.LineTo(cx+chev/2, cy-short/2)
 	}
 	p.Transform(s.worldTransform(area.X, area.Y, k).Around(0, 0), func() {
 		p.Fill(r, fill, radius)
