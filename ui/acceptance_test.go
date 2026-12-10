@@ -654,3 +654,47 @@ func TestTooltipStaysNarrow(t *testing.T) {
 		t.Errorf("the tooltip spans x %v..%v, outside the 800-wide window", tip.X, tip.X+tip.W)
 	}
 }
+
+// A display scale change is a runtime event: the layout's DIPs, the focus and
+// hit testing at the same DIP point all survive it, at each step a window
+// moving between monitors of different scales takes.
+func TestScaleChangeKeepsFocusAndHitTesting(t *testing.T) {
+	clicks := 0
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Padding(40), s.Gap(12)).Children(func() {
+			SecondaryButton("Go").OnClick(func() { clicks++ })
+			Checkbox(ui.NewSignal(false), "Check")
+		})
+	}, 400, 300)
+	tr.Frame()
+	start, ok := tr.AccessByRole(ui.RoleButton, "Go")
+	if !ok {
+		t.Fatal("no button")
+	}
+	if err := tr.Focus("Go"); err != nil {
+		t.Fatal(err)
+	}
+	tr.Frame()
+	at := start.Bounds.Center()
+	for _, scale := range []float32{1.25, 1.5, 1.75, 2, 1} {
+		tr.SetScale(scale)
+		tr.Frame()
+		now, ok := tr.AccessByRole(ui.RoleButton, "Go")
+		if !ok {
+			t.Fatalf("scale %v: the button went away", scale)
+		}
+		if !near(now.Bounds.X, start.Bounds.X) || !near(now.Bounds.Y, start.Bounds.Y) ||
+			!near(now.Bounds.W, start.Bounds.W) || !near(now.Bounds.H, start.Bounds.H) {
+			t.Errorf("scale %v: button box %+v differs from %+v", scale, now.Bounds, start.Bounds)
+		}
+		if !tr.Focused("Go") {
+			t.Errorf("scale %v: the change dropped the keyboard focus", scale)
+		}
+		tr.ClickAt(at)
+		tr.Frame()
+		if clicks != 1 {
+			t.Errorf("scale %v: a click at the old DIP point ran %d times, want 1", scale, clicks)
+		}
+		clicks = 0
+	}
+}
