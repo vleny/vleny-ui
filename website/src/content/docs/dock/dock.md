@@ -10,6 +10,7 @@ entries:
   - "DockActiveOf"
   - "DockShow"
   - "DockMove"
+  - "DockDuplicate"
   - "DockOpenBorder"
   - "DockMoveBorder"
   - "DockMaximize"
@@ -208,6 +209,20 @@ vui.DockMove(app.layout, "preview", vui.DockDropTarget{Float: previewFloat})
 
 `Edge` 只对树里的标签组拆分；对边缘面板和浮窗，标签总是并入末尾。目标是空标签组时不拆，直接放进去。
 
+### DockDuplicate
+
+复制一个标签到另一个宿主，返回新标签的 ID。拖拽默认是**移动**；终端、编辑器这类允许多实例的视图用这个命令再开一个，原标签留在原处。
+
+```go title="commands.go"
+// 在底部面板里再开一个终端实例，原终端留在编辑器里。
+id, ok := vui.DockDuplicate(app.layout, "terminal", vui.DockDropTarget{Node: panel})
+if ok {
+	app.instances[id] = newTerminalProcess()
+}
+```
+
+零值 `DockDropTarget{}` 表示复制到原宿主末尾。目标为树标签组时始终并入末尾，`Edge` 不会拆出新组；复制的是视图，不是移动。锁定、禁用标签与 `DropAllowed` 都可能拒绝复制。
+
 ### DockOpenBorder
 
 按边开合工具面板；一次作用于这条边的所有分组（点击轨道上的按钮一次只切换一个分组）。
@@ -297,6 +312,12 @@ func DockShow(l *DockLayout, id string) bool
 
 ```go title="func" sig
 func DockMove(l *DockLayout, id string, target DockDropTarget) bool
+```
+
+### DockDuplicate
+
+```go title="func" sig
+func DockDuplicate(l *DockLayout, id string, target DockDropTarget) (string, bool)
 ```
 
 ### DockOpenBorder
@@ -498,7 +519,7 @@ props.Content = func(tab vui.DockTab) {
 
 - dock 自己完成的操作会立即重画：拖放、选择标签、开合边缘、最大化、移动浮窗、右键菜单。
 - 在 dock 调用的 handler 里改模型也会重画，例如 `OnClose` 里调用 `DockRemoveTab`。
-- `DockShow`、`DockMove`、`DockOpenBorder`、`DockMoveBorder`、`DockMaximize`、`DockRestore` 会找到正在显示这份布局的 dock 并让它重画；没有 dock 显示时只改模型。
+- `DockShow`、`DockMove`、`DockDuplicate`、`DockOpenBorder`、`DockMoveBorder`、`DockMaximize`、`DockRestore` 会找到正在显示这份布局的 dock 并让它重画；没有 dock 显示时只改模型。
 - 在其他地方直接改模型（例如启动时换了一份存档、批量改标签）不会触发重画。把调用 `Dock` 的子树放进 `ui.Dynamic`，并在换指针或改完后更新信号：
 
 ```go title="view.go"
