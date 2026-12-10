@@ -30,11 +30,11 @@ func RangeSlider(low, high *ui.Signal[float64], lo, hi float64, p RangeSliderPro
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | Step | float64 | 步长并画出刻度；零值连续移动。 |
-| Label | string | 无障碍名称；基座会给每个旋钮追加角色，例如“价格 最小值”。 |
+| Label | string | 无障碍名称；本库会给每个旋钮追加 `minimum` / `maximum`。 |
 | Disabled | bool | 禁止拖动和按键。 |
 
 ## 行为与约束
 
-- 两个信号任一为 nil都是编程错误，会 panic。
-- 超出范围或顺序交叉的一对值由基座校正。
-- 轨道和旋钮由基座按编译好的主题绘制。
+- 两个信号任一为 nil 都是编程错误，会 panic。
+- 超出范围或顺序交叉的一对值在旋钮移动时被校正。
+- 轨道、区间填充、刻度与两个圆盘把手按编译好的主题绘制，与 `Slider` 同一套外观；聚焦时焦点环围着整条轨道。
