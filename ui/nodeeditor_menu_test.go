@@ -131,9 +131,7 @@ func TestNodeEditorContextMenuEdge(t *testing.T) {
 	dst, _ := g.PortByKey(3, "in")
 	e := nodeEditorConnect(t, g, r, src, dst, "")
 	st := NewNodeEditorState()
-	tt := nodeEditorMenuTester(t, g, r, st, NodeEditorBehavior{
-		Links: NodeEditorLinkOptions{Reroute: true},
-	}, NodeEditorEvents{})
+	tt := nodeEditorMenuTester(t, g, r, st, NodeEditorBehavior{}, NodeEditorEvents{})
 
 	tt.RightClickAt(ui.Point{X: 310, Y: 120})
 	for _, want := range []string{"Anchor", "Bundle", "Delete"} {

@@ -1531,7 +1531,7 @@ func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
 			return nodeEditorHit{kind: hitAnnotation, annotation: an.ID}
 		}
 	}
-	if s.props.Behavior.Links.Reroute {
+	if !s.props.Behavior.Links.DisableReroute {
 		pointR := s.rerouteHitRadius() / zoom
 		best = pointR
 		var pointHit nodeEditorHit
@@ -1780,11 +1780,11 @@ func (s *NodeEditorState) doubleClick(hit nodeEditorHit) {
 			s.EnterSubgraph(s.root, node)
 		}
 	case hitReroute:
-		if s.props.Behavior.Links.Reroute {
+		if !s.props.Behavior.Links.DisableReroute {
 			s.removePoint(hit.edge, hit.point)
 		}
 	case hitEdge:
-		if s.props.Behavior.Links.Reroute {
+		if !s.props.Behavior.Links.DisableReroute {
 			s.insertPoint(hit.edge, s.input.pressAt)
 		}
 	case hitGroup:

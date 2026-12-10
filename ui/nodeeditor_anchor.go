@@ -59,7 +59,7 @@ func (s *NodeEditorState) resetAnchor() {
 // anchorAllowed reports whether the wire controls can show at all.
 func (s *NodeEditorState) anchorAllowed() bool {
 	if s == nil || s.active == nil || s.props.Behavior.ReadOnly ||
-		!s.props.Behavior.Links.Reroute || s.input.mode != modeIdle {
+		s.props.Behavior.Links.DisableReroute || s.input.mode != modeIdle {
 		return false
 	}
 	return s.overlay.menuOpen == nil || !s.overlay.menuOpen.Peek()
