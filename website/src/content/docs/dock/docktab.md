@@ -200,6 +200,25 @@ type DockGroup struct {
 
 被禁用或被保护的标签，调用方仍可通过代码改 `Selected`、移动或删除；这些机制只约束指针与键盘。
 
+### 视图内分屏
+
+`Content` 可以继续放任意控件，包括 `SplitPane`。一个终端标签里左右分屏多个 Shell，就是让这个标签的正文自己画一层分割：
+
+```go title="view.go"
+Content: func(tab vui.DockTab) {
+	if tab.ID != "terminal" {
+		app.drawTab(tab)
+		return
+	}
+	vui.SplitPane(app.shellSize(tab.ID), vui.SplitPaneProps{Percent: true},
+		func() { app.shell(tab.ID, 0) },
+		func() { app.shell(tab.ID, 1) },
+	)
+},
+```
+
+外层 dock 仍把整个正文当成一个视图：拖动、最大化、`KeepAlive` 都作用在标签上；内层的分割比例与子视图状态由调用方持有。用 `DockDuplicate` 再开一个终端实例时，每个标签 ID 各带一份自己的比例信号。
+
 ### 排错速查
 
 | 现象 | 原因 |
