@@ -1,0 +1,152 @@
+package vlenyui
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
+)
+
+// The shell lays out in DIPs at every display scale: the content keeps its
+// box while the frame grows by the scale, so 125% to 200% changes device
+// pixels, not layout.
+func TestShellLayoutHoldsAtDisplayScales(t *testing.T) {
+	for _, scale := range []float32{1, 1.25, 1.5, 1.75, 2} {
+		tr := ui.NewTester(func() {
+			followTitleBar(func() {
+				Shell(ShellProps{TitleBar: &TitleBarProps{Title: "App"}}, contentRegion)
+			})
+		}, 800, 600)
+		tr.SetTitleBar(ui.TitleBar{Height: titleBarHeight, Left: 72, Right: 138})
+		tr.SetScale(scale)
+		tr.Frame()
+		info, ok := tr.AccessByRole(ui.RoleRegion, "content")
+		if !ok {
+			t.Fatalf("scale %v: no content region", scale)
+		}
+		if !near(info.Bounds.X, 0) || !near(info.Bounds.Y, titleBarHeight) ||
+			!near(info.Bounds.W, 800) || !near(info.Bounds.H, 600-titleBarHeight) {
+			t.Errorf("scale %v: content = %+v, want 0,%v 800x%v", scale, info.Bounds, titleBarHeight, 600-titleBarHeight)
+		}
+		img := tr.Image()
+		if img.Bounds().Dx() != int(800*scale) || img.Bounds().Dy() != int(600*scale) {
+			t.Errorf("scale %v: frame = %v, want 800x600 DIPs scaled", scale, img.Bounds().Size())
+		}
+	}
+}
+
+// A rounded card clips what it holds to its corners: a child filling it does
+// not paint into the square corner outside the arc.
+func TestCardClipsToItsCorners(t *testing.T) {
+	tr := ui.NewTester(func() {
+		ui.Row().Style(s.Padding(20)).Children(func() {
+			Card(CardProps{}, func() {
+				ui.Box().Style(s.Width(s.Fill), s.Height(120), s.Background(s.RGB(220, 40, 40)))
+			}).Style(s.Width(200))
+		})
+	}, 300, 220)
+	tr.Frame()
+	img := tr.Image()
+	r, g, b, _ := img.RGBAAt(21, 21).RGBA()
+	if uint8(r>>8) == 220 && uint8(g>>8) == 40 && uint8(b>>8) == 40 {
+		t.Errorf("the card's corner shows the child's fill %d,%d,%d, want the page under it", r>>8, g>>8, b>>8)
+	}
+	cr, cg, cb, _ := img.RGBAAt(120, 80).RGBA()
+	if uint8(cr>>8) != 220 || uint8(cg>>8) != 40 || uint8(cb>>8) != 40 {
+		t.Errorf("the card's middle shows %d,%d,%d, want the child's fill", cr>>8, cg>>8, cb>>8)
+	}
+}
+
+// A list builds only the rows near the view: ten thousand items cost the
+// same as a screenful.
+func TestListViewBuildsTheViewOnly(t *testing.T) {
+	items := make([]int, 10000)
+	for i := range items {
+		items[i] = i
+	}
+	tr := ui.NewTester(func() {
+		ListView(items, func(i int) int { return i }, ListViewProps{Label: "Big"}, func(i int, _ ui.ListRow) {
+			ui.Text(fmt.Sprintf("row-%d", i))
+		})
+	}, 400, 400)
+	tr.Frame()
+	texts := tr.Texts()
+	if len(texts) > 40 {
+		t.Errorf("a 10,000-row list built %d texts, want only the view's rows", len(texts))
+	}
+	if !tr.HasText("row-0") {
+		t.Error("the first row is not built")
+	}
+	if tr.HasText("row-9999") {
+		t.Error("the last row is built though it is far outside the view")
+	}
+}
+
+// A select near the bottom edge opens above its trigger and stays inside the
+// window, rather than running off the edge.
+func TestSelectFlipsAtTheBottomEdge(t *testing.T) {
+	sel := ui.NewSignal("a")
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.End), s.Padding(10)).Children(func() {
+			Select(sel, []SelectOption[string]{
+				{Value: "a", Label: "A"},
+				{Value: "b", Label: "B"},
+				{Value: "c", Label: "C"},
+			}, SelectProps{Placeholder: "Pick"}).Label("Pick")
+		})
+	}, 400, 220)
+	tr.Frame()
+	trigger, _ := tr.Find("Pick")
+	tr.ClickAt(ui.Point{X: trigger.X + trigger.W/2, Y: trigger.Y + trigger.H/2})
+	tr.Frame()
+	option, ok := tr.Find("C")
+	if !ok {
+		t.Fatal("the select did not open")
+	}
+	if option.Y+option.H > trigger.Y {
+		t.Errorf("the last option ends at %v, want above the trigger at %v", option.Y+option.H, trigger.Y)
+	}
+	if option.Y < 0 {
+		t.Errorf("the panel starts at %v, outside the window", option.Y)
+	}
+}
+
+// With nothing changing, a frame lays out, paints and shapes nothing: the
+// kit's static surfaces ask for no work and no next frame.
+func TestIdleFrameDoesNothing(t *testing.T) {
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Padding(20), s.Gap(12)).Children(func() {
+			ui.Text("Static")
+			SecondaryButton("Go")
+			Checkbox(ui.NewSignal(false), "Check")
+			Progress(0.5, ProgressProps{})
+		})
+	}, 400, 300)
+	tr.Frame()
+	before := tr.Stats()
+	tr.Frame()
+	tr.Frame()
+	after := tr.Stats()
+	if after.Frames != before.Frames || after.Painted != before.Painted || after.Shaped != before.Shaped || after.Bindings != before.Bindings {
+		t.Errorf("idle frames did work: before %+v, after %+v", before, after)
+	}
+	if tr.FrameRequested() {
+		t.Error("an idle frame asked for another")
+	}
+}
+
+// The compiled theme names a font chain that covers Latin and Chinese, so a
+// mixed label falls back from Segoe UI to Microsoft YaHei UI rather than to a
+// default that lacks the glyphs.
+func TestDefaultFontFallsBackToChinese(t *testing.T) {
+	font := theme.Compile(theme.Dark()).Font
+	for _, want := range []string{"Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI"} {
+		if !strings.Contains(font, want) {
+			t.Errorf("default font %q does not name %q", font, want)
+		}
+	}
+}
