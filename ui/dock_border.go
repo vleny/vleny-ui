@@ -174,8 +174,8 @@ func (s *dockRenderState) borderTab(g dockGroupRef, i int, t DockTab, vertical b
 	host := g.host()
 	on := *g.selected() == i && *g.open()
 	btn := ui.ButtonBase().Focusable().Role(ui.RoleTab).Label(t.Title).
-		Selected(on).PositionInSet(i+1, len(g.tabs())).
-		Style(RowTransition, style.NoShrink(true)).Disabled(t.Disabled)
+		AccessSelected(on).PositionInSet(i+1, len(g.tabs())).
+		Style(RowTransition, style.NoShrink(true), style.Radius(theme.RadiusSM)).Disabled(t.Disabled)
 	if vertical {
 		btn.Style(style.Width(dockBorderRail-2*dockTabStripInset), style.Height(dockBorderRail-2*dockTabStripInset))
 	} else {
@@ -186,10 +186,29 @@ func (s *dockRenderState) borderTab(g dockGroupRef, i int, t DockTab, vertical b
 		)
 	}
 	btn.Group()
+	// The chosen tab takes a quiet fill; a bar on the rail's inner edge is
+	// what marks it as the active view, as an activity bar does. It keeps the
+	// accent for the bar alone rather than flooding the whole square.
 	if on {
-		btn.Style(style.Background(tk.FillStrong))
+		btn.Style(style.Background(theme.FillStrong))
+		edge := g.border.Edge
+		btn.Draw(func(pl *ui.Painter, r ui.Rect) {
+			const bar, inset = 2, 4
+			var rect ui.Rect
+			switch {
+			case vertical && edge == DockRight:
+				rect = ui.Rect{X: r.X + 1, Y: r.Y + inset, W: bar, H: max(r.H-2*inset, 0)}
+			case vertical:
+				rect = ui.Rect{X: r.X + r.W - 1 - bar, Y: r.Y + inset, W: bar, H: max(r.H-2*inset, 0)}
+			case edge == DockBottom:
+				rect = ui.Rect{X: r.X + inset, Y: r.Y + 1, W: max(r.W-2*inset, 0), H: bar}
+			default:
+				rect = ui.Rect{X: r.X + inset, Y: r.Y + r.H - 1 - bar, W: max(r.W-2*inset, 0), H: bar}
+			}
+			pl.Fill(rect, theme.Primary, bar/2)
+		})
 	} else {
-		btn.Style(style.Hover(style.Background(tk.FillSubtle)))
+		btn.Style(style.Hover(style.Background(theme.FillSubtle)))
 	}
 	btn.Children(func() {
 		if glyph := iconNamed(t.Icon); glyph != nil {

@@ -143,8 +143,8 @@ func openDockWindow(g *gallery) {
 	})
 }
 
-// drawDock shows the workspace: the dock fills the content area, with its own
-// header and status band around it.
+// drawDock shows the workspace inside the frame the page owns: the dock
+// takes the window body, between the menu bar and the status band.
 func drawDock(g *gallery) {
 	if compact() {
 		// A workspace of this shape needs the three panes of a desktop window;
@@ -152,6 +152,7 @@ func drawDock(g *gallery) {
 		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.Center), s.Align(s.Start)).Children(func() {
 			ui.Column().Style(s.Width(560), s.MaxWidth(s.Percent(100)), s.Padding(24), s.Gap(12)).Children(func() {
 				demoui.NoteLine("停靠布局演示是一整个桌面工作区：左侧文件树、中间编辑器、底部面板与右侧大纲。手机宽度放不下，请在更宽的窗口查看。")
+				vui.SecondaryButton("返回画廊").OnClick(func() { g.page.Set("overview") })
 			})
 		})
 		return

@@ -264,13 +264,50 @@ func studioDiagnostics(b *editor.Buffer) []editor.Diagnostic {
 	return out
 }
 
-// drawStudio is the workspace page: its header, the dock that takes the rest,
-// and its status band.
+// drawStudioWindow is the workspace's own window frame: a product title band
+// with the window controls, then the menu bar, dock and status band. It is
+// the frame the gallery shows for an immersive page, instead of its own title
+// bar, navigation and toolbar.
+func (g *gallery) drawStudioWindow() {
+	p := g.currentPage()
+	bar := ui.Current().TitleBar()
+	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+		// The band is drawn from the window's metrics, which a headless
+		// render learns after the view is built; following them here also
+		// drops the band in full screen and brings it back.
+		ui.Dynamic(func() {
+			if bar.Get().Height == 0 {
+				return
+			}
+			context := "workspace"
+			if f := g.studioCurrentFile(); f != nil {
+				context = f.name
+			}
+			vui.TitleBar(vui.TitleBarProps{
+				Mark:    vui.Icon("code"),
+				Title:   "轻量工作区",
+				Context: context,
+				Actions: func() {
+					studioBarIcon("search", "命令面板", g.openPalette)
+					g.drawThemeToggle()
+				},
+			})
+		})
+		ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Overflow(s.Clip)).Children(func() {
+			if p.draw != nil {
+				p.draw(g)
+			}
+		})
+	})
+}
+
+// drawStudio is the workspace's window body: its menu bar, the dock that takes
+// the rest, and its status band.
 func (g *gallery) drawStudio() {
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Background(theme.Canvas)).Children(func() {
 		g.drawStudioBar()
 		ui.Dynamic(func() {
-			// The reset button replaces the tree; this Dynamic draws the new
+			// The reset command replaces the tree; this Dynamic draws the new
 			// one without rebuilding the page around it.
 			g.dockRevision.Get()
 			vui.Dock(g.dockLayout, g.galleryDockProps(g.dockLayout))
@@ -279,41 +316,134 @@ func (g *gallery) drawStudio() {
 	})
 }
 
-// drawStudioBar is the workspace's own title band: what the demo is, how to
-// drag its tabs, and the two commands that restart it.
+// drawStudioBar is the workspace's menu bar: its menus, the workbench it has
+// open, and the commands that restart it.
 func (g *gallery) drawStudioBar() {
 	ui.Row().Style(
-		s.Width(s.Fill), s.Height(38), s.NoShrink(true), s.Padding(0, 12), s.Gap(8),
+		s.Width(s.Fill), s.Height(34), s.NoShrink(true), s.Padding(0, 8), s.Gap(2),
 		s.Align(s.Center), s.Background(theme.Surface),
 		s.BorderWidth(0, 0, 1, 0), s.BorderColor(theme.Border),
 	).Children(func() {
-		ui.Icon(vui.Icon("code")).Style(s.Width(16), s.Height(16), s.TextColor(theme.Primary), s.NoShrink(true)).AccessHidden(true)
-		ui.Text("轻量工作区").Style(
-			s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine),
-			s.FontWeight(600), s.TextColor(theme.TextPrimary), s.NoShrink(true))
-		ui.Text("停靠布局示例").Style(
-			s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine),
-			s.TextColor(theme.TextSecondary), s.NoShrink(true))
+		studioBarIcon("arrow-left", "返回画廊", func() { g.page.Set("overview") })
+		ui.Box().Style(s.Width(4))
+		ui.Dynamic(func() { g.drawStudioMenus() })
 		ui.Box().Style(s.Grow(1))
-		ui.Text("拖动标签换位 · 双击标签最大化 · 拖出成为浮窗").Style(
-			s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine),
-			s.TextColor(theme.TextSecondary), s.SingleLine(true))
-		vui.SecondaryButton("重置布局").OnClick(func() {
-			g.dockLayout = galleryDock()
-			// The new tree selects main.go; the tree's choice follows it so a
-			// row clicked again still opens its file.
-			g.dockTreeSel.Set("main.go")
-			g.dockActive.Set("main.go")
-			g.dockRevision.Update(func(n int) int { return n + 1 })
-		})
-		vui.SecondaryButton("第二个窗口").OnClick(func() {
-			if g.dockWindow != nil {
-				g.dockWindow.Show()
-				return
-			}
-			openDockWindow(g)
-		})
+		studioBarIcon("refresh-cw", "重置布局", g.resetStudioLayout)
+		studioBarIcon("external-link", "第二个窗口", g.showDockWindow)
 	})
+}
+
+// drawStudioMenus is the menu bar's three menus. Reading the options keeps
+// their check marks in step with the settings tab and the title band.
+func (g *gallery) drawStudioMenus() {
+	g.dockWrap.Get()
+	g.light.Get()
+	studioMenu(g.dockMenus["file"], "文件", g.studioFileMenu())
+	studioMenu(g.dockMenus["view"], "视图", g.studioViewMenu())
+	studioMenu(g.dockMenus["go"], "转到", g.studioGoMenu())
+}
+
+// studioMenu is one text trigger of the menu bar; the base closes the menu
+// when a row is chosen.
+func studioMenu(open *ui.Signal[bool], label string, items []vui.MenuItemProps) {
+	vui.StyleButton(vui.Menu(open, items, nil), label, vui.ButtonProps{
+		Variant: vui.Text,
+		Size:    vui.Small,
+	}).Style(s.PaddingX(9), s.TextColor(theme.TextPrimary))
+}
+
+// studioBarIcon is one command of the menu bar, as an icon button.
+func studioBarIcon(icon, title string, onClick func()) {
+	vui.ActionIcon(vui.Icon(icon), vui.ActionIconProps{Size: vui.Small, Title: title}).OnClick(onClick)
+}
+
+// studioFileMenu is the File menu: the files the workspace opens readily,
+// saving and closing the file in front, and the way back to the gallery.
+func (g *gallery) studioFileMenu() []vui.MenuItemProps {
+	return []vui.MenuItemProps{
+		{Label: "打开 main.go", Icon: vui.Icon("file-check"), Action: func() { g.openStudioFile("main.go", -1) }},
+		{Label: "打开 README.md", Icon: vui.Icon("book-open"), Action: func() { g.openStudioFile("README.md", -1) }},
+		{Separator: true},
+		{Label: "保存当前文件", Icon: vui.Icon("save"), Action: g.saveStudioFile},
+		{Label: "关闭当前文件", Icon: vui.Icon("x"), Action: g.closeStudioFile},
+		{Separator: true},
+		{Label: "返回画廊", Icon: vui.Icon("arrow-left"), Action: func() { g.page.Set("overview") }},
+	}
+}
+
+// studioViewMenu is the View menu: the tool panels, the commands that restart
+// the workspace, and its two options.
+func (g *gallery) studioViewMenu() []vui.MenuItemProps {
+	return []vui.MenuItemProps{
+		{Label: "资源管理器", Icon: vui.Icon("files"), Action: func() { g.openStudioPanel("explorer") }},
+		{Label: "搜索", Icon: vui.Icon("search"), Action: func() { g.openStudioPanel("search") }},
+		{Label: "源代码管理", Icon: vui.Icon("git-branch"), Action: func() { g.openStudioPanel("source") }},
+		{Label: "扩展", Icon: vui.Icon("puzzle"), Action: func() { g.openStudioPanel("extensions") }},
+		{Label: "大纲", Icon: vui.Icon("panel-right"), Action: func() { g.openStudioPanel("outline") }},
+		{Label: "问题", Icon: vui.Icon("circle-alert"), Action: func() { g.openStudioPanel("problems") }},
+		{Separator: true},
+		{Label: "重置布局", Icon: vui.Icon("refresh-cw"), Action: g.resetStudioLayout},
+		{Label: "第二个窗口", Icon: vui.Icon("external-link"), Action: g.showDockWindow},
+		{Separator: true},
+		{Label: "软换行", Checkbox: true, Checked: g.dockWrap.Peek(), Action: func() { g.dockWrap.Set(!g.dockWrap.Peek()) }},
+		{Label: "浅色主题", Checkbox: true, Checked: g.light.Peek(), Action: func() { g.light.Set(!g.light.Peek()) }},
+	}
+}
+
+// studioGoMenu is the Go menu: every file of the workspace, in explorer order.
+func (g *gallery) studioGoMenu() []vui.MenuItemProps {
+	items := make([]vui.MenuItemProps, 0, len(g.dockFileOrder))
+	for _, id := range g.dockFileOrder {
+		f := g.dockFiles[id]
+		items = append(items, vui.MenuItemProps{Label: id, Icon: vui.Icon(f.icon), Action: func() { g.openStudioFile(id, -1) }})
+	}
+	return items
+}
+
+// openStudioPanel shows a tool panel or a panel tab wherever the layout holds
+// it: a closed edge group opens its panel, a tree tabset chooses the tab.
+func (g *gallery) openStudioPanel(id string) {
+	vui.DockShow(g.dockLayout, id)
+}
+
+// closeStudioFile closes the editor tabset's chosen file, leaving a pinned
+// settings tab and the other tools alone.
+func (g *gallery) closeStudioFile() {
+	n := studioTabset(g.dockLayout.Root, "editor")
+	if n == nil || len(n.Tabs) == 0 {
+		return
+	}
+	i := n.Selected
+	if i < 0 || i >= len(n.Tabs) {
+		i = 0
+	}
+	id := n.Tabs[i].ID
+	if g.dockFiles[id] == nil {
+		return
+	}
+	if g.dockTreeSel.Peek() == id {
+		g.dockTreeSel.Set("")
+	}
+	vui.DockRemoveTab(g.dockLayout, id)
+}
+
+// resetStudioLayout puts the workspace back to its first tree.
+func (g *gallery) resetStudioLayout() {
+	g.dockLayout = galleryDock()
+	// The new tree selects main.go; the tree's choice follows it so a row
+	// clicked again still opens its file.
+	g.dockTreeSel.Set("main.go")
+	g.dockActive.Set("main.go")
+	g.dockRevision.Update(func(n int) int { return n + 1 })
+}
+
+// showDockWindow opens the workspace's second window, or raises it.
+func (g *gallery) showDockWindow() {
+	if g.dockWindow != nil {
+		g.dockWindow.Show()
+		return
+	}
+	openDockWindow(g)
 }
 
 // drawStudioStatus is the workspace's status band: the branch, the problems

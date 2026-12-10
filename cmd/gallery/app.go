@@ -170,6 +170,10 @@ type gallery struct {
 	dockSearch    *ui.Signal[string]
 	dockActive    *ui.Signal[string]
 	dockWrap      *ui.Signal[bool]
+	dockMenus     map[string]*ui.Signal[bool]
+	// immersive says the chosen page carries its own window frame, so the
+	// gallery's title band, navigation and toolbar give way to it.
+	immersive *ui.Signal[bool]
 
 	// window is the window the program opened, when it has one. The palette
 	// toggle repaints its pre-paint background to match the chosen side; a
@@ -310,6 +314,12 @@ func newGallery() *gallery {
 		dockSearch:     ui.NewSignal(""),
 		dockActive:     ui.NewSignal("main.go"),
 		dockWrap:       ui.NewSignal(false),
+		dockMenus: map[string]*ui.Signal[bool]{
+			"file": ui.NewSignal(false),
+			"view": ui.NewSignal(false),
+			"go":   ui.NewSignal(false),
+		},
+		immersive: ui.NewSignal(false),
 
 		settingsSync:   ui.NewSignal(false),
 		settingsWifi:   ui.NewSignal(true),
@@ -502,8 +512,12 @@ func (g *gallery) view() {
 		if v == prev {
 			return
 		}
+		p, part := selection(v)
+		// A page that carries its own window frame takes the whole window;
+		// the gallery's bands come back when the page leaves.
+		g.immersive.Set(p.immersive)
 		g.revealFamily(v)
-		if p, part := selection(v); part == nil && len(p.parts) > 0 {
+		if part == nil && len(p.parts) > 0 {
 			cur := g.part.Peek()
 			found := false
 			for _, q := range p.parts {
@@ -562,7 +576,17 @@ func (g *gallery) view() {
 		theme.Apply(g.palette())
 		g.applyWindowBackground()
 	})
-	g.drawShell()
+	// The frame itself follows the page's mode: the gallery shell around most
+	// pages, or the page's own window frame when it carries one. Immersive
+	// changes only at the boundary, so moving among gallery pages still
+	// rebuilds just the content.
+	ui.Dynamic(func() {
+		if g.immersive.Get() {
+			g.drawStudioWindow()
+		} else {
+			g.drawShell()
+		}
+	})
 }
 
 // drawShell builds the window frame and the window-level overlays once. The
@@ -590,11 +614,10 @@ func (g *gallery) drawShell() {
 			ui.Dynamic(func() { g.drawToolbar() })
 		},
 	}
-	// The status band has no room at phone width, and a page that fills the
-	// content area carries a status band of its own.
+	// The status band has no room at phone width.
 	props.Status = func() {
 		ui.Dynamic(func() {
-			if !g.narrow.Get() && !g.currentPage().fill {
+			if !g.narrow.Get() {
 				g.drawStatus()
 			}
 		})
@@ -643,14 +666,6 @@ func (g *gallery) drawPage() {
 	}
 	root := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Key(key)
 	root.Children(func() {
-		if p.fill {
-			// A page that is a workspace of its own takes the whole content
-			// area; it draws its own header and keeps no scrolling column.
-			if p.draw != nil {
-				p.draw(g)
-			}
-			return
-		}
 		demoui.PageColumn(func() {
 			if len(p.parts) == 0 {
 				if p.draw != nil {
