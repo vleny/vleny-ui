@@ -134,6 +134,7 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 - 动效：`ui/motion.go`。
 - 运行时切换：`theme.Apply(tokens)` 同时更新原生主题与令牌；`theme.FollowSystem()` 跟随系统。二者都在视图、handler 或 effect 里调用。原生控件主题用 `theme.Compile` 编译，`Theme()` / `LightTheme()` 返回共享只读主题。
 - 组件内只保留以调用方尺寸为基准的比例与插值（如 `avatarInitialScale`、`radioDotRectState`），它们不是独立的一档。
+- 节点主体内的控件按画布密度排版：24 高的值行、`MetaSize` 字号，完整尺寸的控件放进 `Popover`；细则见 `website/src/content/docs/graph/nodeeditor.md` 的「节点内控件」。
 - 改颜色前先读 `docs/DESIGN.md` 的预算与阶梯，再看 `theme/tokens.go` 与 `theme/roles.go` 的注释；不要只改一个值。
 
 ## 测试
