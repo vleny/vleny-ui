@@ -185,7 +185,7 @@ func (g *gallery) openDockWindowFor(layout *vui.DockLayout, context string, opts
 					s.Width(s.Fill), s.Height(s.Fill), s.Overflow(s.Clip),
 					s.Radius(tk.RadiusMD), s.BorderWidth(1), s.BorderColor(tk.Border),
 				).Children(func() {
-					vui.Dock(layout, g.galleryDockProps(layout))
+					vui.Dock(layout, g.dockWindowProps(layout))
 				})
 			})
 		})
@@ -196,6 +196,64 @@ func (g *gallery) openDockWindowFor(layout *vui.DockLayout, context string, opts
 		delete(g.dockWindows, w)
 	})
 	return w
+}
+
+// dockWindowProps is what a window the page opens for tabs gives Dock: the
+// demo's props, plus closing the window once its layout holds no tabs. A
+// window opened for a tear-off or a popout has no reason to stay after its
+// last tab is moved back, torn off again or closed.
+func (g *gallery) dockWindowProps(layout *vui.DockLayout) vui.DockProps {
+	p := g.galleryDockProps(layout)
+	p.OnChange = func(*vui.DockLayout) {
+		if !dockEmpty(layout) {
+			return
+		}
+		if w := g.windowOfDock(layout); w != nil {
+			w.Close()
+		}
+	}
+	return p
+}
+
+// dockEmpty reports whether the layout holds no tabs at all, in the tree,
+// the borders or the floating panels.
+func dockEmpty(l *vui.DockLayout) bool {
+	if l == nil {
+		return true
+	}
+	var walk func(*vui.DockNode) bool
+	walk = func(n *vui.DockNode) bool {
+		if n == nil {
+			return true
+		}
+		if n.Type == vui.DockSplitNode {
+			return walk(n.First) && walk(n.Second)
+		}
+		return len(n.Tabs) == 0
+	}
+	if !walk(l.Root) {
+		return false
+	}
+	for _, f := range l.Floating {
+		if len(f.Tabs) > 0 {
+			return false
+		}
+	}
+	for i := range l.Borders {
+		b := &l.Borders[i]
+		if len(b.Groups) == 0 {
+			if len(b.Tabs) > 0 {
+				return false
+			}
+			continue
+		}
+		for j := range b.Groups {
+			if len(b.Groups[j].Tabs) > 0 {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // windowOfDock returns the window drawing layout, when the demo owns one.
