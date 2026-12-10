@@ -166,6 +166,20 @@ type gallery struct {
 	// dockRevision rebuilds the dock after the reset button replaces its
 	// tree.
 	dockRevision *ui.Signal[int]
+	// The dock page's workspace: its files by tab ID, their explorer order,
+	// and the choices the panels follow. The editor states live with the
+	// files, so closing and reopening a tab keeps its carets and folds.
+	dockFiles     map[string]*studioFile
+	dockFileOrder []string
+	dockTreeSel   *ui.Signal[string]
+	dockTreeOpen  *ui.Set[string]
+	dockSearch    *ui.Signal[string]
+	dockActive    *ui.Signal[string]
+	dockWrap      *ui.Signal[bool]
+	dockMenus     map[string]*ui.Signal[bool]
+	// immersive says the chosen page carries its own window frame, so the
+	// gallery's title band, navigation and toolbar give way to it.
+	immersive *ui.Signal[bool]
 
 	// window is the window the program opened, when it has one. The palette
 	// toggle repaints its pre-paint background to match the chosen side; a
@@ -302,6 +316,17 @@ func newGallery() *gallery {
 		iconShownQuery: ui.NewSignal(""),
 		dockLayout:     galleryDock(),
 		dockRevision:   ui.NewSignal(0),
+		dockTreeSel:    ui.NewSignal("main.go"),
+		dockTreeOpen:   ui.NewSet("workspace", "cmd"),
+		dockSearch:     ui.NewSignal(""),
+		dockActive:     ui.NewSignal("main.go"),
+		dockWrap:       ui.NewSignal(false),
+		dockMenus: map[string]*ui.Signal[bool]{
+			"file": ui.NewSignal(false),
+			"view": ui.NewSignal(false),
+			"go":   ui.NewSignal(false),
+		},
+		immersive: ui.NewSignal(false),
 
 		settingsSync:   ui.NewSignal(false),
 		settingsWifi:   ui.NewSignal(true),
@@ -311,6 +336,7 @@ func newGallery() *gallery {
 		play: newPlayState(),
 	}
 	g.pageTotal = len(pages)
+	g.dockFiles, g.dockFileOrder = newStudioFiles()
 	for _, p := range pages {
 		if len(p.parts) > 0 {
 			g.familyTotal++
@@ -493,8 +519,12 @@ func (g *gallery) view() {
 		if v == prev {
 			return
 		}
+		p, part := selection(v)
+		// A page that carries its own window frame takes the whole window;
+		// the gallery's bands come back when the page leaves.
+		g.immersive.Set(p.immersive)
 		g.revealFamily(v)
-		if p, part := selection(v); part == nil && len(p.parts) > 0 {
+		if part == nil && len(p.parts) > 0 {
 			cur := g.part.Peek()
 			found := false
 			for _, q := range p.parts {
@@ -524,6 +554,23 @@ func (g *gallery) view() {
 	ui.Watch(func() bool { return g.folded.Get() || g.narrow.Get() }, func(folded, _ bool) {
 		g.syncFold(folded)
 	})
+	// The workspace tree writes its choice as a signal; a new one opens the
+	// file in the dock. Moving and closing tabs are the dock's own operations,
+	// which request their rebuild themselves.
+	ui.Watch(g.dockTreeSel.Get, func(id, prev string) {
+		if id == prev {
+			return
+		}
+		g.openStudioFile(id, -1)
+	})
+	// The settings tab's switch sets every editor's soft wrap; the states
+	// keep the option, so a tab opened later follows it too.
+	ui.Watch(g.dockWrap.Get, func(wrap, _ bool) {
+		for _, f := range g.dockFiles {
+			f.state.SoftWrap = wrap
+			f.state.Refresh()
+		}
+	})
 	ui.Shortcut(ui.Cmd, ui.KeyK, func() {
 		g.openPalette()
 	})
@@ -536,7 +583,17 @@ func (g *gallery) view() {
 		theme.Apply(g.palette())
 		g.applyWindowBackground()
 	})
-	g.drawShell()
+	// The frame itself follows the page's mode: the gallery shell around most
+	// pages, or the page's own window frame when it carries one. Immersive
+	// changes only at the boundary, so moving among gallery pages still
+	// rebuilds just the content.
+	ui.Dynamic(func() {
+		if g.immersive.Get() {
+			g.drawStudioWindow()
+		} else {
+			g.drawShell()
+		}
+	})
 }
 
 // drawShell builds the window frame and the window-level overlays once. The
