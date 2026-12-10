@@ -51,7 +51,7 @@ func Input(value *ui.Signal[string], p InputProps) *ui.TextInputElement {
 	}
 	in.Element = in.Element.Invalid(p.Invalid)
 	in.Element = controlBox(in.Element, tk, m, inputSurface(p.ReadOnly)).
-		Style(s.Height(m.height), s.PlaceholderColor(placeholderColor))
+		Style(s.Height(m.height), s.PlaceholderColor(placeholderColor), disabledCursor)
 	in.Element = fieldEdge(in.Element, tk, p.Invalid)
 	return in
 }
@@ -130,6 +130,11 @@ func inputSurface(readOnly bool) controlSurface {
 // placeholderColor is a text control's placeholder tone. The role resolves as
 // the field paints.
 func placeholderColor() s.Color { return theme.TextPlaceholder }
+
+// disabledCursor keeps the arrow over a disabled text field. MyGo puts the
+// text cursor in the input's base style, and a disabled field can neither be
+// typed into nor selected, so the kit overrides it for the disabled state.
+var disabledCursor = s.Disabled(s.Cursor(s.CursorDefault))
 
 // inputLook is the surface, text and placeholder tones of a text control: a
 // read-only control sits a step back with its text dimmed.

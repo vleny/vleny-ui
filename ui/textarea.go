@@ -39,7 +39,7 @@ func TextArea(value *ui.Signal[string], p TextAreaProps) *ui.TextAreaElement {
 	}
 	ta.Element = ta.Element.Invalid(p.Invalid)
 	ta.Element = controlBox(ta.Element, tk, box, inputSurface(p.ReadOnly)).
-		Style(s.MinHeight(m.minHeight), s.PlaceholderColor(placeholderColor))
+		Style(s.MinHeight(m.minHeight), s.PlaceholderColor(placeholderColor), disabledCursor)
 	ta.Element = fieldEdge(ta.Element, tk, p.Invalid)
 	return ta
 }
