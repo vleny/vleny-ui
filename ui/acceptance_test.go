@@ -230,3 +230,117 @@ func TestDisabledControlsKeepOutOfFocus(t *testing.T) {
 		t.Error("a disabled check box changed state")
 	}
 }
+
+// A scale change at runtime keeps the layout's DIPs and snaps the edges: a
+// one-DIP rule covers whole device pixels at every scale, with no half-lit row
+// that would read as a blurred edge.
+func TestScaleSwitchKeepsEdgesCrisp(t *testing.T) {
+	tr := ui.NewTester(func() {
+		ui.Row().Style(s.Padding(50)).Children(func() {
+			ui.Box().Style(s.Width(100), s.Height(1), s.Background(s.RGB(220, 40, 40)))
+		})
+	}, 200, 100)
+	for _, scale := range []float32{1, 1.25, 1.5, 1.75, 2} {
+		tr.SetScale(scale)
+		tr.Frame()
+		img := tr.Image()
+		red, partial := 0, 0
+		for y := int(48 * scale); y <= int(52*scale); y++ {
+			_, g, _, _ := img.RGBAAt(int(100*scale), y).RGBA()
+			switch {
+			case g>>8 == 40:
+				red++
+			case g>>8 > 50 && g>>8 < 240:
+				partial++
+			}
+		}
+		if red == 0 {
+			t.Errorf("scale %v: the rule painted no whole device pixel", scale)
+		}
+		if partial != 0 {
+			t.Errorf("scale %v: the rule has %d partly covered rows, want a hard edge", scale, partial)
+		}
+	}
+}
+
+// An input follows the system input method: the composition's caret stays in
+// the field, the provisional text reaches the input method, committing writes
+// the value, and the editing shortcuts still apply to composed text.
+func TestInputComposesCaretAndCommits(t *testing.T) {
+	text := ui.NewSignal("")
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Padding(20)).Children(func() {
+			Input(text, InputProps{}).Label("Name")
+		})
+	}, 300, 120)
+	tr.Frame()
+	if err := tr.Focus("Name"); err != nil {
+		t.Fatal(err)
+	}
+	tr.Frame()
+	tr.Compose("中", 1)
+	caret, ok := tr.TextCaret()
+	if !ok {
+		t.Fatal("the field took no composition")
+	}
+	field, ok := tr.Find("Name")
+	if !ok {
+		t.Fatal("no field")
+	}
+	if caret.X < field.X || caret.X > field.X+field.W || caret.Y < field.Y || caret.Y > field.Y+field.H {
+		t.Errorf("composition caret %+v is outside the field %+v", caret, field)
+	}
+	if got := text.Get(); got != "" {
+		t.Errorf("the composition committed %q before it was typed", got)
+	}
+	tr.Type("中")
+	tr.Frame()
+	if got := text.Get(); got != "中" {
+		t.Fatalf("committing the composition wrote %q, want 中", got)
+	}
+	tr.Key(ui.Ctrl, ui.KeyA)
+	tr.Key(0, ui.KeyBackspace)
+	tr.Frame()
+	if got := text.Get(); got != "" {
+		t.Errorf("select-all then backspace left %q, want empty", got)
+	}
+}
+
+// A scroll view moves its content with the wheel and clips it to the view:
+// what is below the viewport is not painted.
+func TestScrollViewMovesAndClips(t *testing.T) {
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Padding(20)).Children(func() {
+			ui.ScrollView().Style(s.Width(200), s.Height(100), s.Overflow(s.Scroll)).Children(func() {
+				for i := range 50 {
+					ui.Textf("line-%d", i).Style(s.Width(s.Fill))
+				}
+			})
+		})
+	}, 300, 260)
+	tr.Frame()
+	before, ok := tr.Find("line-0")
+	if !ok {
+		t.Fatal("no first line")
+	}
+	tr.Scroll(ui.Point{X: 120, Y: 60}, 0, 120)
+	for range 30 {
+		tr.Frame()
+	}
+	after, ok := tr.Find("line-0")
+	if !ok {
+		t.Fatal("the first line went away")
+	}
+	if after.Y >= before.Y {
+		t.Errorf("the first line stayed at %v after the wheel, want it scrolled up", after.Y)
+	}
+	// The view ends at y=120; the page below it must be bare.
+	img := tr.Image()
+	base := img.RGBAAt(120, 125)
+	for _, p := range [][2]int{{40, 125}, {120, 150}, {200, 190}, {120, 240}} {
+		if img.RGBAAt(p[0], p[1]) != base {
+			t.Errorf("pixel %v shows clipped content below the scroll view", p)
+			break
+		}
+	}
+}
