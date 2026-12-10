@@ -1,6 +1,8 @@
 package vlenyui
 
 import (
+	"time"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -45,13 +47,13 @@ type ExpanderProps struct {
 // height animation; the kit owns the card surface, the header row and the
 // chevron's turn.
 //
-// The header and the panel share one raised fill inside a hairline and the
-// kit's large corner, so an open expander reads as one surface. The header is
-// 48 high and pads 16 from the leading edge, and the panel pads 16 all round,
-// as WinUI's Expander does; the icon takes the card's 20 with 12 before the
-// title. The whole header is the trigger because an expander's header holds a
-// title and an icon alone: put controls in the content, and use SettingsExpander
-// when the header itself must carry one.
+// The header sits on the raised card fill and the panel on the surface below
+// it, split by a hairline, as WinUI 3's Expander splits its two backgrounds;
+// the card takes WinUI's small corner. The header is 48 high, pads 16 from the
+// leading edge and leaves 8 after its chevron, and the panel pads 16 all round.
+// The whole header is the trigger because an expander's header holds a title
+// and an icon alone: put controls in the content, and use SettingsExpander when
+// the header itself must carry one.
 //
 // A nil content draws an empty panel. A nil open keeps the expander's own
 // state, collapsed at first, for as long as the view that builds it: a rebuild
@@ -59,7 +61,7 @@ type ExpanderProps struct {
 func Expander(open *ui.Signal[bool], p ExpanderProps, content func()) ui.Element {
 	root := ui.Column().Style(
 		s.Width(s.Fill), s.NoShrink(true),
-		s.Radius(theme.RadiusLG), s.Overflow(s.Clip),
+		s.Radius(theme.RadiusSM), s.Overflow(s.Clip),
 		s.BorderWidth(1), s.Background(theme.SurfaceRaised), s.BorderColor(theme.BorderHairline),
 	)
 	if p.Direction == ExpanderUp {
@@ -78,7 +80,7 @@ func Expander(open *ui.Signal[bool], p ExpanderProps, content func()) ui.Element
 		// the root's children before the panel it opens.
 		parts := ui.CollapsibleBase(open)
 		expanderHeader(parts, open, p)
-		expanderPanel(parts, content)
+		expanderPanel(parts, p.Direction, content)
 	})
 	return root
 }
@@ -92,15 +94,9 @@ func expanderHeader(parts *ui.CollapsibleParts, open *ui.Signal[bool], p Expande
 	tr := parts.Trigger.Style(
 		s.Width(s.Fill), s.MinHeight(expanderMinHeight),
 		s.Align(s.Center), s.NoShrink(true),
-		// The base row gaps and rounds its children for a label beside an
-		// arrow; the card supplies the corner, and the margins below space the
-		// icon and the chevron.
-		s.Gap(0), s.Radius(0),
 		s.PaddingStart(expanderPadX), s.PaddingEnd(expanderPadEnd),
-		s.Cursor(s.CursorPointer), RowTransition,
-		s.Hover(s.Background(theme.SurfaceRaisedHover)),
-		s.Pressed(s.Background(theme.SurfaceRaisedPressed)),
-	)
+		s.Cursor(s.CursorPointer),
+	).Group()
 	if p.Header != "" {
 		tr.Label(p.Header)
 	}
@@ -108,7 +104,7 @@ func expanderHeader(parts *ui.CollapsibleParts, open *ui.Signal[bool], p Expande
 		if p.Icon != nil {
 			ui.Icon(p.Icon).Style(
 				s.Width(expanderIconSize), s.Height(expanderIconSize),
-				s.TextColor(theme.Icon), s.NoShrink(true),
+				s.TextColor(s.Palette.Text), s.NoShrink(true),
 				s.MarginEnd(expanderIconGap),
 			)
 		}
@@ -118,7 +114,6 @@ func expanderHeader(parts *ui.CollapsibleParts, open *ui.Signal[bool], p Expande
 			ui.Column().Style(s.Grow(1), s.MinWidth(0)).Children(func() {
 				ui.Text(p.Header).Style(
 					s.FontSize(theme.BodySize), s.FixedLineHeight(ControlTextLine),
-					s.FontWeight(s.Weight(fontWeightMedium)),
 					s.TextColor(s.Palette.Text), s.SingleLine(true),
 				)
 			})
@@ -126,11 +121,16 @@ func expanderHeader(parts *ui.CollapsibleParts, open *ui.Signal[bool], p Expande
 		ui.Box().Style(
 			s.Width(expanderChevronBox), s.Height(expanderChevronBox),
 			s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
-			s.MarginStart(expanderChevronGap),
+			s.MarginStart(expanderChevronGap), s.Radius(theme.RadiusSM),
+			// WinUI 3 lights only the chevron as the pointer moves over the
+			// header, not the whole row, so the header is this box's group.
+			s.GroupHover(s.Background(theme.Fill)),
+			s.GroupPressed(s.Background(theme.FillStrong)),
+			RowTransition,
 		).Children(func() {
 			ui.Icon(Icon("chevron-down")).Style(
 				s.Width(expanderChevronGlyph), s.Height(expanderChevronGlyph),
-				s.TextColor(theme.Icon),
+				s.TextColor(s.Palette.Text),
 				s.Rotate(func() float32 { return expanderChevronTurn(open.Get(), p.Direction, rtl) }),
 				ui.Animate(&ui.Transition{Animation: ui.Animation{Duration: MotionFast, Ease: EaseOut}, Pose: true}),
 			).AccessHidden(true)
@@ -155,20 +155,35 @@ func expanderChevronTurn(open bool, dir ExpanderDirection, rtl bool) float32 {
 	return 0
 }
 
-// expanderPanel builds the expander's content in the base's panel: the card
-// keeps the fill and the edge, and the panel pads the content as WinUI's does.
-// The collapse gives the panel a height while MyGo shows and hides it, as the
-// disclosure panels do.
-func expanderPanel(parts *ui.CollapsibleParts, content func()) {
+// expanderPanel builds the expander's content in the base's panel: the panel
+// takes the surface under the header's raised fill, split from it by the
+// hairline the header carries in WinUI 3, and pads the content as WinUI does.
+// The collapse gives the panel a height while MyGo shows and hides it.
+func expanderPanel(parts *ui.CollapsibleParts, dir ExpanderDirection, content func()) {
 	if content == nil {
 		content = func() {}
+	}
+	divider := s.BorderWidth(1, 0, 0, 0)
+	if dir == ExpanderUp {
+		divider = s.BorderWidth(0, 0, 1, 0)
 	}
 	parts.Panel(func(panel ui.Element) {
 		panel.Style(
 			s.Width(s.Fill), s.NoShrink(true),
+			s.Background(theme.Surface),
+			divider, s.BorderColor(theme.BorderHairline),
 			s.Padding(expanderContentPad, expanderContentPad, expanderContentPad, expanderContentPad),
-			s.Enter(s.Collapse(true)), s.Exit(s.Collapse(true)), disclosurePanelMotion,
+			s.Enter(s.Collapse(true)), s.Exit(s.Collapse(true)), expanderPanelMotion,
 		)
 		content()
 	})
 }
+
+// expanderPanelMotion is WinUI 3's Expander tempo: the panel unfolds over
+// 333 ms on the (0,0,0,1) curve and folds away over 167 ms on (1,1,0,1), the
+// kit's MotionFast, so opening and closing do not share one speed.
+var expanderPanelMotion = ui.Animate(&ui.Transition{
+	Animation:    ui.Animation{Duration: 333 * time.Millisecond, Ease: EaseEnter},
+	ExitDuration: MotionFast,
+	ExitEase:     ui.CubicBezier(1, 1, 0, 1),
+})

@@ -11,7 +11,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Expander"
 
 ## 用法
 
-卡片式展开器：头部始终显示可选的图标、标题与箭头，内容在 `open` 为真时展开。整行头部都是触发器，点击、Enter 或 Space 都能切换；无障碍语义是 disclosure，展开时报告为已展开。头部 48 高并从起始边内缩 16，内容区四边各 16，与 WinUI 的 Expander 一致；表面沿用本库卡片的 raised 填充、1 DIP hairline 与 8 圆角，因此展开后头部与内容仍是一张卡。
+卡片式展开器：头部始终显示可选的图标、标题与箭头，内容在 `open` 为真时展开。整行头部都是触发器，点击、Enter 或 Space 都能切换；无障碍语义是 disclosure，展开时报告为已展开。头部 48 高并从起始边内缩 16，内容区四边各 16，与 WinUI 3 的 Expander 一致。头部用卡片的 raised 填充，内容区用低一档的 surface，中间由 1 DIP hairline 分开；整张卡取 WinUI 的 4 圆角。指针悬停时只有箭头背后的 32 方形亮起，头部本身不变色，也与 WinUI 3 相同。
 
 ```go title="view.go"
 advanced := ui.NewSignal(false)
@@ -63,5 +63,5 @@ func Expander(open *ui.Signal[bool], p ExpanderProps, content func()) ui.Element
 - 整个头部是触发器，所以头部只放标题与图标；需要交互控件时放进内容区。头部本身要带控件或链接的设置页用 `SettingsExpander`。
 - `open` 为 `nil` 时由库保存展开器自己的状态，初始收起；该状态的生命周期与构建它的视图相同，父级重建会重新收起。需要在重建间保留时传入信号。基座会解引用 nil 信号，库替你补一个。
 - `content` 为 `nil` 时画空面板。
-- 面板高度动画由 MyGo 提供；库负责卡片表面、头部行与箭头的转向。
+- 面板高度动画由 MyGo 提供；展开用 333ms 与 (0,0,0,1) 曲线，收起用 167ms 与 (1,1,0,1) 曲线，取 WinUI 3 的 Expander 时间。库负责卡片表面、头部行与箭头的转向。
 - 禁用后头部不接受点击与键盘焦点，内容区里的控件也一并禁用。

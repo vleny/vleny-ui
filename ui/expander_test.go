@@ -110,8 +110,8 @@ func TestExpanderGeometry(t *testing.T) {
 	if got, want := body.X, header.X+expanderContentPad; !near(got, want) {
 		t.Errorf("content at X %v, want the panel's inset %v", got, want)
 	}
-	if got, want := body.Y, header.Y+header.H+expanderContentPad; !near(got, want) {
-		t.Errorf("content at Y %v, want %v below the header", got, want)
+	if got, want := body.Y, header.Y+header.H+settingsEdge+expanderContentPad; !near(got, want) {
+		t.Errorf("content at Y %v, want %v below the header and its divider", got, want)
 	}
 	if got, want := body.Y+body.H+expanderContentPad+settingsEdge, root.Y+root.H; !near(got, want) {
 		t.Errorf("content ends at Y %v, want the card's lower inset %v", got, want)
@@ -176,8 +176,8 @@ func TestExpanderUpOpensAbove(t *testing.T) {
 	if got, want := header.Y+header.H, root.Y+root.H-settingsEdge; !near(got, want) {
 		t.Errorf("header ends at Y %v, want the card's lower inset %v", got, want)
 	}
-	if got, want := body.Y+body.H, header.Y-expanderContentPad; !near(got, want) {
-		t.Errorf("content ends at Y %v, want %v above the header", got, want)
+	if got, want := body.Y+body.H, header.Y-settingsEdge-expanderContentPad; !near(got, want) {
+		t.Errorf("content ends at Y %v, want %v above the header and its divider", got, want)
 	}
 }
 
