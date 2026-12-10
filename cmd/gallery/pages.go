@@ -17,6 +17,9 @@ type pageDef struct {
 	draw func(*gallery)
 	// action builds the trailing control of the page header.
 	action func(*gallery)
+	// fill draws the page into the whole content area instead of the centred
+	// scrolling column, for a page that is a workspace of its own.
+	fill bool
 	// parts are the components the page shows, in the order the sidebar
 	// lists them and the page draws them.
 	parts []partDef
@@ -210,8 +213,8 @@ var pages = []pageDef{
 	},
 	{
 		id: "dock", label: "停靠布局", title: "停靠布局",
-		subtitle: "可拖动的分栏、标签与浮窗，树由调用方持有。",
-		icon:     "layout-dashboard", draw: drawDock,
+		subtitle: "用停靠树搭一个轻量代码工作区：文件树、编辑器、终端与大纲都是同一棵树上的标签。",
+		icon:     "layout-dashboard", fill: true, draw: drawDock,
 	},
 }
 

@@ -160,6 +160,16 @@ type gallery struct {
 	// dockRevision rebuilds the dock after the reset button replaces its
 	// tree.
 	dockRevision *ui.Signal[int]
+	// The dock page's workspace: its files by tab ID, their explorer order,
+	// and the choices the panels follow. The editor states live with the
+	// files, so closing and reopening a tab keeps its carets and folds.
+	dockFiles     map[string]*studioFile
+	dockFileOrder []string
+	dockTreeSel   *ui.Signal[string]
+	dockTreeOpen  *ui.Set[string]
+	dockSearch    *ui.Signal[string]
+	dockActive    *ui.Signal[string]
+	dockWrap      *ui.Signal[bool]
 
 	// window is the window the program opened, when it has one. The palette
 	// toggle repaints its pre-paint background to match the chosen side; a
@@ -295,6 +305,11 @@ func newGallery() *gallery {
 		iconShownQuery: ui.NewSignal(""),
 		dockLayout:     galleryDock(),
 		dockRevision:   ui.NewSignal(0),
+		dockTreeSel:    ui.NewSignal("main.go"),
+		dockTreeOpen:   ui.NewSet("workspace", "cmd"),
+		dockSearch:     ui.NewSignal(""),
+		dockActive:     ui.NewSignal("main.go"),
+		dockWrap:       ui.NewSignal(false),
 
 		settingsSync:   ui.NewSignal(false),
 		settingsWifi:   ui.NewSignal(true),
@@ -304,6 +319,7 @@ func newGallery() *gallery {
 		play: newPlayState(),
 	}
 	g.pageTotal = len(pages)
+	g.dockFiles, g.dockFileOrder = newStudioFiles()
 	for _, p := range pages {
 		if len(p.parts) > 0 {
 			g.familyTotal++
@@ -517,6 +533,23 @@ func (g *gallery) view() {
 	ui.Watch(func() bool { return g.folded.Get() || g.narrow.Get() }, func(folded, _ bool) {
 		g.syncFold(folded)
 	})
+	// The workspace tree writes its choice as a signal; a new one opens the
+	// file in the dock. Moving and closing tabs are the dock's own operations,
+	// which request their rebuild themselves.
+	ui.Watch(g.dockTreeSel.Get, func(id, prev string) {
+		if id == prev {
+			return
+		}
+		g.openStudioFile(id, -1)
+	})
+	// The settings tab's switch sets every editor's soft wrap; the states
+	// keep the option, so a tab opened later follows it too.
+	ui.Watch(g.dockWrap.Get, func(wrap, _ bool) {
+		for _, f := range g.dockFiles {
+			f.state.SoftWrap = wrap
+			f.state.Refresh()
+		}
+	})
 	ui.Shortcut(ui.Cmd, ui.KeyK, func() {
 		g.openPalette()
 	})
@@ -557,10 +590,11 @@ func (g *gallery) drawShell() {
 			ui.Dynamic(func() { g.drawToolbar() })
 		},
 	}
-	// The status band has no room at phone width.
+	// The status band has no room at phone width, and a page that fills the
+	// content area carries a status band of its own.
 	props.Status = func() {
 		ui.Dynamic(func() {
-			if !g.narrow.Get() {
+			if !g.narrow.Get() && !g.currentPage().fill {
 				g.drawStatus()
 			}
 		})
@@ -609,6 +643,14 @@ func (g *gallery) drawPage() {
 	}
 	root := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Key(key)
 	root.Children(func() {
+		if p.fill {
+			// A page that is a workspace of its own takes the whole content
+			// area; it draws its own header and keeps no scrolling column.
+			if p.draw != nil {
+				p.draw(g)
+			}
+			return
+		}
 		demoui.PageColumn(func() {
 			if len(p.parts) == 0 {
 				if p.draw != nil {
