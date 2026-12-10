@@ -68,7 +68,7 @@ func TokenField[L ui.ListValue[string]](tokens *ui.Signal[[]string], suggestions
 	// kit draws only the surface and leaves that inset in place: the control
 	// inset would push the chips off the rhythm the base gives them.
 	el := controlShell(f.Element, tk, m, controlSurfaceRaised).
-		Style(s.MinHeight(m.height))
+		Style(s.MinHeight(m.height), disabledCursor)
 	el = fieldEdge(el, tk, false)
 	el = el.Disabled(p.Disabled)
 	return withWidth(el, p.Width)

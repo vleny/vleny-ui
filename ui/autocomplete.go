@@ -55,7 +55,7 @@ func Autocomplete[L ui.ListValue[string]](value *ui.Signal[string], suggestions 
 		in.Placeholder(p.Placeholder)
 	}
 	el := controlBox(in.Element, tk, m, controlSurfaceInput).
-		Style(style.Height(m.height), style.PlaceholderColor(placeholderColor)).
+		Style(style.Height(m.height), style.PlaceholderColor(placeholderColor), disabledCursor).
 		Disabled(p.Disabled)
 	el = fieldEdge(el, tk, false)
 	el = withWidth(el, p.Width)

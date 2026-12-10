@@ -66,7 +66,7 @@ func Combobox[L ui.ListValue[string]](text *ui.Signal[string], options L, p Comb
 	}
 	el := in.Element.Disabled(p.Disabled)
 	el = controlBox(el, tk, m, controlSurfaceRaised).
-		Style(s.Height(m.height), s.Padding(controlPadY, right, controlPadY, left), s.PlaceholderColor(placeholderColor))
+		Style(s.Height(m.height), s.Padding(controlPadY, right, controlPadY, left), s.PlaceholderColor(placeholderColor), disabledCursor)
 	el = el.Style(triggerFillStates())
 	el = fieldEdge(el, tk, false)
 	el = withWidth(el, p.Width)
