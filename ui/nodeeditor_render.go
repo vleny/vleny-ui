@@ -372,8 +372,8 @@ func (s *NodeEditorState) drawGroup(p *ui.Painter, area ui.Rect, gr *graph.Group
 		path.LineTo(cx-chev/2, cy+chev/2)
 	} else {
 		path.MoveTo(cx-chev/2, cy-chev/2)
-		path.LineTo(cx+chev/2, cy-chev/2)
 		path.LineTo(cx, cy+chev/2)
+		path.LineTo(cx+chev/2, cy-chev/2)
 	}
 	p.Transform(s.worldTransform(area.X, area.Y, k).Around(0, 0), func() {
 		p.Fill(r, fill, radius)
