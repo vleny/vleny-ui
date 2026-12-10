@@ -116,7 +116,7 @@ var pages = []pageDef{
 			{id: "pickers/select", label: "下拉选择", note: "点击触发弹层，选项可以禁用。", icon: "chevron-down", body: drawSelect},
 			{id: "pickers/combobox", label: "组合框", note: "输入即筛选选项。", icon: "filter", body: drawCombobox},
 			{id: "pickers/autocomplete", label: "自动完成", note: "输入时在下方给出建议。", icon: "wand-sparkles", body: drawAutocomplete},
-			{id: "pickers/date", label: "日期字段", note: "区域格式显示，日历由基座弹层负责。", icon: "calendar-days", body: drawDateField},
+			{id: "pickers/date", label: "日期字段", note: "区域格式显示，日历用本库浮层，指针打开不抢焦点。", icon: "calendar-days", body: drawDateField},
 			{id: "pickers/time", label: "时间字段", note: "写回保留时间与位置。", icon: "clock", body: drawTimeField},
 			{id: "pickers/calendar", label: "月历", note: "独立月历带面板，方向键在日期间移动。", icon: "calendar", body: drawCalendar},
 		},
