@@ -5,10 +5,15 @@ previewCaption: "节点编辑器页。拖动、端口连线、框选与缩放都
 leadHtml: "节点画布与纯模型分包：`ui/graph` 管节点、端口、边、命令与存档，`NodeEditor` 只负责投影与输入。"
 noteHtml: "控件不提供导航、页面清单或节点类型；类型、连接规则、运行态与执行引擎由调用方给出。"
 ---
+## 页面分工
+
+[NodeEditor](nodeeditor) 覆盖画布、节点控件与连线外观；[状态与视图](state) 覆盖工具栏、程序化编辑与撤销；[事件与覆盖层](events) 覆盖回调与运行态；[图模型](model) 覆盖无界面的建图、校验、命令与剪贴板；[存档格式](archive) 与[类型目录](catalog) 覆盖文件与跨框架读取。扎带与触屏在 NodeEditor 页内单独成节。
+
 ## 怎么选
 
 | 场景 | 入口 |
 | --- | --- |
+| 接一张可编辑的画布 | [NodeEditor 的「最小接入」](nodeeditor#最小接入) |
 | 在窗口里编辑节点图 | `NodeEditor` |
 | 双击空白画布搜索并添加节点 | `NodeEditorBehavior.AddSearch` |
 | 在节点主体里放可编辑控件 | `NodeWidget`、`NodeWidgets` |

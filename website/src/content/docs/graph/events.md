@@ -17,7 +17,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NodeEditorEvents"
 
 ## 用法
 
-回调都是可选的，`nil` 表示不报告。控件从不替调用方保存业务状态：选中变化、图的修改、右键位置与诊断都只交出去。
+回调都是可选的，`nil` 表示不报告。控件从不替调用方保存业务状态：选中变化、图的修改、右键位置与诊断都只交出去。下面是一组常见回调的接法：标脏、状态栏、检查器、保存与右键菜单。
 
 ```go title="view.go"
 vui.NodeEditor(vui.NodeEditorProps{
@@ -25,12 +25,19 @@ vui.NodeEditor(vui.NodeEditorProps{
 	Events: vui.NodeEditorEvents{
 		OnChange: func(ch vui.NodeEditorChange) {
 			markDirty()
+			status.Set(ch.Label) // 例如「Move」「Connect」「Add node」
+		},
+		OnSelectionChange: func(sel graph.Selection) {
+			summary.Set(selectionText(g, sel))
 		},
 		OnNodeDoubleClick: func(id graph.NodeID) {
 			openInspector(id)
 		},
 		OnCreateNodeMenu: func(m vui.NodeEditorCreate) {
-			showNodeMenu(m.Screen, m.World)
+			showPalette(m.Screen, m.World)
+		},
+		OnContextMenu: func(m vui.NodeEditorMenu) {
+			showEntityMenu(m.Target, m.Screen)
 		},
 		OnDiagnostics: func(ds []graph.Diagnostic) {
 			setProblems(ds)
@@ -39,6 +46,36 @@ vui.NodeEditor(vui.NodeEditorProps{
 	},
 })
 ```
+
+### 何时触发
+
+- `OnChange` 在命令应用后立即同步触发，带 `Kind`、`Label`、被触及的节点 / 边与统一的 `Entities`。适合标脏、写状态栏或同步镜像；不要在这里阻塞。
+- `OnSelectionChange`、`OnDiagnostics` 与 `OnViewportChange` 在状态刷新时按修订号与上次值去重报告；一次事件或构建可能触发多次刷新，同一修订只报告一次。选中集合是克隆，回调里改它不会改编辑器。
+- `OnHover` 只在指针下的实体变化时触发；移到空白或离开画布时 `Target` 为零值。
+- `OnNodePointer` 先于画布自己的选择、拖动与连线；返回 `true` 后，这次手势归宿主，编辑器不再处理它。
+- 画布快捷键里的保存走 `OnSave`；撤销、复制等已经由控件处理，不需要再绑。
+
+### 用事件驱动运行态
+
+运行态画在画面上，但不进存档。调用方每执行一步就更新 `graph.Runtime`，再把同一个指针传给 `NodeEditorProps.Runtime`；控件只读，唯一的写是 `ToggleSelectionBreakpoints` 替宿主改断点。
+
+```go title="run.go"
+rt := &graph.Runtime{}
+vui.NodeEditor(vui.NodeEditorProps{
+	Graph: g, Registry: reg, State: st, Runtime: rt,
+	Style: vui.NodeEditorStyle{
+		Renderers: map[graph.NodeTypeID]vui.NodeRenderer{
+			"blur": func(p *ui.Painter, v vui.NodeView) {
+				if v.Runtime != nil && v.Runtime.Current == v.Node.ID {
+					// 画当前节点的高亮
+				}
+			},
+		},
+	},
+})
+```
+
+`SetActiveNode`、`SetActiveEdge`、`SetPortValue`、`SetError`、`SetBreakpoint`、`SetPaused`、`SetCurrent` 与直接改字段后的 `Touch()` 只推进 `Runtime.Revision`，控件不会因此重绘。宿主更新运行态后要自己请求重绘，例如改动一个被 `ui.Effect` 读取的信号，或调用 `State.Invalidate()`。`Runtime` 不执行图，也不写入 `Encode` 的结果。
 
 ## 签名
 
@@ -63,13 +100,13 @@ type NodeEditorEvents struct {
 
 | 回调 | 触发时机 |
 | --- | --- |
-| `OnSelectionChange` | 选中集合变化后，每帧最多一次。 |
+| `OnSelectionChange` | 选中集合变化后，在状态刷新时按修订号去重报告。 |
 | `OnChange` | 命令提交后报告种类、名称与涉及的节点、边。 |
 | `OnNodeDoubleClick` | 双击节点或端口；先于可选的子图进入。 |
 | `OnAnnotationDoubleClick` | 双击注释；宿主可在此打开文本编辑。 |
 | `OnGroupTitleDoubleClick` | 双击组标题栏；设置后标题栏双击不再折叠组，组框其他位置仍会。 |
-| `OnCreateNodeMenu` | 右键空白处、宿主没有处理右键时，或 `Links.CreateOnEmpty` 下连线落到空白时。 |
-| `OnContextMenu` | 右键命中了实体。返回后控件不再弹自己的菜单。 |
+| `OnCreateNodeMenu` | 空白处右键优先交给它；`OnContextMenu` 未设置时的实体右键；或 `Links.CreateOnEmpty` 下连线落到空白时。 |
+| `OnContextMenu` | 实体右键且已设置时；空白处未设置 `OnCreateNodeMenu` 时。返回后控件不再弹自己的菜单。 |
 | `OnDiagnostics` | 静态诊断在空闲帧重算后变化时，附带完整列表。 |
 | `OnViewportChange` | 平移、缩放或适应视图后。 |
 | `OnHover` | 指针下的实体变化时；移到空白或离开画布时目标为空。 |

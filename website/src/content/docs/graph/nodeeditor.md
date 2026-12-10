@@ -37,26 +37,132 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NodeEditor"
 
 ## 用法
 
-`NodeEditor` 只负责把 `ui/graph` 的模型投影成画面并接住输入：图本身、类型注册表、撤销历史与选中状态都由调用方持有。控件返回 `ui.Element`，不保存业务数据，也不执行图。
+`NodeEditor` 只做两件事：把 `ui/graph` 的模型投影成画面，把指针与键盘输入变成可撤销的命令。图、类型注册表、撤销历史与选中状态都由调用方持有；控件不保存业务数据，也不执行图。
 
-```go title="view.go"
-reg := graph.NewRegistry()
-reg.RegisterType(graph.DataType{ID: "number", Name: "Number"})
-reg.RegisterNode(graph.NodeType{
-	ID: "source", Name: "Source", Version: 1,
-	Outputs: []graph.PortSpec{{Key: "out", Name: "Out", DataType: "number"}},
-})
+### 最小接入
 
-g := graph.New()
-g.NewNode(reg, "source", graph.Pt(80, 80))
+类型系统在 `graph.Registry` 里声明，图与注册表由调用方持有；`NewNode` 按类型声明创建节点与端口，`AddEdge` 走图规则。
 
-st := vui.NewNodeEditorState()
-vui.NodeEditor(vui.NodeEditorProps{
-	Graph: g, Registry: reg, State: st, AccessibleName: "节点图",
-})
+```go title="types.go"
+const (
+	number graph.DataTypeID = "number"
+	source graph.NodeTypeID = "demo/source"
+	add    graph.NodeTypeID = "demo/add"
+)
+
+func demoRegistry() *graph.Registry {
+	reg := graph.NewRegistry()
+	reg.RegisterType(graph.DataType{ID: number, Name: "Number"})
+	reg.RegisterNode(graph.NodeType{
+		ID: source, Name: "Source", Category: "Input",
+		Outputs: []graph.PortSpec{{Key: "out", Name: "Out", DataType: number}},
+	})
+	reg.RegisterNode(graph.NodeType{
+		ID: add, Name: "Add", Category: "Math", Version: 1,
+		Inputs: []graph.PortSpec{
+			{Key: "a", Name: "A", DataType: number, Required: true},
+			{Key: "b", Name: "B", DataType: number, Required: true},
+		},
+		Outputs: []graph.PortSpec{{Key: "sum", Name: "Sum", DataType: number}},
+	})
+	return reg
+}
 ```
 
-`State` 为零值时控件会自建内部状态；需要工具栏、快捷键或外部按钮驱动视图时，自己 `NewNodeEditorState()` 并把同一指针传进来。
+端口 `Key` 在节点内稳定，复制、粘贴与存档后都不变；输入端口默认只接一条线，输出默认不限，`Required` 只对输入有意义。`Version` 从 1 起；修改端口声明时递增它，并为旧版本注册 `NodeTypeMigration`，旧存档才不会被当成占位节点。`Category` 作为添加面板的次要文字与搜索词，模型不解释；`MaxConnections` 为零时按方向取默认值，用 `graph.MultiConnection` 显式放开。
+
+```go title="document.go"
+type document struct {
+	g     *graph.Graph
+	reg   *graph.Registry
+	state *vui.NodeEditorState
+	rev   *ui.Signal[uint64]
+}
+
+func mustNode(g *graph.Graph, reg *graph.Registry, id graph.NodeTypeID, p graph.Point) *graph.Node {
+	n, err := g.NewNode(reg, id, p)
+	if err != nil {
+		panic(err) // 类型刚在本文件注册，失败是编程错误
+	}
+	return n
+}
+
+func newDocument() *document {
+	reg := demoRegistry()
+	g := graph.New()
+
+	src := mustNode(g, reg, source, graph.Pt(40, 120))
+	sum := mustNode(g, reg, add, graph.Pt(280, 100))
+	srcOut, _ := g.PortByKey(src.ID, "out")
+	sumIn, _ := g.PortByKey(sum.ID, "a")
+	if _, check := g.AddEdge(reg, srcOut.ID, sumIn.ID); !check.Allowed {
+		panic(check.Message)
+	}
+
+	state := vui.NewNodeEditorState()
+	state.Selection.AddNode(sum.ID)
+	return &document{g: g, reg: reg, state: state, rev: ui.NewSignal[uint64](0)}
+}
+```
+
+节点的标题、尺寸与业务参数分别放在 `Title`、`Size` 与 `Data`。`Data` 是 `map[string]any`，模型不解释，适合放执行参数、状态或宿主自己的数据；它随节点一起存档。节点位置是世界坐标，与屏幕无关。初始化时直接改模型即可：还没有历史，也不需要刷新画布。
+
+`NodeEditor` 的根元素是 `Width(Fill)` / `Height(Fill)`，父容器必须给出确定高度。放进会滚动的 `Column` 却不给高度时，画布会塌成零高。
+
+```go title="view.go"
+func (d *document) view() {
+	ui.Box().
+		Style(style.Width(style.Fill), style.Height(560), style.Overflow(style.Clip)).
+		Children(func() {
+			vui.NodeEditor(vui.NodeEditorProps{
+				Graph: d.g, Registry: d.reg, State: d.state,
+				AccessibleName: "节点图",
+				Events: vui.NodeEditorEvents{
+					OnChange: func(vui.NodeEditorChange) {
+						d.rev.Set(d.rev.Peek() + 1)
+					},
+				},
+			})
+		})
+}
+```
+
+视图函数只运行一次，`document` 应在外部创建并持有；在视图里 `newDocument()` 会让关闭再打开得到一张新图。`State` 为零值时控件会临时自建一个，但每次重建都会换新视图、丢掉视口与撤销；需要工具栏、快捷键或跨重建保留状态时，自己 `NewNodeEditorState()` 并始终传同一指针。
+
+默认手势已经覆盖编辑：拖节点、拖端口连线、空白处拖框选、中键或 `Space` + 拖动平移、`Ctrl/Cmd` + 滚轮缩放、`Delete` 删除、`Ctrl/Cmd+Z` 撤销。完整列表见[键盘与指针](#键盘与指针)。
+
+### 工具栏与历史
+
+画布自己处理快捷键，工具栏只是把同一批 `NodeEditorState` 方法暴露出来。按钮的可用态要在 `ui.Dynamic` 里按信号重建：视图体只运行一次，直接写 `Disabled(!st.CanUndo())` 会停在打开那一刻的值。
+
+```go title="view.go"
+func (d *document) toolbar() {
+	ui.Dynamic(func() {
+		d.rev.Get() // 任何一次提交后重算按钮
+		ui.Row().Style(style.Gap(8)).Children(func() {
+			vui.SecondaryButton("撤销").Disabled(!d.state.CanUndo()).OnClick(func() {
+				d.state.Undo()
+			})
+			vui.SecondaryButton("重做").Disabled(!d.state.CanRedo()).OnClick(func() {
+				d.state.Redo()
+			})
+			vui.SecondaryButton("适应视图").OnClick(func() {
+				d.state.Fit(d.g, d.reg)
+			})
+			vui.SecondaryButton("框住选中").OnClick(func() {
+				d.state.FitSelection(d.reg)
+			})
+			vui.SecondaryButton("水平居中").OnClick(func() {
+				d.state.AlignSelection(vui.NodeEditorX, vui.NodeEditorAlignCenter)
+			})
+		})
+	})
+}
+```
+
+新增、删除、连接、移动、参数修改都由画布写进 `State.History`；`Undo` / `Redo` 直接驱动它。这些状态方法失败时返回 `false`，通常是因为 `ReadOnly`、选中数量不够或没有可撤销的步骤。
+
+### 背景与外观
 
 画布外观集中在 `Style`，编辑行为集中在 `Behavior`。背景零值是线网格，颜色取主题角色，跟随亮 / 暗外观：
 
@@ -76,6 +182,8 @@ vui.NodeEditor(vui.NodeEditorProps{
 })
 ```
 
+`Size` 是图案间距，也是 `Behavior.SnapToGrid` 的吸附步长。内置风格共用一套 LOD：屏幕间距太密时步长自动加倍，避免低缩放下画爆帧。
+
 需要图片、渐变、等距或任意图案时，用 `Style.BackgroundRenderer` 接管整块画布。它拥有底色，运行时内置风格不再绘制：
 
 ```go title="view.go"
@@ -89,22 +197,25 @@ Style: vui.NodeEditorStyle{
 },
 ```
 
-节点主体里的可编辑控件由 `Style.Widgets` 声明，控件本身是真实的 MyGo 元素，与画布同层并按视口缩放：
+### 节点内控件
+
+节点主体里的可编辑控件由 `Style.Widgets` 声明。控件本身是真实的 MyGo 元素，与画布同层并按视口缩放，因此自带焦点、IME、键盘与无障碍角色：
 
 ```go title="view.go"
 Style: vui.NodeEditorStyle{
 	Widgets: map[graph.NodeTypeID]vui.NodeWidgets{
 		"blur": func(view vui.NodeView) []vui.NodeWidget {
-			on := ui.NewSignal(view.Node.Data["enabled"] == true)
+			enabled := view.Node.Data["enabled"] == true
 			return []vui.NodeWidget{{
 				Key:  "enabled",
-				Rect: graph.Rect{X: 12, Y: 12, W: 120, H: 24},
+				Rect: graph.Rect{X: 12, Y: 12, W: 140, H: 24},
 				Build: func(w vui.NodeWidgetView) ui.Element {
-					box := vui.Checkbox(on, "Enabled")
+					box := vui.Checkbox(ui.NewSignal(enabled), "Enabled")
 					box.OnClick(func() {
+						next := !enabled
 						w.State.Commit(
 							graph.NewSetNodeData(w.Graph, view.Node.ID,
-								map[string]any{"enabled": on.Get()}, "enabled", "Toggle enabled"),
+								map[string]any{"enabled": next}, "enabled", "Toggle enabled"),
 							vui.NodeEditorChangeProperty, view.Node.ID)
 					})
 					return box
@@ -116,6 +227,32 @@ Style: vui.NodeEditorStyle{
 ```
 
 `Rect` 用节点 body 的局部世界坐标：body 左上角是 `(0,0)`，随缩放一起放大。编辑器只构建视口内、未折叠且不是占位节点的控件；低于 `Behavior.WidgetMinZoom` 时整层隐藏，由 `NodeRenderer` 继续画摘要。
+
+控件层有以下约定：
+
+- `Key` 在节点内唯一且非空，决定焦点与本地状态；不要在键里拼随机值。
+- `Build` 在挂载或重建时运行一次，必须便宜且不能阻塞；可变的本地状态放信号或节点 `Data`，不要只存在闭包里。
+- 编辑走 `NodeEditorState.Commit`，与画布编辑共用一个撤销栈；`Commit` 不清理选中。
+- `ReadOnly` 下控件仍然显示，输入整体被忽略；可用 `NodeWidgetView.ReadOnly` 改外观。
+- 布局是调用方的事：编辑器只接受矩形，不自动排列；`Rect` 要避开端口行。
+- 焦点在控件里时，画布快捷键让给控件，输入框里的 `Cmd/Ctrl+Z` 撤销文字而不是图。
+
+节点主体需要完全自绘时用 `Style.Renderers`；装饰器用 `Style.Decorators` 在内置边框、端口与 body 之后叠画头部、角标或端口外环。两者都在世界坐标下、在场景绘制中运行，只能画，不能回查元素或修改图。
+
+```go title="view.go"
+Style: vui.NodeEditorStyle{
+	Renderers: map[graph.NodeTypeID]vui.NodeRenderer{
+		"blur": func(p *ui.Painter, v vui.NodeView) {
+			tk := theme.OfPainter(p)
+			p.Text(p.ShapeText("Blur", style.Of(style.FontSize(vui.MetaSize)), 0),
+				float32(v.Body.X)+12, float32(v.Body.Y)+10, tk.TextSecondary)
+		},
+	},
+	HideTypeNames: true, // 默认主体不再重复类型名
+},
+```
+
+### 连线外观
 
 边的标签默认取 `Edge.Label`，画在曲线中点；用 `EdgeLabel` 可以把运行值拼进去，用 `EdgeRenderer` 可以整条自绘：
 
@@ -147,7 +284,31 @@ vui.NodeEditor(vui.NodeEditorProps{
 })
 ```
 
+`Path` 的每段与端口中心都是世界坐标，painter 已在视图变换里，直接画即可。`Color` 与 `Width` 是默认连线此刻会用的值，数据类型色、禁用端点透明度、选中 / 悬停 / 运行态覆盖都已解析好；`Width` 以屏幕 DIP 计，除以 `Zoom` 才与默认线一样粗。命中、选中、悬停与框选仍按逻辑曲线，不受自绘形状影响。
+
+只改虚实、不改形状时用 `Style.Dash`。它只描述外观，哪条边虚线、哪条边流动由调用方决定；零值或空 `Pattern` 画实线：
+
+```go title="view.go"
+// 模式只声明一次：钩子在每条可见边、每一帧都会运行。
+var flowDash = []float32{6, 4}
+
+Style: vui.NodeEditorStyle{
+	Dash: func(v vui.EdgeView) vui.EdgeDash {
+		if v.Active {
+			return vui.EdgeDash{Pattern: flowDash, Speed: -12}
+		}
+		return vui.EdgeDash{}
+	},
+},
+```
+
+相位由绘制时钟计算，不写入图也不进入存档；窗口要求减弱动效时相位停住。设置 `EdgeRenderer` 后整条边由渲染器接管，`Dash` 不再生效。
+
+### 小地图
+
 打开 `Behavior.Minimap` 后，画布右下角出现一张小地图：点击或拖动它，就把对应的世界点移到画布中心。它只改视图，不改图，所以 `ReadOnly` 下仍然可用。
+
+### 添加节点
 
 开启 `Behavior.AddSearch` 后，双击空白画布会打开按注册表列出的搜索面板。面板文案由 `Labels` 提供：
 
@@ -162,6 +323,134 @@ vui.NodeEditor(vui.NodeEditorProps{
 	},
 })
 ```
+
+面板条目来自 `Registry.NodeTypes()`：标题是 `NodeType.Name`（空时用 ID），次要文字是 `Category`；搜索忽略大小写、按词匹配。选中一条会在双击处的世界坐标插入节点，走 `AddNodeCommand` 与共用历史，并选中新节点。`ReadOnly` 或空注册表不打开面板。
+
+从端口拉线到空白时，还可以让同一个面板接着连线：
+
+```go title="view.go"
+Behavior: vui.NodeEditorBehavior{
+	AddSearch: true,
+	Links: vui.NodeEditorLinkOptions{
+		PaletteOnEmpty: true, // 连线落在空白时打开面板
+		FilterPalette:  true, // 只列出有可接端口的类型
+		AutoConnect:    true, // 选中后自动连到兼容端口
+	},
+},
+```
+
+需要自己的节点面板时，打开 `Links.CreateOnEmpty` 并接 `Events.OnCreateNodeMenu`；回调优先于内置面板，`NodeEditorCreate` 会给出落点的世界 / 屏幕坐标、源端口与被改接的旧边。右键空白处也走同一个回调。
+
+在代码里新增节点同样要经过历史：节点先在克隆上创建，命令提交后再进入活动图。
+
+```go title="commands.go"
+func (d *document) addNode(id graph.NodeTypeID, at graph.Point) bool {
+	staged := d.g.Clone()
+	n, err := staged.NewNode(d.reg, id, at)
+	if err != nil {
+		return false
+	}
+	return d.state.Commit(graph.NewAddNode(staged, n.ID), vui.NodeEditorChangeAdd)
+}
+```
+
+画布打开子图时，活动图是 `State.ActiveGraph()`；程序化新增要对它做同样的克隆与提交，而不是固定使用根图。
+
+### 保存与读取
+
+`graph.Encode` 写出版本化的 JSON，`graph.DecodeWith` 按注册表读回；字段与迁移规则见[存档格式](/components/graph/archive/)。保存完成后调用 `History.MarkSaved`，`Dirty()` 才会复位：
+
+```go title="save.go"
+func (d *document) save(path string) error {
+	data, err := graph.Encode(d.g)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		return err
+	}
+	d.state.History.MarkSaved()
+	return nil
+}
+
+func openDocument(path string, reg *graph.Registry) (*document, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	g, err := graph.DecodeWith(data, graph.DecodeOptions{Registry: reg})
+	if err != nil {
+		return nil, err
+	}
+	return &document{g: g, reg: reg, state: vui.NewNodeEditorState(), rev: ui.NewSignal[uint64](0)}, nil
+}
+```
+
+`Cmd/Ctrl+S` 会调用 `Events.OnSave`，保存动作由调用方执行。存档不包含选中、视口、撤销历史与运行态；这些都在 `NodeEditorState` 或 `graph.Runtime` 里。运行中换图时要重建画布（或把编辑器放进以图版本为 key 的 `ui.Dynamic`），因为 `NodeEditorProps` 在绑定时读取；复用同一个 `State` 时，控件会检测根图变化并清空选中。
+
+## 键盘与指针
+
+画布获得焦点后可直接使用这些手势与快捷键。指针为粗粒度（手机、平板）时另见[触屏](#触屏)。
+
+| 操作 | 手势 |
+| --- | --- |
+| 移动节点 / 框选 | 拖动节点 / 拖动空白 |
+| 连线 / 改接 | 从端口拖到端口；拖动边的目标端改接，`Links.DragFromInput` 可改为从输入端起线 |
+| 追加或切换选中 | `Shift`、`Cmd` 或 `Ctrl` + 点击 |
+| 平移 | 中键拖动、`Space` + 左键拖动、滚轮 |
+| 缩放 | `Ctrl/Cmd/Alt` + 滚轮、双指捏合 |
+| 添加节点 / 清空选中 | 双击空白：`AddSearch` 开时打开面板，否则清空选中 |
+| 打开节点回调 / 进入子图 | 双击节点或端口；`Behavior.DoubleClickEntersSubgraph` 时进入子图 |
+| 右键菜单 | 空白优先 `OnCreateNodeMenu`，其次 `OnContextMenu`；实体优先 `OnContextMenu`，未设置时回退 `OnCreateNodeMenu` |
+| 折叠组 / 编辑注释 | 双击组标题 / 双击注释 |
+| 撤销 / 重做 | `Cmd/Ctrl+Z` / `Cmd/Ctrl+Shift+Z` 或 `Cmd/Ctrl+Y` |
+| 全选 / 复制 / 剪切 / 粘贴 | `Cmd/Ctrl+A` / `C` / `X` / `V` |
+| 删除选中 | `Delete` 或 `Backspace` |
+| 成组 / 解组 | `Cmd/Ctrl+G` / `Cmd/Ctrl+Shift+G` |
+| 收进子图 / 展开子图 | `Cmd/Ctrl+Alt+G` / `Cmd/Ctrl+Alt+Shift+G` |
+| 打扎带 / 解扎带 | `Cmd/Ctrl+B` / `Cmd/Ctrl+Shift+B` |
+| 适应全图 / 适应选中 | `Home`、`F` / `End`、`Shift+F` |
+| 100% / 放大 / 缩小 | `Cmd/Ctrl+0` / `=` / `-` |
+| 进入选中子图 | `Enter` |
+| 微移节点 | 方向键（`Shift` 为十倍步长） |
+| 取消手势 / 清空选中 | `Escape` |
+| 保存 | `Cmd/Ctrl+S`（调用 `OnSave`） |
+
+## 按任务查
+
+| 场景 | 入口 |
+| --- | --- |
+| 只读查看或嵌入预览 | `Behavior.ReadOnly`；选中、平移、缩放与复制仍可用。 |
+| 右下角总览 | `Behavior.Minimap`。 |
+| 拖动吸附网格 | `Behavior.SnapToGrid`，步长取 `Style.Background.Size`。 |
+| 改变节点尺寸 | `Behavior.Resizable`、`Behavior.MinNodeSize`；组框随 `Resizable`，注释用 `ResizableAnnotations`。 |
+| 框选成组 / 圈出空组 | `NodeEditorState.GroupSelection()` / `BeginGroupRegion()`。 |
+| 对齐、分布、置顶 | `AlignSelection`、`DistributeSelection`、`RaiseSelection`。 |
+| 收进子图 / 展开 | `CollapseSelection`、`ExpandSelection`、`EnterSubgraph`。 |
+| 束起一组连线 | `BundleSelection`、`UnbundleSelection`，或 `Cmd/Ctrl+B`。 |
+| 只显示相关连线 | `Behavior.LinkVisibility`：`NodeEditorLinkOnHover` 或 `NodeEditorLinkHidden`。 |
+| 连线加点与改道 | `Links.Reroute`；转折点随边存档。 |
+| 在连线上放控件 | `Style.EdgeMarkers`，与节点控件共用可见性与缩放规则。 |
+| 按数据类型染色 | `Style.TypeColors`。 |
+| 给组框上色 | `Group.Color` + `Style.GroupColors` 映射。 |
+| 运行态高亮 | `NodeEditorProps.Runtime`，在渲染器里读 `NodeView.Runtime` / `EdgeView.Active`。 |
+| 保存、读取、迁移 | `graph.Encode` / `DecodeWith`，见[存档格式](/components/graph/archive/)。 |
+| 导出类型给其他框架 | `graph.EncodeCatalog`，见[类型目录](/components/graph/catalog/)。 |
+
+## 常见问题
+
+- **画布没有高度**：`NodeEditor` 根元素是 `Fill`，父容器必须给确定高度，否则整块塌成 0。
+- **视图里新建图**：视图只运行一次；图、注册表与 state 要在外部持有。每次重建都换新 state 会丢掉视口、选中与撤销。
+- **直接改字段**：`node.Position = ...` 这类写模型不会推进修订号；画布不知道要重建，历史也不记录。运行期修改走 `Commit` 或 `graph` 命令；确实直接写字段后调用 `RefreshGeometry()`，它只刷新投影，不补历史。
+- **初始建图与可撤销编辑混在一起**：`NewNode` / `AddEdge` 直接改图，适合打开文档时建种子数据；打开后的新增、连接、删除要用命令。
+- **`OnChange` 里做重活**：回调在 UI 线程同步执行，不要阻塞或长循环；只更新信号或标记脏。
+- **在渲染器里回查元素**：`NodeRenderer`、`EdgeRenderer`、`Decorator`、`BackgroundRenderer` 都在绘制中运行，浮层退场的 ghost 会让捕获的元素过期；只画，不改图。
+- **坐标空间混淆**：节点控件 `Rect` 是 body 局部世界坐标；渲染器拿到的是世界坐标；`BackgroundRenderer` 在屏幕坐标下运行。缩放、平移不会改写节点位置。
+- **`NodeEditorProps` 变了却不重建**：`Behavior`、`Style`、`Graph`、`Registry` 在绑定时读取；切换主题用 `theme.Apply` 不必重建，但切换行为、样式或换图要重建画布。
+- **空标签**：`Labels` 里的控件文案默认为空，库不补英文或中文；未知类型只画警告图标。
+- **把运行态存进图**：`Runtime` 独立于存档，`Encode` 不写它；断点、活动节点与端口值不要塞进 `Node.Data`。
+- **并发**：`Graph`、`Registry`、`NodeEditorState` 都不是并发安全的，一个图只在一个 UI 线程上编辑。
+
 
 ## 扎带
 
@@ -213,7 +502,7 @@ func NodeEditor(p NodeEditorProps) ui.Element
 | Labels | NodeEditorLabels | 控件自绘的占位、子图与添加面板文案。 |
 | Behavior | NodeEditorBehavior | 可选手势、只读、缩放上下限与小地图等编辑行为。 |
 | Style | NodeEditorStyle | 背景、节点与连线渲染器、颜色覆盖与内联控件。 |
-| Events | NodeEditorEvents | 选中、变更、诊断、右键、保存等回调，见[事件与覆盖层](events)。 |
+| Events | NodeEditorEvents | 选中、变更、诊断、右键、保存等回调，见[事件与覆盖层](/components/graph/events/)。 |
 
 ```go title="type" sig
 type NodeEditorBehavior struct {

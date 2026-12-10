@@ -27,26 +27,80 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#NodeEditorState"
 
 ## 用法
 
-`NodeEditorState` 是一个编辑器的视图与编辑状态。零值可用；需要从工具栏驱动时，把它传给 `NodeEditorProps.State`，再调用下面的方法。
+`NodeEditorState` 保存一个编辑器的视图与编辑状态。零值可用；把它传给 `NodeEditorProps.State` 后，工具栏、快捷键与画布共享同一份状态。
+
+### 状态里有什么
+
+| 字段 | 内容 | 何时变化 |
+| --- | --- | --- |
+| `View` | 世界到屏幕的变换：平移与缩放 | 平移、缩放、`Fit`、`CenterOn` |
+| `Selection` | 当前图中的节点、边、组、注释与扎带 | 点击、框选、`SelectAll` |
+| `History` | 有界撤销栈，与画布共用 | 每次命令提交 |
+| `Clipboard` | 最近一次复制，可跨图 | 复制、剪切 |
+
+图本身不在 state 里：同一个 state 可以在子图之间切换，同一张图也可以被两个 state 用不同视口打开。运行态另放 `graph.Runtime`，存档也不读 state。
+
+### 编辑的流程
+
+画布或宿主生成一条 `graph.Command` 后，`History.Do` 应用它并推进图修订号；状态重建受影响的几何与诊断、请求重绘，随后 `OnChange` 立即报告种类与实体。选中、诊断与视口在状态刷新时按修订号去重报告。宿主自己发起的编辑也走这条路，入口是 `Commit`；直接调用 `History.Do` 只改图，不刷新投影、不报告事件。
+
+### 工具栏
 
 ```go title="view.go"
 st := vui.NewNodeEditorState()
+rev := ui.NewSignal[uint64](0) // OnChange 里 rev.Set(rev.Peek() + 1)
 
 toolbar := func() {
-	vui.SecondaryButton("适应视图").OnClick(func() {
-		st.Fit(g, reg)
-	})
-	vui.SecondaryButton("撤销").Disabled(!st.CanUndo()).OnClick(func() {
-		st.Undo()
-	})
-	vui.SecondaryButton("重做").Disabled(!st.CanRedo()).OnClick(func() {
-		st.Redo()
-	})
-	vui.SecondaryButton("水平居中").OnClick(func() {
-		st.AlignSelection(vui.NodeEditorX, vui.NodeEditorAlignCenter)
+	ui.Dynamic(func() {
+		rev.Get() // 每次提交后重算按钮可用态
+		ui.Row().Style(style.Gap(8)).Children(func() {
+			vui.SecondaryButton("适应视图").OnClick(func() {
+				st.Fit(g, reg)
+			})
+			vui.SecondaryButton("撤销").Disabled(!st.CanUndo()).OnClick(func() {
+				st.Undo()
+			})
+			vui.SecondaryButton("重做").Disabled(!st.CanRedo()).OnClick(func() {
+				st.Redo()
+			})
+			vui.SecondaryButton("水平居中").OnClick(func() {
+				st.AlignSelection(vui.NodeEditorX, vui.NodeEditorAlignCenter)
+			})
+		})
 	})
 }
 ```
+
+按钮的可用态读取 `CanUndo` / `CanRedo`，它们不是信号；把 `OnChange` 接到一个自增信号，再在 `ui.Dynamic` 里读它，按钮才会随历史更新。视图体只运行一次，直接写 `Disabled(!st.CanUndo())` 会停在打开那一刻的值。
+
+### 程序化编辑
+
+画布之外的按钮、菜单或脚本都可以用 `Commit` 写进同一历史，并触发同一组回调。先在克隆上建节点，避免命令提交前就改了活动图：
+
+```go title="commands.go"
+// 新增：在克隆上建，命令捕获后提交到活动图。
+staged := g.Clone()
+n, err := staged.NewNode(reg, addID, graph.Pt(520, 100))
+if err != nil {
+	return
+}
+st.Commit(graph.NewAddNode(staged, n.ID), vui.NodeEditorChangeAdd)
+
+// 连接：两端端口都来自活动图。
+from, _ := g.PortByKey(a.ID, "out")
+to, _ := g.PortByKey(b.ID, "a")
+st.Commit(graph.NewConnect(from.ID, to.ID, reg), vui.NodeEditorChangeConnect)
+
+// 参数：只改 Data，选中保持不变。
+st.Commit(graph.NewSetNodeData(g, n.ID,
+	map[string]any{"gain": 0.5}, "gain", "Change gain"),
+	vui.NodeEditorChangeProperty, n.ID)
+
+// 删除：节点与依附的边一起回退。
+st.Commit(graph.NewRemoveNodes(g, st.Selection.NodeIDs()), vui.NodeEditorChangeRemove)
+```
+
+`Commit` 的最后一个参数只提示哪些节点的尺寸、标题或端口可能变了：改数据传被改的节点，结构性命令可以省略，状态会重建整张图的几何。命令自带 `Before` 快照，撤销与重做不依赖调用方再保存一份。同一 `gesture` 的连续命令会合并，拖动因此只占一步。`ReadOnly` 下或命令应用失败时返回 `false`，图不变。
 
 ## 签名
 
@@ -70,7 +124,7 @@ type NodeEditorState struct {
 | `ZoomTo(zoom)` | 以画布中心缩放。 |
 | `Reveal(g, reg, target)` | 平移视图，使 `graph.EntityRef` 指向的实体落在画布中心；子图沿宿主节点定位。 |
 
-视口变化通过 `OnViewportChange` 报告；直接写 `View` 后调用 `Invalidate()` 才会报告并重绘。通过 `Graph` 的 setter 或命令改图时，修订号会带着几何一起更新；如果直接写 `Node`、`Edge` 字段，改完调用 `RefreshGeometry()` 强制重建投影。
+视口变化通过 `OnViewportChange` 报告；直接写 `View` 后调用 `Invalidate()` 才会报告并重绘。通过 `Graph` 的 setter 或命令改图时，修订号会带着几何一起更新；如果直接写 `Node`、`Edge` 字段，改完调用 `RefreshGeometry()` 强制重建投影。`RefreshGeometry()` 只修画面，不补历史，也不发 `OnChange`。
 
 ### 选中与历史
 
@@ -84,7 +138,7 @@ type NodeEditorState struct {
 
 撤销与重做清空选中，因为实体可能已经不存在；外部若要保留选中，按自己的规则重新设置。
 
-`Commit` 用于画布之外的编辑，例如节点内控件改参数：`cmd` 可以是 `graph.NewSetNodeData`，`nodes` 传尺寸、标题或端口可能变化的节点（数据编辑传被改的节点即可），历史、`OnChange` 与撤销都会覆盖它。`ReadOnly` 下返回 `false`。
+`Commit` 用于画布之外的编辑，例如节点内控件改参数；完整示例见[程序化编辑](#程序化编辑)。它把命令写进同一历史，报告 `OnChange`，但不清理选中；`ReadOnly` 下返回 `false`。
 
 ### 子图导航
 
