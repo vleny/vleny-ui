@@ -37,7 +37,7 @@ layout.Floating = append(layout.Floating, vui.DockFloat{
 | 把标签拖到 dock 盒子之外 | 新浮窗出现在指针附近；从标签右键菜单选“浮动”则按级联位置摆放。 |
 | `DockShow` 指向浮窗里的标签 | 选中标签并把浮窗提到同层最前。 |
 
-打开 `CrossWindow` 后，系统接管跨窗口拖动；拖到 dock 外不再生成浮窗，浮窗改从右键菜单进入。
+打开 `CrossWindow` 后，系统接管跨窗口拖动；拖到 dock 外不再生成浮窗。拖出窗口后要成为独立窗口，设 `DockProps.OnTearOff`；只想在 dock 内浮动时，从标签右键菜单进入。
 
 ### 坐标、尺寸与裁剪
 

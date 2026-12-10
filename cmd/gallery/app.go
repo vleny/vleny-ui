@@ -191,6 +191,9 @@ type gallery struct {
 	// dockWindow is the second window the dock page opens, so a tab can be
 	// dragged from one window's dock into the other's.
 	dockWindow *mygo.Window
+	// dockWindows are the page's other windows, by the layout each draws, so
+	// a tab torn out of one opens beside it and a drag can find its window.
+	dockWindows map[*mygo.Window]*vui.DockLayout
 	// pageTotal and familyTotal count the tour for the overview's figures.
 	// They are filled once from pages, so the overview does not close an
 	// initialization cycle by reading the page list itself.
@@ -322,6 +325,7 @@ func newGallery() *gallery {
 		iconShown:      ui.NewSignal(120),
 		iconShownQuery: ui.NewSignal(""),
 		dockLayout:     galleryDock(),
+		dockWindows:    map[*mygo.Window]*vui.DockLayout{},
 		dockRevision:   ui.NewSignal(0),
 		dockTreeSel:    ui.NewSignal("main.go"),
 		dockTreeOpen:   ui.NewSet("workspace", "cmd"),

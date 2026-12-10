@@ -91,6 +91,8 @@ props := vui.DockProps{
 
 其余事件按需接入。回调里只改信号与模型，不要在回调里调用 `Dock` 或其他构造器——那一刻没有当前父元素。
 
+`OnPopout` 与 `OnTearOff` 是库自己不做、只回报的两件事：前者由标签菜单触发，后者由系统拖动落空触发（落回窗口内的非接收区也可能触发）；开窗口与删标签都由程序完成。两者可以共用一个“把标签移到新窗口”的函数。
+
 `OnChange` 在布局确实改变后运行，例如构建结束时，或浮窗移动、缩放松手时：选标签、拖动、最大化、开合边缘面板、固定标签、移动或缩放浮窗都会触发。它是标记“待保存”的位置，不是渲染入口。
 
 ### DockLabels
@@ -130,7 +132,7 @@ Labels: vui.DockLabels{
 | `Split` | 这次落下会把目标标签组拆成两组。 |
 | `NewFloat` | 这次落下会新建浮窗（拖到 dock 之外）。 |
 
-`Node`、`Border`、`Float` 至多一个非空，表示落点宿主；`Border` 指的是整条边，落到它上面时并入这条边的第一个分组。`Edge` 只对树里的标签组拆分有效；对边缘面板和浮窗，标签总是并入末尾。用户在正文上的落点按位置决定：**中间的 50% 区域并组，靠近四边各 25% 的区域分栏**；角落按更近的边算。拖到标签条上是插入到某个位置，拖到 dock 外是新建浮窗。
+`Node`、`Border`、`Float` 至多一个非空，表示落点宿主；`Border` 指的是整条边，落到它上面时并入这条边的第一个分组。`Edge` 只对树里的标签组拆分有效；对边缘面板和浮窗，标签总是并入末尾。用户在正文上的落点按位置决定：**中间的 50% 区域并组，靠近四边各 25% 的区域分栏**；角落按更近的边算。拖到标签条上是插入到某个位置，拖到 dock 外是新建浮窗（开了 `CrossWindow` 时改走 `OnTearOff`）。
 
 `DropAllowed` 每落一次都会收到这个结构，可以用它做业务规则：
 
@@ -357,20 +359,21 @@ type DockLabels struct {
 | HeaderActions | func(DockDropTarget) | 在标签组标签条末尾画分组命令；树分组在溢出与最大化按钮之前，浮窗在标题栏末尾。边栏分组用轨道按钮，没有这一行。 |
 | OnClose | func(DockTab) | 关闭按钮被选中时调用；删标签、询问保存与拒绝都由调用方决定，库不改模型。 |
 | OnPopout | func(DockTab) | 标签被弹出为独立窗口时调用；不提供时不画弹出项。 |
+| OnTearOff | func([]DockTab, ui.Point) | 打开 `CrossWindow` 后，标签在系统拖动中松手、没有 dock 接住时调用；参数是这次拖动携带的全部标签与松手的屏幕坐标。库不改模型，开窗口与删标签由调用方完成，也可以先判断落点是否真的在窗口外。Escape 取消不报告，被其他 dock 接住也不报告。 |
 | Labels | DockLabels | 库自己绘制的按钮与菜单文字，全部由调用方提供。 |
 | Groups | map[string]DockGroup | 按 `DockTab.Group` 的名字取分组色。 |
 | WrapTabs | bool | 标签条放不下时换行，而不是横向滚动。 |
 | OnChange | func(*DockLayout) | 布局确实被改动（移动、选标签、最大化、开合边缘、固定标签、移动浮窗）时调用，用于标记待保存；构建结束、分隔条拖动、浮窗移动或缩放松手时都会报告。 |
 | Locked | bool | 锁定布局：不能拖动、关闭、弹出、拆分、浮动、固定或最大化，分栏也不再有可拖动的分隔线；标签仍可选中，边缘面板仍可从轨道开合。 |
 | DropAllowed | func(DockTab, DockDropTarget) bool | 逐次裁决落点；返回 `false` 取消移动，预览也不画。多标签拖动时每个标签都要同意。 |
-| CrossWindow | bool | 让标签被拖出窗口，另一个窗口的 dock 接住它。两个窗口都要打开；标签按 ID 迁移，没有 ID 的标签留在原窗口。 |
+| CrossWindow | bool | 让标签被拖出窗口，另一个窗口的 dock 接住它。两个窗口都要打开；标签按 ID 迁移，没有 ID 的标签留在原窗口。没有 dock 接住时交给 `OnTearOff`，可以据此开一个独立窗口。 |
 | OnMount | func(DockTab) | 标签正文第一次构建后调用：布局新加了标签，没有 `KeepAlive` 的标签重新被选中，或标签换了标签组而新建正文。 |
 | OnUnmount | func(DockTab) | 标签正文被丢弃后调用：布局删了标签，没有 `KeepAlive` 的标签失去选中，或标签离开原来的标签组。 |
 | OnFocus | func(DockTab) | 某个宿主的选中标签变成它时调用；首次绘制不报告。 |
 | OnBlur | func(DockTab) | 某个宿主的选中标签离开它时调用。 |
 | OnActiveChange | func(DockActive) | 活动分组或它的选中标签变化时调用；首帧、边栏关合等由构建产生的变化在构建结束后报告。 |
 | OnDragStart | func(DockTab) | 标签开始拖动后调用。 |
-| OnDragEnd | func(DockTab, bool) | 拖动结束后调用；第二个参数表示这次拖动是否真的移动了标签，Escape 取消为 `false`。 |
+| OnDragEnd | func(DockTab, bool) | 拖动结束后调用；第二个参数表示库是否真的移动了标签，Escape 取消为 `false`。拖出成新窗口也为 `false`，即使 `OnTearOff` 已把标签移走，因为移动由调用方完成。 |
 | OnResize | func(DockTab, float32, float32) | 标签正文尺寸变化后调用，单位为 DIP；保活但隐藏的正文保留上次尺寸，不报告。 |
 | OnDockStateChange | func(DockTab, DockPlacement) | 标签在树、边缘面板与浮窗之间移动后调用。 |
 
@@ -413,7 +416,8 @@ type DockLabels struct {
 | 标签组正文的中央 | 标签加入该标签组。 |
 | 标签组正文的边缘 | 从该标签组拆出，沿边缘新建一组；角落按更近的边。 |
 | 标签条上的某个位置 | 标签移到该位置；固定标签仍排在非固定标签前面。 |
-| dock 之外 | 标签变成浮窗。 |
+| dock 之外（未开 `CrossWindow`） | 标签变成浮窗。 |
+| dock 之外（开了 `CrossWindow`） | 没有 dock 接住时交给 `OnTearOff`；没有回调则原地不动。 |
 | dock 内无人接收的位置 | 取消，不产生浮窗。 |
 | 另一个打开 `CrossWindow` 的窗口的 dock | 标签移到那个窗口；源窗口在系统报告移动后删除它。 |
 | `DockNode.Protected` 的标签组正文边缘 | 不拆分；标签组中央仍可接收标签。 |
@@ -489,8 +493,25 @@ ui.Dynamic(func() {
 
 - 标签按 `ID` 迁移，**两个窗口的标签都必须有 ID**；没有 ID 的标签留在原窗口。
 - 目标窗口只接住自己的布局里还没有的 ID；重复 ID、禁用标签都会拒绝。
-- 系统接管后，拖到本窗口的 dock 之外不再生成浮窗；需要浮窗时从标签右键菜单进入。
-- 目标拒绝或没有窗口接手时，源标签保持原位，不会丢失。
+- 系统接管后，拖到本窗口的 dock 之外不再生成浮窗。`OnTearOff` 在任何没有 dock 接住的系统拖动松手时报告，落回窗口内的非接收区也可能触发；调用方先按落点判断是否真的在窗口外，再开窗口并删掉源标签。只想在 dock 内浮动时，从标签右键菜单进入。
+- 目标拒绝或没有窗口接手、调用方又不处理 `OnTearOff` 时，源标签保持原位，不会丢失。
+
+```go title="tearoff.go"
+props.OnTearOff = func(tabs []vui.DockTab, at ui.Point) {
+	// 落回本窗口的空白处也会报告；只有真的在窗口外才开新窗口。
+	r := app.window.Bounds()
+	if int(at.X) >= r.X && int(at.X) < r.X+r.Width &&
+		int(at.Y) >= r.Y && int(at.Y) < r.Y+r.Height {
+		return
+	}
+	// dock 只报告；开窗口与删标签是程序的事。
+	moved := slices.Clone(tabs)
+	for _, t := range moved {
+		vui.DockRemoveTab(app.layout, t.ID)
+	}
+	app.OpenWindowAt(moved, at) // 应用的窗口系统
+}
+```
 
 ### 编程错误与修复
 

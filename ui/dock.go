@@ -297,8 +297,8 @@ type DockDropTarget struct {
 }
 
 // DockProps is what a program supplies around the layout: the tab bodies,
-// the labels, the two actions the kit cannot take itself, and the events it
-// may observe.
+// the labels, the actions the kit cannot take itself, and the events it may
+// observe.
 type DockProps struct {
 	// Content draws a tab's body. A nil Content draws empty bodies.
 	Content func(tab DockTab)
@@ -325,6 +325,15 @@ type DockProps struct {
 	// OnPopout runs when a tab is popped out to a window of the app's own.
 	// No popout entries are drawn without it and DockLabels.PopoutTab.
 	OnPopout func(tab DockTab)
+	// OnTearOff runs when tabs dragged out of this dock are let go where no
+	// dock of the app takes them, with the screen point they were let go at.
+	// A whole tabset dragged by its strip reports all its tabs together. The
+	// kit leaves them in the layout: open a window of the app's own and
+	// remove them with DockRemoveTab. It needs CrossWindow, since only then
+	// does the system's drag leave the window. A drag given up with Escape
+	// does not report, and neither does one another dock took. nil leaves
+	// the tabs where they were.
+	OnTearOff func(tabs []DockTab, at ui.Point)
 	// Labels are the kit's own words.
 	Labels DockLabels
 	// Groups is the look of each tab group, by the name DockTab.Group
@@ -375,7 +384,9 @@ type DockProps struct {
 	OnActiveChange func(active DockActive)
 	// OnDragStart runs after the frame a tab starts dragging. OnDragEnd runs
 	// after the frame it stops, with dropped reporting whether a move took
-	// it; a drag given up with Escape reports false.
+	// it; a drag given up with Escape reports false. A tear-off reports
+	// false too, even when OnTearOff moves the tabs, since the kit itself
+	// did not move them.
 	OnDragStart func(tab DockTab)
 	OnDragEnd   func(tab DockTab, dropped bool)
 	// OnResize runs after a frame that changed the size of a tab's body, in
@@ -400,10 +411,12 @@ type DockProps struct {
 // A drop moves tabs by rewriting the caller's tree: a tab dropped on a
 // body's center joins its tabset, one dropped on an edge splits the tabset
 // off, one dropped on a tab strip takes that place in the strip, and one
-// dropped outside the dock becomes a floating panel. A drop inside the dock
-// where nothing takes it is cancelled. Closing a tab and popping it out are
-// reported instead, since both may depend on unsaved state; DockRemoveTab
-// applies a close the program accepts.
+// dropped outside the dock becomes a floating panel. With CrossWindow the
+// system owns the drag, so a drag let go where no dock takes it is reported
+// to OnTearOff instead. A drop inside the dock where nothing takes it is
+// cancelled. Closing a tab, popping it out, and tearing it out are reported
+// instead, since all may depend on unsaved state; DockRemoveTab applies a
+// close the program accepts.
 //
 // The dock redraws after the changes it makes itself, and after a handler
 // it calls changes the layout, as an OnClose that calls DockRemoveTab. A

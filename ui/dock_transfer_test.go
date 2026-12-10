@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"image"
 	"testing"
 
 	"github.com/egoist/mygo/transfer"
@@ -104,9 +105,13 @@ func TestDockTabCrossesWindowsBack(t *testing.T) {
 	}
 }
 
-// A drag given up, or taken by no window, leaves the layout as it was.
+// A drag given up, or taken by no window, leaves the layout as it was. A
+// drag given up with Escape is not a tear-off.
 func TestDockCrossWindowCancelKeepsTabs(t *testing.T) {
-	src := newDockTabsetWindow(DockTab{ID: "one", Title: "One"})
+	p := dockCrossProps()
+	torn := false
+	p.OnTearOff = func([]DockTab, ui.Point) { torn = true }
+	src := newDockWindow(&DockLayout{Root: NewDockTabset(DockTab{ID: "one", Title: "One"})}, p)
 	dst := newDockTabsetWindow(DockTab{ID: "other", Title: "Other"})
 
 	dockBeginCrossDrag(t, src.tt, "One")
@@ -114,6 +119,62 @@ func TestDockCrossWindowCancelKeepsTabs(t *testing.T) {
 
 	if !dockHasTab(src.layout, "one") || dockHasTab(dst.layout, "one") {
 		t.Fatal("a cancelled drag moved the tab")
+	}
+	if torn {
+		t.Fatal("a drag given up with Escape reported a tear-off")
+	}
+}
+
+// A drag let go where no dock takes it reports the tabs and the screen
+// point to OnTearOff, and leaves the program to move them.
+func TestDockCrossWindowTearOffReportsTabs(t *testing.T) {
+	p := dockCrossProps()
+	var got []DockTab
+	var at ui.Point
+	p.OnTearOff = func(tabs []DockTab, point ui.Point) {
+		got, at = tabs, point
+	}
+	src := newDockWindow(&DockLayout{Root: NewDockTabset(
+		DockTab{ID: "one", Title: "One"},
+		DockTab{ID: "two", Title: "Two"},
+	)}, p)
+
+	dockBeginCrossDrag(t, src.tt, "One")
+	src.tt.FinishDataDrag(transfer.Result{Canceled: true, Point: image.Pt(640, 480)})
+
+	if len(got) != 1 || got[0].ID != "one" {
+		t.Fatalf("tear-off reported %+v, want the dragged tab", got)
+	}
+	if at != (ui.Point{X: 640, Y: 480}) {
+		t.Errorf("tear-off at %v, want (640, 480)", at)
+	}
+	if !dockHasTab(src.layout, "one") || !dockHasTab(src.layout, "two") {
+		t.Fatal("a tear-off removed the tabs; the program decides")
+	}
+}
+
+// A whole tabset dragged out reports all its tabs together.
+func TestDockCrossWindowTearOffWholeTabset(t *testing.T) {
+	p := dockCrossProps()
+	var got []DockTab
+	p.OnTearOff = func(tabs []DockTab, _ ui.Point) { got = tabs }
+	src := newDockWindow(&DockLayout{Root: NewDockTabset(
+		DockTab{ID: "one", Title: "One"},
+		DockTab{ID: "two", Title: "Two"},
+	)}, p)
+
+	// An empty stretch of the header after the last tab.
+	two := dockTab(t, src.tt, "Two")
+	from := ui.Point{X: two.X + two.W + 24, Y: two.Y + two.H/2}
+	src.tt.Press(from, 0)
+	src.tt.MoveTo(ui.Point{X: from.X + 40, Y: from.Y + 40})
+	if d := src.tt.DataDrag(); d == nil {
+		t.Fatal("dragging the header started no drag out of the window")
+	}
+	src.tt.FinishDataDrag(transfer.Result{Canceled: true, Point: image.Pt(300, 200)})
+
+	if len(got) != 2 || got[0].ID != "one" || got[1].ID != "two" {
+		t.Fatalf("tear-off reported %+v, want the whole tabset", got)
 	}
 }
 

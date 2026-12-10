@@ -57,7 +57,8 @@ func galleryDock() *vui.DockLayout {
 }
 
 // galleryDockProps is what every dock of the demo gives Dock: one look, the
-// workspace's panels, and tabs that may cross into the other window.
+// workspace's panels, and tabs that may cross into the other window or leave
+// it for a window of their own.
 func (g *gallery) galleryDockProps(layout *vui.DockLayout) vui.DockProps {
 	tk := theme.Of()
 	return vui.DockProps{
@@ -67,12 +68,14 @@ func (g *gallery) galleryDockProps(layout *vui.DockLayout) vui.DockProps {
 		HeaderActions: g.studioHeaderActions,
 		CrossWindow:   true,
 		OnClose: func(tab vui.DockTab) {
-			// A tree row whose file no longer has a tab must be clickable
-			// again, so let the next press be a new choice.
-			if g.dockTreeSel.Peek() == tab.ID {
-				g.dockTreeSel.Set("")
-			}
+			g.forgetStudioTab(tab)
 			vui.DockRemoveTab(layout, tab.ID)
+		},
+		OnPopout: func(tab vui.DockTab) {
+			g.popoutTab(layout, tab)
+		},
+		OnTearOff: func(tabs []vui.DockTab, at ui.Point) {
+			g.tearOff(layout, tabs, at)
 		},
 		OnFocus: func(tab vui.DockTab) {
 			g.studioFocused(tab)
@@ -84,7 +87,8 @@ func (g *gallery) galleryDockProps(layout *vui.DockLayout) vui.DockProps {
 		},
 		Labels: vui.DockLabels{
 			CloseTab:   func(tab vui.DockTab) string { return "关闭 " + tab.Title },
-			FloatTab:   func(tab vui.DockTab) string { return "浮动 " + tab.Title },
+			FloatTab:   func(tab vui.DockTab) string { return "在窗口内浮动 " + tab.Title },
+			PopoutTab:  func(tab vui.DockTab) string { return "在新窗口打开 " + tab.Title },
 			PinTab:     "固定标签",
 			UnpinTab:   "取消固定",
 			Maximize:   "最大化",
@@ -102,6 +106,14 @@ func (g *gallery) galleryDockProps(layout *vui.DockLayout) vui.DockProps {
 	}
 }
 
+// forgetStudioTab lets a tree row whose file no longer has a tab be chosen
+// again.
+func (g *gallery) forgetStudioTab(tab vui.DockTab) {
+	if g.dockTreeSel.Peek() == tab.ID {
+		g.dockTreeSel.Set("")
+	}
+}
+
 // galleryDockSecond is the second window's layout: a welcome and a terminal
 // of its own, which the first window's tabs can join and it can send back.
 func galleryDockSecond() *vui.DockLayout {
@@ -111,43 +123,19 @@ func galleryDockSecond() *vui.DockLayout {
 	)}
 }
 
+// The windows the dock demo opens for a tear-off share this size.
+const (
+	dockWindowWidth  = 560
+	dockWindowHeight = 420
+)
+
 // openDockWindow opens the second window of the dock demo.
 func openDockWindow(g *gallery) {
 	layout := galleryDockSecond()
-	w := mygo.NewWindow(mygo.WindowOptions{
-		Title:           "停靠布局 · 第二个窗口",
-		Width:           560,
-		Height:          420,
-		MinWidth:        320,
-		MinHeight:       240,
-		TitleBarStyle:   mygo.TitleBarHidden,
-		BackgroundColor: demoui.HexColor(theme.Of().Canvas),
-		Content: ui.View(func() {
-			bar := ui.Current().TitleBar()
-			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
-				// The window controls sit over the page, so the band keeps them
-				// off the dock's tab strip and drags the window.
-				ui.Dynamic(func() {
-					if bar.Get().Height == 0 {
-						return
-					}
-					vui.TitleBar(vui.TitleBarProps{
-						Mark:    vui.Icon("code"),
-						Title:   "轻量工作区",
-						Context: "第二个窗口",
-					})
-				})
-				ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.Padding(12)).Children(func() {
-					tk := theme.Of()
-					ui.Column().Style(
-						s.Width(s.Fill), s.Height(s.Fill), s.Overflow(s.Clip),
-						s.Radius(tk.RadiusMD), s.BorderWidth(1), s.BorderColor(tk.Border),
-					).Children(func() {
-						vui.Dock(layout, g.galleryDockProps(layout))
-					})
-				})
-			})
-		}),
+	w := g.openDockWindowFor(layout, "第二个窗口", mygo.WindowOptions{
+		Title:  "停靠布局 · 第二个窗口",
+		Width:  dockWindowWidth,
+		Height: dockWindowHeight,
 	})
 	// The next press opens the window again once this one is closed.
 	g.dockWindow = w
@@ -156,6 +144,149 @@ func openDockWindow(g *gallery) {
 			g.dockWindow = nil
 		}
 	})
+}
+
+// openDockWindowFor opens a window of the dock demo drawing layout, with the
+// demo's own title band. The window is registered by its layout so a drag
+// out of any of them can find where it started.
+func (g *gallery) openDockWindowFor(layout *vui.DockLayout, context string, opts mygo.WindowOptions) *mygo.Window {
+	if opts.Width == 0 {
+		opts.Width = dockWindowWidth
+	}
+	if opts.Height == 0 {
+		opts.Height = dockWindowHeight
+	}
+	if opts.MinWidth == 0 {
+		opts.MinWidth = 320
+	}
+	if opts.MinHeight == 0 {
+		opts.MinHeight = 240
+	}
+	opts.TitleBarStyle = mygo.TitleBarHidden
+	opts.BackgroundColor = demoui.HexColor(theme.Of().Canvas)
+	opts.Content = ui.View(func() {
+		bar := ui.Current().TitleBar()
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			// The window controls sit over the page, so the band keeps them
+			// off the dock's tab strip and drags the window.
+			ui.Dynamic(func() {
+				if bar.Get().Height == 0 {
+					return
+				}
+				vui.TitleBar(vui.TitleBarProps{
+					Mark:    vui.Icon("code"),
+					Title:   "轻量工作区",
+					Context: context,
+				})
+			})
+			ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.Padding(12)).Children(func() {
+				tk := theme.Of()
+				ui.Column().Style(
+					s.Width(s.Fill), s.Height(s.Fill), s.Overflow(s.Clip),
+					s.Radius(tk.RadiusMD), s.BorderWidth(1), s.BorderColor(tk.Border),
+				).Children(func() {
+					vui.Dock(layout, g.galleryDockProps(layout))
+				})
+			})
+		})
+	})
+	w := mygo.NewWindow(opts)
+	g.dockWindows[w] = layout
+	w.OnClosed(func() {
+		delete(g.dockWindows, w)
+	})
+	return w
+}
+
+// windowOfDock returns the window drawing layout, when the demo owns one.
+func (g *gallery) windowOfDock(layout *vui.DockLayout) *mygo.Window {
+	if layout == g.dockLayout {
+		return g.window
+	}
+	for w, l := range g.dockWindows {
+		if l == layout {
+			return w
+		}
+	}
+	return nil
+}
+
+// tearOff opens tabs let go outside every dock in a window of their own at
+// the screen point they were let go at. Letting go back over one of the
+// demo's windows is not a tear-off.
+func (g *gallery) tearOff(layout *vui.DockLayout, tabs []vui.DockTab, at ui.Point) {
+	if len(tabs) == 0 || g.pointInDockWindow(at) {
+		return
+	}
+	g.popoutTabs(layout, tabs, dockWindowPoint(at.X, at.Y))
+}
+
+// pointInDockWindow reports whether a screen point falls inside one of the
+// demo's windows.
+func (g *gallery) pointInDockWindow(at ui.Point) bool {
+	if g.window != nil && dockWindowContains(g.window, at) {
+		return true
+	}
+	for w := range g.dockWindows {
+		if dockWindowContains(w, at) {
+			return true
+		}
+	}
+	return false
+}
+
+// dockWindowContains reports whether a screen point is inside w.
+func dockWindowContains(w *mygo.Window, at ui.Point) bool {
+	r := w.Bounds()
+	return int(at.X) >= r.X && int(at.X) < r.X+r.Width &&
+		int(at.Y) >= r.Y && int(at.Y) < r.Y+r.Height
+}
+
+// popoutTab opens one tab in a window of its own, near the window it leaves.
+func (g *gallery) popoutTab(layout *vui.DockLayout, tab vui.DockTab) {
+	x, y := float32(80), float32(80)
+	if w := g.windowOfDock(layout); w != nil {
+		r := w.Bounds()
+		n := float32(len(g.dockWindows))
+		x, y = float32(r.X+120)+n*24, float32(r.Y+120)+n*24
+	}
+	g.popoutTabs(layout, []vui.DockTab{tab}, dockWindowPoint(x, y))
+}
+
+// popoutTabs moves tabs out of layout and opens a window of their own near
+// the screen point at.
+func (g *gallery) popoutTabs(layout *vui.DockLayout, tabs []vui.DockTab, at *mygo.Point) {
+	if len(tabs) == 0 {
+		return
+	}
+	// The source slice is compacted as the tabs leave, so take the tabs
+	// before removing them.
+	moved := append([]vui.DockTab(nil), tabs...)
+	for _, t := range moved {
+		g.forgetStudioTab(t)
+		vui.DockRemoveTab(layout, t.ID)
+	}
+	pop := &vui.DockLayout{Root: vui.NewDockTabset(moved...)}
+	pop.Root.Selected = 0
+	g.openDockWindowFor(pop, moved[0].Title, mygo.WindowOptions{
+		Title:    "轻量工作区 · " + moved[0].Title,
+		Position: at,
+	})
+}
+
+// dockWindowPoint places a new window a little above and left of a screen
+// point, inside the work area of the display the point is on. The display
+// is chosen from the point itself, not the shifted corner, so a release
+// near an edge does not land on the display next to it.
+func dockWindowPoint(x, y float32) *mygo.Point {
+	area := mygo.Screen.DisplayNearestPoint(mygo.Point{X: int(x), Y: int(y)}).WorkArea
+	p := mygo.Point{X: int(x) - 80, Y: int(y) - 24}
+	if area.Width <= 0 || area.Height <= 0 {
+		return &p
+	}
+	p.X = max(area.X, min(p.X, area.X+area.Width-dockWindowWidth))
+	p.Y = max(area.Y, min(p.Y, area.Y+area.Height-dockWindowHeight))
+	return &p
 }
 
 // drawDock shows the workspace inside the frame the page owns: the dock
