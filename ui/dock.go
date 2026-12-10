@@ -133,6 +133,21 @@ func NewDockSplit(vertical bool, ratio float32, first, second *DockNode) *DockNo
 	}
 }
 
+// DockRailPlace says where a side border's rail of tool buttons sits: at the
+// dock's edge by default, or inside the sidebar above or below its panel.
+// Top and bottom borders ignore it, since their rail already runs along the
+// dock's edge; an overlay border keeps its rail on the edge too.
+type DockRailPlace string
+
+const (
+	// DockRailOuter keeps the rail on the dock's edge, the zero value.
+	DockRailOuter DockRailPlace = ""
+	// DockRailTop puts the rail above the panel inside the sidebar.
+	DockRailTop DockRailPlace = "top"
+	// DockRailBottom puts the rail below the panel inside the sidebar.
+	DockRailBottom DockRailPlace = "bottom"
+)
+
 // DockEdge is a side of the layout a border docks to, or the side of a
 // tabset a dragged tab splits off.
 type DockEdge string
@@ -199,6 +214,10 @@ type DockBorder struct {
 	// show when Open, and DockOpenBorder, DockShow and DockMaximize still
 	// reach them; nothing on the edge itself opens a closed group.
 	HideRail bool `json:"hideRail,omitempty"`
+	// Rail says where a left or right border's rail sits: at the dock's edge
+	// by default, or above or below the panel inside the sidebar. It acts
+	// while a panel shows; a closed border keeps its rail on the edge.
+	Rail DockRailPlace `json:"rail,omitempty"`
 }
 
 // DockBorderGroup is one tool group of an edge border: its tabs, the chosen
@@ -376,6 +395,10 @@ type DockProps struct {
 	Groups map[string]DockGroup
 	// WrapTabs wraps the strip to more rows instead of scrolling sideways.
 	WrapTabs bool
+	// Compact draws the dock's own chrome at a tighter density: a shorter tab
+	// row, narrower rails and smaller controls inside them. It changes the
+	// dock alone; the caller's content keeps the app's density.
+	Compact bool
 	// OnChange runs at the end of a frame that changed the layout: a move, a
 	// chosen tab, a maximized tabset, a border opened or closed, a floating
 	// panel moved. It is where a program marks a layout to save. nil takes
@@ -486,6 +509,7 @@ func Dock(layout *DockLayout, p DockProps) ui.Element {
 	)
 	state := &dockRenderState{
 		c:           c,
+		m:           dockMetricsFor(p.Compact),
 		layout:      layout,
 		props:       p,
 		dock:        dock,
@@ -646,7 +670,7 @@ func (s *dockRenderState) stripOver(host dockHost) *dockStripOverState {
 	if ov == nil {
 		ov = &dockStripOverState{
 			over: ui.NewSignal(false),
-			at:   ui.NewSignal(float32(dockTabStripInset)),
+			at:   ui.NewSignal(s.m.tabStripInset),
 		}
 		s.strips[key] = ov
 	}
@@ -784,6 +808,10 @@ func dockNormalize(l *DockLayout) {
 				continue
 			}
 			b.ViewSizes[id] = max(size, dockBorderMin)
+		}
+		// An unknown rail place keeps the rail on the edge, the zero value.
+		if b.Rail != DockRailTop && b.Rail != DockRailBottom {
+			b.Rail = DockRailOuter
 		}
 		b.Selected = dockClampIndex(b.Selected, len(b.Tabs))
 		for j := range b.Groups {
@@ -1327,6 +1355,7 @@ func (h dockHost) openPtr() *bool {
 type dockRenderState struct {
 	c        *ui.Context
 	tk       *theme.Tokens
+	m        dockMetrics
 	layout   *DockLayout
 	props    DockProps
 	dock     ui.Element

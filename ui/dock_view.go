@@ -31,7 +31,7 @@ func (s *dockRenderState) tabsetHeader(host dockHost) {
 			// Every tab shows when they wrap, so only the maximize action
 			// has a place here.
 			s.stripRow(host, true)
-			ui.Row().Style(style.NoShrink(true), style.Width(style.Fill), style.Padding(0, dockTabStripInset, 0, dockTabStripInset), style.Gap(dockTabStripGap), style.Justify(style.End)).Children(func() {
+			ui.Row().Style(style.NoShrink(true), style.Width(style.Fill), style.Padding(0, s.m.tabStripInset, 0, s.m.tabStripInset), style.Gap(s.m.tabStripGap), style.Justify(style.End)).Children(func() {
 				if s.props.HeaderActions != nil {
 					s.props.HeaderActions(dockTargetFor(host, dockZoneCenter, -1))
 				}
@@ -43,16 +43,16 @@ func (s *dockRenderState) tabsetHeader(host dockHost) {
 		s.headerRule(header)
 		return
 	}
-	header := ui.Row().Style(style.Height(dockTabStripHeight), style.NoShrink(true), style.Width(style.Fill), style.Background(tk.Surface), style.Align(style.Center))
+	header := ui.Row().Style(style.Height(s.m.tabStripHeight), style.NoShrink(true), style.Width(style.Fill), style.Background(tk.Surface), style.Align(style.Center))
 	var res dockStripRow
 	var view ui.Element
 	header.Children(func() {
-		view = ui.ScrollView().Style(style.Grow(1), style.Height(dockTabStripHeight), style.Direction(style.Horizontal), style.Overflow(style.ScrollX))
+		view = ui.ScrollView().Style(style.Grow(1), style.Height(s.m.tabStripHeight), style.Direction(style.Horizontal), style.Overflow(style.ScrollX))
 		view.Children(func() {
 			res = s.stripRow(host, false)
 		})
 		// The trailing actions keep their room while the strip scrolls.
-		ui.Row().Style(style.NoShrink(true), style.Padding(0, dockTabStripInset, 0, dockTabStripInset), style.Gap(dockTabStripGap), style.Align(style.Center)).Children(func() {
+		ui.Row().Style(style.NoShrink(true), style.Padding(0, s.m.tabStripInset, 0, s.m.tabStripInset), style.Gap(s.m.tabStripGap), style.Align(style.Center)).Children(func() {
 			if s.props.HeaderActions != nil {
 				s.props.HeaderActions(dockTargetFor(host, dockZoneCenter, -1))
 			}
@@ -151,8 +151,8 @@ func (s *dockRenderState) overflowAction(host dockHost, view ui.Element, res doc
 			menuRows(s.tk, mb, items, nil, scale)
 		})
 		StyleActionIcon(mb.Trigger, Icon("ellipsis"), ActionIconProps{
-			BlockSize: dockHeaderActionSize,
-			GlyphSize: dockHeaderActionGlyph,
+			BlockSize: s.m.headerActionSize,
+			GlyphSize: s.m.headerActionGlyph,
 			Title:     s.props.Labels.Overflow,
 		})
 	})
@@ -208,8 +208,8 @@ func (s *dockRenderState) maximizeAction(host dockHost) {
 		icon = "minimize"
 	}
 	b := ActionIcon(Icon(icon), ActionIconProps{
-		BlockSize: dockHeaderActionSize,
-		GlyphSize: dockHeaderActionGlyph,
+		BlockSize: s.m.headerActionSize,
+		GlyphSize: s.m.headerActionGlyph,
 		Title:     label,
 	})
 	b.OnClick(func() {
@@ -300,22 +300,22 @@ func (s *dockRenderState) maximizedHost(host dockHost) {
 	)
 	col.Children(func() {
 		header := ui.Row().Style(
-			style.Height(dockTabStripHeight), style.NoShrink(true),
+			style.Height(s.m.tabStripHeight), style.NoShrink(true),
 			style.Width(style.Fill), style.Background(tk.Surface), style.Align(style.Center),
 		)
 		var res dockStripRow
 		var view ui.Element
 		header.Children(func() {
 			view = ui.ScrollView().Style(
-				style.Grow(1), style.Height(dockTabStripHeight),
+				style.Grow(1), style.Height(s.m.tabStripHeight),
 				style.Direction(style.Horizontal), style.Overflow(style.ScrollX),
 			)
 			view.Children(func() {
 				res = s.stripRow(host, false)
 			})
 			ui.Row().Style(
-				style.NoShrink(true), style.Padding(0, dockTabStripInset, 0, dockTabStripInset),
-				style.Gap(dockTabStripGap), style.Align(style.Center),
+				style.NoShrink(true), style.Padding(0, s.m.tabStripInset, 0, s.m.tabStripInset),
+				style.Gap(s.m.tabStripGap), style.Align(style.Center),
 			).Children(func() {
 				if s.props.HeaderActions != nil {
 					s.props.HeaderActions(dockTargetFor(host, dockZoneCenter, -1))
@@ -833,12 +833,12 @@ func (s *dockRenderState) floatH(fs *dockFloatSignals) float32 {
 // the panel.
 func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost, fs *dockFloatSignals) {
 	tk := s.tk
-	header := ui.Row().Style(style.Height(dockTabStripHeight), style.NoShrink(true), style.Width(style.Fill), style.Background(tk.SurfaceRaised), style.Align(style.Center), style.Cursor(style.CursorDefault))
+	header := ui.Row().Style(style.Height(s.m.tabStripHeight), style.NoShrink(true), style.Width(style.Fill), style.Background(tk.SurfaceRaised), style.Align(style.Center), style.Cursor(style.CursorDefault))
 	gone := false
 	var res dockStripRow
 	var popout ui.Element
 	header.Children(func() {
-		ui.ScrollView().Style(style.Grow(1), style.Height(dockTabStripHeight), style.Direction(style.Horizontal), style.Overflow(style.ScrollX)).Children(func() {
+		ui.ScrollView().Style(style.Grow(1), style.Height(s.m.tabStripHeight), style.Direction(style.Horizontal), style.Overflow(style.ScrollX)).Children(func() {
 			res = s.stripRow(host, false)
 		})
 		// The caller may close or pop out the chosen tab from a handler
@@ -855,8 +855,8 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost, fs *dockFloat
 		f.Selected = dockClampIndex(f.Selected, len(f.Tabs))
 		if t := f.Tabs[f.Selected]; s.showsPopout(host, t) {
 			popout = ActionIcon(Icon("external-link"), ActionIconProps{
-				BlockSize: dockHeaderActionSize,
-				GlyphSize: dockHeaderActionGlyph,
+				BlockSize: s.m.headerActionSize,
+				GlyphSize: s.m.headerActionGlyph,
 				Title:     s.props.Labels.PopoutTab(t),
 			})
 			popout.OnClick(func() {

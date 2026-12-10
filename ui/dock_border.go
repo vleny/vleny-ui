@@ -181,9 +181,9 @@ func (s *dockRenderState) borderRail(b *DockBorder, vertical bool) func() {
 		groups := dockGroups(b)
 		var rail ui.Element
 		if vertical {
-			rail = ui.Column().Style(style.Width(dockBorderRail), style.Height(style.Fill), style.NoShrink(true), style.Padding(dockTabStripInset), style.Gap(dockTabStripGap), style.Align(style.Center), style.Background(tk.Surface))
+			rail = ui.Column().Style(style.Width(s.m.borderRail), style.Height(style.Fill), style.NoShrink(true), style.Padding(s.m.tabStripInset), style.Gap(s.m.tabStripGap), style.Align(style.Center), style.Background(tk.Surface))
 		} else {
-			rail = ui.Row().Style(style.Height(dockBorderBar), style.Width(style.Fill), style.NoShrink(true), style.Padding(0, dockTabStripInset, 0, dockTabStripInset), style.Gap(dockTabStripGap), style.Align(style.Center), style.Background(tk.Surface))
+			rail = ui.Row().Style(style.Height(s.m.borderBar), style.Width(style.Fill), style.NoShrink(true), style.Padding(0, s.m.tabStripInset, 0, s.m.tabStripInset), style.Gap(s.m.tabStripGap), style.Align(style.Center), style.Background(tk.Surface))
 		}
 		rail.Role(ui.RoleTabList)
 		rail.Children(func() {
@@ -191,9 +191,9 @@ func (s *dockRenderState) borderRail(b *DockBorder, vertical bool) func() {
 				if gi > 0 {
 					// A rule parts one group's buttons from the next.
 					if vertical {
-						ui.Box().Style(style.Width(ruleHeight), style.Height(dockTabHeight-dockTabStripInset), style.Background(tk.Border), style.NoShrink(true))
+						ui.Box().Style(style.Width(ruleHeight), style.Height(s.m.tabHeight-s.m.tabStripInset), style.Background(tk.Border), style.NoShrink(true))
 					} else {
-						ui.Box().Style(style.Width(dockTabHeight-dockTabStripInset), style.Height(ruleHeight), style.Background(tk.Border), style.NoShrink(true))
+						ui.Box().Style(style.Width(s.m.tabHeight-s.m.tabStripInset), style.Height(ruleHeight), style.Background(tk.Border), style.NoShrink(true))
 					}
 				}
 				for i, t := range g.tabs() {
@@ -231,12 +231,12 @@ func (s *dockRenderState) borderTab(g dockGroupRef, i int, t DockTab, vertical b
 		AccessSelected(on).PositionInSet(i+1, len(g.tabs())).
 		Style(RowTransition, style.NoShrink(true), style.Radius(theme.RadiusSM)).Disabled(t.Disabled)
 	if vertical {
-		btn.Style(style.Width(dockBorderRail-2*dockTabStripInset), style.Height(dockBorderRail-2*dockTabStripInset))
+		btn.Style(style.Width(s.m.borderRail-2*s.m.tabStripInset), style.Height(s.m.borderRail-2*s.m.tabStripInset))
 	} else {
 		btn.Style(
-			style.Height(dockBorderBar-2*dockTabStripInset),
-			style.PaddingX(dockTabPaddingX),
-			style.Gap(dockTabGap),
+			style.Height(s.m.borderBar-2*s.m.tabStripInset),
+			style.PaddingX(s.m.tabPaddingX),
+			style.Gap(s.m.tabGap),
 		)
 	}
 	btn.Group()
@@ -266,7 +266,7 @@ func (s *dockRenderState) borderTab(g dockGroupRef, i int, t DockTab, vertical b
 	}
 	btn.Children(func() {
 		if glyph := iconNamed(t.Icon); glyph != nil {
-			lucide(glyph, dockTabGlyphSize, choiceTextColor(on, false, false)).
+			lucide(glyph, s.m.tabGlyph, choiceTextColor(on, false, false)).
 				Style(style.NoShrink(true), style.GroupHover(style.TextColor(tk.TextPrimary)))
 		}
 		if !vertical {
@@ -552,6 +552,34 @@ func (s *dockRenderState) edge(e DockEdge, b *DockBorder, inner func()) func() {
 			box = ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch))
 		}
 		box.Children(func() {
+			if vert && rail != nil && !b.Overlay &&
+				(b.Rail == DockRailTop || b.Rail == DockRailBottom) &&
+				borderShows(b) && !s.borderMaximized(b) {
+				// An embedded rail puts the buttons above or below the panel
+				// inside the sidebar, while the sidebar keeps its depth.
+				size := s.borderSize(b)
+				sidebar := func() {
+					col := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Align(style.Stretch))
+					col.Children(func() {
+						bar := s.borderRail(b, false)
+						if b.Rail == DockRailTop {
+							bar()
+						}
+						panels()
+						if b.Rail == DockRailBottom {
+							bar()
+						}
+					})
+				}
+				var sp *ui.SplitElement
+				if e == DockLeft {
+					sp = ui.Split(size, sidebar, inner)
+				} else {
+					sp = ui.Split(size, inner, sidebar).Second()
+				}
+				sp.Style(style.Width(style.Fill), style.Height(style.Fill))
+				return
+			}
 			// The rail sits on the window's edge, the panels inside it.
 			outerFirst := e == DockLeft || e == DockTop
 			if outerFirst && rail != nil {
