@@ -340,6 +340,7 @@ func DockRemoveTab(l *DockLayout, id string) bool
 | 固定尺寸的 `Ratio <= 0` | 改成 `DockSplitFixedSize`（240）。 |
 | 未知的 `SplitUnit` | 按百分比，比例越界改成 50。 |
 | 未知的 `EdgeAlign` | 改成零值（`DockEdgeAlignSide`）。 |
+| 未知的 `DockBorder.Rail` | 改成零值（`DockRailOuter`，贴 dock 边缘）。 |
 | `Selected` 越界 | 夹到合法下标；没有标签时为 0。 |
 | `DockBorder.Size <= 0` | 改成 `DockBorderSize`（240）。 |
 | `DockBorder.Edge` 不是 right/top/bottom | 按 left。 |

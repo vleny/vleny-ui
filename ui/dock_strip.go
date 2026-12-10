@@ -26,12 +26,12 @@ func (s *dockRenderState) stripRow(host dockHost, wrap bool) dockStripRow {
 	// while this row is made.
 	data := append([]DockTab(nil), host.tabs()...)
 	order := dockVisualOrder(data)
-	row := ui.Row().Style(style.NoShrink(true), style.Gap(dockTabStripGap), style.Padding(0, dockTabStripInset, 0, dockTabStripInset), style.Align(style.Center)).
+	row := ui.Row().Style(style.NoShrink(true), style.Gap(s.m.tabStripGap), style.Padding(0, s.m.tabStripInset, 0, s.m.tabStripInset), style.Align(style.Center)).
 		Role(ui.RoleTabList)
 	if wrap {
-		row.Style(style.Wrap(true), style.PaddingY(dockTabStripInset))
+		row.Style(style.Wrap(true), style.PaddingY(s.m.tabStripInset))
 	} else {
-		row.Style(style.Height(dockTabStripHeight))
+		row.Style(style.Height(s.m.tabStripHeight))
 	}
 	res := dockStripRow{order: order, data: data}
 	row.Children(func() {
@@ -42,7 +42,7 @@ func (s *dockRenderState) stripRow(host dockHost, wrap bool) dockStripRow {
 				pinned = true
 			} else if pinned && !parted {
 				// A rule parts the pinned tabs from the rest, once.
-				ui.Box().Style(style.Width(ruleHeight), style.Height(dockTabHeight-2*dockTabStripInset), style.Background(tk.Border), style.Margin(0, dockTabStripGap, 0, dockTabStripGap), style.NoShrink(true))
+				ui.Box().Style(style.Width(ruleHeight), style.Height(s.m.tabHeight-2*s.m.tabStripInset), style.Background(tk.Border), style.Margin(0, s.m.tabStripGap, 0, s.m.tabStripGap), style.NoShrink(true))
 				parted = true
 			}
 			res.tabs = append(res.tabs, s.tabElement(host, model, t, data, pos, order))
@@ -54,8 +54,8 @@ func (s *dockRenderState) stripRow(host dockHost, wrap bool) dockStripRow {
 			func(pl *ui.Painter, r ui.Rect, x, w float32) {
 				// The row centers its tabs in the strip, so the pill takes the
 				// same offset instead of hugging the row's top edge.
-				y := r.Y + (r.H-dockTabHeight)/2
-				pl.Fill(ui.Rect{X: r.X + x, Y: y, W: w, H: dockTabHeight},
+				y := r.Y + (r.H-s.m.tabHeight)/2
+				pl.Fill(ui.Rect{X: r.X + x, Y: y, W: w, H: s.m.tabHeight},
 					tk.FillStrong, tk.RadiusSM)
 			})
 	}
@@ -105,9 +105,9 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 	// own pill and label tones, and Selected would also paint MyGo's accent
 	// fill, which the strip's text colors then hide.
 	tab := ui.Row().Key(key).Style(
-		style.Height(dockTabHeight), style.MinWidth(dockTabMinWidth),
-		style.NoShrink(true), style.Padding(0, dockTabPaddingX, 0, dockTabPaddingX),
-		style.Gap(dockTabGap), style.Align(style.Center), style.Radius(tk.RadiusSM),
+		style.Height(s.m.tabHeight), style.MinWidth(s.m.tabMinWidth),
+		style.NoShrink(true), style.Padding(0, s.m.tabPaddingX, 0, s.m.tabPaddingX),
+		style.Gap(s.m.tabGap), style.Align(style.Center), style.Radius(tk.RadiusSM),
 		style.Cursor(style.CursorPointer),
 	).Focusable().Role(ui.RoleTab).
 		Label(t.Title).AccessSelected(on).PositionInSet(pos+1, len(order)).
@@ -119,7 +119,7 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 		// A pinned tab takes the pinned width alone; the least width of a
 		// labeled tab would otherwise widen it into a mostly empty pill.
 		tab.Style(
-			style.Width(dockTabPinnedWidth), style.MinWidth(dockTabPinnedWidth),
+			style.Width(s.m.tabPinnedWidth), style.MinWidth(s.m.tabPinnedWidth),
 			style.PaddingX(0), style.Justify(style.Center),
 		)
 	}
@@ -136,13 +136,13 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 	tab.Children(func() {
 		if g, ok := p.Groups[t.Group]; ok && g.Color.A > 0 {
 			ui.Box().Style(
-				style.Width(dockGroupDotSize), style.Height(dockGroupDotSize),
-				style.Radius(dockGroupDotSize/2), style.Background(g.Color),
+				style.Width(s.m.groupDot), style.Height(s.m.groupDot),
+				style.Radius(s.m.groupDot/2), style.Background(g.Color),
 				style.NoShrink(true),
 			)
 		}
 		if glyph != nil {
-			lucide(glyph, dockTabGlyphSize, choiceTextColor(on, false, false)).
+			lucide(glyph, s.m.tabGlyph, choiceTextColor(on, false, false)).
 				Style(style.NoShrink(true), style.GroupHover(style.TextColor(tk.TextPrimary)))
 		}
 		if !compactPinned {
@@ -161,8 +161,8 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 		if s.showsClose(host, t) {
 			close := StyleActionIcon(ui.ButtonBase(), Icon("x"), ActionIconProps{
 				Size:      Small,
-				BlockSize: dockTabCloseSize,
-				GlyphSize: dockTabCloseGlyph,
+				BlockSize: s.m.tabCloseSize,
+				GlyphSize: s.m.tabCloseGlyph,
 				Title:     p.Labels.CloseTab(t),
 			}).TabStop(false).Style(style.NoShrink(true))
 			if !on {
@@ -423,9 +423,9 @@ func (s *dockRenderState) bindStripDrop(host dockHost, row ui.Element, res dockS
 			ui.Box().IgnoreInput(true).Style(
 				style.Position(style.Absolute),
 				style.Left(func() style.Length { return style.Px(ov.at.Get() - dockDropBar/2) }),
-				style.Top(dockTabStripInset-dockDropBar/2),
+				style.Top(s.m.tabStripInset-dockDropBar/2),
 				style.Width(dockDropBar),
-				style.Bottom(dockTabStripInset-dockDropBar/2),
+				style.Bottom(s.m.tabStripInset-dockDropBar/2),
 				style.Radius(dockDropBar/2),
 				style.Background(theme.Primary),
 			)
@@ -470,10 +470,10 @@ func (s *dockRenderState) stripInsertionAt(row ui.Element, res dockStripRow, at 
 	x, y, ok := row.WindowToLocal(at.X, at.Y)
 	rb := row.LayoutBounds()
 	if !ok || rb.W <= 0 {
-		return len(res.tabs), float32(dockTabStripInset)
+		return len(res.tabs), s.m.tabStripInset
 	}
 	index := len(res.tabs)
-	if rb.H > dockTabStripHeight {
+	if rb.H > s.m.tabStripHeight {
 		after := -1
 		for i, e := range res.tabs {
 			b := e.LayoutBounds()
@@ -506,11 +506,12 @@ func (s *dockRenderState) stripInsertionAt(row ui.Element, res dockStripRow, at 
 			}
 		}
 	}
-	return index, dockInsertX(res, rb, index)
+	return index, dockInsertX(res, rb, index, s.m.tabStripInset)
 }
 
 // dockInsertX returns the x in the row where the insert bar at index sits.
-func dockInsertX(res dockStripRow, rb ui.Rect, at int) float32 {
+// inset is the row's starting inset, used when no tab gives the place.
+func dockInsertX(res dockStripRow, rb ui.Rect, at int, inset float32) float32 {
 	if at < len(res.tabs) {
 		if b := res.tabs[at].LayoutBounds(); b.W > 0 {
 			return b.X - rb.X
@@ -521,7 +522,7 @@ func dockInsertX(res dockStripRow, rb ui.Rect, at int) float32 {
 			return b.X - rb.X + b.W
 		}
 	}
-	return float32(dockTabStripInset)
+	return inset
 }
 
 // dockDrag is the value a tab or a whole tabset drags. Indexes name the

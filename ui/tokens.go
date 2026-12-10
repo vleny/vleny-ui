@@ -857,6 +857,46 @@ const (
 	dockFloatCascade      float32 = 24
 )
 
+// dockMetrics are the sizes a dock draws its chrome with. The default pair
+// is the constants above; the compact pair tightens the tab row, the rail
+// and the controls inside them for a program in its compact density.
+type dockMetrics struct {
+	tabStripHeight, tabStripInset, tabStripGap float32
+	tabHeight, tabPaddingX, tabGap             float32
+	tabGlyph, tabMinWidth, tabPinnedWidth      float32
+	tabCloseSize, tabCloseGlyph, groupDot      float32
+	headerActionSize, headerActionGlyph        float32
+	borderRail, borderBar                      float32
+}
+
+func dockMetricsFor(compact bool) dockMetrics {
+	if compact {
+		return dockMetricsCompact
+	}
+	return dockMetricsDefault
+}
+
+var (
+	dockMetricsDefault = dockMetrics{
+		tabStripHeight: dockTabStripHeight, tabStripInset: dockTabStripInset,
+		tabStripGap: dockTabStripGap, tabHeight: dockTabHeight,
+		tabPaddingX: dockTabPaddingX, tabGap: dockTabGap,
+		tabGlyph: dockTabGlyphSize, tabMinWidth: dockTabMinWidth,
+		tabPinnedWidth: dockTabPinnedWidth, tabCloseSize: dockTabCloseSize,
+		tabCloseGlyph: dockTabCloseGlyph, groupDot: dockGroupDotSize,
+		headerActionSize: dockHeaderActionSize, headerActionGlyph: dockHeaderActionGlyph,
+		borderRail: dockBorderRail, borderBar: dockBorderBar,
+	}
+	dockMetricsCompact = dockMetrics{
+		tabStripHeight: 32, tabStripInset: 3, tabStripGap: 2,
+		tabHeight: 26, tabPaddingX: 8, tabGap: 4,
+		tabGlyph: 12, tabMinWidth: 60, tabPinnedWidth: 28,
+		tabCloseSize: 16, tabCloseGlyph: 10, groupDot: 5,
+		headerActionSize: 20, headerActionGlyph: 12,
+		borderRail: 28, borderBar: 24,
+	}
+)
+
 // The node editor. A node's header is 30 high and its port rows step 20, so a
 // title and a run of ports share one rhythm; the node pads 10 at the sides.
 // Ports are 4.5 dots on the node edge with a 10 hit radius in screen DIPs,

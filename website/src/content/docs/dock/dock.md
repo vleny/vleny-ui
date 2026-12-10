@@ -383,6 +383,7 @@ type DockLabels struct {
 | Labels | DockLabels | 库自己绘制的按钮与菜单文字，全部由调用方提供。 |
 | Groups | map[string]DockGroup | 按 `DockTab.Group` 的名字取分组色。 |
 | WrapTabs | bool | 标签条放不下时换行，而不是横向滚动。 |
+| Compact | bool | dock 自己的 chrome 用紧凑密度：更矮的标签行、更窄的轨道与更小的图标和内边距；正文尺寸不变。 |
 | OnChange | func(*DockLayout) | 布局确实被改动（移动、选标签、最大化、开合边缘、固定标签、移动浮窗）时调用，用于标记待保存；构建结束、分隔条拖动、浮窗移动或缩放松手时都会报告。 |
 | Locked | bool | 锁定布局：不能拖动、关闭、弹出、拆分、浮动、固定或最大化，分栏也不再有可拖动的分隔线；标签仍可选中，边缘面板仍可从轨道开合。 |
 | DropAllowed | func(DockTab, DockDropTarget) bool | 逐次裁决落点；返回 `false` 取消移动，预览也不画。多标签拖动时每个标签都要同意。 |

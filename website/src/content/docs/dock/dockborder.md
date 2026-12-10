@@ -5,6 +5,7 @@ entries:
   - "DockBorder"
   - "DockBorderGroup"
   - "DockEdge"
+  - "DockRailPlace"
   - "DockBorderSize"
 order: 4
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/dock.go"
@@ -32,7 +33,7 @@ layout.Borders = []vui.DockBorder{{
 
 结果：dock 左边缘有一条 32 DIP 宽的轨道；点击轨道上的按钮展开 260 DIP 宽的面板，再点一次收起。`Open` 是当前展开状态：布局用它初始化，按钮、命令和自动收起会改写它。
 
-轨道与面板的相对位置是固定的：**轨道贴在 dock 边缘，面板在轨道内侧**。拐角处谁占满由 `DockLayout.EdgeAlign` 决定：默认左右面板通高、上下面板夹在中间；设成 `DockEdgeAlignBar` 则相反。
+轨道默认贴在 dock 边缘、面板在轨道内侧；左右边可以用 `Rail` 把轨道移到侧栏内部的面板上方或下方。拐角处谁占满由 `DockLayout.EdgeAlign` 决定：默认左右面板通高、上下面板夹在中间；设成 `DockEdgeAlignBar` 则相反。
 
 `Size` 为 0 时取 `DockBorderSize`（240）。展开后拖动面板与布局之间的分隔线，会把新宽度或高度写回 `Size`；拖动不会小于 48 DIP。只有非 `Overlay` 的边有这条分隔线；覆盖面板没有分隔线，尺寸由 `Size` 决定。
 
@@ -142,6 +143,7 @@ type DockBorder struct {
     RememberSizes bool
     ViewSizes     map[string]float32
     HideRail      bool
+    Rail          DockRailPlace
 }
 ```
 
@@ -163,6 +165,18 @@ type DockBorderGroup struct {
 type DockEdge string
 ```
 
+### DockRailPlace
+
+```go title="type" sig
+type DockRailPlace string
+
+const (
+    DockRailOuter  DockRailPlace = ""
+    DockRailTop    DockRailPlace = "top"
+    DockRailBottom DockRailPlace = "bottom"
+)
+```
+
 ## 参数
 
 ### DockBorder
@@ -178,6 +192,7 @@ type DockEdge string
 | RememberSizes | bool | 按视图记住各自的深度；只在一个分组展开时生效。 |
 | ViewSizes | map[string]float32 | 各视图上次的深度，按标签 ID 保存；`RememberSizes` 关闭时保留但不使用。 |
 | HideRail | bool | 隐藏轨道，适合由应用自己的活动栏打开工具窗；面板与命令照常可用。 |
+| Rail | DockRailPlace | 左右边的轨道位置：`DockRailOuter`（默认，贴 dock 边缘）、`DockRailTop` 或 `DockRailBottom`（放在侧栏内部面板的上/下方）。 |
 
 ### DockBorderGroup
 
@@ -198,7 +213,19 @@ type DockEdge string
 | DockTop | 上边。 |
 | DockBottom | 下边。 |
 
+### DockRailPlace
+
+| 取值 | 说明 |
+| --- | --- |
+| DockRailOuter | 默认；轨道贴在 dock 边缘。 |
+| DockRailTop | 左右边的轨道横放在侧栏内部、面板上方。 |
+| DockRailBottom | 左右边的轨道横放在侧栏内部、面板下方。 |
+
 ## 行为与约束
+
+### 轨道位置
+
+`Rail` 只对左右边生效：`DockRailTop` / `DockRailBottom` 把按钮条横放在侧栏内部，面板占满侧栏宽度，分隔线仍然调整整条侧栏的深度。上下面板的轨道本来就在 dock 边缘，`Rail` 被忽略；`Overlay` 边与收起状态也保持贴边轨道。取其他值时按 `DockRailOuter` 处理。
 
 ### 隐藏轨道
 
@@ -206,7 +233,7 @@ type DockEdge string
 
 ### 显示与占位
 
-- 没有标签的边保留一条空轨道，仍占 32 DIP（左右）或 28 DIP（上下），但不展开面板；重新给它标签后出现按钮。
+- 没有标签的边保留一条空轨道，按默认密度仍占 32 DIP（左右）或 28 DIP（上下），但不展开面板；重新给它标签后出现按钮。`DockProps.Compact` 时轨道收窄到 28/24 DIP。
 - 有标签但全部收起时，只占轨道的宽度或高度。
 - 打开的分组面板占据 `Size`；`Overlay` 为真时改为覆盖，不占布局空间。
 - 覆盖面板画在布局之上，与其他浮层一样有阴影；它的层级在浮窗之下。
