@@ -243,3 +243,37 @@ func TestDockCrossWindowNeedsTabIDs(t *testing.T) {
 		t.Fatal("a tab without an ID started a drag out of the window")
 	}
 }
+
+// A window opened for a torn-off tab closes itself from OnChange once its
+// last tab moves back. The callback runs once the build that reported the
+// change has landed: closing the window inside that build drops its nodes
+// under the dock, and the Dynamic making it panics.
+func TestDockCrossWindowClosesOnEmpty(t *testing.T) {
+	layout := &DockLayout{Root: NewDockTabset(DockTab{ID: "one", Title: "One"})}
+	var src *ui.Tester
+	p := dockCrossProps()
+	p.OnChange = func(l *DockLayout) {
+		if l.Root == nil || len(l.Root.Tabs) == 0 {
+			src.Close()
+		}
+	}
+	srcTT := dockTester(layout, p, 400, 300)
+	src = srcTT
+	dst := newDockTabsetWindow(DockTab{ID: "other", Title: "Other"})
+
+	d := dockBeginCrossDrag(t, srcTT, "One")
+	op := dst.dropOnBody(t, "Other", d.Data)
+	if op != transfer.Move {
+		t.Fatalf("the other window took the drop as %v, want move", op)
+	}
+	// The source window closes itself as its last tab leaves, while the
+	// drop's completion reports it.
+	srcTT.FinishDataDrag(transfer.Result{Operation: op})
+
+	if dockHasTab(layout, "one") {
+		t.Fatal("the closed window kept the tab it moved away")
+	}
+	if !dockHasTab(dst.layout, "one") {
+		t.Fatal("the other window did not take the tab")
+	}
+}

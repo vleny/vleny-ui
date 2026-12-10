@@ -525,6 +525,7 @@ func Dock(layout *DockLayout, p DockProps) ui.Element {
 		props:       p,
 		dock:        dock,
 		rev:         ui.NewSignal(uint64(0)),
+		landed:      ui.NewSignal(uint64(0)).OwnedWrite(),
 		dockSize:    dock.Size(),
 		track:       newDockTrack(),
 		splits:      map[*DockNode]*ui.Signal[float32]{},
@@ -535,6 +536,17 @@ func Dock(layout *DockLayout, p DockProps) ui.Element {
 		floatStates: map[string]*dockFloatSignals{},
 		dragDropped: map[string]bool{},
 	}
+	// The events of a build are reported once it has landed, outside the
+	// Dynamic that made it: a callback that changes the caller's state, as
+	// one closing the window when its last tab left, must not run while the
+	// build still holds its nodes.
+	ui.Watch(state.landed.Get, func(gen, _ uint64) {
+		if gen == 0 || state.gen != gen || state.fired == gen {
+			return
+		}
+		state.fired = gen
+		state.finish()
+	})
 	dock.Children(func() {
 		ui.Dynamic(state.build)
 	})
@@ -577,16 +589,10 @@ func (s *dockRenderState) build() {
 	// are allowed.
 	ui.Watch(s.rev.Get, func(_, _ uint64) { s.syncFloatBounds() })
 	// The frame's bodies and the layout they left behind become the events
-	// after it. A Watch applies outside the tracked build, so the callbacks
-	// it runs may change the caller's state as a handler does.
-	gen := s.gen
-	ui.Watch(s.rev.Get, func(_, _ uint64) {
-		if s.gen != gen || s.fired == gen {
-			return
-		}
-		s.fired = gen
-		s.finish()
-	})
+	// after it. landed tells the Watch Dock made that this build is done
+	// with the nodes, so the callbacks it runs may change the caller's
+	// state as a handler does, closing the window among them.
+	ui.Watch(s.rev.Get, func(_, _ uint64) { s.landed.OwnedWrite().Set(s.gen) })
 }
 
 // finish reports the events of the build just made and the change the
@@ -1366,13 +1372,17 @@ func (h dockHost) openPtr() *bool {
 // props and the theme, and the signals the build binds and the state it
 // keeps between builds.
 type dockRenderState struct {
-	c        *ui.Context
-	tk       *theme.Tokens
-	m        dockMetrics
-	layout   *DockLayout
-	props    DockProps
-	dock     ui.Element
-	rev      *ui.Signal[uint64]
+	c      *ui.Context
+	tk     *theme.Tokens
+	m      dockMetrics
+	layout *DockLayout
+	props  DockProps
+	dock   ui.Element
+	rev    *ui.Signal[uint64]
+	// landed carries the generation of the build that last made it, so the
+	// Watch made beside the Dynamic reports its events once the build is
+	// done rather than during it.
+	landed   *ui.Signal[uint64]
 	dockSize ui.Reader[ui.Size]
 	changed  bool
 
