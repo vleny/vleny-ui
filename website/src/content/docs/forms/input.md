@@ -18,7 +18,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Input"
 
 ### Input
 
-单行文本输入，编辑 `value`。编辑、输入法、撤销、选择和悬停 / 焦点 / 无效描边由 MyGo 提供；库设置盒子、表面和占位文字色。`Password: true` 遮蔽输入内容。MyGo 不给文本输入画焦点环，焦点提示是聚焦时换成的 accent 底边。
+单行文本输入，编辑 `value`。编辑、输入法、撤销与选择由 MyGo 提供；库设置盒子、表面和占位文字色。表面在悬停时提一档，与 WinUI 文本字段的 PointerOver 填充一致。`Password: true` 遮蔽输入内容。MyGo 不给文本输入画焦点环，焦点提示是聚焦时换成的 accent 底边。
 
 ```go title="view.go"
 vui.Field(vui.FieldProps{Label: "名称"}, func() {
@@ -31,7 +31,7 @@ vui.Input(secret, vui.InputProps{Password: true})
 
 ### TextArea
 
-多行文本输入。编辑、滚动、输入法与撤销由 MyGo 提供；库设置盒子与表面。最小高度 80，文字从比单行控件低一步的位置开始。
+多行文本输入。编辑、滚动、输入法与撤销由 MyGo 提供；库设置盒子与表面，表面与单行输入一样在悬停时提一档。最小高度 80，文字从比单行控件低一步的位置开始。
 
 ```go title="view.go"
 vui.Field(vui.FieldProps{Label: "简介"}, func() {

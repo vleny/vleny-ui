@@ -213,7 +213,7 @@
 | Button / outline | 1px `border control` + 透明底；只给需要“可见框”的场景 |
 | Button / primary | accent 填充 + accent 前景（Dark 黑字，Light 白字）；hover / active 走 accent 阶梯 |
 | Button / danger | 实心 `error fill` + 白字；不用浅红底 |
-| Input | `control fill` 填充 + 2px 底边（`control stroke` → `control stroke strong`）；聚焦时底边换 accent，invalid 换 error；只读回到 surface；基座不给文本输入画焦点环，焦点提示就是这条 accent 底边 |
+| Input | `control fill` 填充 + 2px 底边（`control stroke` → `control stroke strong`）；悬停时填充提一档（`control fill hover`），边框不变，与 WinUI 的 `TextControlBackgroundPointerOver` 一致；聚焦时底边换 accent，invalid 换 error；只读回到 surface；基座不给文本输入画焦点环，焦点提示就是这条 accent 底边 |
 | Field | 标签 12/500，控件 6 下方；说明 12/tertiary，6 下方 |
 | Nav | 选中 = accent subtle 底 + 左 3×16 accent 圆角条 + 文字 primary；hover `fill` 中性填充（7%）；图标与文字同档 |
 | Focus ring | 文字色 2px、偏移 1，画在控件外侧；按钮、选择控件、标签页、行、步进器、滑块都有，文本输入没有（见 Input）。基座只画单笔，WinUI 的 1px 内衬带不画 |
