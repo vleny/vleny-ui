@@ -181,17 +181,34 @@ func (r *navRows) find(id string) (ui.Element, bool) {
 // Section makes a group of items under title in the current parent, shown
 // while open is true; a nil open keeps the section open. A non-nil open makes
 // the group foldable and gives its heading a chevron that stays visible,
-// turning as the group opens, as Fluent 2's navigation groups show one. A nil
-// body draws an empty group, so a section can appear before its items exist.
-// MyGo owns the heading's toggle, its level for assistive technology and the
-// gap above a section after the first.
+// turning as the group opens, as Fluent 2's navigation groups show one. The
+// rows sit in from the heading under a hairline guide, so the title and the
+// rows it holds read as two levels rather than as rows of one list. A nil body
+// draws an empty group, so a section can appear before its items exist. MyGo
+// owns the heading's toggle, its level for assistive technology and the gap
+// above a section after the first.
 //
 // The body makes the items with Item, as the pane's Root does.
 func (n *NavPaneParts) Section(title string, open *ui.Signal[bool], body func()) ui.Element {
 	if body == nil {
 		body = func() {}
 	}
-	sec := ui.SidebarSection(title, open, body)
+	sec := ui.SidebarSection(title, open, func() {
+		// The guide is drawn over the rows so their hover fill cannot cover
+		// it, and it spans only the rows, so it leaves with them as the
+		// section folds.
+		group := ui.Column().Style(
+			s.Width(s.Fill), s.Gap(navPaneGap), s.PaddingLeft(navSectionIndent),
+		)
+		group.DrawOver(func(pl *ui.Painter, r ui.Rect) {
+			if r.H <= 0 {
+				return
+			}
+			t := theme.OfPainter(pl)
+			pl.Fill(ui.Rect{X: r.X + navSectionGuideInset, Y: r.Y, W: ruleHeight, H: r.H}, t.BorderHairline, 0)
+		})
+		group.Children(body)
+	})
 	if open != nil {
 		navSectionChevron(sec, open)
 	}

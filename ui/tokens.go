@@ -93,6 +93,13 @@ const (
 	navPaneGap     float32 = 2
 	navItemGap     float32 = 8
 
+	// navSectionIndent is how far a section's rows sit in from its heading, so
+	// a group reads as a level below its title; navSectionGuideInset is where
+	// the hairline joining the two runs, between the heading's edge and the
+	// rows' inset.
+	navSectionIndent     float32 = 12
+	navSectionGuideInset float32 = 8
+
 	// The section chevron. MyGo's SidebarSection reserves a 16 square at the
 	// heading's trailing edge, 8 in from it, and paints an arrow there only
 	// while the pointer rests on the heading. The kit covers that square with
