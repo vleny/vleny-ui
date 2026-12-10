@@ -1418,3 +1418,150 @@ func (c *MoveAnnotationsCommand) Merge(next Command) bool {
 	maps.Copy(c.After, n.After)
 	return true
 }
+
+// MoveSelectionCommand translates every entity of one pointer gesture: nodes,
+// group frames with their members, annotations and cable ties. Membership and
+// frame growth decided at release fold into the same command, so one drag is
+// one undo step.
+type MoveSelectionCommand struct {
+	Name    string
+	Gesture string
+
+	NodesBefore map[NodeID]Point
+	NodesAfter  map[NodeID]Point
+	// Groups carry the whole state so undo restores a title, colour or folded
+	// flag that changed between the gesture's start and its end.
+	GroupsBefore  map[GroupID]GroupState
+	GroupsAfter   map[GroupID]GroupState
+	NotesBefore   map[AnnotationID]Rect
+	NotesAfter    map[AnnotationID]Rect
+	BundlesBefore map[BundleID]Point
+	BundlesAfter  map[BundleID]Point
+
+	// MembershipBefore and MembershipAfter change node membership with the
+	// move. The editor decides them at release, when the drop target is known.
+	MembershipBefore map[NodeID]GroupID
+	MembershipAfter  map[NodeID]GroupID
+}
+
+// NewMoveSelection translates entities by delta from the state captured at a
+// gesture's start. Every pointer frame derives from that base, so the drag
+// tracks the pointer instead of adding each frame's delta to the last one.
+func NewMoveSelection(nodes map[NodeID]Point, groups map[GroupID]GroupState, notes map[AnnotationID]Rect, bundles map[BundleID]Point, delta Point, gesture string) *MoveSelectionCommand {
+	c := &MoveSelectionCommand{
+		Name:          "Move",
+		Gesture:       gesture,
+		NodesBefore:   maps.Clone(nodes),
+		NodesAfter:    make(map[NodeID]Point, len(nodes)),
+		GroupsBefore:  cloneStateMap(groups, copyGroupState),
+		GroupsAfter:   make(map[GroupID]GroupState, len(groups)),
+		NotesBefore:   maps.Clone(notes),
+		NotesAfter:    make(map[AnnotationID]Rect, len(notes)),
+		BundlesBefore: maps.Clone(bundles),
+		BundlesAfter:  make(map[BundleID]Point, len(bundles)),
+	}
+	for id, at := range nodes {
+		c.NodesAfter[id] = at.Add(delta)
+	}
+	for id, state := range groups {
+		state.Rect = state.Rect.Translate(delta)
+		c.GroupsAfter[id] = state
+	}
+	for id, rect := range notes {
+		c.NotesAfter[id] = rect.Translate(delta)
+	}
+	for id, at := range bundles {
+		c.BundlesAfter[id] = at.Add(delta)
+	}
+	return c
+}
+
+func (c *MoveSelectionCommand) Label() string { return labelOr(c.Name, "Move") }
+
+func (c *MoveSelectionCommand) Apply(g *Graph) error {
+	applyNodeGroups(g, c.MembershipAfter)
+	g.MoveNodes(c.NodesAfter)
+	applyGroupStates(g, c.GroupsAfter)
+	applyAnnotationRects(g, c.NotesAfter)
+	applyBundlePoints(g, c.BundlesAfter)
+	return nil
+}
+
+func (c *MoveSelectionCommand) Revert(g *Graph) {
+	applyBundlePoints(g, c.BundlesBefore)
+	applyAnnotationRects(g, c.NotesBefore)
+	applyGroupStates(g, c.GroupsBefore)
+	g.MoveNodes(c.NodesBefore)
+	applyNodeGroups(g, c.MembershipBefore)
+}
+
+func (c *MoveSelectionCommand) Merge(next Command) bool {
+	n, ok := next.(*MoveSelectionCommand)
+	if !ok || n.Gesture == "" || n.Gesture != c.Gesture {
+		return false
+	}
+	if c.Name == "" {
+		c.Name = n.Name
+	}
+	if len(c.NodesAfter) == 0 {
+		c.NodesAfter = make(map[NodeID]Point, len(n.NodesAfter))
+	}
+	maps.Copy(c.NodesAfter, n.NodesAfter)
+	if len(c.NotesAfter) == 0 {
+		c.NotesAfter = make(map[AnnotationID]Rect, len(n.NotesAfter))
+	}
+	maps.Copy(c.NotesAfter, n.NotesAfter)
+	if len(c.BundlesAfter) == 0 {
+		c.BundlesAfter = make(map[BundleID]Point, len(n.BundlesAfter))
+	}
+	maps.Copy(c.BundlesAfter, n.BundlesAfter)
+	if len(n.GroupsAfter) > 0 {
+		if c.GroupsBefore == nil {
+			c.GroupsBefore = make(map[GroupID]GroupState, len(n.GroupsBefore))
+		}
+		if c.GroupsAfter == nil {
+			c.GroupsAfter = make(map[GroupID]GroupState, len(n.GroupsAfter))
+		}
+		// A release frame may name groups the gesture did not move, such as a
+		// frame that grew around a dropped node. Its before state is the state
+		// the gesture started from, because that group never moved.
+		for id, state := range n.GroupsAfter {
+			if _, ok := c.GroupsBefore[id]; !ok {
+				if before, ok := n.GroupsBefore[id]; ok {
+					c.GroupsBefore[id] = before
+				} else {
+					c.GroupsBefore[id] = state
+				}
+			}
+			c.GroupsAfter[id] = state
+		}
+	}
+	if len(n.MembershipAfter) > 0 {
+		if c.MembershipBefore == nil {
+			c.MembershipBefore = maps.Clone(n.MembershipBefore)
+		}
+		if c.MembershipAfter == nil {
+			c.MembershipAfter = make(map[NodeID]GroupID, len(n.MembershipAfter))
+		}
+		maps.Copy(c.MembershipAfter, n.MembershipAfter)
+	}
+	return true
+}
+
+// applyAnnotationRects writes note frames through one state pass.
+func applyAnnotationRects(g *Graph, rects map[AnnotationID]Rect) {
+	applyStates(g, rects, func(g *Graph, id AnnotationID, r Rect) {
+		if a := g.Annotation(id); a != nil {
+			a.Rect = r
+		}
+	})
+}
+
+// applyBundlePoints writes cinch points through one state pass.
+func applyBundlePoints(g *Graph, points map[BundleID]Point) {
+	applyStates(g, points, func(g *Graph, id BundleID, at Point) {
+		if b := g.Bundle(id); b != nil {
+			b.At = at
+		}
+	})
+}
