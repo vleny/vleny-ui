@@ -127,7 +127,7 @@ func NavPane(selected *ui.Signal[string], p NavPaneProps) *NavPaneParts {
 	// the content, which is the "fill when there is room" contract.
 	pane := ui.Sidebar(choice, func() {}).Style(
 		s.Width(width), s.Padding(NavPanePadding), s.Gap(navPaneGap),
-		s.Background(theme.Surface),
+		materialBackground(theme.MaterialSurface, theme.Surface),
 		s.Height(s.Fill),
 	).Label(p.Label)
 	navPill(pane, rows, selected)
@@ -249,7 +249,7 @@ func navSectionChevron(sec ui.Element, open *ui.Signal[bool]) {
 			s.Position(s.Absolute),
 			s.Width(navSectionArrowSlot), s.Height(navSectionArrowTall),
 			s.Top(navSectionArrowTop),
-			s.Background(theme.Surface),
+			materialBackground(theme.MaterialSurface, theme.Surface),
 			s.Align(s.Center), s.Justify(s.Center),
 		).IgnoreInput(true).AccessHidden(true)
 		if rtl {

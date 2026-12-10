@@ -93,6 +93,13 @@ var (
 	ErrorFillActive      s.Color
 	ErrorOnFill          s.Color
 	DialogScrim          s.Color
+
+	// MaterialCanvas and MaterialSurface are the chrome's tint while the
+	// window shows a material (MyGo's Vibrancy): the bands keep the canvas at
+	// Mica's opacity, and a pane keeps its surface at Acrylic's, so what
+	// shows through never washes the text out.
+	MaterialCanvas  s.Color
+	MaterialSurface s.Color
 )
 
 func init() {
@@ -153,7 +160,25 @@ func init() {
 	SurfaceRaisedPressed = pair(Layer(l.SurfaceRaised, l.FillStrong), Layer(d.SurfaceRaised, d.FillStrong))
 
 	DialogScrim = s.Palette.Background.Alpha(DialogScrimAlpha)
+
+	// A window's material shows through the chrome at Mica's share, 50% in
+	// light and 80% in dark, as Windows 11 draws its base layer; a pane
+	// keeps its surface at Acrylic's 85%, which keeps text on it readable.
+	// Without a material the bands paint the solid role instead, so the
+	// same tint lands on the canvas and changes nothing.
+	MaterialCanvas = pair(
+		s.Palette.Background.Alpha(micaLightAlpha),
+		s.Palette.Background.Alpha(micaDarkAlpha),
+	)
+	MaterialSurface = Surface.Alpha(acrylicAlpha)
 }
+
+// The tint shares the chrome keeps over a window material.
+const (
+	micaLightAlpha float32 = 0.5
+	micaDarkAlpha  float32 = 0.8
+	acrylicAlpha   float32 = 0.85
+)
 
 // accentAlpha returns c with its alpha applied to the active accent: c is a
 // palette token, so the result follows a custom accent at paint.

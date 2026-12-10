@@ -34,7 +34,7 @@ func StatusBar(p StatusBarProps, body func()) ui.Element {
 		s.Height(StatusBarHeight), s.NoShrink(true), s.Width(s.Fill),
 		s.Padding(0, statusBarPaddingX, 0, statusBarPaddingX),
 		s.Gap(statusBarGap), s.Align(s.Center),
-		s.Background(s.Palette.Background),
+		materialBackground(theme.MaterialCanvas, s.Palette.Background),
 		s.BorderWidth(1, 0, 0, 0), s.BorderColor(theme.BorderHairline),
 	).Role(ui.RoleGroup)
 	band = withLabel(band, p.Label)

@@ -39,7 +39,8 @@ func TitleBar(p TitleBarProps) bool {
 	if bar.Peek().Height == 0 {
 		return false
 	}
-	ui.Row().Style(s.NoShrink(true), s.Width(s.Fill), s.Align(s.Center), s.Gap(titleBarGap), s.Background(s.Palette.Background),
+	ui.Row().Style(s.NoShrink(true), s.Width(s.Fill), s.Align(s.Center), s.Gap(titleBarGap),
+		materialBackground(theme.MaterialCanvas, s.Palette.Background),
 		s.Dynamic(func() s.Attr {
 			b := bar.Get()
 			return s.Of(
@@ -111,6 +112,11 @@ func Shell(p ShellProps, body func()) bool {
 	if body == nil {
 		body = func() {}
 	}
+	// The window background follows its material: clear while the system
+	// draws Mica or Acrylic behind it, the theme's canvas otherwise. The
+	// body paints its own canvas, so content keeps its surface while the
+	// bands let the material through.
+	ui.Current().Root().Style(materialRoot())
 	drawn := false
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
 		if p.TitleBar != nil {
@@ -126,7 +132,7 @@ func Shell(p ShellProps, body func()) bool {
 				if p.Toolbar != nil {
 					p.Toolbar()
 				}
-				ui.Column().Style(s.Grow(1), s.Width(s.Fill)).Children(body)
+				ui.Column().Style(s.Grow(1), s.Width(s.Fill), s.Background(s.Palette.Background)).Children(body)
 			})
 		})
 		if p.Status != nil {
@@ -134,4 +140,30 @@ func Shell(p ShellProps, body func()) bool {
 		}
 	})
 	return drawn
+}
+
+// materialRoot paints the window background for its material: clear while
+// the surface draws Mica or Acrylic behind the view, the theme's canvas
+// otherwise. It follows the material as it changes, as turning vibrancy off
+// paints the canvas again.
+func materialRoot() s.Attr {
+	return s.Dynamic(func() s.Attr {
+		if ui.Current().Vibrancy().Get() {
+			return s.Background(s.Transparent)
+		}
+		return s.Background(s.Palette.Background)
+	})
+}
+
+// materialBackground paints a band with tint while the window shows a
+// material and with solid otherwise: a translucent tint over the solid
+// canvas would only mix with it and shift the band's color, so the fallback
+// has to be the role itself.
+func materialBackground(tint, solid s.Color) s.Attr {
+	return s.Dynamic(func() s.Attr {
+		if ui.Current().Vibrancy().Get() {
+			return s.Background(tint)
+		}
+		return s.Background(solid)
+	})
 }
