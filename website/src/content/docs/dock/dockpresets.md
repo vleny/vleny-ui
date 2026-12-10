@@ -1,6 +1,6 @@
 ---
 title: "DockPresets"
-summary: "命名布局预设与默认布局：保存、切换、重命名、删除、存档与一键重置。"
+summary: "命名布局预设与默认布局：保存、切换、重命名、删除、存档、一键重置与全局/项目作用域。"
 entries:
   - "DockPresets"
   - "DockPreset"
@@ -8,6 +8,10 @@ entries:
   - "DockPresetsEncode"
   - "DockPresetsDecode"
   - "DockApply"
+  - "DockScopedLayouts"
+  - "DockScopedLayoutsVersion"
+  - "DockScopedEncode"
+  - "DockScopedDecode"
 order: 7
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/dock_presets.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#DockPresets"
@@ -133,6 +137,38 @@ func DockPresetsDecode(data []byte, m DockMigrations) (*DockPresets, error)
 func DockApply(l, src *DockLayout) bool
 ```
 
+### DockScopedLayouts
+
+```go title="type" sig
+type DockScopedLayouts struct {
+    Version  int
+    Shared   *DockLayout
+    Projects map[string]*DockLayout
+}
+
+func (s *DockScopedLayouts) LayoutFor(project string) *DockLayout
+func (s *DockScopedLayouts) Assign(project string, l *DockLayout) bool
+func (s *DockScopedLayouts) Forget(project string) bool
+```
+
+### DockScopedLayoutsVersion
+
+```go title="const" sig
+const DockScopedLayoutsVersion = 1
+```
+
+### DockScopedEncode
+
+```go title="func" sig
+func DockScopedEncode(s *DockScopedLayouts) ([]byte, error)
+```
+
+### DockScopedDecode
+
+```go title="func" sig
+func DockScopedDecode(data []byte, m DockMigrations) (*DockScopedLayouts, error)
+```
+
 ## 参数
 
 ### DockPresets
@@ -152,6 +188,20 @@ func DockApply(l, src *DockLayout) bool
 | Rename | from, to | 改名；名字为空、重名、预设不存在或涉及默认名时返回 `false`。 |
 | Delete | name | 删除非默认预设；默认名、空名或不存在时返回 `false`。 |
 | DockApply | target, source | 用克隆替换目标内容并请求重画；任一为空返回 `false`，同一指针直接返回 `true`。 |
+
+### DockScopedLayouts
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| Version | int | 存档版本，由 `DockScopedEncode` 写入。 |
+| Shared | *DockLayout | 项目没有自己的布局时使用的共享布局。 |
+| Projects | map[string]*DockLayout | 每个项目自己的布局，按项目名索引。 |
+
+| 方法 | 参数 | 说明 |
+| --- | --- | --- |
+| LayoutFor | project | 返回项目自己的布局；没有则返回 `Shared`；两者都没有时为空。 |
+| Assign | project, layout | 存克隆；`project` 为空时替换 `Shared`；`layout` 为 `nil` 时删除该项并回退到共享布局。 |
+| Forget | project | 删掉项目的独立布局，让它重新读 `Shared`；返回是否删掉了。 |
 
 ## 行为与约束
 
@@ -173,7 +223,26 @@ func DockApply(l, src *DockLayout) bool
 
 ### 作用域
 
-库不读写文件，也不区分全局与项目级。要全局共享，所有项目读写同一份编码结果；要项目级隔离，把编码结果放进项目目录或按项目保存。切换作用域是调用方换一份 `DockPresets`，不需要重建 dock。
+全局与项目级两种策略用 `DockScopedLayouts` 表达：
+
+```go title="scopes.go"
+app.scopes = &vui.DockScopedLayouts{
+	Shared: vui.DockClone(app.layout), // 全局共享的布局
+}
+
+// 项目级：为 project 保存一份自己的布局
+app.scopes.Assign(project, app.layout)
+
+// 读回：有独立布局用自己的，否则回退到 Shared
+if l := app.scopes.LayoutFor(project); l != nil {
+	vui.DockApply(app.layout, l)
+}
+
+// 回到全局策略：删掉项目的独立布局
+app.scopes.Forget(project)
+```
+
+`Assign` 存克隆，之后继续拖动实时布局不会改动存档。编码用 `DockScopedEncode`，解码用 `DockScopedDecode`，内部每份布局都走与 `DockDecode` 相同的迁移与校验。库不读写文件；放全局配置文件还是项目目录，由调用方决定。
 
 ### 排错速查
 
