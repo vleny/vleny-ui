@@ -36,6 +36,22 @@ layout.Borders = []vui.DockBorder{{
 
 `Size` 为 0 时取 `DockBorderSize`（240）。展开后拖动面板与布局之间的分隔线，会把新宽度或高度写回 `Size`；拖动不会小于 48 DIP。只有非 `Overlay` 的边有这条分隔线；覆盖面板没有分隔线，尺寸由 `Size` 决定。
 
+### 按视图记忆尺寸
+
+默认一条边只有一个深度，切换视图后沿用上一个视图的宽度。`RememberSizes` 让每个视图记住自己上次的深度：
+
+```go title="view.go"
+layout.Borders = []vui.DockBorder{{
+	Edge: vui.DockLeft, Size: 260, Open: true, RememberSizes: true,
+	Tabs: []vui.DockTab{
+		{ID: "files", Title: "文件"},
+		{ID: "diff", Title: "Git Diff"},
+	},
+}}
+```
+
+把“文件”拖到 200 DIP，“Git Diff”拖到 520 DIP，之后来回切换会各自恢复。记忆写在 `ViewSizes`，按标签 ID 保存，随布局一起存档；没有 ID 的标签不记忆。只展开一个分组时生效；同边叠放多个分组时它们共享一个深度。
+
 ### 收起与自动收起
 
 - `Open: false` 时只留轨道，不展开面板；轨道仍占 32 DIP（左右）或 28 DIP（上下）。
@@ -115,14 +131,16 @@ const DockBorderSize float32 = 240
 
 ```go title="type" sig
 type DockBorder struct {
-    Edge     DockEdge
-    Size     float32
-    Groups   []DockBorderGroup
-    Tabs     []DockTab
-    Selected int
-    Open     bool
-    AutoHide bool
-    Overlay  bool
+    Edge          DockEdge
+    Size          float32
+    Groups        []DockBorderGroup
+    Tabs          []DockTab
+    Selected      int
+    Open          bool
+    AutoHide      bool
+    Overlay       bool
+    RememberSizes bool
+    ViewSizes     map[string]float32
 }
 ```
 
@@ -156,6 +174,8 @@ type DockEdge string
 | Tabs / Selected / Open | []DockTab / int / bool | 旧版布局的单分组字段；没有 `Groups` 时作为一个分组使用。 |
 | AutoHide | bool | 覆盖面板在指针离开时自动收回所有分组；用于 `Overlay` 边。 |
 | Overlay | bool | 正文覆盖布局，而不是挤压布局。 |
+| RememberSizes | bool | 按视图记住各自的深度；只在一个分组展开时生效。 |
+| ViewSizes | map[string]float32 | 各视图上次的深度，按标签 ID 保存；`RememberSizes` 关闭时保留但不使用。 |
 
 ### DockBorderGroup
 
@@ -218,6 +238,7 @@ type DockEdge string
 ### 尺寸写回
 
 - 拖动面板与布局之间的分隔线写回 `DockBorder.Size`。
+- `RememberSizes` 为真且只展开一个分组时，同一次拖动还把深度写进当前视图的 `ViewSizes`。
 - 拖动同边分组之间的分隔条写回 `DockBorderGroup.Ratio`。
 - 两种拖动都会触发 `OnChange`，可以直接标记待保存。
 

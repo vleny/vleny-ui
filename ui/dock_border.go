@@ -101,6 +101,46 @@ func openGroups(groups []dockGroupRef) []int {
 	return out
 }
 
+// dockBorderView returns the tab a border shows when exactly one group is
+// open and has tabs. A closed border, one with no groups, or one stacking
+// several groups has no single view whose depth it could remember.
+func dockBorderView(b *DockBorder) (DockTab, bool) {
+	groups := dockGroups(b)
+	open := openGroups(groups)
+	if len(open) != 1 {
+		return DockTab{}, false
+	}
+	g := groups[open[0]]
+	tabs := g.tabs()
+	i := *g.selected()
+	if i < 0 || i >= len(tabs) {
+		return DockTab{}, false
+	}
+	return tabs[i], true
+}
+
+// dockRestoreBorderSizes gives every border that remembers its views the
+// depth the chosen view last took, leaving a view without one at the depth
+// the border already has.
+func dockRestoreBorderSizes(l *DockLayout) {
+	if l == nil {
+		return
+	}
+	for i := range l.Borders {
+		b := &l.Borders[i]
+		if !b.RememberSizes || len(b.ViewSizes) == 0 {
+			continue
+		}
+		t, ok := dockBorderView(b)
+		if !ok || t.ID == "" {
+			continue
+		}
+		if size := b.ViewSizes[t.ID]; size > 0 {
+			b.Size = max(size, dockBorderMin)
+		}
+	}
+}
+
 // borderShows reports whether a border takes room beside the layout for
 // its panels, rather than only its rail.
 func borderShows(b *DockBorder) bool {
@@ -541,6 +581,14 @@ func (s *dockRenderState) borderSize(b *DockBorder) *ui.Signal[float32] {
 			return
 		}
 		b.Size = v
+		if b.RememberSizes {
+			if t, ok := dockBorderView(b); ok && t.ID != "" {
+				if b.ViewSizes == nil {
+					b.ViewSizes = map[string]float32{}
+				}
+				b.ViewSizes[t.ID] = v
+			}
+		}
 		if s.props.OnChange != nil {
 			s.props.OnChange(s.layout)
 		}
