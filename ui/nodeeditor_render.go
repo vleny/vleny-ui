@@ -1112,26 +1112,8 @@ func (s *NodeEditorState) drawNode(p *ui.Painter, area ui.Rect, n *graph.Node, k
 			s.dot(p, graph.Point{X: r.Right() - 7, Y: r.Y + 7}, 4/zoom, col, k)
 		}
 
-		// Ports before the body, so a custom renderer cannot cover them by
-		// accident; their labels are inside the node.
-		if !n.Collapsed {
-			s.drawPortDots(p, n, gm, k, zoom, !low)
-		} else {
-			s.drawPortDots(p, n, gm, k, zoom, false)
-		}
-
-		if body.W > 0 && body.H > 0 {
-			renderer := s.props.Style.DefaultRenderer
-			if r, ok := s.props.Style.Renderers[n.Type]; ok && r != nil {
-				renderer = r
-			}
-			if renderer != nil {
-				p.Clip(uiRect(body), 0, func() { renderer(p, view) })
-			} else if !n.Collapsed {
-				s.drawDefaultBody(p, n, view, k, zoom)
-			}
-		}
-
+		// The frame goes down before the ports. A port sits on the node's edge,
+		// so a frame painted after it draws a hairline through the dot.
 		border := tk.Border
 		bw := float32(1)
 		switch {
@@ -1148,6 +1130,29 @@ func (s *NodeEditorState) drawNode(p *ui.Painter, area ui.Rect, n *graph.Node, k
 			border = tk.WarningBorder
 		}
 		p.Border(rect, border, bw/k, radius)
+
+		// Ports before the body, so a custom renderer cannot cover them by
+		// accident; their labels are inside the node. A selected node's dots
+		// wait for the overlay, whose selection outline runs along the edge
+		// they sit on and would cut through them.
+		if !n.Collapsed && !low {
+			s.drawPortLabels(p, n, gm)
+		}
+		if !selected {
+			s.drawPortShapes(p, n, gm, k, zoom)
+		}
+
+		if body.W > 0 && body.H > 0 {
+			renderer := s.props.Style.DefaultRenderer
+			if r, ok := s.props.Style.Renderers[n.Type]; ok && r != nil {
+				renderer = r
+			}
+			if renderer != nil {
+				p.Clip(uiRect(body), 0, func() { renderer(p, view) })
+			} else if !n.Collapsed {
+				s.drawDefaultBody(p, n, view, k, zoom)
+			}
+		}
 
 		if runtime != nil && runtime.Current == n.ID {
 			bar := ui.Rect{X: rect.X + 1, Y: rect.Y + radius, W: 3 / k, H: rect.H - 2*radius}
@@ -1216,7 +1221,10 @@ func (s *NodeEditorState) nodeView(n *graph.Node, gm *nodeGeom, body graph.Rect)
 	}
 }
 
-func (s *NodeEditorState) drawPortDots(p *ui.Painter, n *graph.Node, gm *nodeGeom, k, zoom float32, labels bool) {
+// drawPortShapes paints each port's dot and outline, and the hover halo. It
+// draws in world units, so radius and stroke divide by the world scale to stay
+// constant on screen.
+func (s *NodeEditorState) drawPortShapes(p *ui.Painter, n *graph.Node, gm *nodeGeom, k, zoom float32) {
 	g := s.active
 	tk := s.tk
 	radius := float32(nodePortRadius)
@@ -1224,7 +1232,6 @@ func (s *NodeEditorState) drawPortDots(p *ui.Painter, n *graph.Node, gm *nodeGeo
 		radius = 2.5 / zoom
 	}
 	ring := float32(nodePortRingWidth) / k
-	halfW := float32(gm.rect.W) / 2
 	for _, pid := range n.Ports {
 		port := g.Port(pid)
 		at, ok := gm.ports[pid]
@@ -1246,19 +1253,34 @@ func (s *NodeEditorState) drawPortDots(p *ui.Painter, n *graph.Node, gm *nodeGeo
 		if s.proj.portSev[pid] == graph.Warning && port.Required {
 			outline = tk.WarningBorder
 		}
-		if connected {
-			p.Fill(uiRect(graph.Rect{X: at.X - float64(radius), Y: at.Y - float64(radius), W: float64(radius * 2), H: float64(radius * 2)}), col, radius)
-		} else {
-			p.Fill(uiRect(graph.Rect{X: at.X - float64(radius), Y: at.Y - float64(radius), W: float64(radius * 2), H: float64(radius * 2)}), tk.Surface, radius)
-		}
 		circle := ui.Rect{X: float32(at.X) - radius, Y: float32(at.Y) - radius, W: radius * 2, H: radius * 2}
-		p.Border(circle, outline, ring, radius)
-		if s.input.hover.kind == hitPort && s.input.hover.port == pid {
+		// A hovered port glows, rather than growing a separated ring. A ring's
+		// gap shows whatever is behind it — the wire the port already carries,
+		// or the node's own edge — so the circle reads as a broken crescent.
+		// A filled halo has no gap and stays even on every backdrop.
+		if s.input.hover.kind == hitPort && s.input.hover.port == pid && !s.props.Behavior.ReadOnly {
 			grow := 3 / zoom
-			outer := ui.Rect{X: circle.X - grow, Y: circle.Y - grow, W: circle.W + 2*grow, H: circle.H + 2*grow}
-			p.Border(outer, tk.Accent, 1.5/k, radius+grow)
+			halo := ui.Rect{X: circle.X - grow, Y: circle.Y - grow, W: circle.W + 2*grow, H: circle.H + 2*grow}
+			p.Fill(halo, tk.AccentBorder, radius+grow)
 		}
-		if !labels {
+		if connected {
+			p.Fill(circle, col, radius)
+		} else {
+			p.Fill(circle, tk.Surface, radius)
+		}
+		p.Border(circle, outline, ring, radius)
+	}
+}
+
+// drawPortLabels places each port's label inside the node, beside its dot.
+func (s *NodeEditorState) drawPortLabels(p *ui.Painter, n *graph.Node, gm *nodeGeom) {
+	g := s.active
+	tk := s.tk
+	halfW := float32(gm.rect.W) / 2
+	for _, pid := range n.Ports {
+		port := g.Port(pid)
+		at, ok := gm.ports[pid]
+		if port == nil || !ok {
 			continue
 		}
 		label := graph.PortLabel(port)
@@ -1491,26 +1513,27 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 		if gm := s.proj.geom[s.input.hover.node]; gm != nil && !gm.hidden {
 			s.outlineRect(p, gm.rect, ox, oy, tk.AccentBorder, 1.5, tk.RadiusLG)
 		}
-	case hitPort:
-		// The ring says a wire starts here; a read-only canvas starts none.
-		if s.props.Behavior.ReadOnly {
-			break
-		}
-		if gm := s.proj.geom[s.input.hover.node]; gm != nil {
-			if at, ok := gm.ports[s.input.hover.port]; ok {
-				sp := s.worldToScreen(at, ox, oy)
-				radius := float32(nodePortRadius)*float32(zoom) + 2
-				if radius < 5 {
-					radius = 5
-				}
-				box := ui.Rect{X: float32(sp.X) - radius, Y: float32(sp.Y) - radius, W: radius * 2, H: radius * 2}
-				p.Border(box, tk.Accent, 1.5, radius)
-			}
-		}
 	case hitEdge, hitAddAnchor:
 		if path, ok := s.proj.paths[s.input.hover.edge]; ok {
 			s.strokePathScreen(p, path, ox, oy, tk.AccentHover, 3, false)
 		}
+	}
+	// A selected node's dots paint after the outlines above: a port sits on the
+	// edge those outlines run along, so drawn with the node it would carry a
+	// stripe through its middle. Nodes too small to show their ports skip this
+	// pass, as they do the node pass.
+	if !s.Selection.Empty() {
+		k := float32(zoom)
+		p.Transform(s.worldTransform(ox, oy, k).Around(0, 0), func() {
+			for _, id := range s.Selection.NodeIDs() {
+				gm := s.proj.geom[id]
+				n := g.Node(id)
+				if gm == nil || gm.hidden || n == nil || float32(gm.rect.H)*k < float32(nodeLODHeight) {
+					continue
+				}
+				s.drawPortShapes(p, n, gm, k, k)
+			}
+		})
 	}
 	s.drawResizeHandles(p, ox, oy)
 	s.drawGroupResizeHandles(p, ox, oy)
