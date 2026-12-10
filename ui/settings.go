@@ -102,10 +102,10 @@ type SettingsExpanderProps struct {
 	Description string
 	// Icon is the leading glyph. A nil icon draws none.
 	Icon *ui.SVG
-	// ChevronLabel names the toggle for assistive technology and shows as its
-	// tooltip. An empty label falls back to Header. The header itself stays a
-	// separate name, so pass a label that says what the toggle does, as "Show
-	// all settings".
+	// ChevronLabel names the header's toggle for assistive technology and
+	// shows as its tooltip. An empty label falls back to Header. The header
+	// itself stays a separate name, so pass a label that says what the toggle
+	// does, as "Show all settings".
 	ChevronLabel string
 	// Disabled disables the header, its toggle and every item.
 	Disabled bool
@@ -113,17 +113,18 @@ type SettingsExpanderProps struct {
 
 // SettingsExpander is a settings card whose body folds away: the header, with
 // the control that changes the setting at its trailing edge, and a chevron
-// that opens the items below it while *open is true. A click on the chevron,
-// or Enter or Space while it has the focus, toggles the panel; MyGo owns the
-// disclosure, the panel's height animation and the chevron's turn. A nil items
-// builds an empty panel; a nil content draws no trailing control.
+// that opens the items below it while *open is true. A click anywhere on the
+// header, or Enter or Space while it has the focus, toggles the panel; MyGo
+// owns the disclosure, the panel's height animation and the chevron's turn. A
+// nil items builds an empty panel; a nil content draws no trailing control.
 //
-// The chevron alone is the trigger, not the whole header as in WinUI: a button
-// is a leaf for assistive technology, so a header that carried the control
-// inside its trigger would hide that control from a reader. The header text
-// stays visible and readable, and the control after it stays reachable, at the
-// cost of a click on the text doing nothing. Pass ChevronLabel to name the
-// toggle and explain it in a tooltip.
+// The whole header is the trigger, as in WinUI. MyGo makes the children of a
+// disclosure presentational to assistive technology, so the trigger lies under
+// the header's face rather than around it: the face lets the pointer through
+// where it has no control, and a control in it stays above the trigger and
+// takes its own presses. The header text stays readable and the control after
+// it stays reachable. Pass ChevronLabel to name the toggle and explain it in a
+// tooltip.
 //
 // A nil open keeps the expander's own state, collapsed at first, as
 // Collapsible does, and for as long as the view that builds it: a rebuild
@@ -137,17 +138,27 @@ func SettingsExpander(open *ui.Signal[bool], p SettingsExpanderProps, content fu
 	}
 	root.Children(func() {
 		var parts *ui.CollapsibleParts
-		header := ui.Row().Style(s.Width(s.Fill), s.NoShrink(true), s.Align(s.Center), s.MinHeight(settingsCardMinHeight), s.Padding(settingsCardPadY, 0, settingsCardPadY, 0), s.PaddingStart(settingsCardPadX), s.PaddingEnd(settingsExpanderPadEnd))
+		header := ui.ZStack().Style(s.Width(s.Fill), s.NoShrink(true))
 		header.Children(func() {
-			settingsFace(SettingsCardProps{
-				Header:      p.Header,
-				Description: p.Description,
-				Icon:        p.Icon,
-			}, content)
-			// The base attaches its trigger as it is created, so it is built
-			// after the header content and lands at the trailing edge.
+			// The base attaches its trigger as it is created; it fills the
+			// row under the face so a press anywhere on the header opens it.
 			parts = ui.CollapsibleBase(open)
-			settingsChevron(parts, open, p)
+			settingsHeaderTrigger(parts.Trigger, p)
+			// The face sits above the trigger and lets the pointer through
+			// to it, while the control inside the face still takes its own
+			// presses above the trigger.
+			ui.Row().Style(
+				s.Width(s.Fill), s.MinHeight(settingsCardMinHeight),
+				s.Align(s.Center), s.Padding(settingsCardPadY, 0, settingsCardPadY, 0),
+				s.PaddingStart(settingsCardPadX), s.PaddingEnd(settingsExpanderPadEnd),
+			).PassThrough(true).Children(func() {
+				settingsFace(SettingsCardProps{
+					Header:      p.Header,
+					Description: p.Description,
+					Icon:        p.Icon,
+				}, content)
+				settingsChevron(open)
+			})
 		})
 		settingsItems(parts, items)
 	})
@@ -225,30 +236,40 @@ func settingsFace(p SettingsCardProps, body func()) {
 	}
 }
 
-// settingsChevron turns the expander's disclosure trigger into the 32 box at
-// the header's trailing edge. The glyph turns from down to up with open, and
-// the box keeps the pointer fill of a quiet icon button.
-func settingsChevron(parts *ui.CollapsibleParts, open *ui.Signal[bool], p SettingsExpanderProps) {
-	c := ui.Current()
+// settingsHeaderTrigger makes the expander's disclosure fill the header row,
+// so the whole card top opens the panel, and names it for assistive
+// technology. The fill takes the card's corner radius, so its hover and press
+// sit flush inside the outline while the panel is closed.
+func settingsHeaderTrigger(tr ui.Element, p SettingsExpanderProps) {
+	tr.Style(
+		s.Width(s.Fill), s.Height(s.Fill), s.Radius(theme.RadiusLG),
+		s.Cursor(s.CursorPointer), RowTransition,
+		settingsRowStates(),
+	)
 	name := p.ChevronLabel
 	if name == "" {
 		name = p.Header
 	}
-	rtl := ui.Untrack(c.Direction) == ui.RightToLeft
-	tr := parts.Trigger.Style(
-		s.Width(settingsExpanderChevronBox), s.Height(settingsExpanderChevronBox),
-		s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
-		s.MarginStart(settingsExpanderChevronGap),
-		s.Radius(theme.RadiusSM), s.Cursor(s.CursorPointer), RowTransition,
-		settingsRowStates(),
-	)
 	if name != "" {
 		tr.Label(name)
 	}
 	if p.ChevronLabel != "" {
 		Tooltip(tr, p.ChevronLabel)
 	}
-	tr.Children(func() {
+}
+
+// settingsChevron draws the expander's disclosure mark in the 32 box at the
+// header's trailing edge. It is decorative: the header row is the trigger, so
+// the mark takes no pointer and hides from assistive technology. The glyph
+// turns from down to up with open.
+func settingsChevron(open *ui.Signal[bool]) {
+	c := ui.Current()
+	rtl := ui.Untrack(c.Direction) == ui.RightToLeft
+	ui.Row().Style(
+		s.Width(settingsExpanderChevronBox), s.Height(settingsExpanderChevronBox),
+		s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
+		s.MarginStart(settingsExpanderChevronGap),
+	).Children(func() {
 		ui.Icon(Icon("chevron-down")).Style(
 			s.Width(settingsExpanderChevronGlyph), s.Height(settingsExpanderChevronGlyph),
 			s.TextColor(theme.Icon),

@@ -221,7 +221,7 @@
 | Table | 单元格 14；表头 12/500 secondary；行高 32；hairline 分隔；hover 4%；选中 accent subtle |
 | Card | filled：raised 表面 + hairline，8 圆角，16 内边距；outline：透明底 + 1px `border`；subtle：静止无表面，hover `fill`、pressed `fill strong`。预览贴边并由圆角裁剪；头部前置图标 20 或自定义标记，距标题 12，尾端操作 4；标题 14/20 primary，说明 12/18 description 可换行；元信息行距头部 8、项间 8；正文与页脚各距上一段 12；页脚前端内容与尾端动作 8，动作被间隔推到右端。可点击时整卡是 button，hover/pressed 只换填充 |
 | SettingsCard | raised 表面 + hairline，8 圆角，16 内边距，最小高 68；图标 20，距标题 20；标题 14/20 primary，说明 12/18 description，控件距标题列 24；可点击时右端 14 动作图标，hover `fill`、pressed `fill strong` |
-| SettingsExpander | 头部同 SettingsCard，右侧只留 4 给 32 的箭头；行缩进 56（16+20+20），最小高 52，上下 8，无圆角，顶线 hairline；静态行右内边距 44，可点击行 16 加 14 图标与 14 间距 |
+| SettingsExpander | 头部同 SettingsCard，整行是 disclosure 触发器，hover/pressed 填充整行并取 8 圆角，右侧只留 4 给 32 的箭头；行缩进 56（16+20+20），最小高 52，上下 8，无圆角，顶线 hairline；静态行右内边距 44，可点击行 16 加 14 图标与 14 间距 |
 | MessageBar | Win11 InfoBar：tint 底 + 1px 同色描边 + 4 圆角；图标 14；正文由调用方按控件档 14/20 排；不画左侧色条 |
 | InfoBar | 同 MessageBar 的表面；开合以 `MotionNormal` 伸缩高度，把下方内容推开或合拢；关闭按钮为尾端 14 图标的边框按钮，名称由调用方给，点击自行收起，`OnClose` 只做通知 |
 | Segmented | 轨道用 `fill subtle`，选中 pill 用 `control fill`；pill 内缩 2px 并在项间飞 |
