@@ -515,7 +515,7 @@ func NodeEditor(p NodeEditorProps) ui.Element
 | Runtime | *graph.Runtime | 运行态：活动节点与边、端口值、错误、断点、暂停与当前节点；除 `NodeEditorState.ToggleSelectionBreakpoints` 写断点外控件只读；调用方填写，不写入存档。 |
 | Extra | any | 原样放进 `NodeView.Extra`，控件不读；渲染器用它取引擎状态或服务。 |
 | AccessibleName | string | 画布的无障碍名称；空字符串不命名。 |
-| Labels | NodeEditorLabels | 控件自绘的占位、子图、添加面板与连线菜单文案。 |
+| Labels | NodeEditorLabels | 控件自绘的占位、子图、添加面板、连线菜单与组收紧按钮文案。 |
 | Behavior | NodeEditorBehavior | 可选手势、只读、缩放上下限与小地图等编辑行为。 |
 | Style | NodeEditorStyle | 背景、节点与连线渲染器、颜色覆盖与内联控件。 |
 | Events | NodeEditorEvents | 选中、变更、诊断、右键、保存等回调，见[事件与覆盖层](/components/graph/events/)。 |
