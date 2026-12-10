@@ -105,6 +105,9 @@ func Card(p CardProps, body func()) ui.Element {
 		root.OnClick(p.OnClick)
 	}
 	root.Style(s.Overflow(s.Clip), s.Radius(theme.RadiusLG), cardSurface(p.Appearance, clickable)).Disabled(p.Disabled)
+	if clickable {
+		root = hitRounded(root, theme.RadiusLG)
+	}
 	root.Children(func() {
 		if p.Preview != nil {
 			ui.Column().Style(s.Width(s.Fill), s.NoShrink(true)).Children(p.Preview)

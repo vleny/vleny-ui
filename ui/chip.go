@@ -71,7 +71,7 @@ func Chip[V ui.StringValue](text V, p ChipProps) ui.Element {
 	if p.OnClick != nil {
 		b.OnClick(p.OnClick)
 	}
-	return b
+	return hitRounded(b, chipHeight/2)
 }
 
 // chipStyle is the pill's fills, border and text in the resting, hovered and
