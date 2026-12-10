@@ -150,3 +150,43 @@ func TestDefaultFontFallsBackToChinese(t *testing.T) {
 		}
 	}
 }
+
+// Tab walks the form in source order, wraps at the end, and Shift+Tab walks
+// back: the base owns the order, and the kit's wrappers join it instead of
+// taking the focus out of it.
+func TestTabOrderWalksTheForm(t *testing.T) {
+	text := ui.NewSignal("")
+	checked := ui.NewSignal(false)
+	on := ui.NewSignal(false)
+	value := ui.NewSignal(5.0)
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Padding(20), s.Gap(12)).Children(func() {
+			Input(text, InputProps{}).Label("Name")
+			Checkbox(checked, "Check")
+			Switch(on).Label("Switch")
+			Slider(value, 0, 10, SliderProps{}).Label("Slide")
+			SecondaryButton("Go")
+		})
+	}, 400, 400)
+	tr.Frame()
+	order := []string{"Name", "Check", "Switch", "Slide", "Go"}
+	for i, want := range order {
+		tr.Key(0, ui.KeyTab)
+		tr.Frame()
+		for _, name := range order {
+			if tr.Focused(name) != (name == want) {
+				t.Fatalf("after %d Tabs, focus on %q = %v, want %q", i+1, name, tr.Focused(name), want)
+			}
+		}
+	}
+	tr.Key(0, ui.KeyTab)
+	tr.Frame()
+	if !tr.Focused("Name") {
+		t.Error("Tab past the last control did not wrap to the first")
+	}
+	tr.Key(ui.Shift, ui.KeyTab)
+	tr.Frame()
+	if !tr.Focused("Go") {
+		t.Error("Shift+Tab from the first control did not walk back to the last")
+	}
+}
