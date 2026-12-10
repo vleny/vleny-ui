@@ -176,7 +176,7 @@ func RangeSlider(low, high *ui.Signal[float64], lo, hi float64, p RangeSliderPro
 		rangeSliderPaint(pl, r, theme.OfPainter(pl), low.Peek(), high.Peek(), lo, hi, p.Step, rtl,
 			choicePointerPaint(pl, hotLow.Peek()), choicePointerPaint(pl, hotHigh.Peek()))
 		if ringed.Peek() {
-			pl.FocusRing(r, 0)
+			focusVisual(pl, r, 0)
 		}
 	})
 	// Draw reads the values and the pointer amounts as it paints, so each

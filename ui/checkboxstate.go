@@ -59,7 +59,7 @@ func styleCheckboxStateRow(row ui.Element, state *ui.Signal[ui.CheckState], labe
 				}
 			}
 			if live(row) && row.FocusVisible() {
-				p.FocusRing(r, tk.RadiusSM)
+				focusVisual(p, r, tk.RadiusSM)
 			}
 		})
 		// Draw does not follow the amounts it reads, so the toggle and the

@@ -55,7 +55,7 @@ func styleCheckboxRow(row ui.Element, checked *ui.Signal[bool], label string) ui
 				drawCheck(p, r, tk.FontSizeSM, tk.PrimaryForeground.Alpha(amount), amount)
 			}
 			if live(row) && row.FocusVisible() {
-				p.FocusRing(r, tk.RadiusSM)
+				focusVisual(p, r, tk.RadiusSM)
 			}
 		})
 		// Draw does not follow the amounts it reads, so the toggle and the

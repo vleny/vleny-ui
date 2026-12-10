@@ -73,7 +73,7 @@ func (s *NodeEditorState) draw(pl *ui.Painter, r ui.Rect) {
 	s.drawBackground(pl, r)
 	if s.active == nil {
 		if s.focused {
-			pl.FocusRing(r, s.tk.RadiusMD)
+			focusVisual(pl, r, s.tk.RadiusMD)
 		}
 		return
 	}
@@ -81,7 +81,7 @@ func (s *NodeEditorState) draw(pl *ui.Painter, r ui.Rect) {
 	s.drawScene(pl, r, zoom)
 	s.drawOverlay(pl, r)
 	if s.focused {
-		pl.FocusRing(r, s.tk.RadiusMD)
+		focusVisual(pl, r, s.tk.RadiusMD)
 	}
 }
 

@@ -138,7 +138,7 @@ func radioRow[T comparable](selected *ui.Signal[T], opt RadioOption[T], p RadioG
 				}, cur.PrimaryForeground.Alpha(amount), d.W/2)
 			}
 			if !rowLook && live(row) && row.FocusVisible() {
-				p.FocusRing(r, r.H/2)
+				focusVisual(p, r, r.H/2)
 			}
 		})
 		// The face, the inner dot and the pointer each move at their own
