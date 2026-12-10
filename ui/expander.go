@@ -96,7 +96,11 @@ func expanderHeader(parts *ui.CollapsibleParts, open *ui.Signal[bool], p Expande
 		s.Align(s.Center), s.NoShrink(true),
 		s.PaddingStart(expanderPadX), s.PaddingEnd(expanderPadEnd),
 		s.Cursor(s.CursorPointer),
-	).Group()
+		// WinUI's header is one toggle: the pointer lights the whole row, and
+		// the chevron keeps no button of its own. The subtle fill is the faintest
+		// tint WinUI uses for a hovered surface.
+		s.Hover(s.Background(theme.FillSubtle)),
+	)
 	if p.Header != "" {
 		tr.Label(p.Header)
 	}
@@ -121,16 +125,7 @@ func expanderHeader(parts *ui.CollapsibleParts, open *ui.Signal[bool], p Expande
 		ui.Box().Style(
 			s.Width(expanderChevronBox), s.Height(expanderChevronBox),
 			s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
-			s.MarginStart(expanderChevronGap), s.Radius(theme.RadiusSM),
-			// WinUI 3 lights the box behind the chevron alone as the pointer
-			// moves over the header, not the whole row, so the header is this
-			// box's group. The box takes the faintest fill the kit layers, which
-			// is WinUI's subtle fill: a hint that the header is one target, not a
-			// button within it. WinUI quiets the box further while it is
-			// pressed; the faintest fill is already that quiet, so a press does
-			// not deepen it. The state switches at once, as WinUI's does, rather
-			// than fading.
-			s.GroupHover(s.Background(theme.FillSubtle)),
+			s.MarginStart(expanderChevronGap),
 		).Children(func() {
 			ui.Icon(Icon("chevron-down")).Style(
 				s.Width(expanderChevronGlyph), s.Height(expanderChevronGlyph),
