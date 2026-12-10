@@ -25,12 +25,23 @@ func (s *NodeEditorState) AddEdgePoint(id graph.EdgeID, at graph.Point) bool {
 	return s.insertPoint(id, at)
 }
 
+// RemoveEdgePoint removes the route point at index from an edge's route and
+// selects the edge. It returns true when the graph changed; ReadOnly, a
+// missing edge and an out-of-range index return false.
+func (s *NodeEditorState) RemoveEdgePoint(id graph.EdgeID, index int) bool {
+	if s == nil || s.active == nil {
+		return false
+	}
+	return s.removePoint(id, index)
+}
+
 // buildWireMenu makes the built-in right-click menu offered when the host
 // leaves context menus to the editor. The trigger is a hidden zero-size box at
 // the pointer; the canvas opens the menu from a right-click it already handled.
 func (s *NodeEditorState) buildWireMenu() {
 	if s == nil || s.props.Events.OnContextMenu != nil || s.props.Behavior.ReadOnly ||
-		!s.props.Behavior.Links.Reroute || s.props.Labels.AddAnchor == "" {
+		!s.props.Behavior.Links.Reroute ||
+		s.props.Labels.AddAnchor == "" && s.props.Labels.RemoveAnchor == "" {
 		return
 	}
 	m := ui.MenuBase(s.overlay.menuOpen)
@@ -51,35 +62,70 @@ func (s *NodeEditorState) buildWireMenu() {
 		TabStop(false).
 		AccessHidden(true)
 	m.Popup(func(panel ui.Element) {
-		if s.overlay.menuEdge == 0 {
+		edge := s.overlay.menuEdge
+		if edge == 0 {
 			return
+		}
+		var row MenuItemProps
+		if s.overlay.menuOnPoint {
+			if s.props.Labels.RemoveAnchor == "" {
+				return
+			}
+			point := s.overlay.menuPoint
+			row = MenuItemProps{
+				Label:  s.props.Labels.RemoveAnchor,
+				Action: func() { s.RemoveEdgePoint(edge, point) },
+			}
+		} else {
+			if s.props.Labels.AddAnchor == "" {
+				return
+			}
+			at := s.overlay.menuWorld
+			row = MenuItemProps{
+				Label:  s.props.Labels.AddAnchor,
+				Action: func() { s.AddEdgePoint(edge, at) },
+			}
 		}
 		tk := theme.Of()
 		panel.Style(style.Margin(popoverGap, 0, 0, 0))
 		applyPanel(panel, popupMetrics(tk))
-		edge, at := s.overlay.menuEdge, s.overlay.menuWorld
-		menuRows(tk, m, []MenuItemProps{{
-			Label:  s.props.Labels.AddAnchor,
-			Action: func() { s.AddEdgePoint(edge, at) },
-		}}, nil)
+		menuRows(tk, m, []MenuItemProps{row}, nil)
 	})
 }
 
 // openWireMenu opens the built-in menu for a wire at a world point and the
-// screen anchor to place it. It reports whether the menu took the click.
-func (s *NodeEditorState) openWireMenu(edge graph.EdgeID, world, screen graph.Point) bool {
-	if s == nil || s.props.Behavior.ReadOnly || !s.props.Behavior.Links.Reroute ||
-		s.props.Events.OnContextMenu != nil || s.props.Labels.AddAnchor == "" ||
+// screen anchor to place it. With onPoint it acts on the existing route point
+// index instead of adding one. It reports whether the menu took the click.
+func (s *NodeEditorState) openWireMenu(edge graph.EdgeID, point int, world, screen graph.Point, onPoint bool) bool {
+	if s == nil || s.active == nil || s.props.Behavior.ReadOnly ||
+		!s.props.Behavior.Links.Reroute || s.props.Events.OnContextMenu != nil ||
 		s.overlay.menuOpen == nil || edge == 0 {
 		return false
 	}
-	path, ok := s.proj.paths[edge]
-	if !ok {
-		return false
+	at := world
+	if onPoint {
+		if s.props.Labels.RemoveAnchor == "" {
+			return false
+		}
+		e := s.active.Edge(edge)
+		if e == nil || point < 0 || point >= len(e.Points) {
+			return false
+		}
+		at = e.Points[point]
+	} else {
+		if s.props.Labels.AddAnchor == "" {
+			return false
+		}
+		path, ok := s.proj.paths[edge]
+		if !ok {
+			return false
+		}
+		at, _ = pathNearest(path, world)
 	}
-	at, _ := pathNearest(path, world)
 	s.overlay.menuEdge = edge
 	s.overlay.menuWorld = at
+	s.overlay.menuPoint = point
+	s.overlay.menuOnPoint = onPoint
 	s.overlay.menuX.Set(float32(screen.X))
 	s.overlay.menuY.Set(float32(screen.Y))
 	s.resetAnchor()

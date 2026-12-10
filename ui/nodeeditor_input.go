@@ -1726,7 +1726,10 @@ func (s *NodeEditorState) contextMenuAt(world, screen graph.Point) {
 		cb(NodeEditorMenu{Target: ref, World: world, Screen: screen})
 		return
 	}
-	if (hit.kind == hitEdge || hit.kind == hitAddAnchor) && s.openWireMenu(hit.edge, world, screen) {
+	if (hit.kind == hitEdge || hit.kind == hitAddAnchor) && s.openWireMenu(hit.edge, 0, world, screen, false) {
+		return
+	}
+	if hit.kind == hitReroute && s.openWireMenu(hit.edge, hit.point, world, screen, true) {
 		return
 	}
 	if ref.Kind == 0 && s.props.Events.OnCreateNodeMenu == nil && s.props.Behavior.AddSearch {

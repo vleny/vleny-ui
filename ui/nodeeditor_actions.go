@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/vleny/vleny-ui/ui/graph"
@@ -249,10 +250,10 @@ func (s *NodeEditorState) RaiseSelection() bool {
 	return true
 }
 
-// BundleSelection cinches the selected edges with a new tie at their average
-// midpoint. The tie can then be dragged, which re-routes every member edge
-// through it. title names the tie for the host and may be empty. It needs at
-// least one selected edge and returns whether a tie was made.
+// BundleSelection cinches the selected edges. With ties also selected, it
+// adds the edges to each of those ties instead of making a new one, leaving
+// their anchors, titles and colors alone; title names a new tie only. It
+// returns whether the graph changed.
 func (s *NodeEditorState) BundleSelection(title string) bool {
 	if s == nil || s.props.Behavior.ReadOnly {
 		return false
@@ -264,6 +265,9 @@ func (s *NodeEditorState) BundleSelection(title string) bool {
 	edges := s.Selection.EdgeIDs()
 	if len(edges) == 0 {
 		return false
+	}
+	if ties := s.Selection.BundleIDs(); len(ties) > 0 {
+		return s.addEdgesToTies(ties, edges)
 	}
 	at, ok := s.bundleAnchor(edges)
 	if !ok {
@@ -297,6 +301,126 @@ func (s *NodeEditorState) BundleSelection(title string) bool {
 	s.pendingChange(NodeEditorChangeBundle, cmd.Label(), nil, edges, bundleRefs([]graph.BundleID{cmd.Created})...)
 	s.invalidate()
 	return true
+}
+
+// addEdgesToTies adds edges to every selected tie through one command. A tie
+// keeps its anchor, title and color; members already present are left alone.
+func (s *NodeEditorState) addEdgesToTies(ties []graph.BundleID, edges []graph.EdgeID) bool {
+	g := s.active
+	if g == nil {
+		return false
+	}
+	before := bundleSnapshot(g)
+	after := bundleSnapshot(g)
+	var added []graph.EdgeID
+	seen := make(map[graph.EdgeID]bool, len(edges))
+	changed := false
+	for _, id := range ties {
+		b := after[id]
+		if b == nil {
+			continue
+		}
+		for _, e := range edges {
+			if g.Edge(e) == nil || slices.Contains(b.Edges, e) {
+				continue
+			}
+			b.Edges = append(b.Edges, e)
+			changed = true
+			if !seen[e] {
+				seen[e] = true
+				added = append(added, e)
+			}
+		}
+		slices.Sort(b.Edges)
+	}
+	if !changed {
+		return false
+	}
+	cmd := &graph.BundlesCommand{Name: "Tie", Before: before, After: after}
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.selectSurvivingBundles(g, ties)
+	s.fullGeometry()
+	s.proj.diagRev = 0
+	s.pendingChange(NodeEditorChangeBundle, cmd.Label(), nil, added, bundleRefs(ties)...)
+	s.invalidate()
+	return true
+}
+
+// removeEdgesFromTies pulls edges out of every selected tie through one
+// command. The ties keep their anchors and remaining members; a tie left with
+// no edges goes away with the command.
+func (s *NodeEditorState) removeEdgesFromTies(ties []graph.BundleID, edges []graph.EdgeID) bool {
+	g := s.active
+	if g == nil {
+		return false
+	}
+	drop := make(map[graph.EdgeID]bool, len(edges))
+	for _, id := range edges {
+		drop[id] = true
+	}
+	before := bundleSnapshot(g)
+	after := bundleSnapshot(g)
+	var removed []graph.EdgeID
+	seen := make(map[graph.EdgeID]bool, len(edges))
+	changed := false
+	for _, id := range ties {
+		b := after[id]
+		if b == nil {
+			continue
+		}
+		kept := b.Edges[:0]
+		for _, e := range b.Edges {
+			if !drop[e] {
+				kept = append(kept, e)
+				continue
+			}
+			changed = true
+			if !seen[e] {
+				seen[e] = true
+				removed = append(removed, e)
+			}
+		}
+		b.Edges = kept
+	}
+	if !changed {
+		return false
+	}
+	cmd := &graph.BundlesCommand{Name: "Untie", Before: before, After: after}
+	if err := s.History.Do(g, cmd); err != nil {
+		return false
+	}
+	s.selectSurvivingBundles(g, ties)
+	s.fullGeometry()
+	s.proj.diagRev = 0
+	s.pendingChange(NodeEditorChangeBundle, cmd.Label(), nil, removed, bundleRefs(ties)...)
+	s.invalidate()
+	return true
+}
+
+// bundleSnapshot clones every tie into the shape a BundlesCommand keeps, so
+// the before and after sets never share an edges slice.
+func bundleSnapshot(g *graph.Graph) map[graph.BundleID]*graph.Bundle {
+	out := make(map[graph.BundleID]*graph.Bundle, g.BundleCount())
+	for id, b := range g.Bundles() {
+		cp := *b
+		cp.Edges = slices.Clone(b.Edges)
+		out[id] = &cp
+	}
+	return out
+}
+
+// selectSurvivingBundles replaces the selection with the ties that still
+// exist after an edit.
+func (s *NodeEditorState) selectSurvivingBundles(g *graph.Graph, ids []graph.BundleID) {
+	s.Selection.Clear()
+	for _, id := range ids {
+		if g.Bundle(id) != nil {
+			s.Selection.AddBundle(id)
+		}
+	}
+	s.selectionChanged()
 }
 
 // bundleAnchor is where a tie over ids would sit: the average of their
@@ -344,7 +468,10 @@ func sameEdgeSet(a, b []graph.EdgeID) bool {
 	return true
 }
 
-// UnbundleSelection removes the selected ties. Their edges stay connected.
+// UnbundleSelection removes ties, or edges from ties. With a tie and edges
+// selected it pulls those edges out of the tie and keeps the rest; with only
+// ties selected it removes them; with only edges selected it removes every tie
+// they run through. Edges always stay connected.
 func (s *NodeEditorState) UnbundleSelection() bool {
 	if s == nil || s.props.Behavior.ReadOnly {
 		return false
@@ -371,6 +498,8 @@ func (s *NodeEditorState) UnbundleSelection() bool {
 				}
 			}
 		}
+	} else if edges := s.Selection.EdgeIDs(); len(edges) > 0 {
+		return s.removeEdgesFromTies(ids, edges)
 	}
 	if len(ids) == 0 {
 		return false

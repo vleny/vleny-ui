@@ -226,6 +226,144 @@ func TestNodeEditorBundleViewAndDelete(t *testing.T) {
 	}
 }
 
+func TestNodeEditorAddsSelectedEdgesToTie(t *testing.T) {
+	g, r, e1, e2 := nodeEditorBundleSample(t)
+	tie := g.BundleEdges(graph.Pt(240, 160), []graph.EdgeID{e1.ID}, "bus")
+	tie.Color = "accent"
+	st := NewNodeEditorState()
+	tr := nodeEditorTester(t, g, r, st)
+	tr.Frame()
+
+	// Click the tie so the canvas owns the keyboard, then add the second
+	// wire to the selection and merge it into the tie.
+	tr.ClickAt(ui.Point{X: 240, Y: 160})
+	tr.Frame()
+	if !st.Selection.HasBundle(tie.ID) {
+		t.Fatal("clicking the tie did not select it")
+	}
+	st.Selection.AddEdge(e2.ID)
+	tr.Key(ui.Cmd, ui.KeyB)
+	tr.Frame()
+
+	if g.BundleCount() != 1 {
+		t.Fatalf("graph has %d ties, want the original one", g.BundleCount())
+	}
+	got := g.Bundle(tie.ID)
+	if got == nil || !sameEdgeSet(got.Edges, []graph.EdgeID{e1.ID, e2.ID}) {
+		t.Fatalf("tie holds %v, want both wires", got.Edges)
+	}
+	if got.At != tie.At || got.Title != "bus" || got.Color != "accent" {
+		t.Fatalf("merge changed the tie: %+v", got)
+	}
+	if !st.Selection.HasBundle(tie.ID) {
+		t.Fatal("the merged tie is not selected")
+	}
+	if path := st.proj.paths[e2.ID]; len(path) != 2 {
+		t.Fatalf("added wire has %d segments, want 2", len(path))
+	}
+
+	if !st.Undo() {
+		t.Fatal("undo of the merge failed")
+	}
+	tr.Frame()
+	if got := g.Bundle(tie.ID); got == nil || !sameEdgeSet(got.Edges, []graph.EdgeID{e1.ID}) {
+		t.Fatalf("undo left %+v, want the original member", got)
+	}
+}
+
+func TestNodeEditorRemovesSelectedEdgesFromTie(t *testing.T) {
+	g, r, e1, e2 := nodeEditorBundleSample(t)
+	tie := g.BundleEdges(graph.Pt(240, 160), []graph.EdgeID{e1.ID, e2.ID}, "bus")
+	st := NewNodeEditorState()
+	tr := nodeEditorTester(t, g, r, st)
+	tr.Frame()
+
+	tr.ClickAt(ui.Point{X: 240, Y: 160})
+	tr.Frame()
+	st.Selection.AddEdge(e1.ID)
+	tr.Key(ui.Cmd|ui.Shift, ui.KeyB)
+	tr.Frame()
+
+	if g.BundleCount() != 1 {
+		t.Fatalf("graph has %d ties, want 1", g.BundleCount())
+	}
+	got := g.Bundle(tie.ID)
+	if got == nil || !sameEdgeSet(got.Edges, []graph.EdgeID{e2.ID}) {
+		t.Fatalf("tie holds %v, want only the remaining wire", got.Edges)
+	}
+	if got.At != tie.At || got.Title != "bus" {
+		t.Fatalf("pull changed the tie: %+v", got)
+	}
+	if g.Edge(e1.ID) == nil || g.Edge(e2.ID) == nil {
+		t.Fatal("pulling a wire out removed a connection")
+	}
+	if path := st.proj.paths[e1.ID]; len(path) != 1 {
+		t.Fatalf("pulled wire has %d segments, want its own curve", len(path))
+	}
+	if path := st.proj.paths[e2.ID]; len(path) != 2 {
+		t.Fatalf("remaining wire has %d segments, want 2", len(path))
+	}
+
+	if !st.Undo() {
+		t.Fatal("undo of the pull failed")
+	}
+	tr.Frame()
+	if got := g.Bundle(tie.ID); got == nil || !sameEdgeSet(got.Edges, []graph.EdgeID{e1.ID, e2.ID}) {
+		t.Fatalf("undo left %+v, want both members", got)
+	}
+}
+
+func TestNodeEditorPullingLastWireRemovesTie(t *testing.T) {
+	g, r, e1, _ := nodeEditorBundleSample(t)
+	tie := g.BundleEdges(graph.Pt(240, 160), []graph.EdgeID{e1.ID}, "")
+	st := NewNodeEditorState()
+	tr := nodeEditorTester(t, g, r, st)
+	tr.Frame()
+
+	tr.ClickAt(ui.Point{X: 240, Y: 160})
+	tr.Frame()
+	st.Selection.AddEdge(e1.ID)
+	tr.Key(ui.Cmd|ui.Shift, ui.KeyB)
+	tr.Frame()
+
+	if g.BundleCount() != 0 {
+		t.Fatalf("graph kept %d empty ties", g.BundleCount())
+	}
+	if g.Edge(e1.ID) == nil {
+		t.Fatal("pulling the last wire removed the connection")
+	}
+
+	if !st.Undo() {
+		t.Fatal("undo of the pull failed")
+	}
+	tr.Frame()
+	if got := g.Bundle(tie.ID); got == nil || !sameEdgeSet(got.Edges, []graph.EdgeID{e1.ID}) {
+		t.Fatalf("undo left %+v, want the tie back", got)
+	}
+}
+
+func TestNodeEditorBundleMembershipReadOnly(t *testing.T) {
+	g, r, e1, e2 := nodeEditorBundleSample(t)
+	tie := g.BundleEdges(graph.Pt(240, 160), []graph.EdgeID{e1.ID}, "")
+	st := NewNodeEditorState()
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Behavior: NodeEditorBehavior{ReadOnly: true}})
+	}, 600, 400)
+	tr.Frame()
+
+	st.Selection.AddBundle(tie.ID)
+	st.Selection.AddEdge(e2.ID)
+	if st.BundleSelection("") {
+		t.Fatal("read-only editor added an edge to a tie")
+	}
+	if st.UnbundleSelection() {
+		t.Fatal("read-only editor pulled an edge out of a tie")
+	}
+	if got := g.Bundle(tie.ID); got == nil || !sameEdgeSet(got.Edges, []graph.EdgeID{e1.ID}) {
+		t.Fatalf("read-only tie = %+v, want the original member", got)
+	}
+}
+
 func TestNodeEditorBundleReadOnly(t *testing.T) {
 	g, r, e1, e2 := nodeEditorBundleSample(t)
 	st := NewNodeEditorState()
