@@ -125,7 +125,7 @@ func (s *NodeEditorState) contextMenuItems(ref graph.EntityRef, hit nodeEditorHi
 		b.rule()
 		b.add(menu.Delete, true, func() { s.deleteSelection() })
 	case graph.EntityEdge:
-		if s.props.Behavior.Links.Reroute {
+		if !s.props.Behavior.Links.DisableReroute {
 			switch hit.kind {
 			case hitReroute:
 				edge, point := hit.edge, hit.point

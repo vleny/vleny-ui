@@ -441,10 +441,12 @@ type NodeEditorPointer struct {
 	Local  graph.Point
 }
 
-// NodeEditorLinkOptions configure the optional link gestures. Its zero value
-// enables none of them: a link released on empty canvas does nothing, only an
-// edge's target end can be reconnected, and dragging a connected input starts
-// a new link instead of taking the existing one.
+// NodeEditorLinkOptions configure the optional link gestures. Waypoint editing
+// is on by default because it only bends a wire and never changes what connects
+// to what; DisableReroute turns it off. The other fields opt into actions that
+// change connections: with their zero value a link released on empty canvas
+// does nothing, only an edge's target end can be reconnected, and dragging a
+// connected input starts a new link instead of taking the existing one.
 type NodeEditorLinkOptions struct {
 	// CreateOnEmpty asks the editor to send NodeEditorCreate with the source
 	// port when a link is released on empty canvas. It needs OnCreateNodeMenu;
@@ -468,12 +470,13 @@ type NodeEditorLinkOptions struct {
 	// canvas. It does not apply when the drop opened a palette or sent a create
 	// event, since that action may connect the link.
 	DetachOnEmpty bool
-	// Reroute lets a double click on a wire add a waypoint, dragging a waypoint
-	// move it, and a double click on a waypoint remove it. Resting the pointer
-	// on a wire shows an add-anchor button, and a right click offers the same
-	// action when the host leaves the menu to the editor. Waypoints already in
-	// the graph are always drawn and routed; this flag only controls editing.
-	Reroute bool
+	// DisableReroute turns off the waypoint gestures: a double click on a wire
+	// adds a waypoint, dragging a waypoint moves it, and a double click on a
+	// waypoint removes it. With the gestures on, resting the pointer on a wire
+	// shows an add-anchor button, and a right click offers the same action when
+	// the host leaves the menu to the editor. Waypoints already in the graph are
+	// always drawn and routed; this flag only controls editing.
+	DisableReroute bool
 }
 
 // NodeEditorCreate asks the host to show its node palette. With CreateOnEmpty
@@ -580,8 +583,8 @@ type NodeEditorBehavior struct {
 	Minimap bool
 	// EdgeStyle routes edges as curves or straight segments.
 	EdgeStyle NodeEditorEdgeStyle
-	// Links configures link gestures. Its zero value enables no optional
-	// action; each field opts into one.
+	// Links configures link gestures. Waypoint editing is on by default; the
+	// other optional actions each opt in.
 	Links NodeEditorLinkOptions
 	// LinkVisibility controls when wires are painted and hit-tested. The zero
 	// value paints every wire.

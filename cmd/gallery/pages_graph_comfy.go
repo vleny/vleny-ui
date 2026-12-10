@@ -289,7 +289,6 @@ func drawComfyGraph(g *gallery) {
 				AutoConnect:    true,
 				DragFromInput:  true,
 				DetachOnEmpty:  true,
-				Reroute:        true,
 			},
 		},
 		labels: vui.NodeEditorLabels{
