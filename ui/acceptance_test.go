@@ -502,3 +502,155 @@ func TestInteractiveControlsCoverTheirStates(t *testing.T) {
 		})
 	}
 }
+
+// A blinking caret repaints only the input it is in, and shapes no text
+// again: the frame after the blink paints a handful of nodes, not the page,
+// and the shaping cache answers for the rest.
+func TestCaretBlinkRepaintsOnlyTheInput(t *testing.T) {
+	text := ui.NewSignal("hello")
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Padding(20), s.Gap(8)).Children(func() {
+			Input(text, InputProps{}).Label("Name")
+			for i := range 40 {
+				Checkbox(ui.NewSignal(false), fmt.Sprintf("c%d", i))
+			}
+		})
+	}, 400, 700)
+	tr.Frame()
+	page := tr.Stats().Painted
+	if err := tr.Focus("Name"); err != nil {
+		t.Fatal(err)
+	}
+	tr.Frame()
+	before := tr.Stats()
+	tr.Advance(600 * time.Millisecond)
+	tr.Frame()
+	after := tr.Stats()
+	painted, shaped := after.Painted-before.Painted, after.Shaped-before.Shaped
+	if painted == 0 {
+		t.Fatal("the caret blink painted nothing")
+	}
+	if painted*3 >= page {
+		t.Errorf("the caret blink painted %d of the page's %d nodes, want only the input's part", painted, page)
+	}
+	if shaped != 0 {
+		t.Errorf("the caret blink shaped %d texts, want the cache", shaped)
+	}
+}
+
+// A toggle moves through its transition instead of jumping: the first frame
+// after the click is neither the rest look nor the settled one, and the
+// settled look arrives after the motion's time.
+func TestToggleTransitionIsDamped(t *testing.T) {
+	checked := ui.NewSignal(false)
+	tr := ui.NewTester(func() {
+		ui.Row().Style(s.Padding(30)).Children(func() {
+			Checkbox(checked, "Check")
+		})
+	}, 300, 150)
+	tr.Frame()
+	rest := tr.Image()
+	info, ok := tr.Find("Check")
+	if !ok {
+		t.Fatal("no check box")
+	}
+	tr.ClickAt(info.Center())
+	tr.Frame()
+	early := tr.Image()
+	tr.Advance(400 * time.Millisecond)
+	tr.Frame()
+	settled := tr.Image()
+	if bytes.Equal(rest.Pix, early.Pix) {
+		t.Error("the toggle jumped to its new look with no transition")
+	}
+	if bytes.Equal(early.Pix, settled.Pix) {
+		t.Error("the first frame already showed the settled look, want a damped motion")
+	}
+}
+
+// A popup with more options than fit is capped and kept in the viewport: the
+// select's panel above the trigger is shorter than the room it has and never
+// runs past the window's edges.
+func TestSelectPopupFitsTheViewport(t *testing.T) {
+	opts := make([]SelectOption[string], 100)
+	for i := range opts {
+		opts[i] = SelectOption[string]{Value: fmt.Sprint(i), Label: fmt.Sprintf("opt-%02d", i)}
+	}
+	sel := ui.NewSignal("0")
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Justify(s.End), s.Padding(10)).Children(func() {
+			Select(sel, opts, SelectProps{Placeholder: "Pick"}).Label("Pick")
+		})
+	}, 400, 300)
+	tr.Frame()
+	trigger, ok := tr.Find("Pick")
+	if !ok {
+		t.Fatal("no trigger")
+	}
+	tr.ClickAt(trigger.Center())
+	tr.Frame()
+
+	// The panel is the largest accessible box that is not the window itself.
+	var panel ui.Rect
+	panelArea := 0.0
+	found := false
+	for _, n := range tr.Access().Nodes {
+		if n.Bounds.W >= 400 && n.Bounds.H >= 300 {
+			continue
+		}
+		area := n.Bounds.W * n.Bounds.H
+		if !found || area > panelArea {
+			panel = ui.Rect{X: float32(n.Bounds.X), Y: float32(n.Bounds.Y), W: float32(n.Bounds.W), H: float32(n.Bounds.H)}
+			panelArea = area
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("no popup panel in the access tree")
+	}
+	if panel.Y < 0 || panel.Y+panel.H > 300 {
+		t.Errorf("the popup spans y %v..%v, outside the 300-high window", panel.Y, panel.Y+panel.H)
+	}
+	if panel.H > trigger.Y {
+		t.Errorf("the popup is %v high with only %v above the trigger", panel.H, trigger.Y)
+	}
+}
+
+// A tooltip with a long line stays narrow and inside the window: it wraps at
+// the kit's cap instead of running past the edge.
+func TestTooltipStaysNarrow(t *testing.T) {
+	long := strings.Repeat("word ", 40)
+	tr := ui.NewTester(func() {
+		ui.Row().Style(s.Padding(20), s.Align(s.Start)).Children(func() {
+			b := SecondaryButton("Go")
+			Tooltip(b, long)
+		})
+	}, 800, 300)
+	tr.Frame()
+	button, ok := tr.Find("Go")
+	if !ok {
+		t.Fatal("no button")
+	}
+	tr.MoveTo(button.Center())
+	tr.Advance(time.Second)
+	tr.Frame()
+
+	var tip ui.Rect
+	found := false
+	for _, n := range tr.Access().Nodes {
+		if n.Label == long {
+			tip = ui.Rect{X: float32(n.Bounds.X), Y: float32(n.Bounds.Y), W: float32(n.Bounds.W), H: float32(n.Bounds.H)}
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("the tooltip did not show")
+	}
+	if tip.W > 320 {
+		t.Errorf("the tooltip is %v wide, want at most 320", tip.W)
+	}
+	if tip.X < 0 || tip.X+tip.W > 800 {
+		t.Errorf("the tooltip spans x %v..%v, outside the 800-wide window", tip.X, tip.X+tip.W)
+	}
+}
