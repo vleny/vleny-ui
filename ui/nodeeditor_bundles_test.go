@@ -64,6 +64,92 @@ func TestNodeEditorBundlesSelectedEdges(t *testing.T) {
 	}
 }
 
+func TestNodeEditorRepeatedTieSelectsExisting(t *testing.T) {
+	g, r, e1, e2 := nodeEditorBundleSample(t)
+	st := NewNodeEditorState()
+	tr := nodeEditorTester(t, g, r, st)
+	tr.Frame()
+
+	st.Selection.AddEdge(e1.ID)
+	st.Selection.AddEdge(e2.ID)
+	if !st.BundleSelection("") {
+		t.Fatal("bundling failed")
+	}
+	tr.Frame()
+	tie := st.Selection.BundleIDs()
+	if len(tie) != 1 {
+		t.Fatalf("bundling selected %v, want one tie", tie)
+	}
+
+	// The same wires at the same anchor are a no-op: the existing tie is
+	// selected, so the missing preview and the shortcut agree.
+	st.Selection.Clear()
+	st.Selection.AddEdge(e1.ID)
+	st.Selection.AddEdge(e2.ID)
+	if st.BundleSelection("") {
+		t.Fatal("repeating the tie changed the graph")
+	}
+	tr.Frame()
+	if g.BundleCount() != 1 {
+		t.Fatalf("graph has %d ties, want 1", g.BundleCount())
+	}
+	if !st.Selection.HasBundle(tie[0]) {
+		t.Fatal("repeating the tie did not select the existing one")
+	}
+}
+
+func TestNodeEditorDraggedTieLetsSameWiresTieAgain(t *testing.T) {
+	g, r, e1, e2 := nodeEditorBundleSample(t)
+	st := NewNodeEditorState()
+	tr := nodeEditorTester(t, g, r, st)
+	tr.Frame()
+
+	st.Selection.AddEdge(e1.ID)
+	st.Selection.AddEdge(e2.ID)
+	if !st.BundleSelection("") {
+		t.Fatal("bundling failed")
+	}
+	tr.Frame()
+	var first *graph.Bundle
+	for _, b := range g.Bundles() {
+		first = b
+	}
+	start := first.At
+	tr.Press(ui.Point{X: float32(start.X), Y: float32(start.Y)}, 0)
+	tr.MoveTo(ui.Point{X: float32(start.X + 40), Y: float32(start.Y + 20)})
+	tr.Release(ui.Point{X: float32(start.X + 40), Y: float32(start.Y + 20)})
+	tr.Frame()
+
+	// Away from the default anchor the shortcut makes a second tie, so the
+	// preview must show it there instead of disappearing.
+	anchor, ok := st.bundleAnchor([]graph.EdgeID{e1.ID, e2.ID})
+	if !ok {
+		t.Fatal("the tie anchor is unknown")
+	}
+	st.Selection.Clear()
+	st.Selection.AddEdge(e1.ID)
+	st.Selection.AddEdge(e2.ID)
+	if !st.BundleSelection("") {
+		t.Fatal("tying the same wires away from the dragged tie failed")
+	}
+	tr.Frame()
+	if g.BundleCount() != 2 {
+		t.Fatalf("graph has %d ties, want 2", g.BundleCount())
+	}
+	var second *graph.Bundle
+	for _, b := range g.Bundles() {
+		if b.ID != first.ID {
+			second = b
+		}
+	}
+	if second == nil || second.At != anchor {
+		t.Fatalf("second tie at %+v, want the default anchor %v", second, anchor)
+	}
+	if second.At == start.Add(graph.Pt(40, 20)) {
+		t.Fatalf("second tie stayed on the dragged anchor %v", second.At)
+	}
+}
+
 func TestNodeEditorDragsTie(t *testing.T) {
 	g, r, e1, e2 := nodeEditorBundleSample(t)
 	st := NewNodeEditorState()

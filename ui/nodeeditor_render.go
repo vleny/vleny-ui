@@ -857,11 +857,12 @@ func bundleTailWorld(zoom float64) float64 {
 
 // drawBundlePreview shows the tie a shortcut would add for the selected
 // wires. Each wire is drawn as the ghost of the route the tie would give it:
-// port, its lane on the band and its waypoints in travel order, port. The
-// band itself is a dashed outline, so the mark reads as not yet real while the
-// funnel shows exactly which wires are grouped and in what order. A selection
-// that already runs through a tie gets no preview: tying again there is a
-// no-op, and the ties that untie would remove are ringed instead.
+// port, the lanes of ties it already crosses, its new lane and its waypoints
+// in travel order, port. The band itself is a dashed outline, so the mark reads
+// as not yet real while the funnel shows exactly which wires are grouped and in
+// what order. A selection that repeats an existing tie at the same anchor gets
+// no preview: the shortcut selects that tie instead, and the ties that untie
+// would remove are ringed.
 func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zoom float32) {
 	if s.props.Behavior.ReadOnly || len(s.Selection.BundleIDs()) > 0 {
 		return
@@ -872,6 +873,9 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 	}
 	at, ok := s.bundleAnchor(ids)
 	if !ok || !vis.Inflate(24).Contains(at) {
+		return
+	}
+	if s.bundleCoversAt(ids, at) != nil {
 		return
 	}
 	// Order the wires exactly as the tie will: by where they cross the band.
@@ -885,9 +889,6 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 	across := graph.Point{X: -flow.Y, Y: flow.X}
 	wires := make([]previewWire, 0, len(ids))
 	for _, id := range ids {
-		if len(s.proj.bundleLanes[id]) > 0 {
-			return
-		}
 		e := s.active.Edge(id)
 		if e == nil {
 			continue
@@ -921,11 +922,15 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 		if w.to.X < w.from.X {
 			along = graph.Point{X: -1}
 		}
-		// Route the ghost the way the tie will: the lane and the wire's
-		// waypoints merge in travel order, so a bent wire keeps its bends.
+		// Route the ghost the way the tie will: its new lane, the lanes of
+		// ties it already crosses and its waypoints merge in travel order, so
+		// a wire that is tied elsewhere and bent keeps both.
+		lanes := make([]nodeLane, 0, len(s.proj.bundleLanes[w.id])+1)
+		lanes = append(lanes, s.proj.bundleLanes[w.id]...)
+		lanes = append(lanes, nodeLane{at: lane, dir: dir})
 		ghost := s.edgePathThrough(
 			w.from, w.to, along, along, w.to.Sub(w.from),
-			[]nodeLane{{at: lane, dir: dir}}, w.points, straight,
+			lanes, w.points, straight,
 		)
 		s.strokePathDashed(p, ghost, k, zoom, 1.6, col.Alpha(0.5))
 	}

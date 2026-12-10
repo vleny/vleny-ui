@@ -275,14 +275,12 @@ func (s *NodeEditorState) BundleSelection(title string) bool {
 	}
 	// The same wires at the same place would hide a second tie under the
 	// first, and the next delete would look broken. Select the existing one.
-	for _, b := range g.SortedBundles() {
-		if len(b.Edges) == len(edges) && sameEdgeSet(b.Edges, edges) && b.At.Distance(at) <= 1e-6 {
-			s.Selection.Clear()
-			s.Selection.AddBundle(b.ID)
-			s.selectionChanged()
-			s.invalidate()
-			return false
-		}
+	if b := s.bundleCoversAt(edges, at); b != nil {
+		s.Selection.Clear()
+		s.Selection.AddBundle(b.ID)
+		s.selectionChanged()
+		s.invalidate()
+		return false
 	}
 	cmd := graph.NewBundleEdges(g, edges, at, title, "")
 	if cmd == nil {
@@ -449,6 +447,22 @@ func (s *NodeEditorState) bundleAnchor(ids []graph.EdgeID) (graph.Point, bool) {
 		return graph.Point{}, false
 	}
 	return at.Mul(1 / float64(count)), true
+}
+
+// bundleCoversAt returns the existing tie that already cinches exactly edges
+// at at. Cinching there again is a no-op, so the shortcut selects that tie
+// instead of hiding a second one under it; the preview uses the same answer to
+// stay in step with the action.
+func (s *NodeEditorState) bundleCoversAt(edges []graph.EdgeID, at graph.Point) *graph.Bundle {
+	if s.active == nil {
+		return nil
+	}
+	for _, b := range s.active.Bundles() {
+		if len(b.Edges) == len(edges) && sameEdgeSet(b.Edges, edges) && b.At.Distance(at) <= 1e-6 {
+			return b
+		}
+	}
+	return nil
 }
 
 // sameEdgeSet reports whether two edge lists hold the same IDs.
