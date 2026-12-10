@@ -845,6 +845,14 @@ func (s *NodeEditorState) finishPressNode() {
 
 func (s *NodeEditorState) finishPressGroup() {
 	id := s.input.press.group
+	if gr := s.active.Group(id); gr != nil && s.groupChevronAt(gr, s.input.pressAt) {
+		// A click on the chevron is the group's disclosure: it folds or
+		// unfolds instead of narrowing the selection. The press already made
+		// the group selected, so a drag off the chevron still moves it.
+		if s.SetGroupCollapsed(id, !gr.Collapsed) {
+			return
+		}
+	}
 	if s.input.drag.additive {
 		if s.input.selBefore.HasGroup(id) {
 			s.Selection.ToggleGroup(id)
@@ -1520,9 +1528,19 @@ func (s *NodeEditorState) updateCursor() {
 				if !readOnly {
 					cur = style.CursorCrosshair
 				}
-			case hitNode, hitGroup, hitBundle, hitReroute:
+			case hitNode, hitBundle, hitReroute:
 				if !readOnly {
 					cur = style.CursorMove
+				}
+			case hitGroup:
+				if !readOnly {
+					// The chevron is a control, not a grip: point at it, and
+					// keep the move cursor on the rest of the frame.
+					if gr := s.active.Group(s.input.hover.group); gr != nil && s.groupChevronAt(gr, s.input.lastWorld) {
+						cur = style.CursorPointer
+					} else {
+						cur = style.CursorMove
+					}
 				}
 			case hitAddAnchor:
 				if !readOnly {
@@ -1858,7 +1876,12 @@ func (s *NodeEditorState) doubleClick(hit nodeEditorHit) {
 	case hitGroup:
 		// SetGroupCollapsed keeps the gesture on the history and respects
 		// ReadOnly, which a bare double click must not bypass. A host that
-		// edits the title takes the title-bar click instead.
+		// edits the title takes the title-bar click instead. The chevron is
+		// a control: its clicks already fold or unfold the group on release,
+		// so a second press there must not also rename or toggle it.
+		if gr := s.active.Group(hit.group); gr != nil && s.groupChevronAt(gr, s.input.pressAt) {
+			return
+		}
 		if gr := s.active.Group(hit.group); gr != nil {
 			if s.props.Behavior.InlineTextEditing && s.groupTitleAt(gr, s.input.pressAt) && s.openGroupTitleEditor(gr.ID) {
 				return
@@ -1877,6 +1900,27 @@ func (s *NodeEditorState) doubleClick(hit nodeEditorHit) {
 			cb(hit.annotation)
 		}
 	}
+}
+
+// groupChevronAt reports whether a world point lies on a group header's
+// disclosure chevron. The mark occupies the header's leading square, which
+// ends where the title begins; a click there folds or unfolds the group and
+// the rest of the header keeps its drag and double-click gestures.
+func (s *NodeEditorState) groupChevronAt(gr *graph.Group, world graph.Point) bool {
+	if gr == nil {
+		return false
+	}
+	r := groupFrame(gr)
+	if r.Empty() {
+		return false
+	}
+	h := float64(nodeGroupHeader)
+	if gr.Collapsed || h > r.H {
+		h = r.H
+	}
+	size := float64(nodeGroupHeader)
+	return world.X >= r.X && world.X < r.X+size &&
+		world.Y >= r.Y && world.Y < r.Y+h
 }
 
 // groupTitleAt reports whether a world point lies on a group's title bar.
