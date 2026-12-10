@@ -944,6 +944,16 @@ func dockPointOn(p ui.Point, elements []ui.Element) bool {
 	return false
 }
 
+// floatMinimum returns the smallest box a floating panel takes, raised by
+// the chosen view's own minimum.
+func floatMinimum(f *DockFloat, w, h float32) (float32, float32) {
+	if f != nil && len(f.Tabs) > 0 {
+		t := f.Tabs[dockClampIndex(f.Selected, len(f.Tabs))]
+		w, h = max(w, t.MinWidth), max(h, t.MinHeight)
+	}
+	return w, h
+}
+
 // floatHandles draws the eight resize grips around a floating panel.
 func (s *dockRenderState) floatHandles(f *DockFloat, fs *dockFloatSignals) {
 	g := dockFloatHandle
@@ -1038,26 +1048,27 @@ func (s *dockRenderState) gripPointer(handle ui.Element, f *DockFloat, fs *dockF
 			nx, ny, nw, nh := x, y, w, h
 			// The grip moves its edge; the edge opposite stays put, the
 			// float keeps its least size, and a leading edge stops at the
-			// dock's.
+			// dock's. The chosen view may ask for more than the kit's floor.
+			minW, minH := floatMinimum(f, dockFloatMinWidth, dockFloatMinHeight)
 			if g.left {
 				dx = max(dx, -nx)
-				if nw-dx >= dockFloatMinWidth {
+				if nw-dx >= minW {
 					nx += dx
 					nw -= dx
 				}
 			}
 			if g.right {
-				nw = max(dockFloatMinWidth, nw+dx)
+				nw = max(minW, nw+dx)
 			}
 			if g.top {
 				dy = max(dy, -ny)
-				if nh-dy >= dockFloatMinHeight {
+				if nh-dy >= minH {
 					ny += dy
 					nh -= dy
 				}
 			}
 			if g.bottom {
-				nh = max(dockFloatMinHeight, nh+dy)
+				nh = max(minH, nh+dy)
 			}
 			if nx == x && ny == y && nw == w && nh == h {
 				return

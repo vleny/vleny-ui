@@ -49,6 +49,7 @@ tabs := vui.NewDockTabset(
 - `Group` 指向 `DockProps.Groups` 里的名字，标签条会在标题前画一个该组的圆点。
 - `NoClose` 隐藏这个标签的关闭按钮；`NoPopout` 隐藏它的弹出菜单项。
 - `Disabled` 让标签变灰，不接点选、键盘选择、拖动、关闭和菜单；如果调用方把它设为选中项，正文仍会显示。
+- `MinWidth` / `MinHeight` 抬高它被选中时的最小空间：左右边缘面板用 `MinWidth`，上下边缘面板用 `MinHeight`，浮窗两个方向都用；分隔线与手柄停在库的下限与该视图下限的较大值。
 
 未保存点、问题数这种“标题后面的小标记”放在 `DockProps.TabTrailing`，属于标签条构造的一部分：
 
@@ -133,6 +134,8 @@ type DockTab struct {
     NoPopout  bool
     KeepAlive bool
     Disabled  bool
+    MinWidth  float32
+    MinHeight float32
 }
 ```
 
@@ -157,6 +160,7 @@ type DockGroup struct {
 | NoPopout | bool | 即使 dock 给了 `OnPopout` 与弹出文案，也不画这个标签的弹出项。 |
 | KeepAlive | bool | 未被选中时正文仍保持构建并隐藏，滚动、焦点与组件内的信号状态不会因切换标签而丢。关闭的边缘面板也会为它保留正文；跨标签组移动与最大化仍会重建。 |
 | Disabled | bool | 变灰且不接指针与键盘：不能点选、拖动、关闭、弹出或打开菜单。调用方仍可把它设为选中项，正文照常显示。 |
+| MinWidth / MinHeight | float32 | 这个视图在边缘面板或浮窗里被选中时的最小宽高（DIP）；零取库的默认下限。 |
 
 ### DockGroup
 

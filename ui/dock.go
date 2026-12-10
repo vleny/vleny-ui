@@ -85,6 +85,12 @@ type DockTab struct {
 	// choosing it, dragging it, closing it or opening its menu. A disabled
 	// tab chosen by the caller still shows its body.
 	Disabled bool `json:"disabled,omitempty"`
+	// MinWidth and MinHeight are the smallest box this view asks for when it
+	// is chosen in a border or a floating panel, in DIPs. Zero leaves the
+	// kit's default. The divider and the float grip stop at the larger of
+	// this and the kit's own floor.
+	MinWidth  float32 `json:"minWidth,omitempty"`
+	MinHeight float32 `json:"minHeight,omitempty"`
 }
 
 // DockNode is one node of the dock tree. The zero value is a tabset without
