@@ -25,14 +25,14 @@ const (
 	modeRerouteDrag
 	modePressEmpty
 	modePressContext
-	modeNodeDrag
+	// modeDrag moves every selected entity as one set. The press modes that
+	// precede it remember which entity took the press, for a click that
+	// collapses the selection on release.
+	modeDrag
 	modeResize
 	modeGroupResize
 	modeAnnotationResize
-	modeGroupDrag
 	modeGroupRegion
-	modeAnnotationDrag
-	modeBundleDrag
 	modeMarquee
 	modeLink
 	modePan
@@ -85,20 +85,22 @@ type nodeEditorDrag struct {
 	start      graph.Point
 	localStart graph.Point
 	additive   bool
-	nodes      []graph.NodeID
-	before     map[graph.NodeID]graph.Point
-	baseBounds graph.Rect
-	group      graph.GroupID
-	groupBase  graph.Rect
-	bundle     graph.BundleID
-	bundleAt   graph.Point
-	anns       []graph.AnnotationID
-	// annsBase is where the dragged notes sat at the press; every frame
-	// translates it, so the notes do not accumulate per-frame deltas.
-	annsBase map[graph.AnnotationID]graph.Rect
-	gesture  string
-	applied  bool
-	moved    bool
+	// nodes, groups, anns and bundles are the selection's movable entities,
+	// captured once at the press. A group brings its members: nodes the group
+	// moves but the user did not select are appended to nodes, with the same
+	// before position every frame translates.
+	nodes       []graph.NodeID
+	before      map[graph.NodeID]graph.Point
+	groups      []graph.GroupID
+	groupsBase  map[graph.GroupID]graph.GroupState
+	anns        []graph.AnnotationID
+	annsBase    map[graph.AnnotationID]graph.Rect
+	bundles     []graph.BundleID
+	bundlesBase map[graph.BundleID]graph.Point
+	baseBounds  graph.Rect
+	gesture     string
+	applied     bool
+	moved       bool
 	// edge and point name a link waypoint being dragged; pointsBefore is the
 	// full route at the press, so every move derives from it.
 	edge         graph.EdgeID
@@ -323,43 +325,25 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 	case hitNode:
 		s.selectNode(hit.node, additive)
 		s.raiseOnSelect(hit.node)
-		s.prepareNodeDrag(hit.node, additive)
+		s.prepareSelectionDrag(uint64(hit.node), additive)
 		s.input.mode = modePressNode
 		s.updateCursor()
 		return true
 	case hitGroup:
 		s.selectGroup(hit.group, additive)
-		s.input.drag.group = hit.group
-		s.input.drag.additive = additive
-		s.input.drag.localStart = s.input.lastLocal
-		s.input.drag.start = s.input.lastWorld
-		if gr := s.active.Group(hit.group); gr != nil {
-			s.input.drag.groupBase = gr.Rect
-			s.input.drag.gesture = s.nextGesture("group", uint64(hit.group))
-		}
+		s.prepareSelectionDrag(uint64(hit.group), additive)
 		s.input.mode = modePressGroup
 		s.updateCursor()
 		return true
 	case hitAnnotation:
 		s.selectAnnotation(hit.annotation, additive)
-		s.input.drag.localStart = s.input.lastLocal
-		s.input.drag.start = s.input.lastWorld
-		s.input.drag.anns = s.Selection.AnnotationIDs()
-		s.input.drag.annsBase = s.annotationRects(s.input.drag.anns)
-		s.input.drag.additive = additive
-		s.input.drag.gesture = s.nextGesture("note", uint64(hit.annotation))
+		s.prepareSelectionDrag(uint64(hit.annotation), additive)
 		s.input.mode = modePressAnnotation
 		s.updateCursor()
 		return true
 	case hitBundle:
 		s.selectBundle(hit.bundle, additive)
-		s.input.drag.localStart = s.input.lastLocal
-		s.input.drag.start = s.input.lastWorld
-		s.input.drag.bundle = hit.bundle
-		if b := s.active.Bundle(hit.bundle); b != nil {
-			s.input.drag.bundleAt = b.At
-			s.input.drag.gesture = s.nextGesture("bundle", uint64(hit.bundle))
-		}
+		s.prepareSelectionDrag(uint64(hit.bundle), additive)
 		s.input.mode = modePressBundle
 		s.updateCursor()
 		return true
@@ -417,6 +401,10 @@ func (s *NodeEditorState) raiseOnSelect(id graph.NodeID) {
 	}
 }
 
+// selectNode and its siblings keep a multi-selection when the press lands on
+// a member: the drag that follows moves the whole set. A press that never
+// moves collapses to the pressed entity on release, which is where a plain
+// click picks one item out of several.
 func (s *NodeEditorState) selectNode(id graph.NodeID, additive bool) {
 	if additive {
 		if !s.Selection.HasNode(id) {
@@ -425,7 +413,7 @@ func (s *NodeEditorState) selectNode(id graph.NodeID, additive bool) {
 		}
 		return
 	}
-	if !s.Selection.HasNode(id) || s.Selection.Count() != 1 {
+	if !s.Selection.HasNode(id) {
 		s.Selection.Clear()
 		s.Selection.AddNode(id)
 		s.selectionChanged()
@@ -450,7 +438,7 @@ func (s *NodeEditorState) selectGroup(id graph.GroupID, additive bool) {
 		}
 		return
 	}
-	if !s.Selection.HasGroup(id) || s.Selection.Count() != 1 {
+	if !s.Selection.HasGroup(id) {
 		s.Selection.Clear()
 		s.Selection.AddGroup(id)
 		s.selectionChanged()
@@ -465,27 +453,11 @@ func (s *NodeEditorState) selectAnnotation(id graph.AnnotationID, additive bool)
 		}
 		return
 	}
-	if !s.Selection.HasAnnotation(id) || s.Selection.Count() != 1 {
+	if !s.Selection.HasAnnotation(id) {
 		s.Selection.Clear()
 		s.Selection.AddAnnotation(id)
 		s.selectionChanged()
 	}
-}
-
-// annotationRects captures the frames a note drag starts from. The drag
-// translates these each frame, so the notes follow the pointer rather than
-// summing the deltas of every move event.
-func (s *NodeEditorState) annotationRects(ids []graph.AnnotationID) map[graph.AnnotationID]graph.Rect {
-	out := make(map[graph.AnnotationID]graph.Rect, len(ids))
-	if s.active == nil {
-		return out
-	}
-	for _, id := range ids {
-		if a := s.active.Annotation(id); a != nil {
-			out[id] = a.Rect
-		}
-	}
-	return out
 }
 
 func (s *NodeEditorState) selectBundle(id graph.BundleID, additive bool) {
@@ -496,34 +468,80 @@ func (s *NodeEditorState) selectBundle(id graph.BundleID, additive bool) {
 		}
 		return
 	}
-	if !s.Selection.HasBundle(id) || s.Selection.Count() != 1 {
+	if !s.Selection.HasBundle(id) {
 		s.Selection.Clear()
 		s.Selection.AddBundle(id)
 		s.selectionChanged()
 	}
 }
 
-func (s *NodeEditorState) prepareNodeDrag(id graph.NodeID, additive bool) {
-	ids := s.Selection.NodeIDs()
-	if !s.Selection.HasNode(id) || len(ids) == 0 {
-		ids = []graph.NodeID{id}
+// prepareSelectionDrag captures every movable entity in the selection and the
+// frame a group contributes. Nodes the selection does not name but a selected
+// group moves join the same before map, so they translate with the frame.
+func (s *NodeEditorState) prepareSelectionDrag(anchor uint64, additive bool) {
+	g := s.active
+	d := &s.input.drag
+	d.localStart = s.input.lastLocal
+	d.start = s.input.lastWorld
+	d.additive = additive
+	d.gesture = s.nextGesture("move", anchor)
+	d.before = map[graph.NodeID]graph.Point{}
+	d.groupsBase = map[graph.GroupID]graph.GroupState{}
+	d.annsBase = map[graph.AnnotationID]graph.Rect{}
+	d.bundlesBase = map[graph.BundleID]graph.Point{}
+	if g == nil {
+		return
 	}
-	s.input.drag.nodes = ids
-	s.input.drag.localStart = s.input.lastLocal
-	s.input.drag.start = s.input.lastWorld
-	s.input.drag.before = make(map[graph.NodeID]graph.Point, len(ids))
 	var bounds graph.Rect
-	for _, nid := range ids {
-		if n := s.active.Node(nid); n != nil {
-			s.input.drag.before[nid] = n.Position
-			if gm := s.proj.geom[nid]; gm != nil && !gm.hidden {
-				bounds = bounds.Union(gm.rect)
-			}
+	addNode := func(id graph.NodeID) {
+		n := g.Node(id)
+		if n == nil {
+			return
+		}
+		if _, ok := d.before[id]; ok {
+			return
+		}
+		d.before[id] = n.Position
+		d.nodes = append(d.nodes, id)
+		if gm := s.proj.geom[id]; gm != nil && !gm.hidden {
+			bounds = bounds.Union(gm.rect)
 		}
 	}
-	s.input.drag.baseBounds = bounds
-	s.input.drag.additive = additive
-	s.input.drag.gesture = s.nextGesture("nodes", uint64(id))
+	for _, id := range s.Selection.NodeIDs() {
+		addNode(id)
+	}
+	for _, id := range s.Selection.GroupIDs() {
+		gr := g.Group(id)
+		if gr == nil {
+			continue
+		}
+		d.groups = append(d.groups, id)
+		d.groupsBase[id] = graph.StateOfGroup(gr)
+		bounds = bounds.Union(groupFrame(gr))
+		for _, nid := range g.Members(id) {
+			addNode(nid)
+		}
+	}
+	for _, id := range s.Selection.AnnotationIDs() {
+		if a := g.Annotation(id); a != nil {
+			d.anns = append(d.anns, id)
+			d.annsBase[id] = a.Rect
+			bounds = bounds.Union(a.Rect)
+		}
+	}
+	for _, id := range s.Selection.BundleIDs() {
+		if b := g.Bundle(id); b != nil {
+			d.bundles = append(d.bundles, id)
+			d.bundlesBase[id] = b.At
+			bounds = bounds.Union(graph.Rect{X: b.At.X, Y: b.At.Y})
+		}
+	}
+	d.baseBounds = bounds
+	if len(d.groups) > 0 {
+		// Dragging a frame is not a node drop: the pointer is inside the
+		// frame it moves, so membership must stay as it is.
+		d.drop = 0
+	}
 }
 
 func (s *NodeEditorState) startLink(port graph.PortID) {
@@ -601,17 +619,17 @@ func (s *NodeEditorState) pointerMove(ev ui.PointerEvent) bool {
 		s.View = s.View.PanBy(d)
 		s.notifyView()
 		return true
-	case modePressNode:
+	case modePressNode, modePressGroup, modePressAnnotation, modePressBundle:
 		if s.props.Behavior.ReadOnly || s.dragDistance() < s.dragThreshold() {
 			return true
 		}
-		s.input.mode = modeNodeDrag
+		s.input.mode = modeDrag
 		s.input.drag.moved = true
 		s.updateCursor()
-		s.applyNodeDrag(world)
+		s.applySelectionDrag(world)
 		return true
-	case modeNodeDrag:
-		s.applyNodeDrag(world)
+	case modeDrag:
+		s.applySelectionDrag(world)
 		return true
 	case modeResize:
 		s.applyNodeResize(world, ev.Mods&ui.Shift != 0)
@@ -625,42 +643,6 @@ func (s *NodeEditorState) pointerMove(ev ui.PointerEvent) bool {
 	case modeGroupRegion:
 		s.input.gregion.rect = graph.RectBetween(s.input.gregion.start, world)
 		s.invalidate()
-		return true
-	case modePressGroup:
-		if s.props.Behavior.ReadOnly || s.dragDistance() < s.dragThreshold() {
-			return true
-		}
-		s.input.mode = modeGroupDrag
-		s.input.drag.moved = true
-		s.updateCursor()
-		s.applyGroupDrag(world)
-		return true
-	case modeGroupDrag:
-		s.applyGroupDrag(world)
-		return true
-	case modePressAnnotation:
-		if s.props.Behavior.ReadOnly || s.dragDistance() < s.dragThreshold() {
-			return true
-		}
-		s.input.mode = modeAnnotationDrag
-		s.input.drag.moved = true
-		s.updateCursor()
-		s.applyAnnotationDrag(world)
-		return true
-	case modeAnnotationDrag:
-		s.applyAnnotationDrag(world)
-		return true
-	case modePressBundle:
-		if s.props.Behavior.ReadOnly || s.dragDistance() < s.dragThreshold() {
-			return true
-		}
-		s.input.mode = modeBundleDrag
-		s.input.drag.moved = true
-		s.updateCursor()
-		s.applyBundleDrag(world)
-		return true
-	case modeBundleDrag:
-		s.applyBundleDrag(world)
 		return true
 	case modePressReroute:
 		if s.props.Behavior.ReadOnly || s.dragDistance() < s.dragThreshold() {
@@ -765,27 +747,15 @@ func (s *NodeEditorState) pointerUp(ev ui.PointerEvent) bool {
 	}
 	switch was {
 	case modePressNode:
-		if s.input.drag.additive && s.input.selBefore.HasNode(s.input.press.node) {
-			s.Selection.ToggleNode(s.input.press.node)
-			s.selectionChanged()
-		}
+		s.finishPressNode()
 	case modePressGroup:
-		if s.input.drag.additive && s.input.selBefore.HasGroup(s.input.press.group) {
-			s.Selection.ToggleGroup(s.input.press.group)
-			s.selectionChanged()
-		}
+		s.finishPressGroup()
 	case modePressAnnotation:
-		if s.input.drag.additive && s.input.selBefore.HasAnnotation(s.input.press.annotation) {
-			s.Selection.ToggleAnnotation(s.input.press.annotation)
-			s.selectionChanged()
-		}
+		s.finishPressAnnotation()
 	case modePressBundle:
-		if s.input.drag.additive && s.input.selBefore.HasBundle(s.input.press.bundle) {
-			s.Selection.ToggleBundle(s.input.press.bundle)
-			s.selectionChanged()
-		}
-	case modeNodeDrag:
-		s.commitNodeDrag()
+		s.finishPressBundle()
+	case modeDrag:
+		s.commitSelectionDrag()
 	case modeResize:
 		// A click that never resized toggles, as a click on the body does; a
 		// drag keeps the selection it resized.
@@ -800,12 +770,6 @@ func (s *NodeEditorState) pointerUp(ev ui.PointerEvent) bool {
 		s.commitAnnotationResize()
 	case modeGroupRegion:
 		s.finishGroupRegion()
-	case modeGroupDrag:
-		s.commitGroupDrag()
-	case modeAnnotationDrag:
-		s.commitAnnotationDrag()
-	case modeBundleDrag:
-		s.commitBundleDrag()
 	case modeRerouteDrag:
 		s.commitPointDrag()
 	case modeMarquee:
@@ -860,6 +824,73 @@ func (s *NodeEditorState) resetInteraction() {
 	s.invalidate()
 }
 
+// A press that never became a drag is a click. The press kept a multi-
+// selection so a drag could move it; the click now narrows to the pressed
+// entity, or toggles it when the press was additive.
+func (s *NodeEditorState) finishPressNode() {
+	id := s.input.press.node
+	if s.input.drag.additive {
+		if s.input.selBefore.HasNode(id) {
+			s.Selection.ToggleNode(id)
+			s.selectionChanged()
+		}
+		return
+	}
+	if s.input.selBefore.HasNode(id) && s.input.selBefore.Count() > 1 {
+		s.Selection.Clear()
+		s.Selection.AddNode(id)
+		s.selectionChanged()
+	}
+}
+
+func (s *NodeEditorState) finishPressGroup() {
+	id := s.input.press.group
+	if s.input.drag.additive {
+		if s.input.selBefore.HasGroup(id) {
+			s.Selection.ToggleGroup(id)
+			s.selectionChanged()
+		}
+		return
+	}
+	if s.input.selBefore.HasGroup(id) && s.input.selBefore.Count() > 1 {
+		s.Selection.Clear()
+		s.Selection.AddGroup(id)
+		s.selectionChanged()
+	}
+}
+
+func (s *NodeEditorState) finishPressAnnotation() {
+	id := s.input.press.annotation
+	if s.input.drag.additive {
+		if s.input.selBefore.HasAnnotation(id) {
+			s.Selection.ToggleAnnotation(id)
+			s.selectionChanged()
+		}
+		return
+	}
+	if s.input.selBefore.HasAnnotation(id) && s.input.selBefore.Count() > 1 {
+		s.Selection.Clear()
+		s.Selection.AddAnnotation(id)
+		s.selectionChanged()
+	}
+}
+
+func (s *NodeEditorState) finishPressBundle() {
+	id := s.input.press.bundle
+	if s.input.drag.additive {
+		if s.input.selBefore.HasBundle(id) {
+			s.Selection.ToggleBundle(id)
+			s.selectionChanged()
+		}
+		return
+	}
+	if s.input.selBefore.HasBundle(id) && s.input.selBefore.Count() > 1 {
+		s.Selection.Clear()
+		s.Selection.AddBundle(id)
+		s.selectionChanged()
+	}
+}
+
 func (s *NodeEditorState) cancelGesture() {
 	if s.input.drag.applied || s.input.resize.applied || s.input.gresize.applied || s.input.aresize.applied {
 		s.History.Undo(s.active)
@@ -871,75 +902,49 @@ func (s *NodeEditorState) cancelGesture() {
 		s.input.mode == modePressBundle || s.input.mode == modePressEdge ||
 		s.input.mode == modePressReroute || s.input.mode == modeRerouteDrag ||
 		s.input.mode == modePressEmpty || s.input.mode == modeResize ||
-		s.input.mode == modeGroupResize || s.input.mode == modeAnnotationResize {
+		s.input.mode == modeGroupResize || s.input.mode == modeAnnotationResize ||
+		s.input.mode == modeDrag {
 		s.Selection = s.input.selBefore.Clone()
 		s.selectionChanged()
 	}
 	s.resetInteraction()
 }
 
-func (s *NodeEditorState) applyNodeDrag(world graph.Point) {
+// applySelectionDrag translates every movable entity in the gesture from its
+// state at the press. A group frame and its members share the delta, so the
+// frame never drifts from the nodes it holds. The guide snap uses the union of
+// the moving entities as one bounds.
+func (s *NodeEditorState) applySelectionDrag(world graph.Point) {
+	d := &s.input.drag
 	g := s.active
-	if g == nil || len(s.input.drag.nodes) == 0 {
+	if g == nil || d.gesture == "" {
 		return
 	}
-	delta := world.Sub(s.input.drag.start)
-	delta, guides := s.snapDrag(delta, s.input.drag.baseBounds, s.input.drag.nodes)
+	delta := world.Sub(d.start)
+	delta, guides := s.snapDrag(delta, d.baseBounds, d.nodes)
 	s.input.guides = guides
-	after := make(map[graph.NodeID]graph.Point, len(s.input.drag.before))
-	for id, start := range s.input.drag.before {
-		after[id] = start.Add(delta)
-	}
-	cmd := graph.NewMoveNodes(s.input.drag.before, after, s.input.drag.gesture)
+	cmd := graph.NewMoveSelection(d.before, d.groupsBase, d.annsBase, d.bundlesBase, delta, d.gesture)
+	cmd.Name = s.selectionDragLabel()
 	if err := s.History.Do(g, cmd); err != nil {
 		return
 	}
-	s.input.drag.applied = true
-	s.updateGeometryFor(s.input.drag.nodes)
-	s.updateDropGroup()
-	s.invalidate()
-}
-
-func (s *NodeEditorState) applyGroupDrag(world graph.Point) {
-	g := s.active
-	if g == nil || s.input.drag.group == 0 {
-		return
+	d.applied = true
+	if len(d.nodes) > 0 {
+		s.updateGeometryFor(d.nodes)
 	}
-	gr := g.Group(s.input.drag.group)
-	if gr == nil {
-		return
+	for _, id := range d.bundles {
+		s.updateBundleGeometry(g.Bundle(id))
 	}
-	delta := world.Sub(s.input.drag.start)
-	after := s.input.drag.groupBase.Translate(delta)
-	cmd := graph.NewMoveGroup(g, s.input.drag.group, after, s.input.drag.gesture)
-	if cmd == nil {
-		return
+	if len(d.nodes) == 0 && len(d.bundles) == 0 {
+		// Only frames and notes moved; they are drawn from the graph, so the
+		// projection stays valid and no rebuild is needed.
+		s.proj.rev = g.Revision()
 	}
-	if err := s.History.Do(g, cmd); err != nil {
-		return
+	if len(d.groups) == 0 && len(d.nodes) > 0 {
+		// A frame drag is not a node drop: its pointer is inside the frame it
+		// moves, which would otherwise swallow every dragged node.
+		s.updateDropGroup()
 	}
-	s.input.drag.applied = true
-	members := g.Members(s.input.drag.group)
-	s.updateGeometryFor(members)
-	s.invalidate()
-}
-
-func (s *NodeEditorState) applyAnnotationDrag(world graph.Point) {
-	g := s.active
-	if g == nil || len(s.input.drag.anns) == 0 {
-		return
-	}
-	delta := world.Sub(s.input.drag.start)
-	cmd := graph.NewMoveAnnotationsFrom(s.input.drag.annsBase, delta, s.input.drag.gesture)
-	if cmd == nil || len(cmd.Before) == 0 {
-		return
-	}
-	if err := s.History.Do(g, cmd); err != nil {
-		return
-	}
-	s.input.drag.applied = true
-	// Notes are drawn from their own rect; the projection did not change.
-	s.proj.rev = g.Revision()
 	s.invalidate()
 }
 
@@ -983,93 +988,128 @@ func (s *NodeEditorState) commitPointDrag() {
 	s.invalidate()
 }
 
-func (s *NodeEditorState) applyBundleDrag(world graph.Point) {
+// commitSelectionDrag closes a move gesture. It adds the side effects that
+// need the release state: drop membership for a node drag and the group frames
+// that grow to keep their members. They ride on the same gesture, so undo
+// restores the whole selection in one step.
+func (s *NodeEditorState) commitSelectionDrag() {
+	d := &s.input.drag
 	g := s.active
-	if g == nil || s.input.drag.bundle == 0 {
+	if g == nil || !d.moved || !d.applied || s.props.Behavior.ReadOnly {
 		return
 	}
-	at := s.input.drag.bundleAt.Add(world.Sub(s.input.drag.start))
-	cmd := graph.NewMoveBundle(g, s.input.drag.bundle, at, s.input.drag.gesture)
-	if cmd == nil {
-		return
+	var membershipBefore, membershipAfter map[graph.NodeID]graph.GroupID
+	if len(d.groups) == 0 && len(d.nodes) > 0 {
+		membershipBefore, membershipAfter = s.dropMembership()
 	}
-	if err := s.History.Do(g, cmd); err != nil {
-		return
-	}
-	s.input.drag.applied = true
-	s.updateBundleGeometry(g.Bundle(s.input.drag.bundle))
-	s.invalidate()
-}
-
-func (s *NodeEditorState) commitNodeDrag() {
-	if !s.input.drag.moved || !s.input.drag.applied {
-		return
-	}
-	g := s.active
-	if g == nil {
-		return
-	}
-	groupsBefore, groupsAfter := s.dropMembership()
-	after := make(map[graph.NodeID]graph.Point, len(s.input.drag.nodes))
-	finalGroups := make(map[graph.NodeID]graph.GroupID, len(s.input.drag.nodes))
-	for _, id := range s.input.drag.nodes {
+	nodesAfter := make(map[graph.NodeID]graph.Point, len(d.nodes))
+	finalGroups := make(map[graph.NodeID]graph.GroupID, len(d.nodes))
+	for _, id := range d.nodes {
 		if n := g.Node(id); n != nil {
-			after[id] = n.Position
+			nodesAfter[id] = n.Position
 			finalGroups[id] = n.Group
 		}
 	}
-	if len(after) == 0 {
-		return
-	}
-	for id, group := range groupsAfter {
+	for id, group := range membershipAfter {
 		finalGroups[id] = group
 	}
-	var framesBefore, framesAfter map[graph.GroupID]graph.GroupState
-	if !s.props.Behavior.DisableAutoFitGroups {
-		framesBefore, framesAfter = s.growGroupFrames(g, finalGroups)
+	groupsBefore := make(map[graph.GroupID]graph.GroupState, len(d.groupsBase))
+	for id, state := range d.groupsBase {
+		groupsBefore[id] = state
 	}
-	// The release frame carries the membership and frame changes, so the
-	// whole drag stays one undo step even though only the move ran per frame.
-	cmd := graph.NewMoveNodes(s.input.drag.before, after, s.input.drag.gesture)
-	cmd.GroupsBefore, cmd.GroupsAfter = groupsBefore, groupsAfter
-	cmd.FramesBefore, cmd.FramesAfter = framesBefore, framesAfter
+	groupsAfter := make(map[graph.GroupID]graph.GroupState, len(d.groupsBase))
+	for id := range d.groupsBase {
+		if gr := g.Group(id); gr != nil {
+			groupsAfter[id] = graph.StateOfGroup(gr)
+		}
+	}
+	if !s.props.Behavior.DisableAutoFitGroups {
+		grownBefore, grownAfter := s.growGroupFrames(g, finalGroups)
+		for id, state := range grownAfter {
+			if _, ok := groupsAfter[id]; !ok {
+				// This frame did not travel with the gesture, so its state at
+				// release is the state the gesture started from.
+				if before, ok := grownBefore[id]; ok {
+					groupsBefore[id] = before
+				}
+			}
+			groupsAfter[id] = state
+		}
+	}
+	notesAfter := make(map[graph.AnnotationID]graph.Rect, len(d.anns))
+	for _, id := range d.anns {
+		if a := g.Annotation(id); a != nil {
+			notesAfter[id] = a.Rect
+		}
+	}
+	bundlesAfter := make(map[graph.BundleID]graph.Point, len(d.bundles))
+	for _, id := range d.bundles {
+		if b := g.Bundle(id); b != nil {
+			bundlesAfter[id] = b.At
+		}
+	}
+	cmd := &graph.MoveSelectionCommand{
+		Name:             s.selectionDragLabel(),
+		Gesture:          d.gesture,
+		NodesBefore:      d.before,
+		NodesAfter:       nodesAfter,
+		GroupsBefore:     groupsBefore,
+		GroupsAfter:      groupsAfter,
+		NotesBefore:      d.annsBase,
+		NotesAfter:       notesAfter,
+		BundlesBefore:    d.bundlesBase,
+		BundlesAfter:     bundlesAfter,
+		MembershipBefore: membershipBefore,
+		MembershipAfter:  membershipAfter,
+	}
 	if err := s.History.Do(g, cmd); err != nil {
 		return
 	}
 	// Membership and a grown frame do not change ports or wires.
 	s.proj.rev = g.Revision()
-	if len(groupsAfter) > 0 {
-		s.pendingChange(NodeEditorChangeGroup, "Move to group", s.input.drag.nodes, nil, groupRefs([]graph.GroupID{s.input.drag.drop})...)
+	if len(membershipAfter) > 0 {
+		s.pendingChange(NodeEditorChangeGroup, "Move to group", d.nodes, nil, groupRefs([]graph.GroupID{d.drop})...)
 	}
-	s.Selection.Clear()
-	for _, id := range s.input.drag.nodes {
-		if s.active.Node(id) != nil {
-			s.Selection.AddNode(id)
-		}
+	// The selection stays as it was: a drag moves the set the press deferred.
+	// It also names what the host hears about, so a moved group reports a
+	// group rather than the members the frame carried along.
+	selectedNodes := s.Selection.NodeIDs()
+	refs := make([]graph.EntityRef, 0, len(d.groups)+len(d.anns)+len(d.bundles))
+	for _, id := range d.groups {
+		refs = append(refs, graph.GroupRef(id))
 	}
-	s.selectionChanged()
-	s.pendingChange(NodeEditorChangeMove, "Move", s.input.drag.nodes, nil)
+	for _, id := range d.anns {
+		refs = append(refs, graph.AnnotationRef(id))
+	}
+	for _, id := range d.bundles {
+		refs = append(refs, graph.BundleRef(id))
+	}
+	switch {
+	case len(selectedNodes) > 0:
+		s.pendingChange(NodeEditorChangeMove, cmd.Label(), selectedNodes, nil, refs...)
+	case len(d.groups) > 0:
+		s.pendingChange(NodeEditorChangeGroup, cmd.Label(), nil, nil, refs...)
+	case len(d.anns) > 0:
+		s.pendingChange(NodeEditorChangeMove, cmd.Label(), nil, nil, refs...)
+	case len(d.bundles) > 0:
+		s.pendingChange(NodeEditorChangeBundle, cmd.Label(), nil, nil, refs...)
+	}
 }
 
-func (s *NodeEditorState) commitBundleDrag() {
-	if !s.input.drag.moved || !s.input.drag.applied {
-		return
+// selectionDragLabel names the undo step after what the gesture moved. The
+// selected nodes count excludes the members a selected group carries, so a
+// lone frame keeps the Move group label.
+func (s *NodeEditorState) selectionDragLabel() string {
+	d := &s.input.drag
+	switch {
+	case len(s.Selection.NodeIDs()) == 0 && len(d.groups) > 0 && len(d.anns) == 0 && len(d.bundles) == 0:
+		return "Move group"
+	case len(s.Selection.NodeIDs()) == 0 && len(d.groups) == 0 && len(d.anns) > 0 && len(d.bundles) == 0:
+		return "Move note"
+	case len(s.Selection.NodeIDs()) == 0 && len(d.groups) == 0 && len(d.anns) == 0 && len(d.bundles) > 0:
+		return "Move tie"
 	}
-	s.pendingChange(NodeEditorChangeBundle, "Move tie", nil, nil, graph.BundleRef(s.input.drag.bundle))
-}
-
-func (s *NodeEditorState) commitGroupDrag() {
-	if !s.input.drag.moved || !s.input.drag.applied {
-		return
-	}
-	s.pendingChange(NodeEditorChangeGroup, "Move group", nil, nil, graph.GroupRef(s.input.drag.group))
-}
-
-func (s *NodeEditorState) commitAnnotationDrag() {
-	if !s.input.drag.moved || !s.input.drag.applied {
-		return
-	}
-	s.pendingChange(NodeEditorChangeMove, "Move note", nil, nil, annotationRefs(s.input.drag.anns)...)
+	return "Move"
 }
 
 func (s *NodeEditorState) startReconnect() {
@@ -1447,7 +1487,7 @@ func (s *NodeEditorState) updateCursor() {
 		if s.input.link.target != 0 && !s.input.link.valid {
 			cur = style.CursorNotAllowed
 		}
-	case modeNodeDrag, modeGroupDrag, modeBundleDrag:
+	case modeDrag:
 		cur = style.CursorGrabbing
 	case modeResize:
 		cur = nodeResizeCursor(s.input.resize.handle)

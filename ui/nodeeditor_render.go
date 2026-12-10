@@ -1515,7 +1515,7 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 	s.drawResizeHandles(p, ox, oy)
 	s.drawGroupResizeHandles(p, ox, oy)
 	s.drawAnnotationResizeHandles(p, ox, oy)
-	if s.input.mode == modeNodeDrag && s.dropChangesMembership() {
+	if s.input.mode == modeDrag && len(s.input.drag.groups) == 0 && s.dropChangesMembership() {
 		// The frame a release would join is outlined before the drop, so a
 		// drag across several frames shows the one it will land in.
 		if gr := g.Group(s.input.drag.drop); gr != nil {
