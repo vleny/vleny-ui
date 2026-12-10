@@ -92,9 +92,12 @@ type nodeEditorDrag struct {
 	bundle     graph.BundleID
 	bundleAt   graph.Point
 	anns       []graph.AnnotationID
-	gesture    string
-	applied    bool
-	moved      bool
+	// annsBase is where the dragged notes sat at the press; every frame
+	// translates it, so the notes do not accumulate per-frame deltas.
+	annsBase map[graph.AnnotationID]graph.Rect
+	gesture  string
+	applied  bool
+	moved    bool
 	// edge and point name a link waypoint being dragged; pointsBefore is the
 	// full route at the press, so every move derives from it.
 	edge         graph.EdgeID
@@ -338,6 +341,7 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 		s.input.drag.localStart = s.input.lastLocal
 		s.input.drag.start = s.input.lastWorld
 		s.input.drag.anns = s.Selection.AnnotationIDs()
+		s.input.drag.annsBase = s.annotationRects(s.input.drag.anns)
 		s.input.drag.additive = additive
 		s.input.drag.gesture = s.nextGesture("note", uint64(hit.annotation))
 		s.input.mode = modePressAnnotation
@@ -459,6 +463,22 @@ func (s *NodeEditorState) selectAnnotation(id graph.AnnotationID, additive bool)
 		s.Selection.AddAnnotation(id)
 		s.selectionChanged()
 	}
+}
+
+// annotationRects captures the frames a note drag starts from. The drag
+// translates these each frame, so the notes follow the pointer rather than
+// summing the deltas of every move event.
+func (s *NodeEditorState) annotationRects(ids []graph.AnnotationID) map[graph.AnnotationID]graph.Rect {
+	out := make(map[graph.AnnotationID]graph.Rect, len(ids))
+	if s.active == nil {
+		return out
+	}
+	for _, id := range ids {
+		if a := s.active.Annotation(id); a != nil {
+			out[id] = a.Rect
+		}
+	}
+	return out
 }
 
 func (s *NodeEditorState) selectBundle(id graph.BundleID, additive bool) {
@@ -890,7 +910,7 @@ func (s *NodeEditorState) applyAnnotationDrag(world graph.Point) {
 		return
 	}
 	delta := world.Sub(s.input.drag.start)
-	cmd := graph.NewMoveAnnotations(g, s.input.drag.anns, delta, s.input.drag.gesture)
+	cmd := graph.NewMoveAnnotationsFrom(s.input.drag.annsBase, delta, s.input.drag.gesture)
 	if cmd == nil || len(cmd.Before) == 0 {
 		return
 	}
