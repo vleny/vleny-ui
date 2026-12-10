@@ -325,6 +325,15 @@ type DockProps struct {
 	// OnPopout runs when a tab is popped out to a window of the app's own.
 	// No popout entries are drawn without it and DockLabels.PopoutTab.
 	OnPopout func(tab DockTab)
+	// OnTearOff runs when tabs dragged out of this dock are let go where no
+	// dock of the app takes them, with the screen point they were let go at.
+	// A whole tabset dragged by its strip reports all its tabs together. The
+	// kit leaves them in the layout: open a window of the app's own and
+	// remove them with DockRemoveTab. It needs CrossWindow, since only then
+	// does the system's drag leave the window. A drag given up with Escape
+	// does not report, and neither does one another dock took. nil leaves
+	// the tabs where they were.
+	OnTearOff func(tabs []DockTab, at ui.Point)
 	// Labels are the kit's own words.
 	Labels DockLabels
 	// Groups is the look of each tab group, by the name DockTab.Group

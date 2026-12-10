@@ -114,13 +114,16 @@ func (s *dockRenderState) tabTransfer(d dockDrag) transfer.Data {
 
 // dragLeft takes the tabs of a drag out of this dock after the system's
 // drag ends. A drop this dock took moved them already; a drop no dock took
-// leaves them where they are.
+// is reported to OnTearOff when the drag was let go rather than given up.
 func (s *dockRenderState) dragLeft(d dockDrag, r transfer.Result) {
 	sess := d.session
-	if sess == nil || r.Operation != transfer.Move || sess.moved {
+	if sess == nil || sess.moved {
 		return
 	}
-	if !dockTake(sess.dragID) {
+	if r.Operation != transfer.Move || !dockTake(sess.dragID) {
+		if r.Canceled && !r.Escaped && s.props.OnTearOff != nil && len(sess.tabs) > 0 {
+			s.props.OnTearOff(sess.tabs, ui.Point{X: float32(r.Point.X), Y: float32(r.Point.Y)})
+		}
 		return
 	}
 	removed := false
