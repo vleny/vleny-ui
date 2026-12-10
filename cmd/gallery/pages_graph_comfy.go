@@ -296,6 +296,8 @@ func drawComfyGraph(g *gallery) {
 			AddTitle:       "添加节点",
 			AddPlaceholder: "搜索节点类型",
 			AddEmpty:       "没有匹配的节点",
+			AddAnchor:      "添加锚点",
+			RemoveAnchor:   "删除锚点",
 		},
 		runtime:    &d.rt,
 		renderers:  all,
@@ -443,7 +445,7 @@ func (d *comfyDemo) detail() string {
 			d.number(n, "batch", 1, 1, 16, 1).Get(),
 		)
 	}
-	return line + " · 拖动节点排序，拖动端口连线，Delete 删除。"
+	return line + " · 拖动节点排序，拖动端口连线，Delete 删除；右键连线加点，右键锚点删点。"
 }
 
 // number returns the sample's value for a numeric widget, creating it from the
