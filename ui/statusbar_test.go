@@ -2,6 +2,7 @@ package vlenyui
 
 import (
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -128,6 +129,26 @@ func TestStatusItemTextFollowsASignal(t *testing.T) {
 	}
 }
 
+// A dynamic text that becomes empty takes the entry away instead of leaving a
+// padded box.
+func TestStatusItemDynamicTextHidesWhenEmpty(t *testing.T) {
+	text := ui.NewSignal("Ready")
+	tr := ui.NewTester(func() {
+		StatusBar(StatusBarProps{}, func() {
+			StatusItem(text, StatusItemProps{Label: "Entry"})
+		})
+	}, 200, 80)
+	tr.Frame()
+	if _, ok := tr.AccessNamed("Entry"); !ok {
+		t.Fatal("the entry is missing while its text has a value")
+	}
+	text.Set("")
+	tr.Frame()
+	if _, ok := tr.AccessNamed("Entry"); ok {
+		t.Error("the entry stays after its dynamic text became empty")
+	}
+}
+
 // Progress shows the spinner, which keeps turning while the entry shows.
 func TestStatusItemProgressAnimates(t *testing.T) {
 	tr := ui.NewTester(func() {
@@ -199,6 +220,13 @@ func TestStatusItemDisabledTakesNoAction(t *testing.T) {
 	}
 	if !info.Disabled {
 		t.Error("the entry does not report itself as disabled")
+	}
+	if err := tr.Hover("Publish"); err != nil {
+		t.Fatal(err)
+	}
+	tr.Advance(1500 * time.Millisecond)
+	if !tr.HasText("Nothing to publish") {
+		t.Errorf("the disabled entry did not show its explanation; texts = %q", tr.Texts())
 	}
 	_ = tr.Click("Publish")
 	if clicks != 0 {

@@ -142,80 +142,94 @@ func StatusItem[V ui.StringValue](text V, p StatusItemProps) ui.Element {
 	if p.Icon == nil && !p.Progress && stringIsEmpty(text) {
 		return ui.Element{}
 	}
-	bg, fg := statusItemColors(p)
-	interactive := p.OnClick != nil
-	var item ui.Element
-	if interactive {
-		item = ui.ButtonBase()
-	} else {
-		item = ui.Row()
-	}
-	item.Style(
-		s.Height(statusBarItemHeight), s.PaddingX(statusItemPaddingX),
-		s.Gap(statusItemGap), s.Align(s.Center), s.NoShrink(true),
-		s.Radius(theme.RadiusSM),
-	)
-	if interactive {
-		// The raised fill keeps the quiet text above the reading-contrast rule
-		// while the pointer rests on it; the pressed fill is the control's,
-		// darker than the hover, so the press reads and the text stays legible.
-		item.Style(
-			s.Cursor(s.CursorPointer), RowTransition,
-			s.Hover(s.Background(theme.SurfaceRaised)),
-			s.Pressed(s.Background(theme.ControlFillPressed)),
-		)
-	}
-	if bg.A > 0 {
-		item.Style(s.Background(bg))
-	}
-	switch {
-	case p.Label != "":
-		item.Label(p.Label)
-	case p.Compact && !stringIsEmpty(text):
-		// The visible text is gone, so the text names the icon. A function or
-		// signal keeps the name in step with the value.
-		item.Label(text)
-	}
-	item.Children(func() {
-		if p.Progress {
-			ui.Spinner().Style(
-				s.Width(statusItemProgressSize), s.Height(statusItemProgressSize),
-				s.TextColor(fg), s.NoShrink(true),
-			).AccessHidden(true)
-		}
-		if p.Icon != nil {
-			ui.Icon(p.Icon).Style(
-				s.Width(statusItemGlyphSize), s.Height(statusItemGlyphSize),
-				s.TextColor(fg), s.NoShrink(true),
-			).AccessHidden(true)
-		}
-		if !p.Compact || p.Icon == nil {
-			label := ui.Text(text).Style(
-				s.FontSize(MetaSize), s.FixedLineHeight(MetaLine),
-				s.FontFeatures("tnum"), s.TextColor(fg), s.SingleLine(true),
-			)
-			if p.MaxWidth > 0 {
-				label.Style(s.MaxWidth(p.MaxWidth), s.MaxLines(1)).TruncateMiddle()
-			}
-		}
-	})
-	if interactive {
-		item.Disabled(p.Disabled)
-		item.OnClick(p.OnClick)
-	}
-	if p.HideBelow > 0 {
-		item.Hidden(func() bool {
-			return ui.Current().Size().Get().Width < p.HideBelow
-		})
-	}
 	textString, _ := any(text).(string)
 	tip := p.Tooltip
 	if tip == "" && textString != "" && (p.Compact || p.MaxWidth > 0) {
 		tip = textString
 	}
-	if p.Disabled && p.DisabledTip != "" {
-		return DisabledTip(p.DisabledTip, func() ui.Element { return item })
+	// build makes the entry under whatever parent is current. When there is a
+	// disabled tip it must run inside DisabledTip's wrapper: a constructor
+	// attaches to the current parent, so an entry built before the wrapper would
+	// sit outside it and the tip would never reach the entry.
+	build := func() ui.Element {
+		bg, fg := statusItemColors(p)
+		interactive := p.OnClick != nil
+		var item ui.Element
+		if interactive {
+			item = ui.ButtonBase()
+		} else {
+			item = ui.Row()
+		}
+		item.Style(
+			s.Height(statusBarItemHeight), s.PaddingX(statusItemPaddingX),
+			s.Gap(statusItemGap), s.Align(s.Center), s.NoShrink(true),
+			s.Radius(theme.RadiusSM),
+		)
+		if interactive {
+			// The raised fill keeps the quiet text above the reading-contrast rule
+			// while the pointer rests on it; the pressed fill is the control's,
+			// darker than the hover, so the press reads and the text stays legible.
+			item.Style(
+				s.Cursor(s.CursorPointer), RowTransition,
+				s.Hover(s.Background(theme.SurfaceRaised)),
+				s.Pressed(s.Background(theme.ControlFillPressed)),
+			)
+		}
+		if bg.A > 0 {
+			item.Style(s.Background(bg))
+		}
+		switch {
+		case p.Label != "":
+			item.Label(p.Label)
+		case p.Compact && !stringIsEmpty(text):
+			// The visible text is gone, so the text names the icon. A function or
+			// signal keeps the name in step with the value.
+			item.Label(text)
+		}
+		item.Children(func() {
+			if p.Progress {
+				ui.Spinner().Style(
+					s.Width(statusItemProgressSize), s.Height(statusItemProgressSize),
+					s.TextColor(fg), s.NoShrink(true),
+				).AccessHidden(true)
+			}
+			if p.Icon != nil {
+				ui.Icon(p.Icon).Style(
+					s.Width(statusItemGlyphSize), s.Height(statusItemGlyphSize),
+					s.TextColor(fg), s.NoShrink(true),
+				).AccessHidden(true)
+			}
+			if !p.Compact || p.Icon == nil {
+				label := ui.Text(text).Style(
+					s.FontSize(MetaSize), s.FixedLineHeight(MetaLine),
+					s.FontFeatures("tnum"), s.TextColor(fg), s.SingleLine(true),
+				)
+				if p.MaxWidth > 0 {
+					label.Style(s.MaxWidth(p.MaxWidth), s.MaxLines(1)).TruncateMiddle()
+				}
+			}
+		})
+		if interactive {
+			item.Disabled(p.Disabled)
+			item.OnClick(p.OnClick)
+		}
+		if p.HideBelow > 0 {
+			item.Hidden(func() bool {
+				return ui.Current().Size().Get().Width < p.HideBelow
+			})
+		}
+		if p.Icon == nil && !p.Progress {
+			// An empty static text returned above; a dynamic text that becomes
+			// empty hides the entry, so it takes no room, as the documented
+			// contract says.
+			item = hideWhenEmpty(item, text)
+		}
+		return item
 	}
+	if p.Disabled && p.DisabledTip != "" {
+		return DisabledTip(p.DisabledTip, build)
+	}
+	item := build()
 	if tip != "" {
 		Tooltip(item, tip)
 	}
