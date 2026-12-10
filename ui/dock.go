@@ -194,6 +194,11 @@ type DockBorder struct {
 	// without an ID is not remembered, since it has no identity to come back
 	// to.
 	ViewSizes map[string]float32 `json:"viewSizes,omitempty"`
+	// HideRail keeps the border's rail of tab buttons out of sight, for an
+	// app whose own activity bar opens the tool windows. The panels still
+	// show when Open, and DockOpenBorder, DockShow and DockMaximize still
+	// reach them; nothing on the edge itself opens a closed group.
+	HideRail bool `json:"hideRail,omitempty"`
 }
 
 // DockBorderGroup is one tool group of an edge border: its tabs, the chosen

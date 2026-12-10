@@ -540,7 +540,10 @@ func (s *dockRenderState) edge(e DockEdge, b *DockBorder, inner func()) func() {
 		return inner
 	}
 	return func() {
-		rail := s.borderRail(b, vert)
+		var rail func()
+		if !b.HideRail {
+			rail = s.borderRail(b, vert)
+		}
 		panels := s.borderPanels(b)
 		var box ui.Element
 		if vert {
@@ -551,7 +554,7 @@ func (s *dockRenderState) edge(e DockEdge, b *DockBorder, inner func()) func() {
 		box.Children(func() {
 			// The rail sits on the window's edge, the panels inside it.
 			outerFirst := e == DockLeft || e == DockTop
-			if outerFirst {
+			if outerFirst && rail != nil {
 				rail()
 			}
 			if borderShows(b) && !s.borderMaximized(b) {
@@ -571,7 +574,7 @@ func (s *dockRenderState) edge(e DockEdge, b *DockBorder, inner func()) func() {
 			} else {
 				inner()
 			}
-			if !outerFirst {
+			if !outerFirst && rail != nil {
 				rail()
 			}
 		})

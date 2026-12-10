@@ -141,6 +141,7 @@ type DockBorder struct {
     Overlay       bool
     RememberSizes bool
     ViewSizes     map[string]float32
+    HideRail      bool
 }
 ```
 
@@ -176,6 +177,7 @@ type DockEdge string
 | Overlay | bool | 正文覆盖布局，而不是挤压布局。 |
 | RememberSizes | bool | 按视图记住各自的深度；只在一个分组展开时生效。 |
 | ViewSizes | map[string]float32 | 各视图上次的深度，按标签 ID 保存；`RememberSizes` 关闭时保留但不使用。 |
+| HideRail | bool | 隐藏轨道，适合由应用自己的活动栏打开工具窗；面板与命令照常可用。 |
 
 ### DockBorderGroup
 
@@ -197,6 +199,10 @@ type DockEdge string
 | DockBottom | 下边。 |
 
 ## 行为与约束
+
+### 隐藏轨道
+
+`HideRail` 为真时这条边不画按钮轨道，也不占轨道的宽度或高度。开放的面板照常显示，`DockOpenBorder`、`DockShow` 与 `DockMaximize` 仍能打开、选中与最大化这条边的分组；没有应用自己的入口时，用户无法从边上重新打开收起的分组。
 
 ### 显示与占位
 
