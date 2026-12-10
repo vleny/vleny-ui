@@ -190,3 +190,43 @@ func TestTabOrderWalksTheForm(t *testing.T) {
 		t.Error("Shift+Tab from the first control did not walk back to the last")
 	}
 }
+
+// A disabled control keeps out of the keyboard and the pointer: Tab skips it,
+// and a press on it runs nothing, so the disabled state outranks hover and
+// focus everywhere.
+func TestDisabledControlsKeepOutOfFocus(t *testing.T) {
+	text := ui.NewSignal("")
+	checked := ui.NewSignal(false)
+	clicks := 0
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Padding(20), s.Gap(12)).Children(func() {
+			Input(text, InputProps{}).Label("Name")
+			Checkbox(checked, "Off").Disabled(true)
+			SecondaryButton("Go")
+			SecondaryButton("Blocked").Disabled(true).OnClick(func() { clicks++ })
+		})
+	}, 400, 300)
+	tr.Frame()
+	tr.Key(0, ui.KeyTab) // Name
+	tr.Frame()
+	tr.Key(0, ui.KeyTab)
+	tr.Frame()
+	if tr.Focused("Off") {
+		t.Error("Tab focused a disabled check box")
+	}
+	if !tr.Focused("Go") {
+		t.Error("Tab did not skip the disabled check box to the next control")
+	}
+	r, ok := tr.Find("Blocked")
+	if !ok {
+		t.Fatal("no disabled button")
+	}
+	tr.ClickAt(ui.Point{X: r.X + r.W/2, Y: r.Y + r.H/2})
+	tr.Frame()
+	if clicks != 0 {
+		t.Errorf("a press on a disabled button ran OnClick %d times, want 0", clicks)
+	}
+	if checked.Get() {
+		t.Error("a disabled check box changed state")
+	}
+}
