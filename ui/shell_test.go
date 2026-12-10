@@ -127,3 +127,64 @@ func TestShellEmpty(t *testing.T) {
 	}, 200, 100)
 	tr.Frame()
 }
+
+// The shell follows the window's material: with one, the bands and the
+// navigation pane turn translucent so the system's Mica or Acrylic shows
+// through, while the content stays on the solid canvas; without one, every
+// surface keeps its solid role.
+func TestShellMaterialFollowsVibrancy(t *testing.T) {
+	selected := ui.NewSignal("")
+	tr := ui.NewTester(func() {
+		followTitleBar(func() {
+			Shell(ShellProps{
+				TitleBar: &TitleBarProps{Title: "App"},
+				Nav:      func() { NavPane(selected, NavPaneProps{Label: "Nav"}) },
+				Toolbar:  func() { Toolbar(ToolbarProps{}, nil) },
+				Status:   func() { StatusBar(StatusBarProps{}, nil) },
+			}, func() { contentRegion() })
+		})
+	}, 800, 600)
+	tr.SetTitleBar(ui.TitleBar{Height: titleBarHeight, Left: 72, Right: 138})
+	tr.Frame()
+
+	alpha := func(x, y int) uint8 {
+		img := tr.Image()
+		_, _, _, a := img.RGBAAt(x, y).RGBA()
+		return uint8(a >> 8)
+	}
+	bands := func() map[string]uint8 {
+		return map[string]uint8{
+			"title":   alpha(400, 20),
+			"nav":     alpha(20, 300),
+			"toolbar": alpha(400, titleBarHeight+toolbarHeight/2),
+			"status":  alpha(400, 600-StatusBarHeight/2),
+			"body":    alpha(500, 300),
+		}
+	}
+
+	for name, a := range bands() {
+		if a != 255 {
+			t.Errorf("%s alpha = %d without a material, want the solid 255", name, a)
+		}
+	}
+
+	tr.SetVibrancy(true)
+	for name, a := range bands() {
+		if name == "body" {
+			if a != 255 {
+				t.Errorf("body alpha = %d, want the solid canvas over a material", a)
+			}
+			continue
+		}
+		if a == 255 || a == 0 {
+			t.Errorf("%s alpha = %d over a material, want a translucent tint", name, a)
+		}
+	}
+
+	tr.SetVibrancy(false)
+	for name, a := range bands() {
+		if a != 255 {
+			t.Errorf("%s alpha = %d after the material went away, want the solid 255", name, a)
+		}
+	}
+}
