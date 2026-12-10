@@ -452,7 +452,7 @@ func openDocument(path string, reg *graph.Registry) (*document, error) {
 | 添加节点 / 清空选中 | 双击空白：`AddSearch` 开时打开面板，否则清空选中 |
 | 打开节点回调 / 进入子图 | 双击节点或端口；`Behavior.DoubleClickEntersSubgraph` 时进入子图 |
 | 右键菜单 | 空白优先 `OnCreateNodeMenu`，其次 `OnContextMenu`，再其次添加面板；实体优先 `OnContextMenu`，未设置时用内置菜单，没有可用行再回退 `OnCreateNodeMenu` |
-| 折叠组 / 编辑注释 | 双击组标题 / 双击注释 |
+| 折叠组 / 编辑注释 | 单击组标题前的 chevron，或双击组标题 / 双击注释 |
 | 撤销 / 重做 | `Cmd/Ctrl+Z` / `Cmd/Ctrl+Shift+Z` 或 `Cmd/Ctrl+Y` |
 | 全选 / 复制 / 剪切 / 粘贴 | `Cmd/Ctrl+A` / `C` / `X` / `V` |
 | 删除选中 | `Delete` 或 `Backspace` |
@@ -933,7 +933,7 @@ type EdgeMarkerView struct {
 - `Behavior.SnapToGrid` 开启时被拖动的边吸附网格。拖动过程中的每一帧写入同一个 gesture，整段缩放一次撤销。
 - 松开时发出一次 `NodeEditorChangeResize`，`Nodes` 是被缩放的节点；`Escape` 取消并回到按下时的尺寸，不发变更。
 - `ReadOnly` 下不显示也不接受手柄；`Behavior.DisableResizable` 为非零值时手柄与缩放都不存在，注释缩放另由 `Behavior.DisableResizableAnnotations` 控制。
-- 组框画在节点与连线之下；标题栏或组框边缘可拖动整组，双击标题栏折叠或展开。组框内部仍是画布，拖动那里照常框选或平移。
+- 组框画在节点与连线之下；标题栏或组框边缘可拖动整组，单击标题栏前的 chevron 或双击标题栏折叠或展开。组框内部仍是画布，拖动那里照常框选或平移。
 - 节点、端口与连线总是先拿命中，组框不会挡住它们；`NodeEditorState.BeginGroupRegion` 待命后可在空白处拖出矩形直接建空组。折叠后只画标题栏，跨组连线锚定到标题栏朝向另一端的一侧，展开时按原端口恢复。
 - 组框缩放手柄与节点手柄同样按屏幕 DIP 保持大小，只在单选一个展开的组时出现；最小尺寸是成员外接范围加标题栏与内边距，不会压住标题栏或盖住成员。
 - 多选后拖动任一选中项会整体平移：选中的组框连同成员、注释框与扎带锚点一起移动；松手时再加入成员变化与组框扩容，共用同一个 gesture，一次撤销。无修饰键单击多选中的成员时，按下保留整组以便拖动，松手未移动才收窄为单选。
