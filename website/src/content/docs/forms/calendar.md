@@ -36,4 +36,4 @@ func Calendar(date *ui.Signal[time.Time], p CalendarProps) ui.Element
 
 - 零值是无名、点击选日的月历。
 - `date` 为 nil 信号是编程错误，会 panic。
-- 独立月历需要一层抬高表面；`DateField` 的弹层由基座负责。
+- 独立月历需要一层抬高表面；`DateField` 在自己的弹层里放同一个网格，不再套第二层表面。

@@ -43,10 +43,19 @@ func Calendar(date *ui.Signal[time.Time], p CalendarProps) ui.Element {
 		panel.Role(ui.RoleGroup).Label(p.Label)
 	}
 	panel.Children(func() {
-		cal := ui.Calendar(date)
-		if p.Browse {
-			cal.Browse()
-		}
+		calendarGrid(date, p)
 	})
 	return panel
+}
+
+// calendarGrid makes the bare month grid a Calendar wraps: MyGo owns the grid,
+// the keys, the month buttons and the accessible table, and the kit adds its
+// browse mode. DateField puts the same grid inside its own popover panel, so
+// the calendar needs no second panel there.
+func calendarGrid(date *ui.Signal[time.Time], p CalendarProps) *ui.CalendarElement {
+	cal := ui.Calendar(date)
+	if p.Browse {
+		cal.Browse()
+	}
+	return cal
 }
