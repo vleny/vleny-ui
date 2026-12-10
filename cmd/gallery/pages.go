@@ -129,6 +129,7 @@ var pages = []pageDef{
 			{id: "navigation/breadcrumb", label: "面包屑", note: "长路径折进省略号，点击上层写回下标。", icon: "chevron-right", body: drawBreadcrumbBar},
 			{id: "navigation/tabs", label: "标签页", note: "一个 Tab 停靠点，箭头与 Home/End 在其中移动。", icon: "folder", body: drawTabs},
 			{id: "navigation/collapsible", label: "折叠面板", note: "Collapsible 与 Accordion 共用触发器与面板。", icon: "panel-bottom", body: drawCollapsible},
+			{id: "navigation/expander", label: "展开器", note: "卡片式展开：整行标题开合，可向下或向上。", icon: "chevrons-up-down", body: drawExpander},
 			{id: "navigation/tree", label: "树", note: "分支靠 Open 指针识别，选择写回 selected。", icon: "git-branch", body: drawTree},
 			{id: "navigation/sidenav", label: "侧栏骨架", note: "NavPane 只固定宽度、内边距、表面与高度。", icon: "panel-left-close", plain: true, body: drawSideNav},
 		},

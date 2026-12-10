@@ -568,6 +568,26 @@ const (
 	settingsExpanderBottomPad float32 = 8
 )
 
+// The expander family. WinUI's Expander is a 48-high header over a panel padded
+// 16, both inside one card. The kit keeps the card's raised fill, hairline and
+// 8 corner, and takes WinUI's insets: the header pads 16 from the leading edge
+// and leaves 8 after its 32 chevron box, which sits 20 past the title, and the
+// panel pads 16 all round. The header icon takes the card's 20 with 12 before
+// the title, the card header's step, because an expander header is read as
+// content. The chevron keeps the kit's 14 glyph rather than WinUI's 12, the
+// size the kit's other chevrons use.
+const (
+	expanderMinHeight    float32 = 48
+	expanderPadX         float32 = 16
+	expanderPadEnd       float32 = 8
+	expanderIconSize     float32 = 20
+	expanderIconGap      float32 = 12
+	expanderChevronGap   float32 = 20
+	expanderChevronBox   float32 = 32
+	expanderChevronGlyph float32 = 14
+	expanderContentPad   float32 = 16
+)
+
 // The two compiled themes every caller shares live in theme. These wrappers
 // keep the kit's original entry points; they return the same shared pointers.
 func Theme() *ui.Theme {

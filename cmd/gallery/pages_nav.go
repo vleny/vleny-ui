@@ -74,6 +74,31 @@ func drawCollapsible(g *gallery) {
 	})
 }
 
+func drawExpander(g *gallery) {
+	ui.Column().Style(s.Gap(12)).Children(func() {
+		vui.Expander(g.expander, vui.ExpanderProps{
+			Header: "高级设置",
+			Icon:   vui.Icon("sliders-horizontal"),
+		}, func() {
+			ui.Column().Style(s.Gap(8)).Children(func() {
+				vui.Field(vui.FieldProps{Label: "超时", Description: "秒"}, func() {
+					vui.NumberField(g.quantity, 0, 100, 1, vui.NumberFieldProps{Label: "超时", Width: 160})
+				})
+				vui.Hint("头部 48 高，内容区四边内缩 16；整行头部都可点击。")
+			})
+		})
+		vui.Expander(g.expanderUp, vui.ExpanderProps{
+			Header:    "向上展开",
+			Direction: vui.ExpanderUp,
+		}, func() {
+			demoui.NoteLine("面板出现在头部上方；收起时箭头朝上。")
+		})
+		vui.Expander(nil, vui.ExpanderProps{Header: "禁用", Disabled: true}, func() {
+			demoui.NoteLine("禁用后头部不接受点击与焦点。")
+		})
+	})
+}
+
 func drawTree(g *gallery) {
 	tk := theme.Of()
 	detail := func() {
