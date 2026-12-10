@@ -841,11 +841,11 @@ func bundleTailWorld(zoom float64) float64 {
 
 // drawBundlePreview shows the tie a shortcut would add for the selected
 // wires. Each wire is drawn as the ghost of the route the tie would give it:
-// port, its lane on the band, port. The band itself is a dashed outline, so
-// the mark reads as not yet real while the funnel shows exactly which wires
-// are grouped and in what order. A selection that already runs through a tie
-// gets no preview: tying again there is a no-op, and the ties that untie would
-// remove are ringed instead.
+// port, its lane on the band and its waypoints in travel order, port. The
+// band itself is a dashed outline, so the mark reads as not yet real while the
+// funnel shows exactly which wires are grouped and in what order. A selection
+// that already runs through a tie gets no preview: tying again there is a
+// no-op, and the ties that untie would remove are ringed instead.
 func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zoom float32) {
 	if s.props.Behavior.ReadOnly || len(s.Selection.BundleIDs()) > 0 {
 		return
@@ -863,6 +863,7 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 		id       graph.EdgeID
 		key      float64
 		from, to graph.Point
+		points   []graph.Point
 	}
 	flow := s.edgeFlow(ids)
 	across := graph.Point{X: -flow.Y, Y: flow.X}
@@ -880,7 +881,7 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 			continue
 		}
 		key := (from.Sub(at).Dot(across) + to.Sub(at).Dot(across)) / 2
-		wires = append(wires, previewWire{id: id, key: key, from: from, to: to})
+		wires = append(wires, previewWire{id: id, key: key, from: from, to: to, points: e.Points})
 	}
 	if len(wires) == 0 {
 		return
@@ -892,6 +893,7 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 		return wires[i].id < wires[j].id
 	})
 	col := s.tk.Accent
+	straight := s.props.Behavior.EdgeStyle == NodeEditorEdgeStraight
 	for i, w := range wires {
 		off := (float64(i) - float64(len(wires)-1)/2) * float64(nodeBundleLane)
 		lane := at.Add(across.Mul(off))
@@ -903,15 +905,12 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 		if w.to.X < w.from.X {
 			along = graph.Point{X: -1}
 		}
-		var ghost graph.Path
-		if s.props.Behavior.EdgeStyle == NodeEditorEdgeStraight {
-			ghost = graph.Path{linearCurve(w.from, lane), linearCurve(lane, w.to)}
-		} else {
-			ghost = graph.Path{
-				graph.CubicJoin(w.from, lane, along, dir),
-				graph.CubicJoin(lane, w.to, dir, along),
-			}
-		}
+		// Route the ghost the way the tie will: the lane and the wire's
+		// waypoints merge in travel order, so a bent wire keeps its bends.
+		ghost := s.edgePathThrough(
+			w.from, w.to, along, along, w.to.Sub(w.from),
+			[]nodeLane{{at: lane, dir: dir}}, w.points, straight,
+		)
 		s.strokePathDashed(p, ghost, k, zoom, 1.6, col.Alpha(0.5))
 	}
 
