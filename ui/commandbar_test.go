@@ -284,10 +284,16 @@ func TestCommandBarNarrowKeepsSecondaryReachable(t *testing.T) {
 	if err := tt.Click("More"); err != nil {
 		t.Fatal(err)
 	}
-	// The overflow menu is the system's, so the secondary rows are a submenu
-	// named by the same path; choosing one runs its action and closes it.
-	if err := tt.ChooseMenuItem("More commands", "Settings"); err != nil {
+	// The overflow menu is the system's; the "…" button is an item in it.
+	// Choosing that item opens the secondary rows below the overflow button,
+	// and choosing one runs its action and closes it.
+	if err := tt.ChooseMenuItem("More commands"); err != nil {
 		t.Fatalf("opening the secondary menu from the overflow: %v", err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if err := tt.Click("Settings"); err != nil {
+		t.Fatalf("choosing Settings: %v", err)
 	}
 	if picked != "Settings" {
 		t.Errorf("choosing Settings reported %q, want Settings", picked)

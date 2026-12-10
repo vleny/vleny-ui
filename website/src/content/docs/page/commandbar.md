@@ -105,7 +105,7 @@ func CommandBar(p CommandBarProps) ui.Element
 
 - 建在 `Toolbar` 上：整条带是一个 Tab 停靠点，左右与 Home/End 在命令间移动，读屏看到一个 toolbar。
 - primary 命令靠右；`CommandBarItem.Separator` 用 `ColumnRule` 分组，分组的语义只在栏内，进入溢出后不再保留分隔。
-- secondary 命令只在 `…` 里。窄窗口下 MyGo 会先把 `…` 收进自己的 `»` 菜单，secondary 变成其中一行，再展开一层；合并成一个菜单需要基座提供溢出钩子。
+- secondary 命令只在 `…` 里。窄窗口下 MyGo 会先把 `…` 收进自己的 `»` 菜单，选择那一行会在 `»` 下方打开 secondary 菜单；合并成一个菜单需要基座提供溢出钩子。
 - `Menu` 优先于 `On`，`On` 优先于普通动作。菜单行没有 `onPick`，需要回调的行自己给 `Action`。
 - 不提供开合态、`Content` 槽、`Minimal` 与 `Hidden` 显示模式；标签在静止态就显示。
 - 与 `Toolbar` 的分工：命令同构、需要标签位置与 secondary 时用 `CommandBar`；需要搜索框、筛选器或任意控件时用 `Toolbar`。
