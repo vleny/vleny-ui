@@ -15,13 +15,43 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/graph#EncodeCatalog"
 
 存档记录图的实例，类型目录记录这些实例可以引用哪些类型：数据类型的名字、节点类型的名称、分类、默认尺寸、声明端口与转换。两者都是语言无关 JSON，外部框架读同一份目录就能列出节点面板、按声明端口画连线。
 
+### 导出
+
 ```go title="catalog.go"
 data, err := graph.EncodeCatalog(reg)
-restored, err := graph.DecodeCatalog(data)
-_ = restored
+if err != nil {
+	return err
+}
+if err := os.WriteFile("catalog.json", data, 0o644); err != nil {
+	return err
+}
 ```
 
-`DecodeCatalog` 返回的注册表只有声明部分；节点类型迁移是函数，仍由调用方在代码里注册。
+`nil` 注册表编码为空目录，不报错。输出按 ID 排序，同一份注册表每次得到相同字节；适合进版本库或做构建产物。
+
+### 在另一个框架里使用
+
+读取方检查 `format` 是否为 `"vleny.nodegraph.catalog"`，再看 `version` 是否高于自己支持的版本。之后可以：
+
+- 用 `nodes` 建节点面板：`name` 作标题，`category` 分组，`size` 作默认尺寸。
+- 用每个节点类型的 `inputs` / `outputs` 画端口与端口标签；方向由所在数组决定，端口项本身不重复写 `direction`。
+- 用 `conversions` 判断连线是否兼容：`explicit` 为真时允许连接但需要确认，为假时是隐式转换。
+- 用 `types` 显示数据类型名称，或做端口着色。
+
+### 读回 Go 注册表
+
+```go title="catalog.go"
+reg, err := graph.DecodeCatalog(data)
+if err != nil {
+	return err
+}
+```
+
+`DecodeCatalog` 返回的注册表只有声明部分；节点类型迁移是函数，仍由调用方在代码里注册。用它读取图存档时，旧版本节点在补注册迁移前会成为占位节点。
+
+### 目录不包含什么
+
+运行态、视图、选中与迁移函数都不进入目录；画布文案与颜色仍由调用方和主题提供。目录也不解释业务含义，`category`、端口 `default` 与转换规则只是原样保存。
 
 ## 签名
 

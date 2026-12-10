@@ -19,17 +19,59 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/graph#Encode"
 
 图存档是一份版本化 JSON，字段为语言无关的 camelCase。别的框架不需要 Go 代码，照字段就能重建节点、端口与连线；Go 程序用 `Encode` / `Decode` 读写同一份文件。
 
+### 保存
+
 ```go title="save.go"
 data, err := graph.Encode(g)
-restored, err := graph.Decode(data)
-_ = restored
+if err != nil {
+	return err
+}
+if err := os.WriteFile(path, data, 0o644); err != nil {
+	return err
+}
+st.History.MarkSaved()
 ```
 
-`Decode` 使用默认迁移与无类型注册表；需要按节点类型迁移时用 `DecodeWith`：
+`Encode` 只产生字节；路径、文件权限与冲突策略属于宿主。保存成功后调用 `History.MarkSaved`，`History.Dirty` 才会复位；保存失败时不要复位，否则未落盘的变化会被当成已保存。需要可读的缩进文件用 `EncodeIndent`。
+
+### 读取
 
 ```go title="load.go"
 g, err := graph.DecodeWith(data, graph.DecodeOptions{Registry: reg})
+if err != nil {
+	return err
+}
 ```
+
+`Decode` 使用默认迁移与无类型注册表：它不判断节点类型是否存在，原样保留 `type`、端口与 `data`。传入注册表的 `DecodeWith` 才会检查类型、运行节点类型迁移，并把无法解析的节点标成占位节点。
+
+### 迁移
+
+迁移分两层：
+
+- 文档格式迁移用 `Migration`，改的是解码前的原始 JSON 对象，`From` / `To` 是 `schemaVersion`。`DefaultMigrations()` 把未版本化的旧文档升到 1；自定义迁移用 `DecodeOptions.Migrations` 传入，显式空切片表示不迁移。高于 `CurrentSchemaVersion` 的文件直接拒绝，不猜字段。
+- 节点类型迁移注册在 `Registry` 里，按节点的 `typeVersion` 升级数据与端口。注册表里没有对应版本链时，节点成为占位节点，数据不丢。
+
+```go title="migrate.go"
+reg.RegisterMigration(graph.NodeTypeMigration{
+	Type: "blur", From: 1, To: 2,
+	Apply: func(g *graph.Graph, n *graph.Node) error {
+		if n.Data == nil {
+			n.Data = map[string]any{}
+		}
+		if _, ok := n.Data["radius"]; !ok {
+			n.Data["radius"] = 8
+		}
+		return nil
+	},
+})
+```
+
+节点类型本身也要把 `Version` 声明为 2，迁移链的终点才与定义一致；读取旧文件时，`1 → 2` 的步骤在解码后运行，读完的节点已是当前版本。节点类型版本高于当前定义时同样成为占位节点，避免用新代码误读未来数据。
+
+### 存档里没有的东西
+
+选中、视口、撤销历史与运行态（`Runtime`）都不写入存档：同一份文件可以在两个窗口以不同视图打开，调试覆盖层也不会污染用户保存的图。读取后需要保留这些状态时，由 `NodeEditorState` 与 `graph.Runtime` 各自维护。
 
 ## 签名
 

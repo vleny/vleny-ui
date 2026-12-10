@@ -37,37 +37,152 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui/graph"
 
 ## 用法
 
-`ui/graph` 是不依赖界面的纯模型包：只导入标准库。程序可以单独创建、校验、保存、迁移和执行图，再交给 `NodeEditor` 显示。存档字段见[存档格式](archive)，类型定义见[类型目录](catalog)。
+`ui/graph` 是不依赖界面的纯模型包：只导入标准库。程序可以单独创建、校验、保存、迁移和执行图，再交给 `NodeEditor` 显示。存档字段见[存档格式](/components/graph/archive/)，类型定义见[类型目录](/components/graph/catalog/)。
 
-```go title="model.go"
-g := graph.New()
+模型与画布分开：下面的例子覆盖类型、建图、连接、校验、命令、剪贴板、子图与存档。画布如何接这份模型见 [NodeEditor](/components/graph/nodeeditor/)。
+
+### 类型系统
+
+```go title="types.go"
 reg := graph.NewRegistry()
 reg.RegisterType(graph.DataType{ID: "number", Name: "Number"})
 reg.RegisterNode(graph.NodeType{
-	ID: "add", Name: "Add", Version: 2,
+	ID: "source", Name: "Source", Category: "Input",
+	Outputs: []graph.PortSpec{{Key: "out", Name: "Out", DataType: "number"}},
+})
+reg.RegisterNode(graph.NodeType{
+	ID: "add", Name: "Add", Category: "Math", Version: 1,
 	Inputs: []graph.PortSpec{
 		{Key: "a", Name: "A", DataType: "number", Required: true},
 		{Key: "b", Name: "B", DataType: "number", Required: true},
 	},
 	Outputs: []graph.PortSpec{{Key: "sum", Name: "Sum", DataType: "number"}},
 })
+```
 
-node, err := g.NewNode(reg, "add", graph.Pt(40, 40))
+`RegisterNode` 会拒绝重复类型 ID 与重复端口键（panic，属于编程错误）；`Version` 为零时归一为 1。端口 `Key` 在节点内稳定，`Name` 只是显示名。
+
+### 建图与端口
+
+```go title="build.go"
+g := graph.New()
+src, err := g.NewNode(reg, "source", graph.Pt(40, 120))
 if err != nil {
 	return err
 }
+sum, err := g.NewNode(reg, "add", graph.Pt(280, 100))
+if err != nil {
+	return err
+}
+srcOut, ok := g.PortByKey(src.ID, "out")
+if !ok {
+	return graph.ErrNoNode
+}
+sumIn, ok := g.PortByKey(sum.ID, "a")
+if !ok {
+	return graph.ErrNoNode
+}
+```
 
+`NewNode` 按类型声明一次建好端口，节点标题取 `NodeType.Name`。之后可以用 `SetNodeTitle`、`SetNodePosition`、`SetNodeSize` 改，它们都会推进图的修订号；直接写 `Node` 字段则不会，画布需要 `RefreshGeometry()` 才能看到。
+
+### 连接规则
+
+```go title="connect.go"
+edge, check := g.AddEdge(reg, srcOut.ID, sumIn.ID)
+if !check.Allowed {
+	return fmt.Errorf("connect: %s", check.Message)
+}
+```
+
+边只能从输出端口到输入端口。`AddEdge` 会检查方向、重复、端口容量、类型转换与图规则（环、自环等），返回 `ConnectCheck`；`Allowed` 为假时图不变。只检查而不连接时用 `CheckConnect`，改接时用 `CheckConnectExcluding` 忽略旧边。连接规则在 `Graph.SetRules` / `UpdateRules` 里设置，改完会让校验缓存失效。
+
+### 校验
+
+```go title="validate.go"
+for _, d := range g.Validate(reg) {
+	log.Printf("%s %s: %s", d.Severity, d.Code, d.Message)
+}
+```
+
+`Validate` 只做静态检查：未知类型、占位节点、必需输入未连接、类型不兼容、环等；端口容量与连接合法性由 `CheckConnect` / `AddEdge` 在连接时检查。它不执行图，也不改图；`Message` 是开发者可读的英文，`Code` 是稳定的本地化键。`ErrorCount`、`WarningCount`、`InfoCount` 可直接做汇总。
+
+### 命令与历史
+
+交互编辑都走 `Command` 与 `History`。命令在创建时捕获 `Before` 快照，撤销不依赖调用方再存一份；同一 `gesture` 的连续命令会合并成一步。
+
+```go title="history.go"
+var h graph.History
+
+// 新增：先在克隆上建节点，再用命令提交到活动图。
+staged := g.Clone()
+n, err := staged.NewNode(reg, "source", graph.Pt(560, 120))
+if err != nil {
+	return err
+}
+if err := h.Do(g, graph.NewAddNode(staged, n.ID)); err != nil {
+	return err
+}
+
+// 移动：两帧同一个 gesture 合并为一步。
+before := map[graph.NodeID]graph.Point{n.ID: g.Node(n.ID).Position}
+after := map[graph.NodeID]graph.Point{n.ID: graph.Pt(600, 160)}
+h.Do(g, graph.NewMoveNodes(before, after, "drag-source"))
+
+h.Undo(g) // 退回移动
+h.Redo(g) // 再移动
+```
+
+`History` 有界，默认保留 100 步；`Dirty()` 从第一次提交起为真，保存后 `MarkSaved()` 复位，`Clear()` 清空两栈。命令分几类：节点与边、组与注释、扎带、参数（`NewSetNodeData`）、连接（`NewConnect`）与子图快照（`NewCollapseCommand` / `NewExpandCommand`）。结构性命令会原子清理依附的边与悬空引用。
+
+### 复制与粘贴
+
+```go title="clipboard.go"
+sel := graph.Selection{}
+sel.AddNode(sum.ID)
+sel.AddEdge(edge.ID)
+
+cb := graph.CopySelection(g, &sel)
+res, err := other.Paste(cb, graph.Pt(24, 24))
+if err != nil {
+	return err
+}
+_ = res.Nodes // 源 ID → 目标 ID
+```
+
+`CopySelection` 深拷贝节点、内部边、组、注释与子图定义；`Paste` 重映射 ID，保留内部边，跨选区的连接记在 `Dangling` 里报告。剪贴板可以编码成独立 JSON（`EncodeClipboard` / `DecodeClipboard`），跨进程传递。
+
+### 子图
+
+一组节点可以收进子图，宿主节点通过代理端口与内部端口保持连接：
+
+```go title="subgraph.go"
+cmd, err := graph.NewCollapseCommand(g, []graph.NodeID{a, b}, "Blur", reg)
+if err != nil {
+	return err
+}
+if err := h.Do(g, cmd); err != nil {
+	return err
+}
+```
+
+宿主的 `BoundaryPorts` 读代理端口，`AddBoundaryPort` / `RemoveBoundaryPort` 增删；`NewExpandCommand` 把这些连接还原。子图定义随图存档，删除定义时宿主保留 `MissingSubgraph` 并成为占位节点，不会静默丢数据。
+
+### 存档
+
+```go title="save.go"
 data, err := graph.Encode(g)
 if err != nil {
 	return err
 }
-restored, err := graph.Decode(data)
+restored, err := graph.DecodeWith(data, graph.DecodeOptions{Registry: reg})
 if err != nil {
 	return err
 }
-_ = node
 _ = restored
 ```
+
+`Encode` 输出确定顺序的版本化 JSON；读取时未知节点类型成为占位节点，端口与 `Data` 原样保留。迁移、字段含义与跨语言读取见[存档格式](/components/graph/archive/)，把类型声明导出给其他框架见[类型目录](/components/graph/catalog/)。
 
 ## 签名
 
@@ -83,7 +198,9 @@ func (g *Graph) SetRules(r Rules)
 func (g *Graph) UpdateRules(edit func(*Rules))
 ```
 
-## 参数与组成
+## 参数
+
+模型由这些类型组成：
 
 | 类型 | 说明 |
 | --- | --- |
