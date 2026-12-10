@@ -279,8 +279,7 @@ func (n *NavPaneParts) Item(id, label string, p NavItemProps) ui.Element {
 	var item ui.Element
 	wrap.Children(func() {
 		item = ui.SidebarItem(id, p.Icon, shown).
-			Style(s.MinHeight(InlineHeight), s.Radius(theme.RadiusSM), s.Gap(navItemGap),
-				s.Background(s.Transparent))
+			Style(s.MinHeight(InlineHeight), s.Radius(theme.RadiusSM), s.Gap(navItemGap))
 	})
 	badged := p.Badge != "" && !n.folded
 	if n.folded {
@@ -296,10 +295,15 @@ func (n *NavPaneParts) Item(id, label string, p NavItemProps) ui.Element {
 		item.Label(label)
 	}
 	// The chosen row takes no fill of its own: the bar and the heavier label
-	// say it is chosen. Hovering it fills it as MyGo fills any other row.
+	// say it is chosen. MyGo fills a chosen row that has the focus with the
+	// accent, which the row theme maps to the text color, and its hover state
+	// keeps that fill; both states are set here so the chosen row hovers with
+	// the same fill as any other row instead of turning solid.
 	item.Style(s.When(func() bool { return n.selected.Get() == id }, s.Of(
 		s.TextColor(s.Palette.Text),
 		s.FontWeight(s.Weight(FontWeightSemibold)),
+		s.Background(s.Transparent),
+		s.Hover(s.Background(theme.Fill)),
 	)))
 	if badged {
 		item.Children(func() { rowBadge(p.Badge) })
