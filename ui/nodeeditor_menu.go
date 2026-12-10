@@ -34,7 +34,7 @@ func (s *NodeEditorState) buildContextMenu() {
 		TabStop(false).
 		AccessHidden(true)
 	m.Popup(func(panel ui.Element) {
-		tk := theme.Of()
+		tk := theme.Snapshot()
 		panel.Style(style.Margin(popoverGap, 0, 0, 0))
 		applyPanel(panel, popupMetrics(tk))
 		menuRows(tk, m, s.overlay.menuItems, nil)

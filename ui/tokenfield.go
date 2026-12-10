@@ -55,7 +55,7 @@ func TokenField[L ui.ListValue[string]](tokens *ui.Signal[[]string], suggestions
 	if tokens == nil {
 		panic("vlenyui: TokenField needs a non-nil tokens pointer")
 	}
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	m := tokenFieldMetrics(tk)
 	f := ui.TokenField(tokens, suggestions)
 	if p.Placeholder != "" {

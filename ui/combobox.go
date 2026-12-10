@@ -48,7 +48,7 @@ func Combobox[L ui.ListValue[string]](text *ui.Signal[string], options L, p Comb
 		panic("vlenyui: Combobox needs a non-nil text pointer")
 	}
 	c := ui.Current()
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	cb := ui.ComboboxBase(text)
 	in := cb.Input
 	rtl := ui.Untrack(c.Direction) == ui.RightToLeft

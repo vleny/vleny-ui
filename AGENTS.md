@@ -19,7 +19,7 @@
 - **不放业务状态**：业务数据、数据库、会话状态一律不进本库。组件只接收信号、参数与回调。
 - **不放页面与 IA**：不提供导航结构、页面清单、菜单项。外壳只给槽位。
 - **不写死产品文案**：用户可见字符串（含无障碍名）由调用方传入；默认不得出现产品名、中文提示。
-- **不写死颜色/尺寸/字号**：颜色取 `theme` 的包级角色（原生角色是 `s.Palette` token，其余在 `theme/roles.go` 是 `s.LightDark` 对）；字号阶梯与圆角取 `theme/scale.go`；DIP 度量取 `ui/tokens.go`；动效取 `ui/motion.go`。只在自定义调色板、颜色计算或 `Draw`/`DrawOver` 里取 `theme.OfTheme`/`OfPainter` 快照，不要用 `theme.Of()` 快照画静态样式。新增令牌按类别进对应文件，并说明为什么需要新的一档。
+- **不写死颜色/尺寸/字号**：颜色取 `theme` 的包级角色（原生角色是 `s.Palette` token，其余在 `theme/roles.go` 是 `s.LightDark` 对）；字号阶梯与圆角取 `theme/scale.go`；DIP 度量取 `ui/tokens.go`；动效取 `ui/motion.go`。只在自定义调色板、颜色计算或 `Draw`/`DrawOver` 里取 `theme.OfTheme`/`OfPainter` 快照，不要用 `theme.Of()` 快照画静态样式；构造器取构建期度量用 `theme.Snapshot()`，它不建立主题依赖。新增令牌按类别进对应文件，并说明为什么需要新的一档。
 - 不重写 MyGo 组件；先确认没有可用件，再加薄封装。
 
 ## API 约定
@@ -45,7 +45,7 @@
 
 - MyGo 的基座构造器在调用当下挂到当前父节点；`CollapsibleBase`、`MenuBase` 这类基座必须在 `Children` 闭包里创建。`NavPane` 的 `Root.Children` 也一样，行用 parts 的 `Item`/`Section` 建。集合行走 `items` + `key` + `row` 数据驱动，不暴露列表或网格状态对象。
 - 全屏时 `ui.Current().TitleBar().Get().Height == 0`，`TitleBar` 返回 `false`；依附它的状态要复位。
-- 组件读 `theme/roles.go` 的包级角色；`theme.Of()`/`OfTheme` 是快照，只在自定义调色板、颜色计算和 `Draw`/`DrawOver`（用 `OfPainter`）里用。切换主题用 `theme.Apply`（或 `theme.FollowSystem`），静态角色与 `s.Palette` 在绘制时解析，不需要重建外壳。
+- 组件读 `theme/roles.go` 的包级角色；`theme.Of()`/`Snapshot`/`OfTheme` 是快照，只在自定义调色板、颜色计算和 `Draw`/`DrawOver`（用 `OfPainter`）里用；构造器用 `Snapshot`，绑定里要跟随主题用 `Of`。切换主题用 `theme.Apply`（或 `theme.FollowSystem`），静态角色与 `s.Palette` 在绘制时解析，不需要重建外壳。
 - `Theme()` 返回共享指针，调用方不得修改；需要变体时新建配置并 `theme.Compile`。
 - 视图只运行一次：普通 `if`/`for` 只跑一次，状态分支与列表用 `Show`/`For`/`Dynamic`；视图体里的 `Get` 只读一次，要跟随就放进绑定。
 - 渲染函数里不同步解码或读图；可变长列表每项用 `.Key(...)`；同父重复 Key 会记日志并在 Inspector 报出，不会 panic。

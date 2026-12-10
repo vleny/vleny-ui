@@ -41,7 +41,7 @@ func DateField(date *ui.Signal[time.Time], p DateFieldProps) ui.Element {
 	if date == nil {
 		panic("vlenyui: DateField needs a non-nil date pointer")
 	}
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	m := inputMetrics(tk)
 	f := ui.DateInput(date)
 	f = controlBox(f, tk, m, controlSurfaceRaised).

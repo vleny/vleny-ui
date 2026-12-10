@@ -136,7 +136,7 @@ func TeachingTip(target ui.Element, open *ui.Signal[bool], p TeachingTipProps, b
 	if open == nil {
 		panic("vlenyui: TeachingTip needs a non-nil open signal")
 	}
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	m := teachingTipMetricsOf(tk, p.Width)
 	if !target.Valid() {
 		untargetedTeachingTip(open, p, m, tk, body)

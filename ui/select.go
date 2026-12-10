@@ -101,7 +101,7 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 	if selected == nil {
 		panic("vlenyui: Select needs a non-nil selected pointer")
 	}
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	m := selectMetrics(tk)
 	open := ui.NewSignal(false)
 	sel := ui.SelectBaseOpen(selected, open)

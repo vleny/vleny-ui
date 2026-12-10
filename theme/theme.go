@@ -235,7 +235,8 @@ func register(th *ui.Theme, t Tokens) *themeEntry {
 
 // Of returns the tokens of the theme the widget being built takes. A binding,
 // memo or effect reading it runs again when the window's theme changes; a
-// view body reads it once.
+// view body reads it once. A constructor that fixes what it reads as it makes
+// the element should use Snapshot instead.
 //
 // The tokens are shared, as Theme's are: callers must not modify them. A
 // variant is a new palette compiled with Compile, not an edit of this one.
@@ -244,6 +245,18 @@ func register(th *ui.Theme, t Tokens) *themeEntry {
 // accent of an inactive window.
 func Of() *Tokens {
 	return OfTheme(ui.Current().Theme())
+}
+
+// Snapshot returns the tokens of the theme the widget being built takes, read
+// without following the window's theme. A constructor reads it: what it
+// captures is fixed as the element is made, and the view that chose to make
+// the element remakes it. So a read through Snapshot in a view's body is not
+// reported as a signal read no binding follows, as a read through Of is.
+//
+// Use Of in a binding, memo or effect that must run again when the theme
+// changes, and OfPainter in a Draw or DrawOver callback.
+func Snapshot() *Tokens {
+	return ui.Untrack(func() *Tokens { return OfTheme(ui.Current().Theme()) })
 }
 
 // OfTheme returns the tokens of th. A theme Compile made keeps the palette it

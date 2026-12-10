@@ -59,7 +59,7 @@ just web      # 浏览器里跑画廊（mygo dev）
 
 1. **调色板值**：`theme/tokens.go` 的 `Tokens` 与 `Dark()` / `Light()` 是唯一数值来源；字号阶梯与圆角在 `theme/scale.go`。
 2. **包级角色**：`theme/roles.go` 给每个语义角色起名。原生角色（`Canvas`、`ControlFill`、`TextPrimary`、`Accent`、`Success` 等）直接是 `s.Palette` token，跟随窗口或 `Themed` 子树的主题；组件自己的中性色与状态色是 `s.LightDark` 对，在绘制时按外观解析。组件样式直接读这些角色，不取 `theme.Of()` 快照。
-3. **动态出口**：只有自定义调色板必须改变、静态角色又表达不了的角色才用 `theme.Dynamic`。需要颜色计算、读自定义调色板或写 `Draw`/`DrawOver` 时，用 `theme.OfTheme`；`Draw` 里用 `theme.OfPainter`，它取画笔实际使用的主题（含 `Themed` 子树与非活动窗口的弱化 accent）。
+3. **动态出口**：只有自定义调色板必须改变、静态角色又表达不了的角色才用 `theme.Dynamic`。需要颜色计算、读自定义调色板或写 `Draw`/`DrawOver` 时，用 `theme.OfTheme`；`Draw` 里用 `theme.OfPainter`，它取画笔实际使用的主题（含 `Themed` 子树与非活动窗口的弱化 accent）。构造器取构建期度量用 `theme.Snapshot`：它不建立主题依赖，在视图体与 `DynamicOn` 构建函数里读取是安全的。
 
 `theme.Compile` 把一份 `Tokens` 映射成 MyGo 的主题，并登记这份调色板供 `OfTheme` 查找；`theme.Apply` 是运行时切换的推荐入口，它把窗口的原生主题与库令牌一起更新：原生控件读编译后的 `ui.Theme`，本库角色读同一份令牌。`Theme()` / `LightTheme()` 返回共享编译主题，只读。系统外观用 `theme.FollowSystem()`。
 
@@ -128,7 +128,7 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 
 ## 令牌
 
-- 颜色：`theme/tokens.go` 存调色板值，`theme/roles.go` 给出组件读取的包级角色。组件只读角色；`theme.Of()` / `OfTheme` / `OfPainter` 返回快照，只用于自定义调色板、颜色计算与 `Draw`。
+- 颜色：`theme/tokens.go` 存调色板值，`theme/roles.go` 给出组件读取的包级角色。组件只读角色；`theme.Of()` / `Snapshot` / `OfTheme` / `OfPainter` 返回快照，只用于自定义调色板、颜色计算与 `Draw`。构造器取构建期度量用 `Snapshot`，绑定里要跟随主题用 `Of`。
 - 字号阶梯、圆角与字号基数：`theme/scale.go`。
 - DIP 度量：`ui/tokens.go`，按家族分块；字号/行高阶梯：`theme/scale.go`。
 - 动效：`ui/motion.go`。

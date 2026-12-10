@@ -38,7 +38,7 @@ func Input(value *ui.Signal[string], p InputProps) *ui.TextInputElement {
 	if value == nil {
 		panic("vlenyui: Input: nil value")
 	}
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	m := inputMetrics(tk)
 
 	in := ui.TextInput(value)

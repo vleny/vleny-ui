@@ -37,7 +37,7 @@ func SearchField(query *ui.Signal[string], p SearchFieldProps) *ui.TextInputElem
 	if query == nil {
 		panic("vlenyui: SearchField needs a non-nil query pointer")
 	}
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	m := searchFieldMetrics(tk)
 
 	f := ui.SearchField(query)

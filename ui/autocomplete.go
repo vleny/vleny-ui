@@ -41,7 +41,7 @@ func Autocomplete[L ui.ListValue[string]](value *ui.Signal[string], suggestions 
 	if value == nil {
 		panic("vlenyui: Autocomplete needs a non-nil value pointer")
 	}
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	cb := ui.ComboboxBase(value)
 	in := cb.Input
 
