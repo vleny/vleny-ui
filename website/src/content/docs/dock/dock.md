@@ -534,6 +534,22 @@ props.OnTearOff = func(tabs []vui.DockTab, at ui.Point) {
 }
 ```
 
+### 五种视图形态
+
+同一个视图可以在下面几种形态间切换；形态写在调用方的布局里，库只按它绘制与回报。
+
+| 形态 | 表达方式 | 占位与恢复 |
+| --- | --- | --- |
+| 停靠固定 | 树里的标签组；或边缘面板 `Open` 且非 `Overlay` | 占布局空间，失焦或切换其他分组时保持可见 |
+| 停靠自动隐藏 | `Overlay` + `AutoHide` | 只在激活时覆盖布局；指针离开面板后收起，正文按 `KeepAlive` 保留 |
+| 窗口内浮动 | `DockFloat`，或标签拖出 dock 后成为浮窗 | 不占网格，画在正文之上；超出 dock 的坐标在每次构建时被夹回盒内 |
+| 随主窗浮动的窗口 | 应用在 `OnPopout` / `OnTearOff` 里开一个有父窗口的窗口，每个窗口画自己的 `DockLayout` | 窗口归应用；`DockWindow` 记录位置，`DockWorkspaceEncode` / `DockWorkspaceDecode` 整体存档 |
+| 完全独立窗口 | 同上，不开父窗口 | 同上；窗口坐标以 DIP 记录，DPI 换算由窗口系统负责 |
+
+多显示器变化后用 `DockRecoverWorkspace` 收尾：它按当前的 `[]DockScreen` 把每个窗口夹回可用区域，屏幕被拔掉的窗口回到第一块屏幕。浮窗不需要这一步，它相对 dock 的盒定位，构建时自行夹紧。
+
+正文跨宿主移动（树、边缘、浮窗、另一个窗口）会重建。MyGo 没有 reparent，库不伪造复用：需要跨宿主保留的状态，放在应用里，用 `OnUnmount` / `OnMount` 存取；只在一个宿主内切换标签时，`KeepAlive` 已经能保住正文。
+
 ### 编程错误与修复
 
 这些是编程错误，会 panic：`layout` 为空、非空 ID 重复（标签、标签组、边缘分组、浮窗）、同一条边出现两个 `DockBorder`、树深超过 512 层（通常是指向自己的节点）。
