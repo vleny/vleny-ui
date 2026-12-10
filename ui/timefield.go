@@ -54,7 +54,7 @@ func TimeField(tm *ui.Signal[time.Time], p TimeFieldProps) ui.Element {
 		panic("vlenyui: TimeField needs a non-nil time pointer")
 	}
 	c := ui.Current()
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	m := inputMetrics(tk)
 	// The touch-first field and the segmented field are different controls;
 	// the pointer preference picks one, and a change of it (the desktop

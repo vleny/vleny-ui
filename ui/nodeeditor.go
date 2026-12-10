@@ -1018,7 +1018,11 @@ func NodeEditor(p NodeEditorProps) ui.Element {
 	// opens it from a right-click it already handled. A zero-size, hidden
 	// button carries the menu; MyGo still owns its focus, keys and dismissal.
 	root.Children(func() { st.buildContextMenu() })
-	st.flush()
+	// The host callbacks are notices of what the build found, and a host
+	// usually answers one by writing a signal. A view body may only read, so
+	// they run as a watch's apply, untracked and free to write: once here, and
+	// again after a revision an event handler made.
+	ui.Watch(func() uint64 { return st.rev.Get() }, func(uint64, uint64) { st.flush() })
 	return root
 }
 
@@ -1111,7 +1115,7 @@ func (s *NodeEditorState) bind(p *NodeEditorProps, area ui.Element) {
 	c := ui.Current()
 	s.ctx = c
 	s.props = *p
-	s.tk = theme.Of()
+	s.tk = theme.Snapshot()
 	// The pointer type is read once, at build; a hybrid device that switches
 	// between mouse and touch reaches the editor as a new view.
 	s.input.coarse = ui.Untrack(c.Preferences).Pointer == ui.PointerCoarse

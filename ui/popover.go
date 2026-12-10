@@ -27,7 +27,7 @@ func Popover(anchor ui.Element, open *ui.Signal[bool], p PopoverProps, body func
 	if body == nil {
 		body = func() {}
 	}
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	ui.PopoverBase(anchor, open, func(panel ui.Element) {
 		applyPanel(panel, popoverMetrics(tk))
 		// The panel hangs below the anchor by default; the layout reads the

@@ -47,9 +47,9 @@ func ColorField(color *ui.Signal[s.Color], p ColorFieldProps) ui.Element {
 	if color == nil {
 		panic("vlenyui: ColorField needs a non-nil color signal")
 	}
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	pp := colorFieldPicker(p)
-	hex := colorHexOf(resolvedColor(color.Peek()))
+	hex := colorHexOf(resolvedColorNow(color.Peek()))
 
 	// The open state and the picker live on a zero-size box built before the
 	// trigger, as MenuButton's does: the popover needs the pointer before the
@@ -245,7 +245,7 @@ func ColorWell(color *ui.Signal[s.Color], p ColorWellProps) ui.Element {
 	if size <= 0 {
 		size = ColorWellSize
 	}
-	hex := colorHexOf(resolvedColor(color.Peek()))
+	hex := colorHexOf(resolvedColorNow(color.Peek()))
 	pp := p.Picker
 	if pp.Label == "" {
 		pp.Label = p.Label

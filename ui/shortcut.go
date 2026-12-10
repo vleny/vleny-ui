@@ -220,7 +220,7 @@ const shortcutModMask = ui.Ctrl | ui.Alt | ui.Shift | ui.Super
 // allowed as a key, only a blur or a click outside leaves recording.
 func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.Element {
 	c := ui.Current()
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	plat := p.Platform.platform()
 
 	maxChords := p.MaxChords

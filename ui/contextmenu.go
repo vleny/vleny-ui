@@ -26,7 +26,7 @@ func ContextMenu(target ui.Element, items []MenuItemProps, onPick func(int)) ui.
 		panic("vlenyui: ContextMenu: nil target")
 	}
 	open := detachedState(func() bool { return false })
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	m := ui.ContextMenuBase(target, open)
 	m.Popup(func(panel ui.Element) {
 		// No top margin here: a context menu opens at the pointer, so the

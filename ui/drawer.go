@@ -74,7 +74,7 @@ func Drawer(open *ui.Signal[bool], p DrawerProps, body func()) {
 	m := drawerMetricsOf(p.Size)
 	side := drawerSideOf(p.Side)
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {
-		tk := theme.Of()
+		tk := theme.Snapshot()
 		panel.Style(s.Position(s.Absolute), s.Padding(m.padY, m.padX), s.Gap(m.sectionGap))
 		modalSurface(panel, tk)
 		switch side {

@@ -141,7 +141,7 @@ type ToastViewportProps struct {
 // therefore stays until Escape when CloseLabel is empty; name the button when
 // the toast must close with the pointer.
 func ToastViewport(p ToastViewportProps) {
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	m := toastMetricsOf(tk)
 	pos := toastPositionOf(p.Position)
 	enter := toastEnter(pos)

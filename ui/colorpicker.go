@@ -141,9 +141,16 @@ type colorPickerState struct {
 var colorFormatsHex = []ColorFormatOption{{Format: ColorFormatHex}}
 
 // resolvedColor returns c as the theme shows it, so the picker's math reads a
-// palette color's channels instead of the token's empty bytes.
+// palette color's channels instead of the token's empty bytes. A binding
+// reading it follows the window's theme.
 func resolvedColor(c style.Color) style.Color {
 	return ui.Current().Theme().Resolve(c)
+}
+
+// resolvedColorNow is resolvedColor for a constructor that fixes the result as
+// it makes the element: it reads the theme as it is, without following it.
+func resolvedColorNow(c style.Color) style.Color {
+	return ui.Untrack(func() style.Color { return resolvedColor(c) })
 }
 
 // ColorPicker draws an inline picker of the color signal: a saturation and
@@ -309,7 +316,7 @@ func colorPickerFill(panel ui.Element, color *ui.Signal[style.Color], p ColorPic
 
 // newColorPickerState starts a picker from c.
 func newColorPickerState(c style.Color, p ColorPickerProps) colorPickerState {
-	c = resolvedColor(c)
+	c = resolvedColorNow(c)
 	f := pickerFormats(p)[0].Format
 	st := colorPickerState{
 		hsv:        colorToHSVA(c),
@@ -886,7 +893,7 @@ func colorPickerChannels(color *ui.Signal[style.Color], p ColorPickerProps, st *
 // marked, and left unwritten until it is corrected or the box loses the focus.
 func colorPickerChannelBox(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.Signal[colorPickerState], f ColorFormat, i int, letter string) {
 	v := st.Peek()
-	reading := channelReading(f, i, resolvedColor(color.Peek()))
+	reading := channelReading(f, i, resolvedColorNow(color.Peek()))
 	draft := v.chanDraft[i]
 	bad := v.chanBad[i]
 	focus := v.chanFocus[i]

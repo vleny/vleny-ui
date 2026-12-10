@@ -28,7 +28,7 @@ func TextArea(value *ui.Signal[string], p TextAreaProps) *ui.TextAreaElement {
 	if value == nil {
 		panic("vlenyui: TextArea: nil value")
 	}
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	m := textAreaMetrics(tk)
 	box := inputMetric{padY: m.padY, padX: m.padX, radius: m.radius}
 

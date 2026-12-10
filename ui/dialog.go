@@ -152,7 +152,7 @@ func Dialog(open *ui.Signal[bool], p DialogProps, body func()) {
 	if open == nil {
 		panic("vlenyui: Dialog needs a non-nil open signal")
 	}
-	m := dialogMetricsOf(theme.Of(), p.Width)
+	m := dialogMetricsOf(theme.Snapshot(), p.Width)
 	maxHeight := p.MaxHeight
 	if maxHeight <= 0 {
 		maxHeight = DialogMaxHeight

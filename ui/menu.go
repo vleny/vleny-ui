@@ -74,7 +74,7 @@ func Menu(open *ui.Signal[bool], items []MenuItemProps, onPick func(i int)) ui.E
 	if open == nil {
 		panic("vlenyui: Menu needs a non-nil open signal")
 	}
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	m := ui.MenuBase(open)
 	m.Popup(func(panel ui.Element) {
 		// The base attaches the panel flush to the trigger; the same gap as

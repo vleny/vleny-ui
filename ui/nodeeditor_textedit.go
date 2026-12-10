@@ -138,7 +138,7 @@ func (s *NodeEditorState) buildTextEditor() {
 	if s == nil || s.ctx == nil || s.active == nil || !s.overlay.editOpen.Peek() {
 		return
 	}
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	base := s.View.WorldRectToScreen(s.overlay.editRect)
 	w, h := float32(base.W), float32(base.H)
 	switch s.overlay.editKind {
@@ -169,7 +169,7 @@ func (s *NodeEditorState) buildTextEditor() {
 			style.Height(h),
 			style.Padding(6),
 			style.Dynamic(func() style.Attr {
-				tk := theme.Of()
+				tk := theme.Snapshot()
 				return style.Of(
 					style.Background(tk.SurfaceOverlay),
 					style.BorderWidth(1),

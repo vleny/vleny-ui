@@ -43,7 +43,7 @@ func modalOverlay(open *ui.Signal[bool], build func(backdrop, panel ui.Element, 
 		return
 	}
 	ui.DialogBase(open, func(backdrop, panel ui.Element) {
-		tk := theme.Of()
+		tk := theme.Snapshot()
 		panelEnter(panel, MotionDialogScale)
 		backdrop.Style(s.Background(theme.DialogScrim))
 		build(backdrop, panel, tk)

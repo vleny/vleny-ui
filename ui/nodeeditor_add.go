@@ -258,7 +258,7 @@ func (s *NodeEditorState) buildAddPalette() {
 	if len(types) == 0 && s.overlay.addSource == 0 {
 		return
 	}
-	tk, labels := theme.Of(), s.props.Labels
+	tk, labels := theme.Snapshot(), s.props.Labels
 	commands := addCommands(types)
 	// A finger needs a full touch target per row; a mouse keeps the denser
 	// list it is used to.
@@ -303,7 +303,7 @@ func (s *NodeEditorState) buildAddPalette() {
 			style.Padding(selectPopupPadding),
 			style.Gap(popoverGap),
 			style.Dynamic(func() style.Attr {
-				tk := theme.Of()
+				tk := theme.Snapshot()
 				return style.Of(
 					style.Background(tk.SurfaceRaised),
 					style.BorderWidth(1),
@@ -424,7 +424,7 @@ func (s *NodeEditorState) addRow(
 			style.Align(style.Center),
 			style.Gap(selectGap),
 			style.Dynamic(func() style.Attr {
-				tk := theme.Of()
+				tk := theme.Snapshot()
 				attrs := []style.Attr{style.Radius(tk.RadiusSM)}
 				if chosen() {
 					attrs = append(attrs, style.Background(tk.FillStrong))
