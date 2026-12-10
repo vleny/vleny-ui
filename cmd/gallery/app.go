@@ -75,6 +75,9 @@ type gallery struct {
 	// comfy is the ComfyUI sample's graph plus the widget values and the
 	// presentation-only queue state its canvas keeps.
 	comfy *comfyDemo
+	// compact is the density study's graph plus the row values and the
+	// popover state its canvas keeps.
+	compact *compactDemo
 	// nodeBg is the background style every node editor sample shows.
 	nodeBg *ui.Signal[int]
 	// comfyBg is the ComfyUI sample's own background picker; it opens on the
