@@ -155,6 +155,22 @@ func (s *NodeEditorState) nodeResizeHandleUnder(world graph.Point) (graph.NodeID
 	return node, hit
 }
 
+// resizeHandleUnder returns the resize handle under a world point, in the
+// order a press takes one: a node's, then a group's, then a note's. It lets
+// the pointer show the resize shape over every frame that offers handles.
+func (s *NodeEditorState) resizeHandleUnder(world graph.Point) nodeEditorResizeHandle {
+	if _, h := s.nodeResizeHandleUnder(world); h != nodeResizeNone {
+		return h
+	}
+	if _, h := s.groupResizeHandleUnder(world); h != nodeResizeNone {
+		return h
+	}
+	if _, h := s.annotationResizeHandleUnder(world); h != nodeResizeNone {
+		return h
+	}
+	return nodeResizeNone
+}
+
 // prepareNodeResize captures the gesture's start. A selection of several nodes
 // resizes together by the same delta, so their relative sizes stay put; the
 // pressed node anchors the math.
