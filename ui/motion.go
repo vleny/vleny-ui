@@ -59,7 +59,9 @@ var (
 // coming out of the control rather than covering the surface under it. A
 // dialog is the one that comes in larger instead of smaller: WinUI 3's
 // ContentDialog opens at 1.05 and contracts to its size, so it reads as
-// landing rather than springing open, and it travels no distance.
+// landing rather than springing open, and it travels no distance. A drawer is
+// the one that travels its whole width or height: its entry pose is the panel
+// itself, so it needs no distance token.
 const (
 	MotionToastY float32 = 4
 	// MotionOverlayY is how far a floating surface starts towards its trigger
@@ -68,5 +70,4 @@ const (
 	MotionOverlayY     float32 = 4
 	MotionOverlayScale float32 = 0.9
 	MotionDialogScale  float32 = 1.05
-	MotionDrawerOffset float32 = 16
 )

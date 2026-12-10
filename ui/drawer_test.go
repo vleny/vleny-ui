@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -106,6 +107,37 @@ func abs32(v float32) float32 {
 		return -v
 	}
 	return v
+}
+
+// A body taller than the window scrolls between the header and the footer, so
+// the drawer's actions stay on screen instead of being pushed past its edge.
+func TestDrawerLongBodyScrolls(t *testing.T) {
+	open := ui.NewSignal(true)
+	tr := ui.NewTester(func() {
+		Drawer(open, DrawerProps{Size: 320, Title: "Panel", Footer: func() {
+			SecondaryButton("Close")
+		}}, func() {
+			for i := range 40 {
+				ui.Text(fmt.Sprintf("Row %d", i))
+			}
+		})
+	}, 800, 600)
+	tr.Frame()
+	tr.Advance(2 * MotionNormal)
+	tr.Frame()
+
+	panel, ok := tr.AccessByRole(ui.RoleDialog, "Panel")
+	if !ok {
+		t.Fatal("no drawer named Panel")
+	}
+	close, ok := tr.Find("Close")
+	if !ok {
+		t.Fatal("the footer action was not drawn")
+	}
+	bottom := panel.Bounds.Y + panel.Bounds.H
+	if close.Y+close.H > bottom+0.5 {
+		t.Fatalf("the footer at %+v runs past the panel's bottom %v", close, bottom)
+	}
 }
 
 // Escape closes a drawer as it closes a dialog: the caller's flag turns false

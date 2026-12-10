@@ -259,7 +259,7 @@ func drawDrawer(g *gallery) {
 		vui.SecondaryButton("打开抽屉").OnClick(func() {
 			g.play.drawerOpen.Set(true)
 		})
-		vui.Hint("从右侧滑入，贴边不设圆角。")
+		vui.Hint("从右侧整块滑入，内侧收圆角。")
 	})
 }
 

@@ -1059,9 +1059,7 @@ func (g *gallery) drawDemoDrawer() {
 		vui.Field(vui.FieldProps{Label: "名称", Description: "抽屉里的表单"}, func() {
 			vui.Input(g.name, vui.InputProps{Placeholder: "输入名称"})
 		})
-		demoui.NoteLine("抽屉贴边滑入，不设圆角。")
-		// Push the footer to the panel's bottom edge.
-		ui.Box().Style(s.Grow(1))
+		demoui.NoteLine("抽屉整块滑入，内侧收圆角；正文过长时在页头与页脚之间滚动。")
 	})
 }
 

@@ -12,6 +12,11 @@ import (
 // or placement stays with that modal.
 type modalFrame struct {
 	padY, padX, sectionGap, headerGap, footerGap float32
+	// ruleGap, when not zero, is the room between the header or footer and the
+	// hairline that parts it from the body. A centered dialog reads fine
+	// without one; a full-height drawer scrolls its body under fixed chrome,
+	// so the chrome needs an edge.
+	ruleGap float32
 }
 
 // defaultModalFrame is the one modal frame the kit's panels use.
@@ -75,13 +80,17 @@ func modalName(panel ui.Element, title, description string) {
 // draw nothing.
 //
 // scrollBody puts the body in a scroll view that takes the room the header and
-// the footer leave. Only a panel with a height cap needs it: without the cap
-// the panel is as tall as its body, the scroll view never overflows, and the
-// wheel would be captured for nothing.
+// the footer leave. A panel whose height is capped or fixed needs it: without a
+// cap the panel is as tall as its body, the scroll view never overflows, and
+// the wheel would be captured for nothing.
 func modalContent(panel ui.Element, tk *theme.Tokens, m modalFrame, title, description string, body, footer func(), scrollBody bool) {
 	panel.Children(func() {
 		if title != "" || description != "" {
-			ui.Column().Style(s.Gap(m.headerGap)).Children(func() {
+			header := ui.Column().Style(s.Gap(m.headerGap))
+			if m.ruleGap > 0 {
+				header.Style(s.Width(s.Fill), s.PaddingBottom(m.ruleGap), s.BorderWidth(0, 0, 1, 0), s.BorderColor(theme.BorderHairline))
+			}
+			header.Children(func() {
 				if title != "" {
 					// Two lines is the whole heading: a title that wrapped
 					// freely would push the body down a line at a time until
@@ -103,7 +112,11 @@ func modalContent(panel ui.Element, tk *theme.Tokens, m modalFrame, title, descr
 			body()
 		}
 		if footer != nil {
-			ui.Row().Style(s.Width(s.Fill), s.Gap(m.footerGap), s.Justify(s.End)).Children(footer)
+			row := ui.Row().Style(s.Width(s.Fill), s.Gap(m.footerGap), s.Justify(s.End))
+			if m.ruleGap > 0 {
+				row.Style(s.PaddingTop(m.ruleGap), s.BorderWidth(1, 0, 0, 0), s.BorderColor(theme.BorderHairline))
+			}
+			row.Children(footer)
 		}
 	})
 }
