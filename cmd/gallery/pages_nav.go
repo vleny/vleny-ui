@@ -347,11 +347,31 @@ func drawTooltip(g *gallery) {
 }
 
 func drawPaletteDemo(g *gallery) {
-	ui.Row().Style(s.Wrap(true), s.Gap(8), s.Align(s.Center)).Children(func() {
-		vui.PrimaryButton("打开命令面板").OnClick(func() {
-			g.openPalette()
+	ui.Column().Style(s.Gap(12)).Children(func() {
+		ui.Row().Style(s.Wrap(true), s.Gap(8), s.Align(s.Center)).Children(func() {
+			vui.PrimaryButton("打开命令面板").OnClick(func() {
+				g.openPalette()
+			})
+			vui.SecondaryButton("预填「设置」").OnClick(func() {
+				g.openPaletteQuery("设置")
+			})
+			vui.Hint("也可以按 " + shortcutLabel() + " K。")
 		})
-		vui.Hint("也可以按 " + shortcutLabel() + " K。")
+		ui.Row().Style(s.Wrap(true), s.Gap(6), s.Align(s.Center)).Children(func() {
+			demoui.InlineLabel("键盘")
+			vui.Keycap("↑")
+			vui.Keycap("↓")
+			demoui.InlineLabel("移动")
+			vui.Keycap("Enter")
+			demoui.InlineLabel("运行")
+			vui.Keycap("Esc")
+			demoui.InlineLabel("关闭")
+		})
+		demoui.NoteList(
+			"查询、分组与关键字一起参与匹配。",
+			"光标由调用方持有，方向键只写自己的信号。",
+			"命令表由调用方给出，库不提供页面清单。",
+		)
 	})
 }
 

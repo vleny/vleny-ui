@@ -256,6 +256,7 @@ func drawColor(g *gallery) {
 func drawTextHelp(g *gallery) {
 	ui.Column().Style(style.Gap(10)).Children(func() {
 		vui.EllipsisText("这是一段很长很长、窄于容器时会被省略并保留完整提示的文字。", 260)
+		vui.EllipsisText("同样的文字放进更窄的列，省略得更早，悬停仍读得到全文。", 180)
 		vui.Hint("Hint：更安静的解释文字。")
 		demoui.NoteLine("NoteLine：次级说明文字，会随列宽自动换行。")
 		demoui.NoteList("第一条规则", "第二条规则", "第三条规则")
@@ -518,73 +519,124 @@ func drawCheckboxState(g *gallery) {
 		})
 		ui.Textf("已选 %d / %d 项", on, len(boxes)).Style(
 			style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine), style.TextColor(style.Palette.TextMuted))
+		// The three states side by side, each on a signal of its own, so the
+		// mixed state reads even while nothing is selected above.
+		sampleRow("三种状态", func() {
+			vui.CheckboxState(ui.NewSignal(ui.CheckOff), "未选")
+			vui.CheckboxState(ui.NewSignal(ui.CheckMixed), "部分选中")
+			vui.CheckboxState(ui.NewSignal(ui.CheckOn), "已选")
+		})
+		demoui.NoteList(
+			"未选：所有子项都未勾选。",
+			"部分选中：勾选了一部分，全选框画一条横线。",
+			"已选：所有子项都已勾选。",
+		)
 	})
 }
 
 // drawSliderTicks shows the slider with tick marks under the track: one sample
-// at the step the ticks follow, and a finer one whose ticks pass the cap and so
-// are left out.
+// at the step the ticks follow, a coarser one, and a finer one whose ticks pass
+// the cap and so are left out.
 func drawSliderTicks(g *gallery) {
-	// Two sliders must not share one value, so the fine one keeps its own
-	// value on the gallery and dragging it leaves the first alone.
+	// Every slider keeps its own value on the gallery, so dragging one leaves
+	// the others alone.
 	fine := g.fine
 	ui.Column().Style(style.Gap(12)).Children(func() {
 		vui.Field(vui.FieldProps{Label: "音量", Description: "步长 10，轨道下方是刻度"}, func() {
 			vui.Slider(g.ticks, 0, 100, vui.SliderProps{Step: 10, Ticks: true}).Label("音量")
 		})
+		vui.Field(vui.FieldProps{Label: "粗刻度", Description: "步长 25，只画五个刻度"}, func() {
+			vui.Slider(g.coarse, 0, 100, vui.SliderProps{Step: 25, Ticks: true}).Label("粗刻度")
+		})
 		vui.Field(vui.FieldProps{Label: "精细", Description: "步长 0.5，201 个刻度超过上限，不画"}, func() {
 			vui.Slider(fine, 0, 100, vui.SliderProps{Step: 0.5, Ticks: true}).Label("精细")
 		})
-		ui.Textf("当前值 %.0f", g.ticks).Style(
+		ui.Textf("当前值 %.0f · %.0f", g.ticks, g.coarse).Style(
 			style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine), style.TextColor(style.Palette.TextMuted))
 	})
 }
 
 // drawRating shows the rating sample: MyGo's stars and keys, re-tinted by the
-// kit, and the value the click writes.
+// kit, at five and ten stars.
 func drawRating(g *gallery) {
-	vui.Field(vui.FieldProps{
-		Label:       "评分",
-		Description: "点击星星设置，再点一次清除",
-	}, func() {
-		vui.Rating(g.rating, 5, vui.RatingProps{Label: "评分"})
-		ui.Textf("当前评分 %d / 5", g.rating).Style(
+	value := func(format string, v *ui.Signal[int]) {
+		ui.Textf(format, v).Style(
 			style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine), style.TextColor(style.Palette.TextMuted))
+	}
+	ui.Column().Style(style.Gap(16)).Children(func() {
+		vui.Field(vui.FieldProps{
+			Label:       "五星",
+			Description: "点击星星设置，再点一次清除",
+		}, func() {
+			vui.Rating(g.rating, 5, vui.RatingProps{Label: "五星评分"})
+			value("当前评分 %d / 5", g.rating)
+		})
+		vui.Field(vui.FieldProps{
+			Label:       "十分制",
+			Description: "同一个控件换一个满分",
+		}, func() {
+			vui.Rating(g.ratingTen, 10, vui.RatingProps{Label: "十分制评分"})
+			value("当前评分 %d / 10", g.ratingTen)
+		})
+		vui.Hint("方向键与 Home / End 也能移动；满分为零时不画星。")
 	})
 }
 
 // drawPassword shows the password input. The kit carries no copy of its own,
 // so the gallery's Chinese labels live in this package.
 func drawPassword(g *gallery) {
-	ui.Column().Style(style.Gap(10)).Children(func() {
+	ui.Column().Style(style.Gap(12)).Children(func() {
 		vui.Field(vui.FieldProps{Label: "密码", Description: "输入内容以遮蔽字符显示"}, func() {
 			vui.Input(g.secret, vui.InputProps{Password: true, Placeholder: "输入密码"})
+		})
+		vui.Field(vui.FieldProps{Label: "确认密码", Description: "两次输入一致才可提交"}, func() {
+			vui.Input(g.confirm, vui.InputProps{Password: true, Placeholder: "再次输入密码"})
+		})
+		ui.Show(func() bool {
+			secret, confirm := g.secret.Get(), g.confirm.Get()
+			return secret != "" && confirm != "" && secret != confirm
+		}, func() {
+			demoui.NoteLine("两次输入不一致。")
 		})
 		vui.Hint("密码框只遮蔽单行输入；辅助技术读不到内容。")
 	})
 }
 
-// drawDecimal shows the exact decimal input.
+// drawDecimal shows the exact decimal input at two steps: an amount written to
+// the cent, and a weight stepping by a tenth.
 func drawDecimal(g *gallery) {
-	ui.Column().Style(style.Gap(10)).Children(func() {
+	ui.Column().Style(style.Gap(12)).Children(func() {
 		vui.Field(vui.FieldProps{Label: "金额", Description: "精确到分，不会四舍五入"}, func() {
 			vui.DecimalInput(g.amount, vui.DecimalInputProps{
 				Lo: "0", Step: "0.01", Width: sampleWidth(220),
 			}).Label("金额")
 		})
-		ui.Textf("当前值 %q", g.amount).Style(
+		vui.Field(vui.FieldProps{Label: "重量", Description: "区间 0 到 100，步长 0.1"}, func() {
+			vui.DecimalInput(g.weight, vui.DecimalInputProps{
+				Lo: "0", Hi: "100", Step: "0.1", Width: sampleWidth(220),
+			}).Label("重量")
+		})
+		ui.Textf("当前值 %q · %q", g.amount, g.weight).Style(
 			style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine), style.TextColor(style.Palette.TextMuted))
+		vui.Hint("值按 Step 的位数书写；输入的位数超出步长或越界时保留旧值并标出错误。")
 	})
 }
 
-// drawAutocomplete shows the autocomplete sample.
+// drawAutocomplete shows the autocomplete sample: a live field and the same
+// field disabled, so the state reads without typing.
 func drawAutocomplete(g *gallery) {
-	ui.Column().Style(style.Gap(10)).Children(func() {
+	suggestions := []string{"上海", "北京", "深圳", "杭州", "成都"}
+	ui.Column().Style(style.Gap(12)).Children(func() {
 		vui.Field(vui.FieldProps{Label: "城市", Description: "输入时在下方给出建议"}, func() {
-			vui.Autocomplete(g.city, []string{"上海", "北京", "深圳", "杭州", "成都"},
-				vui.AutocompleteProps{Placeholder: "输入城市"}).Label("城市")
+			vui.Autocomplete(g.city, suggestions,
+				vui.AutocompleteProps{Placeholder: "输入城市", Width: sampleWidth(280)}).Label("城市")
+		})
+		vui.Field(vui.FieldProps{Label: "禁用", Description: "禁用后不再弹出建议"}, func() {
+			vui.Autocomplete(g.city, suggestions,
+				vui.AutocompleteProps{Placeholder: "输入城市", Disabled: true, Width: sampleWidth(280)}).Label("禁用的城市")
 		})
 		ui.Textf("当前值 %q", g.city).Style(
 			style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine), style.TextColor(style.Palette.TextMuted))
+		vui.Hint("建议随输入筛选；点击或回车采用，Esc 收起。")
 	})
 }

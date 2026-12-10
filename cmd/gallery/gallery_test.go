@@ -78,19 +78,32 @@ func TestTeachingTipInspectorKeepsFocus(t *testing.T) {
 	}
 }
 
-// TestEveryGalleryFamilyBuilds draws each family page once. A family builds
-// every one of its component blocks in the wide layout, so a page whose sample
-// reads state the gallery never made panics here instead of only when that
-// family is rendered for the site.
+// TestEveryGalleryFamilyBuilds draws every component page once. A family page
+// draws one component at a time, so the test walks a family's components the
+// way the sidebar does; a page whose sample reads state the gallery never made
+// panics here instead of only when that page is opened.
 func TestEveryGalleryFamilyBuilds(t *testing.T) {
 	g := newGallery()
 	tt := newGalleryTester(t, g)
 	for _, p := range pages {
-		g.page.Set(p.id)
-		g.part.Set("")
-		tt.Frame()
-		if got := g.page.Peek(); got != p.id {
-			t.Fatalf("page after drawing %q = %q", p.id, got)
+		if len(p.parts) == 0 {
+			g.page.Set(p.id)
+			tt.Frame()
+			if got := g.page.Peek(); got != p.id {
+				t.Fatalf("page after drawing %q = %q", p.id, got)
+			}
+			continue
+		}
+		for _, part := range p.parts {
+			g.page.Set(part.id)
+			g.part.Set(part.id)
+			tt.Frame()
+			if got := g.page.Peek(); got != part.id {
+				t.Fatalf("page after drawing %q = %q", part.id, got)
+			}
+			if !tt.HasText(part.note) {
+				t.Fatalf("the block for %q is not on screen", part.id)
+			}
 		}
 	}
 }

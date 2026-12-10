@@ -36,19 +36,28 @@ var demoFiles = []struct {
 }
 
 func drawBadges(g *gallery) {
-	ui.Row().Style(s.Wrap(true), s.Gap(8), s.Align(s.Center)).Children(func() {
-		for _, badge := range []struct {
-			name string
-			tone vui.Tone
-		}{
-			{"中性", vui.ToneNeutral},
-			{"成功", vui.ToneSuccess},
-			{"错误", vui.ToneError},
-			{"警告", vui.ToneWarning},
-			{"信息", vui.ToneInfo},
-		} {
-			vui.Badge(badge.name, vui.BadgeProps{Tone: badge.tone})
-		}
+	ui.Column().Style(s.Gap(16)).Children(func() {
+		sampleRow("色调", func() {
+			for _, badge := range []struct {
+				name string
+				tone vui.Tone
+			}{
+				{"中性", vui.ToneNeutral},
+				{"成功", vui.ToneSuccess},
+				{"错误", vui.ToneError},
+				{"警告", vui.ToneWarning},
+				{"信息", vui.ToneInfo},
+			} {
+				vui.Badge(badge.name, vui.BadgeProps{Tone: badge.tone})
+			}
+		})
+		sampleRow("行内", func() {
+			ui.Text("部署完成").Style(s.TextColor(s.Palette.TextMuted))
+			vui.Badge("成功", vui.BadgeProps{Tone: vui.ToneSuccess})
+			ui.Text("待处理问题").Style(s.TextColor(s.Palette.TextMuted))
+			vui.Badge("3", vui.BadgeProps{Tone: vui.ToneWarning})
+		})
+		vui.Hint("徽标只说状态与数量，旁边的文字负责讲清它标记的是什么。")
 	})
 }
 
@@ -74,11 +83,26 @@ func drawTags(g *gallery) {
 }
 
 func drawAvatars(g *gallery) {
-	ui.Row().Style(s.Wrap(true), s.Gap(12), s.Align(s.Center)).Children(func() {
-		vui.Avatar("Ada Lovelace", nil, vui.AvatarProps{Size: 24})
-		vui.Avatar("Grace Hopper", nil, vui.AvatarProps{})
-		vui.Avatar("Linus Torvalds", nil, vui.AvatarProps{Size: 48})
-		vui.Avatar("林", nil, vui.AvatarProps{Size: 32})
+	ui.Column().Style(s.Gap(16)).Children(func() {
+		sampleRow("尺寸", func() {
+			vui.Avatar("Ada Lovelace", nil, vui.AvatarProps{Size: 24})
+			vui.Avatar("Ada Lovelace", nil, vui.AvatarProps{Size: 32})
+			vui.Avatar("Ada Lovelace", nil, vui.AvatarProps{Size: 40})
+			vui.Avatar("Ada Lovelace", nil, vui.AvatarProps{Size: 48})
+		})
+		sampleRow("姓名首字母", func() {
+			vui.Avatar("Ada Lovelace", nil, vui.AvatarProps{})
+			vui.Avatar("Grace Hopper", nil, vui.AvatarProps{})
+			vui.Avatar("Linus Torvalds", nil, vui.AvatarProps{})
+			vui.Avatar("林", nil, vui.AvatarProps{Size: 32})
+		})
+		sampleRow("成员", func() {
+			for _, name := range []string{"Ada Lovelace", "Grace Hopper", "Linus Torvalds"} {
+				vui.Avatar(name, nil, vui.AvatarProps{Size: 28})
+			}
+			ui.Text("3 位成员").Style(s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine), s.TextColor(s.Palette.TextMuted))
+		})
+		vui.Hint("没有图片时取姓名首字母；空白姓名不画。")
 	})
 }
 
@@ -98,49 +122,74 @@ func drawMetrics(g *gallery) {
 
 func drawReadonlyTable(g *gallery) {
 	tk := theme.Of()
-	ui.Column().Style(s.Gap(8)).Children(func() {
-		cols := []vui.TableCol{
-			{Title: "文件"},
-			{Title: "大小", Width: 90, Align: s.End},
-			{Title: "状态", Width: 90, Align: s.End},
-			{Title: "说明", Width: 220},
-		}
-		if compact() {
-			// The fixed columns alone are wider than the page, so the
-			// phone drops the free-text note and keeps the facts.
-			cols = []vui.TableCol{
+	artifacts := func() {
+		ui.Column().Style(s.Gap(8)).Children(func() {
+			cols := []vui.TableCol{
 				{Title: "文件"},
-				{Title: "大小", Width: 64, Align: s.End},
-				{Title: "状态", Width: 56, Align: s.End},
+				{Title: "大小", Width: 90, Align: s.End},
+				{Title: "状态", Width: 90, Align: s.End},
+				{Title: "说明", Width: 220},
 			}
-		}
-		vui.TableCaption("构建产物")
-		vui.TableHeader(cols)
-		rows := []struct {
-			name, size, status, note string
-		}{
-			{"gallery.exe", "11.4 MB", "通过", "可执行文件，已签名"},
-			{"gallery.pdb", "2.1 MB", "通过", "调试符号"},
-			{"checksums.txt", "1 KB", "等待", "换行单元格：这一行说明会占用两行，用来演示 TableCellWrap 的高度。"},
-		}
-		for i, row := range rows {
-			vui.TableRow(fmt.Sprintf("artifact-%d", i), cols, i == len(rows)-1, func(col int) {
-				switch col {
-				case 0:
-					vui.TableCell(cols[col], row.name, tk.TextPrimary)
-				case 1:
-					vui.TableCell(cols[col], row.size, tk.TextSecondary)
-				case 2:
-					color := tk.TextSecondary
-					if row.status == "通过" {
-						color = tk.Success
-					}
-					vui.TableCell(cols[col], row.status, color)
-				default:
-					vui.TableCellWrap(cols[col], row.note, tk.TextSecondary)
+			if compact() {
+				// The fixed columns alone are wider than the page, so the
+				// phone drops the free-text note and keeps the facts.
+				cols = []vui.TableCol{
+					{Title: "文件"},
+					{Title: "大小", Width: 64, Align: s.End},
+					{Title: "状态", Width: 56, Align: s.End},
 				}
-			})
+			}
+			vui.TableCaption("构建产物")
+			vui.TableHeader(cols)
+			rows := []struct {
+				name, size, status, note string
+			}{
+				{"gallery.exe", "11.4 MB", "通过", "可执行文件，已签名"},
+				{"gallery.pdb", "2.1 MB", "通过", "调试符号"},
+				{"checksums.txt", "1 KB", "等待", "换行单元格：这一行说明会占用两行，用来演示 TableCellWrap 的高度。"},
+			}
+			for i, row := range rows {
+				vui.TableRow(fmt.Sprintf("artifact-%d", i), cols, i == len(rows)-1, func(col int) {
+					switch col {
+					case 0:
+						vui.TableCell(cols[col], row.name, tk.TextPrimary)
+					case 1:
+						vui.TableCell(cols[col], row.size, tk.TextSecondary)
+					case 2:
+						color := tk.TextSecondary
+						if row.status == "通过" {
+							color = tk.Success
+						}
+						vui.TableCell(cols[col], row.status, color)
+					default:
+						vui.TableCellWrap(cols[col], row.note, tk.TextSecondary)
+					}
+				})
+			}
+		})
+	}
+	// A narrow two-column table beside no data reads as the dialog's key-value
+	// form, the second shape TableCell serves.
+	environment := func() {
+		cols := []vui.TableCol{{Title: "变量", Width: 180}, {Title: "值"}}
+		rows := [][2]string{
+			{"VLENY_THEME", "dark"},
+			{"VLENY_SCALE", "1.0"},
+			{"VLENY_LOCALE", "zh-CN"},
 		}
+		ui.Column().Style(s.Gap(8)).Children(func() {
+			vui.TableCaption("环境变量")
+			vui.TableHeader(cols)
+			for i, row := range rows {
+				vui.TableRow(fmt.Sprintf("env-%d", i), cols, i == len(rows)-1, func(col int) {
+					vui.TableCell(cols[col], row[col], tk.TextSecondary)
+				})
+			}
+		})
+	}
+	ui.Column().Style(s.Gap(24)).Children(func() {
+		artifacts()
+		environment()
 	})
 }
 
@@ -477,6 +526,19 @@ func drawDividers(g *gallery) {
 			})
 		}
 		vui.Divider()
+		// A divider separates sibling groups, not levels: the rows below read
+		// as one settings list with a rule between its groups.
+		group := func(title, note string) {
+			ui.Column().Style(s.Gap(2)).Children(func() {
+				ui.Text(title).Style(s.FontSize(vui.ControlTextSize), s.FixedLineHeight(vui.ControlTextLine), s.TextColor(s.Palette.Text))
+				demoui.NoteLine(note)
+			})
+		}
+		ui.Column().Style(s.Gap(10)).Children(func() {
+			group("同步", "在后台保持文件一致。")
+			vui.Divider()
+			group("通知", "完成后发送一条提醒。")
+		})
 	})
 }
 
