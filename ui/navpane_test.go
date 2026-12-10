@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"bytes"
 	"fmt"
 	"strings"
 	"testing"
@@ -440,5 +441,23 @@ func TestNavPaneRowListPrunesDeadRows(t *testing.T) {
 	}
 	if row, ok := nav.rows.find("row3"); !ok || !live(row) {
 		t.Error("the newest row is missing after compaction")
+	}
+}
+
+// A keyboard focus on a nav row paints the kit's focus visual: the row and
+// the band around it change when Tab reaches the pane.
+func TestNavRowFocusPaintsACue(t *testing.T) {
+	selected := ui.NewSignal("")
+	tr := ui.NewTester(func() {
+		nav := NavPane(selected, NavPaneProps{Label: "Nav"})
+		nav.Item("a", "Alpha", NavItemProps{})
+	}, 300, 300)
+	tr.Frame()
+	rest := tr.Image()
+	tr.Key(0, ui.KeyTab)
+	tr.Frame()
+	focused := tr.Image()
+	if bytes.Equal(rest.Pix, focused.Pix) {
+		t.Error("keyboard focus on a nav row painted no cue")
 	}
 }

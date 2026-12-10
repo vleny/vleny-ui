@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -40,6 +41,37 @@ func doubleFocusRing(el ui.Element, radius float32) ui.Element {
 		if el.FocusVisible() {
 			focusVisual(p, r, radius)
 		}
+	})
+	ui.Effect(func() {
+		el.FocusVisible()
+		el.Repaint()
+	})
+	return el
+}
+
+// doubleFocusRingTones is doubleFocusRing with the two strokes given: a part
+// inside a themed subtree maps the canvas role to something else, as the nav
+// row's theme maps Background to the text tone, so the pair is taken from the
+// window's tokens outside that subtree.
+func doubleFocusRingTones(el ui.Element, radius float32, primary, secondary s.Color) ui.Element {
+	el.FocusRing(false)
+	el.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if !el.FocusVisible() {
+			return
+		}
+		tk := theme.OfPainter(p)
+		w, off := tk.FocusRingWidth, tk.FocusRingOffset
+		if w <= 0 {
+			w = 2
+		}
+		if off <= 0 {
+			off = 1
+		}
+		p.Border(ui.Rect{X: r.X - off, Y: r.Y - off, W: r.W + 2*off, H: r.H + 2*off},
+			secondary, 1, radius+off)
+		d := off + w
+		p.Border(ui.Rect{X: r.X - d, Y: r.Y - d, W: r.W + 2*d, H: r.H + 2*d},
+			primary, w, radius+d)
 	})
 	ui.Effect(func() {
 		el.FocusVisible()

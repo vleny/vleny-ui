@@ -342,7 +342,11 @@ func (n *NavPaneParts) Item(id, label string, p NavItemProps) ui.Element {
 	// Every row registers with its pane, so the pane can find the row the
 	// choice points at and draw the bar over it.
 	n.rows.append(navRow{id: id, el: item})
-	return item
+	// The row's focus visual is the kit's pair in the window's tones: inside
+	// the row theme the canvas role is the text tone, so the strokes are
+	// taken here, before the theme wrapper paints.
+	tk := theme.Snapshot()
+	return doubleFocusRingTones(item, theme.RadiusSM, tk.TextPrimary, tk.Canvas)
 }
 
 // navPillState is one trip of the choice bar: the row it marks, the bar top it
