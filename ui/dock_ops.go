@@ -163,6 +163,91 @@ func DockOpenBorder(l *DockLayout, edge DockEdge, open bool) bool {
 	return false
 }
 
+// DockMoveBorder moves the border on edge to another edge, and reports
+// whether the layout had one. An empty edge reads as DockLeft, as an empty
+// DockBorder.Edge does. A target edge that already has a border takes the
+// moved groups after its own; it keeps its Size, AutoHide, Overlay and
+// remembered sizes, and the moved border leaves. Merging two borders adds no
+// ID, so it cannot clash with what the layout already holds.
+//
+// Moving a border to its own edge changes nothing and reports true.
+func DockMoveBorder(l *DockLayout, edge, to DockEdge) bool {
+	if l == nil {
+		return false
+	}
+	if edge == "" {
+		edge = DockLeft
+	}
+	switch to {
+	case DockLeft, DockRight, DockTop, DockBottom:
+	default:
+		return false
+	}
+	src, dst := -1, -1
+	for i := range l.Borders {
+		e := l.Borders[i].Edge
+		if e == "" {
+			e = DockLeft
+		}
+		switch e {
+		case edge:
+			src = i
+		case to:
+			dst = i
+		}
+	}
+	if src < 0 {
+		return false
+	}
+	if edge == to {
+		return true
+	}
+	if dst < 0 {
+		l.Borders[src].Edge = to
+		dockBump(l)
+		return true
+	}
+	moved := dockBorderGroupsCopy(&l.Borders[src])
+	target := &l.Borders[dst]
+	target.Groups = append(dockBorderGroupsCopy(target), moved...)
+	target.Tabs, target.Selected, target.Open = nil, 0, false
+	if target.RememberSizes {
+		for id, size := range l.Borders[src].ViewSizes {
+			if _, ok := target.ViewSizes[id]; ok {
+				continue
+			}
+			if target.ViewSizes == nil {
+				target.ViewSizes = map[string]float32{}
+			}
+			target.ViewSizes[id] = size
+		}
+	}
+	l.Borders = append(l.Borders[:src], l.Borders[src+1:]...)
+	dockBump(l)
+	return true
+}
+
+// dockBorderGroupsCopy returns a border's tool groups as Groups, converting
+// a border from before Groups and copying each tab slice.
+func dockBorderGroupsCopy(b *DockBorder) []DockBorderGroup {
+	if len(b.Groups) == 0 {
+		if len(b.Tabs) == 0 {
+			return nil
+		}
+		return []DockBorderGroup{{
+			Tabs:     append([]DockTab(nil), b.Tabs...),
+			Selected: b.Selected,
+			Open:     b.Open,
+		}}
+	}
+	out := make([]DockBorderGroup, len(b.Groups))
+	for i, g := range b.Groups {
+		g.Tabs = append([]DockTab(nil), g.Tabs...)
+		out[i] = g
+	}
+	return out
+}
+
 // DockMaximize shows the tabset with id alone, as its maximize button does,
 // and reports whether the layout has that tabset. An empty id restores the
 // layout.

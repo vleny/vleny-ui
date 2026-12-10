@@ -11,6 +11,7 @@ entries:
   - "DockShow"
   - "DockMove"
   - "DockOpenBorder"
+  - "DockMoveBorder"
   - "DockMaximize"
   - "DockRestore"
   - "DockPlacement"
@@ -218,6 +219,17 @@ vui.DockOpenBorder(app.layout, vui.DockRight, false) // 收起右侧
 
 返回这条边是否有面板。收起后活动宿主若正好在里面，会自动回退到前一个宿主。
 
+### DockMoveBorder
+
+把整条边移到另一侧，例如主侧边栏左右互换、底栏移到右侧。空边名按 `DockLeft` 读，和 `DockBorder.Edge` 的零值一致。
+
+```go title="commands.go"
+vui.DockMoveBorder(app.layout, vui.DockLeft, vui.DockRight)  // 侧边栏换到右边
+vui.DockMoveBorder(app.layout, vui.DockBottom, vui.DockRight) // 底栏移到右侧
+```
+
+目标边已有面板时，移动过去的分组合并到它的末尾：目标保留自己的 `Size`、`AutoHide`、`Overlay` 与尺寸记忆，被移动的边从 `Borders` 里消失。移动只重排已有分组，不新增 ID，所以不会与布局里的其他标签冲突。返回布局里是否有源边；移到同一条边不改变任何东西，返回 `true`。
+
 ### DockMaximize
 
 只显示某个标签组，其他分栏暂时让位；边缘面板与浮窗仍然在。参数是标签组的 `ID`，不是标签 ID。
@@ -289,6 +301,12 @@ func DockMove(l *DockLayout, id string, target DockDropTarget) bool
 
 ```go title="func" sig
 func DockOpenBorder(l *DockLayout, edge DockEdge, open bool) bool
+```
+
+### DockMoveBorder
+
+```go title="func" sig
+func DockMoveBorder(l *DockLayout, edge, to DockEdge) bool
 ```
 
 ### DockMaximize
@@ -477,7 +495,7 @@ props.Content = func(tab vui.DockTab) {
 
 - dock 自己完成的操作会立即重画：拖放、选择标签、开合边缘、最大化、移动浮窗、右键菜单。
 - 在 dock 调用的 handler 里改模型也会重画，例如 `OnClose` 里调用 `DockRemoveTab`。
-- `DockShow`、`DockMove`、`DockOpenBorder`、`DockMaximize`、`DockRestore` 会找到正在显示这份布局的 dock 并让它重画；没有 dock 显示时只改模型。
+- `DockShow`、`DockMove`、`DockOpenBorder`、`DockMoveBorder`、`DockMaximize`、`DockRestore` 会找到正在显示这份布局的 dock 并让它重画；没有 dock 显示时只改模型。
 - 在其他地方直接改模型（例如启动时换了一份存档、批量改标签）不会触发重画。把调用 `Dock` 的子树放进 `ui.Dynamic`，并在换指针或改完后更新信号：
 
 ```go title="view.go"
