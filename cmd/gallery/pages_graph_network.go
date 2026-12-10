@@ -177,8 +177,7 @@ func drawNetworkTopology(g *gallery) {
 		label: "家庭网络拓扑图",
 		bg:    g.nodeBg,
 		behavior: vui.NodeEditorBehavior{
-			ZoomOnWheel:    true,
-			PanOnEmptyDrag: true,
+			ZoomOnWheel: true,
 		},
 		band: func() {
 			vui.Lucide("house", 16, tk.TextSecondary).Style(style.AlignSelf(style.Center))
@@ -226,7 +225,7 @@ func netSummary(g *graph.Graph) (devices, offline int) {
 func netDetail(g *graph.Graph, id graph.NodeID) string {
 	n := g.Node(id)
 	if n == nil {
-		return "长虚线为有线、短虚线为 Wi-Fi；虚线流向即数据方向，停住的虚线表示离线；点击设备查看详情，拖动空白处平移画布，滚轮缩放，Shift+拖动框选。"
+		return "长虚线为有线、短虚线为 Wi-Fi；虚线流向即数据方向，停住的虚线表示离线；点击设备查看详情，右键拖动平移画布，滚轮缩放，拖动空白处框选。"
 	}
 	line := n.Title + " · " + netStatusText(netStatusOf(n))
 	if addr := nodeData(n, netAddrKey); addr != "" {

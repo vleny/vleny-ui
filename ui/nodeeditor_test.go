@@ -251,49 +251,41 @@ func TestNodeEditorZoomOnWheel(t *testing.T) {
 	}
 }
 
-func TestNodeEditorPanOnEmptyDrag(t *testing.T) {
+func TestNodeEditorRightDragPans(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()
-	tr := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Behavior: NodeEditorBehavior{PanOnEmptyDrag: true}})
-	}, 600, 400)
-	tr.Frame()
+	tr := nodeEditorTester(t, g, r, st)
 
 	tr.ClickAt(ui.Point{X: 150, Y: 95})
 	if !st.Selection.HasNode(1) {
 		t.Fatal("click did not select the source")
 	}
 	before := st.View
-	tr.Press(ui.Point{X: 500, Y: 300}, 0)
+	tr.PressButton(ui.Point{X: 500, Y: 300}, 1, 1)
 	tr.MoveTo(ui.Point{X: 520, Y: 320})
 	tr.MoveTo(ui.Point{X: 560, Y: 340})
-	tr.Release(ui.Point{X: 560, Y: 340})
+	tr.ReleaseButton(ui.Point{X: 560, Y: 340}, 1)
 	tr.Frame()
 	if st.View.Pan == before.Pan {
-		t.Fatal("empty drag did not pan the canvas")
+		t.Fatal("right drag did not pan the canvas")
 	}
 	if !st.Selection.HasNode(1) {
-		t.Fatal("empty pan cleared the selection")
+		t.Fatal("right drag changed the selection")
 	}
 
-	// A click that never pans clears the selection on release.
-	tr.ClickAt(ui.Point{X: 500, Y: 300})
-	if !st.Selection.Empty() {
-		t.Fatal("empty click did not clear the selection")
-	}
-
-	// Shift+drag still marquees.
+	// A left drag on empty canvas still marquees instead of panning.
 	st.View = before
 	st.Invalidate()
 	tr.Frame()
-	tr.HoldModifiers(ui.Shift)
-	tr.Press(ui.Point{X: 60, Y: 60}, ui.Shift)
+	tr.Press(ui.Point{X: 60, Y: 60}, 0)
 	tr.MoveTo(ui.Point{X: 300, Y: 180})
 	tr.Release(ui.Point{X: 300, Y: 180})
-	tr.HoldModifiers(0)
 	tr.Frame()
+	if st.View.Pan != before.Pan {
+		t.Fatal("left drag panned the canvas")
+	}
 	if !st.Selection.HasNode(1) {
-		t.Fatal("Shift+drag did not marquee the source node")
+		t.Fatal("left drag did not marquee the source node")
 	}
 }
 

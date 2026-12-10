@@ -305,10 +305,9 @@ func drawComfyGraph(g *gallery) {
 		bg:       g.comfyBg,
 		editable: true,
 		behavior: vui.NodeEditorBehavior{
-			ZoomOnWheel:    true,
-			PanOnEmptyDrag: true,
-			RaiseOnSelect:  true,
-			AddSearch:      true,
+			ZoomOnWheel:   true,
+			RaiseOnSelect: true,
+			AddSearch:     true,
 			// Keep the parameters mounted past the kit's default cut-off:
 			// a small window frames the whole workflow lower than 50%, and
 			// an empty slab reads worse than a tiny control.

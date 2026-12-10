@@ -188,9 +188,10 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 	switch ev.Button {
 	case 0:
 	case 1:
-		// A right press only arms the menu. The menu opens on release, so a
-		// press that never lifts leaves nothing behind and the anchor is where
-		// the user finished the click.
+		// A right press arms the menu and the pan together: a click that does
+		// not move opens the menu where the button comes up, while a drag
+		// pans the view.
+		s.input.drag = nodeEditorDrag{localStart: s.input.lastLocal}
 		s.input.mode = modePressContext
 		return true
 	case 2:
@@ -374,17 +375,14 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 		s.updateCursor()
 		return true
 	}
-	mousePan := s.props.Behavior.PanOnEmptyDrag && !s.input.touch && !additive
-	if !additive && !mousePan {
+	if !additive {
 		s.Selection.Clear()
 		s.selectionChanged()
 	}
 	s.input.drag.localStart = s.input.lastLocal
 	s.input.drag.start = s.input.lastWorld
 	s.input.drag.additive = additive
-	// A desktop pan keeps the selection until release: moving the view
-	// should not wipe the entity a host shows in a detail line.
-	s.input.drag.panOnEmpty = s.input.touch || mousePan
+	s.input.drag.panOnEmpty = s.input.touch
 	s.input.mode = modePressEmpty
 	s.updateCursor()
 	return true
@@ -665,8 +663,17 @@ func (s *NodeEditorState) pointerMove(ev ui.PointerEvent) bool {
 		s.updateLink(world)
 		return true
 	case modePressContext:
-		// A right press is one click: moving before release keeps it armed,
-		// and the menu opens where the button comes up.
+		if s.dragDistance() < s.dragThreshold() {
+			// A right click stays armed until release, and the menu opens
+			// where the button comes up.
+			return true
+		}
+		// A right drag pans instead of opening the menu. Start where the
+		// pointer crossed the threshold, so the view does not jump by the
+		// slop the press kept still.
+		s.input.mode = modePan
+		s.input.drag.localStart = s.input.lastLocal
+		s.updateCursor()
 		return true
 	case modePressEmpty:
 		if s.dragDistance() < s.dragThreshold() {
@@ -785,13 +792,8 @@ func (s *NodeEditorState) pointerUp(ev ui.PointerEvent) bool {
 		// lifts its button opens nothing.
 		s.contextMenuAt(s.input.lastWorld, s.input.lastLocal)
 	case modePressEmpty:
-		// A pan-on-empty press kept the selection so a drag could move the
-		// view without clearing it; a click that never moved clears here.
-		// A double click opens the add-node palette when the editor opted in.
-		if !s.input.touch && !s.input.drag.additive && s.props.Behavior.PanOnEmptyDrag {
-			s.Selection.Clear()
-			s.selectionChanged()
-		}
+		// A click on empty canvas cleared the selection on press; a double
+		// click opens the add-node palette when the editor opted in.
 		if s.input.double {
 			s.openAdd(s.input.pressAt, s.input.pressScr)
 		}
@@ -1505,10 +1507,6 @@ func (s *NodeEditorState) updateCursor() {
 		cur = style.CursorCrosshair
 	case modePressNode, modePressGroup, modePressAnnotation, modePressBundle:
 		cur = style.CursorDefault
-	case modePressEmpty:
-		if s.input.drag.panOnEmpty {
-			cur = style.CursorGrab
-		}
 	case modeMarquee:
 		cur = style.CursorCrosshair
 	}
