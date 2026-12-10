@@ -54,13 +54,14 @@ func Tree(roots []TreeItem, key func(TreeItem) string, children func(TreeItem) [
 	if row == nil {
 		row = treeRow
 	}
-	focused := ui.NewSignal(false)
+	var focused *ui.Memo[bool]
 	tree := ui.Tree(roots, key, children, func(item TreeItem, r ui.TreeRow) {
 		rowFocusVisual(r.Element(), focused, r.Selected, theme.RadiusSM)
 		row(item, r)
 	})
+	focused = ui.NewMemo(func() bool { return tree.Focused() })
 	ui.Effect(func() {
-		focused.Set(tree.Focused())
+		focused.Get()
 		tree.Repaint()
 	})
 	// The tree's list lays every row out with the kit's geometry: one treeIndent

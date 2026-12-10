@@ -45,13 +45,14 @@ func GridView[T any, K comparable](items []T, key func(T) K, p GridViewProps, ce
 	if cell == nil {
 		cell = func(T, ui.ListRow) {}
 	}
-	focused := ui.NewSignal(false)
+	var focused *ui.Memo[bool]
 	grid := ui.GridView(items, key, func(item T, r ui.ListRow) {
 		rowFocusVisual(r.Element(), focused, r.Selected, theme.RadiusSM)
 		cell(item, r)
 	}).CellSize(minW, height)
+	focused = ui.NewMemo(func() bool { return grid.Focused() })
 	ui.Effect(func() {
-		focused.Set(grid.Focused())
+		focused.Get()
 		grid.Repaint()
 	})
 	if p.Label != "" {

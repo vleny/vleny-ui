@@ -84,10 +84,10 @@ func doubleFocusRingTones(el ui.Element, radius float32, primary, secondary s.Co
 // keyboard focus and the row is the chosen one: the list owns the focus, not
 // the row, so the cue follows the list's state. focused carries the list's
 // focus, set by an effect in the caller, and chosen reports the row's choice.
-func rowFocusVisual(el ui.Element, focused *ui.Signal[bool], chosen func() bool, radius float32) {
+func rowFocusVisual(el ui.Element, focused *ui.Memo[bool], chosen func() bool, radius float32) {
 	el.FocusRing(false)
 	el.DrawOver(func(p *ui.Painter, r ui.Rect) {
-		if !focused.Peek() || !chosen() {
+		if focused == nil || !focused.Peek() || !chosen() {
 			return
 		}
 		// Inside the row: a list clips what its rows paint past them, so the

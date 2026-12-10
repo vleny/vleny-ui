@@ -11,7 +11,8 @@ import (
 // and the primary ring outside it, drawn while the list has the focus and the
 // row is the chosen one.
 func TestRowFocusVisualHasTwoStrokes(t *testing.T) {
-	focused := ui.NewSignal(true)
+	on := ui.NewSignal(true)
+	focused := ui.NewMemo(func() bool { return on.Get() })
 	tr := ui.NewTester(func() {
 		ui.Row().Style(s.Padding(40), s.Background(s.RGB(20, 120, 60))).Children(func() {
 			box := ui.Box().Style(s.Width(200), s.Height(32), s.Background(s.RGB(20, 120, 60)))
@@ -36,7 +37,7 @@ func TestRowFocusVisualHasTwoStrokes(t *testing.T) {
 	if ring == secondary || ring == fill {
 		t.Errorf("ring %v does not stand apart from the secondary %v and the fill %v", ring, secondary, fill)
 	}
-	focused.Set(false)
+	on.Set(false)
 	tr.Frame()
 	img = tr.Image()
 	r, g, b, _ := img.RGBAAt(41, 56).RGBA()

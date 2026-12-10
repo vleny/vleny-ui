@@ -43,7 +43,7 @@ func ListView[T any, K comparable](items []T, key func(T) K, p ListViewProps, ro
 	if row == nil {
 		row = func(T, ui.ListRow) {}
 	}
-	focused := ui.NewSignal(false)
+	var focused *ui.Memo[bool]
 	list := ui.List(items, key, func(item T, r ui.ListRow) {
 		rowFocusVisual(r.Element(), focused, r.Selected, theme.RadiusSM)
 		ui.Box().Style(
@@ -53,8 +53,9 @@ func ListView[T any, K comparable](items []T, key func(T) K, p ListViewProps, ro
 			s.Justify(s.Center),
 		).Children(func() { row(item, r) })
 	}).Style(s.Grow(1), s.Width(s.Fill))
+	focused = ui.NewMemo(func() bool { return list.Focused() })
 	ui.Effect(func() {
-		focused.Set(list.Focused())
+		focused.Get()
 		list.Repaint()
 	})
 	if p.Label != "" {
