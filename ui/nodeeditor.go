@@ -485,6 +485,10 @@ type NodeEditorBehavior struct {
 	// change its size through the history. Off by default; the left and right
 	// edges stay ports, so width changes come from the corners.
 	Resizable bool
+	// AutoFitGroups grows a group frame at the end of a node drag, resize or
+	// membership change so no member sits outside it. It never shrinks a
+	// frame; FitGroup is the explicit way to tighten one. Off by default.
+	AutoFitGroups bool
 	// ResizableAnnotations gives a lone selected note corner and edge handles.
 	// It is separate from Resizable so notes can stay fixed while nodes resize.
 	ResizableAnnotations bool

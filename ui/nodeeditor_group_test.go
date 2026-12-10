@@ -173,6 +173,173 @@ func TestNodeEditorDragChangesGroupMembership(t *testing.T) {
 	}
 }
 
+func nodeEditorGroupTester(t *testing.T, g *graph.Graph, r *graph.Registry, st *NodeEditorState) *ui.Tester {
+	t.Helper()
+	return ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
+			Graph: g, Registry: r, State: st, AccessibleName: "Graph",
+			Behavior: NodeEditorBehavior{Resizable: true, AutoFitGroups: true},
+		})
+	}, 600, 400)
+}
+
+func TestNodeEditorAutoFitGrowsGroupOnDrag(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := nodeEditorGroupTester(t, g, r, st)
+	src, _ := sampleNodes(t, g)
+	tr.Frame()
+
+	st.Selection.AddNode(src)
+	if !st.GroupSelection() {
+		t.Fatal("grouping failed")
+	}
+	gr := onlyGroup(t, g)
+	start := gr.Rect
+	tr.Frame()
+
+	// The pointer stays inside the frame, but the node body leaves its right
+	// and bottom edges.
+	tr.Press(ui.Point{X: 150, Y: 95}, 0)
+	tr.MoveTo(ui.Point{X: 210, Y: 135})
+	tr.Release(ui.Point{X: 210, Y: 135})
+	tr.Frame()
+
+	if got := g.Node(src).Group; got != gr.ID {
+		t.Fatalf("node left group %d, want %d", got, gr.ID)
+	}
+	if got := g.Node(src).Position; got != graph.Pt(140, 120) {
+		t.Fatalf("node at %v, want (140,120)", got)
+	}
+	want := start
+	want.W += 60
+	want.H += 40
+	if gr.Rect != want {
+		t.Fatalf("frame %v, want the grown frame %v", gr.Rect, want)
+	}
+
+	// The move and the grown frame undo as one step.
+	st.Undo()
+	tr.Frame()
+	if got := g.Node(src).Position; got != graph.Pt(80, 80) {
+		t.Fatalf("undo left node at %v, want (80,80)", got)
+	}
+	if gr.Rect != start {
+		t.Fatalf("undo left frame %v, want %v", gr.Rect, start)
+	}
+}
+
+func TestNodeEditorAutoFitKeepsManualFrame(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := nodeEditorGroupTester(t, g, r, st)
+	src, _ := sampleNodes(t, g)
+	tr.Frame()
+
+	st.Selection.AddNode(src)
+	if !st.GroupSelection() {
+		t.Fatal("grouping failed")
+	}
+	gr := onlyGroup(t, g)
+	gr.Rect = gr.Rect.Inflate(40)
+	wide := gr.Rect
+	tr.Frame()
+
+	tr.Press(ui.Point{X: 150, Y: 95}, 0)
+	tr.MoveTo(ui.Point{X: 170, Y: 105})
+	tr.Release(ui.Point{X: 170, Y: 105})
+	tr.Frame()
+
+	if gr.Rect != wide {
+		t.Fatalf("frame %v, want the hand-placed %v", gr.Rect, wide)
+	}
+}
+
+func TestNodeEditorAutoFitGrowsGroupOnResize(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := nodeEditorGroupTester(t, g, r, st)
+	src, _ := sampleNodes(t, g)
+	tr.Frame()
+
+	st.Selection.AddNode(src)
+	if !st.GroupSelection() {
+		t.Fatal("grouping failed")
+	}
+	gr := onlyGroup(t, g)
+	start := gr.Rect
+	tr.Frame()
+
+	tr.Press(ui.Point{X: 260, Y: 160}, 0)
+	tr.MoveTo(ui.Point{X: 300, Y: 190})
+	tr.Release(ui.Point{X: 300, Y: 190})
+	tr.Frame()
+
+	want := start
+	want.W += 40
+	want.H += 30
+	if gr.Rect != want {
+		t.Fatalf("frame %v, want the grown frame %v", gr.Rect, want)
+	}
+
+	// The resize and the grown frame undo as one step.
+	st.Undo()
+	tr.Frame()
+	if got := g.Node(src).Size; got != graph.Sz(180, 80) {
+		t.Fatalf("undo left size %v, want (180,80)", got)
+	}
+	if gr.Rect != start {
+		t.Fatalf("undo left frame %v, want %v", gr.Rect, start)
+	}
+}
+
+func TestNodeEditorAutoFitGrowsGroupWhenNodeJoins(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := nodeEditorGroupTester(t, g, r, st)
+	src, dst := sampleNodes(t, g)
+	tr.Frame()
+
+	st.Selection.AddNode(src)
+	if !st.GroupSelection() {
+		t.Fatal("grouping failed")
+	}
+	gr := onlyGroup(t, g)
+	start := gr.Rect
+	tr.Frame()
+
+	// Drop the sink inside the frame; joining grows the frame to hold both
+	// nodes.
+	tr.Press(ui.Point{X: 390, Y: 90}, 0)
+	tr.MoveTo(ui.Point{X: 170, Y: 110})
+	tr.Release(ui.Point{X: 170, Y: 110})
+	tr.Frame()
+
+	if got := g.Node(dst).Group; got != gr.ID {
+		t.Fatalf("node in group %d after joining, want %d", got, gr.ID)
+	}
+	if got := len(g.Members(gr.ID)); got != 2 {
+		t.Fatalf("group has %d members, want 2", got)
+	}
+	want := graph.Rect{X: start.X, Y: start.Y, W: 288, H: 172}
+	if gr.Rect != want {
+		t.Fatalf("frame %v, want the grown frame %v", gr.Rect, want)
+	}
+
+	// Position, membership and frame undo as one step.
+	st.Undo()
+	tr.Frame()
+	if got := g.Node(dst).Position; got != graph.Pt(360, 80) {
+		t.Fatalf("undo left node at %v, want (360,80)", got)
+	}
+	if got := g.Node(dst).Group; got != 0 {
+		t.Fatalf("undo left membership %d, want none", got)
+	}
+	if gr.Rect != start {
+		t.Fatalf("undo left frame %v, want %v", gr.Rect, start)
+	}
+}
+
 func TestNodeEditorResizesGroup(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()
@@ -209,15 +376,15 @@ func TestNodeEditorResizesGroup(t *testing.T) {
 
 	// Undo cleared the selection; select the frame again before its handles
 	// are live. Dragging the north-west corner past the far edge stops at the
-	// members' outer bounds instead of hiding them.
+	// members' fitted frame: their outer bounds plus the title bar and
+	// padding, not only the bare bounds.
 	st.Selection.AddGroup(gr.ID)
 	tr.Press(ui.Point{X: float32(start.X), Y: float32(start.Y)}, 0)
 	tr.MoveTo(ui.Point{X: float32(start.Right() - 20), Y: float32(start.Bottom() - 20)})
 	tr.Release(ui.Point{X: float32(start.Right() - 20), Y: float32(start.Bottom() - 20)})
 	tr.Frame()
-	want := graph.Rect{X: start.Right() - 180, Y: start.Bottom() - 80, W: 180, H: 80}
-	if gr.Rect != want {
-		t.Fatalf("frame %v, want the members' bounds %v", gr.Rect, want)
+	if gr.Rect != start {
+		t.Fatalf("frame %v, want the members' fitted frame %v", gr.Rect, start)
 	}
 }
 

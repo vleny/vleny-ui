@@ -354,6 +354,27 @@ func (s *NodeEditorState) commitNodeResize() {
 	if !rz.active || !rz.applied {
 		return
 	}
+	if g := s.active; g != nil && s.props.Behavior.AutoFitGroups {
+		after := make(map[graph.NodeID]graph.NodeState, len(rz.nodes))
+		finalGroups := make(map[graph.NodeID]graph.GroupID, len(rz.nodes))
+		for _, id := range rz.nodes {
+			if n := g.Node(id); n != nil {
+				after[id] = graph.StateOf(n)
+				finalGroups[id] = n.Group
+			}
+		}
+		framesBefore, framesAfter := s.growGroupFrames(g, finalGroups)
+		if len(after) > 0 && len(framesAfter) > 0 {
+			// The release frame carries the grown frames, so the whole resize
+			// stays one undo step.
+			cmd := graph.NewSetNodeStates(rz.before, after, rz.gesture, "Resize")
+			cmd.FramesBefore, cmd.FramesAfter = framesBefore, framesAfter
+			if err := s.History.Do(g, cmd); err != nil {
+				return
+			}
+			s.proj.rev = g.Revision()
+		}
+	}
 	s.pendingChange(NodeEditorChangeResize, "Resize", rz.nodes, nil)
 	s.invalidate()
 }
