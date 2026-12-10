@@ -44,11 +44,13 @@ type DockWindow struct {
 	ID     string
 	Layout *DockLayout
 	X, Y, W, H float32
+	Scale  float32
 }
 ```
 
 - `ID` 在重启后把布局送回同一个窗口；同一个工作区里不能重复。窗口没有停靠区时 `Layout` 留 `nil`。
 - `X` / `Y` / `W` / `H` 是窗口在屏幕坐标里的位置与大小，单位为 DIP，按应用的窗口系统报告的值填写。
+- `Scale` 是保存时窗口所在屏幕的 DPI 缩放比，例如 1.5；零表示未知。恢复落在另一块缩放比的屏幕上时用它保持窗口的物理大小。
 - 窗口 ID 是空字符串时不会参与重复检查，但恢复时也没有稳定身份；需要布局跟着窗口走时，给每个窗口一个固定 ID。
 
 ### DockScreen
@@ -58,10 +60,11 @@ type DockWindow struct {
 ```go title="type"
 type DockScreen struct {
 	X, Y, W, H float32
+	Scale      float32
 }
 ```
 
-`screens` 的每一项是一块屏幕在屏幕坐标里的盒子，单位为 DIP。多显示器可以有负坐标；库只做矩形相交计算，不关心主屏是谁。
+`screens` 的每一项是一块屏幕在屏幕坐标里的盒子，单位为 DIP；`Scale` 是该屏的 DPI 缩放比，零按 1 读。多显示器可以有负坐标；库只做矩形相交计算，不关心主屏是谁。
 
 屏幕列表由应用的窗口系统提供，库不枚举显示器。启动时取一次；系统报告显示器变化时可以再取一次并重新恢复。
 
@@ -157,6 +160,7 @@ for _, win := range ws.Windows {
 | --- | --- |
 | 窗口与所有屏幕都不相交 | 放到第一块屏幕左上角内侧 40 DIP，并保证完整落在屏幕内。 |
 | 窗口与某块屏幕相交 | 以相交面积最大的屏幕为准，把它夹回该屏幕内。 |
+| 窗口的 `Scale` 与所在屏不同 | 按 `旧Scale / 新Scale` 缩放 `W` / `H`，保持物理大小，再夹位置；旧 `Scale` 为零时只记录新屏的缩放比。 |
 | 窗口比所在屏幕大 | 先缩到屏幕大小，再夹位置。 |
 | `W` 或 `H` 小于等于 0 | 跳过，不猜尺寸。 |
 | 屏幕列表为空 | 什么都不做，返回 `false`。 |
@@ -175,7 +179,7 @@ ws := &vui.DockWorkspace{}
 for _, w := range app.Windows() {
 	ws.Windows = append(ws.Windows, vui.DockWindow{
 		ID: w.ID, Layout: w.DockLayout,
-		X: w.X, Y: w.Y, W: w.W, H: w.H,
+		X: w.X, Y: w.Y, W: w.W, H: w.H, Scale: w.Scale,
 	})
 }
 data, err := vui.DockWorkspaceEncode(ws)

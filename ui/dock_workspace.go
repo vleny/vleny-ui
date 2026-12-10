@@ -25,6 +25,10 @@ type DockWindow struct {
 	Y float32 `json:"y,omitempty"`
 	W float32 `json:"w,omitempty"`
 	H float32 `json:"h,omitempty"`
+	// Scale is the display scale the box was saved at, such as 1.5. Zero
+	// means unknown. DockRecoverWorkspace uses it to keep the window's
+	// physical size when it lands on a screen of another scale.
+	Scale float32 `json:"scale,omitempty"`
 }
 
 // DockWorkspace is the windows of an app and their dock layouts, saved and
@@ -42,6 +46,8 @@ type DockWorkspace struct {
 // reports it, for DockRecoverWorkspace.
 type DockScreen struct {
 	X, Y, W, H float32
+	// Scale is the screen's DPI scale, such as 1.5; zero reads as 1.
+	Scale float32
 }
 
 // dockRecoverInset is where a window whose screen is gone reopens on the
@@ -103,6 +109,7 @@ func DockWorkspaceDecode(data []byte, m DockMigrations) (*DockWorkspace, error) 
 			Y      float32         `json:"y"`
 			W      float32         `json:"w"`
 			H      float32         `json:"h"`
+			Scale  float32         `json:"scale"`
 		} `json:"windows"`
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
@@ -117,7 +124,7 @@ func DockWorkspaceDecode(data []byte, m DockMigrations) (*DockWorkspace, error) 
 			}
 			seen[win.ID] = true
 		}
-		w := DockWindow{ID: win.ID, X: win.X, Y: win.Y, W: win.W, H: win.H}
+		w := DockWindow{ID: win.ID, X: win.X, Y: win.Y, W: win.W, H: win.H, Scale: win.Scale}
 		if len(win.Layout) > 0 && string(win.Layout) != "null" {
 			l, err := DockDecode(win.Layout, m)
 			if err != nil {
@@ -149,6 +156,19 @@ func DockRecoverWorkspace(w *DockWorkspace, screens []DockScreen) bool {
 		if s == nil {
 			s = &screens[0]
 			win.X, win.Y = s.X+dockRecoverInset, s.Y+dockRecoverInset
+			changed = true
+		}
+		// A screen of another scale keeps the window's physical size: the
+		// DIP box shrinks as the scale grows. A box saved without a scale
+		// cannot be converted, so it only records the screen it lands on.
+		if s.Scale > 0 && win.Scale != s.Scale {
+			if win.Scale > 0 && win.W > 0 && win.H > 0 {
+				f := win.Scale / s.Scale
+				win.W *= f
+				win.H *= f
+				changed = true
+			}
+			win.Scale = s.Scale
 			changed = true
 		}
 		if win.W > s.W {
