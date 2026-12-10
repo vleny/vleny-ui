@@ -100,14 +100,19 @@ func menuPanelSurface() s.Attr {
 }
 
 // menuRowSurface aligns a drawn menu's rows with the kit's own menu rows: the
-// shared inset, corner, gap, type step and transition. MyGo still draws the
-// highlight, the marks and the submenu indicator.
+// shared inset, corner, gap and type step. The resting fill and text color are
+// named too: MyGo's highlight swaps in the accent fill and the inverted text,
+// and a transition animates whatever colors its styled rows do not name to
+// nothing, so a row leaving the highlight would fade its label to transparent
+// and flash it back. MyGo still draws the highlight, the marks and the submenu
+// indicator.
 func menuRowSurface() s.Attr {
 	return s.Of(
 		s.Padding(SelectItemPadY, SelectItemPadX),
 		s.Radius(theme.RadiusSM),
 		s.Gap(menuItemGap),
 		s.FontSize(theme.BodySize),
+		s.Background(s.Transparent), s.TextColor(s.Palette.Text),
 		RowTransition,
 	)
 }
