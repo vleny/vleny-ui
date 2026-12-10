@@ -48,7 +48,7 @@
   --text-description: light-dark(#666b73, #adb3bb);
   --text-label: light-dark(#3d4149, #d6dae0);
   --text-disabled: light-dark(#a2a6ad, #71777f);
-  --text-placeholder: light-dark(#6e737b, #8a9098);
+  --text-placeholder: light-dark(#6e737b, #9aa0a8);
 
   --icon: light-dark(#5d626b, #aab0b8);
   --icon-hover: light-dark(#1b1d21, #ffffff);
@@ -56,14 +56,14 @@
   /* The accent marks the primary action and state. */
   --accent: light-dark(#005fb8, #60cdff);
   --accent-hover: light-dark(#186dbe, #5abce9);
-  --accent-active: light-dark(#317cc4, #53aad2);
+  --accent-active: light-dark(#2c75bc, #53aad2);
   --accent-fg: light-dark(#ffffff, #000000);
   --accent-subtle: light-dark(rgba(0, 95, 184, 0.10), rgba(96, 205, 255, 0.12));
   --accent-border: light-dark(rgba(0, 95, 184, 0.32), rgba(96, 205, 255, 0.40));
 
   --primary: light-dark(#005fb8, #60cdff);
   --primary-hover: light-dark(#186dbe, #5abce9);
-  --primary-active: light-dark(#317cc4, #53aad2);
+  --primary-active: light-dark(#2c75bc, #53aad2);
   --primary-fg: light-dark(#ffffff, #000000);
 
   /* Status tones keep their meaning at a lower saturation. */

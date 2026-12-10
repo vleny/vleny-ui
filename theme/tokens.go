@@ -181,7 +181,10 @@ var darkTokens = Tokens{
 	TextTertiary:    s.RGB(150, 156, 164),
 	TextDescription: s.RGB(173, 179, 187),
 	TextLabel:       s.RGB(214, 218, 224),
-	TextPlaceholder: s.RGB(138, 144, 152),
+	// The placeholder has to stay readable on the input fill, which is one
+	// step lighter than the surface under it: at 4.7 on that fill it keeps the
+	// kit's reading-contrast rule inside a field, not only on the canvas.
+	TextPlaceholder: s.RGB(154, 160, 168),
 	TextDisabled:    s.RGB(113, 119, 127),
 
 	Icon:      s.RGB(170, 176, 184),
@@ -288,16 +291,18 @@ var lightTokens = Tokens{
 	Icon:      s.RGB(93, 98, 107),
 	IconHover: s.RGB(27, 29, 33),
 
+	// The pressed step stays just light enough to keep white text at 4.8:1;
+	// a lighter one would fade the label of a commit or a toggle held down.
 	Accent:           s.RGB(0, 95, 184),
 	AccentHover:      s.RGB(24, 109, 190),
-	AccentActive:     s.RGB(49, 124, 196),
+	AccentActive:     s.RGB(44, 117, 188),
 	AccentForeground: s.RGB(255, 255, 255),
 	AccentSubtle:     s.RGBA(0, 95, 184, 0.10),
 	AccentBorder:     s.RGBA(0, 95, 184, 0.32),
 
 	Primary:           s.RGB(0, 95, 184),
 	PrimaryHover:      s.RGB(24, 109, 190),
-	PrimaryActive:     s.RGB(49, 124, 196),
+	PrimaryActive:     s.RGB(44, 117, 188),
 	PrimaryForeground: s.RGB(255, 255, 255),
 
 	Success:           s.RGB(15, 123, 15),
@@ -327,7 +332,7 @@ var lightTokens = Tokens{
 
 	Info:           s.RGB(0, 95, 184),
 	InfoHover:      s.RGB(24, 109, 190),
-	InfoActive:     s.RGB(49, 124, 196),
+	InfoActive:     s.RGB(44, 117, 188),
 	InfoForeground: s.RGB(255, 255, 255),
 	InfoSubtle:     s.RGBA(0, 95, 184, 0.10),
 	InfoBorder:     s.RGBA(0, 95, 184, 0.32),

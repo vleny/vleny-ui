@@ -9,7 +9,7 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 )
 
-// A chosen chip keeps the spotlight fill, a resting one stays flat, and a
+// A chosen chip takes the kit's fill, a resting one stays flat, and a
 // disabled one drops both the fill and the text contrast.
 func TestChipColors(t *testing.T) {
 	cases := []struct {
@@ -20,7 +20,7 @@ func TestChipColors(t *testing.T) {
 		{"rest", false, false, false, false, s.Transparent, theme.Border, theme.TextSecondary},
 		{"hover", false, true, false, false, theme.FillStrong, theme.Border, theme.TextPrimary},
 		{"pressed", false, false, true, false, theme.FillStrong, theme.Border, theme.TextPrimary},
-		{"selected", true, false, false, false, theme.SurfaceOverlay, theme.Border, theme.TextPrimary},
+		{"selected", true, false, false, false, theme.Fill, theme.Border, theme.TextPrimary},
 		{"selected hover", true, true, false, false, theme.FillStrong, theme.Border, theme.TextPrimary},
 		{"selected pressed", true, false, true, false, theme.FillStrong, theme.Border, theme.TextPrimary},
 		{"disabled", true, true, true, true, s.Transparent, theme.BorderHairline, theme.TextDisabled},

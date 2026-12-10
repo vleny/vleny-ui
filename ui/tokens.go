@@ -674,6 +674,11 @@ const (
 	// stand closer than a DIP apart and read as a bar, so the slider leaves
 	// them out instead of painting a smear.
 	sliderTickMax = 101
+	// sliderThumbEdgeLift is how far the thumb's outline moves from the plain
+	// border toward the text tone. The fill sits within a few levels of the
+	// track, so the outline alone keeps the resting thumb visible; half the
+	// step lands at the strong stroke WinUI gives its thumb.
+	sliderThumbEdgeLift float32 = 0.5
 )
 
 // The grid view. An item takes gridItemMinWidth as its narrowest column and
