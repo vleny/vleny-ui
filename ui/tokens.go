@@ -820,11 +820,12 @@ const (
 	nodePortSnapRadius float32 = 14
 	nodeEdgeWidth      float32 = 2
 	nodeEdgeHitWidth   float32 = 8
-	// A link waypoint is a small dot on the wire, with a wider screen-DIP hit
-	// radius so it stays easy to grab when the canvas is zoomed out.
-	nodeRerouteRadius    float32 = 4
+	// A link waypoint is a screen-DIP diamond handle. Its shape separates it
+	// from the round ports, and the wider hit radius keeps it easy to grab when
+	// the canvas is zoomed out.
+	nodeRerouteHalf      float32 = 7
 	nodeRerouteRingWidth float32 = 1.5
-	nodeRerouteHitRadius float32 = 9
+	nodeRerouteHitRadius float32 = 10
 	// The add-anchor control is a screen-sized circle with a plus, shown after
 	// the pointer rests on a wire. It is larger than a waypoint so it reads as
 	// an action rather than another route point.
