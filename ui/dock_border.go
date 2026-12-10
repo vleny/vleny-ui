@@ -136,9 +136,24 @@ func dockRestoreBorderSizes(l *DockLayout) {
 			continue
 		}
 		if size := b.ViewSizes[t.ID]; size > 0 {
-			b.Size = max(size, dockBorderMin)
+			b.Size = max(size, dockBorderMinDepth(b))
 		}
 	}
+}
+
+// dockBorderMinDepth returns the smallest depth the border's chosen view
+// accepts: the kit's floor, raised by the view's MinWidth on a side border
+// or MinHeight on a bar.
+func dockBorderMinDepth(b *DockBorder) float32 {
+	minDepth := dockBorderMin
+	t, ok := dockBorderView(b)
+	if !ok {
+		return minDepth
+	}
+	if b.Edge == DockLeft || b.Edge == DockRight {
+		return max(minDepth, t.MinWidth)
+	}
+	return max(minDepth, t.MinHeight)
 }
 
 // borderMaximized reports whether b is the border whose group fills the
@@ -624,7 +639,7 @@ func (s *dockRenderState) borderSize(b *DockBorder) *ui.Signal[float32] {
 		sig.OwnedWrite().Set(b.Size)
 	}
 	ui.Watch(sig.Get, func(v, _ float32) {
-		v = max(v, dockBorderMin)
+		v = max(v, dockBorderMinDepth(b))
 		if v == b.Size {
 			return
 		}
