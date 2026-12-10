@@ -27,12 +27,15 @@ func ContextMenu(target ui.Element, items []MenuItemProps, onPick func(int)) ui.
 	}
 	open := detachedState(func() bool { return false })
 	tk := theme.Snapshot()
+	// A menu opened inside a zoomed canvas takes the canvas's scale.
+	scale := popupScale(ui.Current())
 	m := ui.ContextMenuBase(target, open)
 	m.Popup(func(panel ui.Element) {
+		scalePopup(panel, scale)
 		// No top margin here: a context menu opens at the pointer, so the
 		// popover's gap would push the rows off where it was asked for.
 		applyPanel(panel, popupMetrics(tk))
-		menuRows(tk, m, items, onPick)
+		menuRows(tk, m, items, onPick, scale)
 	})
 	return target
 }

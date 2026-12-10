@@ -75,22 +75,26 @@ func Menu(open *ui.Signal[bool], items []MenuItemProps, onPick func(i int)) ui.E
 		panic("vlenyui: Menu needs a non-nil open signal")
 	}
 	tk := theme.Snapshot()
+	// A menu opened inside a zoomed canvas takes the canvas's scale, its
+	// submenus too.
+	scale := popupScale(ui.Current())
 	m := ui.MenuBase(open)
 	m.Popup(func(panel ui.Element) {
+		scalePopup(panel, scale)
 		// The base attaches the panel flush to the trigger; the same gap as
 		// the popover and the select popup keeps it apart. The layout reads
 		// the margin as the gap on the side the panel flips to.
 		panel.Style(s.Margin(popoverGap, 0, 0, 0))
 		applyPanel(panel, popupMetrics(tk))
-		menuRows(tk, m, items, onPick)
+		menuRows(tk, m, items, onPick, scale)
 	})
 	return m.Trigger
 }
 
-// menuRows builds the rows of a menu. When a row carries a mark, the others
-// reserve its room so that every label starts at the same edge; an icon
-// reserves its room the same way.
-func menuRows(tk *theme.Tokens, m *ui.MenuParts, items []MenuItemProps, onPick func(int)) {
+// menuRows builds the rows of a menu, scaling the submenus they open by scale.
+// When a row carries a mark, the others reserve its room so that every label
+// starts at the same edge; an icon reserves its room the same way.
+func menuRows(tk *theme.Tokens, m *ui.MenuParts, items []MenuItemProps, onPick func(int), scale float32) {
 	marked, iconed := false, false
 	for _, it := range items {
 		marked = marked || it.Checkbox || it.Radio
@@ -101,14 +105,14 @@ func menuRows(tk *theme.Tokens, m *ui.MenuParts, items []MenuItemProps, onPick f
 			menuSeparator(tk)
 			continue
 		}
-		menuRow(tk, m, it, i, marked, iconed, onPick)
+		menuRow(tk, m, it, i, marked, iconed, onPick, scale)
 	}
 }
 
 // menuRow builds one row. The row the pointer or the keys are on takes the
 // tertiary fill; a check box or radio row keeps a mark at its start, an icon
 // follows it, and a shortcut sits at its end.
-func menuRow(tk *theme.Tokens, m *ui.MenuParts, p MenuItemProps, i int, marked, iconed bool, onPick func(int)) {
+func menuRow(tk *theme.Tokens, m *ui.MenuParts, p MenuItemProps, i int, marked, iconed bool, onPick func(int), scale float32) {
 	// A check box or a radio wins over a submenu. A submenu makes its own
 	// trigger item, so it is made through the parts.
 	c := ui.Current()
@@ -178,13 +182,14 @@ func menuRow(tk *theme.Tokens, m *ui.MenuParts, p MenuItemProps, i int, marked, 
 	})
 	if parent {
 		sub.Popup(func(panel ui.Element) {
+			scalePopup(panel, scale)
 			// The base attaches the submenu flush to its row; the floating
 			// panels' gap keeps it apart on the side it opens to.
 			panel.Style(s.MarginStart(popoverGap))
 			applyPanel(panel, popupMetrics(tk))
 			// A submenu's rows are named by path, which onPick's one index
 			// cannot give: they report through their own Action.
-			menuRows(tk, sub, p.Submenu, nil)
+			menuRows(tk, sub, p.Submenu, nil, scale)
 		})
 		return
 	}

@@ -16,6 +16,9 @@ func (s *NodeEditorState) buildContextMenu() {
 		!s.props.Labels.hasMenu() {
 		return
 	}
+	// The menu opens at a screen anchor, not inside a zoomed node, so it keeps
+	// the window's scale.
+	scale := popupScale(ui.Current())
 	m := ui.MenuBase(s.overlay.menuOpen)
 	m.Trigger.
 		Style(
@@ -35,9 +38,10 @@ func (s *NodeEditorState) buildContextMenu() {
 		AccessHidden(true)
 	m.Popup(func(panel ui.Element) {
 		tk := theme.Snapshot()
+		scalePopup(panel, scale)
 		panel.Style(style.Margin(popoverGap, 0, 0, 0))
 		applyPanel(panel, popupMetrics(tk))
-		menuRows(tk, m, s.overlay.menuItems, nil)
+		menuRows(tk, m, s.overlay.menuItems, nil, scale)
 	})
 }
 

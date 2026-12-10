@@ -42,6 +42,8 @@ func Autocomplete[L ui.ListValue[string]](value *ui.Signal[string], suggestions 
 		panic("vlenyui: Autocomplete needs a non-nil value pointer")
 	}
 	tk := theme.Snapshot()
+	// A popup opened inside a zoomed canvas takes the canvas's scale.
+	scale := popupScale(ui.Current())
 	cb := ui.ComboboxBase(value)
 	in := cb.Input
 
@@ -61,6 +63,7 @@ func Autocomplete[L ui.ListValue[string]](value *ui.Signal[string], suggestions 
 	// The base reports whether the text is what the user typed; matching is
 	// the wrapper's, as in MyGo's own autocomplete, and runs only while typing.
 	cb.Popup(func(panel ui.Element) {
+		scalePopup(panel, scale)
 		// The base attaches the popup flush to the input.
 		applyPanel(panel, dropdownMetrics(tk))
 		scroll := ui.ScrollView().Style(style.Shrink(1))

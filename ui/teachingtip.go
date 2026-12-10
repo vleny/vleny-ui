@@ -149,7 +149,10 @@ func TeachingTip(target ui.Element, open *ui.Signal[bool], p TeachingTipProps, b
 // inside the panel, so the tail turns with the panel's own flip.
 func targetedTeachingTip(target ui.Element, open *ui.Signal[bool], p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, body func()) {
 	placement := placementKnown(p.Placement)
+	// A tip over a control inside a zoomed canvas takes the canvas's scale.
+	scale := popupScale(ui.Current())
 	ui.PopoverBase(target, open, func(panel ui.Element) {
+		scalePopup(panel, scale)
 		styleTeachingTip(panel, p, m, tk)
 		if !p.HideTail {
 			drawTail(panel, target, m)
@@ -162,9 +165,11 @@ func targetedTeachingTip(target ui.Element, open *ui.Signal[bool], p TeachingTip
 // tip above the window's bottom edge. It hangs from an invisible point there,
 // so MyGo still places it and still closes it, and it draws no tail.
 func untargetedTeachingTip(open *ui.Signal[bool], p TeachingTipProps, m teachingTipMetrics, tk *theme.Tokens, body func()) {
+	scale := popupScale(ui.Current())
 	ui.Overlay(func() {
 		anchor := ui.Box().Style(s.Position(s.Absolute), s.Left(s.Percent(50)), s.Top(s.Percent(100)))
 		ui.PopoverBase(anchor, open, func(panel ui.Element) {
+			scalePopup(panel, scale)
 			styleTeachingTip(panel, p, m, tk)
 			teachingTipContent(panel, open, p, m, tk, body)
 		}, ui.Placement{Side: ui.SideTop, Align: s.Center, Offset: m.untargetedMargin})
