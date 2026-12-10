@@ -1448,13 +1448,22 @@ func (s *NodeEditorState) updateCursor() {
 		} else if _, handle := s.nodeResizeHandleUnder(s.input.lastWorld); handle != nodeResizeNone {
 			cur = nodeResizeCursor(handle)
 		} else {
+			// A read-only canvas still selects, but it must not advertise
+			// moving or wiring what it refuses to change.
+			readOnly := s.props.Behavior.ReadOnly
 			switch s.input.hover.kind {
 			case hitPort:
-				cur = style.CursorCrosshair
+				if !readOnly {
+					cur = style.CursorCrosshair
+				}
 			case hitNode, hitGroup, hitBundle, hitReroute:
-				cur = style.CursorMove
+				if !readOnly {
+					cur = style.CursorMove
+				}
 			case hitAddAnchor:
-				cur = style.CursorPointer
+				if !readOnly {
+					cur = style.CursorPointer
+				}
 			case hitEdge, hitAnnotation:
 				cur = style.CursorDefault
 			}

@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"testing"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/ui/graph"
@@ -184,6 +185,24 @@ func TestNodeEditorReadOnlyRefusesEdits(t *testing.T) {
 	}
 	if !st.Selection.HasNode(1) {
 		t.Fatal("read-only editor did not allow selection")
+	}
+}
+
+func TestNodeEditorReadOnlyDoesNotAdvertiseEdit(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Behavior: NodeEditorBehavior{ReadOnly: true}})
+	}, 600, 400)
+	tr.Frame()
+
+	tr.MoveTo(ui.Point{X: 150, Y: 95})
+	if got := tr.Cursor(); got != style.CursorDefault {
+		t.Fatalf("read-only node hover cursor = %v, want default", got)
+	}
+	tr.MoveTo(ui.Point{X: 260, Y: 120})
+	if got := tr.Cursor(); got != style.CursorDefault {
+		t.Fatalf("read-only port hover cursor = %v, want default", got)
 	}
 }
 

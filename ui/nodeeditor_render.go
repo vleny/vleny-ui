@@ -1492,6 +1492,10 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 			s.outlineRect(p, gm.rect, ox, oy, tk.AccentBorder, 1.5, tk.RadiusLG)
 		}
 	case hitPort:
+		// The ring says a wire starts here; a read-only canvas starts none.
+		if s.props.Behavior.ReadOnly {
+			break
+		}
 		if gm := s.proj.geom[s.input.hover.node]; gm != nil {
 			if at, ok := gm.ports[s.input.hover.port]; ok {
 				sp := s.worldToScreen(at, ox, oy)

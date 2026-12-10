@@ -579,7 +579,7 @@ type NodeEditorBehavior struct {
 
 | 字段 | 说明 |
 | --- | --- |
-| ReadOnly | 保留选中、平移与缩放，拒绝一切修改。 |
+| ReadOnly | 保留选中、平移与缩放，拒绝一切修改；悬停节点与端口不再显示编辑光标，端口也不画连接提示环。 |
 | SnapToGrid | 拖动与缩放吸附网格；`Style.Background.Size` 为零时取 `nodeGridSize`。 |
 | DisableSnapAlign | 关闭拖动时对其他节点边缘与中心的对齐参考线。 |
 | DisableResizable | 关闭节点与组框的缩放。默认节点在悬停或单选、组在单选时显示四角与上下边中点手柄。 |
