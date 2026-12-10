@@ -34,3 +34,34 @@ func TestFocusVisualHasTwoStrokes(t *testing.T) {
 		t.Errorf("ring %v does not stand apart from the fill %v and the page %v", ring, fill, beyond)
 	}
 }
+
+// A kit button draws the same two strokes itself: with the base's single ring
+// turned off, the secondary band sits in the offset and the primary ring
+// outside it, both standing apart from the page under the control.
+func TestButtonFocusVisualHasTwoStrokes(t *testing.T) {
+	tr := ui.NewTester(func() {
+		ui.Row().Style(s.Padding(40), s.Background(s.RGB(20, 120, 60))).Children(func() {
+			SecondaryButton("Go")
+		})
+	}, 300, 200)
+	tr.Frame()
+	info, ok := tr.AccessByRole(ui.RoleButton, "Go")
+	if !ok {
+		t.Fatal("no button")
+	}
+	tr.Key(0, ui.KeyTab)
+	tr.Frame()
+	img := tr.Image()
+	y := int(info.Bounds.Y + info.Bounds.H/2)
+	at := func(dx int) [3]uint8 {
+		r, g, b, _ := img.RGBAAt(int(info.Bounds.X)+dx, y).RGBA()
+		return [3]uint8{uint8(r >> 8), uint8(g >> 8), uint8(b >> 8)}
+	}
+	page, secondary, ring, fill := at(-8), at(-1), at(-2), at(6)
+	if secondary == page || secondary == ring {
+		t.Errorf("secondary stroke %v does not stand apart from the page %v and the ring %v", secondary, page, ring)
+	}
+	if ring == secondary || ring == fill {
+		t.Errorf("ring %v does not stand apart from the secondary %v and the fill %v", ring, secondary, fill)
+	}
+}

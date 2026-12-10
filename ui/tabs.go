@@ -48,7 +48,7 @@ func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element {
 			)
 			// An idle tab hovers on the tertiary fill; the chosen tab's fill is
 			// the sliding pill under it, so the two never read alike.
-			styleChoicePart(tab, func() bool { return i == selected.Get() }, tabDisabled(p, i))
+			styleChoicePart(tab, func() bool { return i == selected.Get() }, tabDisabled(p, i), theme.RadiusSM)
 			tab.Children(func() { ui.Text(label).Style(s.SingleLine(true)) })
 			parts[i] = tab
 		}
@@ -68,7 +68,7 @@ func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element {
 // idle hover fill. chosen reports whether this part is the selected one,
 // read as a binding so the tone and weight follow the selection signal. A
 // disabled choice keeps the idle tone; the base dims it.
-func styleChoicePart(e ui.Element, chosen func() bool, disabled bool) ui.Element {
+func styleChoicePart(e ui.Element, chosen func() bool, disabled bool, radius float32) ui.Element {
 	e.Disabled(disabled).Style(
 		s.Align(s.Center),
 		s.FontSize(theme.BodySize),
@@ -88,7 +88,7 @@ func styleChoicePart(e ui.Element, chosen func() bool, disabled bool) ui.Element
 		// the hover fill. The role resolves as the theme paints.
 		e.Style(s.When(func() bool { return !chosen() }, s.Hover(s.Background(theme.FillSubtle))))
 	}
-	return e
+	return doubleFocusRing(e, radius)
 }
 
 // choiceTextColor is a tab or segment label's tone: the chosen one takes the
