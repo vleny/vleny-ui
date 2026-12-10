@@ -1685,9 +1685,9 @@ func (s *NodeEditorState) contextMenu(ev ui.PointerEvent) {
 
 // contextMenuAt opens the host's menu at a world point and the screen anchor to
 // place it. A finger reaches it by resting on the canvas, as a mouse does with
-// the right button. With no host menu, a wire opens the editor's add-anchor
-// menu and empty canvas opens the add palette when the editor has one: a phone
-// has no right button to find it with.
+// the right button. With no host menu, every entity opens the editor's built-in
+// menu (when its labels are set), and empty canvas opens the add palette when
+// the editor has one: a phone has no right button to find it with.
 func (s *NodeEditorState) contextMenuAt(world, screen graph.Point) {
 	if s.active == nil {
 		return
@@ -1695,6 +1695,8 @@ func (s *NodeEditorState) contextMenuAt(world, screen graph.Point) {
 	s.resetAnchor()
 	hit := s.hitTest(world)
 	var ref graph.EntityRef
+	// A right-click acts on what it hits. If the target is already part of the
+	// selection, the rest of it stays so the menu can act on the whole set.
 	switch hit.kind {
 	case hitNode:
 		ref = graph.NodeRef(hit.node)
@@ -1705,6 +1707,11 @@ func (s *NodeEditorState) contextMenuAt(world, screen graph.Point) {
 		}
 	case hitPort:
 		ref = graph.PortRef(hit.port)
+		if !s.Selection.HasNode(hit.node) {
+			s.Selection.Clear()
+			s.Selection.AddNode(hit.node)
+			s.selectionChanged()
+		}
 	case hitEdge, hitReroute, hitAddAnchor:
 		ref = graph.EdgeRef(hit.edge)
 		if !s.Selection.HasEdge(hit.edge) {
@@ -1714,8 +1721,18 @@ func (s *NodeEditorState) contextMenuAt(world, screen graph.Point) {
 		}
 	case hitGroup:
 		ref = graph.GroupRef(hit.group)
+		if !s.Selection.HasGroup(hit.group) {
+			s.Selection.Clear()
+			s.Selection.AddGroup(hit.group)
+			s.selectionChanged()
+		}
 	case hitAnnotation:
 		ref = graph.AnnotationRef(hit.annotation)
+		if !s.Selection.HasAnnotation(hit.annotation) {
+			s.Selection.Clear()
+			s.Selection.AddAnnotation(hit.annotation)
+			s.selectionChanged()
+		}
 	case hitBundle:
 		ref = graph.BundleRef(hit.bundle)
 		if !s.Selection.HasBundle(hit.bundle) {
@@ -1732,19 +1749,20 @@ func (s *NodeEditorState) contextMenuAt(world, screen graph.Point) {
 		cb(NodeEditorMenu{Target: ref, World: world, Screen: screen})
 		return
 	}
-	if (hit.kind == hitEdge || hit.kind == hitAddAnchor) && s.openWireMenu(hit.edge, 0, world, screen, false) {
-		return
+	if !s.props.Behavior.ReadOnly && ref.Kind != 0 {
+		if s.openContextMenu(s.contextMenuItems(ref, hit, world), screen) {
+			return
+		}
 	}
-	if hit.kind == hitReroute && s.openWireMenu(hit.edge, hit.point, world, screen, true) {
-		return
-	}
-	if ref.Kind == 0 && s.props.Events.OnCreateNodeMenu == nil && s.props.Behavior.AddSearch {
+	if ref.Kind == 0 && s.props.Behavior.AddSearch {
 		if s.openAdd(world, screen) {
 			return
 		}
 	}
-	if s.props.Events.OnCreateNodeMenu != nil {
-		s.props.Events.OnCreateNodeMenu(NodeEditorCreate{World: world, Screen: screen})
+	// A host that offers its own palette still gets every right-click the
+	// editor did not take, as it did before the built-in menu existed.
+	if cb := s.props.Events.OnCreateNodeMenu; cb != nil {
+		cb(NodeEditorCreate{World: world, Screen: screen})
 	}
 }
 

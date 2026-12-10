@@ -111,6 +111,43 @@ type NodeEditorBackgroundView struct {
 // it cheap. It must only paint: it must not query elements or mutate the graph.
 type NodeEditorBackgroundRenderer func(p *ui.Painter, view NodeEditorBackgroundView)
 
+// NodeEditorMenuLabels name the rows of the editor's built-in context menu.
+// Each row appears only when its label is set and the action applies to what
+// was right-clicked, so a host can offer a subset; a host that wires
+// Events.OnContextMenu replaces the menu instead. NodeEditorLabels.AddAnchor,
+// RemoveAnchor and FitGroup feed it too.
+type NodeEditorMenuLabels struct {
+	// Copy puts the selection on the clipboard.
+	Copy string
+	// Cut copies the selection and removes it.
+	Cut string
+	// Delete removes the selection.
+	Delete string
+	// Collapse folds the selected nodes, or the group under the pointer.
+	Collapse string
+	// Expand unfolds the selected nodes, or the group under the pointer.
+	Expand string
+	// Disable disables the selected nodes.
+	Disable string
+	// Enable clears the disabled state of the selected nodes.
+	Enable string
+	// Bypass bypasses the selected nodes.
+	Bypass string
+	// Unbypass clears the bypassed state of the selected nodes.
+	Unbypass string
+	// Group puts the selected nodes in a new group.
+	Group string
+	// Ungroup removes the selected groups and keeps their members.
+	Ungroup string
+	// Raise moves the selected nodes above the others.
+	Raise string
+	// Bundle ties the selected edges, or adds them to the selected ties.
+	Bundle string
+	// Unbundle unties the selected ties, or removes the selected edges from
+	// the ties they run through.
+	Unbundle string
+}
+
 // NodeEditorLabels are the few strings the editor itself can draw. Every one
 // is empty by default: product text belongs to the host, and an empty label is
 // skipped rather than replaced with English.
@@ -131,16 +168,26 @@ type NodeEditorLabels struct {
 	// draws no line.
 	AddEmpty string
 	// AddAnchor labels the built-in right-click menu row that adds a route
-	// point to the wire under the pointer. Empty leaves the menu to the host,
-	// which can call NodeEditorState.AddEdgePoint from OnContextMenu.
+	// point to the wire under the pointer. Empty draws no such row; a host menu
+	// can still call NodeEditorState.AddEdgePoint from OnContextMenu.
 	AddAnchor string
 	// RemoveAnchor labels the built-in right-click menu row that removes the
-	// route point under the pointer. Empty leaves the menu to the host, which
-	// can call NodeEditorState.RemoveEdgePoint from OnContextMenu.
+	// route point under the pointer. Empty draws no such row; a host menu can
+	// still call NodeEditorState.RemoveEdgePoint from OnContextMenu.
 	RemoveAnchor string
 	// FitGroup names the group header's tighten button for assistive
-	// technology and its tooltip. Empty hides the button.
+	// technology, its tooltip, and the group menu row that tightens the frame.
+	// Empty hides them.
 	FitGroup string
+	// Menu names the built-in context menu's rows. All empty draws no menu
+	// unless AddAnchor, RemoveAnchor or FitGroup supplies a row.
+	Menu NodeEditorMenuLabels
+}
+
+// hasMenu reports whether any built-in context menu row can be drawn.
+func (l NodeEditorLabels) hasMenu() bool {
+	return l.Menu != (NodeEditorMenuLabels{}) || l.AddAnchor != "" ||
+		l.RemoveAnchor != "" || l.FitGroup != ""
 }
 
 // NodeView is what a custom node body renderer receives. Rect and Body are in
@@ -823,17 +870,14 @@ type nodeEditorOverlay struct {
 	editGroup graph.GroupID
 	editRect  graph.Rect
 
-	// menuOpen is the built-in wire menu's open state, positioned by menuX and
-	// menuY in canvas-local screen units. menuEdge is the wire it acts on;
-	// menuWorld is the point an added route point lands on, or menuPoint the
-	// existing route point it removes when menuOnPoint is set.
-	menuOpen    *ui.Signal[bool]
-	menuX       *ui.Signal[float32]
-	menuY       *ui.Signal[float32]
-	menuEdge    graph.EdgeID
-	menuWorld   graph.Point
-	menuPoint   int
-	menuOnPoint bool
+	// menuOpen is the built-in context menu's open state, positioned by menuX
+	// and menuY in canvas-local screen units. menuItems are the rows for the
+	// target the last right-click hit; each row carries the action it runs, so
+	// the menu needs no other state.
+	menuOpen  *ui.Signal[bool]
+	menuX     *ui.Signal[float32]
+	menuY     *ui.Signal[float32]
+	menuItems []MenuItemProps
 
 	miniDrag bool
 }
@@ -952,10 +996,10 @@ func NodeEditor(p NodeEditorProps) ui.Element {
 	root.Children(func() {
 		ui.Show(st.overlay.editOpen, func() { st.buildTextEditor() })
 	})
-	// The built-in wire menu needs a trigger element even though the canvas
+	// The built-in context menu needs a trigger element even though the canvas
 	// opens it from a right-click it already handled. A zero-size, hidden
 	// button carries the menu; MyGo still owns its focus, keys and dismissal.
-	root.Children(func() { st.buildWireMenu() })
+	root.Children(func() { st.buildContextMenu() })
 	st.flush()
 	return root
 }

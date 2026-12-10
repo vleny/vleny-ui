@@ -298,6 +298,22 @@ func drawComfyGraph(g *gallery) {
 			AddEmpty:       "没有匹配的节点",
 			AddAnchor:      "添加锚点",
 			RemoveAnchor:   "删除锚点",
+			Menu: vui.NodeEditorMenuLabels{
+				Copy:     "复制",
+				Cut:      "剪切",
+				Delete:   "删除",
+				Collapse: "折叠",
+				Expand:   "展开",
+				Disable:  "禁用",
+				Enable:   "启用",
+				Bypass:   "绕过",
+				Unbypass: "取消绕过",
+				Group:    "编组",
+				Ungroup:  "取消编组",
+				Raise:    "置顶",
+				Bundle:   "打扎带",
+				Unbundle: "解扎带",
+			},
 		},
 		runtime:    &d.rt,
 		renderers:  all,
@@ -421,7 +437,7 @@ func (d *comfyDemo) incoming(id graph.NodeID) []graph.EdgeID {
 func (d *comfyDemo) detail() string {
 	n := d.g.Node(d.sel.Get())
 	if n == nil {
-		return "双击空白搜索节点；从端口拖到空白继续搜索并自动连接；数字左右拖动改值。队列只演示执行高亮。"
+		return "双击空白搜索节点；右键节点、连线或组打开菜单；从端口拖到空白继续搜索并自动连接；数字左右拖动改值。队列只演示执行高亮。"
 	}
 	line := n.Title
 	if def, ok := d.reg.Node(n.Type); ok && def.Category != "" {
