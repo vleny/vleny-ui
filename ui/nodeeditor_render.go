@@ -713,6 +713,7 @@ func (s *NodeEditorState) drawEdgePoints(p *ui.Painter, e *graph.Edge, k, zoom f
 	}
 	d := float32(nodeRerouteHalf) / zoom
 	ring := float32(nodeRerouteRingWidth) / k
+	var path ui.Path
 	for i, at := range e.Points {
 		active := s.input.mode == modeRerouteDrag && s.input.drag.edge == e.ID && s.input.drag.point == i
 		hovered := s.input.hover.kind == hitReroute && s.input.hover.edge == e.ID && s.input.hover.point == i
@@ -721,7 +722,7 @@ func (s *NodeEditorState) drawEdgePoints(p *ui.Painter, e *graph.Edge, k, zoom f
 			fill = s.tk.Accent
 		}
 		cx, cy := float32(at.X), float32(at.Y)
-		var path ui.Path
+		path.Reset()
 		path.MoveTo(cx, cy-d)
 		path.LineTo(cx+d, cy)
 		path.LineTo(cx, cy+d)
