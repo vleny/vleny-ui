@@ -1369,14 +1369,23 @@ type MoveAnnotationsCommand struct {
 
 func NewMoveAnnotations(g *Graph, ids []AnnotationID, delta Point, gesture string) *MoveAnnotationsCommand {
 	before := map[AnnotationID]Rect{}
-	after := map[AnnotationID]Rect{}
 	for _, id := range ids {
 		if a := g.Annotation(id); a != nil {
 			before[id] = a.Rect
-			after[id] = a.Rect.Translate(delta)
 		}
 	}
-	return &MoveAnnotationsCommand{Name: "Move note", Gesture: gesture, Before: before, After: after}
+	return NewMoveAnnotationsFrom(before, delta, gesture)
+}
+
+// NewMoveAnnotationsFrom moves notes by delta from the frames captured at a
+// gesture's start. Every pointer frame derives from that base, so a drag tracks
+// the pointer instead of adding each frame's delta to the last one.
+func NewMoveAnnotationsFrom(before map[AnnotationID]Rect, delta Point, gesture string) *MoveAnnotationsCommand {
+	after := make(map[AnnotationID]Rect, len(before))
+	for id, r := range before {
+		after[id] = r.Translate(delta)
+	}
+	return &MoveAnnotationsCommand{Name: "Move note", Gesture: gesture, Before: maps.Clone(before), After: after}
 }
 
 func (c *MoveAnnotationsCommand) Label() string { return labelOr(c.Name, "Move note") }
