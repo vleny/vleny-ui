@@ -129,6 +129,52 @@ func DockMove(l *DockLayout, id string, target DockDropTarget) bool {
 	return true
 }
 
+// DockDuplicate copies the tab with id into target under a fresh ID, and
+// reports that ID. A drag moves a view; this is how a view that allows
+// several instances, such as a terminal or an editor, opens a second one
+// beside the first: the copy keeps the tab's title, icon, group, pin and
+// keep-alive flags, and the caller's Content receives it as a new tab.
+//
+// A zero target copies the tab into its own host; otherwise the copy joins
+// the target tabset, edge group or floating panel at the end of its tabs.
+// Edge on a tree tabset does not split it off, since a duplicate is a new
+// view rather than a move. A locked dock, a disabled tab, and the caller's
+// DropAllowed may refuse the copy.
+func DockDuplicate(l *DockLayout, id string, target DockDropTarget) (string, bool) {
+	if l == nil || id == "" {
+		return "", false
+	}
+	src, i, ok := dockTabHost(l, id)
+	if !ok {
+		return "", false
+	}
+	tabs := src.tabs()
+	if i < 0 || i >= len(tabs) || tabs[i].Disabled {
+		return "", false
+	}
+	dup := tabs[i]
+	dup.ID = dockNextID(l, "dock-tab-")
+	dst := src
+	if target.Node != nil || target.Border != nil || target.Float != nil {
+		dst, ok = dockTargetHost(l, target)
+		if !ok {
+			return "", false
+		}
+	}
+	if s := dockShowing(l); s != nil {
+		if s.props.Locked {
+			return "", false
+		}
+		if s.props.DropAllowed != nil && !s.props.DropAllowed(dup, target) {
+			return "", false
+		}
+		s.changed = true
+	}
+	dockInsert(dst, len(dst.tabs()), []DockTab{dup})
+	dockBump(l)
+	return dup.ID, true
+}
+
 // DockOpenBorder opens or closes the border on edge, as the border's rail
 // does, and reports whether the layout has one. Closing a border makes the
 // host it was active fall back to the one before it.
