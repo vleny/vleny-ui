@@ -141,6 +141,20 @@ func dockRestoreBorderSizes(l *DockLayout) {
 	}
 }
 
+// borderMaximized reports whether b is the border whose group fills the
+// work area, so its panel leaves its usual place and only its rail stays.
+func (s *dockRenderState) borderMaximized(b *DockBorder) bool {
+	if b == nil || s.layout.Maximized == "" {
+		return false
+	}
+	for i := range b.Groups {
+		if b.Groups[i].ID == s.layout.Maximized {
+			return true
+		}
+	}
+	return false
+}
+
 // borderShows reports whether a border takes room beside the layout for
 // its panels, rather than only its rail.
 func borderShows(b *DockBorder) bool {
@@ -310,6 +324,9 @@ func (s *dockRenderState) borderTab(g dockGroupRef, i int, t DockTab, vertical b
 // the hidden bodies of closed groups kept alive.
 func (s *dockRenderState) borderPanels(b *DockBorder) func() {
 	return func() {
+		if s.borderMaximized(b) {
+			return
+		}
 		groups := dockGroups(b)
 		open := openGroups(groups)
 		if len(open) == 0 {
@@ -423,7 +440,7 @@ func (s *dockRenderState) borderBody(b *DockBorder, g dockGroupRef) ui.Element {
 // borderPanel draws an overlay border's panels, or keeps them built and
 // hidden while no group shows.
 func (s *dockRenderState) borderPanel(b *DockBorder) {
-	if b == nil || !b.Overlay {
+	if b == nil || !b.Overlay || s.borderMaximized(b) {
 		return
 	}
 	groups := dockGroups(b)
@@ -537,7 +554,7 @@ func (s *dockRenderState) edge(e DockEdge, b *DockBorder, inner func()) func() {
 			if outerFirst {
 				rail()
 			}
-			if borderShows(b) {
+			if borderShows(b) && !s.borderMaximized(b) {
 				size := s.borderSize(b)
 				var sp *ui.SplitElement
 				switch e {

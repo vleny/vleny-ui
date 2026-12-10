@@ -248,9 +248,10 @@ func dockBorderGroupsCopy(b *DockBorder) []DockBorderGroup {
 	return out
 }
 
-// DockMaximize shows the tabset with id alone, as its maximize button does,
-// and reports whether the layout has that tabset. An empty id restores the
-// layout.
+// DockMaximize shows the host with id alone, as its maximize button does,
+// and reports whether the layout has it. id names a tree tabset, a border
+// tool group or a floating panel; a border group opens its panel too. An
+// empty id restores the layout.
 func DockMaximize(l *DockLayout, id string) bool {
 	if l == nil {
 		return false
@@ -258,8 +259,12 @@ func DockMaximize(l *DockLayout, id string) bool {
 	if id == "" {
 		return DockRestore(l)
 	}
-	if dockTabset(l.Root, id) == nil {
+	h, ok := dockMaxHost(l, id)
+	if !ok {
 		return false
+	}
+	if p := h.openPtr(); p != nil {
+		*p = true
 	}
 	if l.Maximized != id {
 		l.Maximized = id
