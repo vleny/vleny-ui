@@ -1,7 +1,9 @@
 package vlenyui
 
 import (
+	"bytes"
 	"fmt"
+	"image"
 	"strings"
 	"testing"
 	"time"
@@ -358,5 +360,145 @@ func TestScrollViewMovesAndClips(t *testing.T) {
 	}
 	if bar() {
 		t.Error("the scroll bar stayed visible after the pointer left and the view rested")
+	}
+}
+
+// The tree and the table build only the rows near the view too: thousands of
+// items cost a screenful, as the list does.
+func TestTreeAndTableBuildTheViewOnly(t *testing.T) {
+	roots := make([]TreeItem, 2000)
+	for i := range roots {
+		roots[i] = TreeItem{ID: fmt.Sprint(i), Label: fmt.Sprintf("branch-%d", i)}
+	}
+	tr := ui.NewTester(func() {
+		Tree(roots, func(it TreeItem) string { return it.ID }, func(TreeItem) []TreeItem { return nil }, func(it TreeItem, _ ui.TreeRow) {
+			ui.Text(it.Label)
+		})
+	}, 400, 400)
+	tr.Frame()
+	if texts := tr.Texts(); len(texts) > 40 {
+		t.Errorf("a 2,000-row tree built %d texts, want only the view's rows", len(texts))
+	}
+	if tr.HasText("branch-1999") {
+		t.Error("the tree built a row far outside the view")
+	}
+
+	items := make([]int, 2000)
+	for i := range items {
+		items[i] = i
+	}
+	tt := ui.NewTester(func() {
+		DataTable(items, func(i int) int { return i }, DataTableProps{
+			Columns: []ui.TableColumn{{Title: "Name", Width: 180}},
+			Label:   "Table",
+		}, func(i int, _ int) {
+			ui.Text(fmt.Sprintf("cell-%d", i))
+		})
+	}, 400, 400)
+	tt.Frame()
+	if texts := tt.Texts(); len(texts) > 60 {
+		t.Errorf("a 2,000-row table built %d texts, want only the view's rows", len(texts))
+	}
+	if tt.HasText("cell-1999") {
+		t.Error("the table built a row far outside the view")
+	}
+}
+
+// Every interactive control answers the pointer and the keyboard and stays
+// still when disabled: hover and press change what it paints, Tab adds the
+// focus cue, and a disabled control under the pointer keeps its rest look.
+func TestInteractiveControlsCoverTheirStates(t *testing.T) {
+	type control struct {
+		name  string
+		label string
+		hover string
+		press bool
+		build func(disabled bool) ui.Element
+	}
+	controls := []control{
+		{"Button", "Go", "", true, func(d bool) ui.Element { return SecondaryButton("Go").Disabled(d) }},
+		{"Checkbox", "Check", "", true, func(d bool) ui.Element { return Checkbox(ui.NewSignal(false), "Check").Disabled(d) }},
+		{"Switch", "Switch", "", true, func(d bool) ui.Element { return Switch(ui.NewSignal(false)).Label("Switch").Disabled(d) }},
+		{"Slider", "Slide", "", false, func(d bool) ui.Element {
+			return Slider(ui.NewSignal(5.0), 0, 10, SliderProps{}).Label("Slide").Disabled(d)
+		}},
+		{"Input", "Name", "", false, func(d bool) ui.Element {
+			return Input(ui.NewSignal(""), InputProps{}).Label("Name").Disabled(d)
+		}},
+		{"ToggleButton", "Pin", "", true, func(d bool) ui.Element {
+			return ToggleButton(ui.NewSignal(false), "Pin", ToggleButtonProps{}).Disabled(d)
+		}},
+		{"NumberField", "Num", "", false, func(d bool) ui.Element {
+			return NumberField(ui.NewSignal(4.0), 0, 10, 1, NumberFieldProps{Label: "Num", Disabled: d})
+		}},
+		{"Combobox", "Combo", "", false, func(d bool) ui.Element {
+			return Combobox(ui.NewSignal(""), []string{"A", "B"}, ComboboxProps{Disabled: d}).Label("Combo")
+		}},
+		{"Segmented", "Seg", "B", false, func(d bool) ui.Element {
+			return Segmented(ui.NewSignal(0), []string{"A", "B"}).Label("Seg").Disabled(d)
+		}},
+		{"Tabs", "Tabs", "T2", false, func(d bool) ui.Element {
+			return Tabs(ui.NewSignal(0), []string{"T1", "T2"}, TabsProps{}).Label("Tabs").Disabled(d)
+		}},
+		{"ColorField", "Color", "", false, func(d bool) ui.Element {
+			return ColorField(ui.NewSignal(s.RGB(96, 205, 255)), ColorFieldProps{Label: "Color", Disabled: d})
+		}},
+	}
+	newTester := func(c control, disabled bool) *ui.Tester {
+		return ui.NewTester(func() {
+			ui.Row().Style(s.Padding(40)).Children(func() { c.build(disabled) })
+		}, 400, 200)
+	}
+	settle := func(tr *ui.Tester) *image.RGBA {
+		tr.Advance(300 * time.Millisecond)
+		tr.Frame()
+		return tr.Image()
+	}
+	for _, c := range controls {
+		t.Run(c.name, func(t *testing.T) {
+			tr := newTester(c, false)
+			tr.Frame()
+			rest := tr.Image()
+			target := c.label
+			if c.hover != "" {
+				target = c.hover
+			}
+			info, ok := tr.Find(target)
+			if !ok {
+				t.Fatalf("no %s", target)
+			}
+			at := info.Center()
+			tr.MoveTo(at)
+			hover := settle(tr)
+			if bytes.Equal(rest.Pix, hover.Pix) {
+				t.Error("hover paints the same as rest")
+			}
+			if c.press {
+				tr.PressButton(at, 0, 1)
+				pressed := settle(tr)
+				if bytes.Equal(hover.Pix, pressed.Pix) {
+					t.Error("press paints the same as hover")
+				}
+				tr.ReleaseButton(at, 0)
+			}
+
+			focus := newTester(c, false)
+			focus.Frame()
+			rest2 := focus.Image()
+			focus.Key(0, ui.KeyTab)
+			focused := settle(focus)
+			if bytes.Equal(rest2.Pix, focused.Pix) {
+				t.Error("keyboard focus paints no cue")
+			}
+
+			off := newTester(c, true)
+			off.Frame()
+			before := off.Image()
+			off.MoveTo(info.Center())
+			after := settle(off)
+			if !bytes.Equal(before.Pix, after.Pix) {
+				t.Error("a disabled control answered the pointer")
+			}
+		})
 	}
 }
