@@ -187,4 +187,21 @@ func TestShellMaterialFollowsVibrancy(t *testing.T) {
 			t.Errorf("%s alpha = %d after the material went away, want the solid 255", name, a)
 		}
 	}
+
+	// The desktop's Reduce Transparency setting falls back to the solid
+	// roles even while the window has a material: the tint is a convenience,
+	// not a requirement a low-power or low-vision setup has to carry.
+	tr.SetVibrancy(true)
+	tr.SetPreferences(ui.Preferences{ReduceTransparency: true})
+	tr.Frame()
+	for name, a := range bands() {
+		if a != 255 {
+			t.Errorf("%s alpha = %d with Reduce Transparency, want the solid 255", name, a)
+		}
+	}
+	tr.SetPreferences(ui.Preferences{})
+	tr.Frame()
+	if a := alpha(400, 20); a == 255 {
+		t.Error("the title band stayed solid after Reduce Transparency went away")
+	}
 }
