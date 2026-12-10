@@ -41,7 +41,7 @@ func Segmented(selected *ui.Signal[int], labels []string) ui.Element {
 				s.Height(segmentHeight), s.PaddingX(segmentedSegmentPadX),
 				s.Radius(segmentRadius),
 			)
-			styleChoicePart(seg, func() bool { return i == selected.Get() }, false)
+			styleChoicePart(seg, func() bool { return i == selected.Get() }, false, segmentRadius)
 			seg.Children(func() { ui.Text(label).Style(s.SingleLine(true)) })
 			segments[i] = hitRounded(seg, segmentRadius)
 		}

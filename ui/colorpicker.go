@@ -1069,7 +1069,7 @@ func colorPickerSwatch(color *ui.Signal[style.Color], p ColorPickerProps, st *ui
 			pl.Border(inner, tk.Primary, 2, tk.RadiusXS)
 		}
 		if live(b) && b.FocusVisible() {
-			pl.FocusRing(r, tk.RadiusXS)
+			focusVisual(pl, r, tk.RadiusXS)
 		}
 	})
 	ui.Effect(func() {
@@ -1164,7 +1164,7 @@ func drawColorArea(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, x hsva, focused 
 	d := colorPickerMarkerSize
 	drawColorRing(pl, ui.Rect{X: cx - d/2, Y: cy - d/2, W: d, H: d}, tk)
 	if focused {
-		pl.FocusRing(r, radius)
+		focusVisual(pl, r, radius)
 	}
 }
 
@@ -1246,7 +1246,7 @@ func drawColorChannel(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, kind colorCha
 	pl.Fill(thumb, fill, colorPickerThumbSize/2)
 	drawColorRing(pl, thumb, tk)
 	if focused {
-		pl.FocusRing(r, float32(r.H)/2)
+		focusVisual(pl, r, float32(r.H)/2)
 	}
 }
 

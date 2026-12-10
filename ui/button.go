@@ -77,7 +77,7 @@ func StyleButton[V ui.StringValue](b ui.Element, label V, p ButtonProps) ui.Elem
 	if !stringIsEmpty(label) {
 		b.Children(func() { ui.Text(label).Style(s.SingleLine(true)) })
 	}
-	return hitRounded(b, radius)
+	return hitRounded(doubleFocusRing(b, radius), radius)
 }
 
 // buttonLook is a button's fill, ink and edge in every pointer state. The
@@ -215,7 +215,7 @@ func StyleActionIcon(b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element {
 	b.Children(func() {
 		ui.Icon(svg).Style(s.FontSize(glyph))
 	})
-	return hitRounded(b, radius)
+	return hitRounded(doubleFocusRing(b, radius), radius)
 }
 
 // actionIconLook is the icon button's fill, edge and ink in every pointer
