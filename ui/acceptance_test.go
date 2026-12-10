@@ -443,6 +443,12 @@ func TestInteractiveControlsCoverTheirStates(t *testing.T) {
 		{"ColorField", "Color", "", false, func(d bool) ui.Element {
 			return ColorField(ui.NewSignal(s.RGB(96, 205, 255)), ColorFieldProps{Label: "Color", Disabled: d})
 		}},
+		{"RadioGroup", "RG", "B", true, func(d bool) ui.Element {
+			return RadioGroup(ui.NewSignal("a"), []RadioOption[string]{
+				{Value: "a", Label: "A", Disabled: d},
+				{Value: "b", Label: "B", Disabled: d},
+			}, RadioGroupProps{Label: "RG"})
+		}},
 	}
 	newTester := func(c control, disabled bool) *ui.Tester {
 		return ui.NewTester(func() {
@@ -696,5 +702,48 @@ func TestScaleChangeKeepsFocusAndHitTesting(t *testing.T) {
 			t.Errorf("scale %v: a click at the old DIP point ran %d times, want 1", scale, clicks)
 		}
 		clicks = 0
+	}
+}
+
+// Scrolling ten thousand rows keeps the frame cost at a screenful: each frame
+// paints a bounded number of nodes, shapes only the rows that come into view,
+// and a still frame after the scroll does nothing.
+func TestTenThousandRowsScrollWithinABudget(t *testing.T) {
+	items := make([]int, 10000)
+	for i := range items {
+		items[i] = i
+	}
+	tr := ui.NewTester(func() {
+		ListView(items, func(i int) int { return i }, ListViewProps{Label: "Big"}, func(i int, _ ui.ListRow) {
+			ui.Text(fmt.Sprintf("row-%d", i))
+		})
+	}, 600, 600)
+	tr.Frame()
+	before := tr.Stats()
+	at := ui.Point{X: 300, Y: 300}
+	tr.MoveTo(at)
+	const frames = 60
+	for range frames {
+		tr.Scroll(at, 0, 120)
+	}
+	after := tr.Stats()
+	painted, shaped, measured := after.Painted-before.Painted, after.Shaped-before.Shaped, after.Measured-before.Measured
+	if painted > frames*60 {
+		t.Errorf("60 scrolled frames painted %d nodes, want the view's rows only", painted)
+	}
+	if shaped > 2000 {
+		t.Errorf("scrolling shaped %d texts, want only the rows that entered the view", shaped)
+	}
+	if measured > 5000 {
+		t.Errorf("scrolling measured %d nodes, want no full-list layout", measured)
+	}
+	if texts := tr.Texts(); len(texts) > 60 {
+		t.Errorf("after scrolling the list holds %d texts, want only the view's rows", len(texts))
+	}
+	still := tr.Stats()
+	tr.Frame()
+	tr.Frame()
+	if got := tr.Stats(); got.Frames != still.Frames || got.Painted != still.Painted || got.Shaped != still.Shaped {
+		t.Errorf("a still frame after the scroll did work: %+v -> %+v", still, got)
 	}
 }
