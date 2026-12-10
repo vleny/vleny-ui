@@ -4,7 +4,7 @@ summary: "内容到达前的占位条与多行占位段落。"
 entries:
   - "Skeleton"
   - "SkeletonText"
-order: 4
+order: 5
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/skeleton.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Skeleton"
 ---

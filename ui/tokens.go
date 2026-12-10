@@ -410,6 +410,15 @@ const (
 	badgePadX float32 = 6
 
 	progressHeight float32 = 6
+	// ProgressRingSize is the ring's default diameter: the inline control
+	// height, so a ring sits in a field row beside text.
+	ProgressRingSize float32 = InlineHeight
+	// progressRingStroke is the arc's share of the diameter, as WinUI 3's
+	// ring takes; the arc never thins past a DIP.
+	progressRingStroke float32 = 0.1
+	// progressRingSteps is how many segments an arc is stroked at: fine
+	// enough that the curve reads smooth at 32 DIPs and at 96 DIPs.
+	progressRingSteps = 64
 
 	AvatarSize float32 = 32
 

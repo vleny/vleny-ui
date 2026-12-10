@@ -32,4 +32,4 @@ func Progress[V ui.FloatValue](value V, p ProgressProps) ui.Element
 
 - role 和范围由 MyGo 提供：辅助技术看到 0 到 1 的进度指示器；库只替换轨道与填充色。
 - 条带取父布局给的宽度；放在单独一行里让它伸展或填满。
-- 时长未知时用 `Spinner`。
+- 环形进度用 `ProgressRing`；时长未知时用 `Spinner`。
