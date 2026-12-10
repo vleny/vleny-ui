@@ -232,9 +232,16 @@ type EdgeRenderer func(p *ui.Painter, view EdgeView)
 // controls then all follow the returned route, so a renderer that bends a wire
 // away from its ports keeps its interactions on the shape the pointer sees.
 //
-// The hook runs while the projection is laid out, not while painting, so keep
-// it cheap and rely only on the graph and the view's geometry. Selection and
-// hover in the view are incidental: they do not reroute an edge.
+// The hook moves the wire, not the ports: a port dot, its hover ring and a
+// link drag still start at the port's own center. An edge routed through a tie
+// keeps the editor's route so its lanes stay aligned. A waypoint handle is
+// drawn and hit-tested only where the returned route passes it, so a host that
+// keeps rerouting on should build the route through view.Waypoints.
+//
+// The hook runs while the projection is laid out, not while painting. After
+// replacing it, call NodeEditorState.RefreshGeometry to reroute. Keep it cheap
+// and rely only on the graph and the view's geometry: selection and hover are
+// incidental and do not reroute an edge.
 type EdgeRoute func(view EdgeView) graph.Path
 
 // EdgeLabel resolves the text of an edge's default midpoint label. It receives
@@ -584,7 +591,8 @@ type NodeEditorStyle struct {
 	// EdgeRoute reshapes the route of every edge before the editor draws,
 	// hit-tests or labels it. Use it with an EdgeRenderer whose wire does not
 	// follow the default port-to-port curve. Nil, or a nil return, keeps the
-	// editor's route.
+	// editor's route. Routes are computed with the layout, so a host that
+	// swaps the callback calls NodeEditorState.RefreshGeometry.
 	EdgeRoute EdgeRoute
 	// EdgeRenderer replaces the default wire, arrow and label of every edge.
 	// Hit-testing, selection and hover stay on the route EdgeRoute returns,
@@ -1169,8 +1177,22 @@ func (s *NodeEditorState) Fit(g *graph.Graph, reg *graph.Registry) {
 	if size.W <= 0 || size.H <= 0 {
 		size = graph.Sz(800, 600)
 	}
-	s.View = graph.Fit(g.Bounds(reg), size, float64(nodeFitPadding), s.minZoom(), s.maxZoom())
+	s.View = graph.Fit(s.fitBounds(g, reg), size, float64(nodeFitPadding), s.minZoom(), s.maxZoom())
 	s.notifyView()
+}
+
+// fitBounds is the graph's extent plus the routes the editor actually draws.
+// An EdgeRoute may bow a wire past every node, and a whole-graph fit should
+// frame that wire instead of clipping it.
+func (s *NodeEditorState) fitBounds(g *graph.Graph, reg *graph.Registry) graph.Rect {
+	bounds := g.Bounds(reg)
+	if s.proj.graph != g {
+		return bounds
+	}
+	for _, p := range s.proj.paths {
+		bounds = bounds.Union(p.Bounds())
+	}
+	return bounds
 }
 
 // FitSelection frames the selected entities, or the whole graph when nothing

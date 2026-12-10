@@ -215,6 +215,14 @@ func (s *NodeEditorState) drawAnchorButton(p *ui.Painter, k float32) {
 	p.Line(cx, cy-arm, cx, cy+arm, stroke, s.tk.AccentForeground)
 }
 
+// pathPasses reports whether path comes within tol of at. A waypoint handle
+// only means something on a route that runs through it: a custom EdgeRoute may
+// bend a wire away from the points the graph stores.
+func pathPasses(path graph.Path, at graph.Point, tol float64) bool {
+	_, d := pathNearest(path, at)
+	return d <= tol
+}
+
 // pathNearest returns the point on a route nearest q. Sampling each cubic at
 // the resolution Curve.Distance uses is enough for a pointer-sized control.
 func pathNearest(path graph.Path, q graph.Point) (graph.Point, float64) {

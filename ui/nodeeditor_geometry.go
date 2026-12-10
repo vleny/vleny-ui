@@ -490,6 +490,12 @@ func (s *NodeEditorState) routeEdge(e *graph.Edge, path graph.Path) graph.Path {
 	if hook == nil || s.active == nil || s.tk == nil {
 		return path
 	}
+	if len(s.proj.bundleLanes[e.ID]) > 0 {
+		// A tie owns its members' routes: its lanes only line up while every
+		// wire passes through the band, so a reshaped member would slip out
+		// of it. The editor's tie routing wins over the host's shape.
+		return path
+	}
 	g := s.active
 	view := s.edgeView(e, path, g.Port(e.From), g.Port(e.To), float32(s.View.Normalized().Zoom))
 	if routed := hook(view); len(routed) > 0 {
