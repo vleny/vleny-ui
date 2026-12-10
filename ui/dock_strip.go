@@ -329,6 +329,11 @@ func (s *dockRenderState) tabMenu(host dockHost, model int, t DockTab) []MenuIte
 		items = append(items, MenuItemProps{Separator: true},
 			MenuItemProps{Label: p.Labels.MoveTo, Submenu: moves})
 	}
+	if label := s.maximizedLabel(host); label != "" {
+		items = append(items, MenuItemProps{Label: label, Action: func() {
+			s.toggleMaximize(host)
+		}})
+	}
 	return items
 }
 

@@ -17,13 +17,13 @@ func (s *dockRenderState) tabset(n *DockNode) {
 	host := dockHostOfNode(n)
 	col := ui.Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Overflow(style.Clip)).Key(dockNodeKey(n))
 	col.Children(func() {
-		s.tabsetHeader(n, host)
+		s.tabsetHeader(host)
 		s.tabsetBody(n, host)
 	})
 }
 
 // tabsetHeader draws the strip and its trailing actions.
-func (s *dockRenderState) tabsetHeader(n *DockNode, host dockHost) {
+func (s *dockRenderState) tabsetHeader(host dockHost) {
 	tk := s.tk
 	if s.props.WrapTabs {
 		header := ui.Column().Style(style.NoShrink(true), style.Width(style.Fill), style.Background(tk.Surface))
@@ -35,7 +35,7 @@ func (s *dockRenderState) tabsetHeader(n *DockNode, host dockHost) {
 				if s.props.HeaderActions != nil {
 					s.props.HeaderActions(dockTargetFor(host, dockZoneCenter, -1))
 				}
-				s.maximizeAction(n)
+				s.maximizeAction(host)
 			})
 		})
 		header.OnPressInside(func() { s.setActive(host) })
@@ -57,7 +57,7 @@ func (s *dockRenderState) tabsetHeader(n *DockNode, host dockHost) {
 				s.props.HeaderActions(dockTargetFor(host, dockZoneCenter, -1))
 			}
 			s.overflowAction(host, view, res)
-			s.maximizeAction(n)
+			s.maximizeAction(host)
 		})
 	})
 	header.OnPressInside(func() { s.setActive(host) })
@@ -179,23 +179,33 @@ func (s *dockRenderState) hiddenTabs(view ui.Element, res dockStripRow) []int {
 }
 
 // maximizeAction draws the button that shows one tabset alone.
-func (s *dockRenderState) maximizeAction(n *DockNode) {
-	if s.props.Locked || dockTabsets(s.layout.Root) < 2 {
-		return
+// maximizedLabel names the action host offers: Restore while it is
+// maximized, Maximize otherwise; empty hides the action. A tree of one
+// tabset has nothing to maximize against, so it offers none.
+func (s *dockRenderState) maximizedLabel(host dockHost) string {
+	if s.props.Locked {
+		return ""
 	}
-	on := n.ID != "" && s.layout.Maximized == n.ID
-	label := s.props.Labels.Maximize
-	icon := "maximize"
-	if on {
+	if host.kind == dockHostNode && dockTabsets(s.layout.Root) < 2 {
+		return ""
+	}
+	if id := host.id(); id != "" && s.layout.Maximized == id {
 		// A program that names only Maximize still gets a way back.
-		label = s.props.Labels.Restore
-		if label == "" {
-			label = s.props.Labels.Maximize
+		if s.props.Labels.Restore != "" {
+			return s.props.Labels.Restore
 		}
-		icon = "minimize"
 	}
+	return s.props.Labels.Maximize
+}
+
+func (s *dockRenderState) maximizeAction(host dockHost) {
+	label := s.maximizedLabel(host)
 	if label == "" {
 		return
+	}
+	icon := "maximize"
+	if id := host.id(); id != "" && s.layout.Maximized == id {
+		icon = "minimize"
 	}
 	b := ActionIcon(Icon(icon), ActionIconProps{
 		BlockSize: dockHeaderActionSize,
@@ -203,27 +213,39 @@ func (s *dockRenderState) maximizeAction(n *DockNode) {
 		Title:     label,
 	})
 	b.OnClick(func() {
-		s.toggleMaximize(dockHostOfNode(n))
+		s.toggleMaximize(host)
 	})
 }
 
-// toggleMaximize shows host's tabset alone, or puts the layout back.
+// toggleMaximize shows host alone, or puts the layout back. A tree tabset
+// needs another tabset to reveal; a tool group or floating panel fills the
+// work area on its own.
 func (s *dockRenderState) toggleMaximize(host dockHost) {
-	if s.props.Locked || host.kind != dockHostNode || host.node == nil ||
-		dockTabsets(s.layout.Root) < 2 {
+	if s.props.Locked {
 		return
 	}
-	n := host.node
-	if n.ID != "" && s.layout.Maximized == n.ID {
+	if host.kind == dockHostNode && dockTabsets(s.layout.Root) < 2 {
+		return
+	}
+	host = host.live()
+	if id := host.id(); id != "" && s.layout.Maximized == id {
 		s.layout.Maximized = ""
 		s.changed = true
 		s.bump()
 		return
 	}
-	if n.ID == "" {
-		n.ID = dockNextID(s.layout, "dock-tabset-")
+	id := host.ensureID(s.layout)
+	if id == "" {
+		return
 	}
-	s.layout.Maximized = n.ID
+	if h, ok := dockMaxHost(s.layout, id); ok {
+		host = h
+	}
+	// A tool group shows nothing until its panel opens.
+	if p := host.openPtr(); p != nil {
+		*p = true
+	}
+	s.layout.Maximized = id
 	s.changed = true
 	s.bump()
 }
@@ -261,6 +283,60 @@ func (s *dockRenderState) tabsetBody(n *DockNode, host dockHost) {
 		body.Children(func() { s.tabBodies(host, tabs, n.Selected, true) })
 	}
 	s.bindBodyDrop(host, body)
+}
+
+// maximizedHost draws a border tool group or floating panel alone in the
+// work area while it is maximized: its strip, so its tabs stay reachable,
+// and its chosen body, with the restore action at the strip's end.
+func (s *dockRenderState) maximizedHost(host dockHost) {
+	host = host.live()
+	tabs := append([]DockTab(nil), host.tabs()...)
+	selected := dockClampIndex(*host.selectedPtr(), len(tabs))
+	*host.selectedPtr() = selected
+	tk := s.tk
+	col := ui.Column().Style(
+		style.Width(style.Fill), style.Height(style.Fill),
+		style.Overflow(style.Clip), style.Background(tk.Canvas),
+	)
+	col.Children(func() {
+		header := ui.Row().Style(
+			style.Height(dockTabStripHeight), style.NoShrink(true),
+			style.Width(style.Fill), style.Background(tk.Surface), style.Align(style.Center),
+		)
+		var res dockStripRow
+		var view ui.Element
+		header.Children(func() {
+			view = ui.ScrollView().Style(
+				style.Grow(1), style.Height(dockTabStripHeight),
+				style.Direction(style.Horizontal), style.Overflow(style.ScrollX),
+			)
+			view.Children(func() {
+				res = s.stripRow(host, false)
+			})
+			ui.Row().Style(
+				style.NoShrink(true), style.Padding(0, dockTabStripInset, 0, dockTabStripInset),
+				style.Gap(dockTabStripGap), style.Align(style.Center),
+			).Children(func() {
+				if s.props.HeaderActions != nil {
+					s.props.HeaderActions(dockTargetFor(host, dockZoneCenter, -1))
+				}
+				s.overflowAction(host, view, res)
+				s.maximizeAction(host)
+			})
+		})
+		header.OnPressInside(func() { s.setActive(host) })
+		s.headerRule(header)
+
+		body := ui.Column().Style(
+			style.Grow(1), style.Width(style.Fill),
+			style.Overflow(style.Clip), style.Background(tk.SurfaceRaised),
+		)
+		if len(tabs) > 0 {
+			s.noteSelected(host, tabs[selected])
+			body.Children(func() { s.tabBodies(host, tabs, selected, true) })
+		}
+		s.bindBodyDrop(host, body)
+	})
 }
 
 // tabBodies builds the chosen tab's body, and the bodies of the tabs kept
@@ -488,7 +564,7 @@ func (s *dockRenderState) floats() {
 			continue
 		}
 		f := &s.layout.Floating[i]
-		if len(f.Tabs) == 0 {
+		if len(f.Tabs) == 0 || f.ID == s.layout.Maximized {
 			continue
 		}
 		// Keep the panel reachable without shrinking the size the caller

@@ -747,11 +747,6 @@ func dockNormalize(l *DockLayout) {
 	if l.EdgeAlign != DockEdgeAlignSide && l.EdgeAlign != DockEdgeAlignBar {
 		l.EdgeAlign = ""
 	}
-	if l.Root == nil {
-		l.Maximized = ""
-	} else if l.Maximized != "" && dockTabset(l.Root, l.Maximized) == nil {
-		l.Maximized = ""
-	}
 	// A floating panel without tabs draws nothing and cannot be reached, so
 	// a move that emptied it leaves no entry behind. A border without tabs
 	// stays: the caller may fill it again.
@@ -814,6 +809,14 @@ func dockNormalize(l *DockLayout) {
 			f.Y = 0
 		}
 		f.Selected = dockClampIndex(f.Selected, len(f.Tabs))
+	}
+	// A maximized ID names a tree tabset, a border group or a floating panel;
+	// one that names nothing, or a host whose last tab is gone, would draw an
+	// empty work area, so it clears.
+	if l.Maximized != "" {
+		if h, ok := dockMaxHost(l, l.Maximized); !ok || len(h.tabs()) == 0 {
+			l.Maximized = ""
+		}
 	}
 	dockCheckIDs(l)
 }
@@ -1043,6 +1046,31 @@ func dockTabset(n *DockNode, id string) *DockNode {
 	return nil
 }
 
+// dockMaxHost finds what DockLayout.Maximized names: a tree tabset, a border
+// tool group or a floating panel, all by ID.
+func dockMaxHost(l *DockLayout, id string) (dockHost, bool) {
+	if l == nil || id == "" {
+		return dockHost{}, false
+	}
+	if n := dockTabset(l.Root, id); n != nil {
+		return dockHostOfNode(n), true
+	}
+	for i := range l.Borders {
+		b := &l.Borders[i]
+		for j := range b.Groups {
+			if b.Groups[j].ID == id {
+				return dockHostOfBorderGroup(b, j), true
+			}
+		}
+	}
+	for i := range l.Floating {
+		if l.Floating[i].ID == id {
+			return dockHostOfFloat(&l.Floating[i], l), true
+		}
+	}
+	return dockHost{}, false
+}
+
 // dockTabsets counts the tabsets of a tree.
 func dockTabsets(n *DockNode) int {
 	if n == nil {
@@ -1076,6 +1104,13 @@ func dockNextID(l *DockLayout, prefix string) string {
 	for i := range l.Borders {
 		for _, t := range l.Borders[i].Tabs {
 			seen[t.ID] = true
+		}
+		for j := range l.Borders[i].Groups {
+			g := &l.Borders[i].Groups[j]
+			seen[g.ID] = true
+			for _, t := range g.Tabs {
+				seen[t.ID] = true
+			}
 		}
 	}
 	for i := range l.Floating {
@@ -1136,6 +1171,57 @@ func dockHostOfBorderGroup(b *DockBorder, i int) dockHost {
 }
 func dockHostOfFloat(f *DockFloat, l *DockLayout) dockHost {
 	return dockHost{kind: dockHostFloat, float: f, layout: l}
+}
+
+// id names the host as DockLayout.Maximized does: a tabset ID, a border
+// group ID or a floating panel ID. A border from before Groups has none.
+func (h dockHost) id() string {
+	h = h.live()
+	switch h.kind {
+	case dockHostBorder:
+		if h.group != nil {
+			return h.group.ID
+		}
+		return ""
+	case dockHostFloat:
+		return h.float.ID
+	default:
+		return h.node.ID
+	}
+}
+
+// ensureID gives the host an ID a maximize can name, converting a border
+// from before Groups into one group so it has somewhere to keep it. It
+// returns the empty string for a border without tabs, which has no view to
+// show alone.
+func (h dockHost) ensureID(l *DockLayout) string {
+	if id := h.id(); id != "" {
+		return id
+	}
+	h = h.live()
+	switch h.kind {
+	case dockHostBorder:
+		if h.group == nil {
+			if len(h.border.Tabs) == 0 {
+				return ""
+			}
+			h.border.Groups = []DockBorderGroup{{
+				Tabs:     h.border.Tabs,
+				Selected: h.border.Selected,
+				Open:     h.border.Open,
+			}}
+			h.border.Tabs, h.border.Selected, h.border.Open = nil, 0, false
+			h.group = &h.border.Groups[0]
+		}
+		h.group.ID = dockNextID(l, "dock-group-")
+		return h.group.ID
+	case dockHostFloat:
+		h.float.ID = dockNextID(l, "dock-float-")
+		return h.float.ID
+	default:
+		h.node.ID = dockNextID(l, "dock-tabset-")
+		return h.node.ID
+	}
 }
 
 // live re-finds a floating host's panel in the model. A press raises a panel
@@ -1365,8 +1451,12 @@ func (s *dockRenderState) borderAt(edge DockEdge) *DockBorder {
 // tree draws the split tree, or the maximized tabset alone.
 func (s *dockRenderState) tree() {
 	if s.layout.Maximized != "" {
-		if n := dockTabset(s.layout.Root, s.layout.Maximized); n != nil {
-			s.tabset(n)
+		if h, ok := dockMaxHost(s.layout, s.layout.Maximized); ok {
+			if h.kind == dockHostNode {
+				s.tabset(h.node)
+				return
+			}
+			s.maximizedHost(h)
 			return
 		}
 	}

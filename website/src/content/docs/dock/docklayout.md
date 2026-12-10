@@ -51,7 +51,7 @@ layout := &vui.DockLayout{
 }
 ```
 
-`Root` 是分栏树；`nil` 表示没有树，dock 仍然画边缘面板与浮窗。`Borders` 每边最多一个，内部还可以放多个工具分组。`Floating` 按绘制顺序排列，`AlwaysOnTop` 的浮窗总在普通浮窗之上。`Maximized` 存标签组的 ID，空字符串表示不最大化。
+`Root` 是分栏树；`nil` 表示没有树，dock 仍然画边缘面板与浮窗。`Borders` 每边最多一个，内部还可以放多个工具分组。`Floating` 按绘制顺序排列，`AlwaysOnTop` 的浮窗总在普通浮窗之上。`Maximized` 存单独显示的宿主 ID：树里标签组的 ID、边缘工具分组的 ID 或浮窗 ID；空字符串表示不最大化。
 
 `EdgeAlign` 决定四条边在拐角处谁让位：默认的 `DockEdgeAlignSide` 让左右面板通顶通底，上下面板夹在中间；`DockEdgeAlignBar` 反过来，让底部和顶部通左通右，适合长日志或宽面板。
 
@@ -293,7 +293,7 @@ func DockRemoveTab(l *DockLayout, id string) bool
 | EdgeAlign | DockEdgeAlign | 拐角让位规则：`DockEdgeAlignSide`（默认）让左右通高，`DockEdgeAlignBar` 让上下通宽。 |
 | Borders | []DockBorder | 贴边的面板；每边最多一个。 |
 | Floating | []DockFloat | 浮窗，按顺序画在树与边缘之上。 |
-| Maximized | string | 单独显示的标签组 ID；空字符串表示不最大化。 |
+| Maximized | string | 单独显示的宿主 ID：标签组、边缘工具分组或浮窗；空字符串表示不最大化。 |
 
 ### DockMigrations
 
@@ -349,7 +349,7 @@ func DockRemoveTab(l *DockLayout, id string) bool
 | `DockFloat.X/Y < 0` | 改成 0。 |
 | 没有标签的 `DockFloat` | 从布局里删掉。 |
 | 空分栏的一侧为 `nil` | 分栏塌缩成另一个孩子。 |
-| `Maximized` 指向不存在的标签组 | 清空。 |
+| `Maximized` 指向不存在的宿主 | 清空；树标签组、边缘分组与浮窗按 ID 一起找。 |
 | 重复的非空 ID、同边两个边缘面板、过深的树 | 错误；`Dock` 会 panic，`DockDecode` / `DockValidate` 返回错误。 |
 | 负版本号 | `DockEncode` / `DockValidate` / `DockDecode` 返回错误；`Dock` 不检查 `Version`，不会因此 panic。 |
 

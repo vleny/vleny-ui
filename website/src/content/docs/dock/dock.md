@@ -232,14 +232,16 @@ vui.DockMoveBorder(app.layout, vui.DockBottom, vui.DockRight) // 底栏移到右
 
 ### DockMaximize
 
-只显示某个标签组，其他分栏暂时让位；边缘面板与浮窗仍然在。参数是标签组的 `ID`，不是标签 ID。
+只显示一个宿主：树里的标签组、边缘工具分组或浮窗。其他分栏暂时让位，边缘面板的轨道保留；被最大化的边缘分组把面板从边上移到工作区，被最大化的浮窗暂时离开浮层。参数是宿主的 `ID`（`DockNode.ID`、`DockBorderGroup.ID` 或 `DockFloat.ID`），不是标签 ID。
 
 ```go title="commands.go"
-vui.DockMaximize(app.layout, "editor") // editor 组的 DockNode.ID
-vui.DockMaximize(app.layout, "")       // 等价于 DockRestore
+vui.DockMaximize(app.layout, "editor")       // 树标签组的 DockNode.ID
+vui.DockMaximize(app.layout, "tools/outline") // 边缘工具分组的 ID
+vui.DockMaximize(app.layout, "preview-float") // 浮窗 ID
+vui.DockMaximize(app.layout, "")              // 等价于 DockRestore
 ```
 
-双击标签、点击标签条上的最大化按钮，走的是同一条路径。双击与按钮在树里只有一个标签组时不动作；命令按 ID 写入，即使只有一个组也会记录，画面通常看不出变化。命令本身不受 `Locked` 限制；`Locked` 只挡住指针和键盘触发的最大化。
+双击标签、标签的右键菜单与标签条上的最大化按钮走同一条路径。树里只有一个标签组时双击与按钮不动作；边缘分组与浮窗不受这一限制。最大化一个关闭的边缘分组会先展开它。命令本身不受 `Locked` 限制；`Locked` 只挡住指针和键盘触发的最大化。
 
 ### DockRestore
 
