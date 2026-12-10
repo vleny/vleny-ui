@@ -3,6 +3,8 @@ package vlenyui
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
 )
 
 // ListViewProps is a list's name and row pitch. The zero value draws an
@@ -41,7 +43,9 @@ func ListView[T any, K comparable](items []T, key func(T) K, p ListViewProps, ro
 	if row == nil {
 		row = func(T, ui.ListRow) {}
 	}
+	var focused *ui.Memo[bool]
 	list := ui.List(items, key, func(item T, r ui.ListRow) {
+		rowFocusVisual(r.Element(), focused, r.Selected, theme.RadiusSM)
 		ui.Box().Style(
 			s.Width(s.Fill),
 			s.MinHeight(height),
@@ -49,6 +53,11 @@ func ListView[T any, K comparable](items []T, key func(T) K, p ListViewProps, ro
 			s.Justify(s.Center),
 		).Children(func() { row(item, r) })
 	}).Style(s.Grow(1), s.Width(s.Fill))
+	focused = ui.NewMemo(func() bool { return list.Focused() })
+	ui.Effect(func() {
+		focused.Get()
+		list.Repaint()
+	})
 	if p.Label != "" {
 		list.Label(p.Label)
 	}

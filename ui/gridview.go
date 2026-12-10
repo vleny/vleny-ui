@@ -1,6 +1,10 @@
 package vlenyui
 
-import "github.com/egoist/mygo/ui"
+import (
+	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
+)
 
 // GridViewProps is a grid's column and row geometry, name and state. The zero
 // value draws an empty grid at the kit's default cell size.
@@ -41,7 +45,16 @@ func GridView[T any, K comparable](items []T, key func(T) K, p GridViewProps, ce
 	if cell == nil {
 		cell = func(T, ui.ListRow) {}
 	}
-	grid := ui.GridView(items, key, cell).CellSize(minW, height)
+	var focused *ui.Memo[bool]
+	grid := ui.GridView(items, key, func(item T, r ui.ListRow) {
+		rowFocusVisual(r.Element(), focused, r.Selected, theme.RadiusSM)
+		cell(item, r)
+	}).CellSize(minW, height)
+	focused = ui.NewMemo(func() bool { return grid.Focused() })
+	ui.Effect(func() {
+		focused.Get()
+		grid.Repaint()
+	})
 	if p.Label != "" {
 		grid.Label(p.Label)
 	}

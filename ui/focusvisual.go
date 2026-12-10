@@ -79,3 +79,27 @@ func doubleFocusRingTones(el ui.Element, radius float32, primary, secondary s.Co
 	})
 	return el
 }
+
+// rowFocusVisual gives a list row the kit's two strokes while the list has the
+// keyboard focus and the row is the chosen one: the list owns the focus, not
+// the row, so the cue follows the list's state. focused carries the list's
+// focus, set by an effect in the caller, and chosen reports the row's choice.
+func rowFocusVisual(el ui.Element, focused *ui.Memo[bool], chosen func() bool, radius float32) {
+	el.FocusRing(false)
+	el.DrawOver(func(p *ui.Painter, r ui.Rect) {
+		if focused == nil || !focused.Peek() || !chosen() {
+			return
+		}
+		// Inside the row: a list clips what its rows paint past them, so the
+		// pair goes in from the edge, the primary stroke outside the
+		// secondary one.
+		tk := theme.OfPainter(p)
+		w := tk.FocusRingWidth
+		if w <= 0 {
+			w = 2
+		}
+		p.Border(r, tk.TextPrimary, w, radius)
+		inner := ui.Rect{X: r.X + w, Y: r.Y + w, W: max(r.W-2*w, 0), H: max(r.H-2*w, 0)}
+		p.Border(inner, tk.Canvas, 1, max(radius-w, 0))
+	})
+}

@@ -3,6 +3,8 @@ package vlenyui
 import (
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
+
+	"github.com/vleny/vleny-ui/theme"
 )
 
 // TreeItem is one node of a Tree. Label is what the row shows and names it for
@@ -52,7 +54,16 @@ func Tree(roots []TreeItem, key func(TreeItem) string, children func(TreeItem) [
 	if row == nil {
 		row = treeRow
 	}
-	tree := ui.Tree(roots, key, children, row)
+	var focused *ui.Memo[bool]
+	tree := ui.Tree(roots, key, children, func(item TreeItem, r ui.TreeRow) {
+		rowFocusVisual(r.Element(), focused, r.Selected, theme.RadiusSM)
+		row(item, r)
+	})
+	focused = ui.NewMemo(func() bool { return tree.Focused() })
+	ui.Effect(func() {
+		focused.Get()
+		tree.Repaint()
+	})
 	// The tree's list lays every row out with the kit's geometry: one treeIndent
 	// step per level, the tree family's inset and content gap, and a floor as
 	// high as a badged row so a badge cannot make its row taller than a plain
