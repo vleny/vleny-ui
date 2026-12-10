@@ -11,7 +11,6 @@ import (
 func nodeEditorResizeTester(t *testing.T, g *graph.Graph, r *graph.Registry, st *NodeEditorState, p NodeEditorProps) *ui.Tester {
 	t.Helper()
 	p.Graph, p.Registry, p.State, p.AccessibleName = g, r, st, "Graph"
-	p.Behavior.Resizable = true
 	return ui.NewTester(func() {
 		NodeEditor(p)
 	}, 600, 400)
@@ -243,12 +242,15 @@ func TestNodeEditorResizeRefusals(t *testing.T) {
 		t.Fatalf("collapsed node resized to %v, want (180,30)", got)
 	}
 
-	// With Resizable off, the corner is ordinary body: a drag moves, never
-	// resizes, so existing editors keep their behaviour.
+	// With resizing disabled, the corner is ordinary body: a drag moves, never
+	// resizes, so a host can keep fixed geometry.
 	st3 := NewNodeEditorState()
 	g3, r3 := nodeEditorSample(t)
 	tr3 := ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{Graph: g3, Registry: r3, State: st3, AccessibleName: "Graph"})
+		NodeEditor(NodeEditorProps{
+			Graph: g3, Registry: r3, State: st3, AccessibleName: "Graph",
+			Behavior: NodeEditorBehavior{DisableResizable: true},
+		})
 	}, 600, 400)
 	tr3.Press(ui.Point{X: 250, Y: 150}, 0)
 	tr3.MoveTo(ui.Point{X: 290, Y: 180})

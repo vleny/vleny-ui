@@ -390,7 +390,7 @@ type nodeEditorGroupResize struct {
 
 // canResizeGroup reports whether a group may show and use frame handles.
 func (s *NodeEditorState) canResizeGroup(id graph.GroupID) bool {
-	if !s.props.Behavior.Resizable || s.props.Behavior.ReadOnly || s.active == nil {
+	if s.props.Behavior.DisableResizable || s.props.Behavior.ReadOnly || s.active == nil {
 		return false
 	}
 	gr := s.active.Group(id)
@@ -559,7 +559,7 @@ func (s *NodeEditorState) commitGroupResize() {
 // resizeHandleGroup picks whose frame handles to draw: the group being
 // resized, the hovered group, or a lone selected one.
 func (s *NodeEditorState) resizeHandleGroup() graph.GroupID {
-	if !s.props.Behavior.Resizable || s.props.Behavior.ReadOnly || s.active == nil {
+	if s.props.Behavior.DisableResizable || s.props.Behavior.ReadOnly || s.active == nil {
 		return 0
 	}
 	if s.input.mode == modeGroupResize && s.input.gresize.active {
