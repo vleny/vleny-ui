@@ -2,7 +2,7 @@ module github.com/vleny/vleny-ui
 
 go 1.27.3
 
-require github.com/egoist/mygo v1.0.0-beta.8
+require github.com/egoist/mygo v1.0.0-beta.10.0.20261210123611-a01073929e63
 
 require (
 	github.com/ebitengine/purego v0.11.1 // indirect

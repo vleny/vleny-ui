@@ -27,7 +27,7 @@ export const GET: APIRoute = async () => {
 
 > Vleny UI 是基于 MyGo 的 Go 桌面界面库：暗色与亮色设计令牌、窗口骨架、常用控件与内嵌 Lucide 图标。页面、导航结构与业务状态由调用方管理，模块的直接依赖只有 MyGo。站内文档覆盖每个导出的用途、签名、Go 示例、零值含义、键盘与无障碍行为及已知限制。
 
-模块 \`github.com/vleny/vleny-ui\`；控件包 \`github.com/vleny/vleny-ui/ui\`（包名 \`vlenyui\`）；主题包 \`github.com/vleny/vleny-ui/theme\`。当前版本 \`v${pkg.version}\`，需要 Go 1.27.3+ 与 MyGo v1.0.0-beta.8。
+模块 \`github.com/vleny/vleny-ui\`；控件包 \`github.com/vleny/vleny-ui/ui\`（包名 \`vlenyui\`）；主题包 \`github.com/vleny/vleny-ui/theme\`。当前版本 \`v${pkg.version}\`，需要 Go 1.27.3+ 与 MyGo v1.0.0-beta.10.0.20261210123611-a01073929e63。
 
 ## 组件文档
 
