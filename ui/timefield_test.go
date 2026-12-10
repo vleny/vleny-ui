@@ -134,79 +134,60 @@ func TestTimeFieldDisabled(t *testing.T) {
 	}
 }
 
-// A touch-first screen gets a trigger showing the time instead of the
-// segments, because the base's segments take no text and so raise no on-screen
-// keyboard; the trigger opens MyGo's wheel picker, whose spin writes the time.
-func TestTimeFieldTouchOpensWheelPicker(t *testing.T) {
+// A touch screen has no hardware keys, so MyGo gives the segment a finger
+// focuses its number keyboard: the typed digits set the time. The field is the
+// same segmented control a mouse gets, not a separate touch picker.
+func TestTimeFieldTouchTypesDigits(t *testing.T) {
 	tm := ui.NewSignal(time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC))
-	tt := ui.NewTester(func() {
-		TimeField(tm, TimeFieldProps{Label: "Alarm"})
-	}, 320, 280)
+	tt := timeFieldTester(tm, TimeFieldProps{Label: "Alarm"})
 	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
 	tt.SetPreferences(ui.Preferences{Pointer: ui.PointerCoarse, AnyPointer: ui.PointerCoarse, NoHover: true, NoAnyHover: true, TextScale: 1})
 	tt.Frame()
 
-	if _, ok := tt.AccessByRole(ui.RoleStepper, ""); ok {
-		t.Fatal("the touch field drew the segmented base")
-	}
-	trig, ok := tt.AccessByRole(ui.RoleButton, "Alarm")
+	hours, ok := tt.AccessByRole(ui.RoleStepper, "")
 	if !ok {
-		t.Fatal("the touch field has no trigger named Alarm")
-	}
-	if trig.Value != "07:30" {
-		t.Errorf("the trigger shows %q, want 07:30", trig.Value)
-	}
-	tt.ClickAt(ui.Point{X: trig.Bounds.X + trig.Bounds.W/2, Y: trig.Bounds.Y + trig.Bounds.H/2})
-	tt.Frame()
-	if trig, ok = tt.AccessByRole(ui.RoleButton, "Alarm"); !ok || !trig.Expanded {
-		t.Fatal("a click did not open the wheel picker")
-	}
-
-	hours, ok := tt.AccessByRole(ui.RoleSlider, "")
-	if !ok {
-		t.Fatal("the picker shows no hours wheel")
+		t.Fatal("a touch screen drew no hours segment")
 	}
 	x, y := hours.Bounds.X+hours.Bounds.W/2, hours.Bounds.Y+hours.Bounds.H/2
 	tt.FingerDown(ui.Point{X: x, Y: y})
-	tt.Advance(16 * time.Millisecond)
-	for yy := y - 10; yy >= y-80; yy -= 10 {
-		tt.FingerMove(ui.Point{X: x, Y: yy})
-		tt.Frame()
-		tt.Advance(16 * time.Millisecond)
+	tt.FingerUp(ui.Point{X: x, Y: y})
+	tt.Frame()
+	if hours, ok = tt.AccessByRole(ui.RoleStepper, ""); !ok || !hours.Focused {
+		t.Fatal("a finger tap did not focus the hours")
 	}
-	tt.Advance(200 * time.Millisecond)
-	tt.FingerUp(ui.Point{X: x, Y: y - 80})
-	tt.Advance(2 * time.Second)
-	if got := tm.Get(); got.Hour() != 9 {
-		t.Errorf("spinning the hours wheel two rows set the hour to %d, want 9", got.Hour())
-	}
-	if got := tm.Get(); got.Minute() != 30 {
-		t.Errorf("the minutes changed to %d, want 30", got.Minute())
+	tt.Type("09")
+	if got := tm.Get(); got.Hour() != 9 || got.Minute() != 30 {
+		t.Errorf("typed 09 on a touch screen = %d:%02d, want 9:30", got.Hour(), got.Minute())
 	}
 }
 
-// A disabled touch field is reported disabled, opens nothing and takes no
-// focus, as the segmented field does.
+// A disabled field is reported disabled and takes no focus from a finger, as
+// it takes none from the mouse or the keys.
 func TestTimeFieldTouchDisabled(t *testing.T) {
 	tm := ui.NewSignal(time.Date(2026, 10, 4, 7, 30, 0, 0, time.UTC))
-	tt := ui.NewTester(func() {
-		TimeField(tm, TimeFieldProps{Label: "Alarm", Disabled: true})
-	}, 320, 280)
+	tt := timeFieldTester(tm, TimeFieldProps{Label: "Alarm", Disabled: true})
 	tt.SetRegion(i18n.Region{Locale: "en-GB", FirstWeekday: time.Monday, HourCycle: 24})
 	tt.SetPreferences(ui.Preferences{Pointer: ui.PointerCoarse, AnyPointer: ui.PointerCoarse, NoHover: true, NoAnyHover: true, TextScale: 1})
 	tt.Frame()
 
-	trig, ok := tt.AccessNamed("Alarm")
-	if !ok || !trig.Disabled {
-		t.Fatal("the disabled touch field is not reported disabled")
+	info, ok := tt.AccessNamed("Alarm")
+	if !ok || !info.Disabled {
+		t.Fatal("the disabled field is not reported disabled")
 	}
-	tt.ClickAt(ui.Point{X: trig.Bounds.X + trig.Bounds.W/2, Y: trig.Bounds.Y + trig.Bounds.H/2})
+	hours, ok := tt.AccessByRole(ui.RoleStepper, "")
+	if !ok {
+		t.Fatal("the disabled field drew no hours segment")
+	}
+	x, y := hours.Bounds.X+hours.Bounds.W/2, hours.Bounds.Y+hours.Bounds.H/2
+	tt.FingerDown(ui.Point{X: x, Y: y})
+	tt.FingerUp(ui.Point{X: x, Y: y})
 	tt.Frame()
-	if trig, ok = tt.AccessNamed("Alarm"); ok && trig.Expanded {
-		t.Error("a disabled touch field opened its picker")
+	if hours, ok = tt.AccessByRole(ui.RoleStepper, ""); ok && hours.Focused {
+		t.Error("a finger tap focused a disabled field")
 	}
-	if _, ok := tt.AccessByRole(ui.RoleSlider, ""); ok {
-		t.Error("a disabled touch field drew the picker")
+	tt.Type("09")
+	if got := tm.Get(); got.Hour() != 7 {
+		t.Errorf("a disabled field typed the hours to %d", got.Hour())
 	}
 }
 

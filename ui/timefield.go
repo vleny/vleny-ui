@@ -3,10 +3,8 @@ package vlenyui
 import (
 	"time"
 
-	"github.com/egoist/mygo/i18n"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-	"github.com/egoist/mygo/ui/mobile"
 
 	"github.com/vleny/vleny-ui/theme"
 )
@@ -38,11 +36,10 @@ type TimeFieldProps struct {
 // padding or between the segments would otherwise clear it; the kit gives the
 // box the click, as a Field's caption focuses the control it names.
 //
-// A touch-first screen gets a trigger showing the time that opens MyGo's wheel
-// picker, as a date field opens its calendar. MyGo's time input takes hardware
-// keys alone: its segments are no text input, so a tap raises no on-screen
-// keyboard and its digits never reach the segments. Until the base takes text
-// there, the kit keeps the field usable with fingers.
+// A finger on a touch screen gets the number keyboard MyGo shows for the
+// segment it focuses, so its digits reach the segment as a hardware keyboard's
+// do; a tap on the half of the day switches it, a touch screen having no keys
+// to.
 //
 // Known limitation: the base paints the focused segment with its accent fill,
 // a light background under dark text, and exposes no handle to the segments,
@@ -53,30 +50,8 @@ func TimeField(tm *ui.Signal[time.Time], p TimeFieldProps) ui.Element {
 	if tm == nil {
 		panic("vlenyui: TimeField needs a non-nil time pointer")
 	}
-	c := ui.Current()
 	tk := theme.Snapshot()
-	m := inputMetrics(tk)
-	// The touch-first field and the segmented field are different controls;
-	// the pointer preference picks one, and a change of it (the desktop
-	// setting, or a test) rebuilds the choice. The field Dynamic builds dies
-	// with its pass, so the element handed back wraps it: the wrapper outlives
-	// those passes, and the control inside keeps the focus, the open picker and
-	// its interaction as before.
-	wrap := ui.Box().Style(
-		s.NoShrink(true),
-		s.Height(m.height),
-	)
-	wrap = withWidth(wrap, p.Width)
-	wrap.Children(func() {
-		ui.Dynamic(func() {
-			if c.Preferences().Pointer == ui.PointerCoarse {
-				timeFieldTouch(c, tm, p, tk, m)
-				return
-			}
-			timeFieldSegmented(tm, p, tk, m)
-		})
-	})
-	return wrap
+	return timeFieldSegmented(tm, p, tk, inputMetrics(tk))
 }
 
 // timeFieldSegmented is the pointer-first field: MyGo's segmented time input,
@@ -101,56 +76,4 @@ func timeFieldSegmented(tm *ui.Signal[time.Time], p TimeFieldProps, tk *theme.To
 	in.LabelledBy(box)
 	box.LabelledBy(in)
 	return withWidth(box, p.Width)
-}
-
-// timeFieldTouch is the touch-first field: a trigger showing the time, opening
-// MyGo's wheel picker. The trigger takes the field's box, width and name, so it
-// lines up with the segmented field a mouse gets.
-func timeFieldTouch(c *ui.Context, tm *ui.Signal[time.Time], p TimeFieldProps, tk *theme.Tokens, m inputMetric) ui.Element {
-	open := detachedState(func() bool { return false })
-	shown := timeFieldClock(c, tm)
-	trig := ui.ButtonBase().Style(s.Height(m.height), s.Gap(selectGap), s.Align(s.Center), s.Cursor(s.CursorPointer)).Disabled(p.Disabled).
-		HasPopup(ui.PopupDialog).Expanded(open)
-	name := func() string {
-		if p.Label != "" {
-			return p.Label
-		}
-		return shown()
-	}
-	trig.Label(name).Value(shown)
-	controlBox(trig, tk, m, controlSurfaceRaised)
-	trig.Style(triggerFillStates())
-	fieldEdgeOpen(trig, tk, open, false)
-	withWidth(trig, p.Width)
-	trig.Children(func() {
-		ui.Text(shown).Style(s.SingleLine(true), s.Grow(1))
-		selectChevron(selectGlyphSize)
-	})
-	trig.OnClick(func() {
-		open.Set(!open.Peek())
-	})
-	if !p.Disabled {
-		ui.PopoverBase(trig, open, func(panel ui.Element) {
-			applyPanel(panel, popoverMetrics(tk))
-			panel.Style(s.Margin(popoverGap, 0, 0, 0))
-			if p.Label != "" {
-				panel.Label(p.Label)
-			}
-			panel.Children(func() {
-				body := ui.Column().Style(s.Width(popoverMinWidth - 2*popoverPadding))
-				body.Children(func() { mobile.TimePicker(tm) })
-			})
-		})
-	}
-	return trig
-}
-
-// timeFieldClock writes the time as the field shows it: the user's hour cycle,
-// the language's day periods and digits, as the base's segments do. The result
-// is a binding, so the text follows the time and the region.
-func timeFieldClock(c *ui.Context, tm *ui.Signal[time.Time]) func() string {
-	return func() string {
-		r := c.Region().Get()
-		return i18n.FormatDate(r.FormatLocale(c.Locale()), tm.Get(), i18n.DateOptions{Skeleton: "jm", HourCycle: r.HourCycle})
-	}
 }
