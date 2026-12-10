@@ -424,7 +424,7 @@ func openDocument(path string, reg *graph.Registry) (*document, error) {
 | 删除选中 | `Delete` 或 `Backspace` |
 | 成组 / 解组 | `Cmd/Ctrl+G` / `Cmd/Ctrl+Shift+G` |
 | 收进子图 / 展开子图 | `Cmd/Ctrl+Alt+G` / `Cmd/Ctrl+Alt+Shift+G` |
-| 打扎带 / 解扎带 | `Cmd/Ctrl+B` / `Cmd/Ctrl+Shift+B` |
+| 打扎带 / 解扎带 | `Cmd/Ctrl+B` / `Cmd/Ctrl+Shift+B`；选中扎带时改为把选中的线加入 / 移出 |
 | 适应全图 / 适应选中 | `Home`、`F` / `End`、`Shift+F` |
 | 100% / 放大 / 缩小 | `Cmd/Ctrl+0` / `=` / `-` |
 | 进入选中子图 | `Enter` |
@@ -443,7 +443,7 @@ func openDocument(path string, reg *graph.Registry) (*document, error) {
 | 框选成组 / 圈出空组 | `NodeEditorState.GroupSelection()` / `BeginGroupRegion()`。 |
 | 对齐、分布、置顶 | `AlignSelection`、`DistributeSelection`、`RaiseSelection`。 |
 | 收进子图 / 展开 | `CollapseSelection`、`ExpandSelection`、`EnterSubgraph`。 |
-| 束起一组连线 | `BundleSelection`、`UnbundleSelection`，或 `Cmd/Ctrl+B`。 |
+| 束起一组连线 / 增减成员 | `BundleSelection`、`UnbundleSelection`，或 `Cmd/Ctrl+B` / `Cmd/Ctrl+Shift+B`。 |
 | 只显示相关连线 | `Behavior.LinkVisibility`：`NodeEditorLinkOnHover` 或 `NodeEditorLinkHidden`。 |
 | 连线加点与改道 | `Links.Reroute`；悬停圆钮或右键菜单加点，转折点随边存档。 |
 | 在连线上放控件 | `Style.EdgeMarkers`，与节点控件共用可见性与缩放规则。 |
@@ -480,9 +480,11 @@ st.Selection.AddEdge(edgeB.ID)
 st.BundleSelection("数据总线")
 ```
 
+选中扎带后再 `Shift` 加选连线，`Cmd/Ctrl+B` 把这些线加入每一条选中的扎带；锚点、标题与颜色不变，已在其中的成员不会重复加入。`Cmd/Ctrl+Shift+B` 则把选中的线从这些扎带移出，其余成员与锚点不动；最后一根线被移出时，空扎带随之删除。两步都经过历史，可撤销，并在 `OnChange` 中报告为 `NodeEditorChangeBundle`。
+
 选中边但还没打扎带时，画布用虚线画出这些线将会变成的走线：每条线从端口拐进带上的自己的位置，再拐回端口，带身只是虚线轮廓。这样按键前就能看到哪些线会被扎在一起、按什么顺序并排、扎在哪里。选中的线已经穿过某条扎带时不画预览，因为这些线穿过的扎带会变色提示，`Cmd/Ctrl+Shift+B` 撤掉的就是它们；同一组线在同一处再打一次也会被忽略，改为选中已有的扎带。选中或悬停一条扎带时，它的成员边带一层淡色描边，解除前就知道会松开哪些线。
 
-渲染出来的扎带本身是一个横跨线束的小扎带，可以点选、拖动，拖动时所有成员边跟着重新穿过新位置；带、头、尾巴整段都可点中，放大后不用瞄准中心。`Cmd/Ctrl+B` 给选中边打扎带，`Cmd/Ctrl+Shift+B` 解除：选中扎带时撤掉这些扎带；只选中线时，撤掉这些线穿过的每一个扎带。删除键同样撤掉选中的扎带。两种解除都只断开捆扎，连线保持连接。选中扎带后 `Selection.BundleIDs()` 能读到它，`OnSelectionChange` 也会报告。
+渲染出来的扎带本身是一个横跨线束的小扎带，可以点选、拖动，拖动时所有成员边跟着重新穿过新位置；带、头、尾巴整段都可点中，放大后不用瞄准中心。删除键撤掉选中的扎带，所有增减与解除都只改变捆扎，连线保持连接。选中扎带后 `Selection.BundleIDs()` 能读到它，`OnSelectionChange` 也会报告。
 
 `EdgeView.Bundle` 指向这条边沿行进方向遇到的第一个扎带（可能为空）；自绘 `EdgeRenderer` 可以据此换颜色或标记，但命中与选中仍按 `Path`。成员边的默认标签从路线中点挪到四分之三处，避免标签压住扎带。穿线的顺序按这条边在扎带两侧的位置排列，同向的线不会在带内交叉。
 
