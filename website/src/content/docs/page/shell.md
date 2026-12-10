@@ -31,9 +31,14 @@ drawn := vui.Shell(vui.ShellProps{
 		})
 	},
 	Status: func() {
-		vui.StatusItem("就绪", "", nil)
-		vui.StatusSpacer()
-		vui.StatusItem("已保存", "", nil)
+		vui.StatusBar(vui.StatusBarProps{Label: "窗口状态"}, func() {
+			vui.StatusLeading(func() {
+				vui.StatusItem("就绪", vui.StatusItemProps{})
+			})
+			vui.StatusTrailing(func() {
+				vui.StatusItem("已保存", vui.StatusItemProps{})
+			})
+		})
 	},
 }, func() {
 	// The page's own layout: title and body column belong to the application.

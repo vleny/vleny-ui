@@ -13,4 +13,4 @@ noteHtml: "全屏窗口没有自绘标题栏：<code>ui.Current().TitleBar().Get
 | 只画程序自绘的窗口横条 | `TitleBar` |
 | 浮层要避开窗口按钮 | `TitleBarRoom` |
 | 页面上的指令带 | `Toolbar` |
-| 底部状态带 | `StatusBar` + `StatusItem` / `StatusSpacer` |
+| 底部状态带 | `StatusBar` + `StatusLeading` / `StatusTrailing` + `StatusItem` |

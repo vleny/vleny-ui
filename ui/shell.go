@@ -82,62 +82,6 @@ func TitleBarRoom() float32 {
 	return max(bar.Height, titleBarHeight)
 }
 
-// StatusBar draws the quiet band at the bottom edge; body fills it with the
-// program's entries. The band is a frame, not a tally: what it says is the
-// program's business. It returns the band.
-func StatusBar(body func()) ui.Element {
-	return ui.Row().Style(s.Height(StatusBarHeight), s.NoShrink(true), s.Width(s.Fill), s.Padding(0, statusBarPaddingX, 0, statusBarPaddingX), s.Gap(statusBarGap), s.Align(s.Center), s.Background(s.Palette.Background)).Children(body)
-}
-
-// StatusItem is one clickable entry of the status bar in the quiet text color.
-// A nil action keeps it as plain text. It returns the entry.
-func StatusItem(label, tooltip string, onClick func()) ui.Element {
-	return statusItem(label, tooltip, theme.TextTertiary, onClick)
-}
-
-// StatusItemColor is StatusItem in a given text color, for an entry that
-// carries a problem or a success. It returns the entry.
-func StatusItemColor(label, tooltip string, col s.Color, onClick func()) ui.Element {
-	return statusItem(label, tooltip, col, onClick)
-}
-
-// statusItem draws a status entry in col. A palette token or a LightDark pair
-// resolves as the theme paints, so the entry follows a runtime switch.
-func statusItem(label, tooltip string, col s.Color, onClick func()) ui.Element {
-	text := func() {
-		ui.Text(label).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.FontFeatures("tnum"), s.TextColor(col), s.SingleLine(true))
-	}
-	if onClick == nil {
-		// An entry without an action is information, not a disabled control:
-		// keep its full tone instead of the half opacity a disabled element
-		// draws with.
-		row := ui.Row().Style(s.Height(statusBarItemHeight), s.Padding(0, statusItemPaddingX), s.Align(s.Center), s.NoShrink(true))
-		if tooltip != "" {
-			Tooltip(row, tooltip)
-		}
-		row.Children(text)
-		return row
-	}
-	b := ui.ButtonBase().Style(s.Height(statusBarItemHeight), s.Padding(0, statusItemPaddingX), s.Radius(theme.RadiusSM), s.Align(s.Center), s.NoShrink(true), RowTransition)
-	b.Label(label)
-	if tooltip != "" {
-		Tooltip(b, tooltip)
-	}
-	// The raised fill keeps the quiet text above the reading-contrast rule
-	// while the pointer rests on it; the neutral pressed fill would darken the
-	// backdrop past that rule in the light palette.
-	b.Style(s.Hover(s.Background(theme.SurfaceRaised)))
-	b.OnClick(onClick)
-	b.Children(text)
-	return b
-}
-
-// StatusSpacer is the expandable gap between groups of status entries. It
-// returns the spacer.
-func StatusSpacer() ui.Element {
-	return ui.Box().Style(s.Grow(1))
-}
-
 // ShellProps is the frame a program puts around its pages. Every slot is
 // optional: the shell draws only what the caller gives, and knows no page,
 // no navigation model and no menu.

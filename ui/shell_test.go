@@ -37,7 +37,7 @@ func TestShellBandsAndContentRoom(t *testing.T) {
 					})
 				},
 				Status: func() {
-					StatusBar(func() { StatusItem("ready", "", nil) })
+					StatusBar(StatusBarProps{}, func() { StatusItem("ready", StatusItemProps{}) })
 				},
 			}, func() { contentRegion() })
 		})
