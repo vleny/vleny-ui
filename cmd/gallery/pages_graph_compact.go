@@ -42,6 +42,10 @@ const (
 	compactNodePadX float32 = 8
 	compactBottom   float32 = 8
 	compactPanelW   float32 = 220
+	// compactChipW is the interactive part of a row: the value and its
+	// chevron. The caption on its left stays inert, so a press there never
+	// opens a panel by accident.
+	compactChipW float32 = 104
 )
 
 // compactWidgetKey names one value inside one node. Values live in the sample,
@@ -66,6 +70,20 @@ func compactHeight(ports, rows int) float64 {
 	h := compactHeaderH + float32(ports)*compactPortRow + compactTopGap
 	h += float32(rows)*compactRowH + float32(rows-1)*compactRowGap + compactBottom
 	return float64(h)
+}
+
+// compactCaptions names each row, in paint order. The renderer draws them; the
+// widgets hold only the values.
+func compactCaptions(t graph.NodeTypeID) []string {
+	switch t {
+	case compactSourceType:
+		return []string{"File", "Rate", "Gain"}
+	case compactCompressorType:
+		return []string{"Threshold", "Ratio", "Attack", "Release"}
+	case compactOutputType:
+		return []string{"Format", "Loudness", ""}
+	}
+	return nil
 }
 
 func newCompactDemo() *compactDemo {
@@ -132,6 +150,11 @@ func drawCompactGraph(g *gallery) {
 		compactCompressorType: d.widgets,
 		compactOutputType:     d.widgets,
 	}
+	renderers := map[graph.NodeTypeID]vui.NodeRenderer{
+		compactSourceType:     drawCompactBody,
+		compactCompressorType: drawCompactBody,
+		compactOutputType:     drawCompactBody,
+	}
 	drawNodeCanvas(nodeCanvas{
 		demo:     d.nodeDemo,
 		label:    "紧凑参数节点",
@@ -145,7 +168,8 @@ func drawCompactGraph(g *gallery) {
 			// barely legible row reads better than an empty node body.
 			WidgetMinZoom: 0.35,
 		},
-		widgets: widgets,
+		widgets:   widgets,
+		renderers: renderers,
 		band: func() {
 			vui.Lucide("activity", 16, tk.TextSecondary).Style(style.AlignSelf(style.Center))
 			ui.Text("Audio").Style(style.FontSize(vui.BodySize), style.FontWeight(style.Weight(vui.FontWeightSemibold)), style.TextColor(tk.TextPrimary))
@@ -159,9 +183,9 @@ func drawCompactGraph(g *gallery) {
 func (d *compactDemo) detail() string {
 	n := d.g.Node(d.sel.Get())
 	if n == nil {
-		return "点击参数行，在浮层里用完整控件编辑；节点内只保留读数，行高 24、字号 12。"
+		return "点击右侧数值，在浮层里用完整控件编辑；标签区不接指针，行高 24、字号 12。"
 	}
-	return n.Title + " · 参数行只显示读数，完整控件留在浮层里。"
+	return n.Title + " · 标签不接指针，点数值才打开浮层。"
 }
 
 // number returns the sample's value for a numeric widget, creating it from the
@@ -254,10 +278,39 @@ func compactRowRect(view vui.NodeView, index int) graph.Rect {
 	}
 }
 
+// compactValueRect is the chip that takes the pointer: the trailing value and
+// its chevron. The caption on the left of the row stays the canvas's.
+func compactValueRect(view vui.NodeView, index int) graph.Rect {
+	r := compactRowRect(view, index)
+	return graph.Rect{
+		X: r.X + r.W - float64(compactChipW),
+		Y: r.Y, W: float64(compactChipW), H: r.H,
+	}
+}
+
+// drawCompactBody paints the row captions; the values live in the widgets, so
+// only the trailing chip responds to the pointer and the caption never does.
+func drawCompactBody(p *ui.Painter, view vui.NodeView) {
+	if view.Body.W <= 0 || view.Body.H <= 0 {
+		return
+	}
+	tk := theme.OfPainter(p)
+	size := float32(vui.MetaSize)
+	for i, caption := range compactCaptions(view.Node.Type) {
+		if caption == "" {
+			continue
+		}
+		row := compactRowRect(view, i)
+		x := float32(view.Body.X+row.X) + compactRowPadX
+		y := float32(view.Body.Y+row.Y) + compactRowH/2 - size*0.62
+		p.Text(p.ShapeText(caption, style.Of(style.FontSize(size)), 0), x, y, tk.TextTertiary)
+	}
+}
+
 func (d *compactDemo) widgets(view vui.NodeView) []vui.NodeWidget {
 	n := view.Node
 	at := func(i int) vui.NodeWidget {
-		return vui.NodeWidget{Key: fmt.Sprintf("row-%d", i), Rect: compactRowRect(view, i)}
+		return vui.NodeWidget{Key: fmt.Sprintf("row-%d", i), Rect: compactValueRect(view, i)}
 	}
 	widget := func(i int, key string, build func() ui.Element) vui.NodeWidget {
 		w := at(i)
@@ -322,7 +375,7 @@ func (d *compactDemo) widgets(view vui.NodeView) []vui.NodeWidget {
 				{Value: "MP3", Label: "MP3"},
 			}),
 			number(1, "loudness", "Loudness", -24, -6, 0.5, compactLUFS),
-			widget(2, "render", func() ui.Element {
+			{Key: "render", Rect: compactRowRect(view, 2), Build: func(vui.NodeWidgetView) ui.Element {
 				render := vui.Button("Render", vui.ButtonProps{Size: vui.Small, Variant: vui.Primary})
 				render.Style(style.Width(style.Fill))
 				render.OnClick(func() {
@@ -334,33 +387,31 @@ func (d *compactDemo) widgets(view vui.NodeView) []vui.NodeWidget {
 					})
 				})
 				return render
-			}),
+			}},
 		}
 	}
 	return nil
 }
 
-// valueRow is one compact parameter row: a quiet caption, the value and a
-// chevron, with a surface that appears only while the pointer rests on it or
-// its panel is open. A press opens the full-size control in a popover, so the
-// row itself stays 24 high.
+// valueRow is the interactive chip at the end of a row: the value, a chevron
+// and the surface that appears only while the pointer rests on it or its panel
+// is open. The caption beside it is painted by the renderer, so a press there
+// stays the canvas's and never opens a panel by accident.
 func (d *compactDemo) valueRow(n *graph.Node, key, caption string, value func() string, panel func()) ui.Element {
 	open := d.openSignal(n, key)
 	row := ui.ButtonBase().Style(
 		style.Width(style.Fill), style.Height(compactRowH),
-		style.PaddingX(compactRowPadX), style.Gap(6),
-		style.Align(style.Center), style.Radius(theme.RadiusSM),
-		style.Cursor(style.CursorPointer),
+		style.PaddingX(compactRowPadX), style.Gap(4),
+		style.Align(style.Center), style.Justify(style.End),
+		style.Radius(theme.RadiusSM), style.Cursor(style.CursorPointer),
 		style.Hover(style.Background(theme.FillSubtle)),
 		style.When(open, style.Background(theme.FillSubtle)),
 	).Unselectable()
 	row.OnClick(func() { d.toggleOpen(n, key) })
+	// The caption is painted outside the chip, so name the button with both
+	// the row's name and its reading for assistive technology.
+	row.Label(func() string { return caption + " " + value() })
 	row.Children(func() {
-		ui.Text(caption).Style(
-			style.Grow(1), style.SingleLine(true),
-			style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine),
-			style.TextColor(theme.TextTertiary),
-		)
 		ui.Text(value).Style(
 			style.SingleLine(true), style.NoShrink(true), style.FontFeatures("tnum"),
 			style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine),
@@ -368,7 +419,7 @@ func (d *compactDemo) valueRow(n *graph.Node, key, caption string, value func() 
 		)
 		ui.Icon(vui.Icon("chevron-down")).Style(
 			style.Width(12), style.Height(12), style.TextColor(theme.TextTertiary),
-		)
+		).AccessHidden(true)
 	})
 	vui.Popover(row, open, vui.PopoverProps{Label: caption}, panel)
 	return row

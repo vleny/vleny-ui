@@ -192,7 +192,7 @@ var pages = []pageDef{
 			{id: "graph/workflow", label: "工作流图", note: "GitHub Actions 的作业依赖与运行状态。", icon: "workflow", plain: true, body: drawWorkflowGraph},
 			{id: "graph/network", label: "网络拓扑", note: "家庭网络的设备、链路与流动的数据。", icon: "wifi", plain: true, body: drawNetworkTopology},
 			{id: "graph/comfy", label: "ComfyUI 工作流", note: "类型端口、彩色连线、节点参数控件与排队高亮。", icon: "sparkles", plain: true, body: drawComfyGraph},
-			{id: "graph/compact", label: "紧凑参数节点", note: "24 高的参数行、12 号字，完整控件收进浮层。", icon: "sliders-horizontal", plain: true, body: drawCompactGraph},
+			{id: "graph/compact", label: "紧凑参数节点", note: "24 高值行、标签不接指针，完整控件收进浮层。", icon: "sliders-horizontal", plain: true, body: drawCompactGraph},
 		},
 	},
 	{
