@@ -1509,7 +1509,7 @@ func (s *NodeEditorState) updateCursor() {
 			cur = style.CursorGrab
 		} else if s.input.gregion.armed && s.input.hover.kind == hitNone {
 			cur = style.CursorCrosshair
-		} else if _, handle := s.nodeResizeHandleUnder(s.input.lastWorld); handle != nodeResizeNone {
+		} else if handle := s.resizeHandleUnder(s.input.lastWorld); handle != nodeResizeNone {
 			cur = nodeResizeCursor(handle)
 		} else {
 			// A read-only canvas still selects, but it must not advertise
