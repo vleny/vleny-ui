@@ -340,6 +340,54 @@ func TestNodeEditorAutoFitGrowsGroupWhenNodeJoins(t *testing.T) {
 	}
 }
 
+func TestNodeEditorGroupFitAction(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
+			Graph: g, Registry: r, State: st, AccessibleName: "Graph",
+			Labels: NodeEditorLabels{FitGroup: "Fit group"},
+		})
+	}, 600, 400)
+	src, _ := sampleNodes(t, g)
+	tr.Frame()
+
+	st.Selection.AddNode(src)
+	if !st.GroupSelection() {
+		t.Fatal("grouping failed")
+	}
+	gr := onlyGroup(t, g)
+	fit := gr.Rect
+	gr.Rect.W += 80
+	gr.Rect.H += 80
+	loose := gr.Rect
+	st.ClearSelection()
+	tr.Frame()
+
+	if _, ok := tr.Find("Fit group"); ok {
+		t.Fatal("fit button built without a hovered or selected group")
+	}
+
+	// Hover the title bar; the button appears at its right edge.
+	tr.MoveTo(ui.Point{X: 120, Y: 44})
+	btn, ok := tr.Find("Fit group")
+	if !ok {
+		t.Fatal("fit button did not appear on header hover")
+	}
+	tr.ClickAt(btn.Center())
+	tr.Frame()
+	if gr.Rect != fit {
+		t.Fatalf("frame %v, want the fitted frame %v", gr.Rect, fit)
+	}
+
+	// Fitting is one history step.
+	st.Undo()
+	tr.Frame()
+	if gr.Rect != loose {
+		t.Fatalf("undo left frame %v, want %v", gr.Rect, loose)
+	}
+}
+
 func TestNodeEditorResizesGroup(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()

@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"math"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/ui/graph"
@@ -109,6 +110,121 @@ func (s *NodeEditorState) growGroupFrames(g *graph.Graph, final map[graph.NodeID
 		return nil, nil
 	}
 	return before, after
+}
+
+// nodeEditorGroupActionKey identifies the header action overlay. The frame
+// rect makes a group drag or resize move the button with the header.
+type nodeEditorGroupActionKey struct {
+	group graph.GroupID
+	rect  graph.Rect
+	view  graph.Viewport
+	size  graph.Size
+}
+
+func (s *NodeEditorState) groupActionKey() nodeEditorGroupActionKey {
+	k := nodeEditorGroupActionKey{view: s.View, size: s.size}
+	id := s.groupActionTarget()
+	if id == 0 || s.active == nil {
+		return k
+	}
+	if gr := s.active.Group(id); gr != nil {
+		k.group, k.rect = id, groupFrame(gr)
+	}
+	return k
+}
+
+// groupActionTarget picks the expanded group whose header shows the tighten
+// button: the hovered one, else the only selected one. Touch and non-idle
+// gestures keep it hidden so it never competes with a drag or a resize handle.
+func (s *NodeEditorState) groupActionTarget() graph.GroupID {
+	if s == nil || s.active == nil || s.props.Behavior.ReadOnly || s.props.Labels.FitGroup == "" ||
+		s.touchSized() || s.input.mode != modeIdle {
+		return 0
+	}
+	pick := func(id graph.GroupID) graph.GroupID {
+		gr := s.active.Group(id)
+		if gr == nil || gr.Collapsed || len(s.active.Members(id)) == 0 {
+			return 0
+		}
+		return id
+	}
+	if s.input.hover.kind == hitGroup {
+		if id := pick(s.input.hover.group); id != 0 {
+			return id
+		}
+	}
+	if ids := s.Selection.GroupIDs(); len(ids) == 1 {
+		return pick(ids[0])
+	}
+	return 0
+}
+
+// groupActionRect places the header button in canvas screen coordinates. It
+// reports false when the header is too small on screen to hold it.
+func (s *NodeEditorState) groupActionRect(gr *graph.Group) (ui.Rect, bool) {
+	if gr == nil {
+		return ui.Rect{}, false
+	}
+	view := s.View.Normalized()
+	zoom := view.Zoom
+	frame := groupFrame(gr)
+	headerH := minF(float64(nodeGroupHeader), frame.H)
+	if frame.Empty() || headerH <= 0 || float64(headerH)*zoom < float64(nodeGroupActionMinHeader) {
+		return ui.Rect{}, false
+	}
+	size := float32(nodeGroupActionSize)
+	if frame.W*zoom < float64(size+2*nodeGroupActionInset) {
+		return ui.Rect{}, false
+	}
+	center := view.WorldToScreen(graph.Point{X: frame.Right(), Y: frame.Y + headerH/2})
+	return ui.Rect{
+		X: float32(center.X) - size - nodeGroupActionInset,
+		Y: float32(center.Y) - size/2,
+		W: size, H: size,
+	}, true
+}
+
+// groupActionShown reports whether the frame reserves room for the header
+// button. The draw pass uses it to keep the title clear of the real control.
+func (s *NodeEditorState) groupActionShown(gr *graph.Group) bool {
+	if gr == nil || s.groupActionTarget() != gr.ID {
+		return false
+	}
+	_, ok := s.groupActionRect(gr)
+	return ok
+}
+
+// buildGroupAction places the header's tighten button as a real control over
+// the canvas. The canvas stays its ancestor, so hovering the button keeps the
+// header hovered and the button does not flicker away under the pointer.
+func (s *NodeEditorState) buildGroupAction(k nodeEditorGroupActionKey) {
+	if k.group == 0 || s.active == nil || s.props.Behavior.ReadOnly || s.props.Labels.FitGroup == "" ||
+		s.groupActionTarget() != k.group {
+		return
+	}
+	gr := s.active.Group(k.group)
+	if gr == nil {
+		return
+	}
+	r, ok := s.groupActionRect(gr)
+	if !ok {
+		return
+	}
+	btn := StyleActionIcon(ui.ButtonBase(), Icon("minimize"), ActionIconProps{
+		BlockSize: nodeGroupActionSize,
+		GlyphSize: nodeGroupActionGlyph,
+		Title:     s.props.Labels.FitGroup,
+	}).Style(style.Position(style.Absolute), style.Left(r.X), style.Top(r.Y))
+	btn.OnClick(func() {
+		if s.FitGroup(k.group) {
+			// The frame moved; recompute the header under the pointer so the
+			// button follows its new edge or disappears.
+			s.updateHover(s.input.lastWorld)
+		}
+		if s.area.Valid() {
+			s.area.Focus()
+		}
+	})
 }
 
 // groupAt returns the smallest expanded group under a world point, so

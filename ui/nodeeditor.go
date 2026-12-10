@@ -134,6 +134,9 @@ type NodeEditorLabels struct {
 	// point to the wire under the pointer. Empty leaves the menu to the host,
 	// which can call NodeEditorState.AddEdgePoint from OnContextMenu.
 	AddAnchor string
+	// FitGroup names the group header's tighten button for assistive
+	// technology and its tooltip. Empty hides the button.
+	FitGroup string
 }
 
 // NodeView is what a custom node body renderer receives. Rect and Body are in
@@ -883,6 +886,16 @@ func NodeEditor(p NodeEditorProps) ui.Element {
 		ui.Effect(func() {
 			st.rev.Get()
 			area.Repaint()
+		})
+		// The header action is a real child of the canvas, so a press on it
+		// never starts a group drag and hovering it keeps the header hovered.
+		area.Children(func() {
+			ui.DynamicOn(func() nodeEditorGroupActionKey {
+				st.rev.Get()
+				return st.groupActionKey()
+			}, func(k nodeEditorGroupActionKey) {
+				st.buildGroupAction(k)
+			})
 		})
 	})
 	// The inline controls follow the projected geometry, so they are rebuilt

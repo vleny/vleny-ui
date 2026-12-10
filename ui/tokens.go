@@ -919,7 +919,15 @@ const (
 	// The frame's rim drags the whole group; the interior stays canvas, so a
 	// drag there still marquees instead of moving the group by accident.
 	nodeGroupBorderSlop float32 = 4
-	nodeAnnotationPad   float32 = 8
+	// The header's tighten button keeps its screen size at any zoom, like the
+	// resize handles. It hides on touch and when the header is too small to
+	// hold it beside the title.
+	nodeGroupActionSize      float32 = 20
+	nodeGroupActionGlyph     float32 = 12
+	nodeGroupActionInset     float32 = 8
+	nodeGroupActionGap       float32 = 4
+	nodeGroupActionMinHeader float32 = 20
+	nodeAnnotationPad        float32 = 8
 	// A note stays large enough to show a line of text and its padding.
 	nodeAnnotationMinWidth  float32 = 48
 	nodeAnnotationMinHeight float32 = 28

@@ -392,6 +392,10 @@ func (s *NodeEditorState) drawGroup(p *ui.Painter, area ui.Rect, gr *graph.Group
 	titleSize := float32(nodeMetaSize)
 	titleX := float32(frame.X + float64(nodeChevronSize) + 14)
 	maxW := float32(frame.W) - (titleX - float32(frame.X)) - 12
+	if s.groupActionShown(gr) {
+		zoom := s.View.Normalized().Zoom
+		maxW -= (nodeGroupActionSize + nodeGroupActionInset + nodeGroupActionGap) / float32(zoom)
+	}
 	title := s.fitText(p, gr.Title, titleSize, maxW, 500)
 	s.addText(nodeTextOp{x: titleX, y: float32(cy) - titleSize*0.62, size: titleSize, text: title, col: tk.TextSecondary})
 	if gr.Collapsed {
