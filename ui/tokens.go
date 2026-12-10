@@ -825,6 +825,12 @@ const (
 	nodeRerouteRadius    float32 = 4
 	nodeRerouteRingWidth float32 = 1.5
 	nodeRerouteHitRadius float32 = 9
+	// The add-anchor control is a screen-sized circle with a plus, shown after
+	// the pointer rests on a wire. It is larger than a waypoint so it reads as
+	// an action rather than another route point.
+	nodeAnchorRadius    float32 = 9
+	nodeAnchorRingWidth float32 = 1.5
+	nodeAnchorHitRadius float32 = 12
 	// nodeLODHeight is the on-screen height below which a node draws as one
 	// filled pill: its text, ports and body would be unreadable and cost more
 	// than they show. nodeEdgeLODZoom likewise straightens an edge when its

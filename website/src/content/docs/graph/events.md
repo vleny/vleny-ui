@@ -105,7 +105,7 @@ type NodeEditorEvents struct {
 | `OnNodeDoubleClick` | 双击节点或端口；先于可选的子图进入。 |
 | `OnAnnotationDoubleClick` | 双击注释；宿主可在此打开文本编辑。 |
 | `OnGroupTitleDoubleClick` | 双击组标题栏；设置后标题栏双击不再折叠组，组框其他位置仍会。 |
-| `OnCreateNodeMenu` | 空白处右键优先交给它；`OnContextMenu` 未设置时的实体右键；或 `Links.CreateOnEmpty` 下连线落到空白时。 |
+| `OnCreateNodeMenu` | 空白处右键优先交给它；`OnContextMenu` 未设置时的实体右键（连线在 `Links.Reroute` 且 `Labels.AddAnchor` 非空时改弹内置锚点菜单）；或 `Links.CreateOnEmpty` 下连线落到空白时。 |
 | `OnContextMenu` | 实体右键且已设置时；空白处未设置 `OnCreateNodeMenu` 时。返回后控件不再弹自己的菜单。 |
 | `OnDiagnostics` | 静态诊断在空闲帧重算后变化时，附带完整列表。 |
 | `OnViewportChange` | 平移、缩放或适应视图后。 |

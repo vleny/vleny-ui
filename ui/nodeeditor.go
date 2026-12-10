@@ -2,6 +2,7 @@ package vlenyui
 
 import (
 	"math"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -9,6 +10,11 @@ import (
 	"github.com/vleny/vleny-ui/theme"
 	"github.com/vleny/vleny-ui/ui/graph"
 )
+
+// nodeAnchorDwell is how long the pointer rests on a wire before the
+// add-anchor button appears. It matches the long press a finger uses for the
+// same choice through the context menu.
+const nodeAnchorDwell = 450 * time.Millisecond
 
 // NodeEditorEdgeStyle picks how an edge is routed between its ports.
 type NodeEditorEdgeStyle uint8
@@ -124,6 +130,10 @@ type NodeEditorLabels struct {
 	// AddEmpty shows when the add-node search matches no node type. Empty
 	// draws no line.
 	AddEmpty string
+	// AddAnchor labels the built-in right-click menu row that adds a route
+	// point to the wire under the pointer. Empty leaves the menu to the host,
+	// which can call NodeEditorState.AddEdgePoint from OnContextMenu.
+	AddAnchor string
 }
 
 // NodeView is what a custom node body renderer receives. Rect and Body are in
@@ -384,7 +394,9 @@ type NodeEditorLinkOptions struct {
 	// event, since that action may connect the link.
 	DetachOnEmpty bool
 	// Reroute lets a double click on a wire add a waypoint, dragging a waypoint
-	// move it, and a double click on a waypoint remove it. Waypoints already in
+	// move it, and a double click on a waypoint remove it. Resting the pointer
+	// on a wire shows an add-anchor button, and a right click offers the same
+	// action when the host leaves the menu to the editor. Waypoints already in
 	// the graph are always drawn and routed; this flag only controls editing.
 	Reroute bool
 }
@@ -728,6 +740,15 @@ type nodeEditorInteraction struct {
 	gestureSeq  uint64
 	doubleHit   nodeEditorHit
 
+	// anchorEdge is the wire whose add-anchor button the pointer is resting
+	// on. anchorArmed is when that rest began on the painter's clock; the
+	// button shows once nodeAnchorDwell passes at anchorAt, and anchorShown
+	// records that so hit testing agrees with the last paint.
+	anchorEdge  graph.EdgeID
+	anchorArmed time.Time
+	anchorAt    graph.Point
+	anchorShown bool
+
 	// touch is the last primary press a finger's, and coarse the window's
 	// primary pointer a touch screen's. Both widen hit targets and let an
 	// empty-canvas drag pan instead of marquee. pinch and longPress carry the
@@ -762,6 +783,15 @@ type nodeEditorOverlay struct {
 	editNote  graph.AnnotationID
 	editGroup graph.GroupID
 	editRect  graph.Rect
+
+	// menuOpen is the built-in wire menu's open state, positioned by menuX and
+	// menuY in canvas-local screen units. menuEdge and menuWorld are the wire
+	// and route point its only row acts on.
+	menuOpen  *ui.Signal[bool]
+	menuX     *ui.Signal[float32]
+	menuY     *ui.Signal[float32]
+	menuEdge  graph.EdgeID
+	menuWorld graph.Point
 
 	miniDrag bool
 }
@@ -870,6 +900,10 @@ func NodeEditor(p NodeEditorProps) ui.Element {
 	root.Children(func() {
 		ui.Show(st.overlay.editOpen, func() { st.buildTextEditor() })
 	})
+	// The built-in wire menu needs a trigger element even though the canvas
+	// opens it from a right-click it already handled. A zero-size, hidden
+	// button carries the menu; MyGo still owns its focus, keys and dismissal.
+	root.Children(func() { st.buildWireMenu() })
 	st.flush()
 	return root
 }
@@ -917,6 +951,15 @@ func (s *NodeEditorState) ensure() {
 	}
 	if s.overlay.editValue == nil {
 		s.overlay.editValue = ui.NewSignal("")
+	}
+	if s.overlay.menuOpen == nil {
+		s.overlay.menuOpen = ui.NewSignal(false)
+	}
+	if s.overlay.menuX == nil {
+		s.overlay.menuX = ui.NewSignal[float32](0)
+	}
+	if s.overlay.menuY == nil {
+		s.overlay.menuY = ui.NewSignal[float32](0)
 	}
 	if s.proj.nodeGrid.Cell() == 0 {
 		s.proj.nodeGrid = *graph.NewGrid[graph.NodeID](float64(nodeGridSize))

@@ -46,6 +46,7 @@ const (
 	hitPort
 	hitEdge
 	hitReroute
+	hitAddAnchor
 	hitGroup
 	hitAnnotation
 	hitBundle
@@ -203,6 +204,11 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 	s.input.link = nodeEditorLink{}
 	s.input.guides = nil
 	s.input.marquee = graph.Rect{}
+	if hit.kind != hitAddAnchor {
+		// A press anywhere else ends the hover rest; the button must not
+		// reappear on release without a fresh dwell.
+		s.resetAnchor()
+	}
 
 	if ev.Clicks >= 2 {
 		// Defer to the release: a second press that turns into a drag is a
@@ -262,7 +268,7 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 	}
 	// A group's frame handle sits on the frame rim. A node, port or edge under
 	// the pointer keeps the press: groups never block the core gestures.
-	if hit.kind != hitNode && hit.kind != hitPort && hit.kind != hitEdge {
+	if hit.kind != hitNode && hit.kind != hitPort && hit.kind != hitEdge && hit.kind != hitAddAnchor {
 		if group, handle := s.groupResizeHandleUnder(s.input.lastWorld); handle != nodeResizeNone {
 			s.selectGroup(group, additive)
 			if s.prepareGroupResize(group, handle) {
@@ -275,7 +281,7 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 	}
 	// A note's frame handle sits on its rim, inside the same rule: nodes, ports
 	// and wires keep the press.
-	if hit.kind != hitNode && hit.kind != hitPort && hit.kind != hitEdge {
+	if hit.kind != hitNode && hit.kind != hitPort && hit.kind != hitEdge && hit.kind != hitAddAnchor {
 		if id, handle := s.annotationResizeHandleUnder(s.input.lastWorld); handle != nodeResizeNone {
 			s.selectAnnotation(id, additive)
 			if s.prepareAnnotationResize(id, handle) {
@@ -365,6 +371,14 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 		s.input.drag.localStart = s.input.lastLocal
 		s.input.drag.start = s.input.lastWorld
 		s.input.mode = modePressEdge
+		s.updateCursor()
+		return true
+	case hitAddAnchor:
+		at, ok := s.anchorButtonAt()
+		s.resetAnchor()
+		if ok {
+			s.insertPoint(hit.edge, at)
+		}
 		s.updateCursor()
 		return true
 	}
@@ -1220,6 +1234,7 @@ func (s *NodeEditorState) updateMarquee(world graph.Point) {
 
 func (s *NodeEditorState) updateHover(world graph.Point) {
 	h := s.hitTest(world)
+	s.syncAnchor(h)
 	if h != s.input.hover {
 		s.input.hover = h
 		if cb := s.props.Events.OnHover; cb != nil {
@@ -1240,6 +1255,7 @@ func (s *NodeEditorState) clearHover() {
 		return
 	}
 	s.input.hover = nodeEditorHit{}
+	s.resetAnchor()
 	if cb := s.props.Events.OnHover; cb != nil {
 		cb(NodeEditorHover{})
 	}
@@ -1257,6 +1273,8 @@ func (h nodeEditorHit) ref() graph.EntityRef {
 	case hitEdge:
 		return graph.EdgeRef(h.edge)
 	case hitReroute:
+		return graph.EdgeRef(h.edge)
+	case hitAddAnchor:
 		return graph.EdgeRef(h.edge)
 	case hitGroup:
 		return graph.GroupRef(h.group)
@@ -1283,6 +1301,9 @@ func (s *NodeEditorState) edgeShown(e *graph.Edge) bool {
 			return true
 		}
 		if s.input.hover.kind == hitEdge && s.input.hover.edge == e.ID {
+			return true
+		}
+		if s.input.hover.kind == hitAddAnchor && s.input.hover.edge == e.ID {
 			return true
 		}
 		if s.input.hover.kind == hitReroute && s.input.hover.edge == e.ID {
@@ -1379,6 +1400,8 @@ func (s *NodeEditorState) updateCursor() {
 				cur = style.CursorMove
 			case hitGroup, hitBundle:
 				cur = style.CursorMove
+			case hitAddAnchor:
+				cur = style.CursorPointer
 			case hitEdge, hitAnnotation:
 				cur = style.CursorDefault
 			}
@@ -1473,6 +1496,11 @@ func (s *NodeEditorState) hitTest(world graph.Point) nodeEditorHit {
 		}
 		if pointHit.kind == hitReroute {
 			return pointHit
+		}
+	}
+	if at, ok := s.anchorButtonAt(); ok {
+		if at.Distance(world) <= float64(nodeAnchorHitRadius)/zoom {
+			return nodeEditorHit{kind: hitAddAnchor, edge: s.input.anchorEdge}
 		}
 	}
 	edgeR := s.edgeHitWidth() / zoom
@@ -1598,12 +1626,14 @@ func (s *NodeEditorState) contextMenu(ev ui.PointerEvent) {
 
 // contextMenuAt opens the host's menu at a world point and the screen anchor to
 // place it. A finger reaches it by resting on the canvas, as a mouse does with
-// the right button. With no host menu, resting on empty canvas opens the add
-// palette when the editor has one: a phone has no right button to find it with.
+// the right button. With no host menu, a wire opens the editor's add-anchor
+// menu and empty canvas opens the add palette when the editor has one: a phone
+// has no right button to find it with.
 func (s *NodeEditorState) contextMenuAt(world, screen graph.Point) {
 	if s.active == nil {
 		return
 	}
+	s.resetAnchor()
 	hit := s.hitTest(world)
 	var ref graph.EntityRef
 	switch hit.kind {
@@ -1616,7 +1646,7 @@ func (s *NodeEditorState) contextMenuAt(world, screen graph.Point) {
 		}
 	case hitPort:
 		ref = graph.PortRef(hit.port)
-	case hitEdge, hitReroute:
+	case hitEdge, hitReroute, hitAddAnchor:
 		ref = graph.EdgeRef(hit.edge)
 		if !s.Selection.HasEdge(hit.edge) {
 			s.Selection.Clear()
@@ -1641,6 +1671,9 @@ func (s *NodeEditorState) contextMenuAt(world, screen graph.Point) {
 	}
 	if cb := s.props.Events.OnContextMenu; cb != nil {
 		cb(NodeEditorMenu{Target: ref, World: world, Screen: screen})
+		return
+	}
+	if (hit.kind == hitEdge || hit.kind == hitAddAnchor) && s.openWireMenu(hit.edge, world, screen) {
 		return
 	}
 	if ref.Kind == 0 && s.props.Events.OnCreateNodeMenu == nil && s.props.Behavior.AddSearch {

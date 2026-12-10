@@ -304,6 +304,22 @@ Style: vui.NodeEditorStyle{
 
 相位由绘制时钟计算，不写入图也不进入存档；窗口要求减弱动效时相位停住。设置 `EdgeRenderer` 后整条边由渲染器接管，`Dash` 不再生效。
 
+### 连线锚点
+
+打开 `Behavior.Links.Reroute` 后，连线多出几种改道方式：双击连线插入锚点，拖动锚点改变走线，双击锚点删除；指针在连线上停留片刻后，指针处出现一个带加号的圆钮，点击即插入锚点。右键连线时，如果宿主没有接 `OnContextMenu`，编辑器用 `Labels.AddAnchor` 弹出一行内置菜单：
+
+```go title="view.go"
+vui.NodeEditor(vui.NodeEditorProps{
+	Graph: g, Registry: reg, State: st,
+	Behavior: vui.NodeEditorBehavior{
+		Links: vui.NodeEditorLinkOptions{Reroute: true},
+	},
+	Labels: vui.NodeEditorLabels{AddAnchor: "添加锚点"},
+})
+```
+
+锚点是连线的表现数据，存在 `graph.Edge.Points` 里，随边存档、复制粘贴；它只改变走线，不改连接关系，也不进入业务逻辑。宿主自己实现菜单时，从 `OnContextMenu` 的 `Target.Edge()` 与 `World` 取边和落点，调用 `State.AddEdgePoint(edge, at)` 即可，文案与菜单样式都由宿主决定。
+
 ### 小地图
 
 打开 `Behavior.Minimap` 后，画布右下角出现一张小地图：点击或拖动它，就把对应的世界点移到画布中心。它只改视图，不改图，所以 `ReadOnly` 下仍然可用。
@@ -429,7 +445,7 @@ func openDocument(path string, reg *graph.Registry) (*document, error) {
 | 收进子图 / 展开 | `CollapseSelection`、`ExpandSelection`、`EnterSubgraph`。 |
 | 束起一组连线 | `BundleSelection`、`UnbundleSelection`，或 `Cmd/Ctrl+B`。 |
 | 只显示相关连线 | `Behavior.LinkVisibility`：`NodeEditorLinkOnHover` 或 `NodeEditorLinkHidden`。 |
-| 连线加点与改道 | `Links.Reroute`；转折点随边存档。 |
+| 连线加点与改道 | `Links.Reroute`；悬停圆钮或右键菜单加点，转折点随边存档。 |
 | 在连线上放控件 | `Style.EdgeMarkers`，与节点控件共用可见性与缩放规则。 |
 | 按数据类型染色 | `Style.TypeColors`。 |
 | 给组框上色 | `Group.Color` + `Style.GroupColors` 映射。 |
@@ -499,7 +515,7 @@ func NodeEditor(p NodeEditorProps) ui.Element
 | Runtime | *graph.Runtime | 运行态：活动节点与边、端口值、错误、断点、暂停与当前节点；除 `NodeEditorState.ToggleSelectionBreakpoints` 写断点外控件只读；调用方填写，不写入存档。 |
 | Extra | any | 原样放进 `NodeView.Extra`，控件不读；渲染器用它取引擎状态或服务。 |
 | AccessibleName | string | 画布的无障碍名称；空字符串不命名。 |
-| Labels | NodeEditorLabels | 控件自绘的占位、子图与添加面板文案。 |
+| Labels | NodeEditorLabels | 控件自绘的占位、子图、添加面板与连线菜单文案。 |
 | Behavior | NodeEditorBehavior | 可选手势、只读、缩放上下限与小地图等编辑行为。 |
 | Style | NodeEditorStyle | 背景、节点与连线渲染器、颜色覆盖与内联控件。 |
 | Events | NodeEditorEvents | 选中、变更、诊断、右键、保存等回调，见[事件与覆盖层](/components/graph/events/)。 |
@@ -630,10 +646,11 @@ type NodeEditorLabels struct {
 	AddTitle       string
 	AddPlaceholder string
 	AddEmpty       string
+	AddAnchor      string
 }
 ```
 
-每个字段都可由调用方留空；空字符串表示不画那一行，控件不补英文或中文。`Placeholder` 标未知类型的节点，`Subgraph` 是折叠生成的子图标题。`AddTitle` 同时作添加面板的无障碍名，`AddPlaceholder` 是搜索框的占位，`AddEmpty` 在搜索没有命中时显示。
+每个字段都可由调用方留空；空字符串表示不画那一行，控件不补英文或中文。`Placeholder` 标未知类型的节点，`Subgraph` 是折叠生成的子图标题。`AddTitle` 同时作添加面板的无障碍名，`AddPlaceholder` 是搜索框的占位，`AddEmpty` 在搜索没有命中时显示。`AddAnchor` 是右键连线菜单里的那一行；为空时不提供内置菜单，宿主可改用 `OnContextMenu` 与 `NodeEditorState.AddEdgePoint`。
 
 ### NodeRenderer
 
@@ -785,7 +802,7 @@ type NodeEditorLinkOptions struct {
 - `AutoConnect`：从面板选中节点后，连到与源端口兼容的第一个端口；是一次复合命令，和添加节点一起撤销。改接时先移除拖动前的旧边。
 - `DragFromInput`：按下只有一个连接线的输入端口，拿起这条线并换源输出；多连接输入仍按新连线处理。
 - `DetachOnEmpty`：改接拖到空白画布时删除旧边。落点已打开面板或发送创建事件时不触发，避免与后续创建冲突。
-- `Reroute`：双击连线加点、拖动点移动、双击点删除；已经存在的转折点总是参与绘制与选路，这个开关只控制编辑手势。
+- `Reroute`：双击连线加点、拖动点移动、双击点删除；指针在连线上停留片刻后出现加点圆钮，点击即在该处加点；没有宿主菜单时，右键连线用 `Labels.AddAnchor` 弹出加点菜单。已经存在的转折点总是参与绘制与选路，这个开关只控制编辑手势。
 
 ### NodeEditorLinkVisibility
 
@@ -852,7 +869,9 @@ type EdgeMarkerView struct {
 - 边的标签默认画在曲线中点上方的小胶囊上，用主题令牌填充与描边；文本为空或缩放低于连线 LOD 时不画。
 - 设置 `EdgeRenderer` 后默认连线、箭头与标签都不再绘制；自定义渲染器在所有缩放运行，命中与选中仍按逻辑曲线。
 - `Dash` 只改变默认连线的虚线相位，颜色、线宽、箭头、命中与选中都不变；模式里有非正长度时按实线画。
-- 连线转折点随边存档，参与路径、命中、标签与扎带；`Links.Reroute` 只控制双击加点、拖动与双击删点的手势。
+- 连线转折点随边存档，参与路径、命中、标签与扎带；`Links.Reroute` 只控制双击加点、悬停圆钮、右键菜单、拖动与双击删点的手势。
+- 悬停圆钮与转折点手柄都按屏幕 DIP 保持大小；指针离开连线、开始拖动或打开菜单时隐藏，圆钮只在 `ReadOnly` 为零且 `Links.Reroute` 打开时出现。
+- 内置右键菜单只在一行 `Labels.AddAnchor` 非空、宿主没有接 `OnContextMenu` 时提供；宿主接了自己的菜单后，可调用 `NodeEditorState.AddEdgePoint` 实现同样的动作。
 - `EdgeRenderer` 替换连线外观但不替换转折点手柄；自定义渲染器可从 `EdgeView.Waypoints` 读取路线点自己绘制。
 - 隐藏连线时不画标签、不参与命中与框选；`OnHover` 在目标变化时报告实体，离开画布时报告空目标。
 - 节点装饰器在所有内置绘制之后、标题文字之前运行；它不裁剪到 body，跨出节点框的绘制由宿主负责。

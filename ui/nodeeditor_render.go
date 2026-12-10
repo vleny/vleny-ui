@@ -122,6 +122,11 @@ func (s *NodeEditorState) drawScene(p *ui.Painter, area ui.Rect, k float32) {
 		s.drawBundlePreview(p, vis, k, k)
 	})
 	s.drawNodes(p, area, vis, k, k, low)
+	// The add-anchor button follows the pointer over a wire, so it paints
+	// above the graph instead of under a node the wire crosses.
+	p.Transform(world.Around(0, 0), func() {
+		s.drawAnchorButton(p, k)
+	})
 	// Labels sit above nodes so a pill stays readable over a body it crosses.
 	for _, l := range labels {
 		s.drawEdgeLabel(p, area, l.path, l.text, l.at, k)
@@ -548,7 +553,8 @@ func (s *NodeEditorState) edgeView(e *graph.Edge, path graph.Path, from, to *gra
 		bundle = g.Bundle(lanes[0].bundle)
 	}
 	selected := s.Selection.HasEdge(e.ID)
-	hovered := s.input.hover.kind == hitEdge && s.input.hover.edge == e.ID
+	hovered := s.input.hover.kind == hitEdge && s.input.hover.edge == e.ID ||
+		s.input.hover.kind == hitAddAnchor && s.input.hover.edge == e.ID
 	active := s.props.Runtime != nil && s.props.Runtime.ActiveEdges[e.ID]
 	disabled := false
 	var fromNode, toNode *graph.Node
@@ -1473,7 +1479,7 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 				p.Border(box, tk.Accent, 1.5, radius)
 			}
 		}
-	case hitEdge:
+	case hitEdge, hitAddAnchor:
 		if path, ok := s.proj.paths[s.input.hover.edge]; ok {
 			s.strokePathScreen(p, path, ox, oy, tk.AccentHover, 3, false)
 		}
