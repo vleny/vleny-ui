@@ -43,7 +43,7 @@ func Segmented(selected *ui.Signal[int], labels []string) ui.Element {
 			)
 			styleChoicePart(seg, func() bool { return i == selected.Get() }, false, segmentRadius)
 			seg.Children(func() { ui.Text(label).Style(s.SingleLine(true)) })
-			segments[i] = seg
+			segments[i] = hitRounded(seg, segmentRadius)
 		}
 	})
 	// The pill slides under the chosen segment and takes its width, inside the

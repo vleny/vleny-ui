@@ -201,7 +201,7 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 			})
 		})
 	}, ui.Placement{})
-	return trig
+	return hitRounded(trig, m.radius)
 }
 
 // selectChoice is the option a followed list's row marks: the key of the first

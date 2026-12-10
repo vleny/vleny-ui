@@ -58,7 +58,7 @@ func Switch(on *ui.Signal[bool]) ui.Element {
 		state.Get()
 		sw.Repaint()
 	})
-	return sw
+	return hitRounded(sw, switchHeight/2)
 }
 
 // switchFaceAt returns the track color at fill and the knob color at pointer

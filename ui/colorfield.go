@@ -160,7 +160,7 @@ func ColorField(color *ui.Signal[s.Color], p ColorFieldProps) ui.Element {
 			return v
 		})
 	})
-	return trig
+	return hitRounded(trig, theme.RadiusSM)
 }
 
 // colorFieldPopover shows body in the kit's raised popover panel below anchor.
@@ -350,5 +350,5 @@ func ColorWell(color *ui.Signal[s.Color], p ColorWellProps) ui.Element {
 			return v
 		})
 	})
-	return well
+	return hitRounded(well, theme.RadiusSM)
 }
