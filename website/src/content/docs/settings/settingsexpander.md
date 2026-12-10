@@ -11,14 +11,14 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#SettingsExpander"
 
 | 入口 | 用途 |
 | --- | --- |
-| [`SettingsExpander`](#settingsexpander) | 可折叠的设置卡：右端箭头开合一组 SettingsItem。 |
+| [`SettingsExpander`](#settingsexpander) | 可折叠的设置卡：整行头部开合一组 SettingsItem。 |
 | [`SettingsItem`](#settingsitem) | SettingsExpander 里的一行：缩进到图标列，带顶部分隔线。 |
 
 ## 用法
 
 ### SettingsExpander
 
-可折叠的设置卡：头部按 SettingsCard 排图标、标题、说明与尾部控件，右端的 32 方形箭头按钮开合下面一组 SettingsItem。高度动画与 disclosure 语义由 MyGo 的 `CollapsibleBase` 提供，箭头随展开进度从下翻到上；头部与行共用同一张 raised 卡片的背景。
+可折叠的设置卡：头部按 SettingsCard 排图标、标题、说明与尾部控件，整行头部都是 disclosure 触发器，点击任意位置都能开合下面一组 SettingsItem，右端的 32 方形箭头只作指示。高度动画与 disclosure 语义由 MyGo 的 `CollapsibleBase` 提供，箭头随展开进度从下翻到上；头部与行共用同一张 raised 卡片的背景。
 
 ```go title="view.go"
 advanced := ui.NewSignal(false)
@@ -84,11 +84,11 @@ func SettingsItem(p SettingsCardProps, body func()) ui.Element
 | 字段 / 参数 | 类型 | 说明 |
 | --- | --- | --- |
 | open | *ui.Signal[bool] | 展开状态；`nil` 时展开器自持，初始折叠。 |
-| Header | string | 头部标题；没有 `ChevronLabel` 时也作为箭头的无障碍名称。 |
+| Header | string | 头部标题；没有 `ChevronLabel` 时也作为整行触发器的无障碍名称。 |
 | Description | string | 标题下的说明；为空不画。 |
 | Icon | *ui.SVG | 头部前置 20 图标；`nil` 不画。 |
-| ChevronLabel | string | 箭头按钮的无障碍名称，同时作为提示；为空退回 Header。 |
-| Disabled | bool | 禁用头部、箭头与全部行。 |
+| ChevronLabel | string | 整行触发器的无障碍名称，同时作为提示；为空退回 Header。 |
+| Disabled | bool | 禁用头部触发器、头部控件与全部行。 |
 | content | func() | 头部右端的控件，画在箭头之前；`nil` 不画。 |
 | items | func() | 展开后显示的行，用 `SettingsItem` 构建；`nil` 画空面板。 |
 
@@ -107,8 +107,8 @@ func SettingsItem(p SettingsCardProps, body func()) ui.Element
 
 ### SettingsExpander
 
-- 只有右端的箭头是 disclosure 触发器，不像 WinUI 那样整行可点。button 是叶子角色，把尾部控件包进触发器会让读屏看不到它；代价是点标题文字不开合，所以给 `ChevronLabel` 说明这个按钮做什么。
-- 箭头向辅助技术报告展开状态，点击、Enter 与 Space 都能开合；焦点只落在箭头上，不会落在静态的头部文字上。
+- 整行头部是 disclosure 触发器，点击标题、说明或空白处都能开合。button 是叶子角色，所以尾部控件不放进触发器：触发器铺在底层，上层的透明面部只把没有控件的区域透给指针，控件仍是可点、可聚焦、可读屏的独立元素。
+- 触发器向辅助技术报告展开状态，点击、Enter 与 Space 都能开合；焦点落在整行上，不会落在静态的标题文字上。
 - 头部内容右对齐到 44 的位置，静态 `SettingsItem` 的控件也结束在同一列；头部右侧只留 4，好让 32 的箭头贴近卡片边缘。
 - 展开与收起沿用 MyGo 折叠基座的 200 ms 高度动画，箭头按同一进度翻转；减少动效时立即到位。
 - 宽度不足时不把头部控件折到标题下面；标题列先收缩，尾部控件保持可见。

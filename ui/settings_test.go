@@ -159,6 +159,39 @@ func TestSettingsExpanderToggles(t *testing.T) {
 	}
 }
 
+// The whole header is the toggle: a click on the title or on an empty part of
+// the row opens and closes the panel, not only the trailing chevron.
+func TestSettingsExpanderWholeHeaderToggles(t *testing.T) {
+	open := ui.NewSignal(false)
+	tt := settingsView(func() {
+		SettingsExpander(open, SettingsExpanderProps{
+			Header:       "Advanced",
+			Description:  "Rarely changed",
+			ChevronLabel: "Show all settings",
+		}, nil, func() {
+			SettingsItem(SettingsCardProps{Header: "Wi-Fi"}, nil)
+		})
+	})
+
+	title, ok := tt.Find("Advanced")
+	if !ok {
+		t.Fatal("the header title is not placed")
+	}
+	tt.ClickAt(ui.Point{X: title.X + title.W/2, Y: title.Y + title.H/2})
+	if !open.Get() || !tt.HasText("Wi-Fi") {
+		t.Fatal("a click on the header title did not open the expander")
+	}
+	toggle, ok := tt.AccessByRole(ui.RoleDisclosure, "Show all settings")
+	if !ok {
+		t.Fatal("no header toggle")
+	}
+	// An empty part of the row, between the text and the trailing chevron.
+	tt.ClickAt(ui.Point{X: toggle.Bounds.X + toggle.Bounds.W*3/4, Y: toggle.Bounds.Y + toggle.Bounds.H/2})
+	if open.Get() || tt.HasText("Wi-Fi") {
+		t.Error("a click on the header's empty area did not close the expander")
+	}
+}
+
 // A nil open keeps the expander's own state, collapsed at first.
 func TestSettingsExpanderNilOpenStartsCollapsed(t *testing.T) {
 	tt := settingsView(func() {
@@ -198,6 +231,11 @@ func TestSettingsExpanderContentIsReachable(t *testing.T) {
 		}, nil)
 	})
 
+	// The control sits above the header's trigger, not inside it, so a reader
+	// still finds it.
+	if _, ok := tt.AccessByRole(ui.RoleSwitch, "Wi-Fi"); !ok {
+		t.Fatal("the header control is hidden from assistive technology")
+	}
 	if err := tt.Click("Wi-Fi"); err != nil {
 		t.Fatal(err)
 	}
@@ -246,18 +284,18 @@ func TestSettingsExpanderGeometry(t *testing.T) {
 		t.Errorf("item text at X %v, want the header text's %v", itemText.X, headerText.X)
 	}
 
-	chevron, ok := tt.AccessByRole(ui.RoleDisclosure, "Show network")
+	toggle, ok := tt.AccessByRole(ui.RoleDisclosure, "Show network")
 	if !ok {
-		t.Fatal("no disclosure named after the chevron")
+		t.Fatal("no header toggle named after the chevron label")
 	}
-	if !near(chevron.Bounds.W, settingsExpanderChevronBox) ||
-		!near(chevron.Bounds.H, settingsExpanderChevronBox) {
-		t.Errorf("chevron is %v wide and %v high, want %v",
-			chevron.Bounds.W, chevron.Bounds.H, settingsExpanderChevronBox)
+	if want := root.X + settingsEdge; !near(toggle.Bounds.X, want) {
+		t.Errorf("the header toggle starts at X %v, want %v", toggle.Bounds.X, want)
 	}
-	if want := root.X + root.W - settingsEdge - settingsExpanderPadEnd; !near(chevron.Bounds.X+chevron.Bounds.W, want) {
-		t.Errorf("chevron ends at X %v, want the trailing edge %v",
-			chevron.Bounds.X+chevron.Bounds.W, want)
+	if want := root.W - 2*settingsEdge; !near(toggle.Bounds.W, want) {
+		t.Errorf("the header toggle is %v wide, want the row's %v", toggle.Bounds.W, want)
+	}
+	if toggle.Bounds.H < settingsCardMinHeight {
+		t.Errorf("the header toggle is %v high, want at least %v", toggle.Bounds.H, settingsCardMinHeight)
 	}
 
 	headerSwitch, ok := tt.Find("Header switch")
@@ -311,12 +349,13 @@ func TestSettingsExpanderRightToLeftMirrors(t *testing.T) {
 		t.Errorf("item text ends at X %v, want the header text's %v",
 			itemText.X+itemText.W, headerText.X+headerText.W)
 	}
-	chevron, ok := tt.AccessByRole(ui.RoleDisclosure, "Show network")
+	toggle, ok := tt.AccessByRole(ui.RoleDisclosure, "Show network")
 	if !ok {
-		t.Fatal("no disclosure named after the chevron")
+		t.Fatal("no header toggle named after the chevron label")
 	}
-	if want := root.X + settingsEdge + settingsExpanderPadEnd; !near(chevron.Bounds.X, want) {
-		t.Errorf("chevron starts at X %v, want the leading edge %v", chevron.Bounds.X, want)
+	if want := root.X + root.W - settingsEdge; !near(toggle.Bounds.X+toggle.Bounds.W, want) {
+		t.Errorf("the header toggle ends at X %v, want the trailing edge %v",
+			toggle.Bounds.X+toggle.Bounds.W, want)
 	}
 }
 
