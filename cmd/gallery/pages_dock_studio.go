@@ -525,12 +525,66 @@ func (g *gallery) studioCurrentFile() *studioFile {
 }
 
 // studioFocused follows the chosen tab of a host, so the tree, the status band
-// and the outline name the file in front.
+// and the outline name the file in front. A file in the second window is not
+// a file of this layout, so the tree keeps its row there; opening it would
+// add a second tab for the same file and pull the focus back.
 func (g *gallery) studioFocused(tab vui.DockTab) {
 	g.dockActive.Set(tab.ID)
-	if _, ok := g.dockFiles[tab.ID]; ok && g.dockTreeSel.Peek() != tab.ID {
+	if _, ok := g.dockFiles[tab.ID]; !ok || g.dockTreeSel.Peek() == tab.ID {
+		return
+	}
+	if studioTabHosted(g.dockLayout, tab.ID) {
 		g.dockTreeSel.Set(tab.ID)
 	}
+}
+
+// studioTabHosted reports whether the layout holds the tab with id anywhere:
+// the split tree, an edge group, or a floating panel.
+func studioTabHosted(l *vui.DockLayout, id string) bool {
+	if l == nil {
+		return false
+	}
+	var walk func(*vui.DockNode) bool
+	walk = func(n *vui.DockNode) bool {
+		if n == nil {
+			return false
+		}
+		if n.Type == vui.DockSplitNode {
+			return walk(n.First) || walk(n.Second)
+		}
+		for _, t := range n.Tabs {
+			if t.ID == id {
+				return true
+			}
+		}
+		return false
+	}
+	if walk(l.Root) {
+		return true
+	}
+	for i := range l.Borders {
+		b := &l.Borders[i]
+		for _, t := range b.Tabs {
+			if t.ID == id {
+				return true
+			}
+		}
+		for j := range b.Groups {
+			for _, t := range b.Groups[j].Tabs {
+				if t.ID == id {
+					return true
+				}
+			}
+		}
+	}
+	for i := range l.Floating {
+		for _, t := range l.Floating[i].Tabs {
+			if t.ID == id {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // studioTabTrailing marks a file tab with a dot while its buffer has edits
@@ -986,6 +1040,10 @@ func studioSymbols(f *studioFile) []studioSymbol {
 				if strings.HasPrefix(name, "(") {
 					if at := strings.Index(name, ")"); at >= 0 {
 						name = strings.TrimSpace(name[at+1:])
+					} else {
+						// A grouped declaration ("const (", "var ("):
+						// its members are not top-level symbols.
+						name = ""
 					}
 				}
 				if at := strings.IndexAny(name, "( "); at > 0 {
