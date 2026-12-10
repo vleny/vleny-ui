@@ -225,6 +225,23 @@ type DockGroup struct {
 	Color style.Color
 }
 
+// DockEdgeAlign says which borders take the full span when borders on two
+// axes meet at a corner: the side borders or the bars. The zero value reads
+// as DockEdgeAlignSide.
+type DockEdgeAlign string
+
+const (
+	// DockEdgeAlignSide makes the left and right borders span the full
+	// height, with the top and bottom borders running between them. It suits
+	// wide windows, where a side bar loses little to the bars and the bars
+	// lose their ends.
+	DockEdgeAlignSide DockEdgeAlign = "side"
+	// DockEdgeAlignBar makes the top and bottom borders span the full width,
+	// with the left and right borders running between them. It suits a long
+	// log or a wide bottom panel that needs every pixel of the window.
+	DockEdgeAlignBar DockEdgeAlign = "bar"
+)
+
 // DockLayout is a whole docking layout: the tree of splits and tabsets, the
 // edge borders, the floating tabsets, and the tabset shown alone while it is
 // maximized. The caller owns it and may serialize it with encoding/json.
@@ -232,11 +249,14 @@ type DockLayout struct {
 	// Version is the schema version the layout was saved at. Zero reads as
 	// the version before numbering; DockEncode writes DockSchemaVersion and
 	// DockDecode brings an older document up to it.
-	Version   int          `json:"version,omitempty"`
-	Root      *DockNode    `json:"root,omitempty"`
-	Borders   []DockBorder `json:"borders,omitempty"`
-	Floating  []DockFloat  `json:"floating,omitempty"`
-	Maximized string       `json:"maximized,omitempty"`
+	Version int       `json:"version,omitempty"`
+	Root    *DockNode `json:"root,omitempty"`
+	// EdgeAlign says which borders run the full span at a corner. The zero
+	// value is DockEdgeAlignSide.
+	EdgeAlign DockEdgeAlign `json:"edgeAlign,omitempty"`
+	Borders   []DockBorder  `json:"borders,omitempty"`
+	Floating  []DockFloat   `json:"floating,omitempty"`
+	Maximized string        `json:"maximized,omitempty"`
 }
 
 // DockLabels are the words the kit draws itself in a dock. Every one is the
@@ -709,6 +729,11 @@ func dockCheckDepth(n *DockNode) {
 // identity.
 func dockNormalize(l *DockLayout) {
 	l.Root = dockNormalizeNode(l.Root)
+	// An unknown edge alignment draws as the sides, which is also the zero
+	// value a document leaves out.
+	if l.EdgeAlign != DockEdgeAlignSide && l.EdgeAlign != DockEdgeAlignBar {
+		l.EdgeAlign = ""
+	}
 	if l.Root == nil {
 		l.Maximized = ""
 	} else if l.Maximized != "" && dockTabset(l.Root, l.Maximized) == nil {
@@ -1288,13 +1313,20 @@ func (s *dockRenderState) frame() {
 			}
 		})
 	}
-	// Each edge wraps what the edges before it drew: top and bottom run
-	// between the left and right borders, as they did before the edges had
-	// dividers.
-	build = s.edge(DockTop, s.borderAt(DockTop), build)
-	build = s.edge(DockBottom, s.borderAt(DockBottom), build)
-	build = s.edge(DockLeft, s.borderAt(DockLeft), build)
-	build = s.edge(DockRight, s.borderAt(DockRight), build)
+	// Each edge wraps what the edges before it drew. The last wrappers lie
+	// outermost and so take the full span: the sides by default, or the bars
+	// when the layout asks for them.
+	if s.layout.EdgeAlign == DockEdgeAlignBar {
+		build = s.edge(DockLeft, s.borderAt(DockLeft), build)
+		build = s.edge(DockRight, s.borderAt(DockRight), build)
+		build = s.edge(DockTop, s.borderAt(DockTop), build)
+		build = s.edge(DockBottom, s.borderAt(DockBottom), build)
+	} else {
+		build = s.edge(DockTop, s.borderAt(DockTop), build)
+		build = s.edge(DockBottom, s.borderAt(DockBottom), build)
+		build = s.edge(DockLeft, s.borderAt(DockLeft), build)
+		build = s.edge(DockRight, s.borderAt(DockRight), build)
+	}
 	build()
 }
 
