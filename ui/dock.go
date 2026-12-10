@@ -280,6 +280,11 @@ const (
 	// with the left and right borders running between them. It suits a long
 	// log or a wide bottom panel that needs every pixel of the window.
 	DockEdgeAlignBar DockEdgeAlign = "bar"
+	// DockEdgeAlignAuto follows the dock's box: the sides span the full
+	// height while it is at least as wide as it is tall, and the bars span
+	// the full width otherwise. It is the wide-screen-first rule in one
+	// value.
+	DockEdgeAlignAuto DockEdgeAlign = "auto"
 )
 
 // DockLayout is a whole docking layout: the tree of splits and tabsets, the
@@ -779,7 +784,9 @@ func dockNormalize(l *DockLayout) {
 	l.Root = dockNormalizeNode(l.Root)
 	// An unknown edge alignment draws as the sides, which is also the zero
 	// value a document leaves out.
-	if l.EdgeAlign != DockEdgeAlignSide && l.EdgeAlign != DockEdgeAlignBar {
+	switch l.EdgeAlign {
+	case DockEdgeAlignSide, DockEdgeAlignBar, DockEdgeAlignAuto:
+	default:
 		l.EdgeAlign = ""
 	}
 	// A floating panel without tabs draws nothing and cannot be reached, so
@@ -1464,7 +1471,7 @@ func (s *dockRenderState) frame() {
 	// Each edge wraps what the edges before it drew. The last wrappers lie
 	// outermost and so take the full span: the sides by default, or the bars
 	// when the layout asks for them.
-	if s.layout.EdgeAlign == DockEdgeAlignBar {
+	if s.edgeAlign() == DockEdgeAlignBar {
 		build = s.edge(DockLeft, s.borderAt(DockLeft), build)
 		build = s.edge(DockRight, s.borderAt(DockRight), build)
 		build = s.edge(DockTop, s.borderAt(DockTop), build)
@@ -1476,6 +1483,23 @@ func (s *dockRenderState) frame() {
 		build = s.edge(DockRight, s.borderAt(DockRight), build)
 	}
 	build()
+}
+
+// edgeAlign resolves the layout's alignment against the dock's current box.
+// Reading the size here subscribes the build to it, so an auto layout turns
+// with the window instead of waiting for another change.
+func (s *dockRenderState) edgeAlign() DockEdgeAlign {
+	switch s.layout.EdgeAlign {
+	case DockEdgeAlignBar:
+		return DockEdgeAlignBar
+	case DockEdgeAlignAuto:
+		if size := s.dockSize.Get(); size.Width >= size.Height {
+			return DockEdgeAlignSide
+		}
+		return DockEdgeAlignBar
+	default:
+		return DockEdgeAlignSide
+	}
 }
 
 // borderAt returns the border on edge, or nil.
