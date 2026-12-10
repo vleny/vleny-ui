@@ -569,6 +569,26 @@ props.OnTearOff = func(tabs []vui.DockTab, at ui.Point) {
 
 多显示器变化后用 `DockRecoverWorkspace` 收尾：它按当前的 `[]DockScreen` 把每个窗口夹回可用区域，屏幕被拔掉的窗口回到第一块屏幕。浮窗不需要这一步，它相对 dock 的盒定位，构建时自行夹紧。
 
+### 工作区外壳
+
+`Dock` 只负责停靠区与编辑区。标题栏、工具栏与状态栏是 `Shell` 的槽位，四边活动栏是边缘面板的轨道：
+
+```go title="workspace.go"
+vui.Shell(vui.ShellProps{
+	TitleBar: &vui.TitleBarProps{Title: "Workbench", Context: project},
+	Toolbar:  app.toolbar, // 调用方自己的命令带
+	Status:   app.status,  // 调用方自己的状态带
+}, func() {
+	vui.Dock(app.layout, app.dockProps)
+})
+```
+
+外壳只提供位置，不知道页面与菜单；工具栏与状态栏的内容全部由调用方给。
+
+### 复合独立窗口
+
+副屏工作台不需要额外的组装 API：第二个窗口的 `Dock` 同样打开 `CrossWindow`，它就能接住第一个窗口拖来的标签；标签落在它的正文四边时照常拆组、落在中心时并组。于是可以把几个工具窗与编辑组拖到副屏，组成一套独立工作台；`DockWindow` 与 `DockWorkspace` 负责把两个窗口的布局一起存档。
+
 正文跨宿主移动（树、边缘、浮窗、另一个窗口）会重建。MyGo 没有 reparent，库不伪造复用：需要跨宿主保留的状态，放在应用里，用 `OnUnmount` / `OnMount` 存取；只在一个宿主内切换标签时，`KeepAlive` 已经能保住正文。
 
 ### 编程错误与修复
