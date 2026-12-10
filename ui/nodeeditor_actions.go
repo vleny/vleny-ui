@@ -252,8 +252,9 @@ func (s *NodeEditorState) RaiseSelection() bool {
 
 // BundleSelection cinches the selected edges. With ties also selected, it
 // adds the edges to each of those ties instead of making a new one, leaving
-// their anchors, titles and colors alone; title names a new tie only. It
-// returns whether the graph changed.
+// their anchors, titles and colors alone; title names a new tie only. A new
+// tie needs at least two wires: one wire has nothing to bundle, so it would
+// only draw a strap around nothing. It returns whether the graph changed.
 func (s *NodeEditorState) BundleSelection(title string) bool {
 	if s == nil || s.props.Behavior.ReadOnly {
 		return false
@@ -268,6 +269,9 @@ func (s *NodeEditorState) BundleSelection(title string) bool {
 	}
 	if ties := s.Selection.BundleIDs(); len(ties) > 0 {
 		return s.addEdgesToTies(ties, edges)
+	}
+	if len(edges) < 2 {
+		return false
 	}
 	at, ok := s.bundleAnchor(edges)
 	if !ok {
@@ -348,7 +352,8 @@ func (s *NodeEditorState) addEdgesToTies(ties []graph.BundleID, edges []graph.Ed
 
 // removeEdgesFromTies pulls edges out of every selected tie through one
 // command. The ties keep their anchors and remaining members; a tie left with
-// no edges goes away with the command.
+// fewer than two wires goes away with the command, since a strap around one
+// wire has nothing to bundle.
 func (s *NodeEditorState) removeEdgesFromTies(ties []graph.BundleID, edges []graph.EdgeID) bool {
 	g := s.active
 	if g == nil {
@@ -369,18 +374,22 @@ func (s *NodeEditorState) removeEdgesFromTies(ties []graph.BundleID, edges []gra
 			continue
 		}
 		kept := b.Edges[:0]
+		pulled := false
 		for _, e := range b.Edges {
 			if !drop[e] {
 				kept = append(kept, e)
 				continue
 			}
-			changed = true
+			changed, pulled = true, true
 			if !seen[e] {
 				seen[e] = true
 				removed = append(removed, e)
 			}
 		}
 		b.Edges = kept
+		if pulled && len(b.Edges) < 2 {
+			delete(after, id)
+		}
 	}
 	if !changed {
 		return false

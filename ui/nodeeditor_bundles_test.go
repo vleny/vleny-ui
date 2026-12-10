@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"math"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -23,6 +24,18 @@ func nodeEditorBundleSample(t *testing.T) (*graph.Graph, *graph.Registry, *graph
 	e1 := nodeEditorConnect(t, g, r, src, dst1, "")
 	e2 := nodeEditorConnect(t, g, r, src, dst2, "")
 	return g, r, e1, e2
+}
+
+// nodeEditorThirdWire adds one more sink to the bundle sample's source.
+func nodeEditorThirdWire(t *testing.T, g *graph.Graph, r *graph.Registry) *graph.Edge {
+	t.Helper()
+	third, err := g.NewNode(r, "sink", graph.Pt(360, 400))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, _ := g.PortByKey(1, "out")
+	dst, _ := g.PortByKey(third.ID, "in")
+	return nodeEditorConnect(t, g, r, src, dst, "")
 }
 
 func TestNodeEditorBundlesSelectedEdges(t *testing.T) {
@@ -359,7 +372,8 @@ func TestNodeEditorAddsSelectedEdgesToTie(t *testing.T) {
 
 func TestNodeEditorRemovesSelectedEdgesFromTie(t *testing.T) {
 	g, r, e1, e2 := nodeEditorBundleSample(t)
-	tie := g.BundleEdges(graph.Pt(240, 160), []graph.EdgeID{e1.ID, e2.ID}, "bus")
+	e3 := nodeEditorThirdWire(t, g, r)
+	tie := g.BundleEdges(graph.Pt(240, 160), []graph.EdgeID{e1.ID, e2.ID, e3.ID}, "bus")
 	st := NewNodeEditorState()
 	tr := nodeEditorTester(t, g, r, st)
 	tr.Frame()
@@ -374,28 +388,30 @@ func TestNodeEditorRemovesSelectedEdgesFromTie(t *testing.T) {
 		t.Fatalf("graph has %d ties, want 1", g.BundleCount())
 	}
 	got := g.Bundle(tie.ID)
-	if got == nil || !sameEdgeSet(got.Edges, []graph.EdgeID{e2.ID}) {
-		t.Fatalf("tie holds %v, want only the remaining wire", got.Edges)
+	if got == nil || !sameEdgeSet(got.Edges, []graph.EdgeID{e2.ID, e3.ID}) {
+		t.Fatalf("tie holds %v, want the other two wires", got.Edges)
 	}
 	if got.At != tie.At || got.Title != "bus" {
 		t.Fatalf("pull changed the tie: %+v", got)
 	}
-	if g.Edge(e1.ID) == nil || g.Edge(e2.ID) == nil {
+	if g.Edge(e1.ID) == nil || g.Edge(e2.ID) == nil || g.Edge(e3.ID) == nil {
 		t.Fatal("pulling a wire out removed a connection")
 	}
 	if path := st.proj.paths[e1.ID]; len(path) != 1 {
 		t.Fatalf("pulled wire has %d segments, want its own curve", len(path))
 	}
-	if path := st.proj.paths[e2.ID]; len(path) != 2 {
-		t.Fatalf("remaining wire has %d segments, want 2", len(path))
+	for _, id := range []graph.EdgeID{e2.ID, e3.ID} {
+		if path := st.proj.paths[id]; len(path) != 2 {
+			t.Fatalf("remaining wire %d has %d segments, want 2", id, len(path))
+		}
 	}
 
 	if !st.Undo() {
 		t.Fatal("undo of the pull failed")
 	}
 	tr.Frame()
-	if got := g.Bundle(tie.ID); got == nil || !sameEdgeSet(got.Edges, []graph.EdgeID{e1.ID, e2.ID}) {
-		t.Fatalf("undo left %+v, want both members", got)
+	if got := g.Bundle(tie.ID); got == nil || !sameEdgeSet(got.Edges, []graph.EdgeID{e1.ID, e2.ID, e3.ID}) {
+		t.Fatalf("undo left %+v, want all three members", got)
 	}
 }
 
@@ -576,5 +592,148 @@ func TestNodeEditorTieHitCoversBandAtZoom(t *testing.T) {
 	tr.Frame()
 	if !st.Selection.HasBundle(b.ID) {
 		t.Fatal("clicking the end of the band did not select the tie")
+	}
+}
+
+func TestNodeEditorTieNeedsTwoWires(t *testing.T) {
+	g, r, e1, _ := nodeEditorBundleSample(t)
+	st := NewNodeEditorState()
+	tr := nodeEditorTester(t, g, r, st)
+	tr.Frame()
+
+	st.Selection.AddEdge(e1.ID)
+	if st.BundleSelection("") {
+		t.Fatal("a single wire was tied")
+	}
+	if g.BundleCount() != 0 {
+		t.Fatalf("graph has %d ties, want none", g.BundleCount())
+	}
+}
+
+func TestNodeEditorPullingWireFromPairRemovesTie(t *testing.T) {
+	g, r, e1, e2 := nodeEditorBundleSample(t)
+	tie := g.BundleEdges(graph.Pt(240, 160), []graph.EdgeID{e1.ID, e2.ID}, "")
+	st := NewNodeEditorState()
+	tr := nodeEditorTester(t, g, r, st)
+	tr.Frame()
+
+	tr.ClickAt(ui.Point{X: 240, Y: 160})
+	tr.Frame()
+	st.Selection.AddEdge(e1.ID)
+	tr.Key(ui.Cmd|ui.Shift, ui.KeyB)
+	tr.Frame()
+
+	// One wire left can no longer be bundled, so the whole tie goes and the
+	// remaining wire keeps its own route and its connection.
+	if g.BundleCount() != 0 {
+		t.Fatalf("graph kept %d ties around a single wire", g.BundleCount())
+	}
+	if g.Edge(e1.ID) == nil || g.Edge(e2.ID) == nil {
+		t.Fatal("pulling a wire out removed a connection")
+	}
+	for _, id := range []graph.EdgeID{e1.ID, e2.ID} {
+		if path := st.proj.paths[id]; len(path) != 1 {
+			t.Fatalf("wire %d has %d segments, want its own curve", id, len(path))
+		}
+	}
+
+	if !st.Undo() {
+		t.Fatal("undo of the pull failed")
+	}
+	tr.Frame()
+	if got := g.Bundle(tie.ID); got == nil || !sameEdgeSet(got.Edges, []graph.EdgeID{e1.ID, e2.ID}) {
+		t.Fatalf("undo left %+v, want both members", got)
+	}
+}
+
+func TestNodeEditorDeletingWireFromPairRemovesTie(t *testing.T) {
+	g, r, e1, e2 := nodeEditorBundleSample(t)
+	tie := g.BundleEdges(graph.Pt(240, 160), []graph.EdgeID{e1.ID, e2.ID}, "")
+	st := NewNodeEditorState()
+	tr := nodeEditorTester(t, g, r, st)
+	tr.Frame()
+
+	st.Selection.Clear()
+	st.Selection.AddEdge(e1.ID)
+	if !st.deleteSelection() {
+		t.Fatal("deleting the wire failed")
+	}
+	tr.Frame()
+
+	if g.Edge(e1.ID) != nil {
+		t.Fatal("deleted wire is still in the graph")
+	}
+	if g.BundleCount() != 0 {
+		t.Fatalf("graph kept %d ties around a single wire", g.BundleCount())
+	}
+	if path := st.proj.paths[e2.ID]; len(path) != 1 {
+		t.Fatalf("remaining wire has %d segments, want its own curve", len(path))
+	}
+
+	if !st.Undo() {
+		t.Fatal("undo of the delete failed")
+	}
+	tr.Frame()
+	if got := g.Bundle(tie.ID); got == nil || !sameEdgeSet(got.Edges, []graph.EdgeID{e1.ID, e2.ID}) {
+		t.Fatalf("undo left %+v, want both members", got)
+	}
+	if path := st.proj.paths[e2.ID]; len(path) != 2 {
+		t.Fatalf("restored wire has %d segments, want 2", len(path))
+	}
+}
+
+func TestNodeEditorTieCrossesWireAtItsOwnAngle(t *testing.T) {
+	r := nodeEditorRegistry()
+	g := graph.New()
+	if _, err := g.NewNode(r, "source", graph.Pt(80, 80)); err != nil {
+		t.Fatal(err)
+	}
+	low, err := g.NewNode(r, "sink", graph.Pt(460, 80))
+	if err != nil {
+		t.Fatal(err)
+	}
+	high, err := g.NewNode(r, "sink", graph.Pt(460, 160))
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, _ := g.PortByKey(1, "out")
+	dst1, _ := g.PortByKey(low.ID, "in")
+	dst2, _ := g.PortByKey(high.ID, "in")
+	e1 := nodeEditorConnect(t, g, r, src, dst1, "")
+	e2 := nodeEditorConnect(t, g, r, src, dst2, "")
+	// Both wires share a long vertical stretch at x=360. Their port chords
+	// run almost flat, so a band that read the chord would lie almost flat
+	// here too instead of crossing the wires where they actually run.
+	for _, e := range []*graph.Edge{e1, e2} {
+		e.Points = []graph.Point{graph.Pt(360, 120), graph.Pt(360, 300)}
+	}
+	st := NewNodeEditorState()
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
+			Graph: g, Registry: r, State: st, AccessibleName: "Graph",
+			Behavior: NodeEditorBehavior{EdgeStyle: NodeEditorEdgeStraight},
+		})
+	}, 700, 400)
+	tr.Frame()
+
+	st.Selection.AddEdge(e1.ID)
+	st.Selection.AddEdge(e2.ID)
+	if !st.BundleSelection("") {
+		t.Fatal("tie was not created")
+	}
+	tr.Frame()
+	var b *graph.Bundle
+	for _, x := range g.Bundles() {
+		b = x
+	}
+	if b == nil {
+		t.Fatal("tie is missing")
+	}
+	if got := b.At; got.X != 360 || got.Y < 120 || got.Y > 300 {
+		t.Fatalf("tie anchor = %v, want a point on the vertical stretch", got)
+	}
+	dir := st.proj.bundleDir[b.ID]
+	if dir.Y < 0.9 || math.Abs(dir.X) > 0.2 {
+		t.Fatalf("tie direction = %v, want the wires' vertical run", dir)
 	}
 }
