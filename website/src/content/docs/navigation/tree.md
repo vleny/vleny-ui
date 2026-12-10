@@ -3,7 +3,7 @@ title: "Tree"
 summary: "树形列表，选中 ID 写回调用方。"
 entries:
   - "Tree"
-order: 4
+order: 5
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/tree.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tree"
 ---

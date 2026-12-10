@@ -125,6 +125,8 @@ type gallery struct {
 	tab, segment *ui.Signal[int]
 	crumb        *ui.Signal[int]
 	disclosure   *ui.Signal[bool]
+	expander     *ui.Signal[bool]
+	expanderUp   *ui.Signal[bool]
 	treeSel      *ui.Signal[string]
 	demoNav      *ui.Signal[string]
 	demoFolded   *ui.Signal[bool]
@@ -292,6 +294,8 @@ func newGallery() *gallery {
 		segment:    ui.NewSignal(1),
 		crumb:      ui.NewSignal(-1),
 		disclosure: ui.NewSignal(false),
+		expander:   ui.NewSignal(false),
+		expanderUp: ui.NewSignal(false),
 		treeSel:    ui.NewSignal("readme"),
 		demoNav:    ui.NewSignal("home"),
 		demoFolded: ui.NewSignal(false),
