@@ -527,6 +527,11 @@ func (g *gallery) view() {
 		// the gallery's bands come back when the page leaves.
 		g.immersive.Set(p.immersive)
 		g.revealFamily(v)
+		if part != nil {
+			// A one-part family draws the component the page names, so the
+			// page's choice becomes the picker's state as well.
+			g.part.Set(part.id)
+		}
 		if part == nil && len(p.parts) > 0 {
 			cur := g.part.Peek()
 			found := false
@@ -657,14 +662,20 @@ func (g *gallery) drawPage() {
 		subtitle = ""
 	}
 	// A phone draws one component of the family, because the rail cannot
-	// offer the components, so the page carries a picker of its own.
-	onePart := narrow && len(p.parts) > 0
+	// offer the components, so the page carries a picker of its own. A family
+	// whose samples fill the window draws one at a time on every width too: a
+	// canvas takes the page's room, so stacking several would push all but the
+	// first below the fold.
+	folded := g.folded.Get() || narrow
+	onePart := (narrow || p.oneAtATime) && len(p.parts) > 0
 	var part partDef
 	if onePart {
 		part = g.compactPart(p)
 	}
 	demoui.PageHeader(p.title, subtitle, action)
-	if onePart {
+	if onePart && folded {
+		// The rail lists families, not the components a family holds, so the
+		// page offers them itself.
 		g.drawPartBar(p)
 	}
 	// A key per page gives each one its own subtree, so switching pages starts
@@ -748,9 +759,9 @@ func (g *gallery) drawPart(part partDef, req scrollRequest) {
 	})
 }
 
-// compactPart returns the component a family page shows in the compact layout:
-// the one the page's picker holds, or the family's first when a link or a
-// sidebar row moved to another family.
+// compactPart returns the component a one-part family page draws: the one the
+// page's picker holds, or the family's first when a link or a sidebar row moved
+// to another family.
 func (g *gallery) compactPart(p pageDef) partDef {
 	want := g.part.Get()
 	for _, part := range p.parts {
@@ -761,10 +772,10 @@ func (g *gallery) compactPart(p pageDef) partDef {
 	return p.parts[0]
 }
 
-// drawPartBar is the compact page's component picker. The folded rail lists
-// families, not the components a family holds, so the page offers them itself;
-// the bar sits above the page's scroll, so the choice stays in reach while the
-// component scrolls under it.
+// drawPartBar is the one-part page's component picker, drawn when the
+// navigation is a rail. The rail lists families, not the components a family
+// holds, so the page offers them itself; the bar sits above the page's scroll,
+// so the choice stays in reach while the component scrolls under it.
 func (g *gallery) drawPartBar(p pageDef) {
 	if len(p.parts) < 2 {
 		// A family with one component has nothing to pick.

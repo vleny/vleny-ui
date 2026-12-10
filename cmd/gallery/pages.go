@@ -20,6 +20,10 @@ type pageDef struct {
 	// immersive draws the page with a window frame of its own instead of
 	// inside the gallery's title bar, navigation, toolbar and status bands.
 	immersive bool
+	// oneAtATime draws one component per page even on a wide window, for a
+	// family whose samples take the window's room instead of reading as small
+	// controls on one scrolling page.
+	oneAtATime bool
 	// parts are the components the page shows, in the order the sidebar
 	// lists them and the page draws them.
 	parts []partDef
@@ -188,6 +192,10 @@ var pages = []pageDef{
 		id: "graph", label: "节点编辑器", title: "节点编辑器",
 		subtitle: "同一块画布承载不同领域的图：作业流水线、家庭网络与 ComfyUI 风格的文生图工作流都由宿主数据驱动，画布负责命中、选择与缩放。",
 		icon:     "git-branch",
+		// A node canvas fills the window's content area, so stacking the
+		// samples would leave each below the fold and make it hard to exercise;
+		// the family draws one sample per page instead.
+		oneAtATime: true,
 		parts: []partDef{
 			{id: "graph/workflow", label: "工作流图", note: "GitHub Actions 的作业依赖与运行状态。", icon: "workflow", plain: true, body: drawWorkflowGraph},
 			{id: "graph/network", label: "网络拓扑", note: "家庭网络的设备、链路与流动的数据。", icon: "wifi", plain: true, body: drawNetworkTopology},
