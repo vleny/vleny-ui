@@ -114,7 +114,7 @@ MyGo 提供框架、控件行为与无障碍；本库只固定 Vleny 的选择�
 
 ## L-014 动效只借 WinUI 3 的节奏
 
-83/167/250ms 三档（`MotionFaster`/`MotionFast`/`MotionNormal`），进入用 `EaseEnter`，离开用 `EaseExit`。只给改变含义的变化加动效：选中指示器移动、浮层进入、选择控件状态切换。循环动画只保留 MyGo 的 `Spinner`；`Skeleton` 不做脉冲。经 `applyPanel` 的浮层进入用 250ms，退出用 167ms 原地淡出：MyGo 会把离开 overlay 的元素复制成惰性 ghost，退出动画在 ghost 上播放。浮层从触发点一侧进入：先沿开合轴朝触发点偏移 4 DIP（`MotionOverlayY`），再由 0.9 倍（`MotionOverlayScale`）在贴近触发点的边（`AttachedOrigin`）放大到原尺寸；`Motion.Flip` 在布局把面板翻到另一侧时镜像位移，所以面板从哪一侧打开就从哪一侧出现。`TeachingTip` 与 `Menu` 的侧放、子菜单的横向展开都读同一份锚点。对话框与抽屉的父层和面板同帧建立，Transition 无法入场，改用 `panelEnter` 按姿态进场；MyGo 在标志变 false 后仍保留这一层，节点不可交互并移出无障碍树，关闭时面板按进场姿态退回、遮罩按同一档同步淡出，退场播完才放掉。模态面板的进场照 WinUI 3 `ContentDialog` 的 `DialogShowingStates`：1.05 倍收到原尺寸用 250ms（`MotionNormal`），不透明度另走 83ms（`MotionFaster`）线性，所以表面先实、缩放后停；退场放大回 1.05 倍用 167ms，不透明度同 83ms 清掉，遮罩与面板共用这一个不透明度。WinUI 的对话框只缩放、不位移，本库跟随；它的进出都走同一条 `0,0,0,1` 曲线，所以对话框退场用 `EaseEnter` 而非 `EaseExit`。抽屉仍是升起的姿态。位移、尺寸与缩放交给 MyGo 的 `AnimateTo`/`AnimatePose`；减少动态时 MyGo 直接落位，姿态退场只留淡出。
+83/167/250ms 三档（`MotionFaster`/`MotionFast`/`MotionNormal`），进入用 `EaseEnter`，离开用 `EaseExit`。只给改变含义的变化加动效：选中指示器移动、浮层进入、选择控件状态切换。循环动画只保留 MyGo 的 `Spinner`；`Skeleton` 不做脉冲。经 `applyPanel` 的浮层进入用 250ms，退出用 167ms 原地淡出：MyGo 会把离开 overlay 的元素复制成惰性 ghost，退出动画在 ghost 上播放。浮层从触发点一侧进入：先沿开合轴朝触发点偏移 4 DIP（`MotionOverlayY`），再由 0.9 倍（`MotionOverlayScale`）在贴近触发点的边（`AttachedOrigin`）放大到原尺寸；`Motion.Flip` 在布局把面板翻到另一侧时镜像位移，所以面板从哪一侧打开就从哪一侧出现。`TeachingTip` 与 `Menu` 的侧放、子菜单的横向展开都读同一份锚点。对话框与抽屉的父层和面板同帧建立，Transition 无法入场，改用 `panelEnter` / `drawerEnter` 按姿态进场；MyGo 在标志变 false 后仍保留这一层，节点不可交互并移出无障碍树，关闭时面板按进场姿态退回、遮罩按同一档同步淡出，退场播完才放掉。模态面板的进场照 WinUI 3 `ContentDialog` 的 `DialogShowingStates`：1.05 倍收到原尺寸用 250ms（`MotionNormal`），不透明度另走 83ms（`MotionFaster`）线性，所以表面先实、缩放后停；退场放大回 1.05 倍用 167ms，不透明度同 83ms 清掉，遮罩与面板共用这一个不透明度。WinUI 的对话框只缩放、不位移，本库跟随；它的进出都走同一条 `0,0,0,1` 曲线，所以对话框退场用 `EaseEnter` 而非 `EaseExit`。抽屉沿整块面板的宽或高滑入，起点在窗口外，进场 250ms、退场 167ms；面板保持不透明，遮罩另走同一档淡入淡出。位移、尺寸与缩放交给 MyGo 的 `AnimateTo`/`AnimatePose`；减少动态时 MyGo 直接落位，姿态退场只留淡出。
 
 每个控件再按 WinUI 3 自己的资源取档：按钮与图标按钮的底色、描边走 `BrushTransition` 的 83ms（`MotionFaster`）；文本域没有对应的 brush transition，仍用本库的 167ms 淡入。单选点随指针走 WinUI 的 250ms（`MotionNormal`）放大、按下缩小，面板与复选格的颜色仍走 83ms。开关旋钮按 WinUI 的 `RepositionThemeAnimation` 定时平移、不回弹，轨道底色另走 83ms 线性，先于旋钮到位。滑块在指针进入或按下时用 250ms，回到静止用 167ms；形状不动，只动颜色，因为滑块只有一颗旋钮高。`ToolTip` 只淡入淡出（`FadeInThemeAnimation`/`FadeOutThemeAnimation`），不缩放、不位移、不弹跳；提示随锚点重建而跳位，所以不再另设内容淡入。Toast 的进出分别用 `EaseEnter` 与 `EaseExit`。
 
@@ -128,7 +128,7 @@ MyGo 提供框架、控件行为与无障碍；本库只固定 Vleny 的选择�
 
 ## L-017 抽屉复用对话框的遮罩与焦点
 
-`Drawer` 复用 `DialogBase` 的遮罩、焦点陷阱与关闭语义，只把面板改成贴边定位。这样 Escape、点遮罩、焦点循环与模态无障碍只有一条实现。`DialogBase` 只关它拿到的那只标志，`open` 归调用方，所以 `Drawer` 与 `modalOverlay` 都先把标志交给基座，点遮罩或 Escape 后同一帧写回 `*open`；面板仍由 `panelEnter` 进场、按原姿态退场（L-014）。面板贴边不设圆角，`Size` 按边解释为宽或高。
+`Drawer` 复用 `DialogBase` 的遮罩、焦点陷阱与关闭语义，只把面板改成贴边定位。这样 Escape、点遮罩、焦点循环与模态无障碍只有一条实现。`DialogBase` 只关它拿到的那只标志，`open` 归调用方，所以 `Drawer` 与 `modalOverlay` 都先把标志交给基座，点遮罩或 Escape 后同一帧写回 `*open`；面板由 `drawerEnter` 沿自身宽或高整块滑入、按原姿态退场（L-014）。正文在页头与页脚之间滚动，内容再长也不会把页脚推出窗口。面板贴边，只在朝向页面的一侧收 `RadiusLG` 圆角，`Size` 按边解释为宽或高。
 
 ## L-018 胶囊与标签分开
 

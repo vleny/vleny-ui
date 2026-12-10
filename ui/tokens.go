@@ -292,8 +292,20 @@ const DialogScrimAlpha = theme.DialogScrimAlpha
 
 // DrawerSizeDefault is the width of a drawer on a side edge, or its height on
 // the bottom edge, when the caller gives no size: wide enough for a form's
-// labels and values at the dialog's 20 DIP padding.
+// labels and values at the drawer's 24 DIP padding.
 const DrawerSizeDefault float32 = 320
+
+// The drawer frame. A drawer pads 24 around its content, one step wider than a
+// dialog: it runs the window's full height, so the heading and the first field
+// need more air to read as chrome rather than as page content. A title and its
+// description sit 4 apart, the header, body and footer 16 apart, and the
+// footer's buttons 8 apart. A hairline parts the header and the footer from
+// the scrolling body, 12 from its chrome.
+const (
+	drawerPadding    float32 = 24
+	drawerSectionGap float32 = 16
+	drawerRuleGap    float32 = 12
+)
 
 // The dialog's content shapes. A titled section parts its title from its body
 // by 8 and from the rule beside the title by 12; a read-only table's header and
