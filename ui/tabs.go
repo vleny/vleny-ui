@@ -50,7 +50,7 @@ func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element {
 			// the sliding pill under it, so the two never read alike.
 			styleChoicePart(tab, func() bool { return i == selected.Get() }, tabDisabled(p, i))
 			tab.Children(func() { ui.Text(label).Style(s.SingleLine(true)) })
-			parts[i] = tab
+			parts[i] = hitRounded(tab, theme.RadiusSM)
 		}
 	})
 	// The accent rule slides under the chosen tab and takes its width. The

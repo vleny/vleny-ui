@@ -84,3 +84,29 @@ func TestChipCornerTakesNoClick(t *testing.T) {
 		t.Errorf("a click in the pill's middle ran OnClick %d times, want 1", clicks)
 	}
 }
+
+// A kit button takes a press only inside its rounded edge: the few DIPs of
+// the corner square outside the arc reach the page under it.
+func TestButtonCornerTakesNoClick(t *testing.T) {
+	clicks := 0
+	tr := ui.NewTester(func() {
+		ui.Row().Style(s.Padding(40), s.Background(s.RGB(20, 120, 60))).Children(func() {
+			SecondaryButton("Go").OnClick(func() { clicks++ })
+		})
+	}, 300, 200)
+	tr.Frame()
+	info, ok := tr.AccessByRole(ui.RoleButton, "Go")
+	if !ok {
+		t.Fatal("no button")
+	}
+	tr.ClickAt(ui.Point{X: info.Bounds.X + 1, Y: info.Bounds.Y + 1})
+	tr.Frame()
+	if clicks != 0 {
+		t.Errorf("a click in the button's corner ran OnClick %d times, want 0", clicks)
+	}
+	tr.ClickAt(ui.Point{X: info.Bounds.X + info.Bounds.W/2, Y: info.Bounds.Y + info.Bounds.H/2})
+	tr.Frame()
+	if clicks != 1 {
+		t.Errorf("a click in the button's middle ran OnClick %d times, want 1", clicks)
+	}
+}
