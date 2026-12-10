@@ -216,7 +216,7 @@
 | Input | `control fill` 填充 + 2px 底边（`control stroke` → `control stroke strong`）；悬停时填充提一档（`control fill hover`），边框不变，与 WinUI 的 `TextControlBackgroundPointerOver` 一致；聚焦时底边换 accent，invalid 换 error；只读回到 surface；基座不给文本输入画焦点环，焦点提示就是这条 accent 底边 |
 | Field | 标签 12/500，控件 6 下方；说明 12/tertiary，6 下方 |
 | Nav | 选中 = accent subtle 底 + 左 3×16 accent 圆角条 + 文字 primary；hover `fill` 中性填充（7%）；图标与文字同档 |
-| Focus ring | 文字色 2px、偏移 1，画在控件外侧；按钮、选择控件、标签页、行、步进器、滑块都有，文本输入没有（见 Input）。基座只画单笔，WinUI 的 1px 内衬带不画 |
+| Focus ring | 文字色 2px、偏移 1，画在控件外侧；按钮、选择控件、标签页、行、步进器、滑块都有，文本输入没有（见 Input）。基座只画主笔；本库自绘的部件（复选、单选、取色器、区间滑块、节点控件）再补 WinUI 的 1px 对比内衬带 |
 | Tabs | 选中 = 文字 primary + 2px accent 底边；未选中 = secondary |
 | Table | 单元格 14；表头 12/500 secondary；行高 32；hairline 分隔；hover 4%；选中 accent subtle |
 | Card | filled：raised 表面 + hairline，8 圆角，16 内边距；outline：透明底 + 1px `border`；subtle：静止无表面，hover `fill`、pressed `fill strong`。预览贴边并由圆角裁剪；头部前置图标 20 或自定义标记，距标题 12，尾端操作 4；标题 14/20 primary，说明 12/18 description 可换行；元信息行距头部 8、项间 8；正文与页脚各距上一段 12；页脚前端内容与尾端动作 8，动作被间隔推到右端。可点击时整卡是 button，hover/pressed 只换填充 |
