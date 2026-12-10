@@ -185,33 +185,47 @@ func (r *navRows) find(id string) (ui.Element, bool) {
 // rows sit in from the heading under a hairline guide, so the title and the
 // rows it holds read as two levels rather than as rows of one list. A nil body
 // draws an empty group, so a section can appear before its items exist. MyGo
-// owns the heading's toggle, its level for assistive technology and the gap
-// above a section after the first.
+// owns the heading's toggle and its level for assistive technology.
 //
-// The body makes the items with Item, as the pane's Root does.
+// The body makes the items with Item, as the pane's Root does. A foldable
+// section is spaced 12 from what precedes it by the kit, so its chevron sits
+// on the heading wherever the caller puts the section.
 func (n *NavPaneParts) Section(title string, open *ui.Signal[bool], body func()) ui.Element {
 	if body == nil {
 		body = func() {}
 	}
-	sec := ui.SidebarSection(title, open, func() {
-		// The guide is drawn over the rows so their hover fill cannot cover
-		// it, and it spans only the rows, so it leaves with them as the
-		// section folds.
-		group := ui.Column().Style(
-			s.Width(s.Fill), s.Gap(navPaneGap), s.PaddingLeft(navSectionIndent),
-		)
-		group.DrawOver(func(pl *ui.Painter, r ui.Rect) {
-			if r.H <= 0 {
-				return
-			}
-			t := theme.OfPainter(pl)
-			pl.Fill(ui.Rect{X: r.X + navSectionGuideInset, Y: r.Y, W: ruleHeight, H: r.H}, t.BorderHairline, 0)
+	build := func() ui.Element {
+		return ui.SidebarSection(title, open, func() {
+			// The guide is drawn over the rows so their hover fill cannot cover
+			// it, and it spans only the rows, so it leaves with them as the
+			// section folds.
+			group := ui.Column().Style(
+				s.Width(s.Fill), s.Gap(navPaneGap), s.PaddingLeft(navSectionIndent),
+			)
+			group.DrawOver(func(pl *ui.Painter, r ui.Rect) {
+				if r.H <= 0 {
+					return
+				}
+				t := theme.OfPainter(pl)
+				pl.Fill(ui.Rect{X: r.X + navSectionGuideInset, Y: r.Y, W: ruleHeight, H: r.H}, t.BorderHairline, 0)
+			})
+			group.Children(body)
 		})
-		group.Children(body)
-	})
-	if open != nil {
-		navSectionChevron(sec, open)
 	}
+	if open == nil {
+		return build()
+	}
+	// MyGo pads a section 12 above unless it is the first child of the pane,
+	// and an absolutely placed chevron is not moved by that padding, so a
+	// padded heading would leave the base's hover arrow below the cover.
+	// Keeping a foldable section inside a box the kit pads itself puts the
+	// section's top edge on the heading, where the cover below sits.
+	wrap := ui.Box().Style(s.NoShrink(true), s.Padding(navSectionGap, 0, 0, 0))
+	var sec ui.Element
+	wrap.Children(func() {
+		sec = build()
+		navSectionChevron(sec, open)
+	})
 	return sec
 }
 

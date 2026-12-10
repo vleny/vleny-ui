@@ -100,6 +100,13 @@ const (
 	navSectionIndent     float32 = 12
 	navSectionGuideInset float32 = 8
 
+	// navSectionGap is the space above a foldable section. MyGo puts 12 above
+	// a section unless it is the pane's first child; the kit keeps a foldable
+	// section in a box it pads itself, so the gap is the same at every
+	// position and the section's own top edge stays on the heading, where the
+	// chevron's cover is placed.
+	navSectionGap float32 = 12
+
 	// The section chevron. MyGo's SidebarSection reserves a 16 square at the
 	// heading's trailing edge, 8 in from it, and paints an arrow there only
 	// while the pointer rests on the heading. The kit covers that square with
