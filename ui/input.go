@@ -29,11 +29,11 @@ type inputMetric struct {
 }
 
 // Input wraps value in the kit's single-line text input. MyGo owns editing,
-// input methods, undo, selection and the hover, focus and invalid border
-// states; the kit sets the box, its surface and the placeholder tone. With
-// Password set, the input hides what it holds. MyGo draws no focus ring on a
-// text input: the accent bottom edge is what shows the focus. It returns the
-// input element, so the caller can reach MyGo's editing methods.
+// input methods, undo, selection and the focus and invalid border states; the
+// kit sets the box, its surface, which lifts on hover, and the placeholder
+// tone. With Password set, the input hides what it holds. MyGo draws no focus
+// ring on a text input: the accent bottom edge is what shows the focus. It
+// returns the input element, so the caller can reach MyGo's editing methods.
 func Input(value *ui.Signal[string], p InputProps) *ui.TextInputElement {
 	if value == nil {
 		panic("vlenyui: Input: nil value")
@@ -84,16 +84,26 @@ var controlTransition = &ui.Transition{
 // for its own parts, as MyGo's search field does for its magnifier and clear
 // button, or lays its content out itself, as its token field does for its
 // chips, keeps the padding it set; every other single-line control builds on
-// controlBox, which adds the shared inset. The border fades between states, so
-// a control that MyGo brightens on hover or focus does not flash while a
-// button beside it eases.
+// controlBox, which adds the shared inset. The fill lifts on hover, as WinUI's
+// text field takes ControlFillColorSecondary as the pointer reaches it, and
+// the border fades between states, so a control that MyGo brightens on hover
+// or focus does not flash while a button beside it eases.
 func controlShell(e ui.Element, tk *theme.Tokens, m inputMetric, kind controlSurface) ui.Element {
 	bg, fg := controlLook(kind)
 	return e.Style(
 		s.Radius(m.radius), s.BorderWidth(1), s.FontSize(theme.BodySize),
 		s.Background(bg), s.BorderColor(theme.Border), s.TextColor(fg),
+		fieldHoverFill(),
 		ui.Animate(controlTransition),
 	)
+}
+
+// fieldHoverFill is a field's hover fill. WinUI's TextControlBackgroundPointerOver
+// is ControlFillColorSecondary, the control fill's hover step, for a text field
+// as for a trigger; MyGo leaves a disabled field out of the hover state, so its
+// fill stays. The role resolves as the field paints.
+func fieldHoverFill() s.Attr {
+	return s.Hover(s.Background(theme.ControlFillHover))
 }
 
 // controlBox applies controlShell's surface and the shared control inset to e.
