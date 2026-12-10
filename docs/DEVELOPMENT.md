@@ -4,7 +4,7 @@
 
 ## 环境
 
-Go 1.27.3+。直接依赖只有 `github.com/egoist/mygo v1.0.0-beta.8`。
+Go 1.27.3+。直接依赖只有 `github.com/egoist/mygo v1.0.0-beta.10.0.20261210123611-a01073929e63`。
 
 ```sh
 go build ./...
@@ -86,7 +86,7 @@ go run ./cmd/gallery -page data -png gallery-data.png
 MyGo 自带 web 后端，画廊可以跑在浏览器里。开发时用 dev 命令：它编译成 WebAssembly，在 `http://localhost:5174` 起静态服务并打开页面，Go 代码变化后自动重编译、刷新：
 
 ```sh
-go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.8 dev -web ./cmd/gallery
+go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.10.0.20261210123611-a01073929e63 dev -web ./cmd/gallery
 ```
 
 端口冲突时加 `-port 5185` 换成别的端口。
@@ -94,7 +94,7 @@ go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.8 dev -web ./cmd/gallery
 构建可部署的静态站：
 
 ```sh
-go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.8 build -platform web ./cmd/gallery
+go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.10.0.20261210123611-a01073929e63 build -platform web ./cmd/gallery
 ```
 
 产物在 `cmd/gallery/dist/web/`：`index.html`、`wasm_exec.js` 和约 15 MB 的 `*.wasm`。这是纯静态目录，可以交给任意 Web 服务器；需要保证 `.wasm` 以 `application/wasm` 返回，否则 `WebAssembly.instantiateStreaming` 会拒绝加载，浏览器还需要支持 WebGL 2。部署时建议对 wasm 开启 gzip，传输体积会明显下降。`.github/workflows/pages.yml` 在 `cmd/gallery/` 变更时自动构建并部署到 GitHub Pages。

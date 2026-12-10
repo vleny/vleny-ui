@@ -27,7 +27,7 @@ jobs:
           go-version-file: go.mod
           cache: true
       - name: Build the gallery for the web
-        run: go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.8 build -platform web ./cmd/gallery
+        run: go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.10.0.20261210123611-a01073929e63 build -platform web ./cmd/gallery
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
