@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"math"
 	"slices"
 	"sort"
 
@@ -122,27 +123,72 @@ func edgeIndexRect(r graph.Rect) graph.Rect {
 	return graph.Rect{X: r.X - pad, Y: r.Y - pad, W: r.W + 2*pad, H: r.H + 2*pad}
 }
 
-// edgeFlow is the average direction the given edges travel, from port to
-// port. A preview tie and a real one both turn their band across it.
-func (s *NodeEditorState) edgeFlow(ids []graph.EdgeID) graph.Point {
+// edgeFlow is the average direction the given edges run at at, where a tie
+// cinches them. A preview tie and a real one both turn their band across it.
+// The direction is the wire's own travel there, not the chord between its
+// ports, so a band sits square to a bent wire instead of tilted by the angle
+// across the canvas.
+func (s *NodeEditorState) edgeFlow(ids []graph.EdgeID, at graph.Point) graph.Point {
 	var sum graph.Point
 	for _, id := range ids {
 		e := s.active.Edge(id)
 		if e == nil {
 			continue
 		}
-		from, to, ok := s.edgePortPoints(e)
-		if !ok {
-			continue
-		}
-		if d := to.Sub(from); d.Length() > 0.001 {
-			sum = sum.Add(d.Mul(1 / d.Length()))
+		if dir, ok := s.edgeDirAt(e, at); ok {
+			sum = sum.Add(dir)
 		}
 	}
 	if l := sum.Length(); l > 0.001 {
 		return sum.Mul(1 / l)
 	}
 	return graph.Point{X: 1}
+}
+
+// edgeDirAt returns the unit direction e's route travels where it passes
+// nearest at. The route is the untied one: a tie's own lanes would depend on
+// the answer. Sampling each segment is enough to orient a band, and it lets a
+// route with waypoints answer as readily as a single curve.
+func (s *NodeEditorState) edgeDirAt(e *graph.Edge, at graph.Point) (graph.Point, bool) {
+	path, ok := s.edgeBasePath(e)
+	if !ok {
+		return graph.Point{}, false
+	}
+	best := math.Inf(1)
+	var dir graph.Point
+	for _, c := range path {
+		prev := c.P0
+		for i := 1; i <= 24; i++ {
+			next := c.At(float64(i) / 24)
+			if seg := next.Sub(prev); seg.Length() > 0.001 {
+				if d := pointSegmentDist(at, prev, next); d < best {
+					best = d
+					dir = seg.Mul(1 / seg.Length())
+				}
+			}
+			prev = next
+		}
+	}
+	if dir.Length() < 0.001 {
+		return graph.Point{}, false
+	}
+	return dir, true
+}
+
+// pointSegmentDist is how far p sits from the segment a-b.
+func pointSegmentDist(p, a, b graph.Point) float64 {
+	ab := b.Sub(a)
+	sq := ab.Dot(ab)
+	if sq < 1e-9 {
+		return p.Distance(a)
+	}
+	t := p.Sub(a).Dot(ab) / sq
+	if t < 0 {
+		t = 0
+	} else if t > 1 {
+		t = 1
+	}
+	return p.Distance(a.Add(ab.Mul(t)))
 }
 
 // nodeLane is where one edge crosses one tie: the point on the band and the
@@ -179,8 +225,8 @@ func (s *NodeEditorState) layoutBundle(g *graph.Graph, b *graph.Bundle) {
 		if !ok {
 			continue
 		}
-		if d := to.Sub(from); d.Length() > 0.001 {
-			sum = sum.Add(d.Mul(1 / d.Length()))
+		if dir, ok := s.edgeDirAt(e, b.At); ok {
+			sum = sum.Add(dir)
 		}
 		members = append(members, member{id: id, from: from, to: to})
 	}

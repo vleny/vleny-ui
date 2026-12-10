@@ -428,6 +428,43 @@ func (s *NodeEditorState) deleteSelection() bool {
 		}
 		keepEdges = append(keepEdges, id)
 	}
+	// A tie needs two wires. Removing one of a pair leaves a strap around a
+	// lone wire, so those ties go in the same step as the wires they lose.
+	goneEdges := make(map[graph.EdgeID]bool, len(keepEdges))
+	for _, id := range keepEdges {
+		goneEdges[id] = true
+	}
+	for _, e := range g.Edges() {
+		if e == nil {
+			continue
+		}
+		a, b := g.Port(e.From), g.Port(e.To)
+		if a != nil && b != nil && (removedNodes[a.Node] || removedNodes[b.Node]) {
+			goneEdges[e.ID] = true
+		}
+	}
+	unbundle := append([]graph.BundleID(nil), bundles...)
+	seenTie := make(map[graph.BundleID]bool, len(bundles))
+	for _, id := range bundles {
+		seenTie[id] = true
+	}
+	if len(goneEdges) > 0 {
+		for _, b := range g.SortedBundles() {
+			if seenTie[b.ID] {
+				continue
+			}
+			left := 0
+			for _, id := range b.Edges {
+				if !goneEdges[id] {
+					left++
+				}
+			}
+			if left < 2 {
+				seenTie[b.ID] = true
+				unbundle = append(unbundle, b.ID)
+			}
+		}
+	}
 	var cmds []graph.Command
 	if len(nodes) > 0 {
 		cmds = append(cmds, graph.NewRemoveNodes(g, nodes))
@@ -443,8 +480,8 @@ func (s *NodeEditorState) deleteSelection() bool {
 	if len(anns) > 0 {
 		cmds = append(cmds, graph.NewRemoveAnnotations(g, anns))
 	}
-	if len(bundles) > 0 {
-		if cmd := graph.NewUnbundle(g, bundles, ""); cmd != nil {
+	if len(unbundle) > 0 {
+		if cmd := graph.NewUnbundle(g, unbundle, ""); cmd != nil {
 			cmds = append(cmds, cmd)
 		}
 	}
@@ -462,7 +499,7 @@ func (s *NodeEditorState) deleteSelection() bool {
 	s.selectionChanged()
 	s.fullGeometry()
 	s.proj.diagRev = 0
-	s.pendingChange(NodeEditorChangeRemove, "Delete", nodes, edges, append(append(groupRefs(groups), annotationRefs(anns)...), bundleRefs(bundles)...)...)
+	s.pendingChange(NodeEditorChangeRemove, "Delete", nodes, edges, append(append(groupRefs(groups), annotationRefs(anns)...), bundleRefs(unbundle)...)...)
 	s.invalidate()
 	return true
 }

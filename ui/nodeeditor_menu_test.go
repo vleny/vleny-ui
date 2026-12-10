@@ -124,7 +124,8 @@ func TestNodeEditorContextMenuGroup(t *testing.T) {
 }
 
 // A right-click on a wire offers adding an anchor and deleting the wire. An
-// anchor is presentation data, so its row only bends the route.
+// anchor is presentation data, so its row only bends the route. A lone wire
+// gets no Bundle row: a tie needs two wires.
 func TestNodeEditorContextMenuEdge(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	src, _ := g.PortByKey(1, "out")
@@ -134,10 +135,13 @@ func TestNodeEditorContextMenuEdge(t *testing.T) {
 	tt := nodeEditorMenuTester(t, g, r, st, NodeEditorBehavior{}, NodeEditorEvents{})
 
 	tt.RightClickAt(ui.Point{X: 310, Y: 120})
-	for _, want := range []string{"Anchor", "Bundle", "Delete"} {
+	for _, want := range []string{"Anchor", "Delete"} {
 		if !tt.HasText(want) {
 			t.Fatalf("the wire menu shows %q, want %q", tt.Texts(), want)
 		}
+	}
+	if tt.HasText("Bundle") {
+		t.Fatalf("a lone wire offered Bundle: %q", tt.Texts())
 	}
 
 	if err := tt.Click("Anchor"); err != nil {
@@ -146,6 +150,20 @@ func TestNodeEditorContextMenuEdge(t *testing.T) {
 	tt.Frame()
 	if len(g.Edge(e.ID).Points) != 1 {
 		t.Fatalf("the anchor row left %d route points, want 1", len(g.Edge(e.ID).Points))
+	}
+}
+
+// Two selected wires can be tied from the menu of either one.
+func TestNodeEditorContextMenuEdgePair(t *testing.T) {
+	g, r, e1, e2 := nodeEditorBundleSample(t)
+	st := NewNodeEditorState()
+	tt := nodeEditorMenuTester(t, g, r, st, NodeEditorBehavior{}, NodeEditorEvents{})
+
+	st.Selection.AddEdge(e1.ID)
+	st.Selection.AddEdge(e2.ID)
+	tt.RightClickAt(ui.Point{X: 310, Y: 120})
+	if !tt.HasText("Bundle") {
+		t.Fatalf("the wire menu shows %q, want Bundle", tt.Texts())
 	}
 }
 

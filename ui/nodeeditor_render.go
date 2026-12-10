@@ -868,7 +868,7 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 		return
 	}
 	ids := s.Selection.EdgeIDs()
-	if len(ids) == 0 {
+	if len(ids) < 2 {
 		return
 	}
 	at, ok := s.bundleAnchor(ids)
@@ -885,7 +885,7 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 		from, to graph.Point
 		points   []graph.Point
 	}
-	flow := s.edgeFlow(ids)
+	flow := s.edgeFlow(ids, at)
 	across := graph.Point{X: -flow.Y, Y: flow.X}
 	wires := make([]previewWire, 0, len(ids))
 	for _, id := range ids {

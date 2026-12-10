@@ -135,11 +135,16 @@ func (s *NodeEditorState) contextMenuItems(ref graph.EntityRef, hit nodeEditorHi
 				b.add(labels.AddAnchor, false, func() { s.AddEdgePoint(edge, at) })
 			}
 		}
-		if len(s.Selection.EdgeIDs()) == 0 {
+		edges := s.Selection.EdgeIDs()
+		if len(edges) == 0 {
 			break
 		}
 		b.rule()
-		b.add(menu.Bundle, false, func() { s.BundleSelection("") })
+		// A new tie needs two wires; with a tie selected the row adds the
+		// wires to it, where one is enough.
+		if len(edges) >= 2 || len(s.Selection.BundleIDs()) > 0 {
+			b.add(menu.Bundle, false, func() { s.BundleSelection("") })
+		}
 		if s.selectionTied() {
 			b.add(menu.Unbundle, false, func() { s.UnbundleSelection() })
 		}
