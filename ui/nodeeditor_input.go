@@ -1451,9 +1451,7 @@ func (s *NodeEditorState) updateCursor() {
 			switch s.input.hover.kind {
 			case hitPort:
 				cur = style.CursorCrosshair
-			case hitNode:
-				cur = style.CursorMove
-			case hitGroup, hitBundle:
+			case hitNode, hitGroup, hitBundle, hitReroute:
 				cur = style.CursorMove
 			case hitAddAnchor:
 				cur = style.CursorPointer

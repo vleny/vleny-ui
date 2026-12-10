@@ -703,24 +703,32 @@ func (s *NodeEditorState) edgeDashStroke(dash EdgeDash, k float32, now time.Time
 	return float32(phase) / k, lengths
 }
 
-// drawEdgePoints paints a wire's waypoints as small screen-sized dots. They
-// are editing handles, so an EdgeRenderer does not replace them.
+// drawEdgePoints paints a wire's waypoints as screen-sized diamond handles.
+// The diamond reads as a route handle rather than another round port, and its
+// opaque fill lifts it off the wire. They are editing handles, so an
+// EdgeRenderer does not replace them.
 func (s *NodeEditorState) drawEdgePoints(p *ui.Painter, e *graph.Edge, k, zoom float32) {
 	if e == nil || len(e.Points) == 0 || s.tk == nil {
 		return
 	}
-	r := float32(nodeRerouteRadius) / zoom
+	d := float32(nodeRerouteHalf) / zoom
 	ring := float32(nodeRerouteRingWidth) / k
 	for i, at := range e.Points {
 		active := s.input.mode == modeRerouteDrag && s.input.drag.edge == e.ID && s.input.drag.point == i
 		hovered := s.input.hover.kind == hitReroute && s.input.hover.edge == e.ID && s.input.hover.point == i
-		fill, border := s.tk.SurfaceOverlay, s.tk.AccentBorder
+		fill := s.tk.SurfaceOverlay
 		if active || hovered {
-			fill, border = s.tk.Accent, s.tk.Accent
+			fill = s.tk.Accent
 		}
-		box := ui.Rect{X: float32(at.X) - r, Y: float32(at.Y) - r, W: r * 2, H: r * 2}
-		p.Fill(box, fill, r)
-		p.Border(box, border, ring, r)
+		cx, cy := float32(at.X), float32(at.Y)
+		var path ui.Path
+		path.MoveTo(cx, cy-d)
+		path.LineTo(cx+d, cy)
+		path.LineTo(cx, cy+d)
+		path.LineTo(cx-d, cy)
+		path.Close()
+		p.FillPath(&path, fill)
+		p.StrokePath(&path, ring, s.tk.Accent)
 	}
 }
 
