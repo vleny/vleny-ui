@@ -515,7 +515,7 @@ func NodeEditor(p NodeEditorProps) ui.Element
 | Runtime | *graph.Runtime | 运行态：活动节点与边、端口值、错误、断点、暂停与当前节点；除 `NodeEditorState.ToggleSelectionBreakpoints` 写断点外控件只读；调用方填写，不写入存档。 |
 | Extra | any | 原样放进 `NodeView.Extra`，控件不读；渲染器用它取引擎状态或服务。 |
 | AccessibleName | string | 画布的无障碍名称；空字符串不命名。 |
-| Labels | NodeEditorLabels | 控件自绘的占位、子图、添加面板与连线菜单文案。 |
+| Labels | NodeEditorLabels | 控件自绘的占位、子图、添加面板、连线菜单与组收紧按钮文案。 |
 | Behavior | NodeEditorBehavior | 可选手势、只读、缩放上下限与小地图等编辑行为。 |
 | Style | NodeEditorStyle | 背景、节点与连线渲染器、颜色覆盖与内联控件。 |
 | Events | NodeEditorEvents | 选中、变更、诊断、右键、保存等回调，见[事件与覆盖层](/components/graph/events/)。 |
@@ -547,6 +547,7 @@ type NodeEditorBehavior struct {
 | SnapToGrid | 拖动与缩放吸附网格；`Style.Background.Size` 为零时取 `nodeGridSize`。 |
 | DisableSnapAlign | 关闭拖动时对其他节点边缘与中心的对齐参考线。 |
 | Resizable | 开启节点与组框的缩放：节点在悬停或单选、组在单选时显示四角与上下边中点手柄。零值关闭。 |
+| AutoFitGroups | 节点拖动、节点缩放或节点加入组时，在提交时把仍包含这些节点的组框扩大到成员外接范围（含标题栏与内边距）；只增不减，收紧仍用 `FitGroup`。零值关闭。 |
 | ResizableAnnotations | 单选注释时显示缩放框与手柄；与节点的 `Behavior.Resizable` 分开，零值关闭。 |
 | InlineTextEditing | 双击注释或组标题时在画布上打开真实文本控件；关闭时只发对应的双击回调。 |
 | RaiseOnSelect | 按下节点时把它的 `Z` 抬高到最上层；表现顺序修改，不进撤销历史。 |
@@ -647,10 +648,11 @@ type NodeEditorLabels struct {
 	AddPlaceholder string
 	AddEmpty       string
 	AddAnchor      string
+	FitGroup       string
 }
 ```
 
-每个字段都可由调用方留空；空字符串表示不画那一行，控件不补英文或中文。`Placeholder` 标未知类型的节点，`Subgraph` 是折叠生成的子图标题。`AddTitle` 同时作添加面板的无障碍名，`AddPlaceholder` 是搜索框的占位，`AddEmpty` 在搜索没有命中时显示。`AddAnchor` 是右键连线菜单里的那一行；为空时不提供内置菜单，宿主可改用 `OnContextMenu` 与 `NodeEditorState.AddEdgePoint`。
+每个字段都可由调用方留空；空字符串表示不画那一行，控件不补英文或中文。`Placeholder` 标未知类型的节点，`Subgraph` 是折叠生成的子图标题。`AddTitle` 同时作添加面板的无障碍名，`AddPlaceholder` 是搜索框的占位，`AddEmpty` 在搜索没有命中时显示。`AddAnchor` 是右键连线菜单里的那一行；为空时不提供内置菜单，宿主可改用 `OnContextMenu` 与 `NodeEditorState.AddEdgePoint`。`FitGroup` 同时作组标题栏收紧按钮的无障碍名与提示；留空时不构建该按钮。
 
 ### NodeRenderer
 
@@ -863,8 +865,10 @@ type EdgeMarkerView struct {
 - `ReadOnly` 下不显示也不接受手柄；`Behavior.Resizable` 为零值时手柄与缩放都不存在。
 - 组框画在节点与连线之下；标题栏或组框边缘可拖动整组，双击标题栏折叠或展开。组框内部仍是画布，拖动那里照常框选或平移。
 - 节点、端口与连线总是先拿命中，组框不会挡住它们；`NodeEditorState.BeginGroupRegion` 待命后可在空白处拖出矩形直接建空组。折叠后只画标题栏，跨组连线锚定到标题栏朝向另一端的一侧，展开时按原端口恢复。
-- 组框缩放手柄与节点手柄同样按屏幕 DIP 保持大小，只在单选一个展开的组时出现；最小尺寸是成员的外接范围，不会缩到盖住成员。
+- 组框缩放手柄与节点手柄同样按屏幕 DIP 保持大小，只在单选一个展开的组时出现；最小尺寸是成员外接范围加标题栏与内边距，不会压住标题栏或盖住成员。
 - 节点拖动时，指针所在的组框会描边提示；释放后拖动的节点加入该组。指针不在任何组框内时，中心离开原组框的节点被移出。成员归属只改节点 `Group` 字段，不断开也不重连边。
+- 开启 `Behavior.AutoFitGroups` 后，节点拖动、节点缩放或节点加入组在提交时扩大仍包含这些节点的组框，只增不减；手动留出的空白保留，收紧仍用 `FitGroup`。拖动过程中不改框，松开时一次落位，移动、成员与框变化共用一条历史。
+- 设置 `Labels.FitGroup` 后，展开的组标题栏在悬停或单选该组时，右侧出现收紧按钮；点击等同 `FitGroup(id)`。按钮按屏幕 DIP 保持大小，触屏、`ReadOnly` 与标题栏过小时不显示。
 - 组框颜色只来自 `GroupColors` 映射：调用方给 `Group.Color` 一个键，控件用映射出的颜色染组框与标题栏，缺失时保持主题默认。
 - 边的标签默认画在曲线中点上方的小胶囊上，用主题令牌填充与描边；文本为空或缩放低于连线 LOD 时不画。
 - 设置 `EdgeRenderer` 后默认连线、箭头与标签都不再绘制；自定义渲染器在所有缩放运行，命中与选中仍按逻辑曲线。

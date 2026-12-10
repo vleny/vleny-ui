@@ -192,12 +192,22 @@ func (c *RemoveNodesCommand) Merge(Command) bool { return false }
 
 // MoveNodesCommand moves nodes. A gesture key lets consecutive updates from one
 // pointer drag merge into the first command, whose Before stays the drag's
-// start.
+// start. Membership and frame side effects are optional: a drag decides them
+// only at release, and keeping them on this command makes the whole gesture
+// one undo step.
 type MoveNodesCommand struct {
 	Name    string
 	Gesture string
 	Before  map[NodeID]Point
 	After   map[NodeID]Point
+
+	// GroupsBefore and GroupsAfter change node membership with the move.
+	GroupsBefore map[NodeID]GroupID
+	GroupsAfter  map[NodeID]GroupID
+	// FramesBefore and FramesAfter change group frames that accompany the
+	// move, such as growing a frame around the nodes at the end of a drag.
+	FramesBefore map[GroupID]GroupState
+	FramesAfter  map[GroupID]GroupState
 }
 
 func NewMoveNodes(before, after map[NodeID]Point, gesture string) *MoveNodesCommand {
@@ -207,11 +217,17 @@ func NewMoveNodes(before, after map[NodeID]Point, gesture string) *MoveNodesComm
 func (c *MoveNodesCommand) Label() string { return labelOr(c.Name, "Move") }
 
 func (c *MoveNodesCommand) Apply(g *Graph) error {
+	applyNodeGroups(g, c.GroupsAfter)
 	g.MoveNodes(c.After)
+	applyGroupStates(g, c.FramesAfter)
 	return nil
 }
 
-func (c *MoveNodesCommand) Revert(g *Graph) { g.MoveNodes(c.Before) }
+func (c *MoveNodesCommand) Revert(g *Graph) {
+	applyGroupStates(g, c.FramesBefore)
+	g.MoveNodes(c.Before)
+	applyNodeGroups(g, c.GroupsBefore)
+}
 
 func (c *MoveNodesCommand) Merge(next Command) bool {
 	n, ok := next.(*MoveNodesCommand)
@@ -222,7 +238,57 @@ func (c *MoveNodesCommand) Merge(next Command) bool {
 		c.Name = n.Name
 	}
 	maps.Copy(c.After, n.After)
+	// A release frame may be the first to carry membership or frames; the
+	// before side then still describes the gesture's start.
+	c.GroupsBefore, c.GroupsAfter = mergeNodeGroups(c.GroupsBefore, c.GroupsAfter, n)
+	c.FramesBefore, c.FramesAfter = mergeGroupFrames(c.FramesBefore, c.FramesAfter, n)
 	return true
+}
+
+// mergeNodeGroups folds a move's membership side effects into the gesture.
+func mergeNodeGroups(before, after map[NodeID]GroupID, next *MoveNodesCommand) (map[NodeID]GroupID, map[NodeID]GroupID) {
+	if len(next.GroupsAfter) == 0 {
+		return before, after
+	}
+	if before == nil {
+		before = maps.Clone(next.GroupsBefore)
+	}
+	if after == nil {
+		after = make(map[NodeID]GroupID, len(next.GroupsAfter))
+	}
+	maps.Copy(after, next.GroupsAfter)
+	return before, after
+}
+
+// mergeGroupFrames folds a move's group frame side effects into the gesture.
+func mergeGroupFrames(before, after map[GroupID]GroupState, next *MoveNodesCommand) (map[GroupID]GroupState, map[GroupID]GroupState) {
+	if len(next.FramesAfter) == 0 {
+		return before, after
+	}
+	if before == nil {
+		before = cloneStateMap(next.FramesBefore, copyGroupState)
+	}
+	if after == nil {
+		after = make(map[GroupID]GroupState, len(next.FramesAfter))
+	}
+	maps.Copy(after, next.FramesAfter)
+	return before, after
+}
+
+// applyNodeGroups writes membership changes through SetNodeGroup.
+func applyNodeGroups(g *Graph, groups map[NodeID]GroupID) {
+	applyStates(g, groups, func(g *Graph, id NodeID, gr GroupID) {
+		g.SetNodeGroup(id, gr)
+	})
+}
+
+// applyGroupStates writes group states through ApplyGroupState.
+func applyGroupStates(g *Graph, states map[GroupID]GroupState) {
+	applyStates(g, states, func(g *Graph, id GroupID, s GroupState) {
+		if gr := g.Group(id); gr != nil {
+			ApplyGroupState(gr, s)
+		}
+	})
 }
 
 // applyStates writes one side of a state command and advances the revision.
@@ -263,12 +329,17 @@ func cloneStateMap[K comparable, S any](in map[K]S, cloneS func(S) S) map[K]S {
 }
 
 // SetNodeStatesCommand changes node properties. A gesture key merges repeated
-// edits of the same nodes, such as a resize or a parameter slider.
+// edits of the same nodes, such as a resize or a parameter slider. FramesBefore
+// and FramesAfter optionally change group frames with the states, so a resize
+// that grows its group is one history step.
 type SetNodeStatesCommand struct {
 	Name    string
 	Gesture string
 	Before  map[NodeID]NodeState
 	After   map[NodeID]NodeState
+
+	FramesBefore map[GroupID]GroupState
+	FramesAfter  map[GroupID]GroupState
 }
 
 func NewSetNodeStates(before, after map[NodeID]NodeState, gesture, name string) *SetNodeStatesCommand {
@@ -287,10 +358,12 @@ func (c *SetNodeStatesCommand) Apply(g *Graph) error {
 			ApplyNodeState(n, s)
 		}
 	})
+	applyGroupStates(g, c.FramesAfter)
 	return nil
 }
 
 func (c *SetNodeStatesCommand) Revert(g *Graph) {
+	applyGroupStates(g, c.FramesBefore)
 	applyStates(g, c.Before, func(g *Graph, id NodeID, s NodeState) {
 		if n := g.Node(id); n != nil {
 			ApplyNodeState(n, s)
@@ -300,7 +373,21 @@ func (c *SetNodeStatesCommand) Revert(g *Graph) {
 
 func (c *SetNodeStatesCommand) Merge(next Command) bool {
 	n, ok := next.(*SetNodeStatesCommand)
-	return ok && mergeStates(&c.Name, c.Gesture, c.After, n.Name, n.Gesture, n.After, cloneNodeState)
+	if !ok || !mergeStates(&c.Name, c.Gesture, c.After, n.Name, n.Gesture, n.After, cloneNodeState) {
+		return false
+	}
+	// A release frame may be the first to carry frames; the before side then
+	// still describes the gesture's start.
+	if len(n.FramesAfter) > 0 {
+		if c.FramesBefore == nil {
+			c.FramesBefore = cloneStateMap(n.FramesBefore, copyGroupState)
+		}
+		if c.FramesAfter == nil {
+			c.FramesAfter = make(map[GroupID]GroupState, len(n.FramesAfter))
+		}
+		maps.Copy(c.FramesAfter, n.FramesAfter)
+	}
+	return true
 }
 
 func cloneNodeState(s NodeState) NodeState {
@@ -357,20 +444,12 @@ func NewSetGroupStates(before, after map[GroupID]GroupState, gesture, name strin
 func (c *SetGroupStatesCommand) Label() string { return labelOr(c.Name, "Change group") }
 
 func (c *SetGroupStatesCommand) Apply(g *Graph) error {
-	applyStates(g, c.After, func(g *Graph, id GroupID, s GroupState) {
-		if gr := g.Group(id); gr != nil {
-			ApplyGroupState(gr, s)
-		}
-	})
+	applyGroupStates(g, c.After)
 	return nil
 }
 
 func (c *SetGroupStatesCommand) Revert(g *Graph) {
-	applyStates(g, c.Before, func(g *Graph, id GroupID, s GroupState) {
-		if gr := g.Group(id); gr != nil {
-			ApplyGroupState(gr, s)
-		}
-	})
+	applyGroupStates(g, c.Before)
 }
 
 func (c *SetGroupStatesCommand) Merge(next Command) bool {

@@ -134,6 +134,9 @@ type NodeEditorLabels struct {
 	// point to the wire under the pointer. Empty leaves the menu to the host,
 	// which can call NodeEditorState.AddEdgePoint from OnContextMenu.
 	AddAnchor string
+	// FitGroup names the group header's tighten button for assistive
+	// technology and its tooltip. Empty hides the button.
+	FitGroup string
 }
 
 // NodeView is what a custom node body renderer receives. Rect and Body are in
@@ -485,6 +488,10 @@ type NodeEditorBehavior struct {
 	// change its size through the history. Off by default; the left and right
 	// edges stay ports, so width changes come from the corners.
 	Resizable bool
+	// AutoFitGroups grows a group frame at the end of a node drag, resize or
+	// membership change so no member sits outside it. It never shrinks a
+	// frame; FitGroup is the explicit way to tighten one. Off by default.
+	AutoFitGroups bool
 	// ResizableAnnotations gives a lone selected note corner and edge handles.
 	// It is separate from Resizable so notes can stay fixed while nodes resize.
 	ResizableAnnotations bool
@@ -879,6 +886,16 @@ func NodeEditor(p NodeEditorProps) ui.Element {
 		ui.Effect(func() {
 			st.rev.Get()
 			area.Repaint()
+		})
+		// The header action is a real child of the canvas, so a press on it
+		// never starts a group drag and hovering it keeps the header hovered.
+		area.Children(func() {
+			ui.DynamicOn(func() nodeEditorGroupActionKey {
+				st.rev.Get()
+				return st.groupActionKey()
+			}, func(k nodeEditorGroupActionKey) {
+				st.buildGroupAction(k)
+			})
 		})
 	})
 	// The inline controls follow the projected geometry, so they are rebuilt

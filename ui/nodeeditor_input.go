@@ -965,7 +965,42 @@ func (s *NodeEditorState) commitNodeDrag() {
 	if !s.input.drag.moved || !s.input.drag.applied {
 		return
 	}
-	s.commitDropMembership()
+	g := s.active
+	if g == nil {
+		return
+	}
+	groupsBefore, groupsAfter := s.dropMembership()
+	after := make(map[graph.NodeID]graph.Point, len(s.input.drag.nodes))
+	finalGroups := make(map[graph.NodeID]graph.GroupID, len(s.input.drag.nodes))
+	for _, id := range s.input.drag.nodes {
+		if n := g.Node(id); n != nil {
+			after[id] = n.Position
+			finalGroups[id] = n.Group
+		}
+	}
+	if len(after) == 0 {
+		return
+	}
+	for id, group := range groupsAfter {
+		finalGroups[id] = group
+	}
+	var framesBefore, framesAfter map[graph.GroupID]graph.GroupState
+	if s.props.Behavior.AutoFitGroups {
+		framesBefore, framesAfter = s.growGroupFrames(g, finalGroups)
+	}
+	// The release frame carries the membership and frame changes, so the
+	// whole drag stays one undo step even though only the move ran per frame.
+	cmd := graph.NewMoveNodes(s.input.drag.before, after, s.input.drag.gesture)
+	cmd.GroupsBefore, cmd.GroupsAfter = groupsBefore, groupsAfter
+	cmd.FramesBefore, cmd.FramesAfter = framesBefore, framesAfter
+	if err := s.History.Do(g, cmd); err != nil {
+		return
+	}
+	// Membership and a grown frame do not change ports or wires.
+	s.proj.rev = g.Revision()
+	if len(groupsAfter) > 0 {
+		s.pendingChange(NodeEditorChangeGroup, "Move to group", s.input.drag.nodes, nil, groupRefs([]graph.GroupID{s.input.drag.drop})...)
+	}
 	s.Selection.Clear()
 	for _, id := range s.input.drag.nodes {
 		if s.active.Node(id) != nil {
