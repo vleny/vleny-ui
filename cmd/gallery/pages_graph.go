@@ -121,6 +121,7 @@ type nodeCanvas struct {
 	decorators  map[graph.NodeTypeID]vui.NodeDecorator
 	widgets     map[graph.NodeTypeID]vui.NodeWidgets
 	edge        vui.EdgeRenderer
+	route       vui.EdgeRoute
 	typeColors  map[graph.DataTypeID]style.Color
 	groupColors map[string]style.Color
 	hint        func() string
@@ -207,7 +208,7 @@ func drawNodeEditor(d *nodeDemo, n nodeCanvas, bg vui.NodeEditorBackgroundStyle)
 			}
 			d.sel.Set(next)
 		},
-	}, Behavior: behavior, Style: vui.NodeEditorStyle{Background: vui.NodeEditorBackground{Style: bg}, Renderers: n.renderers, Decorators: n.decorators, Widgets: n.widgets, EdgeRenderer: n.edge, TypeColors: n.typeColors, GroupColors: n.groupColors}})
+	}, Behavior: behavior, Style: vui.NodeEditorStyle{Background: vui.NodeEditorBackground{Style: bg}, Renderers: n.renderers, Decorators: n.decorators, Widgets: n.widgets, EdgeRoute: n.route, EdgeRenderer: n.edge, TypeColors: n.typeColors, GroupColors: n.groupColors}})
 }
 
 // nodeBackgroundStyle maps the gallery's segment order to the kit's styles.

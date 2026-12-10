@@ -190,12 +190,12 @@ type NodeRenderer func(p *ui.Painter, view NodeView)
 // graph. The node's own body remains NodeRenderer's job.
 type NodeDecorator func(p *ui.Painter, view NodeView)
 
-// EdgeView is what an EdgeRenderer or an EdgeLabel receives. Path and the
-// port centers are in world units, the space the painter is already
-// transformed into. Color and Width are the values the default wire would use,
-// so a renderer that only changes the shape still follows the data type,
-// disabled endpoints, selection, hover and run state. Label is Edge.Label, or
-// EdgeLabel's result when that hook is set.
+// EdgeView is what an EdgeRenderer, an EdgeRoute or an EdgeLabel receives.
+// Path and the port centers are in world units, the space the painter is
+// already transformed into. Color and Width are the values the default wire
+// would use, so a renderer that only changes the shape still follows the data
+// type, disabled endpoints, selection, hover and run state. Label is
+// Edge.Label, or EdgeLabel's result when that hook is set.
 type EdgeView struct {
 	Edge             *graph.Edge
 	Path             graph.Path
@@ -221,8 +221,21 @@ type EdgeView struct {
 // during the scene paint under the same rules as NodeRenderer: paint only from
 // the view and do not query elements or mutate the graph. It runs at every
 // zoom, so a renderer that wants a level of detail checks view.Zoom itself.
-// Hit-testing, selection, hover and the marquee keep using the logical curve.
+// Hit-testing, selection, hover and the marquee use the logical curve, or the
+// route EdgeRoute returns.
 type EdgeRenderer func(p *ui.Painter, view EdgeView)
+
+// EdgeRoute reshapes the route of an edge before it is drawn or hit-tested. It
+// receives the view the default wire would draw, with Path holding the route
+// the editor computed, and returns the route to use instead; nil keeps the
+// default. Hit-testing, hover, selection, labels and the wire's inline
+// controls then all follow the returned route, so a renderer that bends a wire
+// away from its ports keeps its interactions on the shape the pointer sees.
+//
+// The hook runs while the projection is laid out, not while painting, so keep
+// it cheap and rely only on the graph and the view's geometry. Selection and
+// hover in the view are incidental: they do not reroute an edge.
+type EdgeRoute func(view EdgeView) graph.Path
 
 // EdgeLabel resolves the text of an edge's default midpoint label. It receives
 // the view before the default wire and label are drawn; returning "" skips the
@@ -568,9 +581,14 @@ type NodeEditorStyle struct {
 	// same visible-edge, zoom and rebuild rules as node widgets; nil adds none.
 	EdgeMarkers EdgeMarkers
 
+	// EdgeRoute reshapes the route of every edge before the editor draws,
+	// hit-tests or labels it. Use it with an EdgeRenderer whose wire does not
+	// follow the default port-to-port curve. Nil, or a nil return, keeps the
+	// editor's route.
+	EdgeRoute EdgeRoute
 	// EdgeRenderer replaces the default wire, arrow and label of every edge.
-	// Hit-testing, selection and hover stay on the logical curve. Nil draws the
-	// default edge.
+	// Hit-testing, selection and hover stay on the route EdgeRoute returns,
+	// which defaults to the logical curve. Nil draws the default edge.
 	EdgeRenderer EdgeRenderer
 	// EdgeLabel resolves the text of the default midpoint label. Nil draws
 	// Edge.Label. An empty result draws no label.
