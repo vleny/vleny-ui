@@ -183,11 +183,12 @@ var pages = []pageDef{
 	},
 	{
 		id: "graph", label: "节点编辑器", title: "节点编辑器",
-		subtitle: "同一块画布承载不同领域的图：作业流水线与家庭网络拓扑都由宿主数据驱动，画布负责命中、选择与缩放。",
+		subtitle: "同一块画布承载不同领域的图：作业流水线、家庭网络与 ComfyUI 风格的文生图工作流都由宿主数据驱动，画布负责命中、选择与缩放。",
 		icon:     "git-branch",
 		parts: []partDef{
 			{id: "graph/workflow", label: "工作流图", note: "GitHub Actions 的作业依赖与运行状态。", icon: "workflow", plain: true, body: drawWorkflowGraph},
 			{id: "graph/network", label: "网络拓扑", note: "家庭网络的设备、链路与流动的数据。", icon: "wifi", plain: true, body: drawNetworkTopology},
+			{id: "graph/comfy", label: "ComfyUI 工作流", note: "类型端口、彩色连线、节点参数控件与排队高亮。", icon: "sparkles", plain: true, body: drawComfyGraph},
 		},
 	},
 	{

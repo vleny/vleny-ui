@@ -11,12 +11,13 @@ import (
 	"github.com/vleny/vleny-ui/ui/graph"
 )
 
-// The gallery's node editor family carries the same canvas into two domains.
-// The first sample draws a GitHub Actions workflow graph: a job is a node, a
-// `needs` relation is an edge, and the run status lives in the node's Data,
-// which the library never interprets. The second, in pages_graph_network.go,
-// draws a home network. Both keep the model as an ordinary graph and adapt only
-// the appearance.
+// The gallery's node editor family carries the same canvas into several
+// domains. The first sample draws a GitHub Actions workflow graph: a job is a
+// node, a `needs` relation is an edge, and the run status lives in the node's
+// Data, which the library never interprets. The second, in
+// pages_graph_network.go, draws a home network, and the third, in
+// pages_graph_comfy.go, a simplified ComfyUI workflow. All keep the model as an
+// ordinary graph and adapt only the appearance and the gestures.
 
 type jobStatus uint8
 
@@ -98,13 +99,56 @@ type nodeCanvas struct {
 	// bg is the shared background style control. The canvas rebuilds the
 	// editor when it changes, since NodeEditorProps are read at bind time.
 	bg *ui.Signal[int]
-	// height is the canvas's DIP height; zero takes the default the workflow
-	// sample opens at.
-	height     float32
-	renderers  map[graph.NodeTypeID]vui.NodeRenderer
-	edge       vui.EdgeRenderer
-	typeColors map[graph.DataTypeID]style.Color
-	hint       func() string
+	// actions adds sample-specific controls beside the zoom buttons, such as
+	// a run button.
+	actions func()
+	// editable leaves the canvas's own edits on, for a sample that
+	// demonstrates wiring and node insertion rather than only the picture.
+	editable bool
+	// behavior adds the sample's optional gestures; ReadOnly is set from
+	// editable here so a sample cannot open read-only and still edit.
+	behavior vui.NodeEditorBehavior
+	// labels are the strings the editor itself may draw, such as the add-node
+	// palette's heading.
+	labels vui.NodeEditorLabels
+	// runtime is the sample's run overlay. It is presentation state and is
+	// never saved with the graph.
+	runtime *graph.Runtime
+	// height is the canvas's DIP height; zero takes the height the window
+	// leaves for it.
+	height      float32
+	renderers   map[graph.NodeTypeID]vui.NodeRenderer
+	decorators  map[graph.NodeTypeID]vui.NodeDecorator
+	widgets     map[graph.NodeTypeID]vui.NodeWidgets
+	edge        vui.EdgeRenderer
+	typeColors  map[graph.DataTypeID]style.Color
+	groupColors map[string]style.Color
+	hint        func() string
+}
+
+// nodeCanvasHeight is the room a canvas may take from the window: the window
+// minus the page header, section title, canvas band and hint, so a full-width
+// graph fills the content area instead of living in a letterbox.
+func nodeCanvasHeight() float32 {
+	h := ui.Current().Size().Peek().Height - 300
+	if h < 480 {
+		return 480
+	}
+	if h > 900 {
+		return 900
+	}
+	return h
+}
+
+// nodeCanvasGuess estimates the canvas a page opens at, for a sample that
+// frames its graph before the first paint knows the real size. 300 covers the
+// nav pane and the page's side insets at the gallery's widths.
+func nodeCanvasGuess() graph.Size {
+	w := ui.Current().Size().Peek().Width - 300
+	if w < 640 {
+		w = 640
+	}
+	return graph.Sz(float64(w), float64(nodeCanvasHeight()))
 }
 
 func drawNodeCanvas(n nodeCanvas) {
@@ -112,12 +156,15 @@ func drawNodeCanvas(n nodeCanvas) {
 	tk := theme.Of()
 	height := n.height
 	if height == 0 {
-		height = 540
+		height = nodeCanvasHeight()
 	}
 	ui.Column().Style(style.Gap(12)).Children(func() {
 		ui.Row().Style(style.Wrap(true), style.Gap(8), style.Align(style.Center)).Children(func() {
 			n.band()
 			ui.Box().Style(style.Grow(1))
+			if n.actions != nil {
+				n.actions()
+			}
 			vui.SecondaryButton("适应视图").OnClick(func() {
 				d.st.Fit(d.g, d.reg)
 			})
@@ -149,7 +196,9 @@ func drawNodeCanvas(n nodeCanvas) {
 
 // drawNodeEditor builds the sample's canvas for one background style.
 func drawNodeEditor(d *nodeDemo, n nodeCanvas, bg vui.NodeEditorBackgroundStyle) {
-	vui.NodeEditor(vui.NodeEditorProps{Graph: d.g, Registry: d.reg, State: d.st, AccessibleName: n.label, Events: vui.NodeEditorEvents{
+	behavior := n.behavior
+	behavior.ReadOnly = !n.editable
+	vui.NodeEditor(vui.NodeEditorProps{Graph: d.g, Registry: d.reg, State: d.st, Runtime: n.runtime, AccessibleName: n.label, Labels: n.labels, Events: vui.NodeEditorEvents{
 		OnSelectionChange: func(sel graph.Selection) {
 			next := graph.NodeID(0)
 			for id := range sel.Nodes.All() {
@@ -158,7 +207,7 @@ func drawNodeEditor(d *nodeDemo, n nodeCanvas, bg vui.NodeEditorBackgroundStyle)
 			}
 			d.sel.Set(next)
 		},
-	}, Behavior: vui.NodeEditorBehavior{ReadOnly: true}, Style: vui.NodeEditorStyle{Background: vui.NodeEditorBackground{Style: bg}, Renderers: n.renderers, EdgeRenderer: n.edge, TypeColors: n.typeColors}})
+	}, Behavior: behavior, Style: vui.NodeEditorStyle{Background: vui.NodeEditorBackground{Style: bg}, Renderers: n.renderers, Decorators: n.decorators, Widgets: n.widgets, EdgeRenderer: n.edge, TypeColors: n.typeColors, GroupColors: n.groupColors}})
 }
 
 // nodeBackgroundStyle maps the gallery's segment order to the kit's styles.
