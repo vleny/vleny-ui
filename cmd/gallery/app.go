@@ -52,9 +52,9 @@ type gallery struct {
 	// jumpServed is the last request the page builder scrolled to, so a
 	// rebuild from any other signal does not scroll again.
 	jumpServed int
-	// part is the component a family page shows in the compact layout. The
-	// folded rail lists families only, so the page keeps this choice itself;
-	// a wide window lists the components in the sidebar and leaves it unused.
+	// part is the component the family page draws. The sidebar and the palette
+	// write it through the page; the page's own picker, shown when the
+	// navigation is a rail, writes it directly.
 	part   *ui.Signal[string]
 	folded *ui.Signal[bool]
 	// narrow is the compact size tier, kept in step with the window's width.
@@ -110,13 +110,13 @@ type gallery struct {
 
 	// WinUI gap controls. Each keeps its own value so two samples never edit
 	// one.
-	toggleBold, toggleItalic, toggleWrap *ui.Signal[bool]
-	selectAll                            *ui.Signal[ui.CheckState]
-	menuSort                             *ui.Signal[string]
-	ticks                                *ui.Signal[float64]
-	secret, amount, city                 *ui.Signal[string]
-	rating                               *ui.Signal[int]
-	gridSel                              *ui.Signal[int]
+	toggleBold, toggleItalic, toggleWrap  *ui.Signal[bool]
+	selectAll                             *ui.Signal[ui.CheckState]
+	menuSort                              *ui.Signal[string]
+	ticks, coarse                         *ui.Signal[float64]
+	secret, confirm, amount, weight, city *ui.Signal[string]
+	rating, ratingTen                     *ui.Signal[int]
+	gridSel                               *ui.Signal[int]
 
 	// Pickers.
 	fruit, combo *ui.Signal[string]
@@ -273,10 +273,14 @@ func newGallery() *gallery {
 		selectAll:    ui.NewSignal(ui.CheckMixed),
 		menuSort:     ui.NewSignal("name"),
 		ticks:        ui.NewSignal(40.0),
+		coarse:       ui.NewSignal(75.0),
 		secret:       ui.NewSignal(""),
+		confirm:      ui.NewSignal(""),
 		amount:       ui.NewSignal("1234.50"),
+		weight:       ui.NewSignal("12.5"),
 		city:         ui.NewSignal(""),
 		rating:       ui.NewSignal(3),
+		ratingTen:    ui.NewSignal(7),
 		gridSel:      ui.NewSignal(-1),
 
 		fruit: ui.NewSignal(""),
@@ -468,8 +472,14 @@ func (g *gallery) collapseAll() {
 
 // openPalette starts a command session with a clean query and cursor.
 func (g *gallery) openPalette() {
+	g.openPaletteQuery("")
+}
+
+// openPaletteQuery starts a command session with query already typed, so a
+// sample can show filtering without a keystroke.
+func (g *gallery) openPaletteQuery(query string) {
 	g.paletteOpen.Set(true)
-	g.paletteQuery.Set("")
+	g.paletteQuery.Set(query)
 	g.paletteCursor.Set(0)
 }
 
@@ -661,28 +671,26 @@ func (g *gallery) drawPage() {
 		// at phone width; the action stays because it opens the palette.
 		subtitle = ""
 	}
-	// A phone draws one component of the family, because the rail cannot
-	// offer the components, so the page carries a picker of its own. A family
-	// whose samples fill the window draws one at a time on every width too: a
-	// canvas takes the page's room, so stacking several would push all but the
-	// first below the fold.
+	// A family page draws one component: the sidebar lists the family's
+	// components, so stacking them all into the page would push every sample
+	// after the first below the fold. A phone or a folded rail cannot offer the
+	// components, so the page carries a picker of its own.
 	folded := g.folded.Get() || narrow
-	onePart := (narrow || p.oneAtATime) && len(p.parts) > 0
 	var part partDef
-	if onePart {
+	if len(p.parts) > 0 {
 		part = g.compactPart(p)
 	}
 	demoui.PageHeader(p.title, subtitle, action)
-	if onePart && folded {
+	if folded {
 		// The rail lists families, not the components a family holds, so the
 		// page offers them itself.
 		g.drawPartBar(p)
 	}
 	// A key per page gives each one its own subtree, so switching pages starts
-	// at the top instead of inheriting the last offset. A narrow page keys its
+	// at the top instead of inheriting the last offset. A family page keys its
 	// component too, so switching components also starts there.
 	key := "page:" + p.id
-	if onePart {
+	if len(p.parts) > 0 {
 		key += "/" + part.id
 	}
 	root := ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Key(key)
@@ -694,13 +702,7 @@ func (g *gallery) drawPage() {
 				}
 				return
 			}
-			if onePart {
-				g.drawPart(part, req)
-				return
-			}
-			for _, part := range p.parts {
-				g.drawPart(part, req)
-			}
+			g.drawPart(part, req)
 		})
 	})
 }
