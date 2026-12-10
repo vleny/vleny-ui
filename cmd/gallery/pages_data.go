@@ -360,6 +360,25 @@ func drawProgress(g *gallery) {
 				vui.Progress(bar.value, vui.ProgressProps{Tone: bar.tone}).Label(bar.name)
 			})
 		}
+		demoui.Section("ProgressRing", "顶部起顺时针", func() {
+			ui.Row().Style(s.Gap(24), s.Align(s.Center)).Children(func() {
+				for _, ring := range []struct {
+					name  string
+					value float32
+					tone  vui.Tone
+				}{
+					{"上传", 0.64, vui.ToneNeutral},
+					{"检查", 1, vui.ToneSuccess},
+					{"同步", 0.32, vui.ToneWarning},
+					{"失败", 0.12, vui.ToneError},
+				} {
+					ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
+						vui.ProgressRing(ring.value, vui.ProgressRingProps{Size: 32, Tone: ring.tone}).Label(ring.name)
+						ui.Text(ring.name).Style(s.FontSize(vui.MetaSize), s.TextColor(tk.TextSecondary))
+					})
+				}
+			})
+		})
 	})
 }
 

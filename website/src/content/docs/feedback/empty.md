@@ -3,7 +3,7 @@ title: "Empty"
 summary: "区域尚无内容时的空状态。"
 entries:
   - "Empty"
-order: 5
+order: 6
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/empty.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Empty"
 ---

@@ -3,7 +3,7 @@ title: "ToastViewport"
 summary: "窗口角落的提示堆栈。"
 entries:
   - "ToastViewport"
-order: 6
+order: 7
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/toast.go"
 api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#ToastViewport"
 ---
