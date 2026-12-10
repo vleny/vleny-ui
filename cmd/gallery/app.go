@@ -946,16 +946,22 @@ func (g *gallery) drawToolbar() {
 
 // drawStatus builds the bottom band with the current page and the shortcut.
 func (g *gallery) drawStatus() {
-	vui.StatusBar(func() {
-		vui.StatusItem("Vleny UI", "组件画廊", nil)
-		p, part := selection(g.page.Get())
-		vui.StatusItem(p.title, "", nil)
-		if part != nil {
-			vui.StatusItem(part.label, "", nil)
-		}
-		vui.StatusSpacer()
-		vui.StatusItem(shortcutLabel()+" K", "打开命令面板", nil)
-		vui.StatusItemColor("MyGo", "底层框架", s.Palette.Success, nil)
+	vui.StatusBar(vui.StatusBarProps{Label: "窗口状态"}, func() {
+		vui.StatusLeading(func() {
+			vui.StatusItem("Vleny UI", vui.StatusItemProps{Tooltip: "组件画廊"})
+			p, part := selection(g.page.Get())
+			vui.StatusItem(p.title, vui.StatusItemProps{})
+			if part != nil {
+				vui.StatusItem(part.label, vui.StatusItemProps{})
+			}
+		})
+		vui.StatusTrailing(func() {
+			vui.StatusItem(shortcutLabel()+" K", vui.StatusItemProps{
+				Icon:    vui.Icon("terminal"),
+				Tooltip: "打开命令面板",
+			})
+			vui.StatusItem("MyGo", vui.StatusItemProps{Tone: vui.ToneSuccess, Tooltip: "底层框架"})
+		})
 	})
 }
 

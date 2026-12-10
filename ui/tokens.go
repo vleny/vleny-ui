@@ -25,6 +25,15 @@ const (
 	statusBarPaddingX   float32 = 12
 	statusBarGap        float32 = 8
 	statusItemPaddingX  float32 = 8
+	// statusItemGap separates a status entry's glyph and spinner from its text.
+	// The caption's 12/18 pair leaves room for the 16 glyph in the 24 entry.
+	statusItemGap          float32 = 6
+	statusItemGlyphSize    float32 = 16
+	statusItemProgressSize float32 = 16
+	// statusDividerWidth and statusDividerHeight size the rule between two
+	// groups of status entries; the height clears the single-line text.
+	statusDividerWidth  float32 = 1
+	statusDividerHeight float32 = 12
 )
 
 // The page frame: the head, the toolbar, the two sidebars and the column every

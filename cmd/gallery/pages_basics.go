@@ -362,6 +362,81 @@ func drawCommandBar(g *gallery) {
 	})
 }
 
+// drawStatusBar shows the band's entry shapes: the two edge groups, icons and
+// tones, a spinner, a compact icon row, a long value and a disabled action.
+func drawStatusBar(g *gallery) {
+	ui.Column().Style(style.Gap(24)).Children(func() {
+		statusBarSample("分组、图标与色调", func() {
+			vui.StatusBar(vui.StatusBarProps{Label: "状态栏：分组与色调"}, func() {
+				vui.StatusLeading(func() {
+					vui.StatusItem("就绪", vui.StatusItemProps{Icon: vui.Icon("circle-check")})
+					vui.StatusItem("main", vui.StatusItemProps{Icon: vui.Icon("git-branch"), Tooltip: "当前分支"})
+					vui.StatusDivider()
+					vui.StatusItem("3 个问题", vui.StatusItemProps{
+						Icon: vui.Icon("circle-alert"), Tone: vui.ToneWarning, Filled: true,
+						OnClick: func() { g.lastAction.Set("查看问题") },
+					})
+				})
+				vui.StatusTrailing(func() {
+					vui.StatusItem("同步中", vui.StatusItemProps{Progress: true, Tone: vui.ToneInfo})
+					vui.StatusItem("UTF-8", vui.StatusItemProps{})
+					vui.StatusItem("Go", vui.StatusItemProps{
+						Tone: vui.ToneSuccess, Filled: true,
+						OnClick: func() { g.lastAction.Set("Go 语言") },
+					})
+				})
+			})
+		})
+		statusBarSample("紧凑条目", func() {
+			vui.StatusBar(vui.StatusBarProps{Label: "状态栏：紧凑条目"}, func() {
+				vui.StatusTrailing(func() {
+					vui.StatusItem("分支", vui.StatusItemProps{
+						Icon: vui.Icon("git-branch"), Compact: true, Tooltip: "当前分支：main",
+						OnClick: func() { g.lastAction.Set("分支") },
+					})
+					vui.StatusItem("同步", vui.StatusItemProps{
+						Icon: vui.Icon("refresh-cw"), Compact: true, Tooltip: "同步",
+						OnClick: func() { g.lastAction.Set("同步") },
+					})
+					vui.StatusItem("网络", vui.StatusItemProps{
+						Icon: vui.Icon("wifi"), Compact: true, Tooltip: "网络正常",
+						OnClick: func() { g.lastAction.Set("网络") },
+					})
+				})
+			})
+		})
+		statusBarSample("长文本、禁用与占位", func() {
+			vui.StatusBar(vui.StatusBarProps{Label: "状态栏：长文本与禁用"}, func() {
+				vui.StatusLeading(func() {
+					vui.StatusItem("src/components/statusbar/statusbar.go", vui.StatusItemProps{
+						Icon: vui.Icon("file-text"), MaxWidth: 240,
+					})
+				})
+				vui.StatusTrailing(func() {
+					vui.StatusItem("UTF-8", vui.StatusItemProps{HideBelow: 700})
+					vui.StatusItem("发布", vui.StatusItemProps{
+						Icon: vui.Icon("cloud-upload"), Disabled: true, DisabledTip: "没有可发布的版本",
+						OnClick: func() { g.lastAction.Set("发布") },
+					})
+				})
+			})
+		})
+		ui.Show(func() bool { return g.lastAction.Get() != "" }, func() {
+			ui.Text(func() string { return "最近动作：" + g.lastAction.Get() }).Style(
+				style.FontSize(vui.MetaSize), style.FixedLineHeight(vui.MetaLine),
+				style.TextColor(style.Palette.TextMuted))
+		})
+	})
+}
+
+// statusBarSample puts one band under an inline label.
+func statusBarSample(label string, body func()) {
+	ui.Column().Style(style.Width(style.Fill), style.Gap(6)).Children(func() {
+		demoui.InlineLabel(label)
+		body()
+	})
+}
+
 // drawToggleButton shows the toggle button sample.
 func drawToggleButton(g *gallery) {
 	ui.Column().Style(style.Gap(16)).Children(func() {

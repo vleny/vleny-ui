@@ -50,10 +50,11 @@ var pages = []pageDef{
 	},
 	{
 		id: "page", label: "页面骨架", title: "页面骨架",
-		subtitle: "命令栏把 primary 与 secondary 命令组织在一条带上。",
+		subtitle: "命令栏把 primary 与 secondary 命令组织在一条带上，状态栏承接窗口底部的全局与上下文状态。",
 		icon:     "panel-top",
 		parts: []partDef{
 			{id: "page/commandbar", label: "命令栏", note: "图标、标签、切换、菜单与尾部溢出。", icon: "panel-top", body: drawCommandBar},
+			{id: "page/statusbar", label: "状态栏", note: "前缘与后缘分组的条目、图标、色调、进度、紧凑形态与禁用。", icon: "panel-bottom", body: drawStatusBar},
 		},
 	},
 	{
