@@ -704,9 +704,11 @@ func (g *gallery) drawPage() {
 				if p.draw != nil {
 					p.draw(g)
 				}
+				g.drawRelated(p, p.id, nil)
 				return
 			}
 			g.drawPart(part, req)
+			g.drawRelated(p, part.id, &part)
 		})
 	})
 }
