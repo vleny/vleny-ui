@@ -551,7 +551,8 @@ type NodeEditorEvents struct {
 }
 
 // NodeEditorBehavior toggles the editor's optional gestures and limits.
-// Its zero value is a plain editable canvas with alignment guides.
+// Its zero value is a plain editable canvas with alignment guides, resize
+// handles and group frames that grow to keep their members inside.
 type NodeEditorBehavior struct {
 	// ReadOnly keeps selection, pan and zoom but refuses every edit.
 	ReadOnly bool
@@ -559,17 +560,21 @@ type NodeEditorBehavior struct {
 	SnapToGrid bool
 	// DisableSnapAlign turns off the alignment guides a drag snaps to.
 	DisableSnapAlign bool
-	// Resizable lets a drag on a node's corner or top/bottom edge handle
-	// change its size through the history. Off by default; the left and right
-	// edges stay ports, so width changes come from the corners.
-	Resizable bool
-	// AutoFitGroups grows a group frame at the end of a node drag, resize or
-	// membership change so no member sits outside it. It never shrinks a
-	// frame; FitGroup is the explicit way to tighten one. Off by default.
-	AutoFitGroups bool
-	// ResizableAnnotations gives a lone selected note corner and edge handles.
-	// It is separate from Resizable so notes can stay fixed while nodes resize.
-	ResizableAnnotations bool
+	// DisableResizable turns off the resize handles on nodes and groups. By
+	// default a hovered or selected node and a selected group show corner and
+	// top/bottom edge handles, and a drag on one changes the size through the
+	// history. The left and right edges stay ports, so width changes come from
+	// the corners.
+	DisableResizable bool
+	// DisableAutoFitGroups turns off growing a group frame when a node drag,
+	// resize or membership change would leave a member outside it. By default
+	// the frame grows at commit time and never shrinks; FitGroup is the
+	// explicit way to tighten one.
+	DisableAutoFitGroups bool
+	// DisableResizableAnnotations turns off the corner and edge handles on a
+	// lone selected note. It is separate from DisableResizable so notes can
+	// stay fixed while nodes resize.
+	DisableResizableAnnotations bool
 	// InlineTextEditing opens a text field over a note or group title on a
 	// double click instead of sending OnAnnotationDoubleClick or
 	// OnGroupTitleDoubleClick. Off by default.

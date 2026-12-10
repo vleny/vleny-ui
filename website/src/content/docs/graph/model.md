@@ -219,7 +219,7 @@ func (g *Graph) UpdateRules(edit func(*Rules))
 - 实体 map 不导出：用 `Node`、`Port`、`Edge` 等访问器按 ID 读取，用 `Nodes()`、`Edges()` 等迭代器遍历；需要顺序时用 `SortedNodes` 这类方法。图改动必须走 `Graph` 方法、`Command` 或 `History`，否则索引与修订号会落后。
 - 结构规则用 `Rules()` 读取，`SetRules` / `UpdateRules` 修改；它们会推进修订号，让画布的校验缓存失效。
 - 节点参数用 `NewSetNodeData` 生成命令；同一 `gesture` 的连续修改会合并成一步。
-- 组框与成员关系分开存：`Group.Rect`、`Title`、`Color`、`Collapsed` 用 `NewSetGroupStates` 修改，成员的 `Node.Group` 用 `NewSetNodeGroups` 修改；`NewEmptyGroupCommand` 添加空组。组框大小是调用方布局，模型不会按成员自动拟合；画布的 `AutoFitGroups` 只在节点拖动、节点缩放与拖放成员的提交点扩大组框，且只增不减。
+- 组框与成员关系分开存：`Group.Rect`、`Title`、`Color`、`Collapsed` 用 `NewSetGroupStates` 修改，成员的 `Node.Group` 用 `NewSetNodeGroups` 修改；`NewEmptyGroupCommand` 添加空组。组框大小是调用方布局，模型不会按成员自动拟合；画布默认在节点拖动、节点缩放与拖放成员的提交点扩大组框（`Behavior.DisableAutoFitGroups` 可关闭），且只增不减。
 - 删除节点会原子清理依附的边与悬空引用；单独删除边不会删除端口。
 - 边可以带 `Label`，随图存档；`NodeEditor` 默认画在中点，文本与自绘形态由画布决定。
 - 边可以有 `Points` 转折点，随图存档；它们只改变走线与命中，不改变连接。`NewSetEdgePoints` 与 `History` 一起提供可撤销的加点、移点与删点。

@@ -1005,7 +1005,7 @@ func (s *NodeEditorState) commitNodeDrag() {
 		finalGroups[id] = group
 	}
 	var framesBefore, framesAfter map[graph.GroupID]graph.GroupState
-	if s.props.Behavior.AutoFitGroups {
+	if !s.props.Behavior.DisableAutoFitGroups {
 		framesBefore, framesAfter = s.growGroupFrames(g, finalGroups)
 	}
 	// The release frame carries the membership and frame changes, so the

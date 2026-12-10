@@ -473,7 +473,7 @@ func openDocument(path string, reg *graph.Registry) (*document, error) {
 | 只读查看或嵌入预览 | `Behavior.ReadOnly`；选中、平移、缩放与复制仍可用。 |
 | 右下角总览 | `Behavior.Minimap`。 |
 | 拖动吸附网格 | `Behavior.SnapToGrid`，步长取 `Style.Background.Size`。 |
-| 改变节点尺寸 | `Behavior.Resizable`、`Behavior.MinNodeSize`；组框随 `Resizable`，注释用 `ResizableAnnotations`。 |
+| 改变节点尺寸 | `Behavior.DisableResizable`、`Behavior.MinNodeSize`；组框随 `DisableResizable`，注释用 `DisableResizableAnnotations`。 |
 | 框选成组 / 圈出空组 | `NodeEditorState.GroupSelection()` / `BeginGroupRegion()`。 |
 | 对齐、分布、置顶 | `AlignSelection`、`DistributeSelection`、`RaiseSelection`。 |
 | 收进子图 / 展开 | `CollapseSelection`、`ExpandSelection`、`EnterSubgraph`。 |
@@ -558,22 +558,22 @@ func NodeEditor(p NodeEditorProps) ui.Element
 
 ```go title="type" sig
 type NodeEditorBehavior struct {
-	ReadOnly                  bool
-	SnapToGrid                bool
-	DisableSnapAlign          bool
-	Resizable                 bool
-	ResizableAnnotations      bool
-	InlineTextEditing         bool
-	RaiseOnSelect             bool
-	Minimap                   bool
-	EdgeStyle                 NodeEditorEdgeStyle
-	Links                     NodeEditorLinkOptions
-	LinkVisibility            NodeEditorLinkVisibility
-	DoubleClickEntersSubgraph bool
-	AddSearch                 bool
-	MinNodeSize               graph.Size
-	MinZoom, MaxZoom          float64
-	WidgetMinZoom             float64
+	ReadOnly                    bool
+	SnapToGrid                  bool
+	DisableSnapAlign            bool
+	DisableResizable            bool
+	DisableResizableAnnotations bool
+	InlineTextEditing           bool
+	RaiseOnSelect               bool
+	Minimap                     bool
+	EdgeStyle                   NodeEditorEdgeStyle
+	Links                       NodeEditorLinkOptions
+	LinkVisibility              NodeEditorLinkVisibility
+	DoubleClickEntersSubgraph   bool
+	AddSearch                   bool
+	MinNodeSize                 graph.Size
+	MinZoom, MaxZoom            float64
+	WidgetMinZoom               float64
 }
 ```
 
@@ -582,9 +582,9 @@ type NodeEditorBehavior struct {
 | ReadOnly | 保留选中、平移与缩放，拒绝一切修改。 |
 | SnapToGrid | 拖动与缩放吸附网格；`Style.Background.Size` 为零时取 `nodeGridSize`。 |
 | DisableSnapAlign | 关闭拖动时对其他节点边缘与中心的对齐参考线。 |
-| Resizable | 开启节点与组框的缩放：节点在悬停或单选、组在单选时显示四角与上下边中点手柄。零值关闭。 |
-| AutoFitGroups | 节点拖动、节点缩放或节点加入组时，在提交时把仍包含这些节点的组框扩大到成员外接范围（含标题栏与内边距）；只增不减，收紧仍用 `FitGroup`。零值关闭。 |
-| ResizableAnnotations | 单选注释时显示缩放框与手柄；与节点的 `Behavior.Resizable` 分开，零值关闭。 |
+| DisableResizable | 关闭节点与组框的缩放。默认节点在悬停或单选、组在单选时显示四角与上下边中点手柄。 |
+| DisableAutoFitGroups | 关闭组框自动扩容。默认在节点拖动、节点缩放或节点加入组时，在提交时把仍包含这些节点的组框扩大到成员外接范围（含标题栏与内边距）；只增不减，收紧仍用 `FitGroup`。 |
+| DisableResizableAnnotations | 关闭注释缩放。默认单选注释时显示缩放框与手柄；与节点的 `Behavior.DisableResizable` 分开。 |
 | InlineTextEditing | 双击注释或组标题时在画布上打开真实文本控件；关闭时只发对应的双击回调。 |
 | RaiseOnSelect | 按下节点时把它的 `Z` 抬高到最上层；表现顺序修改，不进撤销历史。 |
 | Minimap | 右下角显示小地图；点击或拖动平移视图，不编辑图。 |
@@ -923,19 +923,19 @@ type EdgeMarkerView struct {
 - 只渲染视口内的节点与边，长图滚动与框选不遍历整张图。
 - 节点主体、端口、连线与选中轮廓每帧重画；几何只在图修订号或注册表变化时重建。
 - 缩得很小时节点退化为单块填充、连线退化为直线，不为看不见的文字和端口付代价。
-- `Behavior.Resizable` 只在节点未被折叠时给出手柄：四角同时改宽高，上下边中点只改高；左右边留给端口，宽度从四角改变。
+- 节点缩放默认开启，且只在节点未被折叠时给出手柄：四角同时改宽高，上下边中点只改高；左右边留给端口，宽度从四角改变。`Behavior.DisableResizable` 可关闭。
 - 手柄按屏幕 DIP 保持大小，缩放画布不改变抓取面积；节点在屏幕上小到放不下独立手柄时不显示。
 - 按住 `Shift` 拖角保持起始宽高比，只作用于单个节点；多选时各节点按同一增量缩放。
 - 西侧与北侧手柄移动被拖的边，另一侧保持不动；某个节点缩到最小值后停住，不会越过。
 - `MinNodeSize` 为零时，默认最小高度保留标题与端口行；显式设置的两个分量各自覆盖默认。
 - `Behavior.SnapToGrid` 开启时被拖动的边吸附网格。拖动过程中的每一帧写入同一个 gesture，整段缩放一次撤销。
 - 松开时发出一次 `NodeEditorChangeResize`，`Nodes` 是被缩放的节点；`Escape` 取消并回到按下时的尺寸，不发变更。
-- `ReadOnly` 下不显示也不接受手柄；`Behavior.Resizable` 为零值时手柄与缩放都不存在。
+- `ReadOnly` 下不显示也不接受手柄；`Behavior.DisableResizable` 为非零值时手柄与缩放都不存在，注释缩放另由 `Behavior.DisableResizableAnnotations` 控制。
 - 组框画在节点与连线之下；标题栏或组框边缘可拖动整组，双击标题栏折叠或展开。组框内部仍是画布，拖动那里照常框选或平移。
 - 节点、端口与连线总是先拿命中，组框不会挡住它们；`NodeEditorState.BeginGroupRegion` 待命后可在空白处拖出矩形直接建空组。折叠后只画标题栏，跨组连线锚定到标题栏朝向另一端的一侧，展开时按原端口恢复。
 - 组框缩放手柄与节点手柄同样按屏幕 DIP 保持大小，只在单选一个展开的组时出现；最小尺寸是成员外接范围加标题栏与内边距，不会压住标题栏或盖住成员。
 - 节点拖动时，指针所在的组框会描边提示；释放后拖动的节点加入该组。指针不在任何组框内时，中心离开原组框的节点被移出。成员归属只改节点 `Group` 字段，不断开也不重连边。
-- 开启 `Behavior.AutoFitGroups` 后，节点拖动、节点缩放或节点加入组在提交时扩大仍包含这些节点的组框，只增不减；手动留出的空白保留，收紧仍用 `FitGroup`。拖动过程中不改框，松开时一次落位，移动、成员与框变化共用一条历史。
+- 默认开启组框自动扩容：节点拖动、节点缩放或节点加入组在提交时扩大仍包含这些节点的组框，只增不减；手动留出的空白保留，收紧仍用 `FitGroup`。设置 `Behavior.DisableAutoFitGroups` 后组框保持调用方的布局。拖动过程中不改框，松开时一次落位，移动、成员与框变化共用一条历史。
 - 设置 `Labels.FitGroup` 后，展开的组标题栏在悬停或单选该组时，右侧出现收紧按钮；点击等同 `FitGroup(id)`。按钮按屏幕 DIP 保持大小，触屏、`ReadOnly` 与标题栏过小时不显示。
 - 组框颜色只来自 `GroupColors` 映射：调用方给 `Group.Color` 一个键，控件用映射出的颜色染组框与标题栏，缺失时保持主题默认。
 - 边的标签默认画在曲线中点上方的小胶囊上，用主题令牌填充与描边；文本为空或缩放低于连线 LOD 时不画。

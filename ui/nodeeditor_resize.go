@@ -85,7 +85,7 @@ func (s *NodeEditorState) resizeHandleRadius() float32 {
 // canResizeNode reports whether the node may show and use resize handles. A
 // collapsed node draws no body, so it has no handle either.
 func (s *NodeEditorState) canResizeNode(node graph.NodeID) bool {
-	if !s.props.Behavior.Resizable || s.props.Behavior.ReadOnly {
+	if s.props.Behavior.DisableResizable || s.props.Behavior.ReadOnly {
 		return false
 	}
 	if s.active == nil {
@@ -133,7 +133,7 @@ func (s *NodeEditorState) nodeResizeHandleAt(node graph.NodeID, world graph.Poin
 // outside the rect, and at low zoom a bottom corner can sit inside the bottom
 // port's hit radius, where the handle is the more deliberate target.
 func (s *NodeEditorState) nodeResizeHandleUnder(world graph.Point) (graph.NodeID, nodeEditorResizeHandle) {
-	if !s.props.Behavior.Resizable || s.props.Behavior.ReadOnly || s.active == nil {
+	if s.props.Behavior.DisableResizable || s.props.Behavior.ReadOnly || s.active == nil {
 		return 0, nodeResizeNone
 	}
 	radius := float64(s.resizeHandleRadius()) / s.View.Normalized().Zoom
@@ -354,7 +354,7 @@ func (s *NodeEditorState) commitNodeResize() {
 	if !rz.active || !rz.applied {
 		return
 	}
-	if g := s.active; g != nil && s.props.Behavior.AutoFitGroups {
+	if g := s.active; g != nil && !s.props.Behavior.DisableAutoFitGroups {
 		after := make(map[graph.NodeID]graph.NodeState, len(rz.nodes))
 		finalGroups := make(map[graph.NodeID]graph.GroupID, len(rz.nodes))
 		for _, id := range rz.nodes {
@@ -395,7 +395,7 @@ func nodeResizeCursor(h nodeEditorResizeHandle) style.CursorShape {
 // the hovered node, or a lone selected node. A large selection does not paint
 // hundreds of handles.
 func (s *NodeEditorState) resizeHandleNodes() []graph.NodeID {
-	if !s.props.Behavior.Resizable || s.props.Behavior.ReadOnly || s.active == nil {
+	if s.props.Behavior.DisableResizable || s.props.Behavior.ReadOnly || s.active == nil {
 		return nil
 	}
 	if s.input.mode == modeResize && s.input.resize.active {
@@ -453,7 +453,7 @@ func (s *NodeEditorState) drawResizeHandles(p *ui.Painter, ox, oy float32) {
 
 // canResizeAnnotation reports whether a note may show and use frame handles.
 func (s *NodeEditorState) canResizeAnnotation(id graph.AnnotationID) bool {
-	if !s.props.Behavior.ResizableAnnotations || s.props.Behavior.ReadOnly || s.active == nil {
+	if s.props.Behavior.DisableResizableAnnotations || s.props.Behavior.ReadOnly || s.active == nil {
 		return false
 	}
 	a := s.active.Annotation(id)
@@ -485,7 +485,7 @@ func (s *NodeEditorState) annotationResizeHandleNear(id graph.AnnotationID, worl
 
 // annotationResizeHandleUnder finds the handle of the lone selected note.
 func (s *NodeEditorState) annotationResizeHandleUnder(world graph.Point) (graph.AnnotationID, nodeEditorResizeHandle) {
-	if !s.props.Behavior.ResizableAnnotations || s.props.Behavior.ReadOnly || s.active == nil {
+	if s.props.Behavior.DisableResizableAnnotations || s.props.Behavior.ReadOnly || s.active == nil {
 		return 0, nodeResizeNone
 	}
 	ids := s.Selection.AnnotationIDs()
@@ -599,7 +599,7 @@ func (s *NodeEditorState) commitAnnotationResize() {
 // resizeHandleAnnotation picks the note whose frame handles to draw: the one
 // being resized or the lone selected one.
 func (s *NodeEditorState) resizeHandleAnnotation() graph.AnnotationID {
-	if !s.props.Behavior.ResizableAnnotations || s.props.Behavior.ReadOnly || s.active == nil {
+	if s.props.Behavior.DisableResizableAnnotations || s.props.Behavior.ReadOnly || s.active == nil {
 		return 0
 	}
 	if s.input.mode == modeAnnotationResize && s.input.aresize.active {

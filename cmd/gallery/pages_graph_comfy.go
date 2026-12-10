@@ -326,6 +326,7 @@ func drawComfyGraph(g *gallery) {
 			AddEmpty:       "没有匹配的节点",
 			AddAnchor:      "添加锚点",
 			RemoveAnchor:   "删除锚点",
+			FitGroup:       "收紧组框",
 			Menu: vui.NodeEditorMenuLabels{
 				Copy:     "复制",
 				Cut:      "剪切",

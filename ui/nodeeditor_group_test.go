@@ -12,7 +12,7 @@ import (
 func nodeEditorResizableTester(t *testing.T, g *graph.Graph, r *graph.Registry, st *NodeEditorState) *ui.Tester {
 	t.Helper()
 	return ui.NewTester(func() {
-		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph", Behavior: NodeEditorBehavior{Resizable: true}})
+		NodeEditor(NodeEditorProps{Graph: g, Registry: r, State: st, AccessibleName: "Graph"})
 	}, 600, 400)
 }
 
@@ -178,7 +178,6 @@ func nodeEditorGroupTester(t *testing.T, g *graph.Graph, r *graph.Registry, st *
 	return ui.NewTester(func() {
 		NodeEditor(NodeEditorProps{
 			Graph: g, Registry: r, State: st, AccessibleName: "Graph",
-			Behavior: NodeEditorBehavior{Resizable: true, AutoFitGroups: true},
 		})
 	}, 600, 400)
 }
@@ -582,7 +581,14 @@ func TestNodeEditorDragsGroupByRim(t *testing.T) {
 func TestNodeEditorNodeKeepsPressOnGroupCorner(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()
-	tr := nodeEditorTester(t, g, r, st)
+	// Auto-fit would grow the frame with the node and hide whether the press
+	// went to the node, so this gesture test keeps frames fixed.
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
+			Graph: g, Registry: r, State: st, AccessibleName: "Graph",
+			Behavior: NodeEditorBehavior{DisableAutoFitGroups: true},
+		})
+	}, 600, 400)
 	src, _ := sampleNodes(t, g)
 	tr.Frame()
 
