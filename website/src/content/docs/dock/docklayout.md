@@ -53,7 +53,7 @@ layout := &vui.DockLayout{
 
 `Root` 是分栏树；`nil` 表示没有树，dock 仍然画边缘面板与浮窗。`Borders` 每边最多一个，内部还可以放多个工具分组。`Floating` 按绘制顺序排列，`AlwaysOnTop` 的浮窗总在普通浮窗之上。`Maximized` 存单独显示的宿主 ID：树里标签组的 ID、边缘工具分组的 ID 或浮窗 ID；空字符串表示不最大化。
 
-`EdgeAlign` 决定四条边在拐角处谁让位：默认的 `DockEdgeAlignSide` 让左右面板通顶通底，上下面板夹在中间；`DockEdgeAlignBar` 反过来，让底部和顶部通左通右，适合长日志或宽面板。
+`EdgeAlign` 决定四条边在拐角处谁让位：默认的 `DockEdgeAlignSide` 让左右面板通顶通底，上下面板夹在中间；`DockEdgeAlignBar` 反过来，让底部和顶部通左通右，适合长日志或宽面板；`DockEdgeAlignAuto` 按 dock 当前盒子的宽高自动选择，宽大于等于高时用侧栏通高，否则用横栏通宽。
 
 布局指针要长期持有。拖放、菜单、键盘和命令都会改写它；传给 `Dock` 的应当是这个指针，而不是每帧新建的副本。
 
@@ -231,6 +231,7 @@ type DockEdgeAlign string
 const (
     DockEdgeAlignSide DockEdgeAlign = "side"
     DockEdgeAlignBar  DockEdgeAlign = "bar"
+    DockEdgeAlignAuto DockEdgeAlign = "auto"
 )
 ```
 
@@ -290,7 +291,7 @@ func DockRemoveTab(l *DockLayout, id string) bool
 | --- | --- | --- |
 | Version | int | 存档的 schema 版本。`0` 表示编号之前的旧形态，按当前版本读取；`DockEncode` 写 `DockSchemaVersion`。 |
 | Root | *DockNode | 分栏与标签组的树；`nil` 时 dock 只画边缘与浮窗。 |
-| EdgeAlign | DockEdgeAlign | 拐角让位规则：`DockEdgeAlignSide`（默认）让左右通高，`DockEdgeAlignBar` 让上下通宽。 |
+| EdgeAlign | DockEdgeAlign | 拐角让位规则：`DockEdgeAlignSide`（默认）让左右通高，`DockEdgeAlignBar` 让上下通宽，`DockEdgeAlignAuto` 按宽高自动选择。 |
 | Borders | []DockBorder | 贴边的面板；每边最多一个。 |
 | Floating | []DockFloat | 浮窗，按顺序画在树与边缘之上。 |
 | Maximized | string | 单独显示的宿主 ID：标签组、边缘工具分组或浮窗；空字符串表示不最大化。 |
@@ -364,6 +365,7 @@ func DockRemoveTab(l *DockLayout, id string) bool
 | --- | --- | --- | --- |
 | `DockEdgeAlignSide`（零值） | 通顶通底 | 从左右面板之间穿过 | 宽屏，侧栏常驻 |
 | `DockEdgeAlignBar` | 从上下栏之间穿过 | 通左通右 | 长日志、宽底栏，需要整行宽度 |
+| `DockEdgeAlignAuto` | 盒宽 ≥ 盒高时通顶通底 | 盒宽 < 盒高时通左通右 | 窗口尺寸不固定，宽屏优先 |
 
 覆盖（`Overlay`）面板的尺寸仍由 `Size` 决定，位置跟着它所属的边，不受 `EdgeAlign` 影响。`EdgeAlign` 只改拐角归属，不改变轨道贴边、面板在轨道内侧的规则。
 
