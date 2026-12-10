@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 )
 
 // DockSchemaVersion is the layout shape DockEncode writes and DockDecode
@@ -232,12 +233,17 @@ func DockClone(l *DockLayout) *DockLayout {
 		return nil
 	}
 	dockCheckDepth(l.Root)
-	out := &DockLayout{Version: l.Version, Maximized: l.Maximized}
+	out := &DockLayout{
+		Version:   l.Version,
+		EdgeAlign: l.EdgeAlign,
+		Maximized: l.Maximized,
+	}
 	out.Root = dockCloneNode(l.Root)
 	if l.Borders != nil {
 		out.Borders = make([]DockBorder, len(l.Borders))
 		for i, b := range l.Borders {
 			b.Tabs = append([]DockTab(nil), b.Tabs...)
+			b.ViewSizes = maps.Clone(b.ViewSizes)
 			out.Borders[i] = b
 		}
 	}

@@ -184,6 +184,16 @@ type DockBorder struct {
 	// them, and they overlay the layout instead of shrinking it.
 	AutoHide bool `json:"autoHide,omitempty"`
 	Overlay  bool `json:"overlay,omitempty"`
+	// RememberSizes gives each chosen view back the depth it last took, kept
+	// in ViewSizes by tab ID, instead of one depth for the whole border. It
+	// acts while one group shows; a border that stacks several groups shares
+	// one depth, so there is no per-view size to restore. A view without a
+	// remembered depth keeps the border's current one.
+	RememberSizes bool `json:"rememberSizes,omitempty"`
+	// ViewSizes holds the depths RememberSizes keeps, by tab ID. A tab
+	// without an ID is not remembered, since it has no identity to come back
+	// to.
+	ViewSizes map[string]float32 `json:"viewSizes,omitempty"`
 }
 
 // DockBorderGroup is one tool group of an edge border: its tabs, the chosen
@@ -505,6 +515,9 @@ func (s *dockRenderState) build() {
 	s.tk = theme.Of()
 	dockCheckDepth(s.layout.Root)
 	dockNormalize(s.layout)
+	// A border that remembers its views takes the chosen one's depth before
+	// the strips and panels read the model.
+	dockRestoreBorderSizes(s.layout)
 	// What this build made and chose, compared with what the build before
 	// left, for the lifecycle and drag events.
 	s.built = map[string]DockTab{}
@@ -762,6 +775,15 @@ func dockNormalize(l *DockLayout) {
 		edges[b.Edge] = true
 		if b.Size <= 0 {
 			b.Size = DockBorderSize
+		}
+		// A remembered depth below the divider's floor cannot be drawn, and
+		// one without an ID names no view to come back to.
+		for id, size := range b.ViewSizes {
+			if id == "" || size <= 0 {
+				delete(b.ViewSizes, id)
+				continue
+			}
+			b.ViewSizes[id] = max(size, dockBorderMin)
 		}
 		b.Selected = dockClampIndex(b.Selected, len(b.Tabs))
 		for j := range b.Groups {
