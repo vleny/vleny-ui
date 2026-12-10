@@ -878,15 +878,34 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 	if s.bundleCoversAt(ids, at) != nil {
 		return
 	}
-	// Order the wires exactly as the tie will: by where they cross the band.
+	// Lay the new tie out together with the ties these wires already cross, so
+	// the ghost takes the lanes and band directions the shortcut will leave
+	// behind: a neighbour reads its run from the new anchor, not the old one.
+	pending := &graph.Bundle{At: at, Edges: ids}
+	touching := make([]*graph.Bundle, 0, 2)
+	seen := make(map[graph.BundleID]bool, 2)
+	for _, id := range ids {
+		for _, b := range s.active.BundlesOfEdge(id) {
+			if b == nil || seen[b.ID] {
+				continue
+			}
+			seen[b.ID] = true
+			touching = append(touching, b)
+		}
+	}
+	dirs := make(map[graph.BundleID]graph.Point, len(touching)+1)
+	lanes := make(map[graph.EdgeID][]nodeLane, len(ids))
+	for _, b := range touching {
+		s.layoutTie(s.active, b, pending, dirs, lanes)
+	}
+	s.layoutTie(s.active, pending, nil, dirs, lanes)
+	flow := dirs[pending.ID]
+
 	type previewWire struct {
 		id       graph.EdgeID
-		key      float64
 		from, to graph.Point
 		points   []graph.Point
 	}
-	flow := s.edgeFlow(ids, at)
-	across := graph.Point{X: -flow.Y, Y: flow.X}
 	wires := make([]previewWire, 0, len(ids))
 	for _, id := range ids {
 		e := s.active.Edge(id)
@@ -897,27 +916,14 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 		if !ok {
 			continue
 		}
-		key := (from.Sub(at).Dot(across) + to.Sub(at).Dot(across)) / 2
-		wires = append(wires, previewWire{id: id, key: key, from: from, to: to, points: e.Points})
+		wires = append(wires, previewWire{id: id, from: from, to: to, points: e.Points})
 	}
 	if len(wires) == 0 {
 		return
 	}
-	sort.SliceStable(wires, func(i, j int) bool {
-		if wires[i].key != wires[j].key {
-			return wires[i].key < wires[j].key
-		}
-		return wires[i].id < wires[j].id
-	})
 	col := s.tk.Accent
 	straight := s.props.Behavior.EdgeStyle == NodeEditorEdgeStraight
-	for i, w := range wires {
-		off := (float64(i) - float64(len(wires)-1)/2) * float64(nodeBundleLane)
-		lane := at.Add(across.Mul(off))
-		dir := flow
-		if w.to.Sub(w.from).Dot(dir) < 0 {
-			dir = dir.Mul(-1)
-		}
+	for _, w := range wires {
 		along := graph.Point{X: 1}
 		if w.to.X < w.from.X {
 			along = graph.Point{X: -1}
@@ -925,12 +931,9 @@ func (s *NodeEditorState) drawBundlePreview(p *ui.Painter, vis graph.Rect, k, zo
 		// Route the ghost the way the tie will: its new lane, the lanes of
 		// ties it already crosses and its waypoints merge in travel order, so
 		// a wire that is tied elsewhere and bent keeps both.
-		lanes := make([]nodeLane, 0, len(s.proj.bundleLanes[w.id])+1)
-		lanes = append(lanes, s.proj.bundleLanes[w.id]...)
-		lanes = append(lanes, nodeLane{at: lane, dir: dir})
 		ghost := s.edgePathThrough(
 			w.from, w.to, along, along, w.to.Sub(w.from),
-			lanes, w.points, straight,
+			lanes[w.id], w.points, straight,
 		)
 		s.strokePathDashed(p, ghost, k, zoom, 1.6, col.Alpha(0.5))
 	}

@@ -123,11 +123,92 @@ func edgeIndexRect(r graph.Rect) graph.Rect {
 	return graph.Rect{X: r.X - pad, Y: r.Y - pad, W: r.W + 2*pad, H: r.H + 2*pad}
 }
 
-// edgeFlow is the average direction the given edges run at at, where a tie
-// cinches them. A preview tie and a real one both turn their band across it.
-// The direction is the wire's own travel there, not the chord between its
-// ports, so a band sits square to a bent wire instead of tilted by the angle
-// across the canvas.
+// bundleFlow is the direction a tie's band crosses at at: the run of its
+// member wires through the point, taken from the ties on either side of it
+// along each wire. A harness is a straight run between two ties, so both read
+// the same chord and stay parallel instead of following each wire's own bend;
+// a lone tie falls back to edgeFlow and still sits square to a bent wire.
+// extra joins the lookup without being in the graph, which lets a preview lay
+// out the ties a tie that does not exist yet would change.
+func (s *NodeEditorState) bundleFlow(g *graph.Graph, ids []graph.EdgeID, at graph.Point, skip graph.BundleID, extra *graph.Bundle) graph.Point {
+	var sum graph.Point
+	tied := false
+	for _, id := range ids {
+		e := g.Edge(id)
+		if e == nil {
+			continue
+		}
+		from, to, ok := s.edgePortPoints(e)
+		if !ok {
+			continue
+		}
+		dir, ok := s.tieRun(g, e, from, to, at, skip, extra)
+		if !ok {
+			continue
+		}
+		sum = sum.Add(dir)
+		tied = true
+	}
+	if l := sum.Length(); tied && l > 0.001 {
+		return sum.Mul(1 / l)
+	}
+	return s.edgeFlow(ids, at)
+}
+
+// tieRun is the direction e runs through at, read from the ties it already
+// crosses: the chord from the tie before at to the tie after it, or the run
+// into at when only one side has a tie. It reports false when at has no other
+// tie on this wire, so a wire with no harness keeps its own direction.
+func (s *NodeEditorState) tieRun(g *graph.Graph, e *graph.Edge, from, to, at graph.Point, skip graph.BundleID, extra *graph.Bundle) (graph.Point, bool) {
+	travel := to.Sub(from)
+	sq := travel.Dot(travel)
+	if sq < 1 {
+		return graph.Point{}, false
+	}
+	progress := func(p graph.Point) float64 { return p.Sub(from).Dot(travel) / sq }
+	here := progress(at)
+	before, after := graph.Point{}, graph.Point{}
+	hasBefore, hasAfter := false, false
+	best, nextBest := math.Inf(-1), math.Inf(1)
+	consider := func(b *graph.Bundle) {
+		if b == nil || b.ID == skip {
+			return
+		}
+		p := progress(b.At)
+		switch {
+		case p < here && p > best:
+			best, before, hasBefore = p, b.At, true
+		case p > here && p < nextBest:
+			nextBest, after, hasAfter = p, b.At, true
+		}
+	}
+	for _, b := range g.BundlesOfEdge(e.ID) {
+		consider(b)
+	}
+	if extra != nil && slices.Contains(extra.Edges, e.ID) {
+		consider(extra)
+	}
+	var run graph.Point
+	switch {
+	case hasBefore && hasAfter:
+		run = after.Sub(before)
+	case hasBefore:
+		run = at.Sub(before)
+	case hasAfter:
+		run = after.Sub(at)
+	default:
+		return graph.Point{}, false
+	}
+	if l := run.Length(); l > 0.001 {
+		return run.Mul(1 / l), true
+	}
+	return graph.Point{}, false
+}
+
+// edgeFlow is the average direction the given edges run at at, where a lone
+// tie cinches them. The direction is the wire's own travel there, not the
+// chord between its ports, so a band sits square to a bent wire instead of
+// tilted by the angle across the canvas.
 func (s *NodeEditorState) edgeFlow(ids []graph.EdgeID, at graph.Point) graph.Point {
 	var sum graph.Point
 	for _, id := range ids {
@@ -205,6 +286,16 @@ type nodeLane struct {
 // it and only cross away from the cinch. A member keeps lanes from its other
 // ties.
 func (s *NodeEditorState) layoutBundle(g *graph.Graph, b *graph.Bundle) {
+	s.layoutTie(g, b, nil, s.proj.bundleDir, s.proj.bundleLanes)
+}
+
+// layoutTie lays one tie out into dirs and lanes. Lanes of the other ties are
+// kept, so a moved tie only replaces its own; extra joins the flow lookup as a
+// tie that is not in the graph yet.
+func (s *NodeEditorState) layoutTie(
+	g *graph.Graph, b *graph.Bundle, extra *graph.Bundle,
+	dirs map[graph.BundleID]graph.Point, lanes map[graph.EdgeID][]nodeLane,
+) {
 	if g == nil || b == nil || len(b.Edges) == 0 {
 		return
 	}
@@ -215,7 +306,6 @@ func (s *NodeEditorState) layoutBundle(g *graph.Graph, b *graph.Bundle) {
 		to   graph.Point
 	}
 	members := make([]member, 0, len(b.Edges))
-	var sum graph.Point
 	for _, id := range b.Edges {
 		e := g.Edge(id)
 		if e == nil {
@@ -225,18 +315,12 @@ func (s *NodeEditorState) layoutBundle(g *graph.Graph, b *graph.Bundle) {
 		if !ok {
 			continue
 		}
-		if dir, ok := s.edgeDirAt(e, b.At); ok {
-			sum = sum.Add(dir)
-		}
 		members = append(members, member{id: id, from: from, to: to})
 	}
 	if len(members) == 0 {
 		return
 	}
-	dir := graph.Point{X: 1}
-	if l := sum.Length(); l > 0.001 {
-		dir = sum.Mul(1 / l)
-	}
+	dir := s.bundleFlow(g, b.Edges, b.At, b.ID, extra)
 	// The band runs across the flow, so the lanes spread along its normal.
 	across := graph.Point{X: -dir.Y, Y: dir.X}
 	for i := range members {
@@ -251,30 +335,30 @@ func (s *NodeEditorState) layoutBundle(g *graph.Graph, b *graph.Bundle) {
 		return members[i].id < members[j].id
 	})
 	for _, m := range members {
-		kept := s.proj.bundleLanes[m.id][:0]
-		for _, lane := range s.proj.bundleLanes[m.id] {
+		kept := lanes[m.id][:0]
+		for _, lane := range lanes[m.id] {
 			if lane.bundle != b.ID {
 				kept = append(kept, lane)
 			}
 		}
-		s.proj.bundleLanes[m.id] = kept
+		lanes[m.id] = kept
 	}
 	for i, m := range members {
 		offset := (float64(i) - float64(len(members)-1)/2) * float64(nodeBundleLane)
 		at := b.At.Add(across.Mul(offset))
-		s.proj.bundleLanes[m.id] = append(s.proj.bundleLanes[m.id], nodeLane{bundle: b.ID, at: at, dir: dir})
+		lanes[m.id] = append(lanes[m.id], nodeLane{bundle: b.ID, at: at, dir: dir})
 	}
 	for _, m := range members {
-		s.orderLanes(m.id, m.from, m.to)
+		orderLanes(lanes, m.id, m.from, m.to)
 	}
-	s.proj.bundleDir[b.ID] = dir
+	dirs[b.ID] = dir
 }
 
 // orderLanes sorts an edge's ties along its travel, so the route visits them
 // from its port to the other in the order the wire meets them.
-func (s *NodeEditorState) orderLanes(id graph.EdgeID, from, to graph.Point) {
-	lanes := s.proj.bundleLanes[id]
-	if len(lanes) < 2 {
+func orderLanes(lanes map[graph.EdgeID][]nodeLane, id graph.EdgeID, from, to graph.Point) {
+	list := lanes[id]
+	if len(list) < 2 {
 		return
 	}
 	d := to.Sub(from)
@@ -285,12 +369,12 @@ func (s *NodeEditorState) orderLanes(id graph.EdgeID, from, to graph.Point) {
 		}
 		return l.at.Sub(from).Dot(d) / sq
 	}
-	sort.SliceStable(lanes, func(i, j int) bool {
-		pi, pj := progress(lanes[i]), progress(lanes[j])
+	sort.SliceStable(list, func(i, j int) bool {
+		pi, pj := progress(list[i]), progress(list[j])
 		if pi != pj {
 			return pi < pj
 		}
-		return lanes[i].bundle < lanes[j].bundle
+		return list[i].bundle < list[j].bundle
 	})
 }
 
@@ -847,19 +931,35 @@ func (s *NodeEditorState) updateEdgePath(e *graph.Edge) {
 }
 
 // updateBundleGeometry re-routes the edges of one bundle after its cinch point
-// moved. Membership is unchanged, so the edge index keeps every other edge.
+// moved. Its neighbours read their run from its anchor, so they are re-laid
+// too, along with every wire those ties hold. Membership is unchanged, so the
+// edge index keeps every other edge.
 func (s *NodeEditorState) updateBundleGeometry(b *graph.Bundle) {
 	g := s.active
 	if g == nil || b == nil {
 		return
 	}
-	s.layoutBundle(g, b)
+	touched := map[graph.BundleID]bool{b.ID: true}
 	for _, id := range b.Edges {
-		if e := g.Edge(id); e != nil {
-			s.updateEdgePath(e)
-		} else {
-			delete(s.proj.paths, id)
-			s.proj.edgeGrid.Remove(id)
+		for _, other := range g.BundlesOfEdge(id) {
+			if other != nil {
+				touched[other.ID] = true
+			}
+		}
+	}
+	for id := range touched {
+		tie := g.Bundle(id)
+		if tie == nil {
+			continue
+		}
+		s.layoutBundle(g, tie)
+		for _, eid := range tie.Edges {
+			if e := g.Edge(eid); e != nil {
+				s.updateEdgePath(e)
+			} else {
+				delete(s.proj.paths, eid)
+				s.proj.edgeGrid.Remove(eid)
+			}
 		}
 	}
 	s.proj.rev = g.Revision()
