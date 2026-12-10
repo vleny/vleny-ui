@@ -91,7 +91,7 @@ props := vui.DockProps{
 
 其余事件按需接入。回调里只改信号与模型，不要在回调里调用 `Dock` 或其他构造器——那一刻没有当前父元素。
 
-`OnPopout` 与 `OnTearOff` 是库自己不做、只回报的两件事：前者由标签菜单触发，后者由拖出窗口落空触发；开窗口与删标签都由程序完成。两者可以共用一个“把标签移到新窗口”的函数。
+`OnPopout` 与 `OnTearOff` 是库自己不做、只回报的两件事：前者由标签菜单触发，后者由系统拖动落空触发（落回窗口内的非接收区也可能触发）；开窗口与删标签都由程序完成。两者可以共用一个“把标签移到新窗口”的函数。
 
 `OnChange` 在布局确实改变后运行，例如构建结束时，或浮窗移动、缩放松手时：选标签、拖动、最大化、开合边缘面板、固定标签、移动或缩放浮窗都会触发。它是标记“待保存”的位置，不是渲染入口。
 
@@ -373,7 +373,7 @@ type DockLabels struct {
 | OnBlur | func(DockTab) | 某个宿主的选中标签离开它时调用。 |
 | OnActiveChange | func(DockActive) | 活动分组或它的选中标签变化时调用；首帧、边栏关合等由构建产生的变化在构建结束后报告。 |
 | OnDragStart | func(DockTab) | 标签开始拖动后调用。 |
-| OnDragEnd | func(DockTab, bool) | 拖动结束后调用；第二个参数表示这次拖动是否真的移动了标签，Escape 取消为 `false`。 |
+| OnDragEnd | func(DockTab, bool) | 拖动结束后调用；第二个参数表示库是否真的移动了标签，Escape 取消为 `false`。拖出成新窗口也为 `false`，即使 `OnTearOff` 已把标签移走，因为移动由调用方完成。 |
 | OnResize | func(DockTab, float32, float32) | 标签正文尺寸变化后调用，单位为 DIP；保活但隐藏的正文保留上次尺寸，不报告。 |
 | OnDockStateChange | func(DockTab, DockPlacement) | 标签在树、边缘面板与浮窗之间移动后调用。 |
 
@@ -493,11 +493,17 @@ ui.Dynamic(func() {
 
 - 标签按 `ID` 迁移，**两个窗口的标签都必须有 ID**；没有 ID 的标签留在原窗口。
 - 目标窗口只接住自己的布局里还没有的 ID；重复 ID、禁用标签都会拒绝。
-- 系统接管后，拖到本窗口的 dock 之外不再生成浮窗。想把它变成独立窗口，设置 `OnTearOff`：库报告这次拖动的标签与松手位置，调用方开窗口并删掉源标签。只想在 dock 内浮动时，从标签右键菜单进入。
+- 系统接管后，拖到本窗口的 dock 之外不再生成浮窗。`OnTearOff` 在任何没有 dock 接住的系统拖动松手时报告，落回窗口内的非接收区也可能触发；调用方先按落点判断是否真的在窗口外，再开窗口并删掉源标签。只想在 dock 内浮动时，从标签右键菜单进入。
 - 目标拒绝或没有窗口接手、调用方又不处理 `OnTearOff` 时，源标签保持原位，不会丢失。
 
 ```go title="tearoff.go"
 props.OnTearOff = func(tabs []vui.DockTab, at ui.Point) {
+	// 落回本窗口的空白处也会报告；只有真的在窗口外才开新窗口。
+	r := app.window.Bounds()
+	if int(at.X) >= r.X && int(at.X) < r.X+r.Width &&
+		int(at.Y) >= r.Y && int(at.Y) < r.Y+r.Height {
+		return
+	}
 	// dock 只报告；开窗口与删标签是程序的事。
 	moved := slices.Clone(tabs)
 	for _, t := range moved {

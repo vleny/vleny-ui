@@ -87,6 +87,7 @@ func (g *gallery) galleryDockProps(layout *vui.DockLayout) vui.DockProps {
 		},
 		Labels: vui.DockLabels{
 			CloseTab:   func(tab vui.DockTab) string { return "关闭 " + tab.Title },
+			FloatTab:   func(tab vui.DockTab) string { return "在窗口内浮动 " + tab.Title },
 			PopoutTab:  func(tab vui.DockTab) string { return "在新窗口打开 " + tab.Title },
 			PinTab:     "固定标签",
 			UnpinTab:   "取消固定",
@@ -274,10 +275,12 @@ func (g *gallery) popoutTabs(layout *vui.DockLayout, tabs []vui.DockTab, at *myg
 }
 
 // dockWindowPoint places a new window a little above and left of a screen
-// point, inside the nearest display's work area.
+// point, inside the work area of the display the point is on. The display
+// is chosen from the point itself, not the shifted corner, so a release
+// near an edge does not land on the display next to it.
 func dockWindowPoint(x, y float32) *mygo.Point {
+	area := mygo.Screen.DisplayNearestPoint(mygo.Point{X: int(x), Y: int(y)}).WorkArea
 	p := mygo.Point{X: int(x) - 80, Y: int(y) - 24}
-	area := mygo.Screen.DisplayNearestPoint(p).WorkArea
 	if area.Width <= 0 || area.Height <= 0 {
 		return &p
 	}

@@ -297,8 +297,8 @@ type DockDropTarget struct {
 }
 
 // DockProps is what a program supplies around the layout: the tab bodies,
-// the labels, the two actions the kit cannot take itself, and the events it
-// may observe.
+// the labels, the actions the kit cannot take itself, and the events it may
+// observe.
 type DockProps struct {
 	// Content draws a tab's body. A nil Content draws empty bodies.
 	Content func(tab DockTab)
@@ -384,7 +384,9 @@ type DockProps struct {
 	OnActiveChange func(active DockActive)
 	// OnDragStart runs after the frame a tab starts dragging. OnDragEnd runs
 	// after the frame it stops, with dropped reporting whether a move took
-	// it; a drag given up with Escape reports false.
+	// it; a drag given up with Escape reports false. A tear-off reports
+	// false too, even when OnTearOff moves the tabs, since the kit itself
+	// did not move them.
 	OnDragStart func(tab DockTab)
 	OnDragEnd   func(tab DockTab, dropped bool)
 	// OnResize runs after a frame that changed the size of a tab's body, in
@@ -409,10 +411,12 @@ type DockProps struct {
 // A drop moves tabs by rewriting the caller's tree: a tab dropped on a
 // body's center joins its tabset, one dropped on an edge splits the tabset
 // off, one dropped on a tab strip takes that place in the strip, and one
-// dropped outside the dock becomes a floating panel. A drop inside the dock
-// where nothing takes it is cancelled. Closing a tab and popping it out are
-// reported instead, since both may depend on unsaved state; DockRemoveTab
-// applies a close the program accepts.
+// dropped outside the dock becomes a floating panel. With CrossWindow the
+// system owns the drag, so a drag let go where no dock takes it is reported
+// to OnTearOff instead. A drop inside the dock where nothing takes it is
+// cancelled. Closing a tab, popping it out, and tearing it out are reported
+// instead, since all may depend on unsaved state; DockRemoveTab applies a
+// close the program accepts.
 //
 // The dock redraws after the changes it makes itself, and after a handler
 // it calls changes the layout, as an OnClose that calls DockRemoveTab. A
