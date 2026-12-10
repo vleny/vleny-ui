@@ -123,13 +123,28 @@ func openDockWindow(g *gallery) {
 		TitleBarStyle:   mygo.TitleBarHidden,
 		BackgroundColor: demoui.HexColor(theme.Of().Canvas),
 		Content: ui.View(func() {
-			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Padding(12)).Children(func() {
-				tk := theme.Of()
-				ui.Column().Style(
-					s.Width(s.Fill), s.Height(s.Fill), s.Overflow(s.Clip),
-					s.Radius(tk.RadiusMD), s.BorderWidth(1), s.BorderColor(tk.Border),
-				).Children(func() {
-					vui.Dock(layout, g.galleryDockProps(layout))
+			bar := ui.Current().TitleBar()
+			ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+				// The window controls sit over the page, so the band keeps them
+				// off the dock's tab strip and drags the window.
+				ui.Dynamic(func() {
+					if bar.Get().Height == 0 {
+						return
+					}
+					vui.TitleBar(vui.TitleBarProps{
+						Mark:    vui.Icon("code"),
+						Title:   "轻量工作区",
+						Context: "第二个窗口",
+					})
+				})
+				ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.Padding(12)).Children(func() {
+					tk := theme.Of()
+					ui.Column().Style(
+						s.Width(s.Fill), s.Height(s.Fill), s.Overflow(s.Clip),
+						s.Radius(tk.RadiusMD), s.BorderWidth(1), s.BorderColor(tk.Border),
+					).Children(func() {
+						vui.Dock(layout, g.galleryDockProps(layout))
+					})
 				})
 			})
 		}),
