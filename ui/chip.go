@@ -51,7 +51,7 @@ func Chip[V ui.StringValue](text V, p ChipProps) ui.Element {
 		s.Cursor(s.CursorPointer),
 		RowTransition,
 		s.Dynamic(func() s.Attr { return chipStyle(isSelected(), p.Disabled) }),
-	).Unselectable().Checked(isSelected).Disabled(p.Disabled)
+	).Checked(isSelected).Disabled(p.Disabled)
 	if !stringIsEmpty(text) {
 		b.Label(text)
 	}
