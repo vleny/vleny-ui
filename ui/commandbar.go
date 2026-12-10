@@ -227,13 +227,11 @@ func commandGlyph(svg *ui.SVG, fg s.Color) {
 
 // commandBarMore draws the trailing "…" that opens the secondary commands. It
 // is the last control in the body, so MyGo moves it into the overflow first on
-// a narrow bar; the secondary commands stay reachable behind its row. The
-// trigger is a menu button MyGo knows (PopoverMenuButton), so the toolbar can
-// turn it into a submenu of its overflow; a bare MenuBase trigger is anchored
-// to the hidden button and opens nowhere.
+// a narrow bar; the secondary commands stay reachable below the overflow
+// button, as a menu button's menu does.
 func commandBarMore(label string, items []MenuItemProps) {
 	open := detachedState(func() bool { return false })
-	b := ui.ButtonBase()
+	b := Menu(open, items, nil)
 	StyleActionIcon(b, Icon("ellipsis"), ActionIconProps{
 		Title:     label,
 		GlyphSize: commandGlyphSize,
@@ -242,9 +240,6 @@ func commandBarMore(label string, items []MenuItemProps) {
 	// The trigger's look is built once; whether it is open is a binding, so
 	// opening the menu keeps the active fill without remaking the button.
 	b.Style(commandBarMoreActive(open.Get))
-	b.PopoverMenuButton(func(m *ui.Menu) {
-		fillMenu(m, items, nil)
-	}, drawnMenuOptions(open))
 }
 
 // commandBarMoreActive holds the icon button's active fill while active is

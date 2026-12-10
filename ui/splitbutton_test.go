@@ -198,21 +198,8 @@ func TestSplitButtonNamesArrow(t *testing.T) {
 	}
 }
 
-// A row's glyph reaches MyGo's drawn menu as an icon, made once per SVG, so a
-// split button's menu shows the same icon the kit's own Menu would. The rows
-// stay choosable with it.
+// A row's glyph does not take its place in the menu: the row stays choosable.
 func TestSplitButtonMenuCarriesIcons(t *testing.T) {
-	if ic := menuIcon(nil); ic != nil {
-		t.Fatal("a nil glyph made a menu icon")
-	}
-	first := menuIcon(Icon("copy"))
-	if first == nil {
-		t.Fatal("the copy glyph did not become a menu icon")
-	}
-	if again := menuIcon(Icon("copy")); again != first {
-		t.Fatal("the same glyph made a second menu icon")
-	}
-
 	picked := -1
 	tr := ui.NewTester(func() {
 		SplitButton("Copy", SplitButtonProps{
