@@ -148,7 +148,7 @@ func Shell(p ShellProps, body func()) bool {
 // paints the canvas again.
 func materialRoot() s.Attr {
 	return s.Dynamic(func() s.Attr {
-		if ui.Current().Vibrancy().Get() {
+		if materialShown() {
 			return s.Background(s.Transparent)
 		}
 		return s.Background(s.Palette.Background)
@@ -161,9 +161,19 @@ func materialRoot() s.Attr {
 // has to be the role itself.
 func materialBackground(tint, solid s.Color) s.Attr {
 	return s.Dynamic(func() s.Attr {
-		if ui.Current().Vibrancy().Get() {
+		if materialShown() {
 			return s.Background(tint)
 		}
 		return s.Background(solid)
 	})
+}
+
+// materialShown reports whether the window's material shows through the
+// shell: the surface draws one, and the desktop has not asked for opaque
+// surfaces, as its Reduce Transparency setting does. Without either, the
+// bands paint their solid role, the degradation path for a window whose
+// background cannot be sampled.
+func materialShown() bool {
+	c := ui.Current()
+	return c.Vibrancy().Get() && !c.Preferences().ReduceTransparency
 }

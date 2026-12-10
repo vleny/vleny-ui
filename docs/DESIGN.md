@@ -203,7 +203,7 @@
 - 阴影是两层软投影，不是 ring；浮层的边缘由面板自己的 1px `border / hairline` 画出。
 - 对话框遮罩：统一 0.60（`DialogScrimAlpha`），不按主题分档。
 - 浮层必须先靠表面差与阴影分开，再靠边框；边框不是唯一手段。
-- 材质不自绘：窗口开着 MyGo 的 `Vibrancy` 时，标题栏、工具栏、状态栏与导航面板改用半透明 tint 让系统 Mica/Acrylic 透出；没有材质时回退实色 canvas（`MaterialCanvas`/`MaterialSurface`，L-013）。模糊随壁纸与窗口内容变化，超出本库能控制的边界。
+- 材质不自绘：窗口开着 MyGo 的 `Vibrancy` 时，标题栏、工具栏、状态栏与导航面板改用半透明 tint 让系统 Mica/Acrylic 透出；没有材质或系统要求降低透明度时回退实色 canvas（`MaterialCanvas`/`MaterialSurface`，L-013）。模糊随壁纸与窗口内容变化，超出本库能控制的边界。
 
 ## 组件 Recipe
 
