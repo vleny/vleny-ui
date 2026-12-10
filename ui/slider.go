@@ -122,9 +122,12 @@ func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi, ste
 
 // sliderThumbLook returns the thumb's fill and outline at hot, how far it is
 // toward its hover look: the neutral elevated disc at 0, the accent disc at 1.
+// The disc's fill sits within a few levels of the track, so the outline takes
+// the strong step; the plain border would leave the resting thumb almost
+// invisible against the track.
 func sliderThumbLook(tk *theme.Tokens, hot float32) (fill, edge style.Color) {
 	return theme.Mix(tk.SurfaceRaised, tk.SurfaceOverlay, hot),
-		theme.Mix(tk.Border, tk.Accent, hot)
+		theme.Mix(tk.BorderHover(sliderThumbEdgeLift), tk.Accent, hot)
 }
 
 // sliderThumbX returns the physical center x of the thumb on a track starting

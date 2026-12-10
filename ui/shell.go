@@ -104,20 +104,31 @@ func StatusItemColor(label, tooltip string, col s.Color, onClick func()) ui.Elem
 // statusItem draws a status entry in col. A palette token or a LightDark pair
 // resolves as the theme paints, so the entry follows a runtime switch.
 func statusItem(label, tooltip string, col s.Color, onClick func()) ui.Element {
+	text := func() {
+		ui.Text(label).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.FontFeatures("tnum"), s.TextColor(col), s.SingleLine(true))
+	}
+	if onClick == nil {
+		// An entry without an action is information, not a disabled control:
+		// keep its full tone instead of the half opacity a disabled element
+		// draws with.
+		row := ui.Row().Style(s.Height(statusBarItemHeight), s.Padding(0, statusItemPaddingX), s.Align(s.Center), s.NoShrink(true))
+		if tooltip != "" {
+			Tooltip(row, tooltip)
+		}
+		row.Children(text)
+		return row
+	}
 	b := ui.ButtonBase().Style(s.Height(statusBarItemHeight), s.Padding(0, statusItemPaddingX), s.Radius(theme.RadiusSM), s.Align(s.Center), s.NoShrink(true), RowTransition)
 	b.Label(label)
 	if tooltip != "" {
 		Tooltip(b, tooltip)
 	}
-	if onClick == nil {
-		b.Disabled(true)
-	} else {
-		b.Style(s.Hover(s.Background(s.Palette.SurfacePressed)))
-		b.OnClick(onClick)
-	}
-	b.Children(func() {
-		ui.Text(label).Style(s.FontSize(MetaSize), s.FixedLineHeight(MetaLine), s.FontFeatures("tnum"), s.TextColor(col), s.SingleLine(true))
-	})
+	// The raised fill keeps the quiet text above the reading-contrast rule
+	// while the pointer rests on it; the neutral pressed fill would darken the
+	// backdrop past that rule in the light palette.
+	b.Style(s.Hover(s.Background(theme.SurfaceRaised)))
+	b.OnClick(onClick)
+	b.Children(text)
 	return b
 }
 

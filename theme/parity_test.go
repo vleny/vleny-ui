@@ -41,7 +41,7 @@ func TestDarkPaletteIsFrozen(t *testing.T) {
 		TextTertiary:    s.RGB(150, 156, 164),
 		TextDescription: s.RGB(173, 179, 187),
 		TextLabel:       s.RGB(214, 218, 224),
-		TextPlaceholder: s.RGB(138, 144, 152),
+		TextPlaceholder: s.RGB(154, 160, 168),
 		TextDisabled:    s.RGB(113, 119, 127),
 
 		Icon:      s.RGB(170, 176, 184),
@@ -148,14 +148,14 @@ func TestLightPaletteIsFrozen(t *testing.T) {
 
 		Accent:           s.RGB(0, 95, 184),
 		AccentHover:      s.RGB(24, 109, 190),
-		AccentActive:     s.RGB(49, 124, 196),
+		AccentActive:     s.RGB(44, 117, 188),
 		AccentForeground: s.RGB(255, 255, 255),
 		AccentSubtle:     s.RGBA(0, 95, 184, 0.10),
 		AccentBorder:     s.RGBA(0, 95, 184, 0.32),
 
 		Primary:           s.RGB(0, 95, 184),
 		PrimaryHover:      s.RGB(24, 109, 190),
-		PrimaryActive:     s.RGB(49, 124, 196),
+		PrimaryActive:     s.RGB(44, 117, 188),
 		PrimaryForeground: s.RGB(255, 255, 255),
 
 		Success:           s.RGB(15, 123, 15),
@@ -185,7 +185,7 @@ func TestLightPaletteIsFrozen(t *testing.T) {
 
 		Info:           s.RGB(0, 95, 184),
 		InfoHover:      s.RGB(24, 109, 190),
-		InfoActive:     s.RGB(49, 124, 196),
+		InfoActive:     s.RGB(44, 117, 188),
 		InfoForeground: s.RGB(255, 255, 255),
 		InfoSubtle:     s.RGBA(0, 95, 184, 0.10),
 		InfoBorder:     s.RGBA(0, 95, 184, 0.32),

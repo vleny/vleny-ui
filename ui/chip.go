@@ -33,7 +33,7 @@ type ChipProps struct {
 // its colors. The caller owns Selected and sets it in OnClick, so a set of
 // chips can be driven from one source.
 //
-// A selected chip takes the spotlight fill, a resting one only an outline, and
+// A selected chip takes the kit's fill, a resting one only an outline, and
 // the pointer steps it up. Empty text draws no text but still leaves the dot
 // and icon, so an icon-only chip needs its accessible name from somewhere
 // else: pass it through the caller's own label or wrap the chip. text may be a
@@ -91,9 +91,11 @@ func chipStyle(selected, disabled bool) s.Attr {
 	)
 }
 
-// chipColors picks the pill's fill, border and text. Selected keeps the
-// spotlight fill under the pointer; a disabled chip drops its outline and text
-// instead of keeping a bright state the pointer cannot reach.
+// chipColors picks the pill's fill, border and text. An unselected pill is an
+// outline alone; a selected one takes the kit's fill, which reads on a raised
+// card as well as on the canvas, and the pointer steps it to the strong fill.
+// A disabled chip drops its outline and text instead of keeping a bright state
+// the pointer cannot reach.
 func chipColors(selected, hovered, pressed, disabled bool) (bg, border, fg s.Color) {
 	if disabled {
 		return s.Transparent, theme.BorderHairline, theme.TextDisabled
@@ -104,7 +106,7 @@ func chipColors(selected, hovered, pressed, disabled bool) (bg, border, fg s.Col
 	case selected && hovered:
 		return theme.FillStrong, theme.Border, theme.TextPrimary
 	case selected:
-		return theme.SurfaceOverlay, theme.Border, theme.TextPrimary
+		return theme.Fill, theme.Border, theme.TextPrimary
 	case pressed:
 		return theme.FillStrong, theme.Border, theme.TextPrimary
 	case hovered:

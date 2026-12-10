@@ -145,7 +145,7 @@ func buttonColors(v ButtonVariant, state buttonState) (bg, border, fg s.Color) {
 	case Text:
 		return pick(s.Transparent, theme.Fill, theme.FillStrong), s.Transparent, theme.TextPrimary
 	case Link:
-		return s.Transparent, s.Transparent, pick(theme.Primary, theme.PrimaryHover, theme.PrimaryHover)
+		return s.Transparent, s.Transparent, pick(theme.Primary, theme.PrimaryHover, theme.PrimaryActive)
 	default:
 		return pick(theme.ControlFill, theme.ControlFillHover, theme.ControlFillPressed),
 			theme.ControlStroke, theme.TextPrimary

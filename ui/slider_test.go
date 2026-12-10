@@ -209,10 +209,11 @@ func TestSliderFraction(t *testing.T) {
 // on the way the two colors are the plain mix, and past either end they clamp.
 func TestSliderThumbLook(t *testing.T) {
 	tk := theme.Dark()
+	cold := tk.BorderHover(sliderThumbEdgeLift)
 
 	fill, edge := sliderThumbLook(&tk, 0)
-	if fill != tk.SurfaceRaised || edge != tk.Border {
-		t.Errorf("cold thumb = %v/%v, want %v/%v", fill, edge, tk.SurfaceRaised, tk.Border)
+	if fill != tk.SurfaceRaised || edge != cold {
+		t.Errorf("cold thumb = %v/%v, want %v/%v", fill, edge, tk.SurfaceRaised, cold)
 	}
 
 	fill, edge = sliderThumbLook(&tk, 1)
@@ -224,11 +225,11 @@ func TestSliderThumbLook(t *testing.T) {
 	if want := theme.Mix(tk.SurfaceRaised, tk.SurfaceOverlay, 0.5); fill != want {
 		t.Errorf("midway fill = %v, want %v", fill, want)
 	}
-	if want := theme.Mix(tk.Border, tk.Accent, 0.5); edge != want {
+	if want := theme.Mix(cold, tk.Accent, 0.5); edge != want {
 		t.Errorf("midway edge = %v, want %v", edge, want)
 	}
 
-	if fill, edge := sliderThumbLook(&tk, -1); fill != tk.SurfaceRaised || edge != tk.Border {
+	if fill, edge := sliderThumbLook(&tk, -1); fill != tk.SurfaceRaised || edge != cold {
 		t.Errorf("thumb below 0 = %v/%v, want the cold thumb", fill, edge)
 	}
 	if fill, edge := sliderThumbLook(&tk, 2); fill != tk.SurfaceOverlay || edge != tk.Accent {
