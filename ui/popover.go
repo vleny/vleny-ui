@@ -142,4 +142,14 @@ func applyPanel(panel ui.Element, m panelMetrics) {
 	// same way: popover, menu, select and combobox share one surface and one
 	// motion. MyGo scales it from the edge it shares with its trigger.
 	panel.Style(overlayEnter(0, -MotionOverlayY))
+	// The entry slides and scales the panel, which MyGo paints through its
+	// per-pixel transform path. A transformed box's blurred shadow cannot be
+	// split around its caster, so without a cache every animation frame
+	// re-paints and re-rasterizes each row and the whole shadow behind it: on
+	// a phone that overdraw is what stutters a drop-down as it opens. The
+	// cache renders the panel once into a bitmap and transforms that, so the
+	// entry costs a blit; the rows, the scroll and the highlight still repaint
+	// the bitmap as they change, and hit testing, focus and accessibility are
+	// untouched.
+	panel.Cache()
 }
