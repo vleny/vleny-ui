@@ -78,6 +78,8 @@ type gallery struct {
 	// compact is the density study's graph plus the row values and the
 	// popover state its canvas keeps.
 	compact *compactDemo
+	// iiot is the IIoT demo's graph plus the simulation state.
+	iiot *iiotDemo
 	// nodeBg is the background style every node editor sample shows.
 	nodeBg *ui.Signal[int]
 	// comfyBg is the ComfyUI sample's own background picker; it opens on the

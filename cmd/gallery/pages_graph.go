@@ -111,6 +111,11 @@ type nodeCanvas struct {
 	// labels are the strings the editor itself may draw, such as the add-node
 	// palette's heading.
 	labels vui.NodeEditorLabels
+	// events adds the sample's own editor callbacks, such as hover tracking.
+	events func(*vui.NodeEditorEvents)
+	// hideTypes keeps the node type's name out of the body, for a sample whose
+	// renderer paints its own name.
+	hideTypes bool
 	// runtime is the sample's run overlay. It is presentation state and is
 	// never saved with the graph.
 	runtime *graph.Runtime
@@ -199,7 +204,7 @@ func drawNodeCanvas(n nodeCanvas) {
 func drawNodeEditor(d *nodeDemo, n nodeCanvas, bg vui.NodeEditorBackgroundStyle) {
 	behavior := n.behavior
 	behavior.ReadOnly = !n.editable
-	vui.NodeEditor(vui.NodeEditorProps{Graph: d.g, Registry: d.reg, State: d.st, Runtime: n.runtime, AccessibleName: n.label, Labels: n.labels, Events: vui.NodeEditorEvents{
+	events := vui.NodeEditorEvents{
 		OnSelectionChange: func(sel graph.Selection) {
 			next := graph.NodeID(0)
 			for id := range sel.Nodes.All() {
@@ -208,7 +213,11 @@ func drawNodeEditor(d *nodeDemo, n nodeCanvas, bg vui.NodeEditorBackgroundStyle)
 			}
 			d.sel.Set(next)
 		},
-	}, Behavior: behavior, Style: vui.NodeEditorStyle{Background: vui.NodeEditorBackground{Style: bg}, Renderers: n.renderers, Decorators: n.decorators, Widgets: n.widgets, EdgeRoute: n.route, EdgeRenderer: n.edge, TypeColors: n.typeColors, GroupColors: n.groupColors}})
+	}
+	if n.events != nil {
+		n.events(&events)
+	}
+	vui.NodeEditor(vui.NodeEditorProps{Graph: d.g, Registry: d.reg, State: d.st, Runtime: n.runtime, AccessibleName: n.label, Labels: n.labels, Events: events, Behavior: behavior, Style: vui.NodeEditorStyle{HideTypeNames: n.hideTypes, Background: vui.NodeEditorBackground{Style: bg}, Renderers: n.renderers, Decorators: n.decorators, Widgets: n.widgets, EdgeRoute: n.route, EdgeRenderer: n.edge, TypeColors: n.typeColors, GroupColors: n.groupColors}})
 }
 
 // nodeBackgroundStyle maps the gallery's segment order to the kit's styles.
