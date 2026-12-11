@@ -186,13 +186,13 @@ func (s *NodeEditorState) drawBackground(p *ui.Painter, area ui.Rect) {
 	s.drawBackgroundPattern(p, area, vis, k, style)
 }
 
-// drawBackgroundPattern paints one built-in style. It paints in screen space,
-// without the world transform: the pattern is axis-aligned, so a zoom only
-// scales and moves it, and a fill one DIP wide then stays one pixel wide at
-// any zoom, where a rect transformed by the zoom is snapped to whole pixels
-// before it and would go out at 2x. A fill also makes no mask, so a pan does
-// not crowd the mask atlas with a canvas-sized path, which is what pushed
-// frames onto the CPU renderer.
+// drawBackgroundPattern paints one built-in style. It paints in screen space
+// instead of under the world transform: the pattern is axis-aligned, so a
+// zoom only scales and shifts it, and painting it in screen DIPs keeps a
+// hairline one DIP wide at every zoom. Its marks fill rather than stroke,
+// which makes no mask: a stroked path over the canvas made one mask as large
+// as the viewport, redrawn every frame of a pan, and crowded the mask atlas
+// until the frame fell back to the CPU renderer.
 func (s *NodeEditorState) drawBackgroundPattern(p *ui.Painter, area ui.Rect, vis graph.Rect, k float32, style NodeEditorBackgroundStyle) {
 	marks := style == NodeEditorBackgroundDots || style == NodeEditorBackgroundCross
 	step := s.gridStep(vis, k, marks)
