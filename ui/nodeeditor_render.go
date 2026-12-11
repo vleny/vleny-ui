@@ -1583,7 +1583,7 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 				col = tk.Error
 			}
 		}
-		c := graph.CubicBetween(from, to)
+		c := s.linkPreviewCurve(from, to, s.input.link.target)
 		s.strokeCurveScreen(p, c, ox, oy, col, 2.2, false)
 		if s.input.link.target != 0 {
 			if gm := s.proj.geom[s.input.link.targetNode]; gm != nil {
