@@ -25,6 +25,11 @@ const (
 	// NodeEditorEdgeStraight draws one straight segment, useful for dense
 	// diagrams where curves overlap.
 	NodeEditorEdgeStraight
+	// NodeEditorEdgeStep draws right-angle runs: horizontal out of the port,
+	// a vertical middle, horizontal into the target, the way circuit
+	// schematics and flowcharts route their wires. Each leg between ports,
+	// waypoints and tie lanes is its own step.
+	NodeEditorEdgeStep
 )
 
 // NodeEditorLinkVisibility controls when wires are painted and hit-tested.
@@ -606,7 +611,7 @@ type NodeEditorBehavior struct {
 	// A click or drag recentres the view; it never edits the graph, so it
 	// works while ReadOnly.
 	Minimap bool
-	// EdgeStyle routes edges as curves or straight segments.
+	// EdgeStyle routes edges as curves, straight segments or right-angle steps.
 	EdgeStyle NodeEditorEdgeStyle
 	// Links configures link gestures. Waypoint editing is on by default; the
 	// other optional actions each opt in.

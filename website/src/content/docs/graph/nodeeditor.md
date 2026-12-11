@@ -597,7 +597,7 @@ type NodeEditorBehavior struct {
 | InlineTextEditing | 双击注释或组标题时在画布上打开真实文本控件；关闭时只发对应的双击回调。 |
 | RaiseOnSelect | 按下节点时把它的 `Z` 抬高到最上层；表现顺序修改，不进撤销历史。 |
 | Minimap | 右下角显示小地图；点击或拖动平移视图，不编辑图。 |
-| EdgeStyle | 连线走向：`NodeEditorEdgeBezier`（默认）或 `NodeEditorEdgeStraight`。 |
+| EdgeStyle | 连线走向：`NodeEditorEdgeBezier`（默认）、`NodeEditorEdgeStraight` 或 `NodeEditorEdgeStep`（直角折线：出端口水平、中段垂直、进目标水平）。 |
 | Links | 连线手势选项：空白处创建、自动连接、类型过滤、从输入端起线、空拖删除与 reroute；零值保持原行为。 |
 | LinkVisibility | 连线可见性：`NodeEditorLinkAlways`（默认）、`NodeEditorLinkOnHover` 或 `NodeEditorLinkHidden`；隐藏的线不画也不参与命中。 |
 | DoubleClickEntersSubgraph | 双击子图宿主进入其定义；关闭时只触发 `OnNodeDoubleClick`。 |
