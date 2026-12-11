@@ -350,7 +350,7 @@ vui.NodeEditor(vui.NodeEditorProps{
 
 ### 连线锚点
 
-锚点编辑默认开启（`Behavior.Links.DisableReroute` 可关闭）：双击连线插入锚点，拖动锚点改变走线，双击锚点删除；指针在连线上停留片刻后，指针处出现一个带加号的圆钮，点击即插入锚点。右键连线或锚点时，如果宿主没有接 `OnContextMenu`，内置菜单用 `Labels.AddAnchor` 加点、`Labels.RemoveAnchor` 删点。
+锚点编辑默认开启（`Behavior.Links.DisableReroute` 可关闭）：双击连线插入锚点，拖动锚点改变走线，双击锚点删除；指针在连线上停留片刻后，指针处出现一个带加号的圆钮；指针停在圆钮上，按主题的提示延迟在圆钮上方显示 `Labels.AddAnchor` 的文案，点击即插入锚点。右键连线或锚点时，如果宿主没有接 `OnContextMenu`，内置菜单用 `Labels.AddAnchor` 加点、`Labels.RemoveAnchor` 删点。
 
 锚点是连线的表现数据，存在 `graph.Edge.Points` 里，随边存档、复制粘贴；它只改变走线，不改连接关系，也不进入业务逻辑。宿主自己实现菜单时，从 `OnContextMenu` 的 `Target.Edge()` 与 `World` 取边和落点，调用 `State.AddEdgePoint(edge, at)` 加点；删点用 `State.RemoveEdgePoint(edge, index)`，索引取自 `Edge.Points`（可与 `World` 就近匹配）。文案与菜单样式都由宿主决定。
 
@@ -693,7 +693,7 @@ type NodeEditorLabels struct {
 }
 ```
 
-每个字段都可由调用方留空；空字符串表示不画那一行，控件不补英文或中文。`Placeholder` 标未知类型的节点，`Subgraph` 是折叠生成的子图标题。`AddTitle` 同时作添加面板的无障碍名，`AddPlaceholder` 是搜索框的占位，`AddEmpty` 在搜索没有命中时显示。`AddAnchor` 是右键连线的加点行，`RemoveAnchor` 是右键锚点的删点行。`FitGroup` 同时作组标题栏收紧按钮的无障碍名、提示与组菜单的行。`Menu` 见下节。
+每个字段都可由调用方留空；空字符串表示不画那一行，控件不补英文或中文。`Placeholder` 标未知类型的节点，`Subgraph` 是折叠生成的子图标题。`AddTitle` 同时作添加面板的无障碍名，`AddPlaceholder` 是搜索框的占位，`AddEmpty` 在搜索没有命中时显示。`AddAnchor` 是右键连线的加点行，也是悬停加点圆钮的提示；`RemoveAnchor` 是右键锚点的删点行。`FitGroup` 同时作组标题栏收紧按钮的无障碍名、提示与组菜单的行。`Menu` 见下节。
 
 ### NodeEditorMenuLabels
 

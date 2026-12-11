@@ -131,6 +131,8 @@ func (s *NodeEditorState) drawScene(p *ui.Painter, area ui.Rect, k float32) {
 		// above the graph instead of under a node the wire crosses.
 		s.drawAnchorButton(p, k)
 	})
+	// The tip is screen-sized text, so it paints outside the world transform.
+	s.drawAnchorTip(p, area)
 	// Labels sit above nodes so a pill stays readable over a body it crosses.
 	for _, l := range labels {
 		s.drawEdgeLabel(p, area, l.path, l.text, l.at, k)
