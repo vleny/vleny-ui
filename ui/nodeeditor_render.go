@@ -118,13 +118,17 @@ func (s *NodeEditorState) drawScene(p *ui.Painter, area ui.Rect, k float32) {
 	var labels []nodeEdgeLabel
 	p.Transform(world.Around(0, 0), func() {
 		labels = s.drawEdges(p, vis, k, k, low)
-		s.drawBundles(p, vis, k, k)
-		s.drawBundlePreview(p, vis, k, k)
 	})
 	s.drawNodes(p, area, vis, k, k, low)
-	// The add-anchor button follows the pointer over a wire, so it paints
-	// above the graph instead of under a node the wire crosses.
 	p.Transform(world.Around(0, 0), func() {
+		// A tie is a tool, not part of a route: it paints over node bodies
+		// the wires run under, so it stays visible and matches the hit test
+		// that grabs it before the nodes. The preview follows it for the
+		// same reason. Labels stay above both.
+		s.drawBundles(p, vis, k, k)
+		s.drawBundlePreview(p, vis, k, k)
+		// The add-anchor button follows the pointer over a wire, so it paints
+		// above the graph instead of under a node the wire crosses.
 		s.drawAnchorButton(p, k)
 	})
 	// Labels sit above nodes so a pill stays readable over a body it crosses.
@@ -977,9 +981,11 @@ func (s *NodeEditorState) strokePathDashed(p *ui.Painter, path graph.Path, k, zo
 	p.StrokePath(&draw, width/k, col)
 }
 
-// drawBundles paints each tie over the wires it cinches, so the convergence
-// reads as one bundle. The band, its head and its tail are a zip tie seen from
-// above; the long axis crosses the average flow of the member edges.
+// drawBundles paints each tie over the wires it cinches, and over node bodies
+// those wires may run under, so the convergence reads as one bundle and a tie
+// stays grabbable where the hit test finds it. The band, its head and its tail
+// are a zip tie seen from above; the long axis crosses the average flow of the
+// member edges.
 func (s *NodeEditorState) drawBundles(p *ui.Painter, vis graph.Rect, k, zoom float32) {
 	g := s.active
 	if g == nil {
