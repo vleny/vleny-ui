@@ -59,6 +59,17 @@ func progressValue[V ui.FloatValue](v V) float64 {
 	return 0
 }
 
+// progressFollows reports whether v is one of the forms that move: a
+// function, signal, memo or async. A plain number is fixed as the element is
+// made, so a repaint effect on it would depend on nothing.
+func progressFollows[V ui.FloatValue](v V) bool {
+	switch any(v).(type) {
+	case func() float64, *ui.Signal[float64], *ui.Memo[float64], *ui.Async[float64]:
+		return true
+	}
+	return false
+}
+
 // clampProgress keeps value in [0,1]. NaN and infinities fall to an end of the
 // bar instead of reaching MyGo's negative, indeterminate mode.
 func clampProgress(value float64) float64 {

@@ -60,7 +60,7 @@ func galleryDock() *vui.DockLayout {
 // workspace's panels, and tabs that may cross into the other window or leave
 // it for a window of their own.
 func (g *gallery) galleryDockProps(layout *vui.DockLayout) vui.DockProps {
-	tk := theme.Of()
+	tk := theme.Snapshot()
 	return vui.DockProps{
 		Content:       g.drawStudioTab,
 		Empty:         g.studioEmpty,
@@ -163,7 +163,9 @@ func (g *gallery) openDockWindowFor(layout *vui.DockLayout, context string, opts
 		opts.MinHeight = 240
 	}
 	opts.TitleBarStyle = mygo.TitleBarHidden
-	opts.BackgroundColor = demoui.HexColor(theme.Of().Canvas)
+	// The window is made from a handler, outside any view, so its background is
+	// a one-shot read: Snapshot says so.
+	opts.BackgroundColor = demoui.HexColor(theme.Snapshot().Canvas)
 	opts.Content = ui.View(func() {
 		bar := ui.Current().TitleBar()
 		ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
@@ -180,7 +182,7 @@ func (g *gallery) openDockWindowFor(layout *vui.DockLayout, context string, opts
 				})
 			})
 			ui.Column().Style(s.Width(s.Fill), s.Grow(1), s.Padding(12)).Children(func() {
-				tk := theme.Of()
+				tk := theme.Snapshot()
 				ui.Column().Style(
 					s.Width(s.Fill), s.Height(s.Fill), s.Overflow(s.Clip),
 					s.Radius(tk.RadiusMD), s.BorderWidth(1), s.BorderColor(tk.Border),
