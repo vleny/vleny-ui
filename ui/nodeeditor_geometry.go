@@ -565,6 +565,38 @@ func (s *NodeEditorState) anchorCurveEnd(c graph.Curve, to graph.Point, dir int)
 	return c
 }
 
+// linkPreviewCurve shapes the wire a link drag draws. Each handle leaves
+// along its port's own facing, so a drag off an input opens leftward instead
+// of looping through its node, and a hovered output is met from its right,
+// matching the tangent the finished edge will keep. A free pointer turns its
+// handle toward the anchor, so the dangling tip meets the wire head on.
+func (s *NodeEditorState) linkPreviewCurve(from, to graph.Point, target graph.PortID) graph.Curve {
+	c := graph.CubicBetween(from, to)
+	fromDir := 1
+	if s.input.link.sourceDir != graph.Out {
+		fromDir = -1
+	}
+	c = s.anchorCurveStart(c, from, fromDir)
+	toDir := 0
+	if target != 0 && s.active != nil {
+		if p := s.active.Port(target); p != nil {
+			if p.Direction == graph.Out {
+				toDir = 1
+			} else {
+				toDir = -1
+			}
+		}
+	}
+	if toDir == 0 {
+		if to.X < from.X {
+			toDir = 1
+		} else {
+			toDir = -1
+		}
+	}
+	return s.anchorCurveEnd(c, to, toDir)
+}
+
 // collapsedAnchor is where a port of a folded group meets its title bar. The
 // side faces the other end; the height follows that end, clamped inside the
 // bar. The sign is the outward direction a bezier handle should take.
