@@ -10,6 +10,7 @@
 - 不做无意义的全量测试：改哪个包就只测哪个包（`go test ./ui -run <Test>`）；改动触及共享令牌或主题时，补测受影响的包。全量 `go test ./...` 只在合并前、发版和 CI 跑。
 - 功能改动默认 `git worktree` + PR；单行文档等可直提 `main`。
 - 一个 PR 只做一件事。
+- 提交标题默认 `scope: summary`（如 `ui: 进度环去掉方块底色`）。只有 `scope: summary` 确实不合适、无法准确表达改动时才用 Conventional Commits（`type(scope): summary`）。
 - 提交、PR、文档不加 AI 署名或 `Co-Authored-By`。
 - 控件设计对齐 Fluent 2，但不做 1:1 复刻；综合主流框架的空间设计，保留本库 taste。
 
