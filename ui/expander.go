@@ -96,10 +96,6 @@ func expanderHeader(parts *ui.CollapsibleParts, open *ui.Signal[bool], p Expande
 		s.Align(s.Center), s.NoShrink(true),
 		s.PaddingStart(expanderPadX), s.PaddingEnd(expanderPadEnd),
 		s.Cursor(s.CursorPointer),
-		// WinUI's header is one toggle: the pointer lights the whole row, and
-		// the chevron keeps no button of its own. The subtle fill is the faintest
-		// tint WinUI uses for a hovered surface.
-		s.Hover(s.Background(theme.FillSubtle)),
 	)
 	if p.Header != "" {
 		tr.Label(p.Header)
