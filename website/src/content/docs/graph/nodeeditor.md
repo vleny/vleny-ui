@@ -452,6 +452,7 @@ func openDocument(path string, reg *graph.Registry) (*document, error) {
 | 连线 / 改接 | 从端口拖到端口；拖动边的目标端改接，`Links.DragFromInput` 可改为从输入端起线 |
 | 追加或切换选中 | `Shift`、`Cmd` 或 `Ctrl` + 点击 |
 | 平移 | 中键或右键拖动、`Space` + 左键拖动、滚轮；`ZoomOnWheel` 开时滚轮缩放，触控板两指仍平移 |
+| 拖动到边缘自动滚屏 | `Behavior.AutoPan` 开时，拖动节点、连线、框选或缩放靠近画布边缘即自动滚动，不必松手 |
 | 缩放 | `Ctrl/Cmd/Alt` + 滚轮、双指捏合；`ZoomOnWheel` 开时普通鼠标滚轮也缩放 |
 | 添加节点 / 清空选中 | 双击空白：`AddSearch` 开时打开面板，否则清空选中 |
 | 打开节点回调 / 进入子图 | 双击节点或端口；`Behavior.DoubleClickEntersSubgraph` 时进入子图 |
@@ -575,6 +576,7 @@ type NodeEditorBehavior struct {
 	LinkVisibility              NodeEditorLinkVisibility
 	DoubleClickEntersSubgraph   bool
 	AddSearch                   bool
+	AutoPan                     bool
 	MinNodeSize                 graph.Size
 	MinZoom, MaxZoom            float64
 	WidgetMinZoom               float64
@@ -598,6 +600,7 @@ type NodeEditorBehavior struct {
 | LinkVisibility | 连线可见性：`NodeEditorLinkAlways`（默认）、`NodeEditorLinkOnHover` 或 `NodeEditorLinkHidden`；隐藏的线不画也不参与命中。 |
 | DoubleClickEntersSubgraph | 双击子图宿主进入其定义；关闭时只触发 `OnNodeDoubleClick`。 |
 | AddSearch | 双击空白画布打开搜索添加面板；默认关闭，双击只清空选中。 |
+| AutoPan | 拖动节点、连线、框选、组区域或调整尺寸时，指针靠近画布边缘就向该方向滚动视口，离边缘越深滚动越快；离边 36 DIP 内生效，小画布自动收缩边距。默认关闭。 |
 | MinNodeSize | 缩放的最小尺寸，世界单位；零值保留标题与所有端口行。 |
 | MinZoom, MaxZoom | 缩放上下限；零值取令牌。 |
 | WidgetMinZoom | 低于此缩放不构建内联控件；零值取令牌。 |

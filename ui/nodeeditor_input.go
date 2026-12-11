@@ -138,6 +138,12 @@ func (s *NodeEditorState) pointerEvent(ev ui.PointerEvent) {
 		s.pointerDown(ev)
 	case ui.PointerMove:
 		s.pointerMove(ev)
+		// After the move has been applied, so a press that just became a drag
+		// is already in a scrolling mode. A gesture that can scroll arms or
+		// disarms the edge scroll as the pointer enters or leaves a margin;
+		// the step replays the gesture from where the pointer is, so the
+		// canvas follows without a further move event.
+		s.syncAutoPan()
 	case ui.PointerRelease, ui.PointerCancel:
 		s.pointerUp(ev)
 	}
@@ -177,6 +183,7 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 		s.closeAdd(false)
 	}
 	s.input.pointerSeen = true
+	s.input.lastMods = ev.Mods
 	s.input.lastLocal = s.localAt(ev.X, ev.Y)
 	s.input.lastWorld = s.View.ScreenToWorld(s.input.lastLocal)
 	if s.active == nil {
@@ -592,6 +599,7 @@ func (s *NodeEditorState) inputEdgeForDrag(port graph.PortID) graph.EdgeID {
 func (s *NodeEditorState) pointerMove(ev ui.PointerEvent) bool {
 	s.input.pointerSeen = true
 	s.input.lastLocal = s.localAt(ev.X, ev.Y)
+	s.input.lastMods = ev.Mods
 	world := s.View.ScreenToWorld(s.input.lastLocal)
 	s.input.lastWorld = world
 	if s.active == nil {
@@ -810,6 +818,7 @@ func (s *NodeEditorState) pointerUp(ev ui.PointerEvent) bool {
 }
 
 func (s *NodeEditorState) resetInteraction() {
+	s.stopAutoPan()
 	s.input.mode = modeIdle
 	s.input.double = false
 	s.input.doubleHit = nodeEditorHit{}

@@ -162,6 +162,7 @@ func drawCompactGraph(g *gallery) {
 		editable: true,
 		behavior: vui.NodeEditorBehavior{
 			ZoomOnWheel:   true,
+			AutoPan:       true,
 			RaiseOnSelect: true,
 			// Keep the rows mounted longer than the kit's default: on a
 			// narrow window the sample still frames the whole chain, and a

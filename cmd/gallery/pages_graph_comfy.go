@@ -306,6 +306,7 @@ func drawComfyGraph(g *gallery) {
 		editable: true,
 		behavior: vui.NodeEditorBehavior{
 			ZoomOnWheel:   true,
+			AutoPan:       true,
 			RaiseOnSelect: true,
 			AddSearch:     true,
 			// Keep the parameters mounted past the kit's default cut-off:
