@@ -35,6 +35,7 @@ const (
 	modeAnnotationResize
 	modeGroupRegion
 	modeMarquee
+	modeCutting
 	modeLink
 	modePan
 	modeHost
@@ -210,6 +211,14 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 	}
 	if s.input.space {
 		s.startPan()
+		return true
+	}
+	// Shift+Alt is free of every other gesture: Shift alone adds to the
+	// selection and Alt alone never takes a press. The cut starts over
+	// anything, since the line is aimed past nodes as often as at wires.
+	if s.props.Behavior.CutWires && !s.props.Behavior.ReadOnly &&
+		ev.Button == 0 && hasMod(ev.Mods, ui.Shift) && hasMod(ev.Mods, ui.Alt) {
+		s.cuttingStart(s.input.lastWorld)
 		return true
 	}
 
@@ -651,6 +660,9 @@ func (s *NodeEditorState) pointerMove(ev ui.PointerEvent) bool {
 		s.input.gregion.rect = graph.RectBetween(s.input.gregion.start, world)
 		s.invalidate()
 		return true
+	case modeCutting:
+		s.cuttingMove(world)
+		return true
 	case modePressReroute:
 		if s.props.Behavior.ReadOnly || s.dragDistance() < s.dragThreshold() {
 			return true
@@ -786,6 +798,8 @@ func (s *NodeEditorState) pointerUp(ev ui.PointerEvent) bool {
 		s.commitAnnotationResize()
 	case modeGroupRegion:
 		s.finishGroupRegion()
+	case modeCutting:
+		s.cuttingFinish()
 	case modeRerouteDrag:
 		s.commitPointDrag()
 	case modeMarquee:
@@ -828,6 +842,7 @@ func (s *NodeEditorState) resetInteraction() {
 	s.input.aresize = nodeEditorAnnotationResize{}
 	s.input.gregion = nodeEditorGroupRegion{}
 	s.input.link = nodeEditorLink{}
+	s.input.cut = nodeEditorCutting{}
 	s.input.guides = nil
 	s.input.marquee = graph.Rect{}
 	s.input.press = nodeEditorHit{}
@@ -1537,6 +1552,8 @@ func (s *NodeEditorState) updateCursor() {
 	case modeAnnotationResize:
 		cur = nodeResizeCursor(s.input.aresize.handle)
 	case modeGroupRegion:
+		cur = style.CursorCrosshair
+	case modeCutting:
 		cur = style.CursorCrosshair
 	case modePressNode, modePressGroup, modePressAnnotation, modePressBundle:
 		cur = style.CursorDefault

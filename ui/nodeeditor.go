@@ -632,6 +632,10 @@ type NodeEditorBehavior struct {
 	// area without letting go. The step grows with the depth into the margin.
 	// Off by default.
 	AutoPan bool
+	// CutWires makes Shift+Alt+drag draw a cutting line: every wire it crosses
+	// is removed on release, in one history step. Only wires are cut; nodes,
+	// groups and notes are untouched. Off by default.
+	CutWires bool
 
 	// MinNodeSize floors a resized node in world units. Zero uses the
 	// editor's default, which also keeps the header and port rows visible.
@@ -857,6 +861,7 @@ type nodeEditorInteraction struct {
 	aresize     nodeEditorAnnotationResize
 	gregion     nodeEditorGroupRegion
 	link        nodeEditorLink
+	cut         nodeEditorCutting
 	marquee     graph.Rect
 	guides      []nodeEditorGuide
 	// autoPan is the scheduled edge scroll of a drag; lastMods is the last
