@@ -195,6 +195,7 @@ var pages = []pageDef{
 			{id: "graph/network", label: "网络拓扑", note: "家庭网络的设备、链路与流动的数据。", icon: "wifi", plain: true, body: drawNetworkTopology},
 			{id: "graph/comfy", label: "ComfyUI 工作流", note: "类型端口、彩色连线、紧凑参数行与排队高亮。", icon: "sparkles", plain: true, body: drawComfyGraph},
 			{id: "graph/compact", label: "紧凑参数节点", note: "24 高值行、标签不接指针，完整控件收进浮层。", icon: "sliders-horizontal", plain: true, body: drawCompactGraph},
+			{id: "graph/iiot", label: "工业物联网", note: "高密度端口、异构节点、类型端口与三种模拟场景。", icon: "cpu", plain: true, body: drawIIoTGraph},
 		},
 	},
 	{
