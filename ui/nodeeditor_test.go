@@ -136,6 +136,37 @@ func TestNodeEditorMarqueeAndEscape(t *testing.T) {
 	}
 }
 
+func TestNodeEditorMarqueeDirection(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := nodeEditorTester(t, g, r, st)
+	var sink graph.NodeID
+	for id, n := range g.Nodes() {
+		if n.Title == "Sink" {
+			sink = id
+		}
+	}
+
+	// Left to right takes only what the box fully encloses; this box just
+	// clips the sink node.
+	tr.Press(ui.Point{X: 300, Y: 140}, 0)
+	tr.MoveTo(ui.Point{X: 400, Y: 220})
+	tr.Release(ui.Point{X: 400, Y: 220})
+	tr.Frame()
+	if st.Selection.Count() != 0 {
+		t.Fatalf("left-to-right marquee selected %v, want nothing", st.Selection.NodeIDs())
+	}
+
+	// Right to left takes anything the box touches.
+	tr.Press(ui.Point{X: 400, Y: 220}, 0)
+	tr.MoveTo(ui.Point{X: 300, Y: 140})
+	tr.Release(ui.Point{X: 300, Y: 140})
+	tr.Frame()
+	if !st.Selection.HasNode(sink) || st.Selection.Count() != 1 {
+		t.Fatalf("right-to-left marquee selected %v, want node %d", st.Selection.NodeIDs(), sink)
+	}
+}
+
 func TestNodeEditorZoomAndFit(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()

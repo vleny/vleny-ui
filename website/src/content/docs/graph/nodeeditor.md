@@ -445,6 +445,7 @@ func openDocument(path string, reg *graph.Registry) (*document, error) {
 | 操作 | 手势 |
 | --- | --- |
 | 移动选中实体 / 框选 | 拖动任一选中项；可同时移动节点、组框及其成员、注释与扎带 / 拖动空白 |
+| 框选方向 | 从左向右只选完全落入选框的实体；从右向左选与选框相交的实体 |
 | 连线 / 改接 | 从端口拖到端口；拖动边的目标端改接，`Links.DragFromInput` 可改为从输入端起线 |
 | 追加或切换选中 | `Shift`、`Cmd` 或 `Ctrl` + 点击 |
 | 平移 | 中键或右键拖动、`Space` + 左键拖动、滚轮；`ZoomOnWheel` 开时滚轮缩放，触控板两指仍平移 |
