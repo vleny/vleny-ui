@@ -627,6 +627,11 @@ type NodeEditorBehavior struct {
 	// move, still pans; Shift and a horizontal wheel pan too, and Ctrl, Cmd
 	// or Alt always zooms. Off by default, which leaves the wheel panning.
 	ZoomOnWheel bool
+	// AutoPan scrolls the canvas while a drag holds the pointer near one of
+	// its edges, so a node, wire, marquee or resize can go past the visible
+	// area without letting go. The step grows with the depth into the margin.
+	// Off by default.
+	AutoPan bool
 
 	// MinNodeSize floors a resized node in world units. Zero uses the
 	// editor's default, which also keeps the header and port rows visible.
@@ -854,10 +859,14 @@ type nodeEditorInteraction struct {
 	link        nodeEditorLink
 	marquee     graph.Rect
 	guides      []nodeEditorGuide
-	space       bool
-	double      bool
-	gestureSeq  uint64
-	doubleHit   nodeEditorHit
+	// autoPan is the scheduled edge scroll of a drag; lastMods is the last
+	// press or move's modifiers, which a scroll step replays to a resize.
+	autoPan    nodeEditorAutoPan
+	lastMods   ui.Modifiers
+	space      bool
+	double     bool
+	gestureSeq uint64
+	doubleHit  nodeEditorHit
 
 	// anchorEdge is the wire whose add-anchor button the pointer is resting
 	// on. anchorArmed is when that rest began on the painter's clock; the

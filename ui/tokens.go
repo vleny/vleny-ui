@@ -1003,6 +1003,12 @@ const (
 	nodeGridMaxMarks          = 8000
 	nodeSnapThreshold float32 = 6
 	nodeDragThreshold float32 = 3
+	// Auto-pan scrolls a drag's canvas while the pointer holds near an edge.
+	// The margin is wide enough to catch a flick toward the rim, and the top
+	// step clears a grid cell per tick at 1:1 zoom, so a held pointer crosses
+	// a screenful in about a second at the rim.
+	nodeAutoPanMargin  float32 = 36
+	nodeAutoPanMaxStep float32 = 24
 	// A finger is about 9 mm wide and lands with a few DIPs of jitter, so a
 	// coarse pointer gets its own steps: a hit area of roughly a fingertip,
 	// a drag that waits out the jitter, and a body edge that still catches a
