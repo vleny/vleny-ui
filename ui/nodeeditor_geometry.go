@@ -512,6 +512,9 @@ func (s *NodeEditorState) edgeBasePath(e *graph.Edge) (graph.Path, bool) {
 		return nil, false
 	}
 	if len(e.Points) == 0 {
+		if s.props.Behavior.EdgeStyle == NodeEditorEdgeStep {
+			return stepPath(from, to), true
+		}
 		return graph.Path{s.baseCurve(from, to, fromDir, toDir)}, true
 	}
 	points := make([]graph.Point, 0, len(e.Points)+2)
@@ -520,7 +523,11 @@ func (s *NodeEditorState) edgeBasePath(e *graph.Edge) (graph.Path, bool) {
 	points = append(points, to)
 	path := make(graph.Path, 0, len(points)-1)
 	for i := 0; i+1 < len(points); i++ {
-		if s.props.Behavior.EdgeStyle == NodeEditorEdgeStraight {
+		switch s.props.Behavior.EdgeStyle {
+		case NodeEditorEdgeStep:
+			path = append(path, stepPath(points[i], points[i+1])...)
+			continue
+		case NodeEditorEdgeStraight:
 			path = append(path, linearCurve(points[i], points[i+1]))
 			continue
 		}
@@ -545,6 +552,19 @@ func (s *NodeEditorState) baseCurve(from, to graph.Point, fromDir, toDir int) gr
 	c = s.anchorCurveStart(c, from, fromDir)
 	c = s.anchorCurveEnd(c, to, toDir)
 	return c
+}
+
+// stepPath routes one leg as a right-angle run: horizontal from a to b's X,
+// then vertical to b. The result is one segment when the leg is already
+// axis-aligned, and two when it bends. A backwards leg (b left of a, the way
+// a folded end or a dense layout can face) keeps the same rule, so the run
+// still leaves a horizontally.
+func stepPath(a, b graph.Point) graph.Path {
+	if a.Y == b.Y || a.X == b.X {
+		return graph.Path{linearCurve(a, b)}
+	}
+	mid := graph.Point{X: b.X, Y: a.Y}
+	return graph.Path{linearCurve(a, mid), linearCurve(mid, b)}
 }
 
 // anchorCurveStart turns a folded end's outgoing handle to its outward side.
@@ -685,6 +705,7 @@ func (s *NodeEditorState) defaultEdgePath(e *graph.Edge) (graph.Path, bool) {
 		return path, true
 	}
 	straight := s.props.Behavior.EdgeStyle == NodeEditorEdgeStraight
+	step := s.props.Behavior.EdgeStyle == NodeEditorEdgeStep
 	side := 1.0
 	if to.X < from.X {
 		side = -1
@@ -720,6 +741,13 @@ func (s *NodeEditorState) defaultEdgePath(e *graph.Edge) (graph.Path, bool) {
 	}
 	points = append(points, to)
 	tangents = append(tangents, endAlong)
+	if step {
+		path := make(graph.Path, 0, 2*len(points))
+		for i := 0; i+1 < len(points); i++ {
+			path = append(path, stepPath(points[i], points[i+1])...)
+		}
+		return path, true
+	}
 	path := make(graph.Path, 0, len(points)-1)
 	for i := 0; i+1 < len(points); i++ {
 		if straight {
@@ -781,6 +809,13 @@ func (s *NodeEditorState) edgePathThrough(
 	}
 	route = append(route, to)
 	tangents = append(tangents, endAlong)
+	if s.props.Behavior.EdgeStyle == NodeEditorEdgeStep {
+		path := make(graph.Path, 0, 2*len(route))
+		for i := 0; i+1 < len(route); i++ {
+			path = append(path, stepPath(route[i], route[i+1])...)
+		}
+		return path
+	}
 	path := make(graph.Path, 0, len(route)-1)
 	for i := 0; i+1 < len(route); i++ {
 		if straight {
