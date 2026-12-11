@@ -104,3 +104,60 @@ func TestStepPathStaysAxisAligned(t *testing.T) {
 		t.Fatalf("aligned step has %d segments, want 1", len(got))
 	}
 }
+
+// TestNodeEditorEdgeStepLeavesFoldedFrameOutward checks that a step route from
+// a collapsed group's port leaves the frame on the correct side, not through
+// the frame body.
+func TestNodeEditorEdgeStepLeavesFoldedFrameOutward(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	// Add a third node outside the group.
+	if _, err := g.NewNode(r, "sink", graph.Pt(500, 120)); err != nil {
+		t.Fatal(err)
+	}
+	// Group the source node before adding the edge.
+	st := NewNodeEditorState()
+	tr := ui.NewTester(func() {
+		NodeEditor(NodeEditorProps{
+			Graph: g, Registry: r, State: st, AccessibleName: "Graph",
+			Behavior: NodeEditorBehavior{EdgeStyle: NodeEditorEdgeStep},
+		})
+	}, 600, 400)
+	tr.Frame()
+
+	st.Selection.AddNode(1)
+	if !st.GroupSelection() {
+		t.Fatal("grouping failed")
+	}
+	gr := onlyGroup(t, g)
+	if !st.SetGroupCollapsed(gr.ID, true) {
+		t.Fatal("collapse failed")
+	}
+	tr.Frame()
+
+	src, _ := g.PortByKey(1, "out")
+	dst, _ := g.PortByKey(3, "in")
+	e, check := g.AddEdge(r, src.ID, dst.ID)
+	if !check.Allowed {
+		t.Fatalf("setup edge: %s", check.Message)
+	}
+	st.RefreshGeometry()
+
+	path := st.proj.paths[e.ID]
+	if len(path) == 0 {
+		t.Fatal("folded edge has no route")
+	}
+	frame := groupFrame(gr)
+	first := path[0]
+	// The route must leave the frame on its right side (target is to the right).
+	if first.P0.X != frame.Right() {
+		t.Fatalf("route leaves frame at x=%v, want right edge %v", first.P0.X, frame.Right())
+	}
+	// The first segment must be horizontal, going outward from the frame.
+	if first.P0.Y != first.P3.Y {
+		t.Fatalf("first segment is not horizontal: %+v", first)
+	}
+	// The stub must extend past the frame edge.
+	if first.P3.X <= frame.Right() {
+		t.Fatalf("stub did not clear the frame: %+v", first)
+	}
+}

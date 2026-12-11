@@ -1009,6 +1009,10 @@ const (
 	// a screenful in about a second at the rim.
 	nodeAutoPanMargin  float32 = 36
 	nodeAutoPanMaxStep float32 = 24
+	// nodeStepStub is the horizontal stub length a folded end's step route
+	// leaves before the right-angle turn. It keeps the wire from clipping
+	// the frame it just exited.
+	nodeStepStub float32 = 12
 	// A finger is about 9 mm wide and lands with a few DIPs of jitter, so a
 	// coarse pointer gets its own steps: a hit area of roughly a fingertip,
 	// a drag that waits out the jitter, and a body edge that still catches a

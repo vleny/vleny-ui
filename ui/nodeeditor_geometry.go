@@ -513,7 +513,7 @@ func (s *NodeEditorState) edgeBasePath(e *graph.Edge) (graph.Path, bool) {
 	}
 	if len(e.Points) == 0 {
 		if s.props.Behavior.EdgeStyle == NodeEditorEdgeStep {
-			return stepPath(from, to), true
+			return stepPathDirs(from, to, fromDir, toDir), true
 		}
 		return graph.Path{s.baseCurve(from, to, fromDir, toDir)}, true
 	}
@@ -525,7 +525,17 @@ func (s *NodeEditorState) edgeBasePath(e *graph.Edge) (graph.Path, bool) {
 	for i := 0; i+1 < len(points); i++ {
 		switch s.props.Behavior.EdgeStyle {
 		case NodeEditorEdgeStep:
-			path = append(path, stepPath(points[i], points[i+1])...)
+			// The first and last legs carry the folded-end stubs; middle
+			// legs are plain right-angle runs.
+			aDir := 0
+			if i == 0 {
+				aDir = fromDir
+			}
+			bDir := 0
+			if i+2 == len(points) {
+				bDir = toDir
+			}
+			path = append(path, stepPathDirs(points[i], points[i+1], aDir, bDir)...)
 			continue
 		case NodeEditorEdgeStraight:
 			path = append(path, linearCurve(points[i], points[i+1]))
@@ -560,6 +570,39 @@ func (s *NodeEditorState) baseCurve(from, to graph.Point, fromDir, toDir int) gr
 // a folded end or a dense layout can face) keeps the same rule, so the run
 // still leaves a horizontally.
 func stepPath(a, b graph.Point) graph.Path {
+	return stepPathDirs(a, b, 0, 0)
+}
+
+// stepPathDirs is stepPath for a leg with folded ends. aDir and bDir are the
+// outward handle signs of a folded end (zero otherwise): the wire leaves on
+// that side and enters the other on its own side, so each such end gets a
+// horizontal stub outward before the right-angle run. Without this a folded
+// frame's wire would leave through the frame instead of clearing it.
+func stepPathDirs(a, b graph.Point, aDir, bDir int) graph.Path {
+	if aDir == 0 && bDir == 0 {
+		return stepBetween(a, b)
+	}
+	stub := float64(nodeStepStub)
+	start, end := a, b
+	if aDir != 0 {
+		start = graph.Point{X: a.X + stub*float64(aDir), Y: a.Y}
+	}
+	if bDir != 0 {
+		end = graph.Point{X: b.X + stub*float64(bDir), Y: b.Y}
+	}
+	var path graph.Path
+	if start != a {
+		path = append(path, linearCurve(a, start))
+	}
+	path = append(path, stepBetween(start, end)...)
+	if end != b {
+		path = append(path, linearCurve(end, b))
+	}
+	return path
+}
+
+// stepBetween is the plain right-angle run between two points.
+func stepBetween(a, b graph.Point) graph.Path {
 	if a.Y == b.Y || a.X == b.X {
 		return graph.Path{linearCurve(a, b)}
 	}
@@ -744,7 +787,14 @@ func (s *NodeEditorState) defaultEdgePath(e *graph.Edge) (graph.Path, bool) {
 	if step {
 		path := make(graph.Path, 0, 2*len(points))
 		for i := 0; i+1 < len(points); i++ {
-			path = append(path, stepPath(points[i], points[i+1])...)
+			aDir, bDir := 0, 0
+			if i == 0 {
+				aDir = fromDir
+			}
+			if i+2 == len(points) {
+				bDir = toDir
+			}
+			path = append(path, stepPathDirs(points[i], points[i+1], aDir, bDir)...)
 		}
 		return path, true
 	}
