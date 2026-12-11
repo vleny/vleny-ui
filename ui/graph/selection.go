@@ -190,6 +190,11 @@ func (s *Selection) ToggleEdge(id EdgeID) {
 		s.Edges.Toggle(id)
 	}
 }
+func (s *Selection) RemoveEdge(id EdgeID) {
+	if s != nil {
+		s.Edges.Remove(id)
+	}
+}
 
 // AddGroup and ToggleGroup change group membership.
 func (s *Selection) AddGroup(id GroupID) {

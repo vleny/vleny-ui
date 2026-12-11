@@ -139,10 +139,16 @@ func (s *NodeEditorState) cuttingFinish() {
 		s.invalidate()
 		return
 	}
+	// A cut wire cannot stay selected: its ID now names nothing, and a later
+	// delete or bundle would act on a dead edge.
+	for _, id := range edges {
+		s.Selection.RemoveEdge(id)
+	}
+	s.selectionChanged()
 	s.fullGeometry()
 	s.proj.diagRev = 0
 	s.invalidate()
-	s.pendingChange(NodeEditorChangeDisconnect, "Cut wires", nil, edges)
+	s.pendingChange(NodeEditorChangeDisconnect, cmd.Label(), nil, edges)
 }
 
 // cuttingCancel drops the gesture without deleting anything.
