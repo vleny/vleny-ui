@@ -845,6 +845,7 @@ type NodeEditorState struct {
 
 	textWidths map[nodeEditorTextKey]float32
 	dashBuf    []float32
+	routeBuf   [][2]float32
 }
 
 // nodeEditorInteraction is the pointer and touch state machine. Keeping it
