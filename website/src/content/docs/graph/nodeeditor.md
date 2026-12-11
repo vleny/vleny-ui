@@ -323,13 +323,13 @@ Style: vui.NodeEditorStyle{
 
 | 目标 | 行 |
 | --- | --- |
-| 节点 / 端口 | 复制、剪切、折叠 / 展开、禁用 / 启用、绕过 / 取消绕过、编组、取消编组、置顶、删除 |
+| 节点 / 端口 | 复制、剪切、折叠 / 展开、禁用 / 启用、绕过 / 取消绕过、编组、取消编组、置顶、对齐（子菜单）、水平 / 垂直分布、删除 |
 | 连线 | 添加锚点（默认开启，`Links.DisableReroute` 关闭）、移除锚点（右键落在锚点上）、打扎带 / 解扎带、删除 |
 | 组 | 折叠 / 展开、收紧组框（`FitGroup`）、取消编组、删除 |
 | 注释 | 删除 |
 | 扎带 | 解扎带、删除 |
 
-一组二选一的行按当前状态只出现一个：选中的节点全部折叠时显示「展开」，全部禁用时显示「启用」。右键同时把命中实体纳入选中：目标已在多选里就保留整组，否则清空后只选它，因此菜单动作和快捷键一样作用于整组选中。空白处仍弹添加节点面板（开启 `Behavior.AddSearch`）或宿主的创建菜单。
+一组二选一的行按当前状态只出现一个：选中的节点全部折叠时显示「展开」，全部禁用时显示「启用」。对齐子菜单需要至少两个选中节点，编排「左 / 居中 / 右、上 / 居中 / 下」六行；分布行需要至少三个节点，直接放在菜单里而不是子菜单中，因为它们各自是一次完整的动作。右键同时把命中实体纳入选中：目标已在多选里就保留整组，否则清空后只选它，因此菜单动作和快捷键一样作用于整组选中。空白处仍弹添加节点面板（开启 `Behavior.AddSearch`）或宿主的创建菜单。
 
 ```go title="view.go"
 vui.NodeEditor(vui.NodeEditorProps{
@@ -341,6 +341,9 @@ vui.NodeEditor(vui.NodeEditorProps{
 			Copy: "复制", Cut: "剪切", Delete: "删除",
 			Collapse: "折叠", Expand: "展开",
 			Group: "编组", Ungroup: "取消编组", Raise: "置顶",
+			Align: "对齐", AlignLeft: "左对齐", AlignCenter: "水平居中", AlignRight: "右对齐",
+			AlignTop: "顶部对齐", AlignMiddle: "垂直居中", AlignBottom: "底部对齐",
+			DistributeHorizontally: "水平分布", DistributeVertically: "垂直分布",
 		},
 	},
 })
@@ -475,7 +478,7 @@ func openDocument(path string, reg *graph.Registry) (*document, error) {
 | 拖动吸附网格 | `Behavior.SnapToGrid`，步长取 `Style.Background.Size`。 |
 | 改变节点尺寸 | `Behavior.DisableResizable`、`Behavior.MinNodeSize`；组框随 `DisableResizable`，注释用 `DisableResizableAnnotations`。 |
 | 框选成组 / 圈出空组 | `NodeEditorState.GroupSelection()` / `BeginGroupRegion()`。 |
-| 对齐、分布、置顶 | `AlignSelection`、`DistributeSelection`、`RaiseSelection`。 |
+| 对齐、分布、置顶 | `AlignSelection`、`DistributeSelection`、`RaiseSelection`；内置右键菜单也有对应行。 |
 | 收进子图 / 展开 | `CollapseSelection`、`ExpandSelection`、`EnterSubgraph`。 |
 | 束起一组连线 / 增减成员 | `BundleSelection`、`UnbundleSelection`，或 `Cmd/Ctrl+B` / `Cmd/Ctrl+Shift+B`。 |
 | 只显示相关连线 | `Behavior.LinkVisibility`：`NodeEditorLinkOnHover` 或 `NodeEditorLinkHidden`。 |
@@ -699,24 +702,33 @@ type NodeEditorLabels struct {
 
 ```go title="type" sig
 type NodeEditorMenuLabels struct {
-	Copy     string
-	Cut      string
-	Delete   string
-	Collapse string
-	Expand   string
-	Disable  string
-	Enable   string
-	Bypass   string
-	Unbypass string
-	Group    string
-	Ungroup  string
-	Raise    string
-	Bundle   string
-	Unbundle string
+	Copy                   string
+	Cut                    string
+	Delete                 string
+	Collapse               string
+	Expand                 string
+	Disable                string
+	Enable                 string
+	Bypass                 string
+	Unbypass               string
+	Group                  string
+	Ungroup                string
+	Raise                  string
+	Align                  string
+	AlignLeft              string
+	AlignCenter            string
+	AlignRight             string
+	AlignTop               string
+	AlignMiddle            string
+	AlignBottom            string
+	DistributeHorizontally string
+	DistributeVertically   string
+	Bundle                 string
+	Unbundle               string
 }
 ```
 
-内置右键菜单的行文案。一行只在文案非空且动作适用于命中实体时出现，所以可以只填自己需要的子集；`Copy`、`Cut`、`Delete` 操作整个选中，`Collapse` / `Expand`、`Disable` / `Enable`、`Bypass` / `Unbypass` 按当前状态二选一，`Bundle` / `Unbundle` 作用于选中的连线与扎带。全部留空且 `AddAnchor`、`RemoveAnchor`、`FitGroup` 也为空时不构建内置菜单。
+内置右键菜单的行文案。一行只在文案非空且动作适用于命中实体时出现，所以可以只填自己需要的子集；`Copy`、`Cut`、`Delete` 操作整个选中，`Collapse` / `Expand`、`Disable` / `Enable`、`Bypass` / `Unbypass` 按当前状态二选一，`Bundle` / `Unbundle` 作用于选中的连线与扎带。`Align` 是子菜单标题，子菜单的六行是 `AlignLeft` / `AlignCenter` / `AlignRight` 与 `AlignTop` / `AlignMiddle` / `AlignBottom`，只作用于选中的节点；`DistributeHorizontally` / `DistributeVertically` 是排在菜单里的两行，分别等价于 `DistributeSelection(vui.NodeEditorX)` 与 `DistributeSelection(vui.NodeEditorY)`。全部留空且 `AddAnchor`、`RemoveAnchor`、`FitGroup` 也为空时不构建内置菜单。
 
 ### NodeRenderer
 

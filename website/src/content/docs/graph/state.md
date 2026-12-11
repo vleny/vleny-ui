@@ -170,7 +170,7 @@ type NodeEditorState struct {
 | `AddEdgePoint(id, at)` | 在连线 `id` 的世界坐标 `at` 处插入一个转折点（锚点），投影到当前走线并按走向排序；只改路线，不改连接，可撤销。 |
 | `RemoveEdgePoint(id, index)` | 删除连线 `id` 的第 `index` 个转折点并选中该连线；只改路线，不改连接，可撤销。 |
 
-每个动作都经过 `History`，可撤销；失败时返回 `false`，不改图。`NodeEditorAxis` 取 `NodeEditorX` 或 `NodeEditorY`，`NodeEditorAlignment` 取 `NodeEditorAlignStart`、`NodeEditorAlignCenter` 或 `NodeEditorAlignEnd`。
+每个动作都经过 `History`，可撤销；失败时返回 `false`，不改图。`NodeEditorAxis` 取 `NodeEditorX` 或 `NodeEditorY`，`NodeEditorAlignment` 取 `NodeEditorAlignStart`、`NodeEditorAlignCenter` 或 `NodeEditorAlignEnd`。接好 `NodeEditorLabels.Menu` 里的对齐与分布行后，右键菜单用同一批方法；这些行按选中数量出现，至少两个节点才有对齐子菜单，至少三个才有分布行。
 
 ### 分组
 
