@@ -16,10 +16,10 @@ import (
 
 // The IIoT sample draws an edge-computing plant as three zones, left to right:
 // field acquisition, edge control, and a safety interlock that ends in an alarm
-// horn and a stop relay. The graph and the running values are the sample's;
-// the canvas only projects what it is handed. Every visual below is painted by
-// the sample: node bodies, ports, wires and the mock telemetry are presentation
-// state, never graph state.
+// horn and a stop relay. The graph and its mock telemetry are the sample's; the
+// canvas only projects what it is handed. Every visual is painted by the
+// sample: one restrained card per node, a dense row per channel, and a type
+// shape on every port.
 
 const (
 	iiotFloat graph.DataTypeID = "iiot/float"
@@ -45,14 +45,8 @@ const (
 	iiotDisconnect
 )
 
-// iiotFocus is the chain the pointer rests on: the nodes and wires kept at full
-// strength while everything else fades. A zero value focuses nothing.
-type iiotFocus struct {
-	nodes map[graph.NodeID]bool
-	edges map[graph.EdgeID]bool
-	at    time.Time
-}
-
+// iiotDemo is the sample's state. Everything below the graph is presentation
+// data: telemetry readings, widget values and the hovered chain.
 type iiotDemo struct {
 	*nodeDemo
 	rt graph.Runtime
@@ -67,21 +61,43 @@ type iiotDemo struct {
 	// focus is rebuilt when the hovered target changes; the renderers only read.
 	focus iiotFocus
 
-	// rejectPort and rejectAt carry a refused link's flash: the target port,
-	// when it happened, and the pointer's x for the shake.
+	// rejectPort and rejectAt carry a refused link's flash.
 	rejectPort graph.PortID
 	rejectAt   time.Time
 
 	muxChannels int
 }
 
+type iiotFocus struct {
+	nodes map[graph.NodeID]bool
+	edges map[graph.EdgeID]bool
+	at    time.Time
+}
+
+const (
+	iiotGatewayW float64 = 210
+	iiotGatewayH float64 = 368
+	iiotMuxW     float64 = 210
+	iiotMuxH     float64 = 30 + 4*20 + 56
+	iiotThreshW  float64 = 250
+	iiotThreshH  float64 = 172
+	iiotMathW    float64 = 120
+	iiotMathH    float64 = 64
+	iiotScopeW   float64 = 440
+	iiotScopeH   float64 = 280
+	iiotPIDW     float64 = 330
+	iiotPIDH     float64 = 300
+	iiotActW     float64 = 200
+	iiotActH     float64 = 140
+)
+
 func newIIoTDemo() *iiotDemo {
 	r := graph.NewRegistry()
 	r.RegisterType(graph.DataType{ID: iiotFloat, Name: "Float"})
 	r.RegisterType(graph.DataType{ID: iiotBool, Name: "Boolean"})
 	r.RegisterType(graph.DataType{ID: iiotBus, Name: "Bus"})
-	// A bus carries any scalar; the float edge feeds the interlock inputs
-	// through an explicit conversion so the initial wiring passes the rules.
+	// A bus carries any scalar; the interlock inputs read floats through an
+	// explicit conversion.
 	r.RegisterConversion(graph.Conversion{From: iiotBus, To: iiotFloat, Explicit: true})
 
 	blank := string(rune(0x200b))
@@ -102,44 +118,43 @@ func newIIoTDemo() *iiotDemo {
 		r.RegisterNode(t)
 	}
 	register(graph.NodeType{ID: iiotGatewayType, Name: "边缘网关", Outputs: gatewayOuts},
-		graph.Sz(160, 30+16*20+44))
+		graph.Sz(iiotGatewayW, iiotGatewayH))
 	register(graph.NodeType{ID: iiotWaveformType, Name: "示波器",
 		Inputs: []graph.PortSpec{port("ch1", iiotFloat, graph.In), port("ch2", iiotFloat, graph.In)}},
-		graph.Sz(400, 240))
+		graph.Sz(iiotScopeW, iiotScopeH))
 	register(graph.NodeType{ID: iiotPIDType, Name: "PID 控制器",
 		Inputs:  []graph.PortSpec{port("pv", iiotFloat, graph.In)},
 		Outputs: []graph.PortSpec{port("out", iiotFloat, graph.Out)}},
-		graph.Sz(300, 250))
+		graph.Sz(iiotPIDW, iiotPIDH))
 	register(graph.NodeType{ID: iiotMuxType, Name: "总线合并",
 		Inputs: []graph.PortSpec{
 			port("in1", iiotFloat, graph.In), port("in2", iiotFloat, graph.In),
 			port("in3", iiotFloat, graph.In), port("in4", iiotFloat, graph.In),
 		},
 		Outputs: []graph.PortSpec{bus("bus")}},
-		graph.Sz(190, 150))
+		graph.Sz(iiotMuxW, iiotMuxH))
 	register(graph.NodeType{ID: iiotThresholdType, Name: "阈值联锁",
 		Inputs:  []graph.PortSpec{port("value", iiotFloat, graph.In)},
 		Outputs: []graph.PortSpec{port("ok", iiotBool, graph.Out), port("trip", iiotBool, graph.Out)}},
-		graph.Sz(230, 150))
+		graph.Sz(iiotThreshW, iiotThreshH))
 	register(graph.NodeType{ID: iiotMathType, Name: "逻辑",
 		Inputs:  []graph.PortSpec{port("in", iiotFloat, graph.In)},
 		Outputs: []graph.PortSpec{port("out", iiotFloat, graph.Out)}},
-		graph.Sz(110, 76))
+		graph.Sz(iiotMathW, iiotMathH))
 	register(graph.NodeType{ID: iiotAlarmType, Name: "声光报警",
 		Inputs: []graph.PortSpec{port("trigger", iiotBool, graph.In)}},
-		graph.Sz(180, 120))
+		graph.Sz(iiotActW, iiotActH))
 	register(graph.NodeType{ID: iiotRelayType, Name: "停机继电器",
 		Inputs: []graph.PortSpec{port("trigger", iiotBool, graph.In)}},
-		graph.Sz(180, 120))
+		graph.Sz(iiotActW, iiotActH))
 
 	g := graph.New()
 	g.SetRules(graph.Rules{Acyclic: true})
 
 	add := func(t graph.NodeTypeID, name string, x, y float64, data map[string]any) *graph.Node {
 		n := addNode(g, r, t, graph.Pt(x, y))
-		// The sample paints its own header, so the editor's title stays empty
-		// and the name lives in Data where the painter and the detail line read
-		// it. A title the editor drew would stay bright inside a faded node.
+		// The sample paints its own header, so the editor's title stays empty;
+		// a title it drew would stay bright inside a faded node.
 		n.Title = ""
 		n.Data["name"] = name
 		for k, v := range data {
@@ -148,26 +163,27 @@ func newIIoTDemo() *iiotDemo {
 		return n
 	}
 
-	// The plant is laid out wide on purpose: one zone fills most of the canvas
-	// at 1:1, and the other two sit beyond it to be panned to, rather than
-	// shrinking a whole factory into one unreadable frame.
+	// The plant is laid out wide: one zone fills the canvas at 1:1 and the rest
+	// is panned to, instead of shrinking a whole factory into one frame.
 	//
 	// Zone A — field acquisition.
-	gw1 := add(iiotGatewayType, "PLC-01 / 网关", 60, 320, map[string]any{"rate": "100 Hz", "latency": "12 ms"})
-	gw2 := add(iiotGatewayType, "PLC-02 / 网关", 60, 840, map[string]any{"rate": "50 Hz", "latency": "18 ms"})
-	mux := add(iiotMuxType, "数据总线合并", 400, 620, nil)
+	gw1 := add(iiotGatewayType, "PLC-01", 70, 330, map[string]any{"rate": "100 Hz", "latency": "12 ms"})
+	gw2 := add(iiotGatewayType, "PLC-02", 70, 860, map[string]any{"rate": "50 Hz", "latency": "18 ms"})
+	mux := add(iiotMuxType, "数据总线", 450, 640, nil)
 
 	// Zone B — edge compute and control.
-	avg1 := add(iiotMathType, "AVG", 780, 380, nil)
-	avg2 := add(iiotMathType, "AVG", 780, 940, nil)
-	scope := add(iiotWaveformType, "高频波形监视", 960, 240, nil)
-	pid := add(iiotPIDType, "PID 调节 / 变频器", 980, 820, nil)
+	avg1 := add(iiotMathType, "AVG", 820, 380, map[string]any{"glyph": "AVG"})
+	avg2 := add(iiotMathType, "AVG", 820, 960, map[string]any{"glyph": "AVG"})
+	scope := add(iiotWaveformType, "波形监视", 1000, 240, nil)
+	pid := add(iiotPIDType, "PID 调节器", 1020, 820, nil)
 
 	// Zone C — safety interlock.
-	thTemp := add(iiotThresholdType, "过温联锁", 1740, 380, map[string]any{"threshold": 85.0, "unit": "°C", "glyph": ">"})
-	thPress := add(iiotThresholdType, "超压联锁", 1740, 860, map[string]any{"threshold": 120.0, "unit": "kPa", "glyph": ">"})
-	horn := add(iiotAlarmType, "声光报警器", 2090, 380, nil)
-	relay := add(iiotRelayType, "紧急停机继电器", 2090, 860, nil)
+	thTemp := add(iiotThresholdType, "过温联锁", 1830, 380,
+		map[string]any{"threshold": 85.0, "unit": "°C", "glyph": ">", "tag": "TEMP"})
+	thPress := add(iiotThresholdType, "超压联锁", 1830, 880,
+		map[string]any{"threshold": 120.0, "unit": "kPa", "glyph": ">", "tag": "PRESS"})
+	horn := add(iiotAlarmType, "声光报警器", 2170, 400, map[string]any{"tag": "HORN"})
+	relay := add(iiotRelayType, "停机继电器", 2170, 880, map[string]any{"tag": "STOP"})
 
 	connect(g, r, gw1, "ch1", mux, "in1")
 	connect(g, r, gw1, "ch2", mux, "in2")
@@ -192,20 +208,19 @@ func newIIoTDemo() *iiotDemo {
 		gr.Color = color
 	}
 	group([]graph.NodeID{gw1.ID, gw2.ID, mux.ID}, "A · 现场采集", "zoneA",
-		graph.Rect{X: 30, Y: 260, W: 640, H: 1030})
+		graph.Rect{X: 30, Y: 270, W: 660, H: 1010})
 	group([]graph.NodeID{avg1.ID, avg2.ID, scope.ID, pid.ID}, "B · 边缘计算与控制", "zoneB",
-		graph.Rect{X: 720, Y: 180, W: 710, H: 1110})
+		graph.Rect{X: 760, Y: 190, W: 770, H: 1170})
 	group([]graph.NodeID{thTemp.ID, thPress.ID, horn.ID, relay.ID}, "C · 安全联锁执行", "zoneC",
-		graph.Rect{X: 1690, Y: 300, W: 640, H: 760})
+		graph.Rect{X: 1780, Y: 320, W: 620, H: 740})
 
-	// Open on the field zone at 1:1; Fit frames the whole plant when it is
-	// asked for, and the canvas pans to the rest.
+	// Open on the field zone at 1:1; Fit frames the whole plant on demand.
 	st := vui.NewNodeEditorState()
 	st.Selection.AddNode(mux.ID)
-	st.View = graph.Viewport{Pan: graph.Pt(10, 250), Zoom: 1}
+	st.View = graph.Viewport{Pan: graph.Pt(30, 270), Zoom: 1}
 
 	return &iiotDemo{
-		nodeDemo:    &nodeDemo{g: g, reg: r, st: st, sel: ui.NewSignal(pid.ID)},
+		nodeDemo:    &nodeDemo{g: g, reg: r, st: st, sel: ui.NewSignal(mux.ID)},
 		pidP:        ui.NewSignal(1.2),
 		pidI:        ui.NewSignal(0.8),
 		pidD:        ui.NewSignal(0.35),
@@ -233,14 +248,15 @@ func drawIIoTGraph(g *gallery) {
 	}
 	renderers := map[graph.NodeTypeID]vui.NodeRenderer{}
 	decorators := map[graph.NodeTypeID]vui.NodeDecorator{}
-	widgets := map[graph.NodeTypeID]vui.NodeWidgets{}
 	for _, t := range types {
 		renderers[t] = body
 		decorators[t] = decor
 	}
-	widgets[iiotPIDType] = d.pidWidgets
-	widgets[iiotWaveformType] = d.scopeWidgets
-	widgets[iiotMuxType] = d.muxWidgets
+	widgets := map[graph.NodeTypeID]vui.NodeWidgets{
+		iiotPIDType:      d.pidWidgets,
+		iiotWaveformType: d.scopeWidgets,
+		iiotMuxType:      d.muxWidgets,
+	}
 
 	drawNodeCanvas(nodeCanvas{
 		demo:     d.nodeDemo,
@@ -273,7 +289,7 @@ func drawIIoTGraph(g *gallery) {
 		},
 		events: func(ev *vui.NodeEditorEvents) {
 			ev.OnHover = func(h vui.NodeEditorHover) { d.focusOn(h.Target) }
-			ev.OnConnectRejected = func(from, to graph.PortID, _ graph.ConnectCheck) {
+			ev.OnConnectRejected = func(_, to graph.PortID, _ graph.ConnectCheck) {
 				d.rejectPort = to
 				d.rejectAt = time.Now()
 				d.st.Invalidate()
@@ -287,14 +303,14 @@ func drawIIoTGraph(g *gallery) {
 		widgets:    widgets,
 		edge:       wire,
 		typeColors: map[graph.DataTypeID]style.Color{
-			iiotFloat: style.Hex("#4CAF50"),
-			iiotBool:  style.Hex("#2196F3"),
-			iiotBus:   style.Hex("#9C27B0"),
+			iiotFloat: style.Hex("#57B08A"),
+			iiotBool:  style.Hex("#5E9BD8"),
+			iiotBus:   style.Hex("#A98BD8"),
 		},
 		groupColors: map[string]style.Color{
-			"zoneA": style.Hex("#3F8A70"),
-			"zoneB": style.Hex("#4A6FA5"),
-			"zoneC": style.Hex("#A65252"),
+			"zoneA": style.Hex("#4E7A67"),
+			"zoneB": style.Hex("#54687E"),
+			"zoneC": style.Hex("#7A5656"),
 		},
 		band: func() {
 			vui.Lucide("cpu", 16, tk.TextSecondary).Style(style.AlignSelf(style.Center))
@@ -321,12 +337,12 @@ func (d *iiotDemo) actions() {
 				b.OnClick(func() { d.mode.Set(value) })
 			}
 			button("巡检", iiotNormal)
-			button("过温告警", iiotOverheat)
+			button("过温", iiotOverheat)
 			button("断线", iiotDisconnect)
 		})
 	})
 	ui.Dynamic(func() {
-		vui.Segmented(d.routeMode, []string{"贝塞尔", "正交折线"}).Label("连线走线")
+		vui.Segmented(d.routeMode, []string{"曲线", "折线"}).Label("连线走线")
 	})
 }
 
@@ -355,8 +371,8 @@ func (d *iiotDemo) focusOn(target graph.EntityRef) {
 	d.st.Invalidate()
 }
 
-// walkFocus collects one node's upstream and downstream chain, both directions,
-// so a wire under the pointer lights every hop that feeds or follows it.
+// walkFocus collects one node's upstream and downstream chain in both
+// directions, so a wire under the pointer lights every hop around it.
 func (d *iiotDemo) walkFocus(start graph.NodeID, f *iiotFocus) {
 	if start == 0 {
 		return
@@ -388,7 +404,7 @@ func (d *iiotDemo) walkFocus(start graph.NodeID, f *iiotFocus) {
 	}
 }
 
-// dimAt resolves how strongly a node or wire keeps its ink: 1 while nothing is
+// dimAt resolves how strongly an entity keeps its ink: 1 while nothing is
 // focused or the entity is on the chain, 0.2 elsewhere. The fade runs over
 // 180ms from the moment the pointer moved.
 func (d *iiotDemo) dimAt(now time.Time, on bool) float32 {
@@ -407,8 +423,7 @@ func (d *iiotDemo) nodeDim(now time.Time, id graph.NodeID) float32 {
 }
 
 func (d *iiotDemo) edgeDim(now time.Time, view vui.EdgeView) float32 {
-	on := d.focus.edges[view.Edge.ID]
-	return d.dimAt(now, on)
+	return d.dimAt(now, d.focus.edges[view.Edge.ID])
 }
 
 func clampf32(v, lo, hi float32) float32 {
@@ -427,19 +442,16 @@ func (d *iiotDemo) simTime(p *ui.Painter) time.Time {
 	if !d.paused.Peek() {
 		return now
 	}
-	// The pause stops at a whole half second of the sample clock, so the trace
-	// holds still instead of jumping to the moment the button let go.
 	ms := now.UnixMilli()
 	return time.UnixMilli(ms - ms%500)
 }
 
 func (d *iiotDemo) modeNow() int { return d.mode.Peek() }
 
-// detail names the selected node and otherwise explains the gestures.
 func (d *iiotDemo) detail() string {
 	n := d.g.Node(d.sel.Get())
 	if n == nil {
-		return "拖动空白处平移画布，滚轮缩放；悬停节点或连线让上下游链路聚焦；右侧可切换连线走线与三种模拟场景。"
+		return "拖动空白处平移画布，滚轮缩放；悬停节点或连线聚焦上下游；右侧切换走线与模拟场景。"
 	}
 	name, _ := n.Data["name"].(string)
 	switch n.Type {
@@ -447,15 +459,16 @@ func (d *iiotDemo) detail() string {
 		return fmt.Sprintf("%s · P %.2f · I %.2f · D %.2f · 旋钮可拖动，滚轮微调", name, d.pidP.Peek(), d.pidI.Peek(), d.pidD.Peek())
 	case iiotThresholdType:
 		th, _ := n.Data["threshold"].(float64)
-		return fmt.Sprintf("%s · 条件 %v %.0f", name, n.Data["glyph"], th)
+		return fmt.Sprintf("%s · 条件 %v %.0f %v", name, n.Data["glyph"], th, n.Data["unit"])
 	case iiotMuxType:
 		return fmt.Sprintf("%s · %d 路输入合并为一条总线", name, d.muxChannels)
 	}
-	return name + " · 拖动标题移动节点，拖动端口连线，按类型校验拒绝错接。"
+	return name + " · 拖动标题移动节点，拖动端口连线，类型不符会被拒绝。"
 }
 
 // ---------------------------------------------------------------------------
-// Node bodies
+// Node bodies. The editor's header is painted by decorateIIoTNode; the body
+// renderer fills the area under it with the node's own readings.
 
 func drawIIoTBody(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.Tokens) {
 	if view.Body.W <= 0 || view.Body.H <= 0 {
@@ -463,9 +476,9 @@ func drawIIoTBody(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.Token
 	}
 	switch view.Node.Type {
 	case iiotGatewayType:
-		drawIIoTGateway(p, view, tk)
+		drawIIoTGateway(p, view, d, tk)
 	case iiotWaveformType:
-		drawIIoTScope(p, view, d)
+		drawIIoTScope(p, view, d, tk)
 	case iiotThresholdType:
 		drawIIoTThreshold(p, view, d, tk)
 	case iiotAlarmType:
@@ -473,7 +486,11 @@ func drawIIoTBody(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.Token
 	case iiotRelayType:
 		drawIIoTActuator(p, view, d, tk, false)
 	case iiotPIDType:
-		drawIIoTPIDCaption(p, view, tk)
+		// The PID panel is built from real controls; only the channel row and
+		// the panel's frame are painted here.
+		drawIIoTPIDFrame(p, view, tk)
+	case iiotMuxType:
+		drawIIoTMux(p, view, d, tk)
 	}
 }
 
@@ -483,62 +500,141 @@ func iiotName(n *graph.Node) string {
 	return name
 }
 
-// drawIIoTGateway prints the sampling rate and the latency, whose last digit
-// jitters, plus a breathing LED beside every output port.
-func drawIIoTGateway(p *ui.Painter, view vui.NodeView, tk *theme.Tokens) {
-	body := view.Body
-	x, y := float32(body.X), float32(body.Y)
-	now := p.Now()
-	rate, _ := view.Node.Data["rate"].(string)
-	latency, _ := view.Node.Data["latency"].(string)
-	size := float32(vui.MetaSize)
-	label := style.Of(style.FontSize(size), style.FontFeatures("tnum"))
-	p.Text(p.ShapeText(rate, label, 0), x+10, y+8, tk.TextSecondary)
-	jitter := int(now.UnixMilli()/250) % 4
-	p.Text(p.ShapeText(fmt.Sprintf("%s +%d", latency, jitter), label, 0),
-		x+float32(body.W)-74, y+8, tk.TextTertiary)
-
-	// Three-pixel status lamps: every port row carries one, breathing at its
-	// own phase so the bank reads as live without strobing in unison.
-	for _, pv := range view.Ports {
-		if pv.Port.Direction != graph.Out {
-			continue
-		}
-		cx, cy := float32(pv.Center.X)-9, float32(pv.Center.Y)
-		phase := float64(now.UnixMilli())/1000 + float64(pv.Port.Index)*0.7
-		breath := float32(0.45 + 0.55*(0.5+0.5*math.Sin(phase*2.4)))
-		col := tk.Success
-		switch pv.Port.Index % 7 {
-		case 3, 6:
-			col = tk.Warning
-		case 5:
-			col = tk.Error
-		}
-		p.Fill(ui.Rect{X: cx, Y: cy - 1.5, W: 3, H: 3}, col.Alpha(breath), 1.5)
+// rowValue is the mock reading of one channel, derived from the clock.
+func (d *iiotDemo) rowValue(seed float64, now time.Time, mode int) float64 {
+	t := float64(now.UnixMilli()) / 1000
+	v := 58 + 12*math.Sin(t*1.4+seed) + 3*math.Sin(t*9+seed*2)
+	switch mode {
+	case iiotOverheat:
+		v = 88 + 10*math.Sin(t*3+seed)
+	case iiotDisconnect:
+		v = 0
 	}
-	if !p.Preferences().ReduceMotion {
-		p.AnimationFrameRate(20)
+	return v
+}
+
+// portRows lists a node's ports of one direction in row order, which is how
+// the editor stacks them along the left and right edges.
+func portRows(view vui.NodeView, dir graph.Direction) []vui.NodePortView {
+	var rows []vui.NodePortView
+	for _, pv := range view.Ports {
+		if pv.Port != nil && pv.Port.Direction == dir {
+			rows = append(rows, pv)
+		}
+	}
+	slices.SortFunc(rows, func(a, b vui.NodePortView) int { return a.Port.Index - b.Port.Index })
+	return rows
+}
+
+// drawPortRow paints one channel row: its name at the leading edge, its
+// reading right-aligned before the port, and a status lamp beside the port.
+func drawPortRow(p *ui.Painter, tk *theme.Tokens, body graph.Rect, pv vui.NodePortView,
+	name, value string, led style.Color, breathe bool) {
+	size := float32(vui.MetaSize)
+	label := style.Of(style.FontSize(size))
+	read := style.Of(style.FontSize(size), style.FontFeatures("tnum"))
+	cy := float32(pv.Center.Y)
+	x := float32(body.X) + 12
+	p.Text(p.ShapeText(name, label, 0), x, cy-size*0.62, tk.TextTertiary)
+	if value != "" {
+		l := p.ShapeText(value, read, 0)
+		vx := float32(pv.Center.X) - 30 - l.Width
+		p.Text(l, vx, cy-size*0.62, tk.TextSecondary)
+	}
+	ledX := float32(pv.Center.X) - 16
+	if breathe {
+		phase := math.Sin(float64(p.Now().UnixMilli())/640 + pv.Center.Y)
+		led = led.Alpha(float32(0.5 + 0.5*(0.5+0.5*phase)))
+		if !p.Preferences().ReduceMotion {
+			p.AnimationFrameRate(20)
+		}
+	}
+	p.Fill(ui.Rect{X: ledX - 1.5, Y: cy - 1.5, W: 3, H: 3}, led, 1.5)
+}
+
+// drawIIoTGateway is a channel bank: sixteen rows, each with its name, reading
+// and a breathing lamp. The header carries the sampling rate.
+func drawIIoTGateway(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.Tokens) {
+	now := p.Now()
+	mode := d.modeNow()
+	for i, pv := range portRows(view, graph.Out) {
+		v := d.rowValue(float64(i)*0.55, now, mode)
+		value := "—"
+		if mode != iiotDisconnect {
+			value = fmt.Sprintf("%.1f", v)
+		}
+		led := tk.Success
+		switch i % 5 {
+		case 3:
+			led = tk.Warning
+		case 4:
+			led = tk.Error
+		}
+		if mode == iiotOverheat && i%3 == 0 {
+			led = tk.Error
+		}
+		drawPortRow(p, tk, view.Body, pv, fmt.Sprintf("CH %02d", i+1), value, led, true)
 	}
 }
 
-// drawIIoTScope paints the rolling traces. Each trace is a pure function of
-// the sample clock, so a paused scope freezes without keeping a buffer.
-func drawIIoTScope(p *ui.Painter, view vui.NodeView, d *iiotDemo) {
+// drawIIoTMux lists its inputs and names the bus output. The add-channel
+// button is the node's one widget, laid out at the body's bottom.
+func drawIIoTMux(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.Tokens) {
+	now := p.Now()
+	for i, pv := range portRows(view, graph.In) {
+		v := d.rowValue(float64(i)*0.9+2, now, d.modeNow())
+		value := "—"
+		if d.modeNow() != iiotDisconnect {
+			value = fmt.Sprintf("%.1f", v)
+		}
+		drawPortRow(p, tk, view.Body, pv, fmt.Sprintf("IN %d", i+1), value, tk.Success, false)
+	}
+	for _, pv := range portRows(view, graph.Out) {
+		size := float32(vui.MetaSize)
+		cy := float32(pv.Center.Y)
+		label := style.Of(style.FontSize(size), style.FontWeight(style.Weight(vui.FontWeightSemibold)))
+		l := p.ShapeText(fmt.Sprintf("BUS ×%d", d.muxChannels), label, 0)
+		x := float32(pv.Center.X) - 30 - l.Width
+		p.Text(l, x, cy-size*0.62, tk.TextSecondary)
+	}
+}
+
+// drawIIoTScope is a dark instrument panel: one rolling trace per channel,
+// drawn as a pure function of the sample clock, so pausing freezes it without
+// keeping a buffer.
+func drawIIoTScope(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.Tokens) {
 	body := view.Body
-	x, y := float32(body.X), float32(body.Y)
-	w, h := float32(body.W), float32(body.H)
-	top := float32(len(view.Type.Inputs))*20 + 34
-	panel := ui.Rect{X: x + 10, Y: y + top, W: w - 20, H: h - top - 12}
+	// The channel rows name themselves, with a live reading beside each.
+	now := p.Now()
+	for i, pv := range portRows(view, graph.In) {
+		cy := float32(pv.Center.Y)
+		size := float32(vui.MetaSize)
+		name := fmt.Sprintf("CH%d", i+1)
+		p.Text(p.ShapeText(name, style.Of(style.FontSize(size)), 0),
+			float32(body.X)+12, cy-size*0.62, tk.TextTertiary)
+		read := style.Of(style.FontSize(size), style.FontFeatures("tnum"))
+		v := fmt.Sprintf("%.1f", d.rowValue(float64(i)*1.3, now, d.modeNow()))
+		l := p.ShapeText(v, read, 0)
+		p.Text(l, float32(pv.Center.X)-30-l.Width, cy-size*0.62, tk.TextSecondary)
+	}
+	top := float32(len(view.Type.Inputs))*20 + 30
+	panel := ui.Rect{X: float32(body.X) + 16, Y: float32(body.Y) + top,
+		W: float32(body.W) - 32, H: float32(body.H) - top - 16}
 	if panel.W <= 0 || panel.H <= 0 {
 		return
 	}
-	p.Fill(panel, style.Hex("#111417"), 5)
-	// A faint grid, then one line per division.
-	step := panel.W / 8
+	p.Fill(panel, style.Hex("#101418"), 6)
+	p.Border(panel, tk.Border, 1, 6)
+	// A faint grid, a centre line, and channel ticks on the left.
 	for i := 1; i < 8; i++ {
-		p.Line(panel.X+float32(i)*step, panel.Y, panel.X+float32(i)*step, panel.Y+panel.H, 0.5, style.RGBA(255, 255, 255, 0.05))
+		x := panel.X + panel.W*float32(i)/8
+		p.Line(x, panel.Y, x, panel.Y+panel.H, 0.5, style.RGBA(255, 255, 255, 0.05))
 	}
-	p.Line(panel.X, panel.Y+panel.H/2, panel.X+panel.W, panel.Y+panel.H/2, 0.5, style.RGBA(255, 255, 255, 0.08))
+	for i := 1; i < 4; i++ {
+		y := panel.Y + panel.H*float32(i)/4
+		p.Line(panel.X, y, panel.X+panel.W, y, 0.5, style.RGBA(255, 255, 255, 0.05))
+	}
+	p.Line(panel.X, panel.Y+panel.H/2, panel.X+panel.W, panel.Y+panel.H/2, 0.5, style.RGBA(255, 255, 255, 0.1))
 
 	t := float64(d.simTime(p).UnixMilli()) / 1000
 	window := 1.0
@@ -548,11 +644,11 @@ func drawIIoTScope(p *ui.Painter, view vui.NodeView, d *iiotDemo) {
 	scenario := d.modeNow()
 	trace := func(ch int32, col style.Color, amp, bias float64) {
 		var path ui.Path
-		const n = 96
+		const n = 120
 		for i := 0; i <= n; i++ {
 			frac := float64(i) / n
 			at := t - window + frac*window
-			v := bias + amp*math.Sin(at*6+float64(ch)*1.7) + amp*0.22*math.Sin(at*23)
+			v := bias + amp*math.Sin(at*5+float64(ch)*1.7) + amp*0.2*math.Sin(at*21)
 			if scenario == iiotOverheat {
 				v += 18
 			}
@@ -569,89 +665,111 @@ func drawIIoTScope(p *ui.Painter, view vui.NodeView, d *iiotDemo) {
 		}
 		p.StrokePath(&path, 1.6, col)
 	}
-	trace(0, style.Hex("#5DD27A"), 16, 4)
-	trace(1, style.Hex("#6EA8FE"), 9, -10)
+	trace(0, style.Hex("#57B08A"), 16, 4)
+	trace(1, style.Hex("#5E9BD8"), 9, -12)
+	// A quiet legend in the screen's top-left corner.
+	legend := style.Of(style.FontSize(9), style.FontFeatures("tnum"))
+	p.Text(p.ShapeText("CH1 5.0 V/div", legend, 0), panel.X+8, panel.Y+6, style.RGBA(255, 255, 255, 0.34))
+	win := "1 s/div"
+	if d.window.Peek() == 1 {
+		win = "5 s/div"
+	}
+	wl := p.ShapeText(win, legend, 0)
+	p.Text(wl, panel.X+panel.W-8-wl.Width, panel.Y+6, style.RGBA(255, 255, 255, 0.34))
 	if !d.paused.Peek() && !p.Preferences().ReduceMotion {
 		p.AnimationFrameRate(30)
 	}
 }
 
-// drawIIoTPIDCaption lays the P / I / D captions under their knobs; the knobs
-// themselves are real controls, built by pidWidgets.
-func drawIIoTPIDCaption(p *ui.Painter, view vui.NodeView, tk *theme.Tokens) {
-	body := view.Body
-	x, y := float32(body.X), float32(body.Y)
-	size := float32(vui.MetaSize)
-	st := style.Of(style.FontSize(size))
-	for i, caption := range []string{"P", "I", "D"} {
-		cx := x + 14 + float32(i)*66
-		p.Text(p.ShapeText(caption, st, 0), cx+20, y+14, tk.TextTertiary)
-	}
-	// A caption over the fader and the gauge keeps the row readable even when
-	// the widgets are hidden at a far zoom.
-	p.Text(p.ShapeText("输出 / 手动", st, 0), x+14, y+90, tk.TextTertiary)
-}
-
+// drawIIoTThreshold is the interlock card: a condition plate and a large lamp
+// that turns red when the chain trips.
 func drawIIoTThreshold(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.Tokens) {
 	body := view.Body
-	x, y := float32(body.X), float32(body.Y)
-	top := float32(len(view.Type.Outputs))*20 + 8
+	x := float32(body.X)
+	// The input and trip rows come first, as the editor stacks them.
+	now := p.Now()
+	for i, pv := range portRows(view, graph.Out) {
+		cy := float32(pv.Center.Y)
+		size := float32(vui.MetaSize)
+		name := "OK"
+		if pv.Port.Key == "trip" {
+			name = "TRIP"
+		}
+		l := p.ShapeText(name, style.Of(style.FontSize(size)), 0)
+		p.Text(l, float32(pv.Center.X)-30-l.Width, cy-size*0.62, tk.TextTertiary)
+		_ = i
+	}
+	for _, pv := range portRows(view, graph.In) {
+		cy := float32(pv.Center.Y)
+		size := float32(vui.MetaSize)
+		l := p.ShapeText("PV", style.Of(style.FontSize(size)), 0)
+		p.Text(l, x+12, cy-size*0.62, tk.TextTertiary)
+	}
+
+	top := float32(len(portRows(view, graph.Out))) * 20
+	plate := ui.Rect{X: x + 12, Y: float32(body.Y) + top + 8,
+		W: float32(body.W) - 24, H: 52}
+	p.Fill(plate, tk.Surface, theme.RadiusSM)
+	p.Border(plate, tk.Border, 1, theme.RadiusSM)
+	p.Fill(ui.Rect{X: plate.X, Y: plate.Y, W: 3, H: plate.H}, tk.Error.Alpha(0.8), 1.5)
+
 	th, _ := view.Node.Data["threshold"].(float64)
 	glyph, _ := view.Node.Data["glyph"].(string)
 	unit, _ := view.Node.Data["unit"].(string)
-	size := float32(vui.MetaSize)
-	ring := ui.Rect{X: x + 10, Y: y + top + 6, W: float32(body.W) - 20, H: 30}
-	p.Fill(ring, tk.ErrorSubtle, theme.RadiusSM)
-	p.Border(ring, tk.Error.Alpha(0.5), 1, theme.RadiusSM)
-	cond := style.Of(style.FontSize(size+1), style.FontFeatures("tnum"))
-	p.Text(p.ShapeText(fmt.Sprintf("Temp %s %.0f %s", glyph, th, unit), cond, 0),
-		ring.X+8, ring.Y+ring.H/2-(size+1)*0.62, tk.Error)
+	tag, _ := view.Node.Data["tag"].(string)
+	cond := style.Of(style.FontSize(16), style.FontFeatures("tnum"))
+	p.Text(p.ShapeText(fmt.Sprintf("%s %.0f %s", glyph, th, unit), cond, 0),
+		plate.X+12, plate.Y+12, tk.TextPrimary)
+	p.Text(p.ShapeText(tag, style.Of(style.FontSize(10), style.FontFeatures("tnum")), 0),
+		plate.X+12, plate.Y+34, tk.TextTertiary)
 
-	if d.modeNow() == iiotOverheat {
-		label := style.Of(style.FontSize(size), style.FontWeight(style.Weight(vui.FontWeightSemibold)))
-		p.Text(p.ShapeText("越限", label, 0), ring.X+ring.W-34, ring.Y+ring.H/2-size*0.62, tk.Error)
-		// The error bubble floats over the node's own frame, the way an alarm
-		// surfaces on a plant schematic.
-		pulse := float32(0.8 + 0.2*math.Sin(float64(p.Now().UnixMilli())/180))
-		callout := ui.Rect{X: x + 6, Y: float32(view.Rect.Y) - 26, W: 148, H: 22}
-		p.Fill(callout, tk.Error.Alpha(pulse), 6)
-		p.Text(p.ShapeText("联锁动作：紧急停机", style.Of(style.FontSize(size)), 0),
-			callout.X+8, callout.Y+4, tk.ErrorOnFill)
+	alarm := d.modeNow() == iiotOverheat
+	lamp := tk.Success
+	if alarm {
+		pulse := float32(0.6 + 0.4*math.Sin(float64(now.UnixMilli())/160))
+		lamp = tk.Error.Alpha(pulse)
 		if !p.Preferences().ReduceMotion {
 			p.AnimationFrameRate(30)
 		}
 	}
+	lcx := plate.X + plate.W - 24
+	lcy := plate.Y + plate.H/2
+	p.Fill(ui.Rect{X: lcx - 9, Y: lcy - 9, W: 18, H: 18}, lamp, 9)
+	p.Border(ui.Rect{X: lcx - 9, Y: lcy - 9, W: 18, H: 18}, lamp.Alpha(0.5), 1, 9)
 }
 
-// drawIIoTActuator paints the horn and the relay: a lamp that pulses red on an
-// interlock, and the terminal glyph the plant uses for each.
+// drawIIoTActuator paints the horn and the stop relay: a precise glyph, a
+// status lamp, and the state word under it.
 func drawIIoTActuator(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.Tokens, horn bool) {
 	body := view.Body
-	cx, cy := float32(body.Center().X), float32(body.Center().Y)+6
+	cx := float32(body.Center().X)
+	cy := float32(body.Y) + 46
 	alarm := d.modeNow() == iiotOverheat
-	col := tk.Success
+	col := tk.TextTertiary
 	if alarm {
-		pulse := float32(0.55 + 0.45*math.Sin(float64(p.Now().UnixMilli())/150))
+		pulse := float32(0.6 + 0.4*math.Sin(float64(p.Now().UnixMilli())/150))
 		col = tk.Error.Alpha(pulse)
-		p.AnimationFrameRate(30)
+		if !p.Preferences().ReduceMotion {
+			p.AnimationFrameRate(30)
+		}
 	}
 	if horn {
-		// A horn cone: trapezoid body and two sound arcs.
+		// A horn cone with its two sound arcs.
 		var cone ui.Path
-		cone.MoveTo(cx-22, cy-8)
-		cone.LineTo(cx-8, cy-8)
-		cone.LineTo(cx+10, cy-20)
-		cone.LineTo(cx+10, cy+20)
-		cone.LineTo(cx-8, cy+8)
-		cone.LineTo(cx-22, cy+8)
+		cone.MoveTo(cx-20, cy-7)
+		cone.LineTo(cx-7, cy-7)
+		cone.LineTo(cx+7, cy-17)
+		cone.LineTo(cx+7, cy+17)
+		cone.LineTo(cx-7, cy+7)
+		cone.LineTo(cx-20, cy+7)
 		cone.Close()
 		p.FillPath(&cone, col)
-		for _, r := range []float32{16, 24} {
+		for _, rad := range []float32{13, 20} {
 			var arc ui.Path
 			for i := 0; i <= 12; i++ {
-				a := -0.7 + 1.4*float32(i)/12
-				ax := cx + 12 + r*float32(math.Cos(float64(a)))
-				ay := cy + r*float32(math.Sin(float64(a)))
+				a := -0.65 + 1.3*float32(i)/12
+				ax := cx + 9 + rad*float32(math.Cos(float64(a)))
+				ay := cy + rad*float32(math.Sin(float64(a)))
 				if i == 0 {
 					arc.MoveTo(ax, ay)
 				} else {
@@ -661,57 +779,77 @@ func drawIIoTActuator(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.T
 			p.StrokePath(&arc, 2, col)
 		}
 	} else {
-		// A relay: a contact block and the stop plate.
-		box := ui.Rect{X: cx - 24, Y: cy - 18, W: 48, H: 36}
-		p.Border(box, col, 2, 4)
-		p.Line(cx-24, cy, cx-10, cy, 2, col)
-		p.Line(cx+10, cy, cx+24, cy, 2, col)
-		stop := ui.Rect{X: cx - 7, Y: cy - 7, W: 14, H: 14}
-		p.Fill(stop, col, 2)
+		// A contactor: body, three terminals and the open contact.
+		box := ui.Rect{X: cx - 22, Y: cy - 15, W: 44, H: 30}
+		p.Border(box, col, 2, 3)
+		for i := range 3 {
+			tx := cx - 13 + float32(i)*13
+			p.Fill(ui.Rect{X: tx - 3, Y: cy - 21, W: 6, H: 6}, col, 3)
+		}
+		p.Line(cx-8, cy+3, cx+8, cy-6, 2, col)
+		p.Fill(ui.Rect{X: cx + 6, Y: cy - 8, W: 4, H: 4}, col, 2)
+	}
+	tag, _ := view.Node.Data["tag"].(string)
+	state := "待命"
+	colState := tk.TextTertiary
+	if alarm {
+		state = "动作"
+		colState = tk.Error
 	}
 	size := float32(vui.MetaSize)
-	label := "待命"
-	if alarm {
-		label = "动作"
-	}
-	p.Text(p.ShapeText(label, style.Of(style.FontSize(size)), 0),
-		cx-14, float32(body.Y)+float32(body.H)-20, tk.TextSecondary)
+	p.Text(p.ShapeText(tag, style.Of(style.FontSize(10), style.FontFeatures("tnum")), 0),
+		cx-12, float32(body.Y)+70, tk.TextTertiary)
+	p.Text(p.ShapeText(state, style.Of(style.FontSize(size), style.FontWeight(style.Weight(vui.FontWeightSemibold))), 0),
+		cx-12, float32(body.Y)+86, colState)
 }
 
 // ---------------------------------------------------------------------------
-// Chrome: header tint, type-shaped ports, the refused-link flash and the focus
-// fade. The decorator runs after the body, so it is also where a faded node is
-// veiled back towards the canvas.
+// Chrome. The decorator runs after the body, so it paints the header the sample
+// wants, the port type shapes, the refused-link flash and the focus fade.
 
 func decorateIIoTNode(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.Tokens) {
 	now := p.Now()
 	header := ui.Rect{X: float32(view.Header.X), Y: float32(view.Header.Y), W: float32(view.Header.W), H: float32(view.Header.H)}
-
-	// Header tint by zone, as a plant schematic colors its stages.
-	tint := iiotHeaderTint(tk, view.Node.Type)
 	full := ui.Rect{X: float32(view.Rect.X), Y: float32(view.Rect.Y), W: float32(view.Rect.W), H: float32(view.Rect.H)}
+
 	if view.Node.Type == iiotMathType {
-		// The compact logic node is a bare capsule: no header, no shadow, just
-		// a translucent pill with its glyph.
+		// The compact logic node is a bare capsule: no header, no shadow, a
+		// translucent pill with its glyph centered.
 		radius := float32(view.Rect.H) / 2
-		p.Fill(full, tk.SurfaceRaised.Alpha(0.55), radius)
-		p.Border(full, tk.Border.Alpha(0.6), 1, radius)
+		p.Fill(full, tk.SurfaceRaised.Alpha(0.75), radius)
+		p.Border(full, tk.Border, 1, radius)
 		glyph, _ := view.Node.Data["glyph"].(string)
 		if glyph == "" {
 			glyph = "AVG"
 		}
-		g := style.Of(style.FontSize(15), style.FontWeight(style.Weight(vui.FontWeightSemibold)))
-		p.Text(p.ShapeText(glyph, g, 0), full.X+full.W/2-14, full.Y+full.H/2-7, tk.TextSecondary)
+		g := style.Of(style.FontSize(14), style.FontWeight(style.Weight(vui.FontWeightSemibold)))
+		l := p.ShapeText(glyph, g, 0)
+		p.Text(l, full.X+full.W/2-l.Width/2, full.Y+full.H/2-7, tk.TextSecondary)
 	} else {
-		p.FillRadii(header, [4]float32{8, 8, 0, 0}, tint)
+		// One quiet header for every card: a family bar, the name, and a
+		// status lamp at the far end.
+		p.Fill(header, tk.SurfaceRaised, 0)
+		p.Line(header.X, header.Y+header.H-0.5, header.X+header.W, header.Y+header.H-0.5, 1, tk.BorderHairline)
+		p.Fill(ui.Rect{X: header.X, Y: header.Y, W: 3, H: header.H}, iiotFamilyColor(view.Node.Type), 1.5)
 		name := style.Of(style.FontSize(12), style.FontWeight(style.Weight(vui.FontWeightSemibold)))
-		p.Text(p.ShapeText(iiotName(view.Node), name, 0),
-			header.X+10, header.Y+header.H/2-7, tk.TextPrimary)
+		p.Text(p.ShapeText(iiotName(view.Node), name, 0), header.X+12, header.Y+header.H/2-7, tk.TextPrimary)
+
+		// The trailing corner of the header carries the node's live reading
+		// (a gateway's rate and latency, a mux's channel count, an interlock's
+		// condition) followed by the status lamp.
+		meta := style.Of(style.FontSize(10), style.FontFeatures("tnum"))
+		lamp, _ := d.statusLamp(view, tk)
+		lampX := header.X + header.W - 14
+		if strip := iiotHeaderMeta(d, view); strip != "" {
+			l := p.ShapeText(strip, meta, 0)
+			p.Text(l, lampX-10-l.Width, header.Y+header.H/2-5, tk.TextTertiary)
+		}
+		p.Fill(ui.Rect{X: lampX - 3, Y: header.Y + header.H/2 - 3, W: 6, H: 6}, lamp, 3)
 	}
 
 	// A port wears its data type: a circle for analog, a square for a switch,
-	// a hexagon for the bus. The editor's dot stays under it as the hit target.
-	ring := float32(6)
+	// a hexagon for the bus.
+	ring := float32(5.5)
 	for _, pv := range view.Ports {
 		if pv.Port == nil {
 			continue
@@ -740,9 +878,8 @@ func decorateIIoTNode(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.T
 		}
 	}
 
-	// The refused link: a red x over the target port, shaking horizontally as
-	// it fades.
-	if d.rejectPort != 0 && d.g.Node(view.Node.ID) != nil {
+	// The refused link: a red x over the target port, shaking as it fades.
+	if d.rejectPort != 0 {
 		age := now.Sub(d.rejectAt)
 		if age >= 0 && age < 450*time.Millisecond {
 			for _, pv := range view.Ports {
@@ -762,8 +899,7 @@ func decorateIIoTNode(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.T
 		}
 	}
 
-	// The focus fade veils every node off the hovered chain. It is painted
-	// last, over the editor's frame and the sample's body alike.
+	// The focus fade veils every node off the hovered chain.
 	dim := d.nodeDim(now, view.Node.ID)
 	if dim < 1 {
 		p.Fill(full, tk.Canvas.Alpha(1-dim), 8)
@@ -773,46 +909,86 @@ func decorateIIoTNode(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.T
 	}
 }
 
-func iiotHeaderTint(tk *theme.Tokens, t graph.NodeTypeID) style.Color {
-	var col style.Color
+// iiotFamilyColor is the thin bar at the header's leading edge: the stage the
+// node belongs to, in a muted tone.
+func iiotFamilyColor(t graph.NodeTypeID) style.Color {
 	switch t {
 	case iiotGatewayType:
-		col = style.Hex("#3F8A70")
+		return style.Hex("#4E7A67")
 	case iiotWaveformType, iiotPIDType, iiotMathType:
-		col = style.Hex("#4A6FA5")
-	case iiotThresholdType, iiotAlarmType, iiotRelayType:
-		col = style.Hex("#A65252")
+		return style.Hex("#54687E")
 	default:
-		col = tk.FillSubtle
+		return style.Hex("#7A5656")
 	}
-	if tk.Dark {
-		return col.Alpha(0.65)
+}
+
+// statusLamp is the header's health light: the interlock family turns red with
+// the alarm, the scope turns amber while paused, the rest stay green.
+func (d *iiotDemo) statusLamp(view vui.NodeView, tk *theme.Tokens) (style.Color, string) {
+	alarm := d.modeNow() == iiotOverheat
+	switch view.Node.Type {
+	case iiotThresholdType, iiotAlarmType, iiotRelayType:
+		if alarm {
+			return tk.Error, "alarm"
+		}
+		return tk.Success, "ok"
+	case iiotWaveformType:
+		if d.paused.Peek() {
+			return tk.Warning, "paused"
+		}
+		return tk.Success, "live"
 	}
-	return col.Alpha(0.25)
+	return tk.Success, "ok"
+}
+
+// iiotHeaderMeta is the quiet reading at the header's trailing edge.
+func iiotHeaderMeta(d *iiotDemo, view vui.NodeView) string {
+	switch view.Node.Type {
+	case iiotGatewayType:
+		rate, _ := view.Node.Data["rate"].(string)
+		lat, _ := view.Node.Data["latency"].(string)
+		return rate + " · " + lat
+	case iiotMuxType:
+		return fmt.Sprintf("×%d", d.muxChannels)
+	case iiotWaveformType:
+		if d.paused.Peek() {
+			return "PAUSE"
+		}
+		return "LIVE"
+	case iiotThresholdType:
+		th, _ := view.Node.Data["threshold"].(float64)
+		unit, _ := view.Node.Data["unit"].(string)
+		return fmt.Sprintf("%.0f %s", th, unit)
+	case iiotAlarmType:
+		return "220 V"
+	case iiotRelayType:
+		return "NC"
+	}
+	return ""
 }
 
 // ---------------------------------------------------------------------------
-// Real controls inside the nodes: knobs, a fader and a gauge. They are editor
-// widgets, so a press on one belongs to the control and never starts a node or
-// canvas drag; the drag also keeps its value while the canvas repaints.
+// Real controls inside the nodes. They are editor widgets, so a press on one
+// belongs to the control and never starts a node or canvas drag.
 
 func (d *iiotDemo) pidWidgets(view vui.NodeView) []vui.NodeWidget {
 	if view.Node.Type != iiotPIDType {
 		return nil
 	}
-	// Widget rects are body-local world units: the body's top-left is (0,0),
-	// and the port rows the editor paints take the first rows.
-	top := float64(len(view.Type.Inputs))*20 + 10
+	// Widget rects are body-local world units; the port rows the editor paints
+	// take the first rows. Each knob owns its caption and reading, so a drag
+	// repaints just that control.
+	top := float64(len(view.Type.Inputs))*20 + 18
 	return []vui.NodeWidget{
-		{Key: "p", Rect: graph.Rect{X: 14, Y: top, W: 48, H: 48},
-			Build: func(vui.NodeWidgetView) ui.Element { return d.knob(d.pidP, 0, 5) }},
-		{Key: "i", Rect: graph.Rect{X: 80, Y: top, W: 48, H: 48},
-			Build: func(vui.NodeWidgetView) ui.Element { return d.knob(d.pidI, 0, 5) }},
-		{Key: "d", Rect: graph.Rect{X: 146, Y: top, W: 48, H: 48},
-			Build: func(vui.NodeWidgetView) ui.Element { return d.knob(d.pidD, 0, 5) }},
-		{Key: "fader", Rect: graph.Rect{X: 14, Y: top + 74, W: 42, H: 92},
+		{Key: "p", Rect: graph.Rect{X: 24, Y: top, W: 56, H: 86},
+			Build: func(vui.NodeWidgetView) ui.Element { return d.knob("P", d.pidP, 0, 5) }},
+		{Key: "i", Rect: graph.Rect{X: 102, Y: top, W: 56, H: 86},
+			Build: func(vui.NodeWidgetView) ui.Element { return d.knob("I", d.pidI, 0, 5) }},
+		{Key: "d", Rect: graph.Rect{X: 180, Y: top, W: 56, H: 86},
+			Build: func(vui.NodeWidgetView) ui.Element { return d.knob("D", d.pidD, 0, 5) }},
+		{Key: "fader", Rect: graph.Rect{X: 24, Y: top + 104, W: 52, H: 132},
 			Build: func(vui.NodeWidgetView) ui.Element { return d.faderControl(d.fader, 0, 1) }},
-		{Key: "gauge", Rect: graph.Rect{X: 74, Y: top + 74, W: 130, H: 92},
+		{Key: "gauge", Rect: graph.Rect{X: 96, Y: top + 104, W: 218, H: 132},
 			Build: func(vui.NodeWidgetView) ui.Element { return d.gauge(d.pidOut) }},
 	}
 }
@@ -829,7 +1005,7 @@ func (d *iiotDemo) scopeWidgets(view vui.NodeView) []vui.NodeWidget {
 	}
 	body := view.Body
 	return []vui.NodeWidget{
-		{Key: "controls", Rect: graph.Rect{X: 10, Y: 8, W: body.W - 20, H: 24},
+		{Key: "controls", Rect: graph.Rect{X: body.W - 190, Y: 46, W: 176, H: 26},
 			Build: func(vui.NodeWidgetView) ui.Element { return d.scopeControls() }},
 	}
 }
@@ -840,16 +1016,15 @@ func (d *iiotDemo) muxWidgets(view vui.NodeView) []vui.NodeWidget {
 	}
 	body := view.Body
 	return []vui.NodeWidget{
-		{Key: "add", Rect: graph.Rect{X: 10, Y: body.H - 34, W: body.W - 20, H: 24},
+		{Key: "add", Rect: graph.Rect{X: 14, Y: body.H - 40, W: body.W - 28, H: 26},
 			Build: func(vui.NodeWidgetView) ui.Element { return d.addChannelButton(view.Node.ID) }},
 	}
 }
 
-// addChannelButton grows the mux by one input, a port and a row of height, so
-// the node's frame follows its channels.
+// addChannelButton grows the mux by one input, a port and a row of height.
 func (d *iiotDemo) addChannelButton(id graph.NodeID) ui.Element {
 	b := vui.SecondaryButton("+ 添加通道")
-	b.Style(style.Width(style.Fill), style.Height(24))
+	b.Style(style.Width(style.Fill), style.Height(26))
 	b.OnClick(func() {
 		n := d.g.Node(id)
 		if n == nil || d.muxChannels >= 8 {
@@ -872,7 +1047,7 @@ func (d *iiotDemo) addChannelButton(id graph.NodeID) ui.Element {
 }
 
 func (d *iiotDemo) scopeControls() ui.Element {
-	row := ui.Row().Style(style.Gap(6), style.Align(style.Center))
+	row := ui.Row().Style(style.Gap(6), style.Align(style.Center), style.Justify(style.End))
 	row.Children(func() {
 		ui.Dynamic(func() {
 			if d.paused.Get() {
@@ -887,11 +1062,12 @@ func (d *iiotDemo) scopeControls() ui.Element {
 }
 
 // knob is a draggable rotary dial with a wheel micro-adjust and a value bubble
-// while hovered.
-func (d *iiotDemo) knob(value *ui.Signal[float64], lo, hi float64) ui.Element {
+// while hovered. The caption and reading under it are painted by the node.
+func (d *iiotDemo) knob(caption string, value *ui.Signal[float64], lo, hi float64) ui.Element {
 	var dragging, hovered bool
 	var startY, startVal float64
-	box := ui.Box().Style(style.Width(48), style.Height(48), style.Cursor(style.CursorPointer))
+	const size = 56
+	box := ui.Box().Style(style.Width(size), style.Height(86), style.Cursor(style.CursorPointer))
 	box.OnHover(func(in bool) {
 		hovered = in
 		box.Repaint()
@@ -908,7 +1084,7 @@ func (d *iiotDemo) knob(value *ui.Signal[float64], lo, hi float64) ui.Element {
 			if !dragging {
 				return
 			}
-			v := startVal + (startY-float64(ev.Y))/48*(hi-lo)
+			v := startVal + (startY-float64(ev.Y))/size*(hi-lo)
 			value.Set(math.Max(lo, math.Min(hi, v)))
 		case ui.PointerRelease, ui.PointerCancel:
 			dragging = false
@@ -920,47 +1096,62 @@ func (d *iiotDemo) knob(value *ui.Signal[float64], lo, hi float64) ui.Element {
 	})
 	box.Draw(func(p *ui.Painter, r ui.Rect) {
 		tk := theme.OfPainter(p)
-		// Track: 270 degrees from 135 to 405.
 		const a0, a1 = 2.356, 7.069
-		cx, cy, rad := r.X+r.W/2, r.Y+r.H/2, r.W/2-4
-		track := arcPath(cx, cy, rad, a0, a1)
-		p.StrokePath(&track, 3, tk.Border)
-		frac := float32((value.Peek() - lo) / (hi - lo))
-		fill := arcPath(cx, cy, rad, a0, a0+(a1-a0)*frac)
-		p.StrokePath(&fill, 3, tk.Accent)
-		// The pointer line, then the value bubble.
-		a := a0 + (a1-a0)*float32(frac)
-		p.Line(cx, cy, cx+rad*0.7*float32(math.Cos(float64(a))), cy+rad*0.7*float32(math.Sin(float64(a))), 2, tk.Accent)
+		cx, cy, rad := r.X+r.W/2, r.Y+34, r.W/2-7
+		frac := clampf32(float32((value.Peek()-lo)/(hi-lo)), 0, 1)
+		a := a0 + (a1-a0)*frac
+
+		// Tick marks every quarter of the sweep, drawn outside the track.
+		for i := range 5 {
+			t := a0 + (a1-a0)*float32(i)/4
+			r0, r1 := rad+3, rad+6
+			strokeLine(p, cx+r0*float32(math.Cos(float64(t))), cy+r0*float32(math.Sin(float64(t))),
+				cx+r1*float32(math.Cos(float64(t))), cy+r1*float32(math.Sin(float64(t))), 1, tk.BorderStrong)
+		}
+		p.StrokePath(pathPtr(arcPath(cx, cy, rad, a0, a1)), 3, tk.Border)
+		p.StrokePath(pathPtr(arcPath(cx, cy, rad, a0, a)), 3, tk.Accent)
+		// The needle and its hub read the value directly.
+		strokeLine(p, cx, cy, cx+rad*0.74*float32(math.Cos(float64(a))), cy+rad*0.74*float32(math.Sin(float64(a))), 2, tk.TextPrimary)
+		p.Fill(ui.Rect{X: cx - 2.5, Y: cy - 2.5, W: 5, H: 5}, tk.TextSecondary, 2.5)
+
+		// Caption above, reading below, inside the same widget, so a drag
+		// repaints the whole unit.
+		meta := style.Of(style.FontSize(10))
+		read := style.Of(style.FontSize(10), style.FontFeatures("tnum"))
+		p.Text(p.ShapeText(caption, meta, 0), r.X, r.Y-1, tk.TextTertiary)
+		l := p.ShapeText(fmt.Sprintf("%.2f", value.Peek()), read, 0)
+		p.Text(l, cx-l.Width/2, r.Y+r.H-12, tk.TextSecondary)
 		if hovered || dragging {
 			label := fmt.Sprintf("%.2f", value.Peek())
-			st := style.Of(style.FontSize(10), style.FontFeatures("tnum"))
-			l := p.ShapeText(label, st, 0)
-			pill := ui.Rect{X: cx - l.Width/2 - 5, Y: r.Y - 16, W: l.Width + 10, H: 16}
-			p.Fill(pill, tk.SurfaceRaised.Alpha(0.92), 8)
-			p.Text(l, pill.X+5, pill.Y+4, tk.TextPrimary)
+			ll := p.ShapeText(label, read, 0)
+			pill := ui.Rect{X: cx - ll.Width/2 - 7, Y: r.Y - 22, W: ll.Width + 14, H: 17}
+			p.Fill(pill, tk.SurfaceRaised.Alpha(0.97), 8)
+			p.Border(pill, tk.Border, 1, 8)
+			p.Text(ll, pill.X+7, pill.Y+4, tk.TextPrimary)
 		}
 	})
 	return box
 }
 
-// faderControl is a vertical track whose handle follows a press.
+// faderControl is a vertical track with ticks; the handle follows a press.
 func (d *iiotDemo) faderControl(value *ui.Signal[float64], lo, hi float64) ui.Element {
 	var dragging bool
-	set := func(y, h float32) {
-		frac := 1 - float64(y)/float64(h)
+	const h = 124
+	set := func(y float32) {
+		frac := 1 - float64(y)/h
 		value.Set(math.Max(lo, math.Min(hi, lo+frac*(hi-lo))))
 	}
-	box := ui.Box().Style(style.Width(42), style.Height(92), style.Cursor(style.CursorPointer))
+	box := ui.Box().Style(style.Width(48), style.Height(h), style.Cursor(style.CursorPointer))
 	box.OnPointer(func(ev ui.PointerEvent) {
 		switch ev.Kind {
 		case ui.PointerPress:
 			if ev.Button == 0 {
 				dragging = true
-				set(ev.Y, 92)
+				set(ev.Y)
 			}
 		case ui.PointerMove:
 			if dragging {
-				set(ev.Y, 92)
+				set(ev.Y)
 			}
 		case ui.PointerRelease, ui.PointerCancel:
 			dragging = false
@@ -972,27 +1163,38 @@ func (d *iiotDemo) faderControl(value *ui.Signal[float64], lo, hi float64) ui.El
 	})
 	box.Draw(func(p *ui.Painter, r ui.Rect) {
 		tk := theme.OfPainter(p)
-		track := ui.Rect{X: r.X + r.W/2 - 3, Y: r.Y + 6, W: 6, H: r.H - 12}
-		p.Fill(track, tk.Border, 3)
-		frac := float32((value.Peek() - lo) / (hi - lo))
+		meta := style.Of(style.FontSize(10))
+		read := style.Of(style.FontSize(10), style.FontFeatures("tnum"))
+		p.Text(p.ShapeText("手动", meta, 0), r.X, r.Y-1, tk.TextTertiary)
+		l := p.ShapeText(fmt.Sprintf("%.0f%%", clampf32(float32((value.Peek()-lo)/(hi-lo)), 0, 1)*100), read, 0)
+		p.Text(l, r.X+r.W-l.Width, r.Y-1, tk.TextSecondary)
+		trackX, trackW := r.X+r.W/2-2, float32(4)
+		track := ui.Rect{X: trackX, Y: r.Y + 22, W: trackW, H: r.H - 34}
+		p.Fill(track, tk.Border, 2)
+		// Five ticks left of the track, the way a panel scales it.
+		for i := range 5 {
+			y := track.Y + track.H*float32(i)/4
+			p.Line(track.X-8, y, track.X-3, y, 1, tk.BorderStrong)
+		}
+		frac := clampf32(float32((value.Peek()-lo)/(hi-lo)), 0, 1)
 		handleY := track.Y + track.H*(1-frac)
-		p.Fill(ui.Rect{X: track.X, Y: handleY, W: track.W, H: track.H * frac}, tk.Accent, 3)
-		knob := ui.Rect{X: r.X + 6, Y: handleY - 6, W: r.W - 12, H: 12}
-		p.Fill(knob, tk.SurfaceRaised, 4)
-		p.Border(knob, tk.BorderStrong, 1, 4)
+		p.Fill(ui.Rect{X: track.X, Y: handleY, W: track.W, H: track.H * frac}, tk.Accent, 2)
+		handle := ui.Rect{X: r.X + 6, Y: handleY - 7, W: r.W - 12, H: 14}
+		p.Fill(handle, tk.SurfaceRaised, 4)
+		p.Border(handle, tk.BorderStrong, 1, 4)
+		p.Line(handle.X+4, handleY, handle.X+handle.W-4, handleY, 1.5, tk.TextTertiary)
 	})
 	return box
 }
 
-// gauge is a half-ring meter with a needle.
+// gauge is a half-ring meter with ticks and a needle.
 func (d *iiotDemo) gauge(read func() float64) ui.Element {
-	return ui.Box().Style(style.Width(130), style.Height(92)).
+	return ui.Box().Style(style.Width(218), style.Height(132)).
 		Draw(func(p *ui.Painter, r ui.Rect) {
 			tk := theme.OfPainter(p)
 			const a0, a1 = 3.1416, 6.2832
-			cx, cy, rad := r.X+r.W/2, r.Y+r.H-14, minf32(r.W/2-8, r.H-24)
-			track := arcPath(cx, cy, rad, a0, a1)
-			p.StrokePath(&track, 5, tk.Border)
+			cx, cy := r.X+r.W/2, r.Y+r.H-16
+			rad := minf32(r.W/2-16, r.H-36)
 			frac := clampf32(float32(read())/100, 0, 1)
 			col := tk.Success
 			if frac > 0.8 {
@@ -1000,21 +1202,67 @@ func (d *iiotDemo) gauge(read func() float64) ui.Element {
 			} else if frac > 0.6 {
 				col = tk.Warning
 			}
+			// Major ticks every quarter, minor every tenth, outside the track.
+			for i := 0; i <= 10; i++ {
+				a := a0 + (a1-a0)*float32(i)/10
+				len := float32(3)
+				c := tk.BorderStrong
+				if i%5 == 0 {
+					len, c = 6, tk.TextTertiary
+				}
+				r0, r1 := rad+3, rad+3+len
+				strokeLine(p, cx+r0*float32(math.Cos(float64(a))), cy+r0*float32(math.Sin(float64(a))),
+					cx+r1*float32(math.Cos(float64(a))), cy+r1*float32(math.Sin(float64(a))), 1, c)
+			}
+			track := arcPath(cx, cy, rad, a0, a1)
+			p.StrokePath(&track, 4, tk.Border)
 			fill := arcPath(cx, cy, rad, a0, a0+(a1-a0)*frac)
-			p.StrokePath(&fill, 5, col)
+			p.StrokePath(&fill, 4, col)
 			a := a0 + (a1-a0)*frac
-			p.Line(cx, cy, cx+rad*0.78*float32(math.Cos(float64(a))), cy+rad*0.78*float32(math.Sin(float64(a))), 2.2, tk.TextPrimary)
-			p.Fill(ui.Rect{X: cx - 3, Y: cy - 3, W: 6, H: 6}, tk.TextSecondary, 3)
-			label := style.Of(style.FontSize(10), style.FontFeatures("tnum"))
-			text := fmt.Sprintf("%.1f %%", read())
-			l := p.ShapeText(text, label, 0)
-			p.Text(l, cx-l.Width/2, cy-rad*0.42, tk.TextSecondary)
+			strokeLine(p, cx, cy, cx+rad*0.7*float32(math.Cos(float64(a))), cy+rad*0.7*float32(math.Sin(float64(a))), 2, tk.TextPrimary)
+			p.Fill(ui.Rect{X: cx - 2.5, Y: cy - 2.5, W: 5, H: 5}, tk.TextSecondary, 2.5)
+			// The caption sits above the arc, its reading at the right end of
+			// the same line, so the dial itself stays uncluttered.
+			meta := style.Of(style.FontSize(10))
+			p.Text(p.ShapeText("回路输出", meta, 0), r.X, r.Y-1, tk.TextTertiary)
+			readSt := style.Of(style.FontSize(10), style.FontFeatures("tnum"))
+			l := p.ShapeText(fmt.Sprintf("%.0f%%", read()), readSt, 0)
+			p.Text(l, r.X+r.W-l.Width, r.Y-1, tk.TextSecondary)
 		})
+}
+
+// drawIIoTPIDFrame paints the panel around the real controls: a quiet plate
+// behind the knobs, and a caption under the fader and the gauge. The controls
+// themselves are widgets, so a press on one never starts a node drag.
+func drawIIoTPIDFrame(p *ui.Painter, view vui.NodeView, tk *theme.Tokens) {
+	body := view.Body
+	x, y := float32(body.X), float32(body.Y)
+	top := float32(len(portRows(view, graph.In))) * 20
+	plate := ui.Rect{X: x + 12, Y: y + top + 12, W: float32(body.W) - 24, H: float32(body.H) - top - 26}
+	p.Fill(plate, tk.Surface, theme.RadiusMD)
+	p.Border(plate, tk.Border, 1, theme.RadiusMD)
+}
+
+func pathPtr(q ui.Path) *ui.Path { return &q }
+
+// strokeLine strokes one segment; Painter.Line only draws axis-aligned bars.
+func strokeLine(p *ui.Painter, x0, y0, x1, y1, width float32, c style.Color) {
+	var q ui.Path
+	q.MoveTo(x0, y0)
+	q.LineTo(x1, y1)
+	p.StrokePath(&q, width, c)
+}
+
+func minf32(a, b float32) float32 {
+	if a < b {
+		return a
+	}
+	return b
 }
 
 func arcPath(cx, cy, rad, a0, a1 float32) ui.Path {
 	var q ui.Path
-	const steps = 32
+	const steps = 36
 	for i := 0; i <= steps; i++ {
 		a := a0 + (a1-a0)*float32(i)/steps
 		x := cx + rad*float32(math.Cos(float64(a)))
@@ -1028,23 +1276,16 @@ func arcPath(cx, cy, rad, a0, a1 float32) ui.Path {
 	return q
 }
 
-func minf32(a, b float32) float32 {
-	if a < b {
-		return a
-	}
-	return b
-}
-
 // ---------------------------------------------------------------------------
-// Wires: values, focus fade, dashed/red/offline states and the two routings.
+// Wires: type color, focus fade, the three scenarios, and two routings.
 
 func drawIIoTEdge(p *ui.Painter, view vui.EdgeView, d *iiotDemo, tk *theme.Tokens) {
 	now := p.Now()
 	zoom := float32(view.Zoom)
 	col := view.Color
-	width := float32(2.2)
+	width := float32(2)
 	if view.From != nil && view.From.DataType == iiotBus {
-		width = 6
+		width = 5
 	}
 	mode := d.modeNow()
 	if mode == iiotDisconnect && view.FromNode != nil && view.FromNode.Type == iiotGatewayType {
@@ -1053,7 +1294,6 @@ func drawIIoTEdge(p *ui.Painter, view vui.EdgeView, d *iiotDemo, tk *theme.Token
 		path.Dash(-float32(now.UnixMilli()%900)/40/zoom, 7/zoom, 6/zoom)
 		p.StrokePath(&path, width/zoom, tk.TextTertiary.Alpha(0.5))
 		drawIIoTBrokenMark(p, view, tk)
-		d.edgeLabel(p, view, d, tk, 0.5)
 		return
 	}
 	if mode == iiotOverheat {
@@ -1073,28 +1313,41 @@ func drawIIoTEdge(p *ui.Painter, view vui.EdgeView, d *iiotDemo, tk *theme.Token
 		path := buildIIoTPath(view)
 		p.StrokePath(&path, width/zoom, col)
 	}
-
-	// The focus fade: a veiled wire is repainted in the canvas color, which
-	// keeps its width but drops it behind the chain the pointer follows.
 	dim := d.edgeDim(now, view)
 	if dim < 1 {
-		p.StrokePath(pathOf(view), width/zoom, tk.Canvas.Alpha(1-dim))
+		path := buildIIoTPath(view)
+		p.StrokePath(&path, width/zoom, tk.Canvas.Alpha(1-dim))
 		if !p.Preferences().ReduceMotion {
 			p.AnimationFrameRate(60)
 		}
 	}
-	d.edgeLabel(p, view, d, tk, 0.5)
+	// Values ride only the key wires, plus any wire under the pointer or in
+	// the selection; a reading on every cord would read as noise.
+	if d.keyEdge(view.Edge.ID) || view.Selected || view.Hovered {
+		d.edgeLabel(p, view, tk)
+	}
 }
 
-func pathOf(view vui.EdgeView) *ui.Path {
-	q := buildIIoTPath(view)
-	return &q
+// keyEdge names the wires whose readings matter at a glance: the loop output
+// into the two interlocks, and the bus that feeds the compute zone.
+func (d *iiotDemo) keyEdge(id graph.EdgeID) bool {
+	e := d.g.Edge(id)
+	if e == nil {
+		return false
+	}
+	from, to := d.g.Port(e.From), d.g.Port(e.To)
+	if from == nil || to == nil {
+		return false
+	}
+	if from.DataType == iiotBus {
+		return true
+	}
+	tn := d.g.Node(to.Node)
+	return tn != nil && tn.Type == iiotThresholdType
 }
 
-// edgeLabel draws the live value pill at the route's midpoint. A key wire
-// carries its reading; a bus says how many lanes it merges, a boolean says
-// OK / TRIP.
-func (d *iiotDemo) edgeLabel(p *ui.Painter, view vui.EdgeView, _ *iiotDemo, tk *theme.Tokens, at float64) {
+// edgeLabel draws the live value pill at the route's midpoint.
+func (d *iiotDemo) edgeLabel(p *ui.Painter, view vui.EdgeView, tk *theme.Tokens) {
 	if view.Path == nil {
 		return
 	}
@@ -1108,37 +1361,19 @@ func (d *iiotDemo) edgeLabel(p *ui.Painter, view vui.EdgeView, _ *iiotDemo, tk *
 			text = "TRIP"
 		}
 	default:
-		text = d.edgeValue(view.Edge.ID, p.Now())
+		text = fmt.Sprintf("%.1f", d.rowValue(float64(view.Edge.ID)*0.7, p.Now(), d.modeNow()))
 	}
-	if text == "" {
-		return
-	}
-	pos := view.Path.At(at)
+	pos := view.Path.At(0.5)
 	st := style.Of(style.FontSize(10), style.FontFeatures("tnum"))
 	l := p.ShapeText(text, st, 0)
-	pill := ui.Rect{X: float32(pos.X) - l.Width/2 - 6, Y: float32(pos.Y) - 8, W: l.Width + 12, H: 16}
-	p.Fill(pill, tk.SurfaceRaised.Alpha(0.9), 8)
-	p.Border(pill, tk.Border.Alpha(0.7), 1, 8)
-	p.Text(l, pill.X+6, pill.Y+4, tk.TextSecondary)
+	pill := ui.Rect{X: float32(pos.X) - l.Width/2 - 7, Y: float32(pos.Y) - 9, W: l.Width + 14, H: 18}
+	p.Fill(pill, tk.SurfaceRaised.Alpha(0.94), 9)
+	p.Border(pill, tk.Border, 1, 9)
+	p.Text(l, pill.X+7, pill.Y+4, tk.TextSecondary)
 }
 
-// edgeValue is the mock reading of one wire, derived from the clock so it needs
-// no buffer and never allocates per frame.
-func (d *iiotDemo) edgeValue(id graph.EdgeID, now time.Time) string {
-	t := float64(now.UnixMilli()) / 1000
-	phase := float64(id) * 0.7
-	v := 58 + 12*math.Sin(t*1.7+phase) + 3*math.Sin(t*9+phase)
-	switch d.modeNow() {
-	case iiotOverheat:
-		v = 88 + 10*math.Sin(t*3+phase)
-	case iiotDisconnect:
-		v = 0
-	}
-	return fmt.Sprintf("%.1f", v)
-}
-
-// drawIIoTBrokenMark paints the break on a cut wire: a small grey badge with a
-// slash, offset from the wire so it never covers the value pill.
+// drawIIoTBrokenMark paints the break on a cut wire: a grey badge with a
+// slash, offset from the value pill.
 func drawIIoTBrokenMark(p *ui.Painter, view vui.EdgeView, tk *theme.Tokens) {
 	if view.Path == nil {
 		return
@@ -1151,8 +1386,8 @@ func drawIIoTBrokenMark(p *ui.Painter, view vui.EdgeView, tk *theme.Tokens) {
 	p.Line(cx+4, cy-4, cx-4, cy+4, 1.6, tk.TextTertiary)
 }
 
-// edgeRoute routes every wire as a rounded orthogonal elbow when the sample's
-// switch asks for it; nil keeps the editor's bezier.
+// edgeRoute routes every wire as a rounded orthogonal elbow when the switch
+// asks for it; nil keeps the editor's bezier.
 func (d *iiotDemo) edgeRoute(view vui.EdgeView) graph.Path {
 	if d.routeMode.Peek() != 1 {
 		return nil
@@ -1164,8 +1399,7 @@ func (d *iiotDemo) edgeRoute(view vui.EdgeView) graph.Path {
 	return pointsPath(pts)
 }
 
-// orthoPoints builds the elbow route between an edge's ports: out to the right,
-// across at the midpoint, then into the target.
+// orthoPoints builds the elbow route between an edge's ports.
 func (d *iiotDemo) orthoPoints(id graph.EdgeID) ([]graph.Point, bool) {
 	e := d.g.Edge(id)
 	if e == nil {
@@ -1176,7 +1410,7 @@ func (d *iiotDemo) orthoPoints(id graph.EdgeID) ([]graph.Point, bool) {
 		return nil, false
 	}
 	a, b := d.portPoint(from), d.portPoint(to)
-	stub := 26.0
+	stub := 30.0
 	if b.X-a.X < 2*stub {
 		mx := (a.X + b.X) / 2
 		return []graph.Point{a, graph.Pt(mx, a.Y), graph.Pt(mx, b.Y), b}, true
@@ -1212,15 +1446,12 @@ func pointsPath(pts []graph.Point) graph.Path {
 }
 
 // drawIIoTOrtho paints the elbow with rounded corners and a small arc where an
-// elbow crosses another elbow's straight run, the "line jump" a drafting tool
-// draws so crossings stay legible.
+// elbow crosses another elbow's straight run.
 func drawIIoTOrtho(p *ui.Painter, view vui.EdgeView, d *iiotDemo, col style.Color, width float32) {
 	pts, ok := d.orthoPoints(view.Edge.ID)
 	if !ok {
 		return
 	}
-	// Crossings this wire must hop: its horizontal runs against other elbows'
-	// vertical runs.
 	var jumps []graph.Point
 	for _, other := range d.g.SortedEdges() {
 		if other.ID == view.Edge.ID {
@@ -1261,10 +1492,8 @@ func roundedElbowPath(pts []graph.Point, radius float64, jumps []graph.Point, ju
 	q.MoveTo(float32(pts[0].X), float32(pts[0].Y))
 	cur := pts[0]
 	for i := 1; i < len(pts)-1; i++ {
-		a, b := pts[i-1], pts[i]
-		n := pts[i+1]
+		a, b, n := pts[i-1], pts[i], pts[i+1]
 		lineTo(&q, cur, b, jumps, jump)
-		// Corner at b: shorten both arms by radius and arc through.
 		run := math.Min(math.Min(dist(a, b), dist(b, n))/2, radius)
 		if run <= 0.5 {
 			q.LineTo(float32(b.X), float32(b.Y))
@@ -1283,10 +1512,8 @@ func roundedElbowPath(pts []graph.Point, radius float64, jumps []graph.Point, ju
 	return q
 }
 
-// lineTo draws one straight run, hopping each jump point that lies on it.
 func lineTo(q *ui.Path, from, to graph.Point, jumps []graph.Point, jump float64) {
 	if from.X == to.X {
-		// Vertical runs never hop in this sketch; the horizontal partner does.
 		q.LineTo(float32(to.X), float32(to.Y))
 		return
 	}
@@ -1304,7 +1531,6 @@ func lineTo(q *ui.Path, from, to graph.Point, jumps []graph.Point, jump float64)
 			continue
 		}
 		q.LineTo(float32(x-jump), float32(from.Y))
-		// A half-round bridge over the crossing.
 		q.QuadTo(float32(x), float32(from.Y)-float32(jump*2), float32(x+jump), float32(from.Y))
 		cur = x + jump
 	}
