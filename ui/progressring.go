@@ -34,8 +34,11 @@ func ProgressRing[V ui.FloatValue](value V, p ProgressRingProps) ui.Element {
 		size = ProgressRingSize
 	}
 	_, fg := toneColorsOf(p.Tone)
+	// The bar's base paints a bordered box behind its fill; a ring has no
+	// fill, so that box would read as a square chip around it.
 	ring := ui.ProgressBar(func() float64 { return clampProgress(progressValue(value)) }).Style(
 		s.Width(size), s.Height(size), s.MinWidth(size), s.NoShrink(true),
+		s.Background(s.Transparent),
 	)
 	ring.Draw(func(pl *ui.Painter, r ui.Rect) {
 		progressRingPaint(pl, r, theme.OfPainter(pl), float32(clampProgress(progressValue(value))), fg)
