@@ -1624,7 +1624,7 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 		// rule the release will use. Local X compares as world X does.
 		if a.X < b.X {
 			p.Fill(mr, tk.SuccessSubtle, 2)
-			p.StrokeDashed(mr, tk.Success, 2, 1.5)
+			p.StrokeDashed(mr, tk.Success, 2, 1)
 		} else {
 			p.Fill(mr, tk.AccentSubtle, 2)
 			p.Border(mr, tk.AccentBorder, 1, 2)
