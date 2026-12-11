@@ -1321,6 +1321,8 @@ func (s *NodeEditorState) updateMarquee(world graph.Point) {
 	// Dragging left to right is a window selection: only what the box
 	// encloses is taken. Right to left is a crossing selection: anything the
 	// box touches is taken. Both directions read from the drag start.
+	// Wires ignore the direction: they run long and cross each other, so
+	// enclosing one whole is impractical and a touch always takes it.
 	enclosed := world.X >= a.X
 	hits := func(target graph.Rect) bool {
 		if enclosed {
@@ -1349,11 +1351,7 @@ func (s *NodeEditorState) updateMarquee(world graph.Point) {
 		if !ok {
 			continue
 		}
-		if enclosed {
-			if r.ContainsRect(p.Bounds()) {
-				sel.AddEdge(id)
-			}
-		} else if p.IntersectsRect(r) {
+		if p.IntersectsRect(r) {
 			sel.AddEdge(id)
 		}
 	}

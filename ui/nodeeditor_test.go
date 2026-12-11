@@ -167,6 +167,41 @@ func TestNodeEditorMarqueeDirection(t *testing.T) {
 	}
 }
 
+func TestNodeEditorMarqueeTakesTouchedEdgeFromBothDirections(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := nodeEditorTester(t, g, r, st)
+	tr.Frame()
+
+	src, dst := sampleNodes(t, g)
+	out, _ := g.PortByKey(src, "out")
+	in, _ := g.PortByKey(dst, "in")
+	if err := st.History.Do(g, graph.NewConnect(out.ID, in.ID, r)); err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	e := onlyEdge(t, g)
+	tr.Frame()
+
+	// The box clips the wire and encloses neither end, so a window drag
+	// would miss it if wires followed the direction rule.
+	tr.Press(ui.Point{X: 280, Y: 100}, 0)
+	tr.MoveTo(ui.Point{X: 330, Y: 150})
+	tr.Release(ui.Point{X: 330, Y: 150})
+	tr.Frame()
+	if !st.Selection.HasEdge(e.ID) || st.Selection.Count() != 1 {
+		t.Fatalf("left-to-right marquee selected %v, want only edge %d", st.Selection.NodeIDs(), e.ID)
+	}
+
+	st.ClearSelection()
+	tr.Press(ui.Point{X: 330, Y: 150}, 0)
+	tr.MoveTo(ui.Point{X: 280, Y: 100})
+	tr.Release(ui.Point{X: 280, Y: 100})
+	tr.Frame()
+	if !st.Selection.HasEdge(e.ID) {
+		t.Fatalf("right-to-left marquee selected %v, want edge %d", st.Selection.NodeIDs(), e.ID)
+	}
+}
+
 func TestNodeEditorZoomAndFit(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()
