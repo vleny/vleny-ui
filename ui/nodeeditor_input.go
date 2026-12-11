@@ -1317,6 +1317,16 @@ func (s *NodeEditorState) updateMarquee(world graph.Point) {
 	a := s.View.ScreenToWorld(s.input.drag.localStart)
 	r := graph.RectBetween(a, world)
 	s.input.marquee = r
+	// Dragging left to right is a window selection: only what the box
+	// encloses is taken. Right to left is a crossing selection: anything the
+	// box touches is taken. Both directions read from the drag start.
+	enclosed := world.X >= a.X
+	hits := func(target graph.Rect) bool {
+		if enclosed {
+			return r.ContainsRect(target)
+		}
+		return r.Intersects(target)
+	}
 	sel := s.input.selBefore.Clone()
 	if !s.input.drag.additive {
 		sel.Clear()
@@ -1326,7 +1336,7 @@ func (s *NodeEditorState) updateMarquee(world graph.Point) {
 		if gm == nil || gm.hidden {
 			continue
 		}
-		if gm.rect.Intersects(r) {
+		if hits(gm.rect) {
 			sel.AddNode(id)
 		}
 	}
@@ -1334,17 +1344,28 @@ func (s *NodeEditorState) updateMarquee(world graph.Point) {
 		if e := g.Edge(id); e == nil || !s.edgeShown(e) {
 			continue
 		}
-		if p, ok := s.proj.paths[id]; ok && p.IntersectsRect(r) {
+		p, ok := s.proj.paths[id]
+		if !ok {
+			continue
+		}
+		if enclosed {
+			if r.ContainsRect(p.Bounds()) {
+				sel.AddEdge(id)
+			}
+		} else if p.IntersectsRect(r) {
 			sel.AddEdge(id)
 		}
 	}
 	for _, gr := range g.Groups() {
+		// A group is a container, not a leaf: taking it on a mere touch
+		// would drag every member when one was aimed at, so it always
+		// needs the box to enclose it.
 		if gr != nil && r.ContainsRect(groupFrame(gr)) {
 			sel.AddGroup(gr.ID)
 		}
 	}
 	for _, an := range g.Annotations() {
-		if an != nil && r.Intersects(an.Rect) {
+		if an != nil && hits(an.Rect) {
 			sel.AddAnnotation(an.ID)
 		}
 	}
