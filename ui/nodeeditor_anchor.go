@@ -54,6 +54,7 @@ func (s *NodeEditorState) resetAnchor() {
 	s.input.anchorArmed = time.Time{}
 	s.input.anchorAt = graph.Point{}
 	s.input.anchorShown = false
+	s.input.anchorTipArmed = time.Time{}
 }
 
 // anchorAllowed reports whether the wire controls can show at all.
@@ -113,6 +114,60 @@ func (s *NodeEditorState) drawAnchorButton(p *ui.Painter, k float32) {
 	stroke := float32(1.5) / k
 	p.Line(cx-arm, cy, cx+arm, cy, stroke, s.tk.AccentForeground)
 	p.Line(cx, cy-arm, cx, cy+arm, stroke, s.tk.AccentForeground)
+}
+
+// drawAnchorTip names the add-anchor button above it once the pointer rests on
+// the button itself. It waits the theme's TooltipDelay, as every other tip in
+// the kit does, so the name never competes with the dwell timer that reveals
+// the button. An empty Labels.AddAnchor draws nothing.
+func (s *NodeEditorState) drawAnchorTip(p *ui.Painter, r ui.Rect) {
+	if s.tk == nil || s.input.hover.kind != hitAddAnchor ||
+		!s.input.anchorShown || !s.anchorAllowed() {
+		s.input.anchorTipArmed = time.Time{}
+		return
+	}
+	text := s.props.Labels.AddAnchor
+	if text == "" {
+		return
+	}
+	now := p.Now()
+	if s.input.anchorTipArmed.IsZero() {
+		s.input.anchorTipArmed = now
+	}
+	left := s.tk.TooltipDelay - now.Sub(s.input.anchorTipArmed)
+	if left > 0 {
+		p.RepaintAfter(left)
+		return
+	}
+	size := nodeMetaSize
+	maxW := popoverMaxWidth - 2*tooltipPaddingX
+	text = s.fitText(p, text, size, maxW, 0)
+	if text == "" {
+		return
+	}
+	// The text ops below carry canvas-local positions, so paintTexts adds the
+	// canvas offset itself; the shapes add it here.
+	at := s.View.WorldToScreen(s.input.anchorAt)
+	tw := s.measureText(p, text, size, 0)
+	w := tw + 2*tooltipPaddingX
+	h := size + 2*tooltipPaddingY
+	// The tip sits above the circle, as MyGo places a tip above its anchor,
+	// and flips below when the canvas edge leaves no room.
+	top := float32(at.Y) - nodeAnchorRadius - nodeAnchorTipGap - h
+	if top < 2 {
+		top = float32(at.Y) + nodeAnchorRadius + nodeAnchorTipGap
+	}
+	lo, hi := float32(2), float32(r.W)-w-2
+	if hi < lo {
+		hi = lo
+	}
+	x := clampf32(float32(at.X)-w/2, lo, hi)
+	box := ui.Rect{X: r.X + x, Y: r.Y + top, W: w, H: h}
+	p.Fill(box, s.tk.SurfaceRaised, s.tk.RadiusSM)
+	p.Border(box, s.tk.Border, 1, s.tk.RadiusSM)
+	s.texts = s.texts[:0]
+	s.addText(nodeTextOp{x: x + tooltipPaddingX, y: top + (h-size*0.62)/2, size: size, text: text, col: s.tk.TextLabel})
+	s.paintTexts(p, r, s.texts, 1)
 }
 
 // pathPasses reports whether path comes within tol of at. A waypoint handle

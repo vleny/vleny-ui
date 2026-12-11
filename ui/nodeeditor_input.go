@@ -2,6 +2,7 @@ package vlenyui
 
 import (
 	"math"
+	"time"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -1382,6 +1383,9 @@ func (s *NodeEditorState) updateHover(world graph.Point) {
 	h := s.hitTest(world)
 	s.syncAnchor(h)
 	if h != s.input.hover {
+		// The tip follows the button, not the wire: reaching it starts a new
+		// wait even when the wire under it stays the same.
+		s.input.anchorTipArmed = time.Time{}
 		s.input.hover = h
 		if cb := s.props.Events.OnHover; cb != nil {
 			cb(NodeEditorHover{

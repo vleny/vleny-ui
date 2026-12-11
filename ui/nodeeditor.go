@@ -167,9 +167,10 @@ type NodeEditorLabels struct {
 	// AddEmpty shows when the add-node search matches no node type. Empty
 	// draws no line.
 	AddEmpty string
-	// AddAnchor labels the built-in right-click menu row that adds a route
-	// point to the wire under the pointer. Empty draws no such row; a host menu
-	// can still call NodeEditorState.AddEdgePoint from OnContextMenu.
+	// AddAnchor names the built-in right-click menu row that adds a route
+	// point to the wire under the pointer, and the tooltip of the button that
+	// appears on a hovered wire. Empty draws no such row and no tip; a host
+	// menu can still call NodeEditorState.AddEdgePoint from OnContextMenu.
 	AddAnchor string
 	// RemoveAnchor labels the built-in right-click menu row that removes the
 	// route point under the pointer. Empty draws no such row; a host menu can
@@ -842,11 +843,14 @@ type nodeEditorInteraction struct {
 	// anchorEdge is the wire whose add-anchor button the pointer is resting
 	// on. anchorArmed is when that rest began on the painter's clock; the
 	// button shows once nodeAnchorDwell passes at anchorAt, and anchorShown
-	// records that so hit testing agrees with the last paint.
-	anchorEdge  graph.EdgeID
-	anchorArmed time.Time
-	anchorAt    graph.Point
-	anchorShown bool
+	// records that so hit testing agrees with the last paint. anchorTipArmed
+	// is when the pointer reached the button itself, so its tooltip waits the
+	// theme's TooltipDelay before showing.
+	anchorEdge     graph.EdgeID
+	anchorArmed    time.Time
+	anchorAt       graph.Point
+	anchorShown    bool
+	anchorTipArmed time.Time
 
 	// touch is the last primary press a finger's, and coarse the window's
 	// primary pointer a touch screen's. Both widen hit targets and let an

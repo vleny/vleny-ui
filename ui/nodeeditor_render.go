@@ -135,6 +135,10 @@ func (s *NodeEditorState) drawScene(p *ui.Painter, area ui.Rect, k float32) {
 	for _, l := range labels {
 		s.drawEdgeLabel(p, area, l.path, l.text, l.at, k)
 	}
+	// The add-anchor tip paints last: it is a transient hint over everything
+	// else, and a label pill on the same wire would otherwise cover it. Its
+	// text is screen-sized, so it paints outside the world transform.
+	s.drawAnchorTip(p, area)
 }
 
 type nodeEdgeLabel struct {

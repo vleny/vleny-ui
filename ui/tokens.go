@@ -936,6 +936,8 @@ const (
 	nodeAnchorRadius    float32 = 9
 	nodeAnchorRingWidth float32 = 1.5
 	nodeAnchorHitRadius float32 = 12
+	// nodeAnchorTipGap is how far the button's tooltip clears the circle.
+	nodeAnchorTipGap float32 = 6
 	// nodeLODHeight is the on-screen height below which a node draws as one
 	// filled pill: its text, ports and body would be unreadable and cost more
 	// than they show. nodeEdgeLODZoom likewise straightens an edge when its
