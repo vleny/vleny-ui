@@ -361,7 +361,10 @@ func drawProgress(g *gallery) {
 			})
 		}
 		demoui.Section("ProgressRing", "顶部起顺时针", func() {
-			ui.Row().Style(s.Gap(24), s.Align(s.Center)).Children(func() {
+			// Each pair keeps its size and the pairs wrap as a whole on a
+			// narrow page, rather than squeezing a name into one character a
+			// line.
+			ui.Row().Style(s.Wrap(true), s.Gap(24), s.Align(s.Center)).Children(func() {
 				for _, ring := range []struct {
 					name  string
 					value float32
@@ -374,7 +377,9 @@ func drawProgress(g *gallery) {
 				} {
 					ui.Row().Style(s.Gap(8), s.Align(s.Center)).Children(func() {
 						vui.ProgressRing(ring.value, vui.ProgressRingProps{Size: 32, Tone: ring.tone}).Label(ring.name)
-						ui.Text(ring.name).Style(s.FontSize(vui.MetaSize), s.TextColor(tk.TextSecondary))
+						ui.Text(ring.name).Style(
+							s.FontSize(vui.MetaSize), s.FixedLineHeight(vui.MetaLine),
+							s.TextColor(tk.TextSecondary), s.NoWrap(true), s.NoShrink(true))
 					})
 				}
 			})
