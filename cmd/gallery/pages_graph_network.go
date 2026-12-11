@@ -177,7 +177,7 @@ func drawNetworkTopology(g *gallery) {
 		label: "家庭网络拓扑图",
 		bg:    g.nodeBg,
 		behavior: vui.NodeEditorBehavior{
-			ZoomOnWheel: true,
+			ZoomOnWheel: true, AutoPan: true,
 		},
 		band: func() {
 			vui.Lucide("house", 16, tk.TextSecondary).Style(style.AlignSelf(style.Center))

@@ -305,7 +305,7 @@ func drawWorkflowGraph(g *gallery) {
 		bg:    g.nodeBg,
 		// The sample reads as a picture, but it still takes the editor's
 		// selection and pan gestures.
-		behavior: vui.NodeEditorBehavior{ZoomOnWheel: true},
+		behavior: vui.NodeEditorBehavior{ZoomOnWheel: true, AutoPan: true},
 		band: func() {
 			vui.Lucide("git-branch", 16, tk.TextSecondary).Style(style.AlignSelf(style.Center))
 			ui.Text("CI").Style(style.FontSize(vui.BodySize), style.FontWeight(style.Weight(vui.FontWeightSemibold)), style.TextColor(tk.TextPrimary))
