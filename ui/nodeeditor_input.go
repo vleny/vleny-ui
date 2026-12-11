@@ -1357,7 +1357,10 @@ func (s *NodeEditorState) updateMarquee(world graph.Point) {
 		}
 	}
 	for _, gr := range g.Groups() {
-		if gr != nil && hits(groupFrame(gr)) {
+		// A group is a container, not a leaf: taking it on a mere touch
+		// would drag every member when one was aimed at, so it always
+		// needs the box to enclose it.
+		if gr != nil && r.ContainsRect(groupFrame(gr)) {
 			sel.AddGroup(gr.ID)
 		}
 	}

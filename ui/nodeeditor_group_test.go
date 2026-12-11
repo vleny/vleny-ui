@@ -548,6 +548,31 @@ func TestNodeEditorGroupRegionCreatesFrame(t *testing.T) {
 	}
 }
 
+func TestNodeEditorMarqueeCrossingKeepsGroupUnselected(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := nodeEditorTester(t, g, r, st)
+	tr.Frame()
+
+	src, _ := sampleNodes(t, g)
+	st.Selection.AddNode(src)
+	if !st.GroupSelection() {
+		t.Fatal("grouping failed")
+	}
+	gr := onlyGroup(t, g)
+	tr.Frame()
+
+	// Right to left across the group's padding, enclosing nothing: crossing
+	// takes leaves, never a container it only touches.
+	tr.Press(ui.Point{X: 590, Y: 200}, 0)
+	tr.MoveTo(ui.Point{X: 270, Y: 170})
+	tr.Release(ui.Point{X: 270, Y: 170})
+	tr.Frame()
+	if st.Selection.HasGroup(gr.ID) {
+		t.Fatalf("crossing marquee selected group (frame %v) with %v", gr.Rect, st.Selection.GroupIDs())
+	}
+}
+
 func TestNodeEditorDragsGroupByRim(t *testing.T) {
 	g, r := nodeEditorSample(t)
 	st := NewNodeEditorState()
