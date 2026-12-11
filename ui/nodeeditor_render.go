@@ -1639,6 +1639,7 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 		p.Fill(rr, tk.AccentSubtle, 2)
 		p.Border(rr, tk.AccentBorder, 1, 2)
 	}
+	s.drawCutting(p, ox, oy)
 }
 
 func (s *NodeEditorState) outlineRect(p *ui.Painter, r graph.Rect, ox, oy float32, col style.Color, width float32, radius float32) {
