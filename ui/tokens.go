@@ -607,6 +607,10 @@ const (
 // keeps the kit's small 4 corner, WinUI's ControlCornerRadius, and splits the
 // header's raised fill from the panel's surface with a hairline.
 const (
+	// expanderMinWidth is WinUI's FlyoutThemeMinWidth, which the Expander takes
+	// as its MinWidth: a card narrow enough to lose its title and chevron reads
+	// as broken rather than compact.
+	expanderMinWidth     float32 = 96
 	expanderMinHeight    float32 = 48
 	expanderPadX         float32 = 16
 	expanderPadEnd       float32 = 8
