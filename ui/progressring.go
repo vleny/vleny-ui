@@ -44,11 +44,14 @@ func ProgressRing[V ui.FloatValue](value V, p ProgressRingProps) ui.Element {
 		progressRingPaint(pl, r, theme.OfPainter(pl), float32(clampProgress(progressValue(value))), fg)
 	})
 	// Draw reads the value without following it, so a move of the value asks
-	// for a repaint.
-	ui.Effect(func() {
-		_ = progressValue(value)
-		ring.Repaint()
-	})
+	// for a repaint. A plain number never moves, and an effect following it
+	// would depend on nothing.
+	if progressFollows(value) {
+		ui.Effect(func() {
+			_ = progressValue(value)
+			ring.Repaint()
+		})
+	}
 	return ring
 }
 
