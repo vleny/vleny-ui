@@ -47,11 +47,15 @@ func (s *NodeEditorState) paintTexts(p *ui.Painter, area ui.Rect, ops []nodeText
 		}
 		at := s.worldToScreen(graph.Point{X: float64(op.x), Y: float64(op.y)}, area.X, area.Y)
 		size := op.size * zoom
+		// Round to whole DIPs so glyphs land on pixel boundaries and avoid
+		// subpixel transforms that force per-glyph rasterization.
+		x := float32(math.Round(float64(at.X)))
+		y := float32(math.Round(float64(at.Y)))
 		if op.rich {
-			p.RichText(float32(at.X), float32(at.Y), op.w*zoom, ui.Span{Text: op.text, Style: style.Of(style.FontSize(size), style.TextColor(op.col))})
+			p.RichText(x, y, op.w*zoom, ui.Span{Text: op.text, Style: style.Of(style.FontSize(size), style.TextColor(op.col))})
 			continue
 		}
-		p.Text(p.ShapeText(op.text, style.Of(style.FontSize(size)), 0), float32(at.X), float32(at.Y), op.col)
+		p.Text(p.ShapeText(op.text, style.Of(style.FontSize(size)), 0), x, y, op.col)
 	}
 }
 
@@ -179,14 +183,17 @@ func (s *NodeEditorState) drawBackground(p *ui.Painter, area ui.Rect) {
 	}
 	k := float32(s.View.Normalized().Zoom)
 	vis := s.View.Visible(size)
-	p.Transform(s.worldTransform(area.X, area.Y, k).Around(0, 0), func() {
-		s.drawBackgroundPattern(p, vis, k, style)
-	})
+	s.drawBackgroundPattern(p, area, vis, k, style)
 }
 
-// drawBackgroundPattern paints one built-in style in world space. k is the
-// world-to-painter scale, so mark sizes divide by it to stay constant on screen.
-func (s *NodeEditorState) drawBackgroundPattern(p *ui.Painter, vis graph.Rect, k float32, style NodeEditorBackgroundStyle) {
+// drawBackgroundPattern paints one built-in style. It paints in screen space,
+// without the world transform: the pattern is axis-aligned, so a zoom only
+// scales and moves it, and a fill one DIP wide then stays one pixel wide at
+// any zoom, where a rect transformed by the zoom is snapped to whole pixels
+// before it and would go out at 2x. A fill also makes no mask, so a pan does
+// not crowd the mask atlas with a canvas-sized path, which is what pushed
+// frames onto the CPU renderer.
+func (s *NodeEditorState) drawBackgroundPattern(p *ui.Painter, area ui.Rect, vis graph.Rect, k float32, style NodeEditorBackgroundStyle) {
 	marks := style == NodeEditorBackgroundDots || style == NodeEditorBackgroundCross
 	step := s.gridStep(vis, k, marks)
 	if step <= 0 {
@@ -194,17 +201,21 @@ func (s *NodeEditorState) drawBackgroundPattern(p *ui.Painter, vis graph.Rect, k
 	}
 	r := nodeGridRangeFor(vis, step)
 	minor, major := s.backgroundColors(style)
+	pan := s.View.Normalized().Pan
+	ox, oy := area.X-float32(pan.X)*k, area.Y-float32(pan.Y)*k
+	sx := func(v float64) float32 { return ox + float32(v)*k }
+	sy := func(v float64) float32 { return oy + float32(v)*k }
 	switch style {
 	case NodeEditorBackgroundNone:
 		return
 	case NodeEditorBackgroundDots:
-		s.drawDots(p, r, k, minor)
+		s.drawDots(p, r, sx, sy, minor)
 	case NodeEditorBackgroundCross:
-		s.drawCrosses(p, r, k, minor)
+		s.drawCrosses(p, r, sx, sy, minor)
 	case NodeEditorBackgroundGraphPaper:
-		s.drawGraphPaper(p, r, k, minor, major, s.backgroundMajorEvery())
+		s.drawGraphPaper(p, r, area, sx, sy, minor, major, s.backgroundMajorEvery())
 	default:
-		s.drawLines(p, r, k, minor)
+		s.drawLines(p, r, area, sx, sy, minor)
 	}
 }
 
@@ -259,69 +270,70 @@ func nodeGridRangeFor(vis graph.Rect, step float64) nodeGridRange {
 	}
 }
 
-func (s *NodeEditorState) drawLines(p *ui.Painter, r nodeGridRange, k float32, col style.Color) {
-	var path ui.Path
+func (s *NodeEditorState) drawLines(p *ui.Painter, r nodeGridRange, area ui.Rect, sx, sy func(float64) float32, col style.Color) {
+	// Grid lines are axis-aligned hairlines, so each is a filled rectangle
+	// rather than a stroked path: a fill makes no mask, and the whole-canvas
+	// mask of a stroked path that changes every frame of a pan crowded the
+	// mask atlas and pushed the frame onto the CPU renderer.
+	w := float32(1)
+	bottom, right := area.Y+area.H, area.X+area.W
 	for x := r.x0; x <= r.x1; x += r.step {
-		path.MoveTo(float32(x), float32(r.y0))
-		path.LineTo(float32(x), float32(r.y1))
+		p.Fill(ui.Rect{X: sx(x), Y: area.Y, W: w, H: bottom - area.Y}, col, 0)
 	}
 	for y := r.y0; y <= r.y1; y += r.step {
-		path.MoveTo(float32(r.x0), float32(y))
-		path.LineTo(float32(r.x1), float32(y))
+		p.Fill(ui.Rect{X: area.X, Y: sy(y), W: right - area.X, H: w}, col, 0)
 	}
-	p.StrokePath(&path, 1/k, col)
 }
 
-func (s *NodeEditorState) drawDots(p *ui.Painter, r nodeGridRange, k float32, col style.Color) {
-	radius := float32(nodeGridDotRadius) / k
-	var path ui.Path
+func (s *NodeEditorState) drawDots(p *ui.Painter, r nodeGridRange, sx, sy func(float64) float32, col style.Color) {
+	// A dot fills a rounded square of its diameter: a fill is a rectangle op
+	// the renderer draws without a mask, where a path of every dot's circle
+	// covers the canvas with one mask that a pan draws anew each frame.
+	radius := float32(nodeGridDotRadius)
 	for x := r.x0; x <= r.x1; x += r.step {
 		for y := r.y0; y <= r.y1; y += r.step {
-			path.Circle(float32(x), float32(y), radius)
+			fx, fy := sx(x), sy(y)
+			p.Fill(ui.Rect{X: fx - radius, Y: fy - radius, W: 2 * radius, H: 2 * radius}, col, radius)
 		}
 	}
-	p.FillPath(&path, col)
 }
 
-func (s *NodeEditorState) drawCrosses(p *ui.Painter, r nodeGridRange, k float32, col style.Color) {
-	arm := float32(nodeGridCrossArm) / k
-	var path ui.Path
+func (s *NodeEditorState) drawCrosses(p *ui.Painter, r nodeGridRange, sx, sy func(float64) float32, col style.Color) {
+	// Each arm is an axis-aligned hairline, so it fills: fills make no mask,
+	// and a stroked path over every mark of the canvas crowds the atlas.
+	arm := float32(nodeGridCrossArm)
+	w := float32(1)
 	for x := r.x0; x <= r.x1; x += r.step {
 		for y := r.y0; y <= r.y1; y += r.step {
-			fx, fy := float32(x), float32(y)
-			path.MoveTo(fx-arm, fy)
-			path.LineTo(fx+arm, fy)
-			path.MoveTo(fx, fy-arm)
-			path.LineTo(fx, fy+arm)
+			fx, fy := sx(x), sy(y)
+			p.Fill(ui.Rect{X: fx - arm, Y: fy - w/2, W: 2 * arm, H: w}, col, 0)
+			p.Fill(ui.Rect{X: fx - w/2, Y: fy - arm, W: w, H: 2 * arm}, col, 0)
 		}
 	}
-	p.StrokePath(&path, 1/k, col)
 }
 
-func (s *NodeEditorState) drawGraphPaper(p *ui.Painter, r nodeGridRange, k float32, minor, major style.Color, every int) {
+func (s *NodeEditorState) drawGraphPaper(p *ui.Painter, r nodeGridRange, area ui.Rect, sx, sy func(float64) float32, minor, major style.Color, every int) {
 	if every < 1 {
 		every = 1
 	}
-	var minorPath, majorPath ui.Path
+	// Hairlines fill, as drawLines does: a stroked path across the canvas
+	// makes a whole-canvas mask that a pan redraws every frame.
+	minorW := float32(1)
+	bottom, right := area.Y+area.H, area.X+area.W
 	for x := r.x0; x <= r.x1; x += r.step {
-		minorPath.MoveTo(float32(x), float32(r.y0))
-		minorPath.LineTo(float32(x), float32(r.y1))
+		p.Fill(ui.Rect{X: sx(x), Y: area.Y, W: minorW, H: bottom - area.Y}, minor, 0)
 	}
 	for y := r.y0; y <= r.y1; y += r.step {
-		minorPath.MoveTo(float32(r.x0), float32(y))
-		minorPath.LineTo(float32(r.x1), float32(y))
+		p.Fill(ui.Rect{X: area.X, Y: sy(y), W: right - area.X, H: minorW}, minor, 0)
 	}
 	majorStep := r.step * float64(every)
+	majorW := float32(nodeGridMajorWidth)
 	for x := math.Ceil(r.x0/majorStep) * majorStep; x <= r.x1; x += majorStep {
-		majorPath.MoveTo(float32(x), float32(r.y0))
-		majorPath.LineTo(float32(x), float32(r.y1))
+		p.Fill(ui.Rect{X: sx(x), Y: area.Y, W: majorW, H: bottom - area.Y}, major, 0)
 	}
 	for y := math.Ceil(r.y0/majorStep) * majorStep; y <= r.y1; y += majorStep {
-		majorPath.MoveTo(float32(r.x0), float32(y))
-		majorPath.LineTo(float32(r.x1), float32(y))
+		p.Fill(ui.Rect{X: area.X, Y: sy(y), W: right - area.X, H: majorW}, major, 0)
 	}
-	p.StrokePath(&minorPath, 1/k, minor)
-	p.StrokePath(&majorPath, float32(nodeGridMajorWidth)/k, major)
 }
 
 // backgroundColors resolves the style's mark colors. A mark covers less of the
@@ -507,19 +519,18 @@ func (s *NodeEditorState) drawEdges(p *ui.Painter, vis graph.Rect, k, zoom float
 		hot := s.bundleHot(id)
 		if zoom < float32(nodeEdgeLODZoom) {
 			// Far out, one straight hop per segment is below a pixel of error.
-			var line ui.Path
-			started := false
+			pts := s.routeBuf[:0]
 			for _, c := range path {
-				if !started {
-					line.MoveTo(float32(c.P0.X), float32(c.P0.Y))
-					started = true
-				}
-				line.LineTo(float32(c.P3.X), float32(c.P3.Y))
+				pts = append(pts, [2]float32{float32(c.P0.X), float32(c.P0.Y)})
 			}
+			if len(path) > 0 {
+				pts = append(pts, [2]float32{float32(path.Last().P3.X), float32(path.Last().P3.Y)})
+			}
+			s.routeBuf = pts
 			if hot {
-				p.StrokePath(&line, (view.Width+3)/k, s.tk.Accent.Alpha(0.22))
+				p.StrokePolyline(pts, (view.Width+3)/k, s.tk.Accent.Alpha(0.22))
 			}
-			s.strokeEdgePath(p, &line, k, view.Width, view.Color, dash, now)
+			s.strokeWire(p, pts, k, view.Width, view.Color, dash, now)
 			s.drawEdgePoints(p, e, k, zoom)
 			continue
 		}
@@ -645,26 +656,85 @@ func (s *NodeEditorState) drawEdgeLabel(p *ui.Painter, area ui.Rect, path graph.
 
 // edgeRoute strokes a whole wire route with the edge's dash. A tied wire is
 // several cubics, so the dash runs across the joints instead of restarting.
+// Points are in world units; the dash lengths in screen DIPs divide by k.
 func (s *NodeEditorState) edgeRoute(p *ui.Painter, route graph.Path, k, width float32, col style.Color, dash EdgeDash, now time.Time) {
-	var path ui.Path
-	started := false
-	for _, c := range route {
-		if !started {
-			path.MoveTo(float32(c.P0.X), float32(c.P0.Y))
-			started = true
-		}
-		path.CubeTo(float32(c.P1.X), float32(c.P1.Y), float32(c.P2.X), float32(c.P2.Y), float32(c.P3.X), float32(c.P3.Y))
-	}
-	s.strokeEdgePath(p, &path, k, width, col, dash, now)
+	pts := s.flattenRoute(route, 0.35/float64(k))
+	s.strokeWire(p, pts, k, width, col, dash, now)
 }
 
-// strokeEdgePath strokes an edge path in world units. Dash lengths and phase
-// are screen DIPs, so both divide by k to stay constant on screen.
-func (s *NodeEditorState) strokeEdgePath(p *ui.Painter, path *ui.Path, k, width float32, col style.Color, dash EdgeDash, now time.Time) {
-	if phase, lengths := s.edgeDashStroke(dash, k, now); lengths != nil {
-		path.Dash(phase, lengths...)
+// strokeWire strokes a world-space polyline. Without a dash it goes through
+// StrokePolyline, which draws an opaque line as capsules on a GPU without a
+// mask: a wire redrawn every frame of a pan or zoom then costs no mask atlas
+// room, where a stroked path made a large mask per wire and crowded the
+// atlas until the frame fell back to the CPU renderer. A dashed wire needs
+// the mask, so it strokes a path built from the points.
+func (s *NodeEditorState) strokeWire(p *ui.Painter, pts [][2]float32, k, width float32, col style.Color, dash EdgeDash, now time.Time) {
+	phase, lengths := s.edgeDashStroke(dash, k, now)
+	if lengths == nil {
+		p.StrokePolyline(pts, width/k, col)
+		return
 	}
-	p.StrokePath(path, width/k, col)
+	var path ui.Path
+	for i, pt := range pts {
+		if i == 0 {
+			path.MoveTo(pt[0], pt[1])
+			continue
+		}
+		path.LineTo(pt[0], pt[1])
+	}
+	path.Dash(phase, lengths...)
+	p.StrokePath(&path, width/k, col)
+}
+
+// flattenRoute returns route as a polyline in world units, each cubic
+// subdivided until it strays no more than tol from its chord. routeBuf is
+// reused between wires: StrokePolyline copies the points it is given.
+func (s *NodeEditorState) flattenRoute(route graph.Path, tol float64) [][2]float32 {
+	pts := s.routeBuf[:0]
+	for _, c := range route {
+		pts = append(pts, [2]float32{float32(c.P0.X), float32(c.P0.Y)})
+		pts = appendCubic(pts, c, tol, 0)
+	}
+	s.routeBuf = pts
+	return pts
+}
+
+// appendCubic appends the points of c after its start, splitting it in two
+// while its control points stray from its chord by more than tol.
+func appendCubic(pts [][2]float32, c graph.Curve, tol float64, depth int) [][2]float32 {
+	end := [2]float32{float32(c.P3.X), float32(c.P3.Y)}
+	if depth >= 10 || cubicFlat(c, tol) {
+		return append(pts, end)
+	}
+	// de Casteljau at t = 1/2.
+	a := lerpPoint(c.P0, c.P1)
+	b := lerpPoint(c.P1, c.P2)
+	cc := lerpPoint(c.P2, c.P3)
+	d := lerpPoint(a, b)
+	e := lerpPoint(b, cc)
+	m := lerpPoint(d, e)
+	pts = appendCubic(pts, graph.Curve{P0: c.P0, P1: a, P2: d, P3: m}, tol, depth+1)
+	return appendCubic(pts, graph.Curve{P0: m, P1: e, P2: cc, P3: c.P3}, tol, depth+1)
+}
+
+func lerpPoint(a, b graph.Point) graph.Point {
+	return graph.Point{X: (a.X + b.X) / 2, Y: (a.Y + b.Y) / 2}
+}
+
+// cubicFlat reports whether both control points of c lie within tol of the
+// chord from its start to its end.
+func cubicFlat(c graph.Curve, tol float64) bool {
+	return pointChordDistance(c.P1, c.P0, c.P3) <= tol && pointChordDistance(c.P2, c.P0, c.P3) <= tol
+}
+
+// pointChordDistance returns how far p lies from the segment from a to b.
+func pointChordDistance(p, a, b graph.Point) float64 {
+	dx, dy := b.X-a.X, b.Y-a.Y
+	length := math.Hypot(dx, dy)
+	if length == 0 {
+		return math.Hypot(p.X-a.X, p.Y-a.Y)
+	}
+	return math.Abs((p.X-a.X)*dy-(p.Y-a.Y)*dx) / length
 }
 
 // edgeDashMoving reports whether a dash asks the editor for animation frames:
@@ -1648,36 +1718,69 @@ func (s *NodeEditorState) outlineRect(p *ui.Painter, r graph.Rect, ox, oy float3
 }
 
 func (s *NodeEditorState) strokePathScreen(p *ui.Painter, path graph.Path, ox, oy float32, col style.Color, width float32, dashed bool) {
-	var draw ui.Path
-	started := false
-	for _, c := range path {
-		a := s.worldToScreen(c.P0, ox, oy)
-		b := s.worldToScreen(c.P1, ox, oy)
-		cc := s.worldToScreen(c.P2, ox, oy)
-		d := s.worldToScreen(c.P3, ox, oy)
-		if !started {
-			draw.MoveTo(float32(a.X), float32(a.Y))
-			started = true
+	var pts [][2]float32
+	for i, c := range path {
+		if i == 0 {
+			a := s.worldToScreen(c.P0, ox, oy)
+			pts = append(pts, [2]float32{float32(a.X), float32(a.Y)})
 		}
-		draw.CubeTo(float32(b.X), float32(b.Y), float32(cc.X), float32(cc.Y), float32(d.X), float32(d.Y))
+		for _, at := range flattenCurveScreen(c, ox, oy, s) {
+			pts = append(pts, at)
+		}
 	}
-	if dashed {
-		draw.Dash(0, 6, 4)
-	}
-	p.StrokePath(&draw, width, col)
+	s.strokeScreenPoints(p, pts, width, col, dashed)
 }
 
 func (s *NodeEditorState) strokeCurveScreen(p *ui.Painter, c graph.Curve, ox, oy float32, col style.Color, width float32, dashed bool) {
 	a := s.worldToScreen(c.P0, ox, oy)
-	b := s.worldToScreen(c.P1, ox, oy)
-	cc := s.worldToScreen(c.P2, ox, oy)
-	d := s.worldToScreen(c.P3, ox, oy)
-	var path ui.Path
-	path.MoveTo(float32(a.X), float32(a.Y))
-	path.CubeTo(float32(b.X), float32(b.Y), float32(cc.X), float32(cc.Y), float32(d.X), float32(d.Y))
-	if dashed {
-		path.Dash(0, 6, 4)
+	pts := [][2]float32{{float32(a.X), float32(a.Y)}}
+	for _, at := range flattenCurveScreen(c, ox, oy, s) {
+		pts = append(pts, at)
 	}
+	s.strokeScreenPoints(p, pts, width, col, dashed)
+}
+
+// flattenCurveScreen appends the points of c after its start, in screen DIPs.
+func flattenCurveScreen(c graph.Curve, ox, oy float32, s *NodeEditorState) [][2]float32 {
+	tol := 0.35 / s.View.Normalized().Zoom
+	var out [][2]float32
+	var walk func(c graph.Curve, depth int)
+	walk = func(c graph.Curve, depth int) {
+		end := s.worldToScreen(c.P3, ox, oy)
+		if depth >= 10 || cubicFlat(c, tol) {
+			out = append(out, [2]float32{float32(end.X), float32(end.Y)})
+			return
+		}
+		a := lerpPoint(c.P0, c.P1)
+		b := lerpPoint(c.P1, c.P2)
+		cc := lerpPoint(c.P2, c.P3)
+		d := lerpPoint(a, b)
+		e := lerpPoint(b, cc)
+		m := lerpPoint(d, e)
+		walk(graph.Curve{P0: c.P0, P1: a, P2: d, P3: m}, depth+1)
+		walk(graph.Curve{P0: m, P1: e, P2: cc, P3: c.P3}, depth+1)
+	}
+	walk(c, 0)
+	return out
+}
+
+// strokeScreenPoints strokes screen-space points: a solid line through
+// StrokePolyline, which makes no mask for an opaque color on a GPU, and a
+// dashed one through a path, which needs the mask for its dashes.
+func (s *NodeEditorState) strokeScreenPoints(p *ui.Painter, pts [][2]float32, width float32, col style.Color, dashed bool) {
+	if !dashed {
+		p.StrokePolyline(pts, width, col)
+		return
+	}
+	var path ui.Path
+	for i, pt := range pts {
+		if i == 0 {
+			path.MoveTo(pt[0], pt[1])
+			continue
+		}
+		path.LineTo(pt[0], pt[1])
+	}
+	path.Dash(0, 6, 4)
 	p.StrokePath(&path, width, col)
 }
 
