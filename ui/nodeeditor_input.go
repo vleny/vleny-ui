@@ -1356,10 +1356,11 @@ func (s *NodeEditorState) updateMarquee(world graph.Point) {
 		}
 	}
 	for _, gr := range g.Groups() {
-		// A group is a container, not a leaf: taking it on a mere touch
-		// would drag every member when one was aimed at, so it always
-		// needs the box to enclose it.
-		if gr != nil && r.ContainsRect(groupFrame(gr)) {
+		// Window selection (left to right) still needs the box to enclose
+		// the frame: a crossing touch would drag every member when one was
+		// aimed at. Crossing selection (right to left) takes a group as
+		// soon as the marquee intersects its frame, the same rule as nodes.
+		if gr != nil && hits(groupFrame(gr)) {
 			sel.AddGroup(gr.ID)
 		}
 	}
