@@ -14,20 +14,29 @@ func nodeEditorMenuLabels() NodeEditorLabels {
 		RemoveAnchor: "Remove anchor",
 		FitGroup:     "Fit group",
 		Menu: NodeEditorMenuLabels{
-			Copy:     "Copy",
-			Cut:      "Cut",
-			Delete:   "Delete",
-			Collapse: "Collapse",
-			Expand:   "Expand",
-			Disable:  "Disable",
-			Enable:   "Enable",
-			Bypass:   "Bypass",
-			Unbypass: "Unbypass",
-			Group:    "Group",
-			Ungroup:  "Ungroup",
-			Raise:    "Raise",
-			Bundle:   "Bundle",
-			Unbundle: "Unbundle",
+			Copy:                   "Copy",
+			Cut:                    "Cut",
+			Delete:                 "Delete",
+			Collapse:               "Collapse",
+			Expand:                 "Expand",
+			Disable:                "Disable",
+			Enable:                 "Enable",
+			Bypass:                 "Bypass",
+			Unbypass:               "Unbypass",
+			Group:                  "Group",
+			Ungroup:                "Ungroup",
+			Raise:                  "Raise",
+			Align:                  "Align",
+			AlignLeft:              "Align left",
+			AlignCenter:            "Align center",
+			AlignRight:             "Align right",
+			AlignTop:               "Align top",
+			AlignMiddle:            "Align middle",
+			AlignBottom:            "Align bottom",
+			DistributeHorizontally: "Distribute horizontally",
+			DistributeVertically:   "Distribute vertically",
+			Bundle:                 "Bundle",
+			Unbundle:               "Unbundle",
 		},
 	}
 }
@@ -120,6 +129,77 @@ func TestNodeEditorContextMenuGroup(t *testing.T) {
 	tt.Frame()
 	if g.GroupCount() != 0 {
 		t.Fatalf("the Ungroup row left %d groups", g.GroupCount())
+	}
+}
+
+// A right-click on one node of a pair aligns the pair from the built-in menu's
+// Align submenu, in one history step.
+func TestNodeEditorContextMenuAligns(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	third, err := g.NewNode(r, "sink", graph.Pt(240, 260))
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := NewNodeEditorState()
+	st.Selection.AddNode(1)
+	st.Selection.AddNode(3)
+	st.Selection.AddNode(third.ID)
+	tt := nodeEditorMenuTester(t, g, r, st, NodeEditorBehavior{}, NodeEditorEvents{})
+
+	tt.RightClickAt(ui.Point{X: 150, Y: 95})
+	parent, ok := tt.AccessByRole(ui.RoleMenuItem, "Align")
+	if !ok {
+		t.Fatalf("the node menu has no Align row; it shows %q", tt.Texts())
+	}
+	// The pointer opens the submenu's rows as it moves onto their parent.
+	tt.MoveTo(ui.Point{X: parent.Bounds.X + parent.Bounds.W/2, Y: parent.Bounds.Y + parent.Bounds.H/2})
+	// Three nodes also offer the distribution rows, outside the submenu.
+	if !tt.HasText("Distribute horizontally") || !tt.HasText("Distribute vertically") {
+		t.Fatalf("a three-node menu shows %q, want the distribution rows", tt.Texts())
+	}
+	if err := tt.Click("Align top"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	for _, id := range []graph.NodeID{1, 3, third.ID} {
+		if n := g.Node(id); n == nil || n.Position.Y != 80 {
+			t.Fatalf("node %d after Align top = %+v, want Y 80", id, n)
+		}
+	}
+
+	// The whole alignment is one undo step.
+	st.Undo()
+	if got := g.Node(third.ID).Position.Y; got != 260 {
+		t.Fatalf("undo left the third node at Y %v, want 260", got)
+	}
+}
+
+// A lone node has nothing to align with and gets no alignment rows.
+func TestNodeEditorContextMenuAlignNeedsAPair(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tt := nodeEditorMenuTester(t, g, r, st, NodeEditorBehavior{}, NodeEditorEvents{})
+
+	tt.RightClickAt(ui.Point{X: 150, Y: 95})
+	if tt.HasText("Align") || tt.HasText("Distribute horizontally") {
+		t.Fatalf("the menu of one node shows %q, want no alignment rows", tt.Texts())
+	}
+}
+
+// The wire menu is about the wire: it offers no alignment rows.
+func TestNodeEditorContextMenuEdgeHasNoAlign(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	src, _ := g.PortByKey(1, "out")
+	dst, _ := g.PortByKey(3, "in")
+	nodeEditorConnect(t, g, r, src, dst, "")
+	st := NewNodeEditorState()
+	tt := nodeEditorMenuTester(t, g, r, st, NodeEditorBehavior{}, NodeEditorEvents{})
+
+	st.Selection.AddNode(1)
+	st.Selection.AddNode(3)
+	tt.RightClickAt(ui.Point{X: 310, Y: 120})
+	if tt.HasText("Align") || tt.HasText("Distribute horizontally") {
+		t.Fatalf("the wire menu shows %q, want no alignment rows", tt.Texts())
 	}
 }
 

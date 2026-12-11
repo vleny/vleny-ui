@@ -126,6 +126,7 @@ func (s *NodeEditorState) contextMenuItems(ref graph.EntityRef, hit nodeEditorHi
 			b.add(menu.Ungroup, false, func() { s.UngroupSelection() })
 		}
 		b.add(menu.Raise, false, func() { s.RaiseSelection() })
+		b.addAlignRows(s, len(ids))
 		b.rule()
 		b.add(menu.Delete, true, func() { s.deleteSelection() })
 	case graph.EntityEdge:
@@ -191,6 +192,41 @@ func (s *NodeEditorState) selectionTied() bool {
 		}
 	}
 	return false
+}
+
+// addAlignRows adds the alignment submenu and the two distribution rows for a
+// selection of count nodes. Alignment needs two nodes and distribution three,
+// so rows that cannot apply are left out; rows with an empty label are skipped
+// like every other menu row.
+func (b *nodeEditorMenuBuilder) addAlignRows(s *NodeEditorState, count int) {
+	menu := s.props.Labels.Menu
+	if count >= 2 {
+		var align []MenuItemProps
+		add := func(label string, action func()) {
+			if label != "" {
+				align = append(align, MenuItemProps{Label: label, Action: action})
+			}
+		}
+		add(menu.AlignLeft, func() { s.AlignSelection(NodeEditorX, NodeEditorAlignStart) })
+		add(menu.AlignCenter, func() { s.AlignSelection(NodeEditorX, NodeEditorAlignCenter) })
+		add(menu.AlignRight, func() { s.AlignSelection(NodeEditorX, NodeEditorAlignEnd) })
+		if len(align) > 0 {
+			align = append(align, MenuItemProps{Separator: true})
+		}
+		add(menu.AlignTop, func() { s.AlignSelection(NodeEditorY, NodeEditorAlignStart) })
+		add(menu.AlignMiddle, func() { s.AlignSelection(NodeEditorY, NodeEditorAlignCenter) })
+		add(menu.AlignBottom, func() { s.AlignSelection(NodeEditorY, NodeEditorAlignEnd) })
+		for len(align) > 0 && align[len(align)-1].Separator {
+			align = align[:len(align)-1]
+		}
+		if menu.Align != "" && len(align) > 0 {
+			b.items = append(b.items, MenuItemProps{Label: menu.Align, Submenu: align})
+		}
+	}
+	if count >= 3 {
+		b.add(menu.DistributeHorizontally, false, func() { s.DistributeSelection(NodeEditorX) })
+		b.add(menu.DistributeVertically, false, func() { s.DistributeSelection(NodeEditorY) })
+	}
 }
 
 // nodeEditorMenuBuilder collects rows and keeps one rule between groups of

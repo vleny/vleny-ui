@@ -141,6 +141,25 @@ type NodeEditorMenuLabels struct {
 	Ungroup string
 	// Raise moves the selected nodes above the others.
 	Raise string
+	// Align heads the submenu that aligns the selected nodes. Empty draws no
+	// row; its rows are AlignLeft and the rest.
+	Align string
+	// AlignLeft, AlignCenter and AlignRight line up the selected nodes' left
+	// edges, centres or right edges. Empty draws no row; at least two nodes
+	// must be selected.
+	AlignLeft   string
+	AlignCenter string
+	AlignRight  string
+	// AlignTop, AlignMiddle and AlignBottom line up the selected nodes' top
+	// edges, middles or bottom edges. Empty draws no row.
+	AlignTop    string
+	AlignMiddle string
+	AlignBottom string
+	// DistributeHorizontally and DistributeVertically space at least three
+	// selected nodes evenly along the axis, keeping the outer two in place.
+	// Empty draws no row; they may stand alone without Align.
+	DistributeHorizontally string
+	DistributeVertically   string
 	// Bundle ties the selected edges, or adds them to the selected ties.
 	Bundle string
 	// Unbundle unties the selected ties, or removes the selected edges from
