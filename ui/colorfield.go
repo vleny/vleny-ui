@@ -68,7 +68,6 @@ func ColorField(color *ui.Signal[s.Color], p ColorFieldProps) ui.Element {
 			s.Radius(theme.RadiusSM),
 			s.Gap(selectGap),
 			s.Align(s.Center),
-			s.Cursor(s.CursorPointer),
 			s.FontSize(theme.FontSize),
 			s.Background(s.Palette.Surface),
 			s.Hover(s.Background(s.Palette.SurfaceHover)),
@@ -265,7 +264,6 @@ func ColorWell(color *ui.Signal[s.Color], p ColorWellProps) ui.Element {
 			s.Width(size),
 			s.Height(size),
 			s.Radius(theme.RadiusSM),
-			s.Cursor(s.CursorPointer),
 		).
 		Role(ui.RoleColorWell).
 		Disabled(p.Disabled).

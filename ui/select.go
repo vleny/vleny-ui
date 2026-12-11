@@ -130,7 +130,7 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 		}
 		return selectChoice{key: rows()[index].key, ok: true}
 	})
-	trig.Style(s.Height(m.height), s.Gap(m.gap), s.Align(s.Center), s.Cursor(s.CursorPointer), s.Radius(m.radius)).
+	trig.Style(s.Height(m.height), s.Gap(m.gap), s.Align(s.Center), s.Radius(m.radius)).
 		Disabled(p.Disabled).
 		// The base reads the raw value; the visible text is what a screen
 		// reader should hear, whether it is an option's label or the

@@ -169,7 +169,7 @@ func styleCommand(b ui.Element, it CommandBarItem, pos CommandLabelPosition, act
 		b.Style(s.TextColor(s.Palette.Text))
 	}
 	b.Style(
-		s.Cursor(s.CursorPointer), buttonTransition,
+		buttonTransition,
 		s.Hover(s.Background(s.Palette.SurfaceHover)),
 		s.Pressed(s.Background(s.Palette.SurfacePressed)),
 	)

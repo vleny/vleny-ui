@@ -126,7 +126,7 @@ func breadcrumbLink(label string, i, n int, onPick func(int)) ui.Element {
 	b := ui.ButtonBase().Style(
 		s.Height(InlineHeight), s.Padding(0, breadcrumbItemPadX, 0, breadcrumbItemPadX),
 		s.Radius(theme.RadiusSM), s.Align(s.Center), s.Justify(s.Center),
-		s.NoShrink(true), s.Cursor(s.CursorPointer), RowTransition,
+		s.NoShrink(true), RowTransition,
 		s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.TextColor(s.Palette.Text)),
 		s.Hover(s.Background(theme.FillSubtle)),
@@ -183,7 +183,7 @@ func breadcrumbEllipsis(hidden []string, onPick func(int), open *ui.Signal[bool]
 	trig.Style(
 		s.Height(InlineHeight), s.PaddingX(breadcrumbItemPadX), s.Radius(theme.RadiusSM),
 		s.Align(s.Center), s.Justify(s.Center), s.NoShrink(true),
-		s.Cursor(s.CursorPointer), RowTransition,
+		RowTransition,
 		s.TextColor(s.Palette.TextMuted),
 		s.Hover(s.TextColor(s.Palette.Text)),
 		s.Hover(s.Background(theme.FillSubtle)),

@@ -48,7 +48,6 @@ func Chip[V ui.StringValue](text V, p ChipProps) ui.Element {
 		s.Align(s.Center),
 		s.Justify(s.Center),
 		s.NoShrink(true),
-		s.Cursor(s.CursorPointer),
 		RowTransition,
 		s.Dynamic(func() s.Attr { return chipStyle(isSelected(), p.Disabled) }),
 	).Checked(isSelected).Disabled(p.Disabled)

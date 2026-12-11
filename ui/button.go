@@ -67,11 +67,11 @@ func StyleButton[V ui.StringValue](b ui.Element, label V, p ButtonProps) ui.Elem
 	b.Style(
 		s.Height(m.height), s.PaddingX(m.paddingX), s.Gap(buttonGap), s.Radius(radius),
 		s.FontSize(m.fontSize), s.FontWeight(fontWeightMedium),
-		s.Cursor(s.CursorPointer), buttonTransition,
+		buttonTransition,
 	)
 	b.Style(buttonLook(p.Variant))
 	if p.Variant == Link {
-		b.Style(s.PaddingX(0))
+		b.Style(s.PaddingX(0), s.Cursor(s.CursorPointer))
 	}
 
 	if !stringIsEmpty(label) {
@@ -204,7 +204,7 @@ func StyleActionIcon(b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element {
 	}
 
 	b.Style(s.Width(box), s.Height(box), s.Radius(radius),
-		s.Cursor(s.CursorPointer), buttonTransition)
+		buttonTransition)
 	if p.Title != "" {
 		b.Label(p.Title)
 		Tooltip(b, p.Title)

@@ -101,7 +101,7 @@ func Card(p CardProps, body func()) ui.Element {
 	if !clickable {
 		root = ui.Column()
 	} else {
-		root = ui.ButtonBase().Style(s.Direction(s.Vertical), s.Align(s.Stretch), s.Justify(s.Start), s.Cursor(s.CursorPointer), RowTransition)
+		root = ui.ButtonBase().Style(s.Direction(s.Vertical), s.Align(s.Stretch), s.Justify(s.Start), RowTransition)
 		root.OnClick(p.OnClick)
 	}
 	root.Style(s.Overflow(s.Clip), s.Radius(theme.RadiusLG), cardSurface(p.Appearance, clickable)).Disabled(p.Disabled)

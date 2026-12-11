@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/i18n"
-	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -102,21 +101,6 @@ func TestDateFieldDisabled(t *testing.T) {
 	want := time.Date(2026, 10, 3, 9, 30, 0, 0, time.UTC)
 	if got := date.Get(); !got.Equal(want) {
 		t.Errorf("a disabled date field changed the date to %s", got)
-	}
-}
-
-// The field is a trigger: the pointer over it is a hand, as over Select.
-func TestDateFieldPointerIsHand(t *testing.T) {
-	date := ui.NewSignal(time.Date(2026, 10, 3, 9, 30, 0, 0, time.UTC))
-	var box ui.Rect
-	tt := ui.NewTester(func() {
-		box = DateField(date, DateFieldProps{Label: "Due"}).Bounds()
-	}, 400, 480)
-	tt.Frame()
-
-	tt.MoveTo(ui.Point{X: box.X + box.W/2, Y: box.Y + box.H/2})
-	if got := tt.Cursor(); got != s.CursorPointer {
-		t.Errorf("cursor over the date field = %v, want the hand", got)
 	}
 }
 

@@ -57,7 +57,7 @@ func SettingsCard(p SettingsCardProps, body func()) ui.Element {
 	if p.OnClick == nil {
 		card = settingsCardSurface(ui.Row()).Style(s.Align(s.Center), s.MinHeight(settingsCardMinHeight), s.Padding(settingsCardPadY, 0, settingsCardPadY, 0), s.PaddingStart(settingsCardPadX), s.PaddingEnd(settingsCardPadX)).Disabled(p.Disabled)
 	} else {
-		card = settingsCardSurface(ui.ButtonBase()).Style(s.Align(s.Center), s.MinHeight(settingsCardMinHeight), s.Padding(settingsCardPadY, 0, settingsCardPadY, 0), s.PaddingStart(settingsCardPadX), s.PaddingEnd(settingsCardPadX), s.Cursor(s.CursorPointer), RowTransition,
+		card = settingsCardSurface(ui.ButtonBase()).Style(s.Align(s.Center), s.MinHeight(settingsCardMinHeight), s.Padding(settingsCardPadY, 0, settingsCardPadY, 0), s.PaddingStart(settingsCardPadX), s.PaddingEnd(settingsCardPadX), RowTransition,
 			settingsRowStates()).Disabled(p.Disabled)
 		card.Label(linkName(p.Header, p.Description))
 		card.OnClick(p.OnClick)
@@ -80,7 +80,7 @@ func SettingsItem(p SettingsCardProps, body func()) ui.Element {
 	} else {
 		end = settingsItemPadEnd
 		row = settingsItemSurface(ui.ButtonBase(), end).
-			Style(s.Cursor(s.CursorPointer), RowTransition,
+			Style(RowTransition,
 				settingsRowStates()).Disabled(p.Disabled)
 		row.Label(linkName(p.Header, p.Description))
 		row.OnClick(p.OnClick)
@@ -243,7 +243,7 @@ func settingsFace(p SettingsCardProps, body func()) {
 func settingsHeaderTrigger(tr ui.Element, p SettingsExpanderProps) {
 	tr.Style(
 		s.Width(s.Fill), s.Height(s.Fill), s.Radius(theme.RadiusLG),
-		s.Cursor(s.CursorPointer), RowTransition,
+		RowTransition,
 		settingsRowStates(),
 	)
 	name := p.ChevronLabel

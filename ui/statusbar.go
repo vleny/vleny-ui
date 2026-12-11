@@ -170,7 +170,7 @@ func StatusItem[V ui.StringValue](text V, p StatusItemProps) ui.Element {
 			// while the pointer rests on it; the pressed fill is the control's,
 			// darker than the hover, so the press reads and the text stays legible.
 			item.Style(
-				s.Cursor(s.CursorPointer), RowTransition,
+				RowTransition,
 				s.Hover(s.Background(theme.SurfaceRaised)),
 				s.Pressed(s.Background(theme.ControlFillPressed)),
 			)
