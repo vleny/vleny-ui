@@ -1,8 +1,8 @@
 # AGENTS.md — Vleny UI
 
-基于 MyGo 的 Go 原生界面库，控件代码在 `ui/`（包名 `vlenyui`）。Go 1.27.3；直接依赖只有 `github.com/egoist/mygo v1.0.0-beta.10.0.20261210123611-a01073929e63`；调用方按 tag 引用。做法见 `docs/DEVELOPMENT.md`，长期理由见 `docs/DECISIONS.md`。
+基于 MyGo 的 Go 原生界面库，控件代码在 `ui/`（包名 `vlenyui`）。Go 1.27.3；直接依赖只有 `github.com/egoist/mygo v1.0.0-beta.10.0.20261210123611-a01073929e63`；调用方按 tag 引用。做法见 `docs/DEVELOPMENT.md`，硬边界见 `docs/DECISIONS.md`。
 
-`just check` 跑 gofmt/build/vet/test。根包测试已检查：依赖边界、注释语言、颜色构造、构造器不接收 Context、决策编号、文档与 Go 符号同步、站点令牌/家族/预览与版本一致；这些规则不再靠文字保证。
+`just check` 跑 gofmt/build/vet/test。根包测试已检查：依赖边界、注释语言、颜色构造、构造器不接收 Context、注释不引用决策编号、文档与 Go 符号同步、站点令牌/家族/预览与版本一致；这些规则不再靠文字保证。
 
 ## 硬性规则
 
@@ -39,7 +39,7 @@
 
 1. 查 MyGo 基座；有就用，没有才组合。
 2. 定 API、取令牌、写英文注释（文档中文）。
-3. 只有跨控件的长期选择才写 `docs/DECISIONS.md`。
+3. 不写决策编号。只有「不做就会挡住后来人」的硬边界才进 `docs/DECISIONS.md`；其余理由写在代码注释里。
 4. 文档按概念分页，进 `website/src/content/docs/<家族>/<id>.md`；frontmatter 写 `title`、`summary`、`entries`（本页覆盖的 Go 符号）与 `order`。兄弟形态与薄封装并进同一页；只有新家族才动 README 与 `website/src/data/families.ts`。
 
 ## 最易错
@@ -62,4 +62,4 @@
 
 ## 文档
 
-README 面向使用者；`docs/DEVELOPMENT.md` 面向贡献者；`docs/DECISIONS.md` 只记仍约束未来的决定。结构、API 清单从 `go doc` 与代码读，不另写。`llms.txt` 与组件索引由构建生成。
+README 面向使用者；`docs/DEVELOPMENT.md` 面向贡献者；`docs/DECISIONS.md` 只记硬边界，不是设计史。结构、API 清单从 `go doc` 与代码读，不另写。`llms.txt` 与组件索引由构建生成。

@@ -31,7 +31,7 @@ func defaultModalFrame() modalFrame {
 }
 
 // modalOverlay builds the keyed, dimmed overlay every modal panel shares. The
-// backdrop and the panel are keyed before MyGo reads their state (L-014).
+// backdrop and the panel are keyed before MyGo reads their state.
 // build draws the panel on the elevated surface. The panel's Transition plays
 // the entry and the exit, and DialogBase fades the backdrop with it, so the
 // overlay needs no presence of its own: MyGo keeps the layer built until the

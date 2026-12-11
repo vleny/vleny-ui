@@ -10,7 +10,7 @@ import (
 )
 
 // Only a remove callback with a name draws the button, so the kit never adds
-// an unnamed control (L-008).
+// an unnamed control.
 func TestTagShowsRemoveOnlyWhenNamed(t *testing.T) {
 	remove := func() {}
 	cases := []struct {

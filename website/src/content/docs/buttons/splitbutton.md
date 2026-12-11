@@ -45,6 +45,6 @@ func SplitButton(label string, p SplitButtonProps) ui.Element
 ## 行为与约束
 
 - 零值是默认表面、无菜单的分割按钮。
-- 箭头菜单与 [Menu](/components/overlay/menu/) 是同一份实现：面板、行距、勾选与单选标记、子菜单和图标都一致，菜单在缩放画布里同样按画布比例绘制。
+- 箭头菜单与 [Menu](/components/overlay/menu/) 是同一份实现：面板、行距、勾选与单选标记、子菜单和图标都一致，菜单在缩放画布里同样按画布比例绘制。用窗口内菜单而不是系统菜单，是为了让它读本库主题，也便于验证内容；共享表面、分隔线与悬停仍由基座绘制。
 - 菜单行动作优先于 `OnPick`：行里设了 `Action` 就不会再走下标回调。
 - 菜单行的完整字段见 [Menu](/components/overlay/menu/)，`Checkbox` 与 `Radio` 行同样可用。

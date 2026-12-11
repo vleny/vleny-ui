@@ -119,7 +119,7 @@ func TestColorFieldPickerWidthFitsPopover(t *testing.T) {
 // Closing the picker's popover replays its Draw callbacks from the pass that
 // built it, as the popover leaves with its exit animation: the picker and the
 // field ask their elements for focus and hover only while those belong to the
-// pass painting (L-030), so the leaving copy draws without them instead of
+// pass painting, so the leaving copy draws without them instead of
 // panicking on an expired element.
 func TestColorFieldPopoverLeaves(t *testing.T) {
 	col := ui.NewSignal(s.RGB(0x12, 0x34, 0x56))

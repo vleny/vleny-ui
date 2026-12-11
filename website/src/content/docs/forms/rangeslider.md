@@ -38,3 +38,4 @@ func RangeSlider(low, high *ui.Signal[float64], lo, hi float64, p RangeSliderPro
 - 两个信号任一为 nil 都是编程错误，会 panic。
 - 超出范围或顺序交叉的一对值在旋钮移动时被校正。
 - 轨道、区间填充、刻度与两个圆盘把手按编译好的主题绘制，与 `Slider` 同一套外观；聚焦时焦点环围着整条轨道。
+- 不使用 MyGo 的 `ui.RangeSlider` 是有意选择：基座画 AppKit 式胶囊把手，按住时透空成透镜，焦点环是围着把手的直角方框，与本库的圆盘把手和整条轨道焦点环不一致。按下、焦点与两个无障碍滑块仍由基座提供，拖动、按键与吸附由本库维护。

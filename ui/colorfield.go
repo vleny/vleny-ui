@@ -289,7 +289,7 @@ func ColorWell(color *ui.Signal[s.Color], p ColorWellProps) ui.Element {
 		var pressedNow, hoveredNow bool
 		if live(well) {
 			// A copy leaving the window replays this callback from the pass
-			// that built it, where the element is expired (L-030).
+			// that built it, where the element is expired.
 			pressedNow, hoveredNow = pressed.Peek(), hovered.Peek()
 		}
 		tk := theme.OfPainter(pl)

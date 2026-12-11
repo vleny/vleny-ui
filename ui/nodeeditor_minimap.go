@@ -172,7 +172,7 @@ func (s *NodeEditorState) minimapCenterAt(x, y float64) {
 
 // drawMinimap paints the surface, one tiny rect per node, and the current
 // viewport when it does not cover the whole content. It runs in a Draw
-// callback, so it only reads the frame's geometry (L-030).
+// callback, so it only reads the frame's geometry.
 func (s *NodeEditorState) drawMinimap(pl *ui.Painter, r ui.Rect) {
 	s.tk = theme.OfPainter(pl)
 	tk := s.tk

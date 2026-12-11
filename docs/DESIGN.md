@@ -2,7 +2,7 @@
 
 本文件定义 Vleny UI 的视觉契约：颜色、字体、几何、材质与组件 recipe。改视觉先读这里；与代码冲突时，以本文件为方向、以 `theme/tokens.go`、`theme/scale.go` 与 `ui/tokens.go` 为当前实现，两者在同一次改动中对齐。
 
-长期取舍记在 [DECISIONS](DECISIONS.md)，实现细节在代码注释。本文件只写能约束未来改动的规则。
+硬边界记在 [DECISIONS](DECISIONS.md)，实现细节在代码注释。本文件只写能约束未来改动的规则。
 
 ## 定位
 
@@ -10,7 +10,7 @@
 
 - 骨架沿用 WinUI 3 / Fluent 2：4px 网格、32 高控件、4/8 圆角、半透明 control fill、单像素渐变控件边、Win11 的 accent 与状态色、WinUI 3 的动效节奏。
 - 签名是本库自己的三件事：中性色与表面带冷色偏、accent 同时承担状态与主操作、密度保持 32 而不把桌面应用做成设置页。
-- 不做 1:1 复刻（L-013）：不自己绘制 Mica/Acrylic 模糊（材质由系统窗口提供），不复刻系统浮层的每一档数值，也不走 Linear 式的全黑重写。
+- 不做 1:1 复刻：不自己绘制 Mica/Acrylic 模糊（材质由系统窗口提供），不复刻系统浮层的每一档数值，也不走 Linear 式的全黑重写。
 
 一句话：**表面分层，控件半透明，一个 accent 收束主次，文字保持高对比。**
 
@@ -203,7 +203,7 @@
 - 阴影是两层软投影，不是 ring；浮层的边缘由面板自己的 1px `border / hairline` 画出。
 - 对话框遮罩：统一 0.60（`DialogScrimAlpha`），不按主题分档。
 - 浮层必须先靠表面差与阴影分开，再靠边框；边框不是唯一手段。
-- 材质不自绘：窗口开着 MyGo 的 `Vibrancy` 时，标题栏、工具栏、状态栏与导航面板改用半透明 tint 让系统 Mica/Acrylic 透出；没有材质或系统要求降低透明度时回退实色 canvas（`MaterialCanvas`/`MaterialSurface`，L-013）。模糊随壁纸与窗口内容变化，超出本库能控制的边界。
+- 材质不自绘：窗口开着 MyGo 的 `Vibrancy` 时，标题栏、工具栏、状态栏与导航面板改用半透明 tint 让系统 Mica/Acrylic 透出；没有材质或系统要求降低透明度时回退实色 canvas（`MaterialCanvas`/`MaterialSurface`）。模糊随壁纸与窗口内容变化，超出本库能控制的边界。
 
 ## 组件 Recipe
 
@@ -279,7 +279,7 @@ just scenes
 ## 变更流程
 
 1. 先改 token，再改 recipe，最后改展示层；每一步单独 PR。
-2. 调色板、圆角与字号基数被 `theme/parity_test.go` 冻结（L-009）。有意的视觉改版必须在同一个 PR 更新期望值，并在 PR 里说明是改版不是漂移。
+2. 调色板、圆角与字号基数被 `theme/parity_test.go` 冻结。有意的视觉改版必须在同一个 PR 更新期望值，并在 PR 里说明是改版不是漂移。
 3. `website/src/styles/tokens.css` 镜像 token；改 token 的 PR 必须同步站点变量。
 4. 不做像素快照测试；用基准场景预览做人工评审。
 5. 发版说明写清视觉改动与破坏性变化；调用方 API 不变。
