@@ -1616,8 +1616,19 @@ func (s *NodeEditorState) drawOverlay(p *ui.Painter, r ui.Rect) {
 		ax, ay := float32(a.X), float32(a.Y)
 		bx, by := float32(b.X), float32(b.Y)
 		mr := ui.Rect{X: nodeMin32(r.X+ax, r.X+bx), Y: nodeMin32(r.Y+ay, r.Y+by), W: nodeAbs32(ax - bx), H: nodeAbs32(ay - by)}
-		p.Fill(mr, tk.AccentSubtle, 2)
-		p.Border(mr, tk.AccentBorder, 1, 2)
+		// The box follows the drag's meaning. Left to right is a window
+		// selection that takes only what it encloses, and keeps the accent of
+		// every other selection mark. Right to left is a crossing selection
+		// that takes what it touches, and turns green and dashed the way CAD
+		// tools mark a crossing window, so a glance at the box says which
+		// rule the release will use. Local X compares as world X does.
+		if a.X < b.X {
+			p.Fill(mr, tk.SuccessSubtle, 2)
+			p.StrokeDashed(mr, tk.Success, 2, 1.5)
+		} else {
+			p.Fill(mr, tk.AccentSubtle, 2)
+			p.Border(mr, tk.AccentBorder, 1, 2)
+		}
 	}
 	if s.input.mode == modeGroupRegion {
 		a := s.input.lastLocal
