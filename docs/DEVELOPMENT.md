@@ -1,6 +1,6 @@
 # 开发指南
 
-面向修改本库的人。使用方式见 [README](../README.md)，长期约束见 [DECISIONS](DECISIONS.md)，Agent 速查见 [AGENTS](../AGENTS.md)。
+面向修改本库的人。使用方式见 [README](../README.md)，硬边界见 [DECISIONS](DECISIONS.md)，Agent 速查见 [AGENTS](../AGENTS.md)。
 
 ## 环境
 
@@ -109,11 +109,11 @@ go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.10.0.20261210123611-a01073929
 ## 新增控件
 
 1. **先找基座**：MyGo 是否已有行为、焦点、键盘与无障碍？有就薄封装。
-2. **决定封装方式**（L-010）：能从返回元素改外观就薄封装；基座把外观写死时才用 Element 组合纯视觉外壳。不要复制基座行为。
+2. **决定封装方式**：能从返回元素改外观就薄封装；基座把外观写死时才用 Element 组合纯视觉外壳。不要复制基座行为。
 3. **定 API**：构造器不接收 `*ui.Context`，它挂到调用当下的隐式父元素栈；需要窗口服务时在视图或 handler 里取 `ui.Current()`。文本/数值参数用 `ui.StringValue` / `ui.FloatValue`；选项列表用 `ui.ListValue`；多选用 `*ui.Set`，单选用 `*ui.Signal`；两个以上字段用 `Props`；可选回调接受 `nil`；零值可用；只有编程错误可以 panic；需要基座方法时返回类型化元素，静态 helper 返回根 `ui.Element`，需要报告是否绘制时返回 `bool`。
 4. **取令牌**：颜色读 `theme/roles.go` 的包级角色；字号与圆角用 `theme/scale.go`；DIP 度量用 `ui/tokens.go`；动效用 `ui/motion.go`。只有自定义调色板、颜色计算或 `Draw`/`DrawOver` 才用 `theme.OfTheme`/`OfPainter` 快照。不要写裸值；新增一档先说明理由。
 5. **写注释**：英文，解释为什么和边界，不重复代码。调用方须知写进导出函数的 doc comment。
-6. **记决策**：只有会约束未来代码的跨控件选择才写进 `docs/DECISIONS.md`；不写实现细节、PR 编号或变更史。
+6. **不记决策编号**：为什么这样做写在代码注释里，调用方须知写进站点文档。只有「不做就会挡住后来人」的硬边界才进 `docs/DECISIONS.md`，那里不写实现细节、PR 编号或变更史。
 7. **更新文档**：文档按概念分页，写在 `website/src/content/docs/<家族>/<id>.md`；frontmatter 的 `entries` 列出该页覆盖的全部 Go 符号，正文首屏给摘要与入口表，下面按入口分节。兄弟形态与薄封装并进同一页；符号换页时更新两边页面的 `entries`。只有出现新的控件家族或改变定位的能力，才动 README 与 `website/src/data/families.ts`；不要加文件表。
 
 ### 基座构造器的挂载位置
@@ -151,7 +151,7 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 
 - 时长用 `MotionFaster`、`MotionFast`、`MotionNormal`；曲线用 `EaseEnter`、`EaseExit`、`EaseOut`、`EaseStandard`。
 - 只给改变含义的变化加动效；循环动画只保留 `Spinner`。
-- 浮层进入用 `overlayEnter`；关闭时 MyGo 把离开的元素复制成 ghost，退出动画在 ghost 上播放（L-014）。
+- 浮层进入用 `overlayEnter`；关闭时 MyGo 把离开的元素复制成 ghost，退出动画在 ghost 上播放。
 - 减少动态时让 MyGo 直接落位。
 
 ## 提交与 PR
@@ -172,6 +172,6 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 - `README.md`：使用者。仓库宣传、安装、快速开始、文档与演示入口、范围与版本；细节交给文档站和本文件。
 - `docs/DEVELOPMENT.md`：贡献者。本文件。
 - `docs/DESIGN.md`：视觉契约。颜色、字体、几何、材质与组件 recipe；改视觉前先读。
-- `docs/DECISIONS.md`：只记仍约束未来的决定；细节在代码注释。
+- `docs/DECISIONS.md`：只记硬边界；实现理由写在代码注释与站点文档。
 - `AGENTS.md`：Agent 每次任务都要用的规则，保持精简。
 - 代码示例一律以 `vui` 别名引用本包（`vui "github.com/vleny/vleny-ui/ui"`），不直接写包名 `vlenyui`。

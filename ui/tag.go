@@ -80,7 +80,7 @@ func Tag[V ui.StringValue](text V, p TagProps) ui.Element {
 }
 
 // tagShowsRemove reports whether a tag draws its remove button: only a named
-// button is drawn, so the kit never adds an unnamed control (L-008).
+// button is drawn, so the kit never adds an unnamed control.
 func tagShowsRemove(onRemove func(), label string) bool {
 	return onRemove != nil && label != ""
 }

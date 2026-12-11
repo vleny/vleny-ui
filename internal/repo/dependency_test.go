@@ -11,9 +11,9 @@ import (
 
 // The kit is shared by every Vleny program, so its imports are part of the
 // contract: the standard library, MyGo and the kit's own packages, nothing
-// else (L-006). An import of an application or domain package would tie the
+// else. An import of an application or domain package would tie the
 // kit to one program and make the next program carry that program's data
-// model. A new third-party base needs a decision in docs/DECISIONS.md and an
+// model. A new third-party base needs a change to docs/DECISIONS.md and an
 // entry here.
 func TestDependenciesStayWithinTheKitBase(t *testing.T) {
 	root := repoRoot(t)

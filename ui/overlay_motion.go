@@ -10,7 +10,7 @@ import (
 // its trigger and growing from MotionOverlayScale, over the normal tempo and
 // the enter curve, and fades out in place over the fast tempo and the exit
 // curve. MyGo copies an overlay element that goes into an inert ghost, which
-// plays the exit (L-014).
+// plays the exit.
 //
 // Transition.Flip mirrors the slide where the layout put the panel on the
 // other side of its trigger than it asked for: a menu asked below its button
@@ -49,7 +49,7 @@ var modalEnterAnimation = ui.Animation{Duration: MotionNormal, Ease: EaseEnter}
 //
 // It cannot use overlayEnter: the backdrop MyGo builds with the dialog is made
 // in the same frame as the panel, so the panel's Transition is what animates
-// both (L-014).
+// both.
 func panelEnter(panel ui.Element, scale float32) {
 	pose := s.Transform{Scale: scale}
 	panel.Style(

@@ -5,7 +5,6 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
-	"os"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -319,18 +318,11 @@ func isElementType(expr ast.Expr) bool {
 	return sel.Sel.Name == "Element" || strings.HasSuffix(sel.Sel.Name, "Element")
 }
 
-// A decision number in a comment must still exist in DECISIONS.md; an entry
-// deleted without updating its callers leaves a dangling pointer.
-func TestDecisionReferencesResolve(t *testing.T) {
-	root := repoRoot(t)
-	decisions, err := os.ReadFile(filepath.Join(root, "docs", "DECISIONS.md"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	known := map[string]bool{}
-	for _, m := range regexp.MustCompile(`(?m)^## ([LD]-\d{3})\b`).FindAllStringSubmatch(string(decisions), -1) {
-		known[m[1]] = true
-	}
+// The kit no longer numbers its choices. A comment that cites a decision
+// number sends the reader to a list that no longer exists, and it turns a
+// reconsiderable design call into a rule; docs/DECISIONS.md keeps the few hard
+// boundaries that do hold, and everything else is explained where it lives.
+func TestCommentsDoNotCiteDecisionNumbers(t *testing.T) {
 	ref := regexp.MustCompile(`\b[LD]-\d{3}\b`)
 	fset := token.NewFileSet()
 	for _, path := range libraryFiles(t) {
@@ -340,10 +332,8 @@ func TestDecisionReferencesResolve(t *testing.T) {
 		}
 		for _, group := range file.Comments {
 			for _, comment := range group.List {
-				for _, m := range ref.FindAllString(comment.Text, -1) {
-					if !known[m] {
-						t.Errorf("%s: %s has no entry in docs/DECISIONS.md", fset.Position(comment.Pos()), m)
-					}
+				if ref.MatchString(comment.Text) {
+					t.Errorf("%s: comments do not cite decision numbers; explain the reason here instead", fset.Position(comment.Pos()))
 				}
 			}
 		}
