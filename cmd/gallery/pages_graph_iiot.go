@@ -258,6 +258,14 @@ func drawIIoTGraph(g *gallery) {
 		iiotMuxType:      d.muxWidgets,
 	}
 
+	// Console signals drive the canvas outside its own edits: a scenario
+	// switch repaints, a routing switch reroutes, a paused window still
+	// redraws when its time span changes.
+	ui.Watch(func() int { return d.mode.Get() }, func(int, int) { d.st.Invalidate() })
+	ui.Watch(func() bool { return d.paused.Get() }, func(bool, bool) { d.st.Invalidate() })
+	ui.Watch(func() int { return d.window.Get() }, func(int, int) { d.st.Invalidate() })
+	ui.Watch(func() int { return d.routeMode.Get() }, func(int, int) { d.st.RefreshGeometry() })
+
 	drawNodeCanvas(nodeCanvas{
 		demo:     d.nodeDemo,
 		label:    "工业物联网边缘监控链路",
@@ -266,6 +274,7 @@ func drawIIoTGraph(g *gallery) {
 		behavior: vui.NodeEditorBehavior{
 			ZoomOnWheel:   true,
 			RaiseOnSelect: true,
+			Minimap:       true,
 			WidgetMinZoom: 0.3,
 			Links: vui.NodeEditorLinkOptions{
 				PaletteOnEmpty: true,
@@ -294,6 +303,7 @@ func drawIIoTGraph(g *gallery) {
 				d.rejectAt = time.Now()
 				d.st.Invalidate()
 			}
+			ev.OnNodeDoubleClick = func(id graph.NodeID) { d.report(id) }
 		},
 		route:      d.edgeRoute,
 		runtime:    &d.rt,
@@ -318,31 +328,61 @@ func drawIIoTGraph(g *gallery) {
 			vui.Badge("边缘计算", vui.BadgeProps{})
 			vui.Badge("实时链路", vui.BadgeProps{Tone: vui.ToneSuccess})
 		},
-		actions: d.actions,
+		overlay: d.console,
 		hint:    d.detail,
 	})
 }
 
-// actions sits beside the canvas band's zoom buttons: the three mock scenarios
-// and the edge-routing switch.
-func (d *iiotDemo) actions() {
-	ui.Dynamic(func() {
-		mode := d.mode.Get()
-		ui.Row().Style(style.Gap(6), style.Align(style.Center)).Children(func() {
-			button := func(label string, value int) {
-				b := vui.SecondaryButton(label)
-				if mode == value {
-					b.Disabled(true)
-				}
-				b.OnClick(func() { d.mode.Set(value) })
-			}
-			button("巡检", iiotNormal)
-			button("过温", iiotOverheat)
-			button("断线", iiotDisconnect)
+// console is the demo's floating console, anchored to the canvas's bottom-left
+// like a plant operator panel: the three simulation scenarios and the routing
+// switch, over the canvas rather than in the page band.
+func (d *iiotDemo) console() {
+	tk := theme.Of()
+	ui.Box().Style(style.Position(style.Absolute), style.Left(14), style.Bottom(14)).
+		Children(func() {
+			bar := ui.Row().Style(
+				style.Padding(6), style.PaddingX(8), style.Gap(6), style.Align(style.Center),
+				style.Background(tk.SurfaceRaised.Alpha(0.94)),
+				style.Radius(theme.RadiusMD),
+				style.BorderWidth(1), style.BorderColor(tk.Border),
+				style.Shadow(style.BoxShadow{Y: 6, Blur: 20, Color: style.RGBA(0, 0, 0, 0.35)}),
+			)
+			bar.Children(func() {
+				ui.Text("模拟").Style(style.FontSize(vui.MetaSize), style.TextColor(tk.TextTertiary))
+				ui.Dynamic(func() {
+					mode := d.mode.Get()
+					choice := func(label string, value int) {
+						variant := vui.Default
+						if mode == value {
+							variant = vui.Primary
+						}
+						b := vui.Button(label, vui.ButtonProps{Size: vui.Small, Variant: variant})
+						b.OnClick(func() { d.mode.Set(value) })
+					}
+					choice("巡检", iiotNormal)
+					choice("过温", iiotOverheat)
+					choice("断线", iiotDisconnect)
+				})
+				ui.Box().Style(style.Width(1), style.Height(18), style.Background(tk.Border))
+				ui.Text("走线").Style(style.FontSize(vui.MetaSize), style.TextColor(tk.TextTertiary))
+				vui.Segmented(d.routeMode, []string{"曲线", "折线"}).Label("连线走线")
+			})
 		})
-	})
-	ui.Dynamic(func() {
-		vui.Segmented(d.routeMode, []string{"曲线", "折线"}).Label("连线走线")
+}
+
+// report answers a node double click with the node's own reading, so the
+// gesture has visible feedback beyond the selection outline.
+func (d *iiotDemo) report(id graph.NodeID) {
+	n := d.g.Node(id)
+	if n == nil {
+		return
+	}
+	name, _ := n.Data["name"].(string)
+	ui.Current().AddToast(ui.Toast{
+		Title:       name,
+		Description: d.detail(),
+		Type:        "info",
+		Timeout:     3 * time.Second,
 	})
 }
 

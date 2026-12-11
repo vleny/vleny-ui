@@ -116,6 +116,9 @@ type nodeCanvas struct {
 	// hideTypes keeps the node type's name out of the body, for a sample whose
 	// renderer paints its own name.
 	hideTypes bool
+	// overlay paints the sample's own floating chrome inside the canvas box,
+	// such as a console anchored to a corner. The sample positions it itself.
+	overlay func()
 	// runtime is the sample's run overlay. It is presentation state and is
 	// never saved with the graph.
 	runtime *graph.Runtime
@@ -190,11 +193,14 @@ func drawNodeCanvas(n nodeCanvas) {
 		ui.Box().Style(style.Width(style.Fill), style.Height(height), style.Overflow(style.Clip), style.Radius(tk.RadiusMD), style.BorderWidth(1), style.BorderColor(tk.Border)).Children(func() {
 			if n.bg == nil {
 				drawNodeEditor(d, n, vui.NodeEditorBackgroundLines)
-				return
+			} else {
+				ui.DynamicOn(n.bg.Get, func(choice int) {
+					drawNodeEditor(d, n, nodeBackgroundStyle(choice))
+				})
 			}
-			ui.DynamicOn(n.bg.Get, func(choice int) {
-				drawNodeEditor(d, n, nodeBackgroundStyle(choice))
-			})
+			if n.overlay != nil {
+				n.overlay()
+			}
 		})
 		ui.Dynamic(func() { vui.Hint(n.hint()) })
 	})
