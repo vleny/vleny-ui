@@ -97,7 +97,6 @@ func expanderHeader(parts *ui.CollapsibleParts, open *ui.Signal[bool], p Expande
 		s.Width(s.Fill), s.MinHeight(expanderMinHeight),
 		s.Align(s.Center), s.NoShrink(true),
 		s.PaddingStart(expanderPadX), s.PaddingEnd(expanderPadEnd),
-		s.Cursor(s.CursorPointer),
 	).Group()
 	if p.Header != "" {
 		tr.Label(p.Header)

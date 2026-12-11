@@ -49,7 +49,7 @@ func DateField(date *ui.Signal[time.Time], p DateFieldProps) ui.Element {
 	shown := dateFieldText(c, date)
 
 	trig := ui.ButtonBase().
-		Style(s.Height(m.height), s.Gap(selectGap), s.Align(s.Center), s.Cursor(s.CursorPointer)).
+		Style(s.Height(m.height), s.Gap(selectGap), s.Align(s.Center)).
 		Role(ui.RolePopUpButton).
 		Disabled(p.Disabled).
 		HasPopup(ui.PopupDialog).

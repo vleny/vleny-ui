@@ -40,7 +40,7 @@ func (s *NodeEditorState) buildMinimap() {
 	ui.Show(show, func() {
 		mini := ui.Box().
 			Key(nodeMinimapKey{}).
-			Style(style.Position(style.Absolute), style.Right(float32(nodeMinimapMargin)), style.Bottom(float32(nodeMinimapMargin)), style.Width(float32(nodeMinimapWidth)), style.Height(float32(nodeMinimapHeight)), style.Overflow(style.Clip), style.Cursor(style.CursorPointer)).
+			Style(style.Position(style.Absolute), style.Right(float32(nodeMinimapMargin)), style.Bottom(float32(nodeMinimapMargin)), style.Width(float32(nodeMinimapWidth)), style.Height(float32(nodeMinimapHeight)), style.Overflow(style.Clip)).
 			KeepFocus().
 			AccessHidden(true)
 		mini.OnPointer(s.minimapPointer).

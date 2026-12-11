@@ -72,7 +72,6 @@ func styleChoicePart(e ui.Element, chosen func() bool, disabled bool, radius flo
 	e.Disabled(disabled).Style(
 		s.Align(s.Center),
 		s.FontSize(theme.BodySize),
-		s.Cursor(s.CursorPointer),
 		RowTransition,
 		s.TextColor(func() s.Color {
 			if chosen() {

@@ -108,7 +108,6 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 		style.Height(s.m.tabHeight), style.MinWidth(s.m.tabMinWidth),
 		style.NoShrink(true), style.Padding(0, s.m.tabPaddingX, 0, s.m.tabPaddingX),
 		style.Gap(s.m.tabGap), style.Align(style.Center), style.Radius(tk.RadiusSM),
-		style.Cursor(style.CursorPointer),
 	).Focusable().Role(ui.RoleTab).
 		Label(t.Title).AccessSelected(on).PositionInSet(pos+1, len(order)).
 		Style(RowTransition).Disabled(t.Disabled)

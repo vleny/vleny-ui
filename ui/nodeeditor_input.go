@@ -1582,17 +1582,14 @@ func (s *NodeEditorState) updateCursor() {
 				}
 			case hitGroup:
 				if !readOnly {
-					// The chevron is a control, not a grip: point at it, and
-					// keep the move cursor on the rest of the frame.
+					// The chevron is a control, not a grip: an arrow over it,
+					// as over any button, and the move cursor on the rest of
+					// the frame.
 					if gr := s.active.Group(s.input.hover.group); gr != nil && s.groupChevronAt(gr, s.input.lastWorld) {
-						cur = style.CursorPointer
+						cur = style.CursorDefault
 					} else {
 						cur = style.CursorMove
 					}
-				}
-			case hitAddAnchor:
-				if !readOnly {
-					cur = style.CursorPointer
 				}
 			case hitEdge, hitAnnotation:
 				cur = style.CursorDefault

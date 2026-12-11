@@ -58,7 +58,7 @@ func disclosureTrigger(parts *ui.CollapsibleParts, open *ui.Signal[bool], label,
 	tr := parts.Trigger.Style(
 		s.Width(s.Fill), s.Align(s.Center),
 		s.Gap(collapsibleGlyphGap), s.Padding(collapsiblePadY, collapsiblePadX),
-		s.Radius(theme.RadiusSM), s.Cursor(s.CursorPointer), RowTransition,
+		s.Radius(theme.RadiusSM), RowTransition,
 		s.Hover(s.Background(theme.FillSubtle)),
 	).Label(label)
 	tr.Children(func() {

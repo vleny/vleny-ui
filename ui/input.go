@@ -141,9 +141,10 @@ func inputSurface(readOnly bool) controlSurface {
 // the field paints.
 func placeholderColor() s.Color { return theme.TextPlaceholder }
 
-// disabledCursor keeps the arrow over a disabled text field. MyGo puts the
-// text cursor in the input's base style, and a disabled field can neither be
-// typed into nor selected, so the kit overrides it for the disabled state.
+// disabledCursor keeps the arrow over a disabled text field. A disabled
+// control takes no pointer input, so the arrow reads as such; MyGo puts the
+// text cursor in the input's base style and .Disabled() leaves it in place,
+// so the kit overrides it for the disabled state.
 var disabledCursor = s.Disabled(s.Cursor(s.CursorDefault))
 
 // inputLook is the surface, text and placeholder tones of a text control: a

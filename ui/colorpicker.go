@@ -444,7 +444,7 @@ func colorPickerArea(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.S
 	if width <= 0 || height <= 0 {
 		return
 	}
-	area := ui.ButtonBase().Style(style.Height(height), style.Cursor(style.CursorCrosshair)).FocusRing(false).
+	area := ui.ButtonBase().Style(style.Height(height)).FocusRing(false).
 		Role(ui.RoleSlider).Label(p.Labels.Area).
 		Range(0, 100, func() float64 { return st.Get().hsv.s * 100 }).Step(1).
 		Value(func() string {
@@ -558,7 +558,7 @@ func colorPickerChannel(color *ui.Signal[style.Color], p ColorPickerProps, st *u
 	if kind == colorChannelAlpha {
 		label, hi = p.Labels.Alpha, 100
 	}
-	bar := ui.ButtonBase().Style(style.Height(colorPickerBarHeight), style.Cursor(style.CursorPointer)).FocusRing(false).
+	bar := ui.ButtonBase().Style(style.Height(colorPickerBarHeight)).FocusRing(false).
 		Role(ui.RoleSlider).Label(label).
 		Range(0, hi, func() float64 {
 			x := st.Get().hsv
@@ -1051,7 +1051,6 @@ func colorPickerSwatch(color *ui.Signal[style.Color], p ColorPickerProps, st *ui
 			style.Height(colorPickerSwatchSize),
 			style.NoShrink(true),
 			style.Radius(theme.RadiusXS),
-			style.Cursor(style.CursorPointer),
 		).
 		FocusRing(false).
 		AccessSelected(func() bool {

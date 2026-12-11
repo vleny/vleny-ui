@@ -438,7 +438,7 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 		root.Children(func() {
 			body := ui.ButtonBase().Style(
 				s.Grow(1), s.Height(InlineHeight), s.Align(s.Center), s.Justify(s.Start), s.Gap(shortcutFaceGap),
-				s.Cursor(s.CursorPointer), s.Background(s.Transparent),
+				s.Background(s.Transparent),
 			).FocusRing(false).Disabled(p.Disabled)
 			withLabel(body, p.Label)
 			body.OnKey(func(ev ui.KeyEvent) bool {
