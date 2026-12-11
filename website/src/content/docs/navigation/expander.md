@@ -11,7 +11,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Expander"
 
 ## 用法
 
-卡片式展开器：头部始终显示可选的图标、标题与箭头，内容在 `open` 为真时展开。整行头部都是触发器，点击、Enter 或 Space 都能切换；无障碍语义是 disclosure，展开时报告为已展开。头部 48 高并从起始边内缩 16，内容区四边各 16，与 WinUI 3 的 Expander 一致。头部用卡片的 raised 填充，内容区用低一档的 surface，中间由 1 DIP hairline 分开；整张卡取 WinUI 的 4 圆角。指针悬停时只有箭头背后的 32 方形取最淡的一档填充，头部本身不变色；按下不再加深，与 WinUI 3 相同。
+卡片式展开器：头部始终显示可选的图标、标题与箭头，内容在 `open` 为真时展开。整行头部都是触发器，点击、Enter 或 Space 都能切换；无障碍语义是 disclosure，展开时报告为已展开。头部 48 高并从起始边内缩 16，内容区四边各 16，与 WinUI 3 的 Expander 一致。头部用卡片的 raised 填充，内容区用低一档的 surface，中间由 1 DIP hairline 分开；整张卡取 WinUI 的 4 圆角。头部悬停与按下都不改底色，与 WinUI 3 相同。
 
 ```go title="view.go"
 advanced := ui.NewSignal(false)
