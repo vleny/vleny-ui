@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	s "github.com/egoist/mygo/style"
@@ -41,11 +42,28 @@ func drawBreadcrumbBar(g *gallery) {
 }
 
 func drawTabs(g *gallery) {
-	ui.Column().Style(s.Gap(8)).Children(func() {
-		labels := []string{"概览", "活动", "设置"}
-		vui.Tabs(g.tab, labels, vui.TabsProps{Disabled: []bool{false, false, true}}).Label("示例标签页")
-		ui.Dynamic(func() {
-			demoui.NoteLine("当前标签：" + labels[g.tab.Get()])
+	labels := []string{"概览", "活动", "设置"}
+	files := ui.NewSignalFunc([]string{"概览.md", "活动.md", "设置.md"}, slices.Equal[[]string])
+	fileTab := ui.NewSignal(0)
+	ui.Column().Style(s.Gap(16)).Children(func() {
+		ui.Column().Style(s.Gap(8)).Children(func() {
+			vui.Tabs(g.tab, labels, vui.TabsProps{Disabled: []bool{false, false, true}}).Label("示例标签页")
+			ui.Dynamic(func() {
+				demoui.NoteLine("当前标签：" + labels[g.tab.Get()])
+			})
+		})
+		ui.Column().Style(s.Gap(8)).Children(func() {
+			ui.Dynamic(func() {
+				vui.Tabs(fileTab, files.Get(), vui.TabsProps{
+					OnClose: func(i int) {
+						files.Set(slices.Delete(slices.Clone(files.Peek()), i, i+1))
+					},
+					Reorder: func(from, to int) {
+						files.Set(ui.MoveItems(files.Peek(), []int{from}, to))
+					},
+				}).Label("可关闭标签页")
+			})
+			demoui.NoteLine("点 × 或按 Delete 关闭，拖动标签重排。")
 		})
 	})
 }

@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -146,6 +147,92 @@ func TestTabsListFitsContent(t *testing.T) {
 	}
 	if list.Bounds.W >= 320 {
 		t.Errorf("list width = %v, want it narrower than the 320-wide column", list.Bounds.W)
+	}
+}
+
+// movableTabs shows a strip whose labels a signal holds, so a close or a move
+// rebuilds it as a document strip does, and gives it the callbacks that update
+// the signal.
+func movableTabs(selected *ui.Signal[int], names *ui.Signal[[]string]) *ui.Tester {
+	return ui.NewTester(func() {
+		ui.Dynamic(func() {
+			Tabs(selected, names.Get(), TabsProps{
+				OnClose: func(i int) {
+					next := slices.Clone(names.Peek())
+					names.Set(slices.Delete(next, i, i+1))
+				},
+				Reorder: func(from, to int) {
+					names.Set(ui.MoveItems(names.Peek(), []int{from}, to))
+				},
+			}).Label("Files")
+		})
+	}, 480, 200)
+}
+
+// The close button closes the tab it sits in without choosing it, the choice
+// moves to the tab after the one closed, and Delete closes the focused tab.
+func TestTabsClose(t *testing.T) {
+	names := ui.NewSignalFunc([]string{"A", "B", "C"}, slices.Equal[[]string])
+	selected := ui.NewSignal(1)
+	tt := movableTabs(selected, names)
+
+	b, ok := tt.AccessByRole(ui.RoleTab, "B")
+	if !ok {
+		t.Fatal("the strip has no tab named B")
+	}
+	// The × sits at the tab's trailing content edge.
+	at := ui.Point{
+		X: b.Bounds.X + b.Bounds.W - tabsPaddingX - tabsCloseSize/2,
+		Y: b.Bounds.Y + b.Bounds.H/2,
+	}
+	tt.ClickAt(at)
+	tt.Frame()
+	tt.Frame()
+	if got := names.Peek(); !slices.Equal(got, []string{"A", "C"}) {
+		t.Fatalf("closing B left %v, want [A C]", got)
+	}
+	if selected.Get() != 1 {
+		t.Errorf("selected = %d after closing B, want the tab after it at 1", selected.Get())
+	}
+
+	// Delete closes the tab with the focus, as WAI-ARIA's tabs do.
+	tt.Click("A")
+	tt.Key(0, ui.KeyDelete)
+	tt.Frame()
+	tt.Frame()
+	if got := names.Peek(); !slices.Equal(got, []string{"C"}) {
+		t.Fatalf("deleting A left %v, want [C]", got)
+	}
+}
+
+// Dragging a tab past another's middle moves it there, and the dragged tab
+// becomes the chosen one.
+func TestTabsReorder(t *testing.T) {
+	names := ui.NewSignalFunc([]string{"One", "Two", "Three"}, slices.Equal[[]string])
+	selected := ui.NewSignal(0)
+	tt := movableTabs(selected, names)
+
+	one, ok := tt.AccessByRole(ui.RoleTab, "One")
+	if !ok {
+		t.Fatal("the strip has no tab named One")
+	}
+	two, ok := tt.AccessByRole(ui.RoleTab, "Two")
+	if !ok {
+		t.Fatal("the strip has no tab named Two")
+	}
+	from := ui.Point{X: one.Bounds.X + tabsPaddingX + 8, Y: one.Bounds.Y + one.Bounds.H/2}
+	to := ui.Point{X: two.Bounds.X + two.Bounds.W*3/4, Y: two.Bounds.Y + two.Bounds.H/2}
+	tt.Press(from, 0)
+	tt.MoveTo(ui.Point{X: from.X + 8, Y: from.Y + 8})
+	tt.MoveTo(to)
+	tt.Release(to)
+	tt.Frame()
+	tt.Frame()
+	if got := names.Peek(); !slices.Equal(got, []string{"Two", "One", "Three"}) {
+		t.Fatalf("dragging One past Two left %v, want [Two One Three]", got)
+	}
+	if selected.Get() != 1 {
+		t.Errorf("selected = %d after dragging One, want 1", selected.Get())
 	}
 }
 
