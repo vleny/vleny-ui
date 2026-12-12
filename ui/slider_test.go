@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"math"
 	"strings"
 	"testing"
 
@@ -205,35 +206,65 @@ func TestSliderFraction(t *testing.T) {
 	}
 }
 
-// The thumb is the neutral elevated disc at rest and the accent disc while hot;
-// on the way the two colors are the plain mix, and past either end they clamp.
+// The thumb's disc and its outline hold still at every pointer state; its
+// accent dot steps through the accent's pointer tones, mixing between them and
+// clamping past either end.
 func TestSliderThumbLook(t *testing.T) {
 	tk := theme.Dark()
-	cold := tk.BorderHover(sliderThumbEdgeLift)
+	edge := tk.BorderHover(sliderThumbEdgeLift)
 
-	fill, edge := sliderThumbLook(&tk, 0)
-	if fill != tk.SurfaceRaised || edge != cold {
-		t.Errorf("cold thumb = %v/%v, want %v/%v", fill, edge, tk.SurfaceRaised, cold)
-	}
-
-	fill, edge = sliderThumbLook(&tk, 1)
-	if fill != tk.SurfaceOverlay || edge != tk.Accent {
-		t.Errorf("hot thumb = %v/%v, want %v/%v", fill, edge, tk.SurfaceOverlay, tk.Accent)
+	for _, state := range []float32{0, 1, 2} {
+		disc, gotEdge, _ := sliderThumbLook(&tk, state)
+		if disc != tk.SurfaceRaised || gotEdge != edge {
+			t.Errorf("state %v: disc = %v/%v, want %v/%v", state, disc, gotEdge, tk.SurfaceRaised, edge)
+		}
 	}
 
-	fill, edge = sliderThumbLook(&tk, 0.5)
-	if want := theme.Mix(tk.SurfaceRaised, tk.SurfaceOverlay, 0.5); fill != want {
-		t.Errorf("midway fill = %v, want %v", fill, want)
+	cases := []struct {
+		name  string
+		state float32
+		want  s.Color
+	}{
+		{"rest", 0, tk.Accent},
+		{"hot", 1, tk.AccentHover},
+		{"pressed", 2, tk.AccentActive},
+		{"below rest", -1, tk.Accent},
+		{"past pressed", 3, tk.AccentActive},
 	}
-	if want := theme.Mix(cold, tk.Accent, 0.5); edge != want {
-		t.Errorf("midway edge = %v, want %v", edge, want)
+	for _, tc := range cases {
+		if _, _, dot := sliderThumbLook(&tk, tc.state); dot != tc.want {
+			t.Errorf("%s: dot = %v, want %v", tc.name, dot, tc.want)
+		}
 	}
 
-	if fill, edge := sliderThumbLook(&tk, -1); fill != tk.SurfaceRaised || edge != cold {
-		t.Errorf("thumb below 0 = %v/%v, want the cold thumb", fill, edge)
+	if _, _, dot := sliderThumbLook(&tk, 0.5); dot != theme.Mix(tk.Accent, tk.AccentHover, 0.5) {
+		t.Errorf("between rest and hot: dot = %v, want the mix", dot)
 	}
-	if fill, edge := sliderThumbLook(&tk, 2); fill != tk.SurfaceOverlay || edge != tk.Accent {
-		t.Errorf("thumb above 1 = %v/%v, want the hot thumb", fill, edge)
+	if _, _, dot := sliderThumbLook(&tk, 1.5); dot != theme.Mix(tk.AccentHover, tk.AccentActive, 0.5) {
+		t.Errorf("between hot and pressed: dot = %v, want the mix", dot)
+	}
+}
+
+// The dot rests a little under its base size, grows under the pointer, and
+// shrinks below the rest size while pressed, so a held thumb reads as held.
+func TestSliderThumbDot(t *testing.T) {
+	const tol = 1e-4
+	check := func(name string, hot, press, wantScale float32) {
+		got := sliderThumbDot(hot, press)
+		want := sliderThumbDotSize * wantScale
+		if math.Abs(float64(got-want)) > tol {
+			t.Errorf("%s: dot = %v, want %v", name, got, want)
+		}
+	}
+	check("rest", 0, 0, sliderThumbDotRest)
+	check("hot", 1, 0, sliderThumbDotHot)
+	check("pressed", 1, 1, sliderThumbDotPress)
+	check("halfway to hot", 0.5, 0, (sliderThumbDotRest+sliderThumbDotHot)/2)
+	check("halfway from hot to pressed", 1, 0.5, (sliderThumbDotHot+sliderThumbDotPress)/2)
+
+	if !(sliderThumbDotPress < sliderThumbDotRest && sliderThumbDotRest < sliderThumbDotHot) {
+		t.Errorf("scales %v/%v/%v, want pressed < rest < hot",
+			sliderThumbDotPress, sliderThumbDotRest, sliderThumbDotHot)
 	}
 }
 

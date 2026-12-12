@@ -166,26 +166,26 @@ func RangeSlider(low, high *ui.Signal[float64], lo, hi float64, p RangeSliderPro
 			edge = -1
 		}
 	})
-	hotLow := rangeSliderHot(knobs[0])
-	hotHigh := rangeSliderHot(knobs[1])
+	stateLow := rangeSliderState(knobs[0])
+	stateHigh := rangeSliderState(knobs[1])
 	// ringed reports the focus the keyboard gave either knob, which rings the
 	// whole track as it rings Slider's.
 	ringed := ui.NewMemo(func() bool { return knobs[0].FocusVisible() || knobs[1].FocusVisible() })
 	el.Draw(func(pl *ui.Painter, r ui.Rect) {
 		rtl := ui.Current().Direction() == ui.RightToLeft
 		rangeSliderPaint(pl, r, theme.OfPainter(pl), low.Peek(), high.Peek(), lo, hi, p.Step, rtl,
-			choicePointerPaint(pl, hotLow.Peek()), choicePointerPaint(pl, hotHigh.Peek()))
+			choicePointerPaint(pl, stateLow.Peek()), choicePointerPaint(pl, stateHigh.Peek()))
 		if ringed.Peek() {
 			focusVisual(pl, r, 0)
 		}
 	})
-	// Draw reads the values and the pointer amounts as it paints, so each
+	// Draw reads the values and the pointer states as it paints, so each
 	// asks for a repaint as it moves; the ring follows either knob's focus.
 	ui.Effect(func() {
 		low.Get()
 		high.Get()
-		hotLow.Get()
-		hotHigh.Get()
+		stateLow.Get()
+		stateHigh.Get()
 		el.Repaint()
 	})
 	ui.Effect(func() {
@@ -195,28 +195,19 @@ func RangeSlider(low, high *ui.Signal[float64], lo, hi float64, p RangeSliderPro
 	return el
 }
 
-// rangeSliderHot follows a knob's pointer look: the thumb brightens under the
-// pointer and while pressed, easing in on the normal step and back on the fast
-// one, as Slider's thumb does.
-func rangeSliderHot(knob ui.Element) *ui.Animated {
+// rangeSliderState follows a knob's pointer look as Slider's thumb does: the
+// dot grows under the pointer and shrinks while pressed or dragged.
+func rangeSliderState(knob ui.Element) *ui.Animated {
 	hover, press := choicePointerSignals(knob)
-	hot := ui.NewAnimated(0, ui.Animation{Duration: MotionFast, Ease: EaseEnter})
-	ui.Watch(func() bool { return hover.Get() || press.Get() }, func(on, _ bool) {
-		a := ui.Animation{Duration: MotionFast, Ease: EaseEnter}
-		if on {
-			a.Duration = MotionNormal
-		}
-		hot.Animate(onAmount(on), a)
-	})
-	return hot
+	return sliderPointerState(hover, press)
 }
 
 // rangeSliderPaint draws a range slider's track, the range between the two
 // knobs in the accent, the ticks under the track, and both thumbs, as
 // sliderPaint draws a single slider's, so the two read as one control.
-// rightToLeft places lo at the right; hotLow and hotHigh are how far each
-// thumb is toward its pointer look.
-func rangeSliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, low, high, lo, hi, step float64, rightToLeft bool, hotLow, hotHigh float32) {
+// rightToLeft places lo at the right; stateLow and stateHigh are each thumb's
+// pointer state, from 0 at rest through 1 hot to 2 pressed.
+func rangeSliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, low, high, lo, hi, step float64, rightToLeft bool, stateLow, stateHigh float32) {
 	trackW := r.W - sliderThumbSize
 	if trackW <= 0 || r.H <= 0 {
 		return
@@ -237,18 +228,16 @@ func rangeSliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, low, high, lo
 	rangeSliderTicks(pl, trackX, trackW, trackY, x0, x1, lo, hi, step, rightToLeft, tk)
 
 	for _, k := range [2]struct {
-		x   float32
-		hot float32
-	}{{x0, hotLow}, {x1, hotHigh}} {
+		x     float32
+		state float32
+	}{{x0, stateLow}, {x1, stateHigh}} {
 		thumb := ui.Rect{
 			X: k.x - inset,
 			Y: r.Y + (r.H-sliderThumbSize)/2,
 			W: sliderThumbSize,
 			H: sliderThumbSize,
 		}
-		fill, edge := sliderThumbLook(tk, k.hot)
-		pl.Fill(thumb, fill, inset)
-		pl.Border(thumb, edge, 1, inset)
+		sliderThumbPaint(pl, tk, thumb, k.state)
 	}
 }
 

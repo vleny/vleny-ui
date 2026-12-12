@@ -34,6 +34,7 @@ func Slider(value *ui.Signal[float64], lo, hi float64, p SliderProps) ui.Element
 - `value` 为 nil 信号是编程错误，会 panic；超出范围的值画在端点。
 - 用返回元素的 `Label` 命名，不是 `SliderProps` 字段。
 - 最小宽度 80，避免放在行里时被挤成滑块宽度。
+- 滑块是中性圆盘内嵌 accent 圆点：指针移上来时圆点放大，按下或拖动时缩小并换成强调色的按下档，圆盘与描边保持不动，和 WinUI 3 一致。
 - 刻度画在轨道下方，位于 `lo` 与从 `lo` 起的每个 `Step` 倍数处，直到 `hi`。
 - 刻度需要 `Step`；`Step` 为零时没有刻度可画。
 - 填充到达的刻度用 accent，越过滑块的刻度用中性色。
