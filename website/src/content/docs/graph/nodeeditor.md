@@ -516,7 +516,7 @@ func openDocument(path string, reg *graph.Registry) (*document, error) {
 st.Selection.Clear()
 st.Selection.AddEdge(edgeA.ID)
 st.Selection.AddEdge(edgeB.ID)
-// 选中边后按 Cmd+B，或从工具栏调用；锚点取所选边中点的平均。
+// 选中边后按 Cmd+B，或从工具栏调用；锚点落在这些线最密、居中且避开节点与组框的位置。
 st.BundleSelection("数据总线")
 ```
 
