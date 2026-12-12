@@ -38,6 +38,20 @@ const (
 	iiotRelayType     graph.NodeTypeID = "iiot/relay"
 )
 
+// The type inks are shared by the wires, the ports and the band's legend.
+var iiotTypeColors = map[graph.DataTypeID]style.Color{
+	iiotFloat: style.Hex("#57B08A"),
+	iiotBool:  style.Hex("#5E9BD8"),
+	iiotBus:   style.Hex("#A98BD8"),
+}
+
+// A single signal is a 2 DIP wire; a merged bus is heavier, but still light
+// enough to read as a wire rather than a selection.
+const (
+	iiotWireW float32 = 2
+	iiotBusW  float32 = 3.5
+)
+
 // The mock console drives three scenarios.
 const (
 	iiotNormal = iota
@@ -312,11 +326,7 @@ func drawIIoTGraph(g *gallery) {
 		decorators: decorators,
 		widgets:    widgets,
 		edge:       wire,
-		typeColors: map[graph.DataTypeID]style.Color{
-			iiotFloat: style.Hex("#57B08A"),
-			iiotBool:  style.Hex("#5E9BD8"),
-			iiotBus:   style.Hex("#A98BD8"),
-		},
+		typeColors: iiotTypeColors,
 		groupColors: map[string]style.Color{
 			"zoneA": style.Hex("#4E7A67"),
 			"zoneB": style.Hex("#54687E"),
@@ -327,6 +337,18 @@ func drawIIoTGraph(g *gallery) {
 			ui.Text("IIoT").Style(style.FontSize(vui.BodySize), style.FontWeight(style.Weight(vui.FontWeightSemibold)), style.TextColor(tk.TextPrimary))
 			vui.Badge("边缘计算", vui.BadgeProps{})
 			vui.Badge("实时链路", vui.BadgeProps{Tone: vui.ToneSuccess})
+			// A legend keeps the wire grammar readable: color names the type,
+			// weight names the bus, so a heavier cord cannot pass for a bug.
+			ui.Box().Style(style.Width(1), style.Height(16), style.Background(tk.Border), style.AlignSelf(style.Center))
+			wire := func(w float32, c style.Color, label string) {
+				ui.Row().Style(style.Gap(5), style.Align(style.Center)).Children(func() {
+					ui.Box().Style(style.Width(16), style.Height(w), style.Radius(w/2), style.Background(c), style.AlignSelf(style.Center))
+					ui.Text(label).Style(style.FontSize(vui.MetaSize), style.TextColor(tk.TextTertiary))
+				})
+			}
+			wire(iiotWireW, iiotTypeColors[iiotFloat], "浮点")
+			wire(iiotWireW, iiotTypeColors[iiotBool], "布尔")
+			wire(iiotBusW, iiotTypeColors[iiotBus], "总线")
 		},
 		overlay: d.console,
 		hint:    d.detail,
@@ -491,7 +513,7 @@ func (d *iiotDemo) modeNow() int { return d.mode.Peek() }
 func (d *iiotDemo) detail() string {
 	n := d.g.Node(d.sel.Get())
 	if n == nil {
-		return "拖动空白处平移画布，滚轮缩放；悬停节点或连线聚焦上下游；右侧切换走线与模拟场景。"
+		return "拖动空白处平移画布，滚轮缩放；悬停节点或连线聚焦上下游；紫色粗线为多路合并的总线；左下角切换走线与模拟场景。"
 	}
 	name, _ := n.Data["name"].(string)
 	switch n.Type {
@@ -1323,9 +1345,9 @@ func drawIIoTEdge(p *ui.Painter, view vui.EdgeView, d *iiotDemo, tk *theme.Token
 	now := p.Now()
 	zoom := float32(view.Zoom)
 	col := view.Color
-	width := float32(2)
+	width := iiotWireW
 	if view.From != nil && view.From.DataType == iiotBus {
-		width = 5
+		width = iiotBusW
 	}
 	mode := d.modeNow()
 	if mode == iiotDisconnect && view.FromNode != nil && view.FromNode.Type == iiotGatewayType {
