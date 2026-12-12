@@ -78,34 +78,59 @@ func TestListRowFocusPaintsCue(t *testing.T) {
 	}
 }
 
-// The tree's chosen row wears the same pair inside its edge while the tree
-// has the keyboard focus.
-func TestTreeRowFocusPaintsCue(t *testing.T) {
+// The tree's chosen row takes WinUI 3's look: a quiet fill with the accent bar
+// at its leading edge, and no focus ring inside the edge. The pointer fills a
+// row it hovers, and fills it once more as it presses it.
+func TestTreeRowStates(t *testing.T) {
 	roots := []TreeItem{{ID: "0", Label: "branch-0"}, {ID: "1", Label: "branch-1"}}
 	selected := ui.NewSignal("0")
 	tr := ui.NewTester(func() {
-		Tree(roots, func(it TreeItem) string { return it.ID }, func(TreeItem) []TreeItem { return nil }, func(it TreeItem, _ ui.TreeRow) {
-			ui.Text(it.Label)
-		}).Select(selected).Label("Tree")
+		Tree(roots, nil, nil, nil).Select(selected).Label("Tree")
 	}, 300, 300)
 	tr.Frame()
-	row, ok := tr.Find("branch-0")
-	if !ok {
-		t.Fatal("no tree row")
-	}
-	at := func(dx int) [3]uint8 {
+
+	pixel := func(at ui.Point) [3]uint8 {
 		img := tr.Image()
-		r, g, b, _ := img.RGBAAt(int(row.X)+dx, int(row.Y+row.H/2)).RGBA()
+		r, g, b, _ := img.RGBAAt(int(at.X), int(at.Y)).RGBA()
 		return [3]uint8{uint8(r >> 8), uint8(g >> 8), uint8(b >> 8)}
 	}
-	if before, mid := at(1), at(3); before != mid {
-		t.Errorf("without the focus the tree row already shows two strokes: %v and %v", before, mid)
+	// far is the row's fill clear of the label, edge where the kit's pair used
+	// to draw its first stroke, and bar inside the selection indicator.
+	spots := func(row ui.Rect) (far, edge, bar ui.Point) {
+		mid := row.Y + row.H/2
+		return ui.Point{X: row.X + row.W - 12, Y: mid},
+			ui.Point{X: row.X + 1, Y: mid},
+			ui.Point{X: row.X + treeBarInset + rowIndicatorWidth/2, Y: mid}
 	}
-	if err := tr.Focus("Tree"); err != nil {
+	chosen, other := treeItemInfo(t, tr, "branch-0").Bounds, treeItemInfo(t, tr, "branch-1").Bounds
+	far, edge, bar := spots(chosen)
+	farTone, edgeTone, barTone := pixel(far), pixel(edge), pixel(bar)
+	if edgeTone != farTone {
+		t.Errorf("the chosen row rings inside its edge: %v against its fill %v", edgeTone, farTone)
+	}
+	if barTone == farTone {
+		t.Errorf("the chosen row's leading bar %v does not stand apart from its fill", barTone)
+	}
+
+	otherFar, otherEdge, _ := spots(other)
+	otherTone, otherEdgeTone := pixel(otherFar), pixel(otherEdge)
+	if otherTone == farTone {
+		t.Error("a row left unchosen wears the chosen row's fill")
+	}
+	if otherEdgeTone != otherTone {
+		t.Errorf("a row left unchosen draws a bar or a ring: %v", otherEdgeTone)
+	}
+
+	if err := tr.Hover("branch-1"); err != nil {
 		t.Fatal(err)
 	}
-	tr.Frame()
-	if primary, secondary := at(1), at(3); primary == secondary {
-		t.Errorf("the focused tree row shows one stroke %v at both bands, want the pair", primary)
+	hotTone := pixel(otherFar)
+	if hotTone == otherTone {
+		t.Error("hovering a row does not fill it")
 	}
+	tr.PressButton(otherFar, 0, 1)
+	if downTone := pixel(otherFar); downTone == hotTone {
+		t.Error("pressing a row does not fill it past its hover")
+	}
+	tr.ReleaseButton(otherFar, 0)
 }
