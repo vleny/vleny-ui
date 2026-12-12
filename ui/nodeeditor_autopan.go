@@ -33,6 +33,10 @@ func (s *NodeEditorState) autoPanRuns() bool {
 	case modeDrag, modeRerouteDrag, modeLink, modeMarquee, modeGroupRegion,
 		modeResize, modeGroupResize, modeAnnotationResize:
 		return true
+	case modePush:
+		// A push only scrolls once it carries items: a press that has not
+		// picked an axis yet is not a drag.
+		return s.input.push.axis != pushAxisNone
 	}
 	return false
 }
@@ -155,5 +159,7 @@ func (s *NodeEditorState) autoPanReplay() {
 		s.applyGroupResize(world)
 	case modeAnnotationResize:
 		s.applyAnnotationResize(world)
+	case modePush:
+		s.applyPush(world)
 	}
 }

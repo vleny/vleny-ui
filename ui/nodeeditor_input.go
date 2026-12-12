@@ -36,6 +36,7 @@ const (
 	modeGroupRegion
 	modeMarquee
 	modeCutting
+	modePush
 	modeLink
 	modePan
 	modeHost
@@ -278,6 +279,14 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 	}
 
 	additive := ev.Mods&(ui.Shift|ui.Cmd|ui.Ctrl) != 0
+	// Ctrl/Cmd+Shift on empty canvas pushes every node past the press along
+	// the drag axis, opening room without taking the selection. Additive
+	// selection still works: the gesture only answers an empty canvas press.
+	if s.props.Behavior.PushItems && !s.props.Behavior.ReadOnly && hit.kind == hitNone &&
+		ev.Button == 0 && hasMod(ev.Mods, ui.Cmd) && hasMod(ev.Mods, ui.Shift) {
+		s.startPush()
+		return true
+	}
 	// A resize handle sits on the node's rim and takes the press before the
 	// body, a port or an edge. OnNodePointer above still had the first refusal.
 	if node, handle := s.nodeResizeHandleUnder(s.input.lastWorld); handle != nodeResizeNone {
@@ -663,6 +672,19 @@ func (s *NodeEditorState) pointerMove(ev ui.PointerEvent) bool {
 	case modeCutting:
 		s.cuttingMove(world)
 		return true
+	case modePush:
+		if s.input.push.axis == pushAxisNone {
+			if s.dragDistance() < s.dragThreshold() {
+				return true
+			}
+			s.input.push.axis = s.pushAxisAt(world)
+			s.input.push.gesture = s.nextGesture("push", 0)
+			s.pushCapture(s.input.push.axis)
+			s.updateCursor()
+			s.invalidate()
+		}
+		s.applyPush(world)
+		return true
 	case modePressReroute:
 		if s.props.Behavior.ReadOnly || s.dragDistance() < s.dragThreshold() {
 			return true
@@ -800,6 +822,8 @@ func (s *NodeEditorState) pointerUp(ev ui.PointerEvent) bool {
 		s.finishGroupRegion()
 	case modeCutting:
 		s.cuttingFinish()
+	case modePush:
+		s.commitPush()
 	case modeRerouteDrag:
 		s.commitPointDrag()
 	case modeMarquee:
@@ -843,6 +867,7 @@ func (s *NodeEditorState) resetInteraction() {
 	s.input.gregion = nodeEditorGroupRegion{}
 	s.input.link = nodeEditorLink{}
 	s.input.cut = nodeEditorCutting{}
+	s.input.push = nodeEditorPush{}
 	s.input.guides = nil
 	s.input.marquee = graph.Rect{}
 	s.input.press = nodeEditorHit{}
@@ -927,7 +952,8 @@ func (s *NodeEditorState) finishPressBundle() {
 }
 
 func (s *NodeEditorState) cancelGesture() {
-	if s.input.drag.applied || s.input.resize.applied || s.input.gresize.applied || s.input.aresize.applied {
+	if s.input.drag.applied || s.input.resize.applied || s.input.gresize.applied ||
+		s.input.aresize.applied || s.input.push.applied {
 		s.History.Undo(s.active)
 		s.fullGeometry()
 		s.proj.diagRev = 0
@@ -1555,6 +1581,15 @@ func (s *NodeEditorState) updateCursor() {
 		cur = style.CursorCrosshair
 	case modeCutting:
 		cur = style.CursorCrosshair
+	case modePush:
+		switch s.input.push.axis {
+		case pushAxisHorizontal:
+			cur = style.CursorResizeEW
+		case pushAxisVertical:
+			cur = style.CursorResizeNS
+		default:
+			cur = style.CursorCrosshair
+		}
 	case modePressNode, modePressGroup, modePressAnnotation, modePressBundle:
 		cur = style.CursorDefault
 	case modeMarquee:
