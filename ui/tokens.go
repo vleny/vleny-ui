@@ -113,20 +113,16 @@ const (
 	// a section unless it is the pane's first child; the kit keeps a foldable
 	// section in a box it pads itself, so the gap is the same at every
 	// position and the section's own top edge stays on the heading, where the
-	// chevron's cover is placed.
+	// chevron and the heading's fill band are placed.
 	navSectionGap float32 = 12
 
-	// The section chevron. MyGo's SidebarSection reserves a 16 square at the
-	// heading's trailing edge, 8 in from it, and paints an arrow there only
-	// while the pointer rests on the heading. The kit covers that square with
-	// the pane surface and keeps its own chevron shown, so the base's arrow
-	// never shows beside it; the cover starts one DIP above the heading's top
-	// padding, where a line taller than the glyph would let the base arrow peek
-	// out below.
-	navSectionArrowSlot  float32 = 16
-	navSectionArrowInset float32 = 8
-	navSectionArrowTop   float32 = 3
-	navSectionArrowTall  float32 = 20
+	// A foldable section's heading is a row of the pane, as WinUI 3's
+	// expandable navigation items are: the item row's padding and gap, with the
+	// small chevron at its trailing edge. navSectionChevronSize matches the
+	// 12 DIP disclosure glyph WinUI 3 puts there.
+	navSectionHeadPadY    float32 = 6
+	navSectionHeadPadX    float32 = 8
+	navSectionChevronSize float32 = 12
 
 	// navRailGlyphSize is the icon a folded pane's row shows. MyGo's
 	// SidebarItem draws its icon at 16 whatever size the kit asks, and the
