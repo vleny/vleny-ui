@@ -589,7 +589,9 @@ func portRows(view vui.NodeView, dir graph.Direction) []vui.NodePortView {
 }
 
 // drawPortRow paints one channel row: its name at the leading edge, its
-// reading right-aligned before the port, and a status lamp beside the port.
+// reading, and a status lamp beside an output port. An input port sits on the
+// left edge, so its reading follows the name inside the card; only an output
+// has room for a lamp between the reading and the port.
 func drawPortRow(p *ui.Painter, tk *theme.Tokens, body graph.Rect, pv vui.NodePortView,
 	name, value string, led style.Color, breathe bool) {
 	size := float32(vui.MetaSize)
@@ -597,11 +599,18 @@ func drawPortRow(p *ui.Painter, tk *theme.Tokens, body graph.Rect, pv vui.NodePo
 	read := style.Of(style.FontSize(size), style.FontFeatures("tnum"))
 	cy := float32(pv.Center.Y)
 	x := float32(body.X) + 12
-	p.Text(p.ShapeText(name, label, 0), x, cy-size*0.62, tk.TextTertiary)
+	nameShape := p.ShapeText(name, label, 0)
+	p.Text(nameShape, x, cy-size*0.62, tk.TextTertiary)
 	if value != "" {
 		l := p.ShapeText(value, read, 0)
-		vx := float32(pv.Center.X) - 30 - l.Width
+		vx := x + nameShape.Width + 8
+		if pv.Port.Direction == graph.Out {
+			vx = float32(pv.Center.X) - 30 - l.Width
+		}
 		p.Text(l, vx, cy-size*0.62, tk.TextSecondary)
+	}
+	if pv.Port.Direction == graph.In {
+		return
 	}
 	ledX := float32(pv.Center.X) - 16
 	if breathe {
@@ -666,20 +675,18 @@ func drawIIoTMux(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.Tokens
 // keeping a buffer.
 func drawIIoTScope(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.Tokens) {
 	body := view.Body
-	// The channel rows name themselves, with a live reading beside each.
+	// The channel rows name themselves, with a live reading inside the row.
 	now := p.Now()
 	for i, pv := range portRows(view, graph.In) {
-		cy := float32(pv.Center.Y)
-		size := float32(vui.MetaSize)
-		name := fmt.Sprintf("CH%d", i+1)
-		p.Text(p.ShapeText(name, style.Of(style.FontSize(size)), 0),
-			float32(body.X)+12, cy-size*0.62, tk.TextTertiary)
-		read := style.Of(style.FontSize(size), style.FontFeatures("tnum"))
-		v := fmt.Sprintf("%.1f", d.rowValue(float64(i)*1.3, now, d.modeNow()))
-		l := p.ShapeText(v, read, 0)
-		p.Text(l, float32(pv.Center.X)-30-l.Width, cy-size*0.62, tk.TextSecondary)
+		value := "—"
+		if d.modeNow() != iiotDisconnect {
+			value = fmt.Sprintf("%.1f", d.rowValue(float64(i)*1.3, now, d.modeNow()))
+		}
+		drawPortRow(p, tk, body, pv, fmt.Sprintf("CH%d", i+1), value, tk.Success, false)
 	}
-	top := float32(len(view.Type.Inputs))*20 + 30
+	// The channel rows take one 20-row band; the transport controls take the
+	// next, and the screen starts below both.
+	top := float32(len(view.Type.Inputs))*20 + 50
 	panel := ui.Rect{X: float32(body.X) + 16, Y: float32(body.Y) + top,
 		W: float32(body.W) - 32, H: float32(body.H) - top - 16}
 	if panel.W <= 0 || panel.H <= 0 {
@@ -805,7 +812,7 @@ func drawIIoTThreshold(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.
 func drawIIoTActuator(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.Tokens, horn bool) {
 	body := view.Body
 	cx := float32(body.Center().X)
-	cy := float32(body.Y) + 46
+	cy := float32(body.Y) + 38
 	alarm := d.modeNow() == iiotOverheat
 	col := tk.TextTertiary
 	if alarm {
@@ -858,11 +865,13 @@ func drawIIoTActuator(p *ui.Painter, view vui.NodeView, d *iiotDemo, tk *theme.T
 		state = "动作"
 		colState = tk.Error
 	}
+	// The tag and state are centred under the glyph, so the column reads as
+	// one unit on a narrow card.
 	size := float32(vui.MetaSize)
-	p.Text(p.ShapeText(tag, style.Of(style.FontSize(10), style.FontFeatures("tnum")), 0),
-		cx-12, float32(body.Y)+70, tk.TextTertiary)
-	p.Text(p.ShapeText(state, style.Of(style.FontSize(size), style.FontWeight(style.Weight(vui.FontWeightSemibold))), 0),
-		cx-12, float32(body.Y)+86, colState)
+	tagShape := p.ShapeText(tag, style.Of(style.FontSize(10), style.FontFeatures("tnum")), 0)
+	p.Text(tagShape, cx-tagShape.Width/2, float32(body.Y)+62, tk.TextTertiary)
+	stateShape := p.ShapeText(state, style.Of(style.FontSize(size), style.FontWeight(style.Weight(vui.FontWeightSemibold))), 0)
+	p.Text(stateShape, cx-stateShape.Width/2, float32(body.Y)+78, colState)
 }
 
 // ---------------------------------------------------------------------------
@@ -1039,7 +1048,8 @@ func (d *iiotDemo) pidWidgets(view vui.NodeView) []vui.NodeWidget {
 	}
 	// Widget rects are body-local world units; the port rows the editor paints
 	// take the first rows. Each knob owns its caption and reading, so a drag
-	// repaints just that control.
+	// repaints just that control. The second row ends inside the painted plate
+	// rather than hanging past the node's foot.
 	top := float64(len(view.Type.Inputs))*20 + 18
 	return []vui.NodeWidget{
 		{Key: "p", Rect: graph.Rect{X: 24, Y: top, W: 56, H: 86},
@@ -1048,9 +1058,9 @@ func (d *iiotDemo) pidWidgets(view vui.NodeView) []vui.NodeWidget {
 			Build: func(vui.NodeWidgetView) ui.Element { return d.knob("I", d.pidI, 0, 5) }},
 		{Key: "d", Rect: graph.Rect{X: 180, Y: top, W: 56, H: 86},
 			Build: func(vui.NodeWidgetView) ui.Element { return d.knob("D", d.pidD, 0, 5) }},
-		{Key: "fader", Rect: graph.Rect{X: 24, Y: top + 104, W: 52, H: 132},
+		{Key: "fader", Rect: graph.Rect{X: 24, Y: top + 98, W: 52, H: 112},
 			Build: func(vui.NodeWidgetView) ui.Element { return d.faderControl(d.fader, 0, 1) }},
-		{Key: "gauge", Rect: graph.Rect{X: 96, Y: top + 104, W: 218, H: 132},
+		{Key: "gauge", Rect: graph.Rect{X: 92, Y: top + 98, W: 218, H: 112},
 			Build: func(vui.NodeWidgetView) ui.Element { return d.gauge(d.pidOut) }},
 	}
 }
@@ -1066,8 +1076,11 @@ func (d *iiotDemo) scopeWidgets(view vui.NodeView) []vui.NodeWidget {
 		return nil
 	}
 	body := view.Body
+	// The transport row sits in its own band between the channel rows and the
+	// screen. Its height is the segmented control's, so the row cannot spill
+	// over the painted trace; its right edge lines up with the screen's.
 	return []vui.NodeWidget{
-		{Key: "controls", Rect: graph.Rect{X: body.W - 190, Y: 46, W: 176, H: 26},
+		{Key: "controls", Rect: graph.Rect{X: body.W - 16 - 176, Y: 46, W: 176, H: 32},
 			Build: func(vui.NodeWidgetView) ui.Element { return d.scopeControls() }},
 	}
 }
@@ -1176,11 +1189,12 @@ func (d *iiotDemo) knob(caption string, value *ui.Signal[float64], lo, hi float6
 		strokeLine(p, cx, cy, cx+rad*0.74*float32(math.Cos(float64(a))), cy+rad*0.74*float32(math.Sin(float64(a))), 2, tk.TextPrimary)
 		p.Fill(ui.Rect{X: cx - 2.5, Y: cy - 2.5, W: 5, H: 5}, tk.TextSecondary, 2.5)
 
-		// Caption above, reading below, inside the same widget, so a drag
-		// repaints the whole unit.
+		// Caption above, reading below, both centred on the dial inside the
+		// same widget, so a drag repaints the whole unit.
 		meta := style.Of(style.FontSize(10))
 		read := style.Of(style.FontSize(10), style.FontFeatures("tnum"))
-		p.Text(p.ShapeText(caption, meta, 0), r.X, r.Y-1, tk.TextTertiary)
+		c := p.ShapeText(caption, meta, 0)
+		p.Text(c, cx-c.Width/2, r.Y-1, tk.TextTertiary)
 		l := p.ShapeText(fmt.Sprintf("%.2f", value.Peek()), read, 0)
 		p.Text(l, cx-l.Width/2, r.Y+r.H-12, tk.TextSecondary)
 		if hovered || dragging {
@@ -1198,7 +1212,7 @@ func (d *iiotDemo) knob(caption string, value *ui.Signal[float64], lo, hi float6
 // faderControl is a vertical track with ticks; the handle follows a press.
 func (d *iiotDemo) faderControl(value *ui.Signal[float64], lo, hi float64) ui.Element {
 	var dragging bool
-	const h = 124
+	const h = 104
 	set := func(y float32) {
 		frac := 1 - float64(y)/h
 		value.Set(math.Max(lo, math.Min(hi, lo+frac*(hi-lo))))
@@ -1251,7 +1265,7 @@ func (d *iiotDemo) faderControl(value *ui.Signal[float64], lo, hi float64) ui.El
 
 // gauge is a half-ring meter with ticks and a needle.
 func (d *iiotDemo) gauge(read func() float64) ui.Element {
-	return ui.Box().Style(style.Width(218), style.Height(132)).
+	return ui.Box().Style(style.Width(218), style.Height(104)).
 		Draw(func(p *ui.Painter, r ui.Rect) {
 			tk := theme.OfPainter(p)
 			const a0, a1 = 3.1416, 6.2832
