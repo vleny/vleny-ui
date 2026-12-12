@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
+	demoui "github.com/vleny/vleny-ui/cmd/internal/demoui"
 	"github.com/vleny/vleny-ui/theme"
 	vui "github.com/vleny/vleny-ui/ui"
 	"github.com/vleny/vleny-ui/ui/graph"
@@ -93,6 +94,7 @@ func connect(g *graph.Graph, r *graph.Registry, from *graph.Node, fromKey string
 // graph with the zoom controls, the canvas itself, and a hint line. The band's
 // left side, the renderers and the hint stay with the sample.
 type nodeCanvas struct {
+	g     *gallery
 	demo  *nodeDemo
 	label string
 	band  func()
@@ -121,10 +123,7 @@ type nodeCanvas struct {
 	overlay func()
 	// runtime is the sample's run overlay. It is presentation state and is
 	// never saved with the graph.
-	runtime *graph.Runtime
-	// height is the canvas's DIP height; zero takes the height the window
-	// leaves for it.
-	height      float32
+	runtime     *graph.Runtime
 	renderers   map[graph.NodeTypeID]vui.NodeRenderer
 	decorators  map[graph.NodeTypeID]vui.NodeDecorator
 	widgets     map[graph.NodeTypeID]vui.NodeWidgets
@@ -135,16 +134,37 @@ type nodeCanvas struct {
 	hint        func() string
 }
 
-// nodeCanvasHeight is the room a canvas may take from the window: the window
-// minus the page header, section title, canvas band and hint, so a full-width
-// graph fills the content area instead of living in a letterbox.
-func nodeCanvasHeight() float32 {
-	h := ui.Current().Size().Peek().Height - 300
-	if h < 480 {
-		return 480
+// The gallery's own bands a sample's canvas gives room to: the toolbar band
+// every page carries, the component picker a folded rail puts above the page
+// (its select and the air under it), and the gap the sample keeps between its
+// rows.
+const (
+	galleryToolbarHeight float32 = 44
+	componentBarHeight   float32 = vui.InlineHeight + 8
+	canvasGap            float32 = 12
+)
+
+// nodeCanvasHeight is the room a sample's canvas takes from the window: the
+// window, less the shell's bands, the page's head, the sample's control rows
+// and the hint under the canvas. The page opens scrolled to its section, so
+// the canvas runs to the window's bottom edge with the hint under it, and a
+// taller window hands the extra room to the canvas. The kit keeps a window at
+// 600 or more, which the bands above never eat, so the canvas stays usable;
+// the floor only covers a window the kit would not open.
+func (g *gallery) nodeCanvasHeight() float32 {
+	used := vui.TitleBarRoom() + galleryToolbarHeight + demoui.PageHeaderHeight
+	if !g.narrow.Get() {
+		used += vui.StatusBarHeight
 	}
-	if h > 900 {
-		return 900
+	if g.folded.Get() || g.narrow.Get() {
+		used += componentBarHeight
+	}
+	// The section title and its gap, the band row, the background row, and the
+	// hint under the canvas, each separated by the sample column's gap.
+	used += vui.TitleLine + demoui.SectionGap + 2*vui.InlineHeight + 3*canvasGap + vui.MetaLine
+	h := ui.Current().Size().Get().Height - used
+	if h < 240 {
+		return 240
 	}
 	return h
 }
@@ -152,22 +172,18 @@ func nodeCanvasHeight() float32 {
 // nodeCanvasGuess estimates the canvas a page opens at, for a sample that
 // frames its graph before the first paint knows the real size. 300 covers the
 // nav pane and the page's side insets at the gallery's widths.
-func nodeCanvasGuess() graph.Size {
+func (g *gallery) nodeCanvasGuess() graph.Size {
 	w := ui.Current().Size().Peek().Width - 300
 	if w < 640 {
 		w = 640
 	}
-	return graph.Sz(float64(w), float64(nodeCanvasHeight()))
+	return graph.Sz(float64(w), float64(g.nodeCanvasHeight()))
 }
 
 func drawNodeCanvas(n nodeCanvas) {
 	d := n.demo
 	tk := theme.Of()
-	height := n.height
-	if height == 0 {
-		height = nodeCanvasHeight()
-	}
-	ui.Column().Style(style.Gap(12)).Children(func() {
+	ui.Column().Style(style.Gap(canvasGap)).Children(func() {
 		ui.Row().Style(style.Wrap(true), style.Gap(8), style.Align(style.Center)).Children(func() {
 			n.band()
 			ui.Box().Style(style.Grow(1))
@@ -190,7 +206,9 @@ func drawNodeCanvas(n nodeCanvas) {
 				vui.Segmented(n.bg, []string{"线条", "点阵", "十字", "格纸", "无"}).Label("背景风格")
 			})
 		}
-		ui.Box().Style(style.Width(style.Fill), style.Height(height), style.Overflow(style.Clip), style.Radius(tk.RadiusMD), style.BorderWidth(1), style.BorderColor(tk.Border)).Children(func() {
+		// The height is read on every layout, so resizing the window reflows the
+		// sample without rebuilding the page.
+		ui.Box().Style(style.Width(style.Fill), style.Height(n.g.nodeCanvasHeight), style.Overflow(style.Clip), style.Radius(tk.RadiusMD), style.BorderWidth(1), style.BorderColor(tk.Border)).Children(func() {
 			if n.bg == nil {
 				drawNodeEditor(d, n, vui.NodeEditorBackgroundLines)
 			} else {
@@ -315,6 +333,7 @@ func drawWorkflowGraph(g *gallery) {
 		drawWorkflowEdge(p, view, tk)
 	}
 	drawNodeCanvas(nodeCanvas{
+		g:     g,
 		demo:  d,
 		label: "GitHub Actions 工作流图",
 		bg:    g.nodeBg,

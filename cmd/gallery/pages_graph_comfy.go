@@ -114,7 +114,7 @@ func comfyNodeH(ports, rows int) float64 {
 	return float64(h)
 }
 
-func newComfyDemo() *comfyDemo {
+func newComfyDemo(gal *gallery) *comfyDemo {
 	r := graph.NewRegistry()
 	for _, t := range []graph.DataType{
 		{ID: comfyModel, Name: "MODEL"},
@@ -251,7 +251,7 @@ func newComfyDemo() *comfyDemo {
 	st.Selection.AddNode(sampler.ID)
 	// Open on a framing that shows the whole workflow in the wide canvas the
 	// page now spans; Fit in the canvas band reframes it on demand.
-	st.View = graph.Fit(g.Bounds(r), nodeCanvasGuess(), 40, 0.2, 2)
+	st.View = graph.Fit(g.Bounds(r), gal.nodeCanvasGuess(), 40, 0.2, 2)
 
 	d := &comfyDemo{
 		nodeDemo: &nodeDemo{g: g, reg: r, st: st, sel: ui.NewSignal(sampler.ID)},
@@ -277,7 +277,7 @@ func newComfyDemo() *comfyDemo {
 
 func drawComfyGraph(g *gallery) {
 	if g.comfy == nil {
-		g.comfy = newComfyDemo()
+		g.comfy = newComfyDemo(g)
 	}
 	d := g.comfy
 	tk := theme.Of()
@@ -300,6 +300,7 @@ func drawComfyGraph(g *gallery) {
 		comfyVAEDecodeType: decorator, comfySaveType: decorator,
 	}
 	drawNodeCanvas(nodeCanvas{
+		g:        g,
 		demo:     d.nodeDemo,
 		label:    "ComfyUI 风格文生图工作流",
 		bg:       g.comfyBg,

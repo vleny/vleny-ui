@@ -17,9 +17,11 @@ import (
 // The demo pages' own measures. They mirror the kit's type steps, which stay
 // public, and choose their own layout values, which the kit keeps internal.
 const (
-	pageColumnGap      = 32
-	pageColumnBottom   = 40
-	pageHeaderHeight   = 72
+	pageColumnGap    = 32
+	pageColumnBottom = 40
+	// PageHeaderHeight is the one title row of a page, its guidance line and
+	// the air below it.
+	PageHeaderHeight   = 72
 	pageHeaderGap      = 12
 	pageHeaderStackGap = 2
 
@@ -27,7 +29,8 @@ const (
 	noteRowGap  = 8
 	noteDotSize = 4
 
-	sectionGap      = 40
+	// SectionGap is the air between a section's title and its body.
+	SectionGap      = 40
 	sectionTitleGap = 12
 
 	metricCardHeight  = 140
@@ -50,7 +53,7 @@ func PageColumn(body func()) {
 // guidance line, and the air below it. The title lines up with the body
 // column's inset.
 func PageHeader(title, subtitle string, actions func()) {
-	ui.Column().Style(s.Height(pageHeaderHeight), s.NoShrink(true), s.Width(s.Fill), s.Padding(0, vui.PageSidePadding, 0, vui.PageSidePadding), s.Justify(s.Center), s.Gap(pageHeaderStackGap)).Children(func() {
+	ui.Column().Style(s.Height(PageHeaderHeight), s.NoShrink(true), s.Width(s.Fill), s.Padding(0, vui.PageSidePadding, 0, vui.PageSidePadding), s.Justify(s.Center), s.Gap(pageHeaderStackGap)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(pageHeaderGap), s.Align(s.Center)).Children(func() {
 			ui.Text(title).Style(s.FontSize(vui.PageTitleSize), s.FixedLineHeight(vui.PageTitleLine), s.FontWeight(600), s.TextColor(s.Palette.Text), s.SingleLine(true))
 			ui.Box().Style(s.Grow(1))
@@ -67,7 +70,7 @@ func PageHeader(title, subtitle string, actions func()) {
 // Section is a borderless page section: its title with an optional note beside
 // it, then the body, separated by spacing alone.
 func Section(title, note string, body func()) {
-	ui.Column().Style(s.Width(s.Fill), s.Gap(sectionGap)).Children(func() {
+	ui.Column().Style(s.Width(s.Fill), s.Gap(SectionGap)).Children(func() {
 		ui.Row().Style(s.Width(s.Fill), s.Gap(sectionTitleGap), s.Align(s.Center)).Children(func() {
 			ui.Text(title).Style(s.FontSize(vui.TitleSize), s.FixedLineHeight(vui.TitleLine), s.FontWeight(600), s.TextColor(s.Palette.Text), s.NoShrink(true))
 			if note != "" {
