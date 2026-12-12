@@ -8,11 +8,22 @@ import (
 )
 
 // TabsProps is a tab strip's state. The zero value is a strip whose tabs are
-// all enabled.
+// all enabled and fixed.
 type TabsProps struct {
 	// Disabled disables the tab at the same index. A shorter slice leaves the
 	// remaining tabs enabled, so a tab added before its entry stays usable.
 	Disabled []bool
+	// OnClose, when not nil, gives each enabled tab a close button and lets
+	// Delete close the tab with the focus. close gets the index of the tab to
+	// close: remove its label and rebuild the strip, as a signal read in a
+	// Dynamic does. The choice moves to the tab after the one closed, or to
+	// the one before it for the last.
+	OnClose func(i int)
+	// Reorder, when not nil, lets the user drag tabs to other places. move
+	// gets the index of the tab dragged and that of the tab it goes before,
+	// len(labels) for the end: move the label there and rebuild the strip.
+	// The dragged tab becomes the chosen one.
+	Reorder func(from, to int)
 }
 
 // tabDisabled reports whether the tab at i takes no input. An index outside
@@ -37,19 +48,30 @@ func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element {
 		panic("vlenyui: Tabs needs a non-nil selected signal")
 	}
 	tabs := ui.TabsBase(selected)
+	tabs.OnClose(p.OnClose)
+	tabs.Reorder(p.Reorder)
 	list := tabs.List.Style(s.Gap(tabsGap), s.Align(s.Center), s.AlignSelf(s.Start))
 	parts := make([]ui.Element, len(labels))
 	list.Children(func() {
 		for i, label := range labels {
 			// Tab makes the tabs in order: the first call is 0.
-			tab := tabs.Tab().Style(
+			style := []s.Attr{
 				s.Height(InlineHeight), s.PaddingX(tabsPaddingX),
 				s.Radius(theme.RadiusSM),
-			)
+			}
+			if p.OnClose != nil {
+				style = append(style, s.Gap(tabsCloseGap))
+			}
+			tab := tabs.Tab().Style(style...)
 			// An idle tab hovers on the tertiary fill; the chosen tab's fill is
 			// the sliding pill under it, so the two never read alike.
 			styleChoicePart(tab, func() bool { return i == selected.Get() }, tabDisabled(p, i), theme.RadiusSM)
-			tab.Children(func() { ui.Text(label).Style(s.SingleLine(true)) })
+			tab.Children(func() {
+				ui.Text(label).Style(s.SingleLine(true))
+				if p.OnClose != nil && !tabDisabled(p, i) {
+					tabsCloseButton(tabs)
+				}
+			})
 			parts[i] = hitRounded(tab, theme.RadiusSM)
 		}
 	})
@@ -61,6 +83,26 @@ func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element {
 				theme.Accent, 1)
 		})
 	return list
+}
+
+// tabsCloseButton draws a tab's close mark, as TabsProps.OnClose asks for one:
+// a small × that closes the tab it is made in without taking the focus, so Tab
+// skips it and assistive technology reads the tab by its label alone. The ×
+// stays visible so the target is where it shows, as a browser's tab.
+func tabsCloseButton(tabs *ui.TabsParts) {
+	b := tabs.CloseButton()
+	b.Style(
+		s.Width(tabsCloseSize), s.Height(tabsCloseSize),
+		s.Radius(theme.RadiusSM), s.NoShrink(true),
+		s.Align(s.Center), s.Justify(s.Center),
+		s.TextColor(theme.TextSecondary),
+		s.Hover(s.Background(theme.FillSubtle), s.TextColor(theme.TextPrimary)),
+	)
+	b.Children(func() {
+		ui.Icon(Icon("x")).Style(
+			s.Width(tabsCloseGlyph), s.Height(tabsCloseGlyph),
+		).AccessHidden(true)
+	})
 }
 
 // styleChoicePart gives a tab or a segment the look the two share: the body

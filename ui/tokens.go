@@ -657,6 +657,12 @@ const (
 const (
 	tabsPaddingX float32 = 12
 	tabsGap      float32 = 4
+	// A closable tab keeps a 16 box for its ×, half the tab's 32 height, with
+	// the 12 glyph step. The gap leaves the × off the label without the tab
+	// reading as two controls.
+	tabsCloseGap   float32 = 4
+	tabsCloseSize  float32 = 16
+	tabsCloseGlyph float32 = 12
 
 	segmentedPadding     float32 = 2
 	segmentedSegmentPadX float32 = 12
