@@ -1,9 +1,11 @@
 package vlenyui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -231,7 +233,8 @@ func TestSelectDuplicateValueMarksFirst(t *testing.T) {
 	}
 }
 
-// The popup sits flush against the trigger, as WinUI's drop-down does.
+// The popup keeps the dropdown gap below the trigger, so the trigger's ring
+// and the panel's do not fuse into one thick line.
 func TestSelectPopupGap(t *testing.T) {
 	value := ui.NewSignal(0)
 	options := []SelectOption[int]{{Value: 0, Label: "Zero"}, {Value: 1, Label: "One"}}
@@ -252,8 +255,67 @@ func TestSelectPopupGap(t *testing.T) {
 	if !ok {
 		t.Fatal("the popup is not open")
 	}
-	if got := popup.Bounds.Y - (trig.Bounds.Y + trig.Bounds.H); got != 0 {
-		t.Errorf("popup gap = %v, want 0: the popup sits flush against the trigger", got)
+	if got := popup.Bounds.Y - (trig.Bounds.Y + trig.Bounds.H); got != dropdownGap {
+		t.Errorf("popup gap = %v, want %v below the trigger", got, dropdownGap)
+	}
+}
+
+// Near the window's bottom the popup flips above the trigger, and keeps the
+// same gap on that side.
+func TestSelectPopupFlipsAbove(t *testing.T) {
+	value := ui.NewSignal(0)
+	options := []SelectOption[int]{{Value: 0, Label: "Zero"}, {Value: 1, Label: "One"}}
+	tt := ui.NewTester(func() {
+		ui.Column().Style(s.Height(s.Fill)).Children(func() {
+			ui.Box().Style(s.Height(520))
+			Select(value, options, SelectProps{})
+		})
+	}, 320, 600)
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown)
+	tt.Advance(2 * MotionNormal)
+
+	trig, ok := tt.AccessByRole(ui.RolePopUpButton, "Zero")
+	if !ok {
+		t.Fatal("the trigger is not named Zero")
+	}
+	popup, ok := tt.AccessByRole(ui.RoleList, "")
+	if !ok {
+		t.Fatal("the popup is not open")
+	}
+	if popup.Bounds.Y+popup.Bounds.H >= trig.Bounds.Y {
+		t.Fatalf("popup at %v, trigger at %v: want the popup above the trigger", popup.Bounds, trig.Bounds)
+	}
+	if got := trig.Bounds.Y - (popup.Bounds.Y + popup.Bounds.H); got != dropdownGap {
+		t.Errorf("popup gap above = %v, want %v", got, dropdownGap)
+	}
+}
+
+// A long list opens showing the chosen option, not its first row, so the
+// choice the trigger shows stays near the trigger.
+func TestSelectPopupShowsChosen(t *testing.T) {
+	value := ui.NewSignal(25)
+	var options []SelectOption[int]
+	for i := 0; i < 30; i++ {
+		options = append(options, SelectOption[int]{Value: i, Label: fmt.Sprintf("Option %d", i)})
+	}
+	tt := ui.NewTester(func() {
+		Select(value, options, SelectProps{})
+	}, 320, 240)
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown)
+	tt.Advance(2 * MotionNormal)
+
+	popup, ok := tt.AccessByRole(ui.RoleList, "")
+	if !ok {
+		t.Fatal("the popup is not open")
+	}
+	chosen, ok := tt.AccessByRole(ui.RoleListItem, "Option 25")
+	if !ok {
+		t.Fatal("the popup does not show the chosen option")
+	}
+	if chosen.Bounds.Y < popup.Bounds.Y || chosen.Bounds.Y+chosen.Bounds.H > popup.Bounds.Y+popup.Bounds.H {
+		t.Errorf("chosen row at %v, popup at %v: want the row inside the popup", chosen.Bounds, popup.Bounds)
 	}
 }
 

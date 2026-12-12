@@ -158,13 +158,13 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 
 	sel.Popup(func(panel ui.Element) {
 		scalePopup(panel, scale)
-		// The base attaches the popup flush to the trigger, as WinUI's
-		// drop-down does; no offset keeps it there. The layout reads the
-		// placement as the gap above the popup when it flips, and a flush
-		// popup stays flush either way.
 		applyPanel(panel, dropdownMetrics(tk))
 		// The panel stops at the dropdown height; the list scrolls inside
-		// it, so a long option list never draws past the window.
+		// it, so a long option list never draws past the window. The chosen
+		// row is scrolled to the edge nearest the trigger as the panel opens,
+		// so a long list starts on the current choice rather than on its
+		// first option.
+		var chosenRow ui.Element
 		scroll := ui.ScrollView().Style(s.Shrink(1))
 		scroll.Children(func() {
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
@@ -181,13 +181,17 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 					// does not virtualize them yet. The popup scrolls, so painting
 					// stays bounded.
 					dup := duplicatedValues(list)
+					chosenAt := first.Peek()
 					for i, opt := range list {
 						isChosen := func() bool { return first.Get() == i }
 						var access func() bool
 						if dup[opt.Value] {
 							access = isChosen
 						}
-						selectItem(tk, sel, opt, isChosen, access, m)
+						item := selectItem(tk, sel, opt, isChosen, access, m)
+						if i == chosenAt {
+							chosenRow = item
+						}
 					}
 					return
 				}
@@ -196,12 +200,35 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 						isChosen := func() bool {
 							return chosen.Get() == selectChoice{key: r.key, ok: true}
 						}
-						selectItem(tk, sel, r.item, isChosen, isChosen, m)
+						item := selectItem(tk, sel, r.item, isChosen, isChosen, m)
+						if chosen.Peek() == (selectChoice{key: r.key, ok: true}) {
+							chosenRow = item
+						}
 					})
 			})
 		})
-	}, ui.Placement{})
+		// The rows are made, not laid out: the scroll lands in the frame that
+		// gives the panel its height.
+		if chosenRow.ID() != 0 {
+			chosenRow.ScrollIntoView(ui.ScrollIntoViewOptions{
+				Align:            s.Start,
+				NearestContainer: true,
+			})
+		}
+	}, dropdownPlacement())
 	return hitRounded(trig, m.radius)
+}
+
+// dropdownPlacement places a dropdown's panel under its trigger: dropdownGap
+// below it and dropdownEdgeMargin from the window's edges. MyGo flips the
+// panel above when the window leaves more room there and caps its height to
+// the room it has, so a long list scrolls instead of drawing past the edge.
+// WinUI lays the chosen option over the trigger; a MyGo layer is placed beside
+// its anchor and cannot take a row's place for its offset, so the kit keeps
+// the standard dropdown and sets the panel apart from the trigger instead of
+// fusing the two rings.
+func dropdownPlacement() ui.Placement {
+	return ui.Placement{Offset: dropdownGap, EdgeMargin: dropdownEdgeMargin}
 }
 
 // selectChoice is the option a followed list's row marks: the key of the first
@@ -243,13 +270,14 @@ func selectPill(chosen func() bool) ui.Element {
 	).AccessHidden(true)
 }
 
-// selectItem builds one option. The option the pointer or the keys are on
+// selectItem builds one option and returns its row, which the popup keeps to
+// scroll the chosen one into view. The option the pointer or the keys are on
 // takes the tertiary fill; the chosen one marks its leading edge with the
 // accent bar. access, when not nil, narrows the base's selected state to the
 // first option holding a repeated value; nil leaves the base's own marking,
 // which reports the option with the focus, or the chosen one while none has
 // it.
-func selectItem[T comparable](tk *theme.Tokens, sel *ui.SelectParts[T], opt SelectOption[T], chosen func() bool, access func() bool, m selectMetric) {
+func selectItem[T comparable](tk *theme.Tokens, sel *ui.SelectParts[T], opt SelectOption[T], chosen func() bool, access func() bool, m selectMetric) ui.Element {
 	item := sel.Item(opt.Value)
 	item = stylePopupRow(item, popupRowProps{
 		gap:     m.gap,
@@ -263,4 +291,5 @@ func selectItem[T comparable](tk *theme.Tokens, sel *ui.SelectParts[T], opt Sele
 		selectPill(chosen)
 		ui.Text(opt.Label).Style(s.SingleLine(true), s.Grow(1))
 	})
+	return item
 }

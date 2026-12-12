@@ -114,8 +114,9 @@ func Combobox[L ui.ListValue[string]](text *ui.Signal[string], options L, p Comb
 	shown := comboboxOptions(cb, text, options)
 	cb.Popup(func(panel ui.Element) {
 		scalePopup(panel, scale)
-		// The base attaches the popup flush to the input, as the select's
-		// popup sits against its trigger.
+		// The list takes the select's dropdown placement: a gap below the
+		// input, the window's edge margin, and a height capped to the room
+		// the window has for it.
 		applyPanel(panel, dropdownMetrics(tk))
 		// The base hides the panel while it has no options yet, before the
 		// rows are made. Follow the options instead: show the panel while
@@ -130,7 +131,7 @@ func Combobox[L ui.ListValue[string]](text *ui.Signal[string], options L, p Comb
 					func(r listRow[string]) { comboboxItem(cb, r.item, choose) })
 			})
 		})
-	}, ui.Placement{})
+	}, dropdownPlacement())
 	return el
 }
 

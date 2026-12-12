@@ -64,7 +64,9 @@ func Autocomplete[L ui.ListValue[string]](value *ui.Signal[string], suggestions 
 	// the wrapper's, as in MyGo's own autocomplete, and runs only while typing.
 	cb.Popup(func(panel ui.Element) {
 		scalePopup(panel, scale)
-		// The base attaches the popup flush to the input.
+		// The list takes the select's dropdown placement: a gap below the
+		// input, the window's edge margin, and a height capped to the room
+		// the window has for it.
 		applyPanel(panel, dropdownMetrics(tk))
 		scroll := ui.ScrollView().Style(style.Shrink(1))
 		scroll.Children(func() {
@@ -74,7 +76,7 @@ func Autocomplete[L ui.ListValue[string]](value *ui.Signal[string], suggestions 
 					func(r listRow[string]) { comboboxItem(cb, r.item, nil) })
 			})
 		})
-	}, ui.Placement{})
+	}, dropdownPlacement())
 	return el
 }
 
