@@ -814,12 +814,17 @@ const (
 // paddings plus the badge's line and its two paddings. Every row takes it, so a
 // badge, taller than the body text a plain row holds, cannot change the row's
 // pitch beside its unbadged neighbours.
+//
+// The chosen row's bar is Fluent 2's selection indicator (rowIndicatorWidth and
+// rowIndicatorHeight), inset by treeBarInset so the row's rounded fill shows
+// around the bar at the leading edge.
 const (
 	treeRowPadY      float32 = 4
 	treeRowPadX              = SelectItemPadX
 	treeIndent       float32 = 16
 	treeGap                  = menuItemGap
 	treeRowMinHeight         = 2*treeRowPadY + badgeLine + 2*badgePadY
+	treeBarInset     float32 = 2
 )
 
 // The dock layout. A tabset header is 40 high: the 32 tab sits inside 4 of air
