@@ -1476,8 +1476,27 @@ func (d *iiotDemo) edgeRoute(view vui.EdgeView) graph.Path {
 	return pointsPath(pts)
 }
 
-// orthoPoints builds the elbow route between an edge's ports.
+// orthoStub is the horizontal run a wire keeps before it turns, so the elbow
+// clears the port row it left from. orthoLane separates two wires that would
+// otherwise share one vertical corridor, which reads as a single line.
+const (
+	orthoStub = 30.0
+	orthoLane = 8.0
+)
+
+// orthoPoints builds the elbow route between an edge's ports: horizontal out
+// of the source, one vertical channel between the columns, horizontal into the
+// target. The channel is chosen from the free stretches of the gap, so a long
+// wire no longer cuts through the nodes between its ends, and wires sharing a
+// corridor are nudged apart by their order. A wire with no room between the
+// columns detours on a lane clear of both nodes.
 func (d *iiotDemo) orthoPoints(id graph.EdgeID) ([]graph.Point, bool) {
+	return d.orthoPointsAmong(id, d.nodeBodies())
+}
+
+// orthoPointsAmong is orthoPoints with the node bodies already gathered, so a
+// painter can route every wire of a frame without collecting them per edge.
+func (d *iiotDemo) orthoPointsAmong(id graph.EdgeID, blocks []graph.Rect) ([]graph.Point, bool) {
 	e := d.g.Edge(id)
 	if e == nil {
 		return nil, false
@@ -1487,17 +1506,218 @@ func (d *iiotDemo) orthoPoints(id graph.EdgeID) ([]graph.Point, bool) {
 		return nil, false
 	}
 	a, b := d.portPoint(from), d.portPoint(to)
-	stub := 30.0
-	if b.X-a.X < 2*stub {
-		mx := (a.X + b.X) / 2
-		return []graph.Point{a, graph.Pt(mx, a.Y), graph.Pt(mx, b.Y), b}, true
-	}
 	if math.Abs(a.Y-b.Y) < 1 {
 		return []graph.Point{a, b}, true
 	}
-	mid := (a.Y + b.Y) / 2
-	return []graph.Point{a, graph.Pt(a.X+stub, a.Y), graph.Pt(a.X+stub, mid),
-		graph.Pt(b.X-stub, mid), graph.Pt(b.X-stub, b.Y), b}, true
+	if route, ok := d.elbowBetween(e, a, b, blocks); ok {
+		return route, true
+	}
+	return d.detourElbow(a, b, blocks), true
+}
+
+// nodeBodies returns the world rects a route must not cross. Group frames and
+// notes stay out of it: a wire crossing a zone is expected, one crossing a
+// card is not.
+func (d *iiotDemo) nodeBodies() []graph.Rect {
+	nodes := d.g.SortedNodes()
+	blocks := make([]graph.Rect, 0, len(nodes))
+	for _, n := range nodes {
+		if n.Size.W > 0 && n.Size.H > 0 {
+			blocks = append(blocks, graph.Rect{X: n.Position.X, Y: n.Position.Y, W: n.Size.W, H: n.Size.H})
+		}
+	}
+	return blocks
+}
+
+// elbowBetween routes a wire that has room to turn between its columns. It
+// walks the free stretches of the gap and keeps the channel whose route misses
+// every node body, preferring the shortest. A gap narrower than two stubs
+// takes one channel in its middle; a wire aimed backwards gets no route here.
+func (d *iiotDemo) elbowBetween(e *graph.Edge, a, b graph.Point, blocks []graph.Rect) ([]graph.Point, bool) {
+	gap := b.X - a.X
+	if gap <= 1 {
+		return nil, false
+	}
+	if gap < 2*orthoStub {
+		x := a.X + gap/2
+		route := []graph.Point{a, graph.Pt(x, a.Y), graph.Pt(x, b.Y), b}
+		if routeHits(route, blocks) == 0 {
+			return cleanRoute(route), true
+		}
+		return nil, false
+	}
+	shift := d.laneShift(e, a.X, b.X)
+	y0, y1 := math.Min(a.Y, b.Y), math.Max(a.Y, b.Y)
+	var best []graph.Point
+	bestScore := math.MaxFloat64
+	for _, span := range freeCourses(a.X+orthoStub, b.X-orthoStub, y0, y1, blocks, true) {
+		x := (span[0]+span[1])/2 + shift
+		x = math.Min(math.Max(x, span[0]+2), span[1]-2)
+		route := []graph.Point{a, graph.Pt(x, a.Y), graph.Pt(x, b.Y), b}
+		score := float64(routeHits(route, blocks))*1e6 + routeLength(route)
+		if score < bestScore {
+			best, bestScore = route, score
+		}
+	}
+	if best == nil || routeHits(best, blocks) > 0 {
+		return nil, false
+	}
+	return cleanRoute(best), true
+}
+
+// detourElbow routes a wire that cannot turn between its columns: it leaves on
+// a stub, crosses above or below both nodes on a clear lane, and comes back in
+// on the target's stub. The middle lane is the free stretch closest to the
+// wire's own row span, so the detour hugs the two nodes instead of wandering.
+func (d *iiotDemo) detourElbow(a, b graph.Point, blocks []graph.Rect) []graph.Point {
+	x0, x1 := a.X+orthoStub, b.X-orthoStub
+	if x1 < x0 {
+		x0, x1 = x1, x0
+	}
+	y0, y1 := math.Min(a.Y, b.Y), math.Max(a.Y, b.Y)
+	var best []graph.Point
+	bestScore := math.MaxFloat64
+	for _, span := range freeCourses(y0-orthoStub*4, y1+orthoStub*4, x0, x1, blocks, false) {
+		y := (span[0] + span[1]) / 2
+		if y > y0 && y < y1 {
+			continue
+		}
+		route := []graph.Point{a, graph.Pt(a.X+orthoStub, a.Y), graph.Pt(a.X+orthoStub, y),
+			graph.Pt(b.X-orthoStub, y), graph.Pt(b.X-orthoStub, b.Y), b}
+		score := float64(routeHits(route, blocks))*1e6 + routeLength(route)
+		if score < bestScore {
+			best, bestScore = route, score
+		}
+	}
+	if best == nil {
+		mid := (a.Y + b.Y) / 2
+		best = []graph.Point{a, graph.Pt(a.X+orthoStub, a.Y), graph.Pt(a.X+orthoStub, mid),
+			graph.Pt(b.X-orthoStub, mid), graph.Pt(b.X-orthoStub, b.Y), b}
+	}
+	return cleanRoute(best)
+}
+
+// laneShift keeps two wires that leave and arrive on the same columns from
+// sharing one vertical line: each takes a lane by its order among them. The
+// order follows the edges' own IDs, so the lanes do not swap while a node is
+// dragged.
+func (d *iiotDemo) laneShift(e *graph.Edge, ax, bx float64) float64 {
+	rank, total := 0, 0
+	for _, other := range d.g.SortedEdges() {
+		of, ot := d.g.Port(other.From), d.g.Port(other.To)
+		if of == nil || ot == nil {
+			continue
+		}
+		oa, ob := d.portPoint(of), d.portPoint(ot)
+		if math.Abs(oa.X-ax) > 1 || math.Abs(ob.X-bx) > 1 {
+			continue
+		}
+		total++
+		if other.ID < e.ID {
+			rank++
+		}
+	}
+	return (float64(rank) - float64(total-1)/2) * orthoLane
+}
+
+// freeCourses splits [lo, hi] into the stretches a run can use without
+// crossing a node body. vertical picks the axis: a vertical run is blocked by
+// a body's X extent, a horizontal one by its Y extent; the other axis limits
+// which bodies count, so a run beside a card does not see that card.
+func freeCourses(lo, hi, cross0, cross1 float64, blocks []graph.Rect, vertical bool) [][2]float64 {
+	type span struct{ lo, hi float64 }
+	var taken []span
+	for _, r := range blocks {
+		var a0, a1, c0, c1 float64
+		if vertical {
+			a0, a1, c0, c1 = r.X, r.Right(), r.Y, r.Bottom()
+		} else {
+			a0, a1, c0, c1 = r.Y, r.Bottom(), r.X, r.Right()
+		}
+		if c1 < cross0 || c0 > cross1 || a1 <= lo || a0 >= hi {
+			continue
+		}
+		taken = append(taken, span{math.Max(a0, lo), math.Min(a1, hi)})
+	}
+	slices.SortFunc(taken, func(p, q span) int {
+		switch {
+		case p.lo < q.lo:
+			return -1
+		case p.lo > q.lo:
+			return 1
+		}
+		return 0
+	})
+	var free [][2]float64
+	at := lo
+	for _, s := range taken {
+		if s.lo > at {
+			free = append(free, [2]float64{at, s.lo})
+		}
+		at = math.Max(at, s.hi)
+	}
+	if at < hi {
+		free = append(free, [2]float64{at, hi})
+	}
+	return free
+}
+
+// routeHits counts the node bodies a route crosses. Segments are axis-aligned,
+// so a body blocks one when the segment's fixed coordinate falls inside it on
+// one axis and its span overlaps the other.
+func routeHits(pts []graph.Point, blocks []graph.Rect) int {
+	hits := 0
+	for i := 0; i+1 < len(pts); i++ {
+		p, q := pts[i], pts[i+1]
+		for _, r := range blocks {
+			if p.Y == q.Y {
+				if p.Y > r.Y+1 && p.Y < r.Bottom()-1 &&
+					math.Max(p.X, q.X) > r.X+1 && math.Min(p.X, q.X) < r.Right()-1 {
+					hits++
+				}
+				continue
+			}
+			if p.X > r.X+1 && p.X < r.Right()-1 &&
+				math.Max(p.Y, q.Y) > r.Y+1 && math.Min(p.Y, q.Y) < r.Bottom()-1 {
+				hits++
+			}
+		}
+	}
+	return hits
+}
+
+// routeLength is the Manhattan length a route travels, the cost a channel
+// choice is measured by once it is known to be clear.
+func routeLength(pts []graph.Point) float64 {
+	total := 0.0
+	for i := 0; i+1 < len(pts); i++ {
+		total += math.Abs(pts[i+1].X-pts[i].X) + math.Abs(pts[i+1].Y-pts[i].Y)
+	}
+	return total
+}
+
+// cleanRoute drops repeated points and points that merely continue a straight
+// run, so a route has one corner per real turn and no zero-length segment for
+// the corner rounding to trip over.
+func cleanRoute(pts []graph.Point) []graph.Point {
+	out := make([]graph.Point, 0, len(pts))
+	for _, p := range pts {
+		if n := len(out); n > 0 && out[n-1] == p {
+			continue
+		}
+		out = append(out, p)
+	}
+	kept := out[:0]
+	for i, p := range out {
+		if i > 0 && i+1 < len(out) {
+			prev, next := out[i-1], out[i+1]
+			if (p.X == prev.X && p.X == next.X) || (p.Y == prev.Y && p.Y == next.Y) {
+				continue
+			}
+		}
+		kept = append(kept, p)
+	}
+	return kept
 }
 
 // portPoint mirrors the editor's port rows: left-edge inputs and right-edge
@@ -1525,7 +1745,8 @@ func pointsPath(pts []graph.Point) graph.Path {
 // drawIIoTOrtho paints the elbow with rounded corners and a small arc where an
 // elbow crosses another elbow's straight run.
 func drawIIoTOrtho(p *ui.Painter, view vui.EdgeView, d *iiotDemo, col style.Color, width float32) {
-	pts, ok := d.orthoPoints(view.Edge.ID)
+	blocks := d.nodeBodies()
+	pts, ok := d.orthoPointsAmong(view.Edge.ID, blocks)
 	if !ok {
 		return
 	}
@@ -1534,7 +1755,7 @@ func drawIIoTOrtho(p *ui.Painter, view vui.EdgeView, d *iiotDemo, col style.Colo
 		if other.ID == view.Edge.ID {
 			continue
 		}
-		op, ok := d.orthoPoints(other.ID)
+		op, ok := d.orthoPointsAmong(other.ID, blocks)
 		if !ok {
 			continue
 		}
@@ -1578,7 +1799,7 @@ func roundedElbowPath(pts []graph.Point, radius float64, jumps []graph.Point, ju
 			continue
 		}
 		dirIn := unit(b, a)
-		dirOut := unit(n, b)
+		dirOut := unit(b, n)
 		c1 := graph.Pt(b.X+dirIn.X*run, b.Y+dirIn.Y*run)
 		c2 := graph.Pt(b.X+dirOut.X*run, b.Y+dirOut.Y*run)
 		q.LineTo(float32(c1.X), float32(c1.Y))
