@@ -749,10 +749,19 @@ const (
 	// them out instead of painting a smear.
 	sliderTickMax = 101
 	// sliderThumbEdgeLift is how far the thumb's outline moves from the plain
-	// border toward the text tone. The fill sits within a few levels of the
-	// track, so the outline alone keeps the resting thumb visible; half the
+	// border toward the text tone. The disc's fill sits within a few levels of
+	// the track, so the outline alone keeps the resting thumb visible; half the
 	// step lands at the strong stroke WinUI gives its thumb.
 	sliderThumbEdgeLift float32 = 0.5
+	// sliderThumbDotSize is the accent dot inside the thumb before its pointer
+	// scale: WinUI 3's 12 ellipse on an 18 thumb, at the kit's 16. The three
+	// scales below are WinUI's steps through its states, so the dot rests a
+	// little under its base size, grows under the pointer and shrinks while
+	// pressed or dragged.
+	sliderThumbDotSize  float32 = 9
+	sliderThumbDotRest  float32 = 0.86
+	sliderThumbDotHot   float32 = 1.167
+	sliderThumbDotPress float32 = 0.71
 )
 
 // The grid view. An item takes gridItemMinWidth as its narrowest column and

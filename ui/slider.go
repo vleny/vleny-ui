@@ -43,47 +43,57 @@ func Slider(value *ui.Signal[float64], lo, hi float64, p SliderProps) ui.Element
 	}
 	s := ui.SliderBase(value, lo, hi, opts...).
 		Style(style.Height(sliderThumbSize), style.MinWidth(sliderMinWidth), style.Padding(0, sliderThumbSize/2, 0, sliderThumbSize/2))
-	// The thumb brightens while the row is hot, easing in and out instead of
-	// snapping as the pointer crosses the track. Only the colors move: the
-	// element is one thumb high, so a bigger thumb would overflow and be cut.
-	// WinUI 3 grows its thumb on the normal step under the pointer and settles
-	// it back on the fast one, so the way in and the way out differ.
+	// WinUI 3's thumb is a neutral disc around an accent dot: the dot grows as
+	// the pointer arrives, shrinks while pressed, and a drag holds the press,
+	// so a held thumb reads as held. Only the dot and the colors move: the
+	// element is one thumb high, so a bigger disc would overflow and be cut.
 	hover, press := choicePointerSignals(s)
-	hot := ui.NewAnimated(0, ui.Animation{Duration: MotionFast, Ease: EaseEnter})
-	ui.Watch(func() bool { return hover.Get() || press.Get() }, func(on, _ bool) {
-		a := ui.Animation{Duration: MotionFast, Ease: EaseEnter}
-		if on {
-			a.Duration = MotionNormal
-		}
-		hot.Animate(onAmount(on), a)
-	})
+	state := sliderPointerState(hover, press)
 	s.Draw(func(pl *ui.Painter, r ui.Rect) {
 		tk := theme.OfPainter(pl)
 		rtl := ui.Current().Direction() == ui.RightToLeft
 		// The painter gates the pointer state: MyGo still tells the slider's
-		// OnHover of the pointer while it is disabled, so the animated amount
-		// can be hot, but a disabled slider keeps its rest thumb.
-		sliderPaint(pl, r, tk, value.Peek(), lo, hi, p.Step, rtl, choicePointerPaint(pl, hot.Peek()), p.Ticks)
+		// OnHover of the pointer while it is disabled, so the animated state can
+		// be hot, but a disabled slider keeps its rest thumb.
+		sliderPaint(pl, r, tk, value.Peek(), lo, hi, p.Step, rtl, choicePointerPaint(pl, state.Peek()), p.Ticks)
 	})
-	// Draw does not follow the signals it reads, so the value and the hot
-	// amount each ask for a repaint as they move.
+	// Draw does not follow the signals it reads, so the value and the pointer
+	// state each ask for a repaint as they move.
 	ui.Effect(func() {
 		value.Get()
 		s.Repaint()
 	})
 	ui.Effect(func() {
-		hot.Get()
+		state.Get()
 		s.Repaint()
 	})
 	return s
 }
 
+// sliderPointerState follows a slider's pointer look as an amount from 0 at
+// rest through 1 under the pointer to 2 pressed. The thumb's dot and the
+// track's fill both read it. WinUI 3 plays the moves between the states on its
+// normal step and the return to rest on the fast one, so the way in and the way
+// out differ.
+func sliderPointerState(hover, press *ui.Signal[bool]) *ui.Animated {
+	state := ui.NewAnimated(0, ui.Animation{Duration: MotionFast, Ease: EaseEnter})
+	ui.Watch(func() float32 { return choicePointerTarget(hover, press) }, func(to, _ float32) {
+		a := ui.Animation{Duration: MotionNormal, Ease: EaseEnter}
+		if to == 0 {
+			a.Duration = MotionFast
+		}
+		state.Animate(to, a)
+	})
+	return state
+}
+
 // sliderPaint draws the track across the padded content box, the filled part
 // from the low end to the thumb, the ticks under the track when ticks is set,
 // and the thumb on top. rightToLeft places lo at the right, so the fill runs
-// from the right edge to the thumb. hot is how far the thumb is toward its
-// hover look, and step is the spacing the ticks follow.
-func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi, step float64, rightToLeft bool, hot float32, ticks bool) {
+// from the right edge to the thumb. state is the pointer's, from 0 at rest
+// through 1 under the pointer to 2 pressed, and step is the spacing the ticks
+// follow.
+func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi, step float64, rightToLeft bool, state float32, ticks bool) {
 	trackW := r.W - sliderThumbSize
 	if trackW <= 0 || r.H <= 0 {
 		return
@@ -96,13 +106,15 @@ func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi, ste
 	pl.Fill(ui.Rect{X: trackX, Y: trackY, W: trackW, H: sliderTrackHeight},
 		tk.FillSubtle, radius)
 
+	hot, pressed := choicePointerAmounts(state)
+	fill := pointerStep(tk.Accent, tk.AccentHover, tk.AccentActive, hot, pressed)
 	center := sliderThumbX(trackX, trackW, value, lo, hi, rightToLeft)
 	if rightToLeft {
 		if w := trackX + trackW - center; w > 0 {
-			pl.Fill(ui.Rect{X: center, Y: trackY, W: w, H: sliderTrackHeight}, tk.Accent, radius)
+			pl.Fill(ui.Rect{X: center, Y: trackY, W: w, H: sliderTrackHeight}, fill, radius)
 		}
 	} else if w := center - trackX; w > 0 {
-		pl.Fill(ui.Rect{X: trackX, Y: trackY, W: w, H: sliderTrackHeight}, tk.Accent, radius)
+		pl.Fill(ui.Rect{X: trackX, Y: trackY, W: w, H: sliderTrackHeight}, fill, radius)
 	}
 
 	if ticks {
@@ -115,19 +127,44 @@ func sliderPaint(pl *ui.Painter, r ui.Rect, tk *theme.Tokens, value, lo, hi, ste
 		W: sliderThumbSize,
 		H: sliderThumbSize,
 	}
-	fill, edge := sliderThumbLook(tk, hot)
-	pl.Fill(thumb, fill, sliderThumbSize/2)
-	pl.Border(thumb, edge, 1, sliderThumbSize/2)
+	sliderThumbPaint(pl, tk, thumb, state)
 }
 
-// sliderThumbLook returns the thumb's fill and outline at hot, how far it is
-// toward its hover look: the neutral elevated disc at 0, the accent disc at 1.
-// The disc's fill sits within a few levels of the track, so the outline takes
-// the strong step; the plain border would leave the resting thumb almost
-// invisible against the track.
-func sliderThumbLook(tk *theme.Tokens, hot float32) (fill, edge style.Color) {
-	return theme.Mix(tk.SurfaceRaised, tk.SurfaceOverlay, hot),
-		theme.Mix(tk.BorderHover(sliderThumbEdgeLift), tk.Accent, hot)
+// sliderThumbPaint draws a slider's thumb in r: the neutral disc WinUI 3 puts
+// around an accent dot, its outline, and the dot. state is the pointer's, from
+// 0 at rest through 1 under the pointer to 2 pressed; the dot's fill steps
+// through the accent's pointer tones and its size follows the pointer, so a
+// held thumb reads as held.
+func sliderThumbPaint(pl *ui.Painter, tk *theme.Tokens, r ui.Rect, state float32) {
+	disc, edge, dot := sliderThumbLook(tk, state)
+	pl.Fill(r, disc, r.H/2)
+	pl.Border(r, edge, 1, r.H/2)
+	hot, press := choicePointerAmounts(state)
+	d := sliderThumbDot(hot, press)
+	pl.Fill(ui.Rect{X: r.X + (r.W-d)/2, Y: r.Y + (r.H-d)/2, W: d, H: d}, dot, d/2)
+}
+
+// sliderThumbLook returns the thumb's disc fill, its outline and its accent
+// dot's fill at pointer state state. The disc and its outline hold still, as
+// WinUI 3's do: the dot carries the state. The disc's fill sits within a few
+// levels of the track, so the outline takes the strong step; the plain border
+// would leave the resting thumb almost invisible against the track.
+func sliderThumbLook(tk *theme.Tokens, state float32) (disc, edge, dot style.Color) {
+	hot, press := choicePointerAmounts(state)
+	return tk.SurfaceRaised,
+		tk.BorderHover(sliderThumbEdgeLift),
+		pointerStep(tk.Accent, tk.AccentHover, tk.AccentActive, hot, press)
+}
+
+// sliderThumbDot returns the accent dot's diameter at hot and press, each from
+// 0 to 1. WinUI 3 grows its inner thumb from 12 to 14 under the pointer and
+// shrinks it to 10 while pressed; the kit's smaller thumb takes the same three
+// scales.
+func sliderThumbDot(hot, press float32) float32 {
+	scale := sliderThumbDotRest +
+		(sliderThumbDotHot-sliderThumbDotRest)*hot +
+		(sliderThumbDotPress-sliderThumbDotHot)*press
+	return sliderThumbDotSize * scale
 }
 
 // sliderThumbX returns the physical center x of the thumb on a track starting
