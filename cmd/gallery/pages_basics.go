@@ -331,7 +331,6 @@ func drawCommandBar(g *gallery) {
 					{Label: "设置", Icon: vui.Icon("settings"), Action: func() { g.lastAction.Set("打开设置") }},
 					{Label: "关于", Icon: vui.Icon("info"), Action: func() { g.lastAction.Set("关于") }},
 				},
-				MoreLabel: "更多命令",
 			})
 		})
 
