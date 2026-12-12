@@ -176,8 +176,12 @@ const (
 // The anchored overlays. A popover and a select's popup share the elevated
 // surface, the large corner and the overlay shadow, whose one-pixel ring is
 // the panel's only outline; the popover pads 6 and hangs 6 from its anchor,
-// while the select's popup pads 4 and sits flush against its trigger, as
-// WinUI's drop-down does. The select's trigger takes InlineHeight and
+// while the select's popup pads 4 and hangs dropdownGap from its trigger.
+// WinUI lays the chosen option over the trigger; MyGo's anchored layer places
+// a panel beside its anchor and cannot offset it by a row's place, so the kit
+// falls back to the standard drop-down: the gap keeps the panel's ring off the
+// trigger's, and dropdownEdgeMargin keeps it off the window's edges. The
+// select's trigger takes InlineHeight and
 // controlPadY/controlPadX, so it lines up with an input; its options pad 6 by
 // 8, a looser line and a tighter inset than the trigger, so a stack of labels
 // reads as one column. A chosen option marks its leading edge with a 3 by 16
@@ -196,8 +200,16 @@ const (
 	// selectPopupMaxHeight caps the popup before it scrolls: WinUI's
 	// MaxDropDownHeight, about fifteen option rows and the panel's inset.
 	selectPopupMaxHeight float32 = 504
-	SelectItemPadY       float32 = 6
-	SelectItemPadX       float32 = 8
+	// dropdownGap separates a dropdown's panel from its trigger. A flush panel
+	// doubles the two borders into one thick line; 4 leaves the trigger's ring
+	// and the panel's apart, as the kit's other floating surfaces do.
+	dropdownGap float32 = 4
+	// dropdownEdgeMargin keeps a dropdown this far from the window's edges
+	// when it has to move along to fit, past the shared 4. It also bounds the
+	// panel's height to the room it finds.
+	dropdownEdgeMargin float32 = 8
+	SelectItemPadY     float32 = 6
+	SelectItemPadX     float32 = 8
 	// selectPillWidth and selectPillHeight size the bar that marks the
 	// chosen option at its leading edge. They are WinUI's ComboBoxItem pill.
 	selectPillWidth  float32 = 3
