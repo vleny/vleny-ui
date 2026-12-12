@@ -1,6 +1,9 @@
 package vlenyui
 
 import (
+	"sync"
+
+	"github.com/egoist/mygo"
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -65,28 +68,26 @@ type CommandBarProps struct {
 	// Primary are the commands in the bar, in importance order. The last ones
 	// move into MyGo's overflow when the window is too narrow.
 	Primary []CommandBarItem
-	// Secondary are the rows of the trailing "…" menu: a shortcut, a check
-	// mark, a radio, a submenu or a danger color. The menu is one MyGo draws in
-	// the window; its rows take the kit's menu metrics, while the base draws
-	// their highlight and marks.
+	// Secondary are the commands that live in the bar's overflow menu, after
+	// the primary commands that did not fit: a shortcut, a check mark, a
+	// radio, a submenu or a danger color. They take the overflow menu's look,
+	// which the base draws, and show even when every primary command fits. A
+	// system menu shows their labels, icons, checks and submenus, but not the
+	// danger color or the shortcut text, which only drawn menus paint.
 	Secondary []MenuItemProps
-	// MoreLabel names the "…" trigger for assistive technology and shows as
-	// its tooltip. Give it when Secondary is not empty.
-	MoreLabel string
 }
 
 // CommandBar draws a WinUI-style command band: primary commands aligned to the
-// trailing edge, and a trailing "…" that opens the secondary commands. MyGo's
-// Toolbar owns the keys, focus, accessible toolbar role and responsive
-// overflow; the kit owns the command look and the secondary menu.
+// trailing edge, and one overflow at its end holding the commands that did not
+// fit and the secondary commands. MyGo's Toolbar owns the keys, focus,
+// accessible toolbar role, responsive overflow and its menu; the kit owns the
+// command look.
 //
 // The band keeps WinUI's closed, compact look. Labels are visible at rest;
 // bottom labels take a 36-high column so the band stays 44 high. CommandBar
 // does not reproduce CommandBar's open state, its Minimal and Hidden modes or
-// its Content area. When the window is too narrow, MyGo moves the trailing
-// commands, including "…", into its own "»" menu, so the secondary commands
-// sit one level deeper behind "…"; merging them into one menu waits on a
-// Toolbar overflow hook.
+// its Content area. The secondary commands are set apart from the primary ones
+// by a rule, so a narrow window never nests one menu behind another.
 func CommandBar(p CommandBarProps) ui.Element {
 	padY := float32(toolbarPaddingY)
 	if p.LabelPosition == CommandLabelBottom {
@@ -100,7 +101,11 @@ func CommandBar(p CommandBarProps) ui.Element {
 			commandBarItem(it, p.LabelPosition)
 		}
 		if len(p.Secondary) > 0 {
-			commandBarMore(p.MoreLabel, p.Secondary)
+			// The base shows the overflow whatever fits, because the secondary
+			// commands always belong there.
+			ui.ToolbarOverflow(func(m *ui.Menu) {
+				commandBarSecondary(m, p.Secondary)
+			})
 		}
 	})
 }
@@ -225,25 +230,70 @@ func commandGlyph(svg *ui.SVG, fg s.Color) {
 	).AccessHidden(true)
 }
 
-// commandBarMore draws the trailing "…" that opens the secondary commands. It
-// is the last control in the body, so MyGo moves it into the overflow first on
-// a narrow bar; the secondary commands stay reachable below the overflow
-// button, as a menu button's menu does.
-func commandBarMore(label string, items []MenuItemProps) {
-	open := detachedState(func() bool { return false })
-	b := Menu(open, items, nil)
-	StyleActionIcon(b, Icon("ellipsis"), ActionIconProps{
-		Title:     label,
-		GlyphSize: commandGlyphSize,
-		BlockSize: InlineHeight,
-	})
-	// The trigger's look is built once; whether it is open is a binding, so
-	// opening the menu keeps the active fill without remaking the button.
-	b.Style(commandBarMoreActive(open.Get))
+// commandBarSecondary fills the toolbar's overflow menu with the secondary
+// commands, after the primary ones that did not fit. The base sets the
+// secondary rows apart with a rule, so the two sets do not blend into one
+// list. A row with its own Action reports through it; the menu's onPick is
+// not used, since the base numbers the overflow's rows itself.
+func commandBarSecondary(m *ui.Menu, items []MenuItemProps) {
+	for _, it := range items {
+		if it.Separator {
+			m.Separator()
+			continue
+		}
+		var row *ui.MenuItem
+		parent := len(it.Submenu) > 0 && !it.Checkbox && !it.Radio
+		if parent {
+			row = m.Submenu(it.Label, func(sub *ui.Menu) {
+				commandBarSecondary(sub, it.Submenu)
+			})
+		} else {
+			row = m.Item(it.Label)
+			if it.Checkbox || it.Radio {
+				row.Checked(it.Checked)
+				if it.Radio {
+					row.Radio(true)
+				}
+			}
+		}
+		row.Disabled(it.Disabled)
+		if it.Danger {
+			row.Danger()
+		}
+		if it.Shortcut != "" {
+			row.Trailing(it.Shortcut)
+		}
+		if it.Icon != nil {
+			if glyph := menuGlyph(it.Icon); glyph != nil {
+				row.Icon(glyph)
+			}
+		}
+		if it.Action != nil && !parent {
+			row.OnClick(it.Action)
+		}
+	}
 }
 
-// commandBarMoreActive holds the icon button's active fill while active is
-// true, keeping every pointer state StyleActionIcon set.
-func commandBarMoreActive(active func() bool) s.Attr {
-	return s.When(active, s.Background(actionIconFill(ActionIconBorderless, true, buttonRest)))
+// menuGlyph turns a kit icon into the image a menu row shows. The icon is drawn
+// as a template, so the menu paints it in its own text tone. A nil SVG or one
+// without a size draws no glyph, as a menu row without an icon.
+//
+// The image is rasterized once per SVG and kept: the menu is rebuilt each time
+// it opens, and the same embedded icon comes back every time.
+func menuGlyph(svg *ui.SVG) ui.MenuIcon {
+	if svg == nil {
+		return nil
+	}
+	if icon, ok := menuGlyphCache.Load(svg); ok {
+		return icon.(ui.MenuIcon)
+	}
+	icon, err := mygo.NewMenuIconSVG(svg, true)
+	if err != nil {
+		return nil
+	}
+	menuGlyphCache.Store(svg, icon)
+	return icon
 }
+
+// menuGlyphCache keeps the rasterized menu image of each icon by its SVG.
+var menuGlyphCache sync.Map

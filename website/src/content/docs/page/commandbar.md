@@ -1,6 +1,6 @@
 ---
 title: "CommandBar"
-summary: "命令带：图标与标签、切换、菜单与尾部 secondary 溢出。"
+summary: "命令带：图标与标签、切换、菜单与合并的 secondary 溢出。"
 entries:
   - "CommandBar"
   - "CommandBarProps"
@@ -21,7 +21,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#CommandBar"
 
 ### CommandBar
 
-primary 命令靠右排，放不下的从尾部进入基座溢出；secondary 命令只出现在尾部的 `…` 菜单里。键盘、焦点、toolbar 角色与响应式溢出仍归 `Toolbar` 的基座，`CommandBar` 只固定命令的外观与分组。
+primary 命令靠右排，放不下的从尾部进入基座溢出；secondary 命令始终在同一个溢出菜单里，排在放不下的 primary 之后、由一条分隔线隔开。键盘、焦点、toolbar 角色与响应式溢出仍归 `Toolbar` 的基座，`CommandBar` 只固定命令的外观与分组。
 
 ```go title="view.go"
 pin := ui.NewSignal(true)
@@ -42,7 +42,6 @@ vui.CommandBar(vui.CommandBarProps{
 		{Label: "设置", Icon: vui.Icon("settings"), Action: openSettings},
 		{Label: "关于", Icon: vui.Icon("info")},
 	},
-	MoreLabel: "更多命令",
 })
 ```
 
@@ -75,8 +74,7 @@ func CommandBar(p CommandBarProps) ui.Element
 | Label | string | 命令带的无障碍名称；空字符串不命名。 |
 | LabelPosition | CommandLabelPosition | primary 标签的位置；零值为 `CommandLabelRight`。 |
 | Primary | []CommandBarItem | 栏内命令，按重要程度排列；尾部命令先进入溢出。 |
-| Secondary | []MenuItemProps | 只出现在 `…` 菜单里的行，沿用 `Menu` 的图标、快捷键、复选、子菜单与危险色。 |
-| MoreLabel | string | `…` 触发器的无障碍名与提示；`Secondary` 非空时必须给出。 |
+| Secondary | []MenuItemProps | 始终在溢出菜单里的行，排在放不下的 primary 之后；沿用 `Menu` 的图标、快捷键、复选、子菜单与危险色。系统菜单只显示标签、图标、复选与子菜单，不画危险色与快捷键文字。 |
 
 ### CommandBarItem
 
@@ -105,7 +103,7 @@ func CommandBar(p CommandBarProps) ui.Element
 
 - 建在 `Toolbar` 上：整条带是一个 Tab 停靠点，左右与 Home/End 在命令间移动，读屏看到一个 toolbar。
 - primary 命令靠右；`CommandBarItem.Separator` 用 `ColumnRule` 分组，分组的语义只在栏内，进入溢出后不再保留分隔。
-- secondary 命令只在 `…` 里。窄窗口下 MyGo 会先把 `…` 收进自己的 `»` 菜单，选择那一行会在 `»` 下方打开 secondary 菜单；合并成一个菜单需要基座提供溢出钩子。
+- secondary 命令进基座的溢出菜单：窗口够宽时它只为 secondary 出现，变窄时放不下的 primary 排在它前面，两者之间由分隔线隔开，始终只有一个菜单层级。
 - `Menu` 优先于 `On`，`On` 优先于普通动作。菜单行没有 `onPick`，需要回调的行自己给 `Action`。
 - 不提供开合态、`Content` 槽、`Minimal` 与 `Hidden` 显示模式；标签在静止态就显示。
 - 与 `Toolbar` 的分工：命令同构、需要标签位置与 secondary 时用 `CommandBar`；需要搜索框、筛选器或任意控件时用 `Toolbar`。

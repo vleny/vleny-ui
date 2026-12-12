@@ -1,12 +1,11 @@
 package vlenyui
 
 import (
+	"slices"
 	"testing"
 
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
-
-	"github.com/vleny/vleny-ui/theme"
 )
 
 // commandBarView shows one command bar for the tests below.
@@ -136,8 +135,9 @@ func TestCommandBarMenuCommand(t *testing.T) {
 	}
 }
 
-// The trailing "…" is named by MoreLabel and opens the secondary rows; an icon
-// on a row does not take its name away.
+// The secondary commands live in the toolbar's overflow menu, which shows even
+// when every primary command fits; an icon on a row does not take its name
+// away.
 func TestCommandBarSecondary(t *testing.T) {
 	picked := ""
 	tt := commandBarView(CommandBarProps{
@@ -147,16 +147,18 @@ func TestCommandBarSecondary(t *testing.T) {
 			{Label: "Settings", Icon: Icon("settings"), Action: func() { picked = "Settings" }},
 			{Label: "About", Icon: Icon("info")},
 		},
-		MoreLabel: "More commands",
 	})
 
-	if _, ok := tt.AccessByRole(ui.RoleMenuButton, "More commands"); !ok {
-		t.Fatal("the bar has no overflow menu button named More commands")
+	if _, ok := tt.AccessByRole(ui.RoleMenuButton, "More"); !ok {
+		t.Fatal("the bar has no overflow menu button")
 	}
-	if err := tt.Click("More commands"); err != nil {
+	if err := tt.Click("More"); err != nil {
 		t.Fatal(err)
 	}
-	if err := tt.Click("Settings"); err != nil {
+	if got := tt.Menu(); !slices.Equal(got, []string{"Settings", "About"}) {
+		t.Fatalf("the overflow menu shows %v, want [Settings About]", got)
+	}
+	if err := tt.ChooseMenuItem("Settings"); err != nil {
 		t.Fatal(err)
 	}
 	if picked != "Settings" {
@@ -256,8 +258,9 @@ func TestCommandBarDisabled(t *testing.T) {
 	}
 }
 
-// On a narrow bar MyGo moves the commands, including "…", into its own
-// overflow. The secondary rows stay reachable through the "…" row.
+// On a narrow bar the primary commands that do not fit and the secondary
+// commands share one overflow menu: the primary set first, the secondary set
+// apart by a rule.
 func TestCommandBarNarrowKeepsSecondaryReachable(t *testing.T) {
 	picked := ""
 	tt := ui.NewTester(func() {
@@ -273,7 +276,6 @@ func TestCommandBarNarrowKeepsSecondaryReachable(t *testing.T) {
 				Secondary: []MenuItemProps{
 					{Label: "Settings", Action: func() { picked = "Settings" }},
 				},
-				MoreLabel: "More commands",
 			})
 		})
 	}, 400, 200)
@@ -284,32 +286,18 @@ func TestCommandBarNarrowKeepsSecondaryReachable(t *testing.T) {
 	if err := tt.Click("More"); err != nil {
 		t.Fatal(err)
 	}
-	// The overflow menu is the system's; the "…" button is an item in it.
-	// Choosing that item opens the secondary rows below the overflow button,
-	// and choosing one runs its action and closes it.
-	if err := tt.ChooseMenuItem("More commands"); err != nil {
-		t.Fatalf("opening the secondary menu from the overflow: %v", err)
+	items := tt.Menu()
+	at := slices.Index(items, "Settings")
+	if at < 0 {
+		t.Fatalf("the overflow menu shows %v, want Settings in it", items)
 	}
-	tt.Frame()
-	tt.Frame()
-	if err := tt.Click("Settings"); err != nil {
+	if at < 2 || items[at-1] != "-" {
+		t.Fatalf("the overflow menu shows %v, want a primary command then a rule before Settings", items)
+	}
+	if err := tt.ChooseMenuItem("Settings"); err != nil {
 		t.Fatalf("choosing Settings: %v", err)
 	}
 	if picked != "Settings" {
 		t.Errorf("choosing Settings reported %q, want Settings", picked)
-	}
-}
-
-// The "…" trigger holds the icon button's active fill while its menu is open,
-// and keeps the ordinary pointer-state fills for the binding to switch with.
-func TestCommandBarMoreActiveFill(t *testing.T) {
-	if got := actionIconFill(ActionIconBorderless, false, buttonRest); got != s.Transparent {
-		t.Errorf("a closed trigger fills %v, want transparent", got)
-	}
-	if got := actionIconFill(ActionIconBorderless, true, buttonRest); got != theme.Fill {
-		t.Errorf("an open trigger fills %v, want the hover step", got)
-	}
-	if got := actionIconFill(ActionIconBorderless, true, buttonActive); got != theme.FillStrong {
-		t.Errorf("a pressed open trigger fills %v, want the pressed step", got)
 	}
 }
