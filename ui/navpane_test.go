@@ -461,3 +461,141 @@ func TestNavRowFocusPaintsACue(t *testing.T) {
 		t.Error("keyboard focus on a nav row painted no cue")
 	}
 }
+
+// A row fills under the pointer and takes a quieter fill while pressed, as
+// WinUI 3's navigation items do.
+func TestNavRowFillsOnHoverAndPress(t *testing.T) {
+	selected := ui.NewSignal("")
+	tt := ui.NewTester(func() {
+		nav := NavPane(selected, NavPaneProps{Label: "Nav"})
+		nav.Root.Children(func() {
+			nav.Item("a", "Alpha", NavItemProps{})
+		})
+	}, 300, 300)
+	row, ok := tt.Find("Alpha")
+	if !ok {
+		t.Fatal("no row")
+	}
+	tt.Frame()
+	rest := tt.Image()
+	tt.MoveTo(row.Center())
+	hovered := tt.Image()
+	if bytes.Equal(rest.Pix, hovered.Pix) {
+		t.Error("the pointer over a row painted no fill")
+	}
+	tt.PressButton(row.Center(), 0, 1)
+	pressed := tt.Image()
+	if bytes.Equal(hovered.Pix, pressed.Pix) {
+		t.Error("a pressed row painted no fill of its own")
+	}
+	tt.ReleaseButton(row.Center(), 0)
+}
+
+// A foldable section's heading is a row of the pane: it takes the pointer's
+// hover and press fills, folds the group on a click anywhere on it, and reports
+// itself to assistive technology as a tree item that expands.
+func TestNavSectionHeadIsARow(t *testing.T) {
+	open := ui.NewSignal(false)
+	tt := ui.NewTester(func() {
+		nav := NavPane(ui.NewSignal(""), NavPaneProps{Label: "Nav"})
+		nav.Root.Children(func() {
+			nav.Section("Folders", open, func() {
+				nav.Item("archive", "Archive", NavItemProps{})
+			})
+			nav.Section("Layout", nil, func() {
+				nav.Item("grid", "Grid", NavItemProps{})
+			})
+		})
+	}, 300, 300)
+	head, ok := tt.AccessByRole(ui.RoleTreeItem, "Folders")
+	if !ok {
+		t.Fatal("no heading named Folders")
+	}
+	if head.Expanded {
+		t.Error("a closed group's heading is reported expanded")
+	}
+	row, ok := tt.Find("Folders")
+	if !ok {
+		t.Fatal("no heading labeled Folders")
+	}
+	if !near(head.Bounds.H, InlineHeight) {
+		t.Errorf("the heading is %v high, want the InlineHeight row %v", head.Bounds.H, InlineHeight)
+	}
+
+	tt.Frame()
+	rest := tt.Image()
+	tt.MoveTo(row.Center())
+	hovered := tt.Image()
+	if bytes.Equal(rest.Pix, hovered.Pix) {
+		t.Error("the pointer over the heading drew no fill")
+	}
+	tt.PressButton(row.Center(), 0, 1)
+	pressed := tt.Image()
+	if bytes.Equal(hovered.Pix, pressed.Pix) {
+		t.Error("a pressed heading drew the hover's fill alone")
+	}
+	tt.ReleaseButton(row.Center(), 0)
+	if !open.Get() {
+		t.Error("a click on the heading did not fold the group open")
+	}
+	if !tt.HasText("Archive") {
+		t.Error("the group's row did not show as the heading opened it")
+	}
+	if info, _ := tt.AccessByRole(ui.RoleTreeItem, "Folders"); !info.Expanded {
+		t.Error("the open group's heading is not reported expanded")
+	}
+}
+
+// The heading's top edge lines up with the pane's other rows, and its title
+// starts where the rows under it start once they are indented.
+func TestNavSectionHeadAlignsWithRows(t *testing.T) {
+	open := ui.NewSignal(true)
+	tt := ui.NewTester(func() {
+		nav := NavPane(ui.NewSignal(""), NavPaneProps{Label: "Nav"})
+		nav.Root.Children(func() {
+			nav.Item("top", "Top", NavItemProps{})
+			nav.Section("Folders", open, func() {
+				nav.Item("archive", "Archive", NavItemProps{})
+			})
+		})
+	}, 300, 300)
+	top, _ := tt.AccessByRole(ui.RoleTreeItem, "Top")
+	head, _ := tt.AccessByRole(ui.RoleTreeItem, "Folders")
+	row, _ := tt.AccessByRole(ui.RoleTreeItem, "Archive")
+	if !near(head.Bounds.H, top.Bounds.H) {
+		t.Errorf("the heading is %v high, the rows %v", head.Bounds.H, top.Bounds.H)
+	}
+	if !near(head.Bounds.X, top.Bounds.X) {
+		t.Errorf("the heading starts at %v, the rows at %v", head.Bounds.X, top.Bounds.X)
+	}
+	if !near(row.Bounds.X, head.Bounds.X+navSectionIndent) {
+		t.Errorf("a section row starts at %v, want the heading's %v plus the %v indent",
+			row.Bounds.X, head.Bounds.X, navSectionIndent)
+	}
+}
+
+// Rows under a foldable section still report the level a section adds, though
+// the kit's own heading replaces MyGo's.
+func TestNavSectionRowsReportTheirLevel(t *testing.T) {
+	open := ui.NewSignal(true)
+	tt := ui.NewTester(func() {
+		nav := NavPane(ui.NewSignal(""), NavPaneProps{Label: "Nav"})
+		nav.Root.Children(func() {
+			nav.Item("top", "Top", NavItemProps{})
+			nav.Section("Folders", open, func() {
+				nav.Item("archive", "Archive", NavItemProps{})
+			})
+		})
+	}, 300, 300)
+	top, _ := tt.AccessByRole(ui.RoleTreeItem, "Top")
+	archive, _ := tt.AccessByRole(ui.RoleTreeItem, "Archive")
+	head, _ := tt.AccessByRole(ui.RoleTreeItem, "Folders")
+	if archive.Level <= top.Level {
+		t.Errorf("a section row is at level %d, a pane row at %d; want it deeper",
+			archive.Level, top.Level)
+	}
+	if head.Level != top.Level {
+		t.Errorf("the heading is at level %d, the pane's rows at %d; want them even",
+			head.Level, top.Level)
+	}
+}

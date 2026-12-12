@@ -40,6 +40,9 @@ type NavPaneParts struct {
 	selected *ui.Signal[string]
 	// folded draws every Item as a rail row.
 	folded bool
+	// depth is how many sections the kit is building rows under, so Item can
+	// report a row's level to assistive technology.
+	depth int
 	// rows are the rows built under this pane, which its choice bar places
 	// itself over.
 	rows *navRows
@@ -49,12 +52,12 @@ type NavPaneParts struct {
 // makes under Root, of which selected is the ID of the chosen one. The kit
 // fixes only the frame: the width, an 8 inset, a 2 gap, the container surface
 // and the full height its parent leaves room for. MyGo owns the click and key
-// choices, the first-letter jump, the tree role, the hover fill and the focus
-// ring; the kit owns the chosen row's look: the accent bar the pane draws over
-// the rows, the heavier label and no fill of its own, as Fluent 2's nav marks
-// the active page, with WinUI 3's travel between rows when the choice moves.
-// The caller decides the sections, the items, their icons and their order: the
-// kit keeps no page list, navigation model or ordering.
+// choices, the first-letter jump, the tree role and the focus ring; the kit
+// owns the row's look: the pointer's hover and press fills, the quiet fill of
+// the chosen row, and the accent bar the pane draws over it, as WinUI 3's
+// NavigationView marks the active page, with its travel between rows when the
+// choice moves. The caller decides the sections, the items, their icons and
+// their order: the kit keeps no page list, navigation model or ordering.
 //
 // The parts are made at the view, as MyGo's are: Root attaches to the current
 // parent, and Item and Section attach their rows wherever they are called. The
@@ -179,98 +182,90 @@ func (r *navRows) find(id string) (ui.Element, bool) {
 }
 
 // Section makes a group of items under title in the current parent, shown
-// while open is true; a nil open keeps the section open. A non-nil open makes
-// the group foldable and gives its heading a chevron that stays visible,
-// turning as the group opens, as Fluent 2's navigation groups show one. The
-// rows sit in from the heading under a hairline guide, so the title and the
-// rows it holds read as two levels rather than as rows of one list. A nil body
-// draws an empty group, so a section can appear before its items exist. MyGo
-// owns the heading's toggle and its level for assistive technology.
+// while open is true; a nil open keeps the section open under MyGo's plain
+// heading. A non-nil open makes the group expandable, as WinUI 3's navigation
+// groups are: its heading is a row of the pane, with the title, the chevron and
+// the fills a row takes, and a click folds and unfolds the group. The rows sit
+// in from the heading under a hairline guide, so the title and the rows it
+// holds read as two levels rather than as rows of one list. A nil body draws an
+// empty group, so a section can appear before its items exist.
 //
 // The body makes the items with Item, as the pane's Root does. A foldable
-// section is spaced 12 from what precedes it by the kit, so its chevron sits
-// on the heading wherever the caller puts the section.
+// section is spaced 12 from what precedes it by the kit, so its heading lines
+// up with the rows wherever the caller puts the section.
 func (n *NavPaneParts) Section(title string, open *ui.Signal[bool], body func()) ui.Element {
 	if body == nil {
 		body = func() {}
 	}
-	build := func() ui.Element {
-		return ui.SidebarSection(title, open, func() {
-			// The guide is drawn over the rows so their hover fill cannot cover
-			// it, and it spans only the rows, so it leaves with them as the
-			// section folds.
-			group := ui.Column().Style(
-				s.Width(s.Fill), s.Gap(navPaneGap), s.PaddingLeft(navSectionIndent),
-			)
-			group.DrawOver(func(pl *ui.Painter, r ui.Rect) {
-				if r.H <= 0 {
-					return
-				}
-				t := theme.OfPainter(pl)
-				pl.Fill(ui.Rect{X: r.X + navSectionGuideInset, Y: r.Y, W: ruleHeight, H: r.H}, t.BorderHairline, 0)
-			})
-			group.Children(body)
-		})
-	}
 	if open == nil {
-		return build()
+		return ui.SidebarSection(title, nil, func() { n.sectionBody(body) })
 	}
-	// MyGo pads a section 12 above unless it is the first child of the pane,
-	// and an absolutely placed chevron is not moved by that padding, so a
-	// padded heading would leave the base's hover arrow below the cover.
-	// Keeping a foldable section inside a box the kit pads itself puts the
-	// section's top edge on the heading, where the cover below sits.
-	wrap := ui.Box().Style(s.NoShrink(true), s.Padding(navSectionGap, 0, 0, 0))
-	var sec ui.Element
-	wrap.Children(func() {
-		sec = build()
-		navSectionChevron(sec, open)
+	// MyGo pads a section 12 above unless it is the first child of the pane;
+	// the kit pads a foldable section itself so the gap is the same at every
+	// position and the heading keeps the row's own edge.
+	root := ui.Box().Style(s.NoShrink(true), s.Padding(navSectionGap, 0, 0, 0))
+	root.Children(func() {
+		navSectionHead(title, open)
+		ui.Show(open, func() { n.sectionBody(body) })
 	})
-	return sec
+	return root
 }
 
-// navSectionChevron keeps the disclosure chevron of a foldable section shown at
-// rest. MyGo's SidebarSection paints its own arrow only while the pointer rests
-// on the heading, so a group that folds reads as a plain label. The kit covers
-// the base's square with the pane surface and draws the chevron there, turning
-// it as the group opens; the cover takes no pointer input, so the heading still
-// gets the click. The heading's toggle and expanded state stay MyGo's.
-func navSectionChevron(sec ui.Element, open *ui.Signal[bool]) {
-	c := ui.Current()
-	rtl := ui.Untrack(c.Direction) == ui.RightToLeft
+// sectionBody builds a section's rows under its heading: one step in from the
+// heading, with a hairline joining the two levels. The guide is drawn over the
+// rows so their hover fill cannot cover it, and it spans only the rows, so it
+// leaves with them as the section folds. The rows count as one level deeper for
+// assistive technology, which MyGo cannot read without its own section heading.
+func (n *NavPaneParts) sectionBody(body func()) {
+	group := ui.Column().Style(
+		s.Width(s.Fill), s.Gap(navPaneGap), s.PaddingStart(navSectionIndent),
+	)
+	group.DrawOver(func(pl *ui.Painter, r ui.Rect) {
+		if r.H <= 0 {
+			return
+		}
+		t := theme.OfPainter(pl)
+		pl.Fill(ui.Rect{X: r.X + navSectionGuideInset, Y: r.Y, W: ruleHeight, H: r.H}, t.BorderHairline, 0)
+	})
+	group.Children(func() {
+		n.depth++
+		body()
+		n.depth--
+	})
+}
+
+// navSectionHead makes a foldable section's heading a row of the pane, as WinUI
+// 3's expandable navigation items are: the title in the row's own text, and the
+// disclosure chevron at the trailing edge, pointing down while the group is
+// closed and up while it is open. The row takes the same hover and press fills
+// as the items under it, and a click on any of it folds the group.
+func navSectionHead(title string, open *ui.Signal[bool]) ui.Element {
 	turn := ui.AnimateTo(func() float32 {
 		if open.Get() {
-			return 1
+			return 180
 		}
 		return 0
 	}, ui.Animation{Duration: MotionFast, Ease: EaseOut})
-	sec.Children(func() {
-		cover := ui.Box().Style(
-			s.Position(s.Absolute),
-			s.Width(navSectionArrowSlot), s.Height(navSectionArrowTall),
-			s.Top(navSectionArrowTop),
-			materialBackground(theme.MaterialSurface, theme.Surface),
-			s.Align(s.Center), s.Justify(s.Center),
-		).IgnoreInput(true).AccessHidden(true)
-		if rtl {
-			cover.Style(s.Left(navSectionArrowInset))
-		} else {
-			cover.Style(s.Right(navSectionArrowInset))
-		}
-		cover.Children(func() {
-			ui.Icon(Icon("chevron-right")).Style(
-				s.Width(selectGlyphSize), s.Height(selectGlyphSize),
-				s.TextColor(theme.TextSecondary),
-				s.Rotate(func() float32 {
-					angle := 90 * turn.Get()
-					if rtl {
-						angle = 180 - angle
-					}
-					return angle
-				}),
-			).AccessHidden(true)
-		})
+	head := ui.Row().Style(
+		s.Width(s.Fill), s.MinHeight(InlineHeight),
+		s.Padding(navSectionHeadPadY, navSectionHeadPadX),
+		s.Radius(theme.RadiusSM), s.Gap(navItemGap),
+		s.Hover(s.Background(theme.FillSubtle)),
+		s.Pressed(s.Background(theme.Fill)),
+	).Role(ui.RoleTreeItem).Level(1).Label(title).Expanded(open)
+	head.OnClick(func() { open.Set(!open.Peek()) })
+	head.Children(func() {
+		ui.Text(title).Style(
+			s.FontSize(ControlTextSize), s.TextColor(s.Palette.Text),
+			s.Grow(1), s.SingleLine(true),
+		)
+		ui.Icon(Icon("chevron-down")).Style(
+			s.Width(navSectionChevronSize), s.Height(navSectionChevronSize),
+			s.TextColor(theme.TextSecondary), s.NoShrink(true),
+			s.Rotate(func() float32 { return turn.Get() }),
+		).AccessHidden(true)
 	})
+	return head
 }
 
 // NavItemProps is what a navigation row shows beyond its ID and label.
@@ -285,14 +280,11 @@ type NavItemProps struct {
 
 // Item makes one item of the pane choosing id in the current parent, showing
 // label after Icon. The row takes the inline height, the small corner and the
-// 8 gap a row of controls shares. MyGo owns the hover fill and the click that
-// writes id into the pane's selected signal. The kit marks the chosen row as
-// Fluent 2's nav marks the active page: the accent bar at the leading edge and
-// a heavier label, with no fill of its own, so the bar reads against the pane
-// instead of dissolving into an accent fill; the icon stays in the text color,
-// as WinUI 3's NavigationViewItem keeps its selected foreground the same as
-// its resting one. Hovering the row still fills it like any other, and the
-// choice looks the same whether or not the pane has the focus.
+// 8 gap a row of controls shares. MyGo owns the click that writes id into the
+// pane's selected signal. Rows follow WinUI 3's navigation items and the kit's
+// tree rows: the pointer's hover and press fill the row, the chosen row keeps
+// the quiet selected fill with the pane's accent bar at its leading edge, and
+// the icon and label stay in the text color whether or not the row is chosen.
 //
 // The pane supplies the selected signal and the folded flag to every row it
 // makes, so the caller passes neither: a row whose id is chosen takes the bar,
@@ -325,17 +317,28 @@ func (n *NavPaneParts) Item(id, label string, p NavItemProps) ui.Element {
 		// Tree's badged rows do.
 		item.Label(label)
 	}
-	// The chosen row takes no fill of its own: the bar and the heavier label
-	// say it is chosen. MyGo fills a chosen row that has the focus with the
-	// accent, which the row theme maps to the text color, and its hover state
-	// keeps that fill; both states are set here so the chosen row hovers with
-	// the same fill as any other row instead of turning solid.
+	// A chosen row keeps the quiet fill the kit's tree rows keep, which the
+	// pane's accent bar marks as the choice; the label keeps its weight, as
+	// WinUI 3's selected item does. MyGo fills a chosen row that has the focus
+	// with the accent, which the row theme maps to the text color; both states
+	// are set here so the chosen row reads like any other row while the pane
+	// has the focus.
 	item.Style(s.When(func() bool { return n.selected.Get() == id }, s.Of(
 		s.TextColor(s.Palette.Text),
-		s.FontWeight(s.Weight(FontWeightSemibold)),
-		s.Background(s.Transparent),
-		s.Hover(s.Background(theme.Fill)),
+		s.Background(theme.FillSubtle),
+		s.Hover(s.Background(theme.FillSubtle)),
 	)))
+	// Rows answer the pointer with the kit's row ladder: a quiet fill, one step
+	// stronger while held, as the kit's tree rows do.
+	item.Style(
+		s.Hover(s.Background(theme.FillSubtle)),
+		s.Pressed(s.Background(theme.Fill)),
+	)
+	// MyGo counts a row's level by the section headings around it, which a
+	// foldable section no longer draws; the kit knows the depth it built at.
+	if n.depth > 0 {
+		item.Level(1 + n.depth)
+	}
 	if badged {
 		item.Children(func() { rowBadge(p.Badge) })
 	}
