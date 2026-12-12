@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"math"
 	"slices"
 	"sort"
 
@@ -430,15 +431,19 @@ func (s *NodeEditorState) selectSurvivingBundles(g *graph.Graph, ids []graph.Bun
 	s.selectionChanged()
 }
 
-// bundleAnchor is where a tie over ids would sit: the average of their
-// port-to-port midpoints. Ports do not move when a tie bends the route, so
-// repeating the action lands in the same place instead of drifting.
+// bundleAnchor is where a tie over ids would sit. It starts from the average
+// port-to-port midpoint, then samples the members' untied routes for a spot
+// where they run closest together, near the middle of the run and clear of
+// node bodies, group frames and notes. Routes are read untied on purpose:
+// ports and waypoints do not move when a tie bends a wire, so repeating the
+// action lands where the tie already is instead of drifting to a second one.
 func (s *NodeEditorState) bundleAnchor(ids []graph.EdgeID) (graph.Point, bool) {
 	g := s.active
 	if g == nil {
 		return graph.Point{}, false
 	}
-	var at graph.Point
+	var mid graph.Point
+	paths := make([]graph.Path, 0, len(ids))
 	count := 0
 	for _, id := range ids {
 		e := g.Edge(id)
@@ -449,13 +454,152 @@ func (s *NodeEditorState) bundleAnchor(ids []graph.EdgeID) (graph.Point, bool) {
 		if !ok {
 			continue
 		}
-		at = at.Add(from.Add(to).Mul(0.5))
+		mid = mid.Add(from.Add(to).Mul(0.5))
 		count++
+		if path, ok := s.edgeBasePath(e); ok && len(path) > 0 {
+			paths = append(paths, path)
+		}
 	}
 	if count == 0 {
 		return graph.Point{}, false
 	}
-	return at.Mul(1 / float64(count)), true
+	mid = mid.Mul(1 / float64(count))
+	if len(paths) == 0 {
+		return mid, true
+	}
+	return s.tieAnchor(paths, mid), true
+}
+
+// tieAnchor picks the best tie spot from points along the member routes. A
+// good spot sits close to every member, near the middle of the run they cover,
+// and clear of what the canvas draws there; the cost sums those pulls, so a tie
+// leaves a node or group when a wire offers a spot nearby that fits as well.
+func (s *NodeEditorState) tieAnchor(paths []graph.Path, mid graph.Point) graph.Point {
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxX, maxY := math.Inf(-1), math.Inf(-1)
+	for _, p := range paths {
+		r := p.Bounds()
+		minX, minY = math.Min(minX, r.X), math.Min(minY, r.Y)
+		maxX, maxY = math.Max(maxX, r.Right()), math.Max(maxY, r.Bottom())
+	}
+	bounds := graph.Rect{X: minX, Y: minY, W: maxX - minX, H: maxY - minY}
+	field := s.tieAnchorField(paths, bounds)
+	best := mid
+	bestCost := field.cost(best)
+	consider := func(at graph.Point) {
+		if cost := field.cost(at); cost < bestCost-1e-9 {
+			best, bestCost = at, cost
+		}
+	}
+	for _, p := range paths {
+		for _, c := range p {
+			for i := 1; i < tieAnchorSteps; i++ {
+				consider(c.At(float64(i) / tieAnchorSteps))
+			}
+		}
+	}
+	return best
+}
+
+// tieAnchorSteps is how many points a tie samples along each segment of a
+// member route. Interior points only: a port or waypoint is where wires meet,
+// not where a tie has room.
+const tieAnchorSteps = 6
+
+// tieAnchorField is the scored layout a tie chooses from: the member routes,
+// the centre and span of the run they cover, and the boxes a tie should not
+// cover.
+type tieAnchorField struct {
+	paths     []graph.Path
+	center    graph.Point
+	span      float64
+	obstacles []tieObstacle
+}
+
+// tieObstacle is a box the canvas draws that a tie should give room to.
+// border boxes only matter near their outline, which is where a group's title
+// and frame sit; a tie deep inside a group covers only its faint background.
+type tieObstacle struct {
+	rect   graph.Rect
+	weight float64
+	border bool
+}
+
+// tieAnchorField gathers the members' routes and the boxes near them that a
+// tie should clear.
+func (s *NodeEditorState) tieAnchorField(paths []graph.Path, bounds graph.Rect) tieAnchorField {
+	field := tieAnchorField{
+		paths:  paths,
+		center: bounds.Center(),
+		span:   math.Max(1, math.Max(bounds.W, bounds.H)),
+	}
+	for _, id := range s.proj.nodeGrid.Query(bounds.Inflate(float64(nodeBundleClear))) {
+		gm := s.proj.geom[id]
+		if gm == nil || gm.hidden {
+			continue
+		}
+		field.obstacles = append(field.obstacles, tieObstacle{rect: gm.rect, weight: 6})
+	}
+	for _, gr := range s.proj.groups {
+		if gr == nil {
+			continue
+		}
+		if frame := groupFrame(gr); !frame.Empty() {
+			field.obstacles = append(field.obstacles, tieObstacle{rect: frame, weight: 2.5, border: true})
+		}
+	}
+	for _, an := range s.proj.annotations {
+		if an == nil || an.Rect.Empty() {
+			continue
+		}
+		field.obstacles = append(field.obstacles, tieObstacle{rect: an.Rect, weight: 3})
+	}
+	return field
+}
+
+// cost ranks one candidate anchor, lower being a better tie. Wires score by
+// how far they run from the point, the run's middle by its distance from the
+// centre, and obstacles by how far into the tie's clearance they sit.
+func (f tieAnchorField) cost(at graph.Point) float64 {
+	crowd := float64(nodeBundleCrowd)
+	var spread float64
+	for _, p := range f.paths {
+		spread += p.Distance(at) / crowd
+	}
+	cost := spread / float64(len(f.paths))
+	cost += at.Distance(f.center) / f.span * 5
+	clear := float64(nodeBundleClear)
+	for _, o := range f.obstacles {
+		d := rectDistance(o.rect, at)
+		if o.border {
+			// Inside the outline counts as distance to its nearest side,
+			// negative, so only the rim and title bar pull on the tie.
+			dx := math.Min(at.X-o.rect.X, o.rect.Right()-at.X)
+			dy := math.Min(at.Y-o.rect.Y, o.rect.Bottom()-at.Y)
+			if inner := math.Min(dx, dy); inner >= 0 {
+				d = -inner
+			}
+		}
+		cost += tieClearanceCost(d, clear, o.weight)
+	}
+	return cost
+}
+
+// tieClearanceCost rises to weight at a box and fades to zero at the edge of
+// the tie's clearance.
+func tieClearanceCost(d, clear, weight float64) float64 {
+	d = math.Abs(d)
+	if d >= clear {
+		return 0
+	}
+	return weight * (clear - d) / clear
+}
+
+// rectDistance is how far p sits outside r, zero when p is inside.
+func rectDistance(r graph.Rect, p graph.Point) float64 {
+	dx := math.Max(math.Max(r.X-p.X, p.X-r.Right()), 0)
+	dy := math.Max(math.Max(r.Y-p.Y, p.Y-r.Bottom()), 0)
+	return math.Hypot(dx, dy)
 }
 
 // bundleCoversAt returns the existing tie that already cinches exactly edges

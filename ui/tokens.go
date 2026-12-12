@@ -976,6 +976,12 @@ const (
 	nodeBundleLane        float32 = 4
 	nodeBundleLabelAt     float64 = 0.75
 	nodeTouchBundleRadius float32 = 18
+	// A new tie lands on one of its member wires, where they run within
+	// nodeBundleCrowd of each other and the band, head and stub keep
+	// nodeBundleClear from node bodies, group frames and notes. Both are
+	// world units, so the initial spot does not move with zoom.
+	nodeBundleClear float32 = 16
+	nodeBundleCrowd float32 = 28
 	// A resizable node shows square handles at its four corners and the
 	// midpoints of its top and bottom edges; the left and right edges stay
 	// ports. Sizes are screen DIPs, so a handle stays grabbable at any zoom,
