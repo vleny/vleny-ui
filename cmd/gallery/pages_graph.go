@@ -339,7 +339,7 @@ func drawWorkflowGraph(g *gallery) {
 		bg:    g.nodeBg,
 		// The sample reads as a picture, but it still takes the editor's
 		// selection and pan gestures.
-		behavior: vui.NodeEditorBehavior{ZoomOnWheel: true, AutoPan: true, CutWires: true},
+		behavior: vui.NodeEditorBehavior{ZoomOnWheel: true, AutoPan: true, CutWires: true, PushItems: true},
 		band: func() {
 			vui.Lucide("git-branch", 16, tk.TextSecondary).Style(style.AlignSelf(style.Center))
 			ui.Text("CI").Style(style.FontSize(vui.BodySize), style.FontWeight(style.Weight(vui.FontWeightSemibold)), style.TextColor(tk.TextPrimary))
@@ -367,7 +367,7 @@ func drawWorkflowGraph(g *gallery) {
 func jobDetail(g *graph.Graph, id graph.NodeID) string {
 	n := g.Node(id)
 	if n == nil {
-		return "点击作业查看详情；右键拖动平移画布，滚轮缩放，拖动空白处框选。"
+		return "点击作业查看详情；右键拖动平移画布，滚轮缩放，拖动空白处框选，Ctrl+Shift 拖动空白推开节点。"
 	}
 	status := jobStatusText(jobStatusOf(n))
 	line := n.Title + " · " + status

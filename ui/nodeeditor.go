@@ -641,6 +641,13 @@ type NodeEditorBehavior struct {
 	// is removed on release, in one history step. Only wires are cut; nodes,
 	// groups and notes are untouched. Off by default.
 	CutWires bool
+	// PushItems makes Ctrl/Cmd+Shift+drag on empty canvas push every node
+	// whose leading edge sits at or past the press along the drag axis,
+	// opening room in the layout. The drag locks to the larger axis once it
+	// passes the threshold, and Escape cancels. Groups, notes and ties stay
+	// put; frames around pushed nodes grow to keep their members. Off by
+	// default.
+	PushItems bool
 
 	// MinNodeSize floors a resized node in world units. Zero uses the
 	// editor's default, which also keeps the header and port rows visible.
@@ -868,6 +875,7 @@ type nodeEditorInteraction struct {
 	gregion     nodeEditorGroupRegion
 	link        nodeEditorLink
 	cut         nodeEditorCutting
+	push        nodeEditorPush
 	marquee     graph.Rect
 	guides      []nodeEditorGuide
 	// autoPan is the scheduled edge scroll of a drag; lastMods is the last
