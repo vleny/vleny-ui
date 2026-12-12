@@ -4,6 +4,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/ui/graph"
@@ -145,8 +146,6 @@ func (s *NodeEditorState) drawAnchorTip(p *ui.Painter, r ui.Rect) {
 	if text == "" {
 		return
 	}
-	// The text ops below carry canvas-local positions, so paintTexts adds the
-	// canvas offset itself; the shapes add it here.
 	at := s.View.WorldToScreen(s.input.anchorAt)
 	tw := s.measureText(p, text, size, 0)
 	w := tw + 2*tooltipPaddingX
@@ -165,9 +164,12 @@ func (s *NodeEditorState) drawAnchorTip(p *ui.Painter, r ui.Rect) {
 	box := ui.Rect{X: r.X + x, Y: r.Y + top, W: w, H: h}
 	p.Fill(box, s.tk.SurfaceRaised, s.tk.RadiusSM)
 	p.Border(box, s.tk.Border, 1, s.tk.RadiusSM)
-	s.texts = s.texts[:0]
-	s.addText(nodeTextOp{x: x + tooltipPaddingX, y: top + (h-size*0.62)/2, size: size, text: text, col: s.tk.TextLabel})
-	s.paintTexts(p, r, s.texts, 1)
+	// The tip is screen-placed and screen-sized, so its text is drawn here in
+	// screen positions. paintTexts would map it as world coordinates through
+	// the current pan and zoom and slide it off the box drawn above.
+	tx := float32(math.Round(float64(box.X + tooltipPaddingX)))
+	ty := float32(math.Round(float64(box.Y + (h-size*0.62)/2)))
+	p.Text(p.ShapeText(text, style.Of(style.FontSize(size)), 0), tx, ty, s.tk.TextLabel)
 }
 
 // pathPasses reports whether path comes within tol of at. A waypoint handle
