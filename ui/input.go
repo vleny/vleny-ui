@@ -200,8 +200,8 @@ func fieldEdgeOpen(e ui.Element, tk *theme.Tokens, open *ui.Signal[bool], invali
 	e.DrawOver(func(p *ui.Painter, r ui.Rect) {
 		bar := ui.Rect{X: r.X, Y: r.Y + r.H - fieldEdgeBottom, W: r.W, H: fieldEdgeBottom}
 		// The focus is read while the element paints: a Draw callback does not
-		// track it, and an expired element of a leaving ghost reports none.
-		focused := live(e) && (e.FocusVisible() || e.Focused())
+		// track it, so a focus change asks for a repaint.
+		focused := e.FocusVisible() || e.Focused()
 		if open != nil && open.Peek() {
 			focused = true
 		}

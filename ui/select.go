@@ -176,10 +176,10 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 					// base marks the option with the focus, or the chosen one
 					// while none has it, which a unique value already satisfies.
 					//
-					// TODO: a long list still pays to build every row on each
-					// open, since MyGo's SelectBase disposes its popup items as
-					// it closes (https://github.com/egoist/mygo/issues/3075).
-					// Revisit when the base keeps or virtualizes them.
+					// A long list still builds every row on each open: MyGo's
+					// SelectBase disposes its popup items as it closes, and it
+					// does not virtualize them yet. The popup scrolls, so painting
+					// stays bounded.
 					dup := duplicatedValues(list)
 					for i, opt := range list {
 						isChosen := func() bool { return first.Get() == i }

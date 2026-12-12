@@ -58,7 +58,7 @@ func styleCheckboxStateRow(row ui.Element, state *ui.Signal[ui.CheckState], labe
 					drawCheck(p, r, tk.FontSizeSM, col, amount)
 				}
 			}
-			if live(row) && row.FocusVisible() {
+			if row.FocusVisible() {
 				focusVisual(p, r, tk.RadiusSM)
 			}
 		})
