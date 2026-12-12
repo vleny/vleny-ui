@@ -145,7 +145,11 @@ func buttonColors(v ButtonVariant, state buttonState) (bg, border, fg s.Color) {
 	case Text:
 		return pick(s.Transparent, theme.Fill, theme.FillStrong), s.Transparent, theme.TextPrimary
 	case Link:
-		return s.Transparent, s.Transparent, pick(theme.Primary, theme.PrimaryHover, theme.PrimaryActive)
+		// A link keeps the accent ink in every state and answers the pointer
+		// with the same fill ladder as Text, so the hover and press read as a
+		// link being touched, not as a surface appearing.
+		return pick(s.Transparent, theme.Fill, theme.FillStrong), s.Transparent,
+			pick(theme.Primary, theme.PrimaryHover, theme.PrimaryActive)
 	default:
 		return pick(theme.ControlFill, theme.ControlFillHover, theme.ControlFillPressed),
 			theme.ControlStroke, theme.TextPrimary

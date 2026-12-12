@@ -209,7 +209,7 @@ func DangerConfirmButton[V ui.StringValue](label V) ui.Element
 | Dashed | 虚线描边 | 添加或占位动作。 |
 | Filled | 次级实心 | 比描边更强，比主操作弱。 |
 | Text | 无表面 | 只有指针填充，和 Ghost 系列同类。 |
-| Link | 无表面、无内边距 | 文字链接形态。 |
+| Link | accent 文字、无内边距 | 文字链接形态；悬停与按下出现由弱到强的填充。 |
 
 #### Size
 
