@@ -154,6 +154,14 @@ func (m nodeMinimap) uiRect(r graph.Rect, ox, oy float32) ui.Rect {
 	}
 }
 
+// showsViewport reports whether the overlay marks the view vis. The mark is
+// useful only when some content lies off screen: with the whole graph in
+// view there is nothing to locate, and a mark larger than the fitted content
+// would trace the overlay's own edges.
+func (m nodeMinimap) showsViewport(vis graph.Rect) bool {
+	return !vis.ContainsRect(m.content)
+}
+
 // minimapCenterAt puts the world point under an overlay-local pointer at the
 // canvas centre.
 func (s *NodeEditorState) minimapCenterAt(x, y float64) {
@@ -209,7 +217,7 @@ func (s *NodeEditorState) drawMinimap(pl *ui.Painter, r ui.Rect) {
 		pl.Fill(mr, col, float32(nodeMinimapNodeRadius))
 	}
 	vis := s.View.Visible(s.size)
-	if m.content.ContainsRect(vis) {
+	if !m.showsViewport(vis) {
 		return
 	}
 	pl.Border(m.uiRect(vis, r.X, r.Y), tk.AccentBorder, 1, 1)

@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"image"
 	"math"
 	"testing"
 
@@ -67,6 +68,51 @@ func TestNodeEditorMinimapOffByDefault(t *testing.T) {
 	if got := st.View.Pan; got != (graph.Point{}) {
 		t.Fatalf("click off the minimap panned the view to %v", got)
 	}
+}
+
+// The viewport mark locates the view only while some content is out of
+// sight; with the whole graph in view it would just trace the overlay's edge.
+func TestNodeEditorMinimapViewportMark(t *testing.T) {
+	g, r := nodeEditorSample(t)
+	st := NewNodeEditorState()
+	tr := nodeMinimapTester(t, g, r, st, false)
+	tr.Frame()
+
+	m, ok := st.minimapMap(float64(nodeMinimapWidth), float64(nodeMinimapHeight))
+	if !ok {
+		t.Fatal("the sample graph did not fit the minimap")
+	}
+	centre, size := m.content.Center(), st.size
+	box := nodeMinimapBox()
+
+	st.View = graph.Viewport{Zoom: 6}.CenterOn(centre, size)
+	st.Invalidate()
+	tr.Frame()
+	if !nodeMinimapTinted(tr.Image(), box) {
+		t.Fatal("zoomed in, the overlay did not mark the view")
+	}
+
+	st.View = graph.Viewport{Zoom: 0.25}.CenterOn(centre, size)
+	st.Invalidate()
+	tr.Frame()
+	if nodeMinimapTinted(tr.Image(), box) {
+		t.Fatal("with the whole graph in view, the overlay marked the view")
+	}
+}
+
+// nodeMinimapTinted reports whether the overlay paints any tinted ink in
+// box. Its surface and node rects are neutral; only the viewport mark, the
+// accent border, carries a hue.
+func nodeMinimapTinted(img *image.RGBA, box graph.Rect) bool {
+	for y := int(box.Y); y < int(box.Bottom()); y++ {
+		for x := int(box.X); x < int(box.Right()); x++ {
+			c := img.RGBAAt(x, y)
+			if c.R != c.G || c.G != c.B {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func TestNodeEditorMinimapClickRecenters(t *testing.T) {
