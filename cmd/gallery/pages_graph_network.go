@@ -173,6 +173,7 @@ func drawNetworkTopology(g *gallery) {
 	}
 	devices, offline := netSummary(d.g)
 	drawNodeCanvas(nodeCanvas{
+		g:     g,
 		demo:  d,
 		label: "家庭网络拓扑图",
 		bg:    g.nodeBg,

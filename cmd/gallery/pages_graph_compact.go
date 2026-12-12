@@ -86,7 +86,7 @@ func compactCaptions(t graph.NodeTypeID) []string {
 	return nil
 }
 
-func newCompactDemo() *compactDemo {
+func newCompactDemo(gal *gallery) *compactDemo {
 	r := graph.NewRegistry()
 	r.RegisterType(graph.DataType{ID: compactAudio, Name: "Audio"})
 
@@ -128,7 +128,7 @@ func newCompactDemo() *compactDemo {
 	st.Selection.AddNode(compressor.ID)
 	// The study opens at 1:1 so a 24-unit row is exactly 24 DIPs; zooming in
 	// would hide the density it is meant to show.
-	st.View = graph.Fit(g.Bounds(r), nodeCanvasGuess(), 40, 0.2, 1)
+	st.View = graph.Fit(g.Bounds(r), gal.nodeCanvasGuess(), 40, 0.2, 1)
 
 	return &compactDemo{
 		nodeDemo: &nodeDemo{g: g, reg: r, st: st, sel: ui.NewSignal(compressor.ID)},
@@ -141,7 +141,7 @@ func newCompactDemo() *compactDemo {
 
 func drawCompactGraph(g *gallery) {
 	if g.compact == nil {
-		g.compact = newCompactDemo()
+		g.compact = newCompactDemo(g)
 	}
 	d := g.compact
 	tk := theme.Of()
@@ -156,6 +156,7 @@ func drawCompactGraph(g *gallery) {
 		compactOutputType:     drawCompactBody,
 	}
 	drawNodeCanvas(nodeCanvas{
+		g:        g,
 		demo:     d.nodeDemo,
 		label:    "紧凑参数节点",
 		bg:       g.nodeBg,

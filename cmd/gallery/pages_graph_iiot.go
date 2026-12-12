@@ -281,6 +281,7 @@ func drawIIoTGraph(g *gallery) {
 	ui.Watch(func() int { return d.routeMode.Get() }, func(int, int) { d.st.RefreshGeometry() })
 
 	drawNodeCanvas(nodeCanvas{
+		g:        g,
 		demo:     d.nodeDemo,
 		label:    "工业物联网边缘监控链路",
 		bg:       g.nodeBg,
