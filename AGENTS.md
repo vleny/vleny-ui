@@ -1,6 +1,6 @@
 # AGENTS.md — Vleny UI
 
-基于 MyGo 的 Go 原生界面库，控件代码在 `ui/`（包名 `vlenyui`）。Go 1.27.3；直接依赖只有 `github.com/egoist/mygo v1.0.0-beta.12`；调用方按 tag 引用。做法见 `docs/DEVELOPMENT.md`，硬边界见 `docs/DECISIONS.md`。
+基于 MyGo 的 Go 原生界面库，控件代码在 `ui/`（包名 `vlenyui`）。Go 1.27.3；直接依赖只有 `github.com/egoist/mygo v1.0.0-beta.12.0.20261212123027-d740acb08d47`；调用方按 tag 引用。做法见 `docs/DEVELOPMENT.md`，硬边界见 `docs/DECISIONS.md`。
 
 `just check` 跑 gofmt/build/vet/test。根包测试已检查：依赖边界、注释语言、颜色构造、构造器不接收 Context、注释不引用决策编号、文档与 Go 符号同步、站点令牌/家族/预览与版本一致；这些规则不再靠文字保证。
 
@@ -50,7 +50,7 @@
 - `Theme()` 返回共享指针，调用方不得修改；需要变体时新建配置并 `theme.Compile`。
 - 视图只运行一次：普通 `if`/`for` 只跑一次，状态分支与列表用 `Show`/`For`/`Dynamic`；视图体里的 `Get` 只读一次，要跟随就放进绑定。
 - 渲染函数里不同步解码或读图；可变长列表每项用 `.Key(...)`；同父重复 Key 会记日志并在 Inspector 报出，不会 panic。
-- `Draw` 回调里别回查捕获的 `ui.Element`：浮层退场的 ghost 用旧 pass 重放，元素过期即 panic；`Draw` 不跟踪，用 `Peek` 读信号并在 `Effect` 里 `Repaint`。
+- `Draw` 回调不跟踪它读的信号：用 `Peek` 读，变化时在 `Effect` 里 `Repaint`。MyGo 1.0 的退场 ghost 保留元素，Draw 里回查捕获的 `ui.Element` 不再 panic。
 - 禁用控件的 tooltip 由 `DisabledTip` 包一层提供，基座不给禁用元素自己画。
 - 深色表面之间只差几档灰，控件靠半透明填充和描边浮出；改色先看 `theme/tokens.go` 阶梯注释，别只改一个值。
 

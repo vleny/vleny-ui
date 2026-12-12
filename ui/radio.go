@@ -137,7 +137,7 @@ func radioRow[T comparable](selected *ui.Signal[T], opt RadioOption[T], p RadioG
 					W: d.W, H: d.H,
 				}, cur.PrimaryForeground.Alpha(amount), d.W/2)
 			}
-			if !rowLook && live(row) && row.FocusVisible() {
+			if !rowLook && row.FocusVisible() {
 				focusVisual(p, r, r.H/2)
 			}
 		})

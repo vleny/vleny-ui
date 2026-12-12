@@ -54,7 +54,7 @@ func styleCheckboxRow(row ui.Element, checked *ui.Signal[bool], label string) ui
 			if amount > choiceGlyphFloor {
 				drawCheck(p, r, tk.FontSizeSM, tk.PrimaryForeground.Alpha(amount), amount)
 			}
-			if live(row) && row.FocusVisible() {
+			if row.FocusVisible() {
 				focusVisual(p, r, tk.RadiusSM)
 			}
 		})

@@ -159,7 +159,7 @@ func (r *navRows) append(row navRow) {
 	if len(r.list) >= navRowCompactThreshold {
 		kept := r.list[:0]
 		for _, old := range r.list {
-			if live(old.el) {
+			if old.el.Valid() {
 				kept = append(kept, old)
 			}
 		}
@@ -171,7 +171,7 @@ func (r *navRows) append(row navRow) {
 // find returns the newest live row choosing id, if the pane built it.
 func (r *navRows) find(id string) (ui.Element, bool) {
 	for i := len(r.list) - 1; i >= 0; i-- {
-		if r.list[i].id == id && live(r.list[i].el) {
+		if r.list[i].id == id && r.list[i].el.Valid() {
 			return r.list[i].el, true
 		}
 	}
@@ -421,7 +421,7 @@ func navPill(pane ui.Element, rows *navRows, selected *ui.Signal[string]) {
 	pane.DrawOver(func(pl *ui.Painter, r ui.Rect) {
 		want := selected.Peek()
 		row, ok := rows.find(want)
-		if !ok || !live(row) {
+		if !ok {
 			return
 		}
 		b := row.LayoutBounds()

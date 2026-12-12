@@ -4,7 +4,7 @@
 # Script recipes use sh. On Windows, keep an sh on PATH (Git Bash ships one).
 # Recipe groups need just 1.27+.
 
-mygo_version := "v1.0.0-beta.12"
+mygo_version := "v1.0.0-beta.12.0.20261212123027-d740acb08d47"
 
 # List recipes.
 default:

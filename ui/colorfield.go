@@ -284,12 +284,7 @@ func ColorWell(color *ui.Signal[s.Color], p ColorWellProps) ui.Element {
 	}
 	well.Value(func() string { return colorHexOf(resolvedColor(color.Get())) })
 	well.Draw(func(pl *ui.Painter, r ui.Rect) {
-		var pressedNow, hoveredNow bool
-		if live(well) {
-			// A copy leaving the window replays this callback from the pass
-			// that built it, where the element is expired.
-			pressedNow, hoveredNow = pressed.Peek(), hovered.Peek()
-		}
+		pressedNow, hoveredNow := pressed.Peek(), hovered.Peek()
 		tk := theme.OfPainter(pl)
 		fill := tk.ControlFill
 		switch {
@@ -308,7 +303,7 @@ func ColorWell(color *ui.Signal[s.Color], p ColorWellProps) ui.Element {
 		}
 		drawColorSwatch(pl, swatch, tk, resolvedColor(color.Peek()))
 		edge := tk.Border
-		if hoveredNow || live(well) && well.FocusVisible() {
+		if hoveredNow || well.FocusVisible() {
 			edge = tk.Primary
 		}
 		pl.Border(r, edge, 1, tk.RadiusSM)

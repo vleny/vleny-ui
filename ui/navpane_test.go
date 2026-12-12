@@ -439,7 +439,7 @@ func TestNavPaneRowListPrunesDeadRows(t *testing.T) {
 	if got := len(nav.rows.list); got > navRowCompactThreshold+rowsPerBuild {
 		t.Errorf("row list holds %d entries after 32 rebuilds, want at most %d", got, navRowCompactThreshold+rowsPerBuild)
 	}
-	if row, ok := nav.rows.find("row3"); !ok || !live(row) {
+	if row, ok := nav.rows.find("row3"); !ok || !row.Valid() {
 		t.Error("the newest row is missing after compaction")
 	}
 }

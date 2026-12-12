@@ -521,7 +521,7 @@ func colorPickerArea(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.S
 		})
 	}
 	area.Draw(func(pl *ui.Painter, r ui.Rect) {
-		drawColorArea(pl, r, theme.OfPainter(pl), st.Peek().hsv, live(area) && area.FocusVisible())
+		drawColorArea(pl, r, theme.OfPainter(pl), st.Peek().hsv, area.FocusVisible())
 	})
 	ui.Effect(func() {
 		st.Get()
@@ -672,7 +672,7 @@ func colorPickerChannel(color *ui.Signal[style.Color], p ColorPickerProps, st *u
 		})
 	}
 	bar.Draw(func(pl *ui.Painter, r ui.Rect) {
-		drawColorChannel(pl, r, theme.OfPainter(pl), kind, st.Peek().hsv, rtl(), live(bar) && bar.FocusVisible())
+		drawColorChannel(pl, r, theme.OfPainter(pl), kind, st.Peek().hsv, rtl(), bar.FocusVisible())
 	})
 	ui.Effect(func() {
 		st.Get()
@@ -1067,7 +1067,7 @@ func colorPickerSwatch(color *ui.Signal[style.Color], p ColorPickerProps, st *ui
 			inner := ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}
 			pl.Border(inner, tk.Primary, 2, tk.RadiusXS)
 		}
-		if live(b) && b.FocusVisible() {
+		if b.FocusVisible() {
 			focusVisual(pl, r, tk.RadiusXS)
 		}
 	})
