@@ -4,7 +4,7 @@
 
 ## 环境
 
-Go 1.27.3+。直接依赖只有 `github.com/egoist/mygo v1.0.0-beta.12.0.20261212123027-d740acb08d47`。
+Go 1.27.3+。直接依赖只有 `github.com/egoist/mygo v1.0.0-beta.12.0.20261213015612-eb38d5f9144b`。
 
 ```sh
 go build ./...
@@ -86,7 +86,7 @@ go run ./cmd/gallery -page data -png gallery-data.png
 MyGo 自带 web 后端，画廊可以跑在浏览器里。开发时用 dev 命令：它编译成 WebAssembly，在 `http://localhost:5174` 起静态服务并打开页面，Go 代码变化后自动重编译、刷新：
 
 ```sh
-go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.12.0.20261212123027-d740acb08d47 dev -web ./cmd/gallery
+go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.12.0.20261213015612-eb38d5f9144b dev -web ./cmd/gallery
 ```
 
 端口冲突时加 `-port 5185` 换成别的端口。
@@ -94,7 +94,7 @@ go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.12.0.20261212123027-d740acb08
 构建可部署的静态站：
 
 ```sh
-go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.12.0.20261212123027-d740acb08d47 build -platform web ./cmd/gallery
+go run github.com/egoist/mygo/cmd/mygo@v1.0.0-beta.12.0.20261213015612-eb38d5f9144b build -platform web ./cmd/gallery
 ```
 
 产物在 `cmd/gallery/dist/web/`：`index.html`、`wasm_exec.js` 和约 15 MB 的 `*.wasm`。这是纯静态目录，可以交给任意 Web 服务器；需要保证 `.wasm` 以 `application/wasm` 返回，否则 `WebAssembly.instantiateStreaming` 会拒绝加载，浏览器还需要支持 WebGL 2。部署时建议对 wasm 开启 gzip，传输体积会明显下降。`.github/workflows/pages.yml` 在 `cmd/gallery/` 变更时自动构建并部署到 GitHub Pages。
@@ -136,6 +136,19 @@ MyGo 的基座构造器在调用当下就把节点挂到当前父节点。`Colla
 - 组件内只保留以调用方尺寸为基准的比例与插值（如 `avatarInitialScale`、`radioDotRectState`），它们不是独立的一档。
 - 节点主体内的控件按画布密度排版：24 高的值行、`MetaSize` 字号，完整尺寸的控件放进 `Popover`；细则见 `website/src/content/docs/graph/nodeeditor.md` 的「节点内控件」。
 - 改颜色前先读 `docs/DESIGN.md` 的预算与阶梯，再看 `theme/tokens.go` 与 `theme/roles.go` 的注释；不要只改一个值。
+
+## 显示缩放
+
+布局、字号与描边都按 DIP 走；显示器缩放与 `WM_DPICHANGED` 由 MyGo 处理，视图不用跟着改。只有按设备像素生成的资源——解码的位图、缓存的路径几何——需要当前缩放：构建期读 `ui.Current().Scale()`，放进 `Effect` 里，换屏时重建。
+
+```go
+scale := ui.Current().Scale()
+ui.Effect(func() {
+	icon = decodeIcon(16 * scale.Get()) // 1x、1.25x、1.5x、2x
+})
+```
+
+`Painter.Scale()` 只在绘制期可用，那时元素已经建好，不能拿它补救构建期资源。`ui.Tester.SetScale` 模拟换屏；回归见 `ui/acceptance_test.go` 的 `TestViewRebuildsForDisplayScale`。
 
 ## 测试
 
