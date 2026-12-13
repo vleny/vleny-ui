@@ -86,11 +86,12 @@ go run ./cmd/gallery -page status -png website/src/assets/previews/status.png
 
 ## 部署
 
-Cloudflare Pages 直接连接仓库：
+Cloudflare Workers Builds 直接连接仓库，只部署静态资源：
 
 - Root directory：`website`
 - Build command：`bun run build`
-- Build output directory：`dist`
+- Deploy command：`npx wrangler deploy`
+- Build output directory：`dist`（由 `wrangler.jsonc` 的 `assets.directory` 指定）
 - 环境变量：`BUN_VERSION=1.4.4`（或与本地一致）
 
-`dist/` 不提交。CI 会跑一次同样的构建，确认内容与依赖可复现。
+静态资源目录与 Worker 名在 `website/wrangler.jsonc` 里声明；`dist/` 不提交。CI 会跑一次同样的构建，确认内容与依赖可复现。
