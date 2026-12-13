@@ -94,4 +94,4 @@ Cloudflare Workers Builds 直接连接仓库，只部署静态资源：
 - Build output directory：`dist`（由 `wrangler.jsonc` 的 `assets.directory` 指定）
 - 环境变量：`BUN_VERSION=1.4.4`（或与本地一致）
 
-`wrangler.jsonc` 必须随仓库提交。没有这份配置时，Wrangler 的自动配置会往构建里注入 `@astrojs/cloudflare` 适配器；该适配器的新版本要求 `cloudflare.config.ts`，纯静态站会在 `astro:config:setup` 阶段失败。`dist/` 不提交。CI 会跑一次同样的构建，确认内容与依赖可复现。
+静态资源目录与 Worker 名在 `website/wrangler.jsonc` 里声明；`dist/` 不提交。CI 会跑一次同样的构建，确认内容与依赖可复现。

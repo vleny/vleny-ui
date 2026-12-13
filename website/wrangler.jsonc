@@ -1,7 +1,5 @@
 {
-  // Deployed by Workers Builds as static assets only. Keeping this file in the
-  // repository stops Wrangler's automatic configuration from adding the
-  // Cloudflare adapter to the build.
+  // Workers static assets: `bun run build` writes the site to dist.
   "name": "vleny-ui",
   "compatibility_date": "2026-12-13",
   "assets": {
