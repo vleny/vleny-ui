@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"image"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -263,6 +264,26 @@ func TestScaleSwitchKeepsEdgesCrisp(t *testing.T) {
 		if partial != 0 {
 			t.Errorf("scale %v: the rule has %d partly covered rows, want a hard edge", scale, partial)
 		}
+	}
+}
+
+// A view reads the window's display scale while it builds, so an asset that
+// depends on device pixels can be rebuilt when the window moves to a display
+// of another scale. SetScale stands in for WM_DPICHANGED.
+func TestViewRebuildsForDisplayScale(t *testing.T) {
+	var built []float32
+	tr := ui.NewTester(func() {
+		scale := ui.Current().Scale()
+		ui.Effect(func() {
+			// In an app: decode an icon at 16*s pixels and swap it in here.
+			built = append(built, 16*scale.Get())
+		})
+	}, 200, 100)
+	for _, scale := range []float32{1.25, 1.5, 2} {
+		tr.SetScale(scale)
+	}
+	if want := []float32{16, 20, 24, 32}; !slices.Equal(built, want) {
+		t.Fatalf("assets were built for %v, want %v", built, want)
 	}
 }
 
