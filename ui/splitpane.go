@@ -4,8 +4,9 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// SplitPaneProps is a split's orientation, unit and reset. The zero value is a
-// horizontal split whose size is in DIPs, with no reset.
+// SplitPaneProps is a split's orientation, unit, reset, collapse and limits.
+// The zero value is a horizontal split whose size is in DIPs, with no reset,
+// no collapse and no dynamic limits.
 type SplitPaneProps struct {
 	// Vertical stacks the first pane above the second.
 	Vertical bool
@@ -17,6 +18,14 @@ type SplitPaneProps struct {
 	// divider, in the split's own unit. Zero leaves the divider's double
 	// click without a reset.
 	Reset float32
+	// Collapsed hides the first pane and the divider while true, letting the
+	// second pane take all the room; the size stays for when it shows again.
+	// A nil signal leaves the split expanded.
+	Collapsed *ui.Signal[bool]
+	// LimitsFunc gives the panes limits that depend on room, the DIPs the
+	// panes and the divider share along the split, as it is laid out. A nil
+	// function sets no dynamic limits.
+	LimitsFunc func(room float32) ui.SplitLimits
 }
 
 // SplitPane lays first and second side by side, or one above the other when
@@ -26,9 +35,10 @@ type SplitPaneProps struct {
 // too small to show.
 //
 // MyGo owns the drag, the keys, the focus, the divider's accessible role and
-// range, and the theme colors; the kit only chooses the orientation and unit
-// and applies Reset. A nil size signal is a programming error and panics; a
-// nil pane draws nothing.
+// range, the collapse and the limits, and the theme colors; the kit only
+// chooses the orientation and unit and applies Reset, Collapsed and
+// LimitsFunc. A nil size signal is a programming error and panics; a nil pane
+// draws nothing.
 //
 // Known limitation: the divider's accessible name is MyGo's localized word for
 // a divider, since the base builds the divider itself and exposes no handle to
@@ -59,6 +69,12 @@ func SplitPane(size *ui.Signal[float32], p SplitPaneProps, first, second func())
 	}
 	if p.Reset > 0 {
 		sp.Reset(p.Reset)
+	}
+	if p.Collapsed != nil {
+		sp.Collapsed(p.Collapsed)
+	}
+	if p.LimitsFunc != nil {
+		sp.LimitsFunc(p.LimitsFunc)
 	}
 	return sp
 }
