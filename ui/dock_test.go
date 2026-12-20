@@ -1048,8 +1048,8 @@ func TestDockDragEvents(t *testing.T) {
 	}
 }
 
-// A tab moved to another host builds a new body, so it unmounts and mounts
-// even though its ID did not change.
+// A tab moved to another host keeps its body, and still unmounts and mounts
+// in the events because its host changed.
 func TestDockMoveBetweenHostsRemounts(t *testing.T) {
 	layout := dockSample()
 	var mounted, unmounted []string

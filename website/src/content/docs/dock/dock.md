@@ -57,7 +57,7 @@ ui.Column().
 
 - `Dock` 填满父元素给的盒子，**自己不带高度**。放在定高列里，或作为 `Grow` 的子元素；Dock 自己会裁剪浮窗，外层按需要再加 `Overflow(Clip)`。
 - `layout` 必须是**长期持有的指针**。拖放会改写它；如果每次构建视图都新建一份，用户刚拖好的位置会在下一帧消失。
-- `Content` 只画被选中的标签，正文里的滚动、焦点和组件信号默认不跨标签保留。需要保留时给标签打开 `KeepAlive`，详见 [`DockTab`](/components/dock/docktab/#docktab)。
+- `Content` 画被选中的标签；`KeepAlive` 让同一宿主里未选中的正文保持挂载。有 ID 的标签跨宿主移动、最大化与还原时正文不重建，详见 [`DockTab`](/components/dock/docktab/#docktab)。
 
 布局的结构：
 
@@ -409,8 +409,8 @@ type DockLabels struct {
 | Locked | bool | 锁定布局：不能拖动、关闭、弹出、拆分、浮动、固定或最大化，分栏也不再有可拖动的分隔线；标签仍可选中，边缘面板仍可从轨道开合。 |
 | DropAllowed | func(DockTab, DockDropTarget) bool | 逐次裁决落点；返回 `false` 取消移动，预览也不画。多标签拖动时每个标签都要同意。 |
 | CrossWindow | bool | 让标签被拖出窗口，另一个窗口的 dock 接住它。两个窗口都要打开；标签按 ID 迁移，没有 ID 的标签留在原窗口。没有 dock 接住时交给 `OnTearOff`，可以据此开一个独立窗口。 |
-| OnMount | func(DockTab) | 标签正文第一次构建后调用：布局新加了标签，没有 `KeepAlive` 的标签重新被选中，或标签换了标签组而新建正文。 |
-| OnUnmount | func(DockTab) | 标签正文被丢弃后调用：布局删了标签，没有 `KeepAlive` 的标签失去选中，或标签离开原来的标签组。 |
+| OnMount | func(DockTab) | 标签正文挂载后调用：布局新加了标签，没有 `KeepAlive` 的标签重新被选中，或标签进入另一个宿主。有 ID 的标签换宿主时正文复用，事件仍按换宿主报告。 |
+| OnUnmount | func(DockTab) | 标签正文卸载后调用：布局删了标签，没有 `KeepAlive` 的标签失去选中，或标签离开原来的宿主。 |
 | OnFocus | func(DockTab) | 某个宿主的选中标签变成它时调用；首次绘制不报告。 |
 | OnBlur | func(DockTab) | 某个宿主的选中标签离开它时调用。 |
 | OnActiveChange | func(DockActive) | 活动分组或它的选中标签变化时调用；首帧、边栏关合等由构建产生的变化在构建结束后报告。 |
@@ -479,14 +479,14 @@ type DockLabels struct {
 
 ### 正文生命周期
 
-默认只构建选中标签的正文。下面这些动作会丢弃正文并重新构建：
+默认只构建选中标签的正文。正文挂载一次，`Content` 在该标签的正文挂载时调用。下面这些动作会丢弃正文，再次显示时重新调用 `Content`：
 
 - 切换到另一个标签（离开的标签没有 `KeepAlive`）。
-- 把标签移到另一个标签组、边缘面板或浮窗；旧位置卸载，新位置挂载。
-- 最大化另一个标签组，或从最大化还原。
+- 标签没有 ID 且被移到另一个宿主；有 ID 的标签按 ID 保留正文，跨标签组、边缘面板、浮窗移动以及最大化还原都不重建。
 - 关闭边缘面板（除非其中的标签是 `KeepAlive`）。
+- 关闭标签后同一个 ID 再次加入。
 
-`KeepAlive` 只保住**同一宿主里未被选中**的正文：切换标签再切回来，滚动、焦点和组件内信号都还在；把标签移到别处仍会重建。正文真正需要跨宿主保留的状态——编辑器文档、撤销历史、终端会话——由程序按标签 ID 保存，在 `Content` 里接回：
+`KeepAlive` 让**同一宿主里未被选中**的正文保持挂载（隐藏）：切换标签再切回来，滚动、焦点和组件内信号都还在。有 ID 的标签移到别的宿主时正文元素一起移动，状态继续保留；没有 ID 的标签按位置保存，移动会重建。跨窗口移动、标签关闭后重建，以及需要写进存档的状态——编辑器文档、撤销历史、终端会话——仍由程序按标签 ID 保存，在 `Content` 里接回：
 
 ```go title="view.go"
 docs := map[string]*editorState{} // 程序自己的状态
@@ -505,8 +505,8 @@ props.Content = func(tab vui.DockTab) {
 
 一次构建**产生**的事件按固定顺序报告：
 
-1. `OnUnmount`：正文被丢弃。
-2. `OnMount`：新正文已建好。
+1. `OnUnmount`：正文卸载。
+2. `OnMount`：正文挂载。
 3. `OnBlur` / `OnFocus`：某个宿主的选中标签换了。
 4. `OnActiveChange`：活动宿主或它的选中标签变了。
 5. `OnDockStateChange`：标签换了家。
@@ -589,7 +589,7 @@ vui.Shell(vui.ShellProps{
 
 副屏工作台不需要额外的组装 API：第二个窗口的 `Dock` 同样打开 `CrossWindow`，它就能接住第一个窗口拖来的标签；标签落在它的正文四边时照常拆组、落在中心时并组。于是可以把几个工具窗与编辑组拖到副屏，组成一套独立工作台；`DockWindow` 与 `DockWorkspace` 负责把两个窗口的布局一起存档。
 
-正文跨宿主移动（树、边缘、浮窗、另一个窗口）会重建。MyGo 没有 reparent，库不伪造复用：需要跨宿主保留的状态，放在应用里，用 `OnUnmount` / `OnMount` 存取；只在一个宿主内切换标签时，`KeepAlive` 已经能保住正文。
+同一窗口内正文跨宿主移动（树、边缘、浮窗、最大化还原）会复用已挂载的正文；跨窗口移动与关闭后重建会重新调用 `Content`。需要跨窗口或存档保留的状态，放在应用里，用 `OnUnmount` / `OnMount` 存取。
 
 ### 编程错误与修复
 
@@ -606,5 +606,5 @@ vui.Shell(vui.ShellProps{
 | 关闭按钮不出现 | 缺 `OnClose` 或 `Labels.CloseTab`；标签是 `Pinned` / `NoClose` / `Disabled`；布局 `Locked` 或分组 `Protected`。 |
 | 菜单里没有“浮动”或“停靠到” | 缺少对应的 `Labels` 文案；`DropAllowed` 拒绝；布局 `Locked` 或分组 `Protected`。 |
 | 最大化按钮点了没反应 | 树里只有一个标签组；或布局被 `Locked`。 |
-| 切换标签后滚动位置丢了 | 没有开 `KeepAlive`；或标签被移到了另一个宿主。 |
+| 切换标签后滚动位置丢了 | 没有开 `KeepAlive`；或标签没有 ID 且被移到了另一个宿主；或跨窗口移动。 |
 | 启动时读回布局但画面没变 | 换了布局指针却没有重建视图；把 `Dock` 放进 `Dynamic` 并更新信号。 |

@@ -1,10 +1,6 @@
 package vlenyui
 
-import (
-	"fmt"
-
-	"github.com/egoist/mygo/ui"
-)
+import "fmt"
 
 // dockSelection is a host's chosen tab and the identity it is tracked by.
 type dockSelection struct {
@@ -112,37 +108,11 @@ func (s *dockRenderState) noteSelected(h dockHost, t DockTab) {
 	}
 }
 
-// dockBodyIdentity names one built body: a tab in the host it lives in. A
-// tab that moves to another host builds a new body, so it unmounts and
-// mounts even though its tab ID did not change.
+// dockBodyIdentity names one mounted body: a tab in the host it lives in.
+// A tab with an ID keeps its body when it moves to another host, but the
+// mount and unmount events still follow the host change.
 func dockBodyIdentity(h dockHost, t DockTab, i int) string {
 	return dockHostKey(h) + "/" + dockTabIdentity(h, t, i)
-}
-
-// noteBody records a tab body this build made, and reports the new size of
-// one that shows when the layout gives it a different one. Size follows the
-// element as a signal, so a window resize reaches the caller without a
-// rebuild; the first size is not a resize.
-func (s *dockRenderState) noteBody(h dockHost, t DockTab, i int, e ui.Element, visible bool) {
-	key := dockBodyIdentity(h, t, i)
-	if s.built != nil {
-		s.built[key] = t
-	}
-	if !visible {
-		return
-	}
-	size := e.Size()
-	ui.Watch(size.Get, func(v, prev ui.Size) {
-		if prev.Width <= 0 && prev.Height <= 0 {
-			return
-		}
-		if v.Width == prev.Width && v.Height == prev.Height {
-			return
-		}
-		if s.props.OnResize != nil {
-			s.props.OnResize(t, v.Width, v.Height)
-		}
-	})
 }
 
 // noteDropped marks the tabs a move took, by the identity the drag carried

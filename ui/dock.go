@@ -2,6 +2,7 @@ package vlenyui
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -431,12 +432,13 @@ type DockProps struct {
 	// so a drag let go where no dock takes it leaves the layout as it was
 	// instead of making a floating panel.
 	CrossWindow bool
-	// OnMount runs after the frame that first built a tab's body: the
-	// layout gained the tab, a chosen tab without KeepAlive was chosen
-	// again, or the tab moved to another host and built a new body.
-	// OnUnmount runs after the frame that dropped the body: the layout lost
-	// the tab, the tab lost the choice without KeepAlive, or the tab left
-	// its host.
+	// OnMount runs after the frame that mounted a tab's body: the layout
+	// gained the tab, a chosen tab without KeepAlive was chosen again, or
+	// the tab moved to another host. OnUnmount runs after the frame that
+	// unmounted a body: the layout lost the tab, the tab lost the choice
+	// without KeepAlive, or the tab left its host. A tab with an ID that
+	// moves to another host keeps its mounted body, and the pair still
+	// reports the move.
 	OnMount   func(tab DockTab)
 	OnUnmount func(tab DockTab)
 	// OnFocus and OnBlur run when a host's chosen tab changes, after the
@@ -494,11 +496,14 @@ type DockProps struct {
 // calls Dock; drawing the dock inside ui.Dynamic over a signal is the usual
 // way. Writing to the layout alone does not redraw the dock.
 //
-// Only the chosen tab's body is built. Switching tabs, moving one to another
-// tabset, or maximizing rebuilds the bodies around it, so widget state kept
-// inside a body (scroll, focus, a component's own signals) is lost when its
-// tab is not chosen; state that must survive belongs in the caller's own
-// structures.
+// Only the chosen tab's body is built, and the bodies of tabs marked
+// KeepAlive stay built, hidden in place. A tab with an ID keeps its mounted
+// body, with its widget state, when it moves to another tabset, edge panel
+// or floating panel, and when its host is maximized and restored. A tab
+// without an ID keeps its body by its place and loses it when it moves.
+// Closing a tab, or leaving one without KeepAlive, drops its body; state
+// that must outlive the body, across windows or saved layouts, belongs in
+// the caller's own structures.
 //
 // A nil layout, two tabs sharing a non-empty ID, two borders on one edge, or a
 // tree deeper than the kit walks are programming errors and panic.
@@ -535,6 +540,12 @@ func Dock(layout *DockLayout, p DockProps) ui.Element {
 		borderOvers: map[string]*dockOverState{},
 		floatStates: map[string]*dockFloatSignals{},
 		dragDropped: map[string]bool{},
+		panels:      map[string]ui.Element{},
+		mountedTabs: map[string]DockTab{},
+		bodyGen:     map[string]uint64{},
+		specs:       map[string]dockBodySpec{},
+		slots:       map[string]ui.Element{},
+		liveBodies:  ui.NewSignalFunc([]dockLiveBody(nil), slices.Equal).OwnedWrite(),
 	}
 	// The events of a build are reported once it has landed, outside the
 	// Dynamic that made it: a callback that changes the caller's state, as
@@ -548,6 +559,16 @@ func Dock(layout *DockLayout, p DockProps) ui.Element {
 		state.finish()
 	})
 	dock.Children(func() {
+		// Bodies live in a persistent layer outside the Dynamic's lifetime
+		// boundary, so a build can move a live body to its new host with
+		// ReparentTo instead of calling Content again.
+		state.parking = ui.Column().Style(
+			style.Position(style.Absolute), style.Left(0), style.Top(0),
+			style.Width(0), style.Height(0), style.Overflow(style.Clip),
+		)
+		state.parking.Children(func() {
+			ui.For(state.liveBodies.Get, func(b dockLiveBody) dockLiveBody { return b }, state.makeBody)
+		})
 		ui.Dynamic(state.build)
 	})
 	// The operations of dock_ops.go find the state that draws a layout
@@ -570,19 +591,53 @@ func (s *dockRenderState) build() {
 	// A border that remembers its views takes the chosen one's depth before
 	// the strips and panels read the model.
 	dockRestoreBorderSizes(s.layout)
+	// An auto edge layout follows the dock's box, so read it here where the
+	// build's Dynamic owns the read, before the chrome's Children closure,
+	// where a read would count as a view body's.
+	if s.layout.EdgeAlign == DockEdgeAlignAuto {
+		s.dockBox = s.dockSize.Get()
+	}
 	// What this build made and chose, compared with what the build before
 	// left, for the lifecycle and drag events.
 	s.built = map[string]DockTab{}
 	s.selectedNow = map[string]dockSelection{}
 	s.events = dockEvents{}
-	s.frame()
-	// Floating panels sit above the split tree, as their own children of
-	// the dock, so they stay inside its box instead of the window's.
-	s.floats()
+	s.want = map[string]dockBodyWant{}
+	s.wantSeen = map[string]bool{}
+	s.wantOrder = s.wantOrder[:0]
+	s.specs = map[string]dockBodySpec{}
+	s.tabEls = map[string][]ui.Element{}
+	s.noteFocusBeforeBuild()
+	// The chrome is made under the dock element rather than under the
+	// Dynamic's group: the Dynamic's group is a lifetime boundary of its
+	// own that is replaced on every run, and a body could not move from one
+	// run's tree to the next. Under the dock both trees share a boundary,
+	// so the bodies kept in the persistent layer can be reparented.
+	var chrome ui.Element
+	s.dock.Children(func() {
+		chrome = ui.Column().Style(
+			style.Grow(1), style.Width(style.Fill), style.Height(style.Fill),
+			style.Overflow(style.Clip),
+		)
+		chrome.Children(func() {
+			s.frame()
+			// Floating panels sit above the split tree, as their own
+			// children of the dock, so they stay inside its box instead of
+			// the window's.
+			s.floats()
+		})
+	})
 	// The active host is resolved last: every host this build could name
 	// exists by now, and closing one falls back to the one before it.
 	s.noteActive()
 	s.settle()
+	s.attachBodies()
+	if s.chrome.Valid() {
+		s.chrome.Remove()
+	}
+	s.chrome = chrome
+	s.restoreFocus()
+	s.syncLiveBodies()
 	// The model is the caller's and may have moved a panel, and floats
 	// clamps a panel into the dock; the panel styles read these signals, so
 	// take the settled boxes into them from a Watch's apply, where writes
@@ -1384,6 +1439,7 @@ type dockRenderState struct {
 	// done rather than during it.
 	landed   *ui.Signal[uint64]
 	dockSize ui.Reader[ui.Size]
+	dockBox  ui.Size
 	changed  bool
 
 	// What this build built and chose, and what the build before left, for
@@ -1439,8 +1495,43 @@ type dockRenderState struct {
 	activeSel dockSelection
 	activeOut *DockActive
 
+	// Tab bodies kept across builds, by dockBodyKeyFor: each one is made in
+	// the persistent parking layer under its own row owner, and moved to
+	// its host's body slot with ReparentTo while the tab stays mounted.
+	panels      map[string]ui.Element
+	mountedTabs map[string]DockTab
+	bodyGen     map[string]uint64
+	specs       map[string]dockBodySpec
+	slots       map[string]ui.Element
+	liveBodies  *ui.Signal[[]dockLiveBody]
+	parking     ui.Element
+	chrome      ui.Element
+	want        map[string]dockBodyWant
+	wantSeen    map[string]bool
+	wantOrder   []string
+
+	// Focused chrome controls from the build before, so a rebuild can put
+	// the focus back on the control that took it; tabEls maps a host's
+	// model index to its tab in this build.
+	focusEls   []dockFocusEl
+	prevFocus  []dockFocusEl
+	focusSaved dockFocusEl
+	hasSaved   bool
+	focusTaken bool
+	tabEls     map[string][]ui.Element
+
 	gen   uint64
 	fired uint64
+}
+
+// dockFocusEl is one focusable chrome element of a build. hostKey and
+// model name the tab it is, for a tab or its close button, so a closed
+// tab hands the focus to its neighbour.
+type dockFocusEl struct {
+	key     string
+	el      ui.Element
+	hostKey string
+	model   int
 }
 
 // dockOverState is a drop host's decoration: whether a dragged tab is over
@@ -1495,15 +1586,15 @@ func (s *dockRenderState) frame() {
 	build()
 }
 
-// edgeAlign resolves the layout's alignment against the dock's current box.
-// Reading the size here subscribes the build to it, so an auto layout turns
-// with the window instead of waiting for another change.
+// edgeAlign resolves the layout's alignment against the dock's current box,
+// which build reads so an auto layout turns with the window instead of
+// waiting for another change.
 func (s *dockRenderState) edgeAlign() DockEdgeAlign {
 	switch s.layout.EdgeAlign {
 	case DockEdgeAlignBar:
 		return DockEdgeAlignBar
 	case DockEdgeAlignAuto:
-		if size := s.dockSize.Get(); size.Width >= size.Height {
+		if size := s.dockBox; size.Width >= size.Height {
 			return DockEdgeAlignSide
 		}
 		return DockEdgeAlignBar

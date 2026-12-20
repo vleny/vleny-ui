@@ -34,6 +34,9 @@ func (s *dockRenderState) stripRow(host dockHost, wrap bool) dockStripRow {
 		row.Style(style.Height(s.m.tabStripHeight))
 	}
 	res := dockStripRow{order: order, data: data}
+	if s.tabEls != nil {
+		s.tabEls[dockHostKey(host)] = make([]ui.Element, len(data))
+	}
 	row.Children(func() {
 		pinned, parted := false, false
 		for pos, model := range order {
@@ -113,6 +116,15 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 		Style(RowTransition).Disabled(t.Disabled)
 	// The row is the hover group its label and close button follow.
 	tab.Group()
+	hostKey := dockHostKey(host)
+	tabFocusKey := "tab:" + dockTabIdentity(host, t, model)
+	if t.ID != "" {
+		tabFocusKey = "tab:" + t.ID
+	}
+	s.noteFocus(tabFocusKey, tab, hostKey, model)
+	if els := s.tabEls[hostKey]; s.tabEls != nil && model >= 0 && model < len(els) {
+		els[model] = tab
+	}
 	compactPinned := t.Pinned && glyph != nil
 	if compactPinned {
 		// A pinned tab takes the pinned width alone; the least width of a
@@ -165,6 +177,11 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 				HitSlop:   tabCloseHitSlop,
 				Title:     p.Labels.CloseTab(t),
 			}).TabStop(false).Style(style.NoShrink(true))
+			closeKey := "close:" + dockTabIdentity(host, t, model)
+			if t.ID != "" {
+				closeKey = "close:" + t.ID
+			}
+			s.noteFocus(closeKey, close, hostKey, model)
 			if !on {
 				// The close button shows as the row is hovered or the focus
 				// reaches it, as with the strip's own actions.
@@ -351,6 +368,7 @@ func (s *dockRenderState) takesFocus(host dockHost, tab int) bool {
 	key := dockHostKey(host)
 	if v, ok := s.focus[key]; ok && v == tab {
 		delete(s.focus, key)
+		s.focusTaken = true
 		return true
 	}
 	return false
