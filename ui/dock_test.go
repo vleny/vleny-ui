@@ -482,6 +482,7 @@ func TestDockVisualOrderPinsFirst(t *testing.T) {
 // click past the slop leaves the tab open.
 func TestDockCloseHitSlop(t *testing.T) {
 	layout := dockSample()
+	left := layout.Root.First
 	var closed []string
 	p := dockSampleProps()
 	p.OnClose = func(tab DockTab) { closed = append(closed, tab.ID) }
@@ -490,6 +491,9 @@ func TestDockCloseHitSlop(t *testing.T) {
 	r, ok := tt.Find("Close Alpha")
 	if !ok {
 		t.Fatal("no close button for Alpha")
+	}
+	if r.W != dockTabCloseSize || r.H != dockTabCloseSize {
+		t.Fatalf("close button box is %vx%v, want %v", r.W, r.H, dockTabCloseSize)
 	}
 	cx := r.X + r.W/2
 
@@ -501,15 +505,21 @@ func TestDockCloseHitSlop(t *testing.T) {
 		t.Fatalf("clicking the rounded corner closed %v, want none", closed)
 	}
 
-	// Past the slop, still over the tab: it stays selected and open.
+	// Past the slop, still over the tab: the click picks Alpha instead of
+	// closing it.
+	dockClickTab(t, tt, "Beta")
+	tt.Frame()
+	if left.Selected != 1 {
+		t.Fatalf("selected = %d after picking Beta, want 1", left.Selected)
+	}
 	tt.ClickAt(ui.Point{X: cx, Y: r.Y + r.H + tabCloseHitSlop + 2})
 	tt.Frame()
 	tt.Frame()
 	if len(closed) != 0 {
 		t.Fatalf("clicking past the slop closed %v, want none", closed)
 	}
-	if layout.Root.Selected != 0 {
-		t.Fatalf("selected = %d, want the tab left at 0", layout.Root.Selected)
+	if left.Selected != 0 {
+		t.Fatalf("selected = %d after clicking past the slop, want Alpha at 0", left.Selected)
 	}
 
 	// Inside the slop but outside the box: the close button takes it.
