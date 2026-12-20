@@ -589,6 +589,12 @@ func (s *dockRenderState) build() {
 	// A border that remembers its views takes the chosen one's depth before
 	// the strips and panels read the model.
 	dockRestoreBorderSizes(s.layout)
+	// An auto edge layout follows the dock's box, so read it here where the
+	// build's Dynamic owns the read, before the chrome's Children closure,
+	// where a read would count as a view body's.
+	if s.layout.EdgeAlign == DockEdgeAlignAuto {
+		s.dockBox = s.dockSize.Get()
+	}
 	// What this build made and chose, compared with what the build before
 	// left, for the lifecycle and drag events.
 	s.built = map[string]DockTab{}
@@ -1431,6 +1437,7 @@ type dockRenderState struct {
 	// done rather than during it.
 	landed   *ui.Signal[uint64]
 	dockSize ui.Reader[ui.Size]
+	dockBox  ui.Size
 	changed  bool
 
 	// What this build built and chose, and what the build before left, for
@@ -1575,15 +1582,15 @@ func (s *dockRenderState) frame() {
 	build()
 }
 
-// edgeAlign resolves the layout's alignment against the dock's current box.
-// Reading the size here subscribes the build to it, so an auto layout turns
-// with the window instead of waiting for another change.
+// edgeAlign resolves the layout's alignment against the dock's current box,
+// which build reads so an auto layout turns with the window instead of
+// waiting for another change.
 func (s *dockRenderState) edgeAlign() DockEdgeAlign {
 	switch s.layout.EdgeAlign {
 	case DockEdgeAlignBar:
 		return DockEdgeAlignBar
 	case DockEdgeAlignAuto:
-		if size := s.dockSize.Get(); size.Width >= size.Height {
+		if size := s.dockBox; size.Width >= size.Height {
 			return DockEdgeAlignSide
 		}
 		return DockEdgeAlignBar

@@ -583,7 +583,10 @@ func (s *dockRenderState) syncLiveBodies() {
 	if slices.Equal(tokens, s.liveBodies.Peek()) {
 		return
 	}
-	s.liveBodies.Set(tokens)
+	// A Dynamic's body only reads; Watch's apply is where a write belongs.
+	ui.WatchFunc(func() []dockLiveBody { return tokens }, func(v, _ []dockLiveBody) {
+		s.liveBodies.Set(v)
+	}, nil)
 }
 
 // bindBodyDrop makes body take a dragged tab: its center adds the tab to
