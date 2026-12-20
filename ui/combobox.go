@@ -91,24 +91,6 @@ func Combobox[L ui.ListValue[string]](text *ui.Signal[string], options L, p Comb
 	// did when the base exposed Chosen. The base writes the choice before the
 	// option's OnClick runs.
 	choose := func() { in.SetTextSelection(0, math.MaxInt) }
-	// The base moves the highlight only when the arrows do; Enter right after
-	// typing, with nothing highlighted, chooses the first option the text
-	// matches, as the old wrapper's typing highlight did.
-	in.OnSubmit(func() {
-		if !cb.Open() || !cb.Filtering() {
-			return
-		}
-		if _, ok := cb.Highlighted(); ok {
-			return
-		}
-		shown := comboboxOptions(cb, text, options)()
-		if len(shown) == 0 {
-			return
-		}
-		in.ReplaceText(0, math.MaxInt, shown[0])
-		in.SetTextSelection(0, math.MaxInt)
-		cb.Close()
-	})
 	// The options the popup shows: all until the user types, then those the
 	// text matches.
 	shown := comboboxOptions(cb, text, options)
