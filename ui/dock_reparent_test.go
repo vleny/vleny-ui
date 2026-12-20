@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/egoist/mygo/style"
@@ -340,5 +341,72 @@ func TestDockNoIDTabMoveBuildsNewBody(t *testing.T) {
 	}
 	if _, ok := tt.AccessByRole(ui.RoleTabPanel, "Alpha"); !ok {
 		t.Error("the moved tab has no body")
+	}
+}
+
+// Closing a tab without an ID lets the next tab take its place: the new
+// occupant builds its own body instead of showing the closed tab's.
+func TestDockCloseNoIDTabRebuildsNextTabBody(t *testing.T) {
+	layout := &DockLayout{Root: NewDockTabset(
+		DockTab{Title: "Alpha"},
+		DockTab{Title: "Beta"},
+	)}
+	var calls []string
+	p := dockSampleProps()
+	p.Content = func(tab DockTab) {
+		calls = append(calls, tab.Title)
+		ui.Text("body " + tab.Title)
+	}
+	p.OnClose = func(tab DockTab) {
+		tabs := layout.Root.Tabs
+		for i, x := range tabs {
+			if x.Title == tab.Title {
+				layout.Root.Tabs = append(tabs[:i], tabs[i+1:]...)
+				return
+			}
+		}
+	}
+	tt := dockTester(layout, p, 800, 400)
+	if err := tt.Click("Close Alpha"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	tt.Frame()
+	if got := len(layout.Root.Tabs); got != 1 || layout.Root.Tabs[0].Title != "Beta" {
+		t.Fatalf("the tabs left are %v, want Beta", layout.Root.Tabs)
+	}
+	if !slices.Equal(calls, []string{"Alpha", "Beta"}) {
+		t.Errorf("Content built %v, want Alpha then Beta", calls)
+	}
+	if !tt.HasText("body Beta") {
+		t.Error("the remaining tab does not show its own body")
+	}
+	if tt.HasText("body Alpha") {
+		t.Error("the closed tab's body still shows")
+	}
+}
+
+// A control the caller puts in HeaderActions keeps its focus when the dock
+// builds again.
+func TestDockHeaderActionKeepsFocusAcrossRebuild(t *testing.T) {
+	layout := &DockLayout{Root: NewDockTabset(
+		DockTab{ID: "a", Title: "Alpha"},
+		DockTab{ID: "b", Title: "Beta"},
+	)}
+	p := dockSampleProps()
+	p.HeaderActions = func(DockDropTarget) { ui.Button("Header action") }
+	tt := dockTester(layout, p, 800, 400)
+	if err := tt.Focus("Header action"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.Focused("Header action") {
+		t.Fatal("the header action did not take the focus")
+	}
+	if s := dockShowing(layout); s != nil {
+		s.bump()
+	}
+	tt.Frame()
+	if !tt.Focused("Header action") {
+		t.Error("the header action lost the focus on a rebuild")
 	}
 }

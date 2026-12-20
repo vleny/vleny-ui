@@ -541,8 +541,10 @@ func Dock(layout *DockLayout, p DockProps) ui.Element {
 		floatStates: map[string]*dockFloatSignals{},
 		dragDropped: map[string]bool{},
 		panels:      map[string]ui.Element{},
+		mountedTabs: map[string]DockTab{},
 		bodyGen:     map[string]uint64{},
 		specs:       map[string]dockBodySpec{},
+		slots:       map[string]ui.Element{},
 		liveBodies:  ui.NewSignalFunc([]dockLiveBody(nil), slices.Equal).OwnedWrite(),
 	}
 	// The events of a build are reported once it has landed, outside the
@@ -1496,15 +1498,17 @@ type dockRenderState struct {
 	// Tab bodies kept across builds, by dockBodyKeyFor: each one is made in
 	// the persistent parking layer under its own row owner, and moved to
 	// its host's body slot with ReparentTo while the tab stays mounted.
-	panels     map[string]ui.Element
-	bodyGen    map[string]uint64
-	specs      map[string]dockBodySpec
-	liveBodies *ui.Signal[[]dockLiveBody]
-	parking    ui.Element
-	chrome     ui.Element
-	want       map[string]dockBodyWant
-	wantSeen   map[string]bool
-	wantOrder  []string
+	panels      map[string]ui.Element
+	mountedTabs map[string]DockTab
+	bodyGen     map[string]uint64
+	specs       map[string]dockBodySpec
+	slots       map[string]ui.Element
+	liveBodies  *ui.Signal[[]dockLiveBody]
+	parking     ui.Element
+	chrome      ui.Element
+	want        map[string]dockBodyWant
+	wantSeen    map[string]bool
+	wantOrder   []string
 
 	// Focused chrome controls from the build before, so a rebuild can put
 	// the focus back on the control that took it; tabEls maps a host's

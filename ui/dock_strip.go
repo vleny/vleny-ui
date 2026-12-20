@@ -176,6 +176,11 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 				GlyphSize: s.m.tabCloseGlyph,
 				Title:     p.Labels.CloseTab(t),
 			}).TabStop(false).Style(style.NoShrink(true))
+			closeKey := "close:" + dockTabIdentity(host, t, model)
+			if t.ID != "" {
+				closeKey = "close:" + t.ID
+			}
+			s.noteFocus(closeKey, close, hostKey, model)
 			if !on {
 				// The close button shows as the row is hovered or the focus
 				// reaches it, as with the strip's own actions.

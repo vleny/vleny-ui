@@ -108,9 +108,9 @@ func (s *dockRenderState) noteSelected(h dockHost, t DockTab) {
 	}
 }
 
-// dockBodyIdentity names one built body: a tab in the host it lives in. A
-// tab that moves to another host builds a new body, so it unmounts and
-// mounts even though its tab ID did not change.
+// dockBodyIdentity names one mounted body: a tab in the host it lives in.
+// A tab with an ID keeps its body when it moves to another host, but the
+// mount and unmount events still follow the host change.
 func dockBodyIdentity(h dockHost, t DockTab, i int) string {
 	return dockHostKey(h) + "/" + dockTabIdentity(h, t, i)
 }

@@ -3,6 +3,7 @@ package vlenyui
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/transfer"
@@ -35,9 +36,7 @@ func (s *dockRenderState) tabsetHeader(host dockHost) {
 			// has a place here.
 			s.stripRow(host, true)
 			ui.Row().Style(style.NoShrink(true), style.Width(style.Fill), style.Padding(0, s.m.tabStripInset, 0, s.m.tabStripInset), style.Gap(s.m.tabStripGap), style.Justify(style.End)).Children(func() {
-				if s.props.HeaderActions != nil {
-					s.props.HeaderActions(dockTargetFor(host, dockZoneCenter, -1))
-				}
+				s.headerActions(host, "wrap")
 				s.maximizeAction(host)
 			})
 		})
@@ -56,9 +55,7 @@ func (s *dockRenderState) tabsetHeader(host dockHost) {
 		})
 		// The trailing actions keep their room while the strip scrolls.
 		ui.Row().Style(style.NoShrink(true), style.Padding(0, s.m.tabStripInset, 0, s.m.tabStripInset), style.Gap(s.m.tabStripGap), style.Align(style.Center)).Children(func() {
-			if s.props.HeaderActions != nil {
-				s.props.HeaderActions(dockTargetFor(host, dockZoneCenter, -1))
-			}
+			s.headerActions(host, "tabset")
 			s.overflowAction(host, view, res)
 			s.maximizeAction(host)
 		})
@@ -322,9 +319,7 @@ func (s *dockRenderState) maximizedHost(host dockHost) {
 				style.NoShrink(true), style.Padding(0, s.m.tabStripInset, 0, s.m.tabStripInset),
 				style.Gap(s.m.tabStripGap), style.Align(style.Center),
 			).Children(func() {
-				if s.props.HeaderActions != nil {
-					s.props.HeaderActions(dockTargetFor(host, dockZoneCenter, -1))
-				}
+				s.headerActions(host, "max")
 				s.overflowAction(host, view, res)
 				s.maximizeAction(host)
 			})
@@ -425,6 +420,7 @@ func (s *dockRenderState) makeBody(b dockLiveBody) {
 	ui.OnCleanup(func() {
 		if cur, ok := s.panels[b.key]; ok && cur.ID() == panel.ID() {
 			delete(s.panels, b.key)
+			delete(s.mountedTabs, b.key)
 			if panel.Valid() {
 				panel.Remove()
 			}
@@ -467,6 +463,7 @@ func (s *dockRenderState) attachBody(key string, panel ui.Element) {
 	}
 	panel.Label(w.tab.Title)
 	panel.Hidden(!w.visible)
+	s.mountedTabs[key] = w.tab
 }
 
 // attachBodies moves the bodies already made into the slots of this
@@ -476,16 +473,25 @@ func (s *dockRenderState) attachBodies() {
 		panel, ok := s.panels[key]
 		if !ok || !panel.Valid() {
 			delete(s.panels, key)
+			delete(s.mountedTabs, key)
 			continue
 		}
 		w := s.want[key]
+		// A tab without an ID is known by its place, so a different tab
+		// taking that place must not inherit the body left there.
+		if prev, seen := s.mountedTabs[key]; seen && !strings.HasPrefix(key, "t:") && prev != w.tab {
+			s.dropCachedBody(key, panel)
+			continue
+		}
 		if !panel.ReparentTo(w.parent) {
 			s.dropCachedBody(key, panel)
 			continue
 		}
 		panel.Label(w.tab.Title)
 		panel.Hidden(!w.visible)
+		s.mountedTabs[key] = w.tab
 	}
+	s.pruneSlots()
 }
 
 // dropCachedBody discards a body that could not be moved and asks for its row
@@ -493,12 +499,47 @@ func (s *dockRenderState) attachBodies() {
 func (s *dockRenderState) dropCachedBody(key string, panel ui.Element) {
 	if cur, ok := s.panels[key]; ok && cur.ID() == panel.ID() {
 		delete(s.panels, key)
+		delete(s.mountedTabs, key)
 	}
 	if panel.Valid() {
 		panel.Remove()
 	}
 	s.bodyGen[key]++
 	s.c.Post(func() { s.liveBodies.Set(s.liveTokens()) })
+}
+
+// headerActions puts the caller's trailing header controls in a persistent
+// slot keyed by site and host, so a rebuild moves the same element and the
+// focus inside it stays.
+func (s *dockRenderState) headerActions(host dockHost, site string) {
+	if s.props.HeaderActions == nil {
+		return
+	}
+	key := "header:" + site + ":" + dockHostKey(host)
+	slot := ui.Row().Style(style.Gap(s.m.tabStripGap), style.Align(style.Center))
+	if content, ok := s.slots[key]; ok && content.Valid() {
+		content.ReparentTo(slot)
+		return
+	}
+	var content ui.Element
+	slot.Children(func() {
+		content = ui.Row().Style(style.Gap(s.m.tabStripGap), style.Align(style.Center))
+		content.Children(func() {
+			s.props.HeaderActions(dockTargetFor(host, dockZoneCenter, -1))
+		})
+	})
+	if content.Valid() {
+		s.slots[key] = content
+	}
+}
+
+// pruneSlots forgets chrome slots whose content left with an old build.
+func (s *dockRenderState) pruneSlots() {
+	for key, el := range s.slots {
+		if !el.Valid() {
+			delete(s.slots, key)
+		}
+	}
 }
 
 // noteFocus records a focusable chrome control of this build under key.
@@ -584,7 +625,11 @@ func (s *dockRenderState) syncLiveBodies() {
 		return
 	}
 	// A Dynamic's body only reads; Watch's apply is where a write belongs.
-	ui.WatchFunc(func() []dockLiveBody { return tokens }, func(v, _ []dockLiveBody) {
+	// Reading rev keeps the watch non-static while it runs once per build.
+	ui.WatchFunc(func() []dockLiveBody {
+		s.rev.Get()
+		return tokens
+	}, func(v, _ []dockLiveBody) {
 		s.liveBodies.Set(v)
 	}, nil)
 }
@@ -1083,9 +1128,7 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost, fs *dockFloat
 				s.bump()
 			})
 		}
-		if s.props.HeaderActions != nil {
-			s.props.HeaderActions(dockTargetFor(host, dockZoneCenter, -1))
-		}
+		s.headerActions(host, "float")
 	})
 	header.Draw(func(pl *ui.Painter, r ui.Rect) {
 		pl.Fill(ui.Rect{X: r.X, Y: r.Y + r.H - ruleHeight, W: r.W, H: ruleHeight}, theme.Border, 0)
