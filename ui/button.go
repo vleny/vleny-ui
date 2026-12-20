@@ -182,6 +182,9 @@ type ActionIconProps struct {
 	BlockSize float32
 	// Active keeps the hover fill, for a toggled or open state.
 	Active bool
+	// HitSlop grows the pointer target past the box by this many DIPs on every
+	// side, so a small button is easier to hit; layout and paint stay the box's.
+	HitSlop float32
 	// Danger colors the glyph with the error color.
 	Danger bool
 	// Title names the button for assistive technology and shows as its
@@ -209,6 +212,9 @@ func StyleActionIcon(b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element {
 
 	b.Style(s.Width(box), s.Height(box), s.Radius(radius),
 		buttonTransition)
+	if p.HitSlop > 0 {
+		b.Style(s.HitSlop(p.HitSlop))
+	}
 	if p.Title != "" {
 		b.Label(p.Title)
 		Tooltip(b, p.Title)
@@ -219,7 +225,7 @@ func StyleActionIcon(b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element {
 	b.Children(func() {
 		ui.Icon(svg).Style(s.FontSize(glyph))
 	})
-	return hitRounded(doubleFocusRing(b, radius), radius)
+	return hitRoundedSlop(doubleFocusRing(b, radius), radius, p.HitSlop)
 }
 
 // actionIconLook is the icon button's fill, edge and ink in every pointer

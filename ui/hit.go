@@ -10,8 +10,23 @@ import "github.com/egoist/mygo/ui"
 // A rounded surface that takes input uses it, so the click area is the shape
 // the eye sees rather than its square bounding box.
 func hitRounded(el ui.Element, radius float32) ui.Element {
+	return hitRoundedSlop(el, radius, 0)
+}
+
+// hitRoundedSlop is hitRounded with slop DIPs of hit slop (s.HitSlop) around
+// the box. The rounded shape decides inside the box; outside it the slop
+// follows the same curve dilated by slop, so a small control stays rounded
+// while taking the pointer past its edges.
+func hitRoundedSlop(el ui.Element, radius, slop float32) ui.Element {
 	return el.HitTest(func(x, y float32, r ui.Rect) bool {
-		return roundedContains(r, radius, x, y)
+		if r.Contains(ui.Point{X: x, Y: y}) {
+			return roundedContains(r, radius, x, y)
+		}
+		if slop <= 0 {
+			return false
+		}
+		outer := ui.Rect{X: r.X - slop, Y: r.Y - slop, W: r.W + 2*slop, H: r.H + 2*slop}
+		return roundedContains(outer, radius+slop, x, y)
 	})
 }
 

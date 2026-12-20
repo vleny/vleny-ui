@@ -82,6 +82,7 @@ func IconButton(b ui.Element, svg *ui.SVG, p ActionIconProps) ui.Element
 | GlyphSize | float32 | 字形大小；盒子是它的 1.8 倍，圆角是盒子的六分之一。 |
 | BlockSize | float32 | 直接指定盒子大小，圆角按 6；优先于 `GlyphSize`。 |
 | Active | bool | 保留悬停填充，表示已切换或菜单已打开。 |
+| HitSlop | float32 | 把指针命中区向盒子外扩这么多 DIP；布局与绘制不变。 |
 | Danger | bool | 字形用错误色。 |
 | Title | string | 无障碍名称，同时作为 tooltip；图标按钮必须给。 |
 

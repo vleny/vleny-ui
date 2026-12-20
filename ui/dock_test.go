@@ -477,6 +477,50 @@ func TestDockVisualOrderPinsFirst(t *testing.T) {
 	}
 }
 
+// The dock tab's close button takes the pointer in its hit slop without
+// changing its box; the rounded corner still falls through to the tab, and a
+// click past the slop leaves the tab open.
+func TestDockCloseHitSlop(t *testing.T) {
+	layout := dockSample()
+	var closed []string
+	p := dockSampleProps()
+	p.OnClose = func(tab DockTab) { closed = append(closed, tab.ID) }
+	tt := dockTester(layout, p, 800, 600)
+
+	r, ok := tt.Find("Close Alpha")
+	if !ok {
+		t.Fatal("no close button for Alpha")
+	}
+	cx := r.X + r.W/2
+
+	// The rounded corner keeps falling through to the tab.
+	tt.ClickAt(ui.Point{X: r.X + 0.5, Y: r.Y + 0.5})
+	tt.Frame()
+	tt.Frame()
+	if len(closed) != 0 {
+		t.Fatalf("clicking the rounded corner closed %v, want none", closed)
+	}
+
+	// Past the slop, still over the tab: it stays selected and open.
+	tt.ClickAt(ui.Point{X: cx, Y: r.Y + r.H + tabCloseHitSlop + 2})
+	tt.Frame()
+	tt.Frame()
+	if len(closed) != 0 {
+		t.Fatalf("clicking past the slop closed %v, want none", closed)
+	}
+	if layout.Root.Selected != 0 {
+		t.Fatalf("selected = %d, want the tab left at 0", layout.Root.Selected)
+	}
+
+	// Inside the slop but outside the box: the close button takes it.
+	tt.ClickAt(ui.Point{X: cx, Y: r.Y + r.H + tabCloseHitSlop/2})
+	tt.Frame()
+	tt.Frame()
+	if !slices.Equal(closed, []string{"a"}) {
+		t.Fatalf("clicking in the slop closed %v, want [a]", closed)
+	}
+}
+
 // A caller that removes the tab the close button reports gets a strip
 // without it, and the frame that built the button does not trip over the
 // shorter tab list.

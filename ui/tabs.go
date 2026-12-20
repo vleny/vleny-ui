@@ -93,6 +93,7 @@ func tabsCloseButton(tabs *ui.TabsParts) {
 	b := tabs.CloseButton()
 	b.Style(
 		s.Width(tabsCloseSize), s.Height(tabsCloseSize),
+		s.HitSlop(tabCloseHitSlop),
 		s.Radius(theme.RadiusSM), s.NoShrink(true),
 		s.Align(s.Center), s.Justify(s.Center),
 		s.TextColor(theme.TextSecondary),
