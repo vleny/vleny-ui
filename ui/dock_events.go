@@ -1,10 +1,6 @@
 package vlenyui
 
-import (
-	"fmt"
-
-	"github.com/egoist/mygo/ui"
-)
+import "fmt"
 
 // dockSelection is a host's chosen tab and the identity it is tracked by.
 type dockSelection struct {
@@ -117,32 +113,6 @@ func (s *dockRenderState) noteSelected(h dockHost, t DockTab) {
 // mounts even though its tab ID did not change.
 func dockBodyIdentity(h dockHost, t DockTab, i int) string {
 	return dockHostKey(h) + "/" + dockTabIdentity(h, t, i)
-}
-
-// noteBody records a tab body this build made, and reports the new size of
-// one that shows when the layout gives it a different one. Size follows the
-// element as a signal, so a window resize reaches the caller without a
-// rebuild; the first size is not a resize.
-func (s *dockRenderState) noteBody(h dockHost, t DockTab, i int, e ui.Element, visible bool) {
-	key := dockBodyIdentity(h, t, i)
-	if s.built != nil {
-		s.built[key] = t
-	}
-	if !visible {
-		return
-	}
-	size := e.Size()
-	ui.Watch(size.Get, func(v, prev ui.Size) {
-		if prev.Width <= 0 && prev.Height <= 0 {
-			return
-		}
-		if v.Width == prev.Width && v.Height == prev.Height {
-			return
-		}
-		if s.props.OnResize != nil {
-			s.props.OnResize(t, v.Width, v.Height)
-		}
-	})
 }
 
 // noteDropped marks the tabs a move took, by the identity the drag carried

@@ -1,6 +1,9 @@
 package vlenyui
 
 import (
+	"fmt"
+	"slices"
+
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
@@ -155,6 +158,7 @@ func (s *dockRenderState) overflowAction(host dockHost, view ui.Element, res doc
 			GlyphSize: s.m.headerActionGlyph,
 			Title:     s.props.Labels.Overflow,
 		})
+		s.noteFocus("overflow:"+dockHostKey(host), mb.Trigger, "", -1)
 	})
 }
 
@@ -212,6 +216,7 @@ func (s *dockRenderState) maximizeAction(host dockHost) {
 		GlyphSize: s.m.headerActionGlyph,
 		Title:     label,
 	})
+	s.noteFocus("maximize:"+dockHostKey(host), b, "", -1)
 	b.OnClick(func() {
 		s.toggleMaximize(host)
 	})
@@ -280,7 +285,7 @@ func (s *dockRenderState) tabsetBody(n *DockNode, host dockHost) {
 		tabs := append([]DockTab(nil), n.Tabs...)
 		n.Selected = dockClampIndex(n.Selected, len(tabs))
 		s.noteSelected(host, tabs[n.Selected])
-		body.Children(func() { s.tabBodies(host, tabs, n.Selected, true) })
+		body.Children(func() { s.tabBodies(host, body, tabs, n.Selected) })
 	}
 	s.bindBodyDrop(host, body)
 }
@@ -333,43 +338,252 @@ func (s *dockRenderState) maximizedHost(host dockHost) {
 		)
 		if len(tabs) > 0 {
 			s.noteSelected(host, tabs[selected])
-			body.Children(func() { s.tabBodies(host, tabs, selected, true) })
+			body.Children(func() { s.tabBodies(host, body, tabs, selected) })
 		}
 		s.bindBodyDrop(host, body)
 	})
 }
 
-// tabBodies builds the chosen tab's body, and the bodies of the tabs kept
-// alive, hidden in place so their state survives the switch.
-func (s *dockRenderState) tabBodies(host dockHost, tabs []DockTab, selected int, fill bool) {
+// dockBodySpec is the tab data a body panel is built from.
+type dockBodySpec struct {
+	key string
+	tab DockTab
+}
+
+// dockLiveBody names one body the persistent layer keeps: key finds its
+// tab and gen makes a new row when a body must be made again.
+type dockLiveBody struct {
+	key string
+	gen uint64
+}
+
+// dockBodyWant is one body this build wants in a host's body slot.
+type dockBodyWant struct {
+	tab     DockTab
+	parent  ui.Element
+	visible bool
+}
+
+// dockBodyKeyFor names a tab's body across hosts: by tab ID when it has
+// one, so a move keeps the mounted body; a tab without an ID keeps its
+// place in its host and loses its body when it moves, as before.
+func dockBodyKeyFor(h dockHost, t DockTab, i int) string {
+	if t.ID != "" {
+		return "t:" + t.ID
+	}
+	return "u:" + dockHostKey(h) + "#" + fmt.Sprint(i)
+}
+
+// tabBodies asks this build for the chosen tab's body and the bodies of
+// the tabs kept alive, hidden in place so their state survives the switch.
+// The bodies themselves live in the persistent layer; attachBodies moves
+// the ones already made into the slots built here.
+func (s *dockRenderState) tabBodies(host dockHost, body ui.Element, tabs []DockTab, selected int) {
 	for i, t := range tabs {
 		if i != selected && !t.KeepAlive {
 			continue
 		}
-		e := s.tabBody(t, i, fill)
+		key := dockBodyKeyFor(host, t, i)
+		ident := dockBodyIdentity(host, t, i)
 		on := i == selected
-		if !on {
-			e.Hidden(true)
+		if s.built != nil {
+			s.built[ident] = t
 		}
-		s.noteBody(host, t, i, e, on)
+		s.specs[key] = dockBodySpec{key: key, tab: t}
+		s.want[key] = dockBodyWant{tab: t, parent: body, visible: on}
+		if _, seen := s.wantSeen[key]; !seen {
+			s.wantSeen[key] = true
+			s.wantOrder = append(s.wantOrder, key)
+		}
 	}
 }
 
-// tabBody draws a tab's content as the accessible panel.
-func (s *dockRenderState) tabBody(t DockTab, i int, fill bool) ui.Element {
-	panel := ui.Column().Key(dockBodyKey(t, i)).Role(ui.RoleTabPanel).
-		Label(t.Title)
-	if fill {
-		panel.Style(style.Width(style.Fill), style.Height(style.Fill))
-	} else {
-		panel.Style(style.Width(style.Fill))
+// makeBody builds a tab's body panel in the persistent layer. Its row
+// owner keeps the panel and its bindings while the tab stays mounted; the
+// panel is parented by parking so it can move between hosts.
+func (s *dockRenderState) makeBody(b dockLiveBody) {
+	spec, ok := s.specs[b.key]
+	if !ok {
+		return
 	}
-	panel.Children(func() {
-		if s.props.Content != nil {
-			s.props.Content(t)
+	t := spec.tab
+	var panel ui.Element
+	s.parking.Children(func() {
+		panel = ui.Column().Key(b.key).Role(ui.RoleTabPanel).Label(t.Title)
+		panel.Style(style.Width(style.Fill), style.Height(style.Fill))
+		panel.Children(func() {
+			if s.props.Content != nil {
+				s.props.Content(t)
+			}
+		})
+	})
+	if !panel.Valid() {
+		return
+	}
+	s.panels[b.key] = panel
+	s.watchBodySize(b.key, panel)
+	ui.OnCleanup(func() {
+		if cur, ok := s.panels[b.key]; ok && cur.ID() == panel.ID() {
+			delete(s.panels, b.key)
+			if panel.Valid() {
+				panel.Remove()
+			}
 		}
 	})
-	return panel
+	s.attachBody(b.key, panel)
+}
+
+// watchBodySize reports a mounted body's new size while the tab stays
+// mounted; the first size is not a resize.
+func (s *dockRenderState) watchBodySize(key string, panel ui.Element) {
+	size := panel.Size()
+	ui.Watch(size.Get, func(v, prev ui.Size) {
+		if prev.Width <= 0 && prev.Height <= 0 {
+			return
+		}
+		if v.Width == prev.Width && v.Height == prev.Height {
+			return
+		}
+		if s.props.OnResize == nil {
+			return
+		}
+		if spec, ok := s.specs[key]; ok {
+			s.props.OnResize(spec.tab, v.Width, v.Height)
+		}
+	})
+}
+
+// attachBody moves a freshly made body panel from the parking layer into
+// the slot this build asked for.
+func (s *dockRenderState) attachBody(key string, panel ui.Element) {
+	w, ok := s.want[key]
+	if !ok {
+		panel.Hidden(true)
+		return
+	}
+	if !panel.ReparentTo(w.parent) {
+		s.dropCachedBody(key, panel)
+		return
+	}
+	panel.Label(w.tab.Title)
+	panel.Hidden(!w.visible)
+}
+
+// attachBodies moves the bodies already made into the slots of this
+// build. A body that cannot move is dropped and made again by its row.
+func (s *dockRenderState) attachBodies() {
+	for _, key := range s.wantOrder {
+		panel, ok := s.panels[key]
+		if !ok || !panel.Valid() {
+			delete(s.panels, key)
+			continue
+		}
+		w := s.want[key]
+		if !panel.ReparentTo(w.parent) {
+			s.dropCachedBody(key, panel)
+			continue
+		}
+		panel.Label(w.tab.Title)
+		panel.Hidden(!w.visible)
+	}
+}
+
+// dropCachedBody discards a body that could not be moved and asks for its row
+// to make a new one.
+func (s *dockRenderState) dropCachedBody(key string, panel ui.Element) {
+	if cur, ok := s.panels[key]; ok && cur.ID() == panel.ID() {
+		delete(s.panels, key)
+	}
+	if panel.Valid() {
+		panel.Remove()
+	}
+	s.bodyGen[key]++
+	s.c.Post(func() { s.liveBodies.Set(s.liveTokens()) })
+}
+
+// noteFocus records a focusable chrome control of this build under key.
+func (s *dockRenderState) noteFocus(key string, el ui.Element, hostKey string, model int) {
+	if !el.Valid() {
+		return
+	}
+	for i := range s.focusEls {
+		if s.focusEls[i].key == key {
+			s.focusEls[i] = dockFocusEl{key: key, el: el, hostKey: hostKey, model: model}
+			return
+		}
+	}
+	s.focusEls = append(s.focusEls, dockFocusEl{key: key, el: el, hostKey: hostKey, model: model})
+}
+
+// noteFocusBeforeBuild finds the chrome control that had the focus before
+// this build removes it, so restoreFocus can give the focus back to the
+// control that replaces it.
+func (s *dockRenderState) noteFocusBeforeBuild() {
+	s.prevFocus = slices.Clone(s.focusEls)
+	s.focusEls = s.focusEls[:0]
+	s.focusSaved, s.hasSaved = dockFocusEl{}, false
+	s.focusTaken = false
+	ui.Untrack(func() bool {
+		for _, f := range s.prevFocus {
+			if f.el.Valid() && f.el.Focused() {
+				s.focusSaved, s.hasSaved = f, true
+				return true
+			}
+		}
+		for _, f := range s.prevFocus {
+			if f.el.Valid() && f.el.FocusWithin() {
+				s.focusSaved, s.hasSaved = f, true
+				return true
+			}
+		}
+		return false
+	})
+}
+
+// restoreFocus gives the focus to the control replacing the one that had
+// it before the build. A tab or its close button that left hands it to the
+// tab at the same place, or the last one left in that host.
+func (s *dockRenderState) restoreFocus() {
+	saved, ok := s.focusSaved, s.hasSaved
+	s.prevFocus = nil
+	s.focusSaved, s.hasSaved = dockFocusEl{}, false
+	if !ok || s.focusTaken {
+		return
+	}
+	for _, f := range s.focusEls {
+		if f.key == saved.key {
+			f.el.AutoFocus()
+			return
+		}
+	}
+	if saved.hostKey != "" {
+		if tabs := s.tabEls[saved.hostKey]; len(tabs) > 0 {
+			i := min(saved.model, len(tabs)-1)
+			if i >= 0 && tabs[i].Valid() {
+				tabs[i].AutoFocus()
+			}
+		}
+	}
+}
+
+// liveTokens returns the bodies this build wants, each with the
+// generation of the panel that stands for it.
+func (s *dockRenderState) liveTokens() []dockLiveBody {
+	tokens := make([]dockLiveBody, 0, len(s.wantOrder))
+	for _, key := range s.wantOrder {
+		tokens = append(tokens, dockLiveBody{key: key, gen: s.bodyGen[key]})
+	}
+	return tokens
+}
+
+// syncLiveBodies updates the persistent rows to the bodies this build
+// wants: rows for tabs that left go, rows for new tabs are made.
+func (s *dockRenderState) syncLiveBodies() {
+	tokens := s.liveTokens()
+	if slices.Equal(tokens, s.liveBodies.Peek()) {
+		return
+	}
+	s.liveBodies.Set(tokens)
 }
 
 // bindBodyDrop makes body take a dragged tab: its center adds the tab to
@@ -417,6 +631,7 @@ func (s *dockRenderState) bindBodyDrop(host dockHost, body ui.Element) {
 			ui.Box().IgnoreInput(true).Style(
 				style.Position(style.Absolute),
 				style.Radius(theme.RadiusSM),
+				style.ZIndex(1),
 				style.BorderWidth(ruleHeight),
 				style.BorderColor(theme.Primary),
 				style.Background(theme.Primary.Alpha(dockDropFillAlpha)),
@@ -745,7 +960,7 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int, fs *dockFloatSignals) 
 		f.Selected = dockClampIndex(f.Selected, len(tabs))
 		s.noteSelected(host, tabs[f.Selected])
 		body := ui.Column().Style(style.Grow(1), style.Width(style.Fill), style.Overflow(style.Clip), style.Background(tk.SurfaceRaised))
-		body.Children(func() { s.tabBodies(host, tabs, f.Selected, true) })
+		body.Children(func() { s.tabBodies(host, body, tabs, f.Selected) })
 		s.bindBodyDrop(host, body)
 		if !s.props.Locked {
 			s.floatHandles(f, fs)
@@ -859,6 +1074,7 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost, fs *dockFloat
 				GlyphSize: s.m.headerActionGlyph,
 				Title:     s.props.Labels.PopoutTab(t),
 			})
+			s.noteFocus("popout:"+dockHostKey(host), popout, "", -1)
 			popout.OnClick(func() {
 				s.props.OnPopout(t)
 				s.bump()

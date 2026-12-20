@@ -245,6 +245,7 @@ func (s *dockRenderState) borderTab(g dockGroupRef, i int, t DockTab, vertical b
 	btn := ui.ButtonBase().Focusable().Role(ui.RoleTab).Label(t.Title).
 		AccessSelected(on).PositionInSet(i+1, len(g.tabs())).
 		Style(RowTransition, style.NoShrink(true), style.Radius(theme.RadiusSM)).Disabled(t.Disabled)
+	s.noteFocus("rail:"+dockHostKey(host)+"/"+dockTabIdentity(host, t, i), btn, "", -1)
 	if vertical {
 		btn.Style(style.Width(s.m.borderRail-2*s.m.tabStripInset), style.Height(s.m.borderRail-2*s.m.tabStripInset))
 	} else {
@@ -446,7 +447,7 @@ func (s *dockRenderState) borderBody(b *DockBorder, g dockGroupRef) ui.Element {
 	if tabs := g.tabs(); len(tabs) > 0 {
 		*g.selected() = dockClampIndex(*g.selected(), len(tabs))
 		s.noteSelected(host, tabs[*g.selected()])
-		body.Children(func() { s.tabBodies(host, tabs, *g.selected(), true) })
+		body.Children(func() { s.tabBodies(host, body, tabs, *g.selected()) })
 	}
 	s.borderDrop(host, body)
 	return body
