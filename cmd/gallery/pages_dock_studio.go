@@ -145,11 +145,13 @@ func newStudioFile(name, icon, text string) *studioFile {
 	buf.SetLanguage(lang)
 	f := &studioFile{id: name, name: name, icon: icon, original: original}
 	st := &editor.State{
-		Buffer:         buf,
-		DiffBase:       original,
-		WrapGuides:     []int{100},
-		KeepScrollbars: true,
-		Label:          name,
+		Buffer:          buf,
+		DiffBase:        original,
+		WrapGuides:      []int{100},
+		KeepScrollbars:  true,
+		KeepFoldMarkers: true,
+		BracketColors:   true,
+		Label:           name,
 	}
 	st.OnCompletion = func(r editor.CompletionRequest) {
 		st.ShowCompletions(r.Offset-len(r.Prefix), studioCompletions(buf, r.Prefix))
@@ -732,7 +734,11 @@ func (g *gallery) drawStudioTab(tab vui.DockTab) {
 	}
 }
 
-// drawStudioFile draws one file with MyGo's code editor.
+// studioMinimapWidth is the minimap's width beside the editor, matching the
+// width the minimap lays its rows out for.
+const studioMinimapWidth = 86
+
+// drawStudioFile draws one file with MyGo's code editor and its minimap.
 func (g *gallery) drawStudioFile(f *studioFile) {
 	ui.Column().Style(s.Width(s.Fill), s.Height(s.Fill), s.Overflow(s.Clip)).Children(func() {
 		ui.Effect(func() {
@@ -744,7 +750,10 @@ func (g *gallery) drawStudioFile(f *studioFile) {
 				return struct{}{}
 			})
 		})
-		editor.View(f.state).Style(s.Width(s.Fill), s.Height(s.Fill))
+		ui.Row().Style(s.Width(s.Fill), s.Height(s.Fill)).Children(func() {
+			editor.View(f.state).Style(s.Grow(1), s.Height(s.Fill))
+			editor.Minimap(f.state).Style(s.Width(studioMinimapWidth), s.Height(s.Fill))
+		})
 	})
 }
 
