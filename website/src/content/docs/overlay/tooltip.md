@@ -3,6 +3,7 @@ title: "Tooltip"
 summary: "悬停或聚焦时的说明，以及给禁用控件补的说明。"
 entries:
   - "Tooltip"
+  - "TooltipWith"
   - "DisabledTip"
 order: 2
 source: "https://github.com/vleny/vleny-ui/blob/main/ui/tooltip.go"
@@ -12,6 +13,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tooltip"
 | 入口 | 用途 |
 | --- | --- |
 | [`Tooltip`](#tooltip) | 悬停或聚焦时出现的一行说明。 |
+| [`TooltipWith`](#tooltipwith) | 同上，可指定位置与跟随指针。 |
 | [`DisabledTip`](#disabledtip) | 给禁用控件补一条可读的说明。 |
 
 ## 用法
@@ -23,6 +25,19 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tooltip"
 ```go title="view.go"
 btn := vui.GhostButton("同步")
 vui.Tooltip(btn, "把本地更改发送到服务器")
+```
+
+### TooltipWith
+
+与 `Tooltip` 相同，但可以指定提示相对锚点的位置，或让提示跟随指针移动。
+
+```go title="view.go"
+row := vui.SecondaryButton("打开文件")
+vui.TooltipWith(row, "完整路径", vui.TooltipProps{
+	Placement:     ui.Placement{Side: ui.SideRight, Align: style.Start, Offset: 8},
+	FollowPointer: true,
+	FollowAxes:    []style.Axis{style.Horizontal},
+})
 ```
 
 ### DisabledTip
@@ -43,11 +58,27 @@ vui.DisabledTip("需要管理员权限", func() ui.Element {
 func Tooltip(anchor ui.Element, text string)
 ```
 
+### TooltipWith
+
+```go title="func" sig
+func TooltipWith(anchor ui.Element, text string, p TooltipProps)
+```
+
 ### DisabledTip
 
 ```go title="func" sig
 func DisabledTip(tip string, control func() ui.Element) ui.Element
 ```
+
+## 参数
+
+### TooltipWith
+
+| 字段 | 类型 | 说明 |
+| --- | --- | --- |
+| Placement | ui.Placement | 提示相对锚点的方位、对齐与间距；零值保持默认（上方、居中、间距 6）。空间不足时翻到另一侧并留在窗口内。 |
+| FollowPointer | bool | 为真时提示跟随指针；只对指针触发的提示生效，键盘焦点触发时仍按锚点摆放。 |
+| FollowAxes | []style.Axis | 限定跟随的轴；为空跟随双轴，`FollowPointer` 为假时忽略。 |
 
 ## 行为与约束
 
@@ -56,6 +87,12 @@ func DisabledTip(tip string, control func() ui.Element) ui.Element
 - 返回提示本身；不显示时是空元素。
 - 只承载补充信息；按钮的文字和无障碍名称不能依赖提示。
 - 禁用元素自己不画 tooltip，改用 `DisabledTip`。
+
+### TooltipWith
+
+- `text` 为空时不显示提示，与 `Tooltip` 一致。
+- 零值 `TooltipProps` 与 `Tooltip` 完全一致。
+- 跟随指针时，提示在锚点内按指针位置摆放；靠近窗口边缘时被限制在窗口内。
 
 ### DisabledTip
 

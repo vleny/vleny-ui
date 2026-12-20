@@ -22,13 +22,43 @@ var tooltipEnter = s.Of(
 	}),
 )
 
+// TooltipProps is what TooltipWith varies about a tooltip. The zero value
+// keeps Tooltip's placement and pointer behavior.
+type TooltipProps struct {
+	// Placement puts the tip on the side, alignment and offset p says. The
+	// zero Placement keeps the default above the anchor, centered, 6 DIPs
+	// away. MyGo flips the tip to the other side where there is no room and
+	// keeps it inside the window.
+	Placement ui.Placement
+	// FollowPointer makes the tip follow the pointer while it is on the
+	// anchor. FollowAxes narrows it to the axes listed; empty follows both,
+	// placing the tip at the pointer on each axis. A tip shown for the
+	// keyboard focus goes by the anchor as Placement places it.
+	FollowPointer bool
+	// FollowAxes limits FollowPointer to the axes listed. Empty follows
+	// both axes; it is ignored when FollowPointer is false.
+	FollowAxes []s.Axis
+}
+
 // Tooltip shows text above anchor once the pointer rests on it or the keyboard
 // focus comes to it, and describes anchor to assistive technology. One tip
 // shows at a time; moving to another anchor rebuilds the tip there. MyGo owns
 // the placement and the delay.
 func Tooltip(anchor ui.Element, text string) {
+	TooltipWith(anchor, text, TooltipProps{})
+}
+
+// TooltipWith is Tooltip with the placement and pointer behavior p asks for.
+// The zero p matches Tooltip.
+func TooltipWith(anchor ui.Element, text string, p TooltipProps) {
 	if text == "" {
 		return
+	}
+	if p.Placement != (ui.Placement{}) {
+		anchor = anchor.TooltipPlacement(p.Placement)
+	}
+	if p.FollowPointer {
+		anchor = anchor.TooltipFollowsPointer(p.FollowAxes...)
 	}
 	// A tip over a control inside a zoomed canvas takes the canvas's scale.
 	scale := popupScale(ui.Current())
