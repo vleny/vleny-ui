@@ -205,6 +205,41 @@ func TestTabsClose(t *testing.T) {
 	}
 }
 
+// The close button takes the pointer in its hit slop without changing its
+// box: a click past the slop selects the tab instead of closing it.
+func TestTabsCloseHitSlop(t *testing.T) {
+	names := ui.NewSignalFunc([]string{"A", "B", "C"}, slices.Equal[[]string])
+	selected := ui.NewSignal(0)
+	tt := movableTabs(selected, names)
+
+	b, ok := tt.AccessByRole(ui.RoleTab, "B")
+	if !ok {
+		t.Fatal("the strip has no tab named B")
+	}
+	cx := b.Bounds.X + b.Bounds.W - tabsPaddingX - tabsCloseSize/2
+	cy := b.Bounds.Y + b.Bounds.H/2
+	boxBottom := cy + tabsCloseSize/2
+
+	// Past the slop, still over the tab: the tab is chosen, not closed.
+	tt.ClickAt(ui.Point{X: cx, Y: boxBottom + tabCloseHitSlop + 2})
+	tt.Frame()
+	tt.Frame()
+	if got := names.Peek(); !slices.Equal(got, []string{"A", "B", "C"}) {
+		t.Fatalf("clicking past the slop left %v, want the tabs untouched", got)
+	}
+	if selected.Get() != 1 {
+		t.Fatalf("selected = %d after clicking the tab beside its close button, want 1", selected.Get())
+	}
+
+	// Inside the slop but outside the box: the close button takes it.
+	tt.ClickAt(ui.Point{X: cx, Y: boxBottom + tabCloseHitSlop/2})
+	tt.Frame()
+	tt.Frame()
+	if got := names.Peek(); !slices.Equal(got, []string{"A", "C"}) {
+		t.Fatalf("closing B in its slop left %v, want [A C]", got)
+	}
+}
+
 // Dragging a tab past another's middle moves it there, and the dragged tab
 // becomes the chosen one.
 func TestTabsReorder(t *testing.T) {

@@ -671,6 +671,11 @@ const (
 	tabsCloseGap   float32 = 4
 	tabsCloseSize  float32 = 16
 	tabsCloseGlyph float32 = 12
+	// tabCloseHitSlop grows a tab close button's pointer target past its box
+	// on every side. The 16 and 18 boxes are under the 24 DIP target a pointer
+	// needs; 4 brings them to 24 and 26 while staying inside the compact tab's
+	// 5 DIP margin and clear of neighbouring tabs' own boxes.
+	tabCloseHitSlop float32 = 4
 
 	segmentedPadding     float32 = 2
 	segmentedSegmentPadX float32 = 12

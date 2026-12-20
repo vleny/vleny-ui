@@ -162,6 +162,7 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 				Size:      Small,
 				BlockSize: s.m.tabCloseSize,
 				GlyphSize: s.m.tabCloseGlyph,
+				HitSlop:   tabCloseHitSlop,
 				Title:     p.Labels.CloseTab(t),
 			}).TabStop(false).Style(style.NoShrink(true))
 			if !on {
