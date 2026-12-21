@@ -73,6 +73,9 @@ func DockShow(l *DockLayout, id string) bool {
 			if host.border.Overlay {
 				for j := range host.border.Groups {
 					if j != host.groupIndex {
+						if host.border.Groups[j].ID == l.Maximized {
+							l.Maximized = ""
+						}
 						host.border.Groups[j].Open = false
 					}
 				}
@@ -112,21 +115,25 @@ func DockMove(l *DockLayout, id string, target DockDropTarget) bool {
 		return false
 	}
 	zone, at := dockTargetPlace(dst, target)
+	target = dockTargetFor(dst, zone, at)
 	d := dockDrag{host: host, indexes: []int{i}}
 	if s := dockShowing(l); s != nil {
 		d.owner = s
 		if !s.allowsDrop(d, target) {
 			return false
 		}
-		s.queue(dockAction{kind: dockActDrop, host: dst, drag: d, zone: zone, at: at})
+		if !s.run(dockAction{kind: dockActDrop, host: dst, drag: d, zone: zone, at: at}) {
+			return false
+		}
+		s.changed = true
+		s.bump()
 		return true
 	}
 	st := &dockRenderState{layout: l}
 	if !st.allowsDrop(d, target) {
 		return false
 	}
-	st.run(dockAction{kind: dockActDrop, host: dst, drag: d, zone: zone, at: at})
-	return true
+	return st.run(dockAction{kind: dockActDrop, host: dst, drag: d, zone: zone, at: at})
 }
 
 // DockDuplicate copies the tab with id into target under a fresh ID, and
@@ -198,6 +205,15 @@ func DockOpenBorder(l *DockLayout, edge DockEdge, open bool) bool {
 				if b.Groups[j].Open != open {
 					b.Groups[j].Open = open
 					changed = true
+				}
+			}
+		}
+		if !open && l.Maximized != "" {
+			for j := range b.Groups {
+				if b.Groups[j].ID == l.Maximized {
+					l.Maximized = ""
+					changed = true
+					break
 				}
 			}
 		}

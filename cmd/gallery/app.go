@@ -125,6 +125,8 @@ type gallery struct {
 
 	// Navigation.
 	tab, segment *ui.Signal[int]
+	fileTabs     *ui.Signal[[]string]
+	fileTab      *ui.Signal[int]
 	crumb        *ui.Signal[int]
 	disclosure   *ui.Signal[bool]
 	expander     *ui.Signal[bool]
@@ -294,6 +296,8 @@ func newGallery() *gallery {
 
 		tab:        ui.NewSignal(0),
 		segment:    ui.NewSignal(1),
+		fileTabs:   ui.NewSignalFunc([]string{"概览.md", "活动.md", "设置.md"}, slices.Equal[[]string]),
+		fileTab:    ui.NewSignal(0),
 		crumb:      ui.NewSignal(-1),
 		disclosure: ui.NewSignal(false),
 		expander:   ui.NewSignal(false),

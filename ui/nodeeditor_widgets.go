@@ -31,7 +31,7 @@ type nodeWidgetLayoutKey struct {
 }
 
 func (s *NodeEditorState) widgetLayoutKey() nodeWidgetLayoutKey {
-	return nodeWidgetLayoutKey{geomRev: s.proj.rev, view: s.View, size: s.size}
+	return nodeWidgetLayoutKey{geomRev: s.proj.geomGen, view: s.View, size: s.size}
 }
 
 // widgetMinZoom returns the scale below which inline controls are not built.

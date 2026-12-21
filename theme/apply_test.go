@@ -13,7 +13,7 @@ import (
 // keep waking the window's theme dependency.
 func TestApplyCachesCustomPalettes(t *testing.T) {
 	custom := Dark()
-	custom.SurfaceRaised = s.RGB(10, 20, 30)
+	custom.SurfaceRaised = s.RGB(12, 34, 56)
 
 	var first, second *ui.Theme
 	tr := ui.NewTester(func() {

@@ -346,10 +346,12 @@ func closeTeachingTip(open *ui.Signal[bool]) {
 // last frame as a ghost, whose placement reads as none, so the last side that
 // was known stays and the tail does not vanish before the panel does.
 func drawTail(panel ui.Element, target ui.Element, m teachingTipMetrics) {
-	tb := target.LayoutBounds()
-	pointX, pointY := tb.X+tb.W/2, tb.Y+tb.H/2
+	var pointX, pointY float32
 	var side tailSide
 	panel.Draw(func(p *ui.Painter, r ui.Rect) {
+		if tb := target.LayoutBounds(); tb.W > 0 && tb.H > 0 {
+			pointX, pointY = tb.X+tb.W/2, tb.Y+tb.H/2
+		}
 		tk := theme.OfPainter(p)
 		side = tailSideFrom(panel.AttachedPlacement().Side, side)
 		if side == tailNone {

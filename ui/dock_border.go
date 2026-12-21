@@ -201,6 +201,7 @@ func (s *dockRenderState) borderRail(b *DockBorder, vertical bool) func() {
 			rail = ui.Row().Style(style.Height(s.m.borderBar), style.Width(style.Fill), style.NoShrink(true), style.Padding(0, s.m.tabStripInset, 0, s.m.tabStripInset), style.Gap(s.m.tabStripGap), style.Align(style.Center), style.Background(tk.Surface))
 		}
 		rail.Role(ui.RoleTabList)
+		rail.OnHover(func(in bool) { s.borderHover(b, in) })
 		rail.Children(func() {
 			for gi, g := range groups {
 				if gi > 0 {
@@ -233,7 +234,7 @@ func (s *dockRenderState) borderRail(b *DockBorder, vertical bool) func() {
 				pl.Fill(ui.Rect{X: r.X, Y: y, W: r.W, H: ruleHeight}, col, 0)
 			}
 		})
-		s.borderDrop(dockHostOfBorder(b), rail)
+		s.borderDrop(dockHostOfBorder(b), rail, false)
 	}
 }
 
@@ -301,6 +302,9 @@ func (s *dockRenderState) borderTab(g dockGroupRef, i int, t DockTab, vertical b
 		// on it, alone when the border overlays the layout.
 		if on {
 			*g.open() = false
+			if g.group != nil && s.layout != nil && s.layout.Maximized == g.group.ID {
+				s.layout.Maximized = ""
+			}
 		} else {
 			*g.selected() = i
 			*g.open() = true
@@ -340,10 +344,13 @@ func (s *dockRenderState) borderTab(g dockGroupRef, i int, t DockTab, vertical b
 // the hidden bodies of closed groups kept alive.
 func (s *dockRenderState) borderPanels(b *DockBorder) func() {
 	return func() {
+		groups := dockGroups(b)
 		if s.borderMaximized(b) {
+			s.borderKeepAliveHidden(b, groups, func(_ int, g dockGroupRef) bool {
+				return g.group != nil && g.group.ID == s.layout.Maximized
+			})
 			return
 		}
-		groups := dockGroups(b)
 		open := openGroups(groups)
 		if len(open) == 0 {
 			// Closed groups that keep their bodies build them hidden; the
@@ -360,8 +367,43 @@ func (s *dockRenderState) borderPanels(b *DockBorder) func() {
 			})
 			return
 		}
+		openSet := make(map[int]bool, len(open))
+		for _, i := range open {
+			openSet[i] = true
+		}
 		s.borderStack(b, groups, open)
+		s.borderKeepAliveHidden(b, groups, func(i int, _ dockGroupRef) bool { return openSet[i] })
 	}
+}
+
+// borderKeepAliveHidden builds hidden bodies for the border groups skip
+// leaves out, so their KeepAlive state survives another group showing or
+// filling the work area.
+func (s *dockRenderState) borderKeepAliveHidden(b *DockBorder, groups []dockGroupRef, skip func(int, dockGroupRef) bool) {
+	hidden := false
+	for i, g := range groups {
+		if skip(i, g) || !dockAnyKeepAlive(g.tabs()) {
+			continue
+		}
+		hidden = true
+		break
+	}
+	if !hidden {
+		return
+	}
+	box := ui.Column().Style(
+		style.Position(style.Absolute), style.Left(0), style.Top(0),
+		style.Width(0), style.Height(0), style.Overflow(style.Clip),
+	)
+	box.Children(func() {
+		for i, g := range groups {
+			if skip(i, g) || !dockAnyKeepAlive(g.tabs()) {
+				continue
+			}
+			e := s.borderBody(b, g)
+			e.Hidden(true)
+		}
+	})
 }
 
 // borderStack lays the open groups one after another along the edge, each
@@ -449,14 +491,24 @@ func (s *dockRenderState) borderBody(b *DockBorder, g dockGroupRef) ui.Element {
 		s.noteSelected(host, tabs[*g.selected()])
 		body.Children(func() { s.tabBodies(host, body, tabs, *g.selected()) })
 	}
-	s.borderDrop(host, body)
+	s.borderDrop(host, body, true)
+	if b.AutoHide && !b.Overlay {
+		body.OnHover(func(in bool) { s.borderHover(b, in) })
+	}
 	return body
 }
 
 // borderPanel draws an overlay border's panels, or keeps them built and
 // hidden while no group shows.
 func (s *dockRenderState) borderPanel(b *DockBorder) {
-	if b == nil || !b.Overlay || s.borderMaximized(b) {
+	if b == nil || !b.Overlay {
+		return
+	}
+	if s.borderMaximized(b) {
+		groups := dockGroups(b)
+		s.borderKeepAliveHidden(b, groups, func(_ int, g dockGroupRef) bool {
+			return g.group != nil && g.group.ID == s.layout.Maximized
+		})
 		return
 	}
 	groups := dockGroups(b)
@@ -536,6 +588,9 @@ func (s *dockRenderState) borderHover(b *DockBorder, in bool) {
 		for _, g := range dockGroups(b) {
 			if *g.open() {
 				*g.open() = false
+				if g.group != nil && s.layout != nil && s.layout.Maximized == g.group.ID {
+					s.layout.Maximized = ""
+				}
 				closed = true
 			}
 		}
@@ -616,6 +671,12 @@ func (s *dockRenderState) edge(e DockEdge, b *DockBorder, inner func()) func() {
 				}
 				sp.Style(style.Width(style.Fill), style.Height(style.Fill))
 			} else {
+				if !b.Overlay && s.borderMaximized(b) {
+					groups := dockGroups(b)
+					s.borderKeepAliveHidden(b, groups, func(_ int, g dockGroupRef) bool {
+						return g.group != nil && g.group.ID == s.layout.Maximized
+					})
+				}
 				inner()
 			}
 			if !outerFirst && rail != nil {

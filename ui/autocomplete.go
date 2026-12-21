@@ -94,9 +94,10 @@ func autocompleteSuggestions[L ui.ListValue[string]](cb *ui.ComboboxParts, value
 		if strings.TrimSpace(q) == "" {
 			return nil
 		}
+		trimmed := strings.TrimSpace(q)
 		var shown []string
 		for _, s := range comboboxMatching(read(), q) {
-			if !strings.EqualFold(s, q) {
+			if !strings.EqualFold(s, trimmed) {
 				shown = append(shown, s)
 			}
 		}

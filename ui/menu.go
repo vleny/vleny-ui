@@ -81,13 +81,9 @@ func Menu(open *ui.Signal[bool], items []MenuItemProps, onPick func(i int)) ui.E
 	m := ui.MenuBase(open)
 	m.Popup(func(panel ui.Element) {
 		scalePopup(panel, scale)
-		// The base attaches the panel flush to the trigger; the same gap as
-		// the popover and the select popup keeps it apart. The layout reads
-		// the margin as the gap on the side the panel flips to.
-		panel.Style(s.Margin(popoverGap, 0, 0, 0))
 		applyPanel(panel, popupMetrics(tk))
 		menuRows(tk, m, items, onPick, scale)
-	})
+	}, ui.Placement{Offset: popoverGap})
 	return m.Trigger
 }
 
@@ -97,6 +93,9 @@ func Menu(open *ui.Signal[bool], items []MenuItemProps, onPick func(i int)) ui.E
 func menuRows(tk *theme.Tokens, m *ui.MenuParts, items []MenuItemProps, onPick func(int), scale float32) {
 	marked, iconed := false, false
 	for _, it := range items {
+		if it.Separator {
+			continue
+		}
 		marked = marked || it.Checkbox || it.Radio
 		iconed = iconed || it.Icon != nil
 	}
@@ -183,14 +182,11 @@ func menuRow(tk *theme.Tokens, m *ui.MenuParts, p MenuItemProps, i int, marked, 
 	if parent {
 		sub.Popup(func(panel ui.Element) {
 			scalePopup(panel, scale)
-			// The base attaches the submenu flush to its row; the floating
-			// panels' gap keeps it apart on the side it opens to.
-			panel.Style(s.MarginStart(popoverGap))
 			applyPanel(panel, popupMetrics(tk))
 			// A submenu's rows are named by path, which onPick's one index
 			// cannot give: they report through their own Action.
 			menuRows(tk, sub, p.Submenu, nil, scale)
-		})
+		}, ui.Placement{Side: ui.SideRight, Offset: popoverGap})
 		return
 	}
 	row.OnClick(func() {

@@ -33,14 +33,11 @@ func Popover(anchor ui.Element, open *ui.Signal[bool], p PopoverProps, body func
 	ui.PopoverBase(anchor, open, func(panel ui.Element) {
 		scalePopup(panel, scale)
 		applyPanel(panel, popoverMetrics(tk))
-		// The panel hangs below the anchor by default; the layout reads the
-		// same margin as the gap above it when it flips.
-		panel.Style(s.Margin(popoverGap, 0, 0, 0))
 		if p.Label != "" {
 			panel.Label(p.Label)
 		}
 		panel.Children(body)
-	})
+	}, ui.Placement{Offset: popoverGap})
 }
 
 // popupRowProps is what one popup row varies: the gap before its trailing

@@ -32,6 +32,7 @@ type nodeEditorLongPress struct {
 	world  graph.Point
 	screen graph.Point
 	from   graph.Point
+	cancel func()
 }
 
 // touchSized reports whether the pointer wants finger-sized targets: either
@@ -109,16 +110,23 @@ func (s *NodeEditorState) armLongPress(world, screen graph.Point) {
 	if s.props.Events.OnContextMenu == nil && s.props.Events.OnCreateNodeMenu == nil && !s.props.Behavior.AddSearch {
 		return
 	}
-	s.input.longPress = nodeEditorLongPress{
+	if cancel := s.input.longPress.cancel; cancel != nil {
+		cancel()
+	}
+	lp := nodeEditorLongPress{
 		armed:  true,
 		world:  world,
 		screen: screen,
 		from:   screen,
 	}
-	s.ctx.After(nodeLongPressDelay, s.checkLongPress)
+	lp.cancel = s.ctx.After(nodeLongPressDelay, s.checkLongPress)
+	s.input.longPress = lp
 }
 
 func (s *NodeEditorState) disarmLongPress() {
+	if cancel := s.input.longPress.cancel; cancel != nil {
+		cancel()
+	}
 	s.input.longPress = nodeEditorLongPress{}
 }
 

@@ -100,7 +100,7 @@ var tokenPlay = playDef{
 	sample: func(g *gallery) {
 		p := &g.play
 		placeholder := p.tokenPlaceholder.Get()
-		ui.Column().Style(s.Width(320)).Children(func() {
+		ui.Column().Style(s.Width(stageWidth(320))).Children(func() {
 			vui.TokenField(p.tokens, []string{"ada@example.com", "grace@example.com", "linus@example.com"}, vui.TokenFieldProps{
 				Placeholder: placeholder,
 				Label:       "收件人",
@@ -125,7 +125,7 @@ var rangePlay = playDef{
 	sample: func(g *gallery) {
 		p := &g.play
 		step := p.rangeStep.Get()
-		ui.Column().Style(s.Width(320)).Children(func() {
+		ui.Column().Style(s.Width(stageWidth(320))).Children(func() {
 			vui.RangeSlider(p.rangeLow, p.rangeHigh, 0, 100, vui.RangeSliderProps{
 				Step: step, Label: "价格区间",
 			})

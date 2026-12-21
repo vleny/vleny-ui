@@ -252,8 +252,15 @@ func navSectionHead(title string, open *ui.Signal[bool]) ui.Element {
 		s.Radius(theme.RadiusSM), s.Gap(navItemGap),
 		s.Hover(s.Background(theme.FillSubtle)),
 		s.Pressed(s.Background(theme.Fill)),
-	).Role(ui.RoleTreeItem).Level(1).Label(title).Expanded(open)
+	).Role(ui.RoleTreeItem).Level(1).Label(title).Expanded(open).Focusable()
 	head.OnClick(func() { open.Set(!open.Peek()) })
+	head.OnKey(func(ke ui.KeyEvent) bool {
+		if ke.Mods != 0 || (ke.Key != ui.KeyEnter && ke.Key != ui.KeySpace) {
+			return false
+		}
+		open.Set(!open.Peek())
+		return true
+	})
 	head.Children(func() {
 		ui.Text(title).Style(
 			s.FontSize(ControlTextSize), s.TextColor(s.Palette.Text),
@@ -265,7 +272,7 @@ func navSectionHead(title string, open *ui.Signal[bool]) ui.Element {
 			s.Rotate(func() float32 { return turn.Get() }),
 		).AccessHidden(true)
 	})
-	return head
+	return doubleFocusRing(head, theme.RadiusSM)
 }
 
 // NavItemProps is what a navigation row shows beyond its ID and label.
@@ -358,19 +365,20 @@ type navPillState struct {
 	seeded bool
 	id     string
 	from   float32
+	fromH  float32
 	to     float32
 	start  time.Time
 	moving bool
 }
 
-// navPillTop is where the bar's top edge is at now, mid-trip or once settled.
-func navPillTop(pill navPillState, now time.Time) float32 {
+// navPillAt is where the bar's edge and height are at now, mid-trip or once
+// settled.
+func navPillAt(pill navPillState, now time.Time) (top, tall float32) {
 	if !pill.moving {
-		return pill.to
+		return pill.to, float32(rowIndicatorHeight)
 	}
 	f := float32(now.Sub(pill.start)) / float32(NavigationDistance)
-	top, _ := navPillSpan(pill.from, pill.to, rowIndicatorHeight, f)
-	return top
+	return navPillSpan(pill.from, pill.to, pill.fromH, rowIndicatorHeight, f)
 }
 
 // navPillSpan returns the bar's top and height partway through a trip, as
@@ -379,26 +387,29 @@ func navPillTop(pill navPillState, now time.Time) float32 {
 // holds its place, then that edge stays put while the held one catches up and
 // the bar settles into the row. The halves meet where the pivot is, so the bar
 // keeps its size across it, and it is the row's own bar when the trip is over.
-func navPillSpan(from, to, height, f float32) (top, tall float32) {
+// fromH and toH carry the bar's height at each end, for a trip retargeted
+// while the bar is stretched between rows.
+func navPillSpan(from, to, fromH, toH, f float32) (top, tall float32) {
 	gap := to - from
+	bottomGap := (to + toH) - (from + fromH)
 	switch {
 	case f <= 0:
-		return from, height
+		return from, fromH
 	case f >= 1:
-		return to, height
+		return to, toH
 	case f < NavigationPivot:
 		e := NavigationStretch(f / NavigationPivot)
 		if gap >= 0 {
-			return from, height + gap*e
+			return from, fromH + bottomGap*e
 		}
-		return from + gap*e, height - gap*e
+		return from + gap*e, fromH - gap*e
 	}
 	e := NavigationSettle((f - NavigationPivot) / (1 - NavigationPivot))
 	if gap >= 0 {
-		lo, hi := from+gap*e, to+height
+		lo, hi := from+bottomGap*e, to+toH
 		return lo, hi - lo
 	}
-	hi := from + height + gap*e
+	hi := from + fromH + bottomGap*e
 	return to, hi - to
 }
 
@@ -435,27 +446,29 @@ func navPill(pane ui.Element, rows *navRows, selected *ui.Signal[string]) {
 		top := b.Y + (b.H-rowIndicatorHeight)/2
 		if !state.seeded {
 			// The first choice starts settled, not sliding in from nowhere.
-			state = navPillState{seeded: true, id: want, from: top, to: top}
+			state = navPillState{seeded: true, id: want, from: top, fromH: float32(rowIndicatorHeight), to: top}
 		}
 		if state.moving && now.Sub(state.start) >= NavigationDistance {
 			state.moving = false
 		}
 		if state.id != want {
-			// A choice made mid-trip starts from where the bar is then.
-			state.from = navPillTop(state, now)
+			// A choice made mid-trip starts from where the bar is then, keeping
+			// its stretched height until it settles into the new row.
+			state.from, state.fromH = navPillAt(state, now)
 			state.id = want
 			state.start = now
-			state.moving = !still && state.from != top
+			state.moving = !still && (state.from != top || state.fromH != float32(rowIndicatorHeight))
 		}
 		if !state.moving {
 			state.from = top
+			state.fromH = float32(rowIndicatorHeight)
 		}
 		state.to = top
 		y, h := top, float32(rowIndicatorHeight)
 		if state.moving {
 			f := float32(now.Sub(state.start)) / float32(NavigationDistance)
 			if f < 1 {
-				y, h = navPillSpan(state.from, top, rowIndicatorHeight, f)
+				y, h = navPillSpan(state.from, top, state.fromH, rowIndicatorHeight, f)
 				pl.AnimationFrame()
 			} else {
 				state.moving = false

@@ -130,10 +130,37 @@ func (s *NodeEditorState) cuttingFinish() {
 		s.invalidate()
 		return
 	}
-	cmd := graph.NewRemoveEdges(s.active, edges)
-	if cmd == nil {
+	remove := graph.NewRemoveEdges(s.active, edges)
+	if remove == nil {
 		s.invalidate()
 		return
+	}
+	var cmd graph.Command = remove
+	// A tie needs two wires: a cut that leaves one (or none) releases the
+	// tie in the same history step, as deleting a member wire does.
+	gone := make(map[graph.EdgeID]bool, len(edges))
+	for _, id := range edges {
+		gone[id] = true
+	}
+	var unbundle []graph.BundleID
+	for _, b := range s.active.SortedBundles() {
+		if b == nil {
+			continue
+		}
+		left := 0
+		for _, id := range b.Edges {
+			if !gone[id] {
+				left++
+			}
+		}
+		if left < 2 {
+			unbundle = append(unbundle, b.ID)
+		}
+	}
+	if len(unbundle) > 0 {
+		if u := graph.NewUnbundle(s.active, unbundle, ""); u != nil {
+			cmd = &graph.CompositeCommand{Name: cmd.Label(), Commands: []graph.Command{cmd, u}}
+		}
 	}
 	if err := s.History.Do(s.active, cmd); err != nil {
 		s.invalidate()

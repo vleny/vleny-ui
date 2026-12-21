@@ -263,7 +263,7 @@ func (s *NodeEditorState) nudge(key ui.Key, shift bool) bool {
 		if len(after) == 0 {
 			return false
 		}
-		if err := s.History.Do(g, graph.NewMoveNodes(before, after, "nudge")); err != nil {
+		if err := s.History.Do(g, graph.NewMoveNodes(before, after, s.nextGesture("nudge", uint64(nodes[0])))); err != nil {
 			return false
 		}
 		s.updateGeometryFor(nodes)
@@ -280,7 +280,7 @@ func (s *NodeEditorState) nudge(key ui.Key, shift bool) bool {
 			if gr == nil {
 				continue
 			}
-			cmd := graph.NewMoveGroup(g, id, gr.Rect.Translate(d), "nudge-group")
+			cmd := graph.NewMoveGroup(g, id, gr.Rect.Translate(d), s.nextGesture("nudge-group", uint64(id)))
 			if cmd != nil {
 				cmds = append(cmds, cmd)
 				members = append(members, g.Members(id)...)
@@ -303,7 +303,7 @@ func (s *NodeEditorState) nudge(key ui.Key, shift bool) bool {
 	}
 	anns := s.Selection.AnnotationIDs()
 	if len(anns) > 0 {
-		cmd := graph.NewMoveAnnotations(g, anns, d, "nudge-note")
+		cmd := graph.NewMoveAnnotations(g, anns, d, s.nextGesture("nudge-note", uint64(anns[0])))
 		if cmd == nil || len(cmd.Before) == 0 {
 			return false
 		}

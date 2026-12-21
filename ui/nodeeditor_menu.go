@@ -39,10 +39,9 @@ func (s *NodeEditorState) buildContextMenu() {
 	m.Popup(func(panel ui.Element) {
 		tk := theme.Snapshot()
 		scalePopup(panel, scale)
-		panel.Style(style.Margin(popoverGap, 0, 0, 0))
 		applyPanel(panel, popupMetrics(tk))
 		menuRows(tk, m, s.overlay.menuItems, nil, scale)
-	})
+	}, ui.Placement{Offset: popoverGap})
 }
 
 // openContextMenu shows items at the screen anchor the canvas last hit and

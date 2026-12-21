@@ -182,7 +182,7 @@ func (s *dockRenderState) settle() {
 	tr.live = s.built
 
 	for hk, sel := range s.selectedNow {
-		if prev, ok := tr.selected[hk]; ok && prev.ident != sel.ident {
+		if prev, ok := tr.selected[hk]; ok && prev.ident != sel.ident && prev.tab != sel.tab {
 			s.events.blurred = append(s.events.blurred, prev.tab)
 			s.events.focused = append(s.events.focused, sel.tab)
 		}
@@ -190,10 +190,35 @@ func (s *dockRenderState) settle() {
 	tr.selected = s.selectedNow
 
 	now := dockPlacements(s.layout)
+	usedPrev := make(map[string]bool, len(tr.placement))
+	for k := range now {
+		if _, ok := tr.placement[k]; ok {
+			usedPrev[k] = true
+		}
+	}
 	for k, p := range now {
-		if prev, ok := tr.placement[k]; ok && prev.placement != p.placement {
-			s.events.moved = append(s.events.moved,
-				dockStateChange{tab: p.tab, placement: p.placement})
+		if prev, ok := tr.placement[k]; ok {
+			if prev.placement != p.placement {
+				s.events.moved = append(s.events.moved,
+					dockStateChange{tab: p.tab, placement: p.placement})
+			}
+			continue
+		}
+		if p.tab.ID != "" {
+			continue
+		}
+		// A tab without an ID changes its key when it moves host. Match it
+		// by value so the move still reports its new placement.
+		for pk, prev := range tr.placement {
+			if usedPrev[pk] || prev.tab.ID != "" || prev.tab != p.tab {
+				continue
+			}
+			usedPrev[pk] = true
+			if prev.placement != p.placement {
+				s.events.moved = append(s.events.moved,
+					dockStateChange{tab: p.tab, placement: p.placement})
+			}
+			break
 		}
 	}
 	tr.placement = now
@@ -465,6 +490,7 @@ func (s *dockRenderState) noteActive() {
 // dockActiveOf returns the record of h as the active host, and the tab it
 // shows, or nil when it has no chosen tab to act on.
 func dockActiveOf(h dockHost) (dockSelection, *DockActive) {
+	h = h.live()
 	tabs := h.tabs()
 	i := dockClampIndex(*h.selectedPtr(), len(tabs))
 	if i < 0 || i >= len(tabs) {

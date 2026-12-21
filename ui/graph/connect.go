@@ -237,12 +237,14 @@ func (g *Graph) TopoSort() (order []NodeID, ok bool) {
 	}
 	for _, e := range g.Edges() {
 		from, to := g.Port(e.From), g.Port(e.To)
-		if from == nil || to == nil || from.Node == to.Node {
+		if from == nil || to == nil {
 			continue
 		}
 		if g.Node(from.Node) == nil || g.Node(to.Node) == nil {
 			continue
 		}
+		// Keep a self-loop: its node cannot be ready before itself, so it
+		// stays out of the order and reports the cycle.
 		out[from.Node] = append(out[from.Node], to.Node)
 		indeg[to.Node]++
 	}

@@ -161,14 +161,18 @@ func DockRecoverWorkspace(w *DockWorkspace, screens []DockScreen) bool {
 		// A screen of another scale keeps the window's physical size: the
 		// DIP box shrinks as the scale grows. A box saved without a scale
 		// cannot be converted, so it only records the screen it lands on.
-		if s.Scale > 0 && win.Scale != s.Scale {
+		sScale := s.Scale
+		if sScale <= 0 {
+			sScale = 1
+		}
+		if (win.Scale != 0 || s.Scale > 0) && win.Scale != sScale {
 			if win.Scale > 0 && win.W > 0 && win.H > 0 {
-				f := win.Scale / s.Scale
+				f := win.Scale / sScale
 				win.W *= f
 				win.H *= f
 				changed = true
 			}
-			win.Scale = s.Scale
+			win.Scale = sScale
 			changed = true
 		}
 		if win.W > s.W {

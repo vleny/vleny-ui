@@ -121,15 +121,24 @@ func RangeSlider(low, high *ui.Signal[float64], lo, hi float64, p RangeSliderPro
 					if k == 1 {
 						from, to = low.Peek(), hi
 					}
-					step := keyStep
-					if ui.Current().Direction() == ui.RightToLeft {
-						step = -step
-					}
+					rtl := ui.Current().Direction() == ui.RightToLeft
 					switch ke.Key {
-					case ui.KeyLeft, ui.KeyDown:
-						set(k, vals[k].Peek()-step)
-					case ui.KeyRight, ui.KeyUp:
-						set(k, vals[k].Peek()+step)
+					case ui.KeyLeft:
+						d := -keyStep
+						if rtl {
+							d = keyStep
+						}
+						set(k, vals[k].Peek()+d)
+					case ui.KeyRight:
+						d := keyStep
+						if rtl {
+							d = -keyStep
+						}
+						set(k, vals[k].Peek()+d)
+					case ui.KeyDown:
+						set(k, vals[k].Peek()-keyStep)
+					case ui.KeyUp:
+						set(k, vals[k].Peek()+keyStep)
 					case ui.KeyHome:
 						set(k, from)
 					case ui.KeyEnd:

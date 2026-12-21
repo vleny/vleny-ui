@@ -43,8 +43,8 @@ func drawBreadcrumbBar(g *gallery) {
 
 func drawTabs(g *gallery) {
 	labels := []string{"概览", "活动", "设置"}
-	files := ui.NewSignalFunc([]string{"概览.md", "活动.md", "设置.md"}, slices.Equal[[]string])
-	fileTab := ui.NewSignal(0)
+	files := g.fileTabs
+	fileTab := g.fileTab
 	ui.Column().Style(s.Gap(16)).Children(func() {
 		ui.Column().Style(s.Gap(8)).Children(func() {
 			vui.Tabs(g.tab, labels, vui.TabsProps{Disabled: []bool{false, false, true}}).Label("示例标签页")

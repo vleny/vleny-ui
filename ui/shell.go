@@ -43,6 +43,9 @@ func TitleBar(p TitleBarProps) bool {
 		materialBackground(theme.MaterialCanvas, s.Palette.Background),
 		s.Dynamic(func() s.Attr {
 			b := bar.Get()
+			if b.Height <= 0 {
+				return s.Of(s.Height(0), s.Padding(0), s.Overflow(s.Clip))
+			}
 			return s.Of(
 				s.Height(max(b.Height, titleBarHeight)),
 				s.Padding(0, b.Right+titleBarEndInset, 0, b.Left+titleBarStartInset),

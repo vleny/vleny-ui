@@ -346,6 +346,7 @@ func (s *NodeEditorState) pointerDown(ev ui.PointerEvent) bool {
 		if edge == 0 || !s.startReconnectEdge(edge, graph.In) {
 			s.startLink(hit.port)
 		}
+		s.input.drag.localStart = s.input.lastLocal
 		s.input.mode = modeLink
 		s.updateCursor()
 		return true
@@ -740,6 +741,9 @@ func (s *NodeEditorState) pointerMove(ev ui.PointerEvent) bool {
 		return true
 	case modeLink:
 		if !s.input.link.moved {
+			if s.dragDistance() < s.dragThreshold() {
+				return true
+			}
 			s.input.link.moved = true
 		}
 		s.updateLink(world)
@@ -1373,18 +1377,33 @@ func (s *NodeEditorState) updateMarquee(world graph.Point) {
 	// box touches is taken. Both directions read from the drag start.
 	// Wires ignore the direction: they run long and cross each other, so
 	// enclosing one whole is impractical and a touch always takes it.
-	enclosed := world.X >= a.X
+	// A box with no width or height encloses nothing; it takes what the line
+	// touches so an axis-aligned drag still selects.
+	enclosed := world.X >= a.X && r.W > 0 && r.H > 0
 	hits := func(target graph.Rect) bool {
 		if enclosed {
 			return r.ContainsRect(target)
 		}
 		return r.Intersects(target)
 	}
+	// The spatial index treats an empty rectangle as no query. A line has
+	// one empty dimension, so widen only the query copy by a hair; the hits
+	// above still test the exact marquee.
+	qr := r
+	const queryPad = 1e-4
+	if qr.W == 0 {
+		qr.X -= queryPad
+		qr.W = 2 * queryPad
+	}
+	if qr.H == 0 {
+		qr.Y -= queryPad
+		qr.H = 2 * queryPad
+	}
 	sel := s.input.selBefore.Clone()
 	if !s.input.drag.additive {
 		sel.Clear()
 	}
-	for _, id := range s.nodeQuery(r) {
+	for _, id := range s.nodeQuery(qr) {
 		gm := s.proj.geom[id]
 		if gm == nil || gm.hidden {
 			continue
@@ -1393,7 +1412,7 @@ func (s *NodeEditorState) updateMarquee(world graph.Point) {
 			sel.AddNode(id)
 		}
 	}
-	for _, id := range s.edgeQuery(r) {
+	for _, id := range s.edgeQuery(qr) {
 		if e := g.Edge(id); e == nil || !s.edgeShown(e) {
 			continue
 		}

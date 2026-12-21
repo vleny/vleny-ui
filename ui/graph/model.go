@@ -354,6 +354,9 @@ func (g *Graph) allocate() uint64 {
 	if g.nextID == 0 {
 		g.nextID = g.maxID()
 	}
+	if g.nextID == ^uint64(0) {
+		panic("graph: entity IDs are exhausted")
+	}
 	g.nextID++
 	return g.nextID
 }
@@ -1287,7 +1290,7 @@ func (g *Graph) pruneBundles() {
 			g.bundles.del(id)
 			continue
 		}
-		kept := b.Edges[:0]
+		kept := make([]EdgeID, 0, len(b.Edges))
 		changed := false
 		for _, e := range b.Edges {
 			if g.edges.get(e) != nil {

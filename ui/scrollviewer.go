@@ -21,17 +21,18 @@ func ScrollViewer(body func()) ui.Element {
 		if ev.Precise {
 			return false // a touchpad or a finger stays direct
 		}
-		x, y := st.X()+ev.DX, st.Y()+ev.DY
-		maxX, maxY := st.MaxX(), st.MaxY()
-		// Only take the scroll the view can move with; the rest goes on to
-		// the containers around it, as a nested viewer should.
-		if ev.DY != 0 && (y < 0 || y > maxY) || ev.DX != 0 && (x < 0 || x > maxX) {
-			return false
-		}
 		if ev.DY == 0 && ev.DX == 0 {
 			return false
 		}
-		st.ScrollTo(clampFloat(x, 0, maxX), clampFloat(y, 0, maxY), ui.Smooth)
+		x := clampFloat(st.X()+ev.DX, 0, st.MaxX())
+		y := clampFloat(st.Y()+ev.DY, 0, st.MaxY())
+		// Only take the scroll every moving axis can move with; a blocked
+		// axis goes on to the containers around it, as a nested viewer
+		// should. Near an end a notch that overshoots still reaches it.
+		if ev.DX != 0 && x == st.X() || ev.DY != 0 && y == st.Y() {
+			return false
+		}
+		st.ScrollTo(x, y, ui.Smooth)
 		return true
 	})
 	if body != nil {

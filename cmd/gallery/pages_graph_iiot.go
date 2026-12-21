@@ -1062,7 +1062,15 @@ func (d *iiotDemo) pidWidgets(view vui.NodeView) []vui.NodeWidget {
 		{Key: "fader", Rect: graph.Rect{X: 24, Y: top + 98, W: 52, H: 112},
 			Build: func(vui.NodeWidgetView) ui.Element { return d.faderControl(d.fader, 0, 1) }},
 		{Key: "gauge", Rect: graph.Rect{X: 92, Y: top + 98, W: 218, H: 112},
-			Build: func(vui.NodeWidgetView) ui.Element { return d.gauge(d.pidOut) }},
+			Build: func(vui.NodeWidgetView) ui.Element {
+				el := d.gauge(d.pidOut)
+				ui.Effect(func() {
+					d.pidP.Get()
+					d.fader.Get()
+					el.Repaint()
+				})
+				return el
+			}},
 	}
 }
 
@@ -1207,6 +1215,10 @@ func (d *iiotDemo) knob(caption string, value *ui.Signal[float64], lo, hi float6
 			p.Text(ll, pill.X+7, pill.Y+4, tk.TextPrimary)
 		}
 	})
+	ui.Effect(func() {
+		value.Get()
+		box.Repaint()
+	})
 	return box
 }
 
@@ -1260,6 +1272,10 @@ func (d *iiotDemo) faderControl(value *ui.Signal[float64], lo, hi float64) ui.El
 		p.Fill(handle, tk.SurfaceRaised, 4)
 		p.Border(handle, tk.BorderStrong, 1, 4)
 		p.Line(handle.X+4, handleY, handle.X+handle.W-4, handleY, 1.5, tk.TextTertiary)
+	})
+	ui.Effect(func() {
+		value.Get()
+		box.Repaint()
 	})
 	return box
 }

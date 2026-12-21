@@ -36,8 +36,8 @@ func tabDisabled(p TabsProps, i int) bool {
 // the chosen one. A click chooses a tab, as do the arrows, Home and End while
 // one has the focus, which follows the choice, past the disabled tabs. MyGo
 // owns that behaviour and the accessible tab list; the kit owns the strip's
-// box and colors. The base clamps selected into the labels when the strip is
-// not empty. The returned list takes the caller's Label for its accessible
+// box and colors. selected is used as it is: an index outside the labels
+// checks no tab. The returned list takes the caller's Label for its accessible
 // name; the kit supplies none.
 //
 // The list is as wide as its tabs: it aligns to the leading edge so a column

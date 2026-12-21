@@ -42,15 +42,17 @@ func (s *dockRenderState) queue(a dockAction) {
 	if s.layout == nil {
 		return
 	}
-	s.run(a)
+	if !s.run(a) {
+		return
+	}
 	s.changed = true
 	s.bump()
 }
 
-func (s *dockRenderState) run(a dockAction) {
+func (s *dockRenderState) run(a dockAction) bool {
 	switch a.kind {
 	case dockActDrop:
-		s.applyDrop(a.host, a.drag, a.zone, a.at)
+		return s.applyDrop(a.host, a.drag, a.zone, a.at)
 	case dockActEmpty:
 		s.applyDropEmpty(a.drag)
 	case dockActFloat:
@@ -69,6 +71,7 @@ func (s *dockRenderState) run(a dockAction) {
 			s.layout.Root.Selected = 0
 		}
 	}
+	return true
 }
 
 // setPin keeps tab model at the leading edge of host, or lets it move again.
@@ -82,36 +85,36 @@ func setPin(host dockHost, model int, pin bool) {
 
 // applyDrop moves a dragged tab or tabset into dst. at is the insertion
 // place in dst's strip, or -1 for a body drop, whose zone says whether the
-// tab joins the tabset or splits it.
-func (s *dockRenderState) applyDrop(dst dockHost, d dockDrag, zone dockZone, at int) {
+// tab joins the tabset or splits it. It reports whether the model changed.
+func (s *dockRenderState) applyDrop(dst dockHost, d dockDrag, zone dockZone, at int) bool {
 	if !s.allowsDrop(d, dockTargetFor(dst, zone, at)) {
-		return
+		return false
 	}
 	indexes := d.indexes
 	if d.whole {
 		indexes = indexRange(len(d.host.tabs()))
 	}
 	if len(indexes) == 0 {
-		return
+		return false
 	}
 	// Dropping a tabset on itself, or into its own tree, has nowhere to go.
 	if d.whole {
 		if d.host == dst {
-			return
+			return false
 		}
 		if dst.kind == dockHostNode && dockContains(d.host.node, dst.node) {
-			return
+			return false
 		}
 	}
 	// A tab dropped on its own tabset's body stays where it is.
 	if !d.whole && d.host == dst && zone == dockZoneCenter && at < 0 {
-		return
+		return false
 	}
 	// Dropping a tab on an edge of its own tabset would leave the tabset
 	// empty: the tab is the whole of it.
 	if !d.whole && d.host == dst && dst.kind == dockHostNode &&
 		zone != dockZoneCenter && len(indexes) == len(dst.tabs()) {
-		return
+		return false
 	}
 
 	var target int
@@ -130,7 +133,7 @@ func (s *dockRenderState) applyDrop(dst dockHost, d dockDrag, zone dockZone, at 
 	ids := d.identities()
 	moved := dockDetach(d.host, indexes)
 	if len(moved) == 0 {
-		return
+		return false
 	}
 	s.noteDropped(ids)
 	// The source tabset may have lost its last tab; its node stays until the
@@ -140,13 +143,14 @@ func (s *dockRenderState) applyDrop(dst dockHost, d dockDrag, zone dockZone, at 
 		if len(dst.tabs()) == 0 {
 			placeEmpty(dst, moved)
 			s.pruneHost(d.host)
-			return
+			return true
 		}
 		s.dockSplitNode(dst, zone, moved)
 	default:
 		dockInsert(dst, target, moved)
 	}
 	s.pruneHost(d.host)
+	return true
 }
 
 // placeEmpty puts tabs on an empty tree tabset, where no split is possible.

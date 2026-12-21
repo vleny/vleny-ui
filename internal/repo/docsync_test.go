@@ -690,7 +690,7 @@ func TestToolchainVersionsAgree(t *testing.T) {
 	if goVersion == nil {
 		t.Fatal("go.mod has no go directive")
 	}
-	if want := "1.27.3"; goVersion[1] != want {
+	if want := "1.27.5"; goVersion[1] != want {
 		t.Errorf("go.mod: go %s, want %s", goVersion[1], want)
 	}
 	mygo := regexp.MustCompile(`(?m)^require github\.com/egoist/mygo (\S+)$`).FindStringSubmatch(string(gomod))

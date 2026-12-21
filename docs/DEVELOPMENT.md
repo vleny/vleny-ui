@@ -4,7 +4,7 @@
 
 ## 环境
 
-Go 1.27.3+。直接依赖只有 `github.com/egoist/mygo v1.0.0-beta.14`。
+Go 1.27.5+。直接依赖只有 `github.com/egoist/mygo v1.0.0-beta.14`。
 
 ```sh
 go build ./...

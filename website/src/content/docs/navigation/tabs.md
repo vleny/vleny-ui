@@ -83,7 +83,7 @@ func Segmented(selected *ui.Signal[int], labels []string) ui.Element
 
 ### Tabs
 
-- 条带非空时，基座会把 `selected` 夹到标签范围内。
+- `selected` 原样使用；越界时不选中任何标签。
 - `OnClose` 与 `Reorder` 只报告下标，不持有标签列表：调用方删改切片并重建条带，通常是在 `Dynamic` 里读取一个信号。
 - 返回元素用调用方的 `Label` 命名；库不提供可见或无障碍文字。
 - 条带宽度随标签内容，`Column` 不会把它拉满。

@@ -168,15 +168,10 @@ func (s *NodeEditorState) buildTextEditor() {
 			style.Width(w),
 			style.Height(h),
 			style.Padding(6),
-			style.Dynamic(func() style.Attr {
-				tk := theme.Snapshot()
-				return style.Of(
-					style.Background(tk.SurfaceOverlay),
-					style.BorderWidth(1),
-					style.BorderColor(tk.Accent),
-					style.Radius(tk.RadiusMD),
-				)
-			}),
+			style.Background(theme.SurfaceOverlay),
+			style.BorderWidth(1),
+			style.BorderColor(theme.Accent),
+			style.Radius(theme.RadiusMD),
 		)
 	tk.Elevate(panel, theme.ElevationOverlay)
 	panel.Children(func() {

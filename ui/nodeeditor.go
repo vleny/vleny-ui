@@ -759,6 +759,7 @@ type NodeEditorProps struct {
 type nodeEditorProjection struct {
 	graph     *graph.Graph
 	rev       uint64
+	geomGen   uint64
 	regSeen   *graph.Registry
 	geom      map[graph.NodeID]*nodeGeom
 	nodeGrid  graph.Grid[graph.NodeID]
@@ -807,7 +808,8 @@ type NodeEditorState struct {
 	View graph.Viewport
 	// Selection is the current selection in the active graph.
 	Selection graph.Selection
-	// History is the undo stack shared by every graph the editor visits.
+	// History is the undo stack of the graph the editor is showing. The
+	// editor keeps one stack per graph as it enters and leaves subgraphs.
 	// Drive it through Undo, Redo or Commit: calling History methods directly
 	// changes the graph without refreshing the projection or firing callbacks.
 	History graph.History
@@ -829,10 +831,11 @@ type NodeEditorState struct {
 
 	refreshing bool
 
-	root    *graph.Graph
-	active  *graph.Graph
-	frames  []nodeEditorFrame
-	wantFit bool
+	root      *graph.Graph
+	active    *graph.Graph
+	frames    []nodeEditorFrame
+	histories map[*graph.Graph]graph.History
+	wantFit   bool
 
 	proj nodeEditorProjection
 
@@ -1176,6 +1179,8 @@ func (s *NodeEditorState) bind(p *NodeEditorProps, area ui.Element) {
 	if s.root != p.Graph {
 		if s.root != nil {
 			s.frames = nil
+			s.histories = nil
+			s.History = graph.History{Limit: s.History.Limit}
 			s.Selection.Clear()
 		}
 		s.root = p.Graph
@@ -1211,6 +1216,26 @@ func (s *NodeEditorState) ActiveGraph(fallback ...*graph.Graph) *graph.Graph {
 	return root
 }
 
+// switchHistory saves the undo stack of from and restores the stack of to, so
+// a command recorded in one graph is never replayed against another.
+func (s *NodeEditorState) switchHistory(from, to *graph.Graph) {
+	if from == to {
+		return
+	}
+	if s.histories == nil {
+		s.histories = map[*graph.Graph]graph.History{}
+	}
+	if from != nil {
+		s.histories[from] = s.History
+	}
+	limit := s.History.Limit
+	if h, ok := s.histories[to]; ok {
+		s.History = h
+	} else {
+		s.History = graph.History{Limit: limit}
+	}
+}
+
 // EnterSubgraph opens the definition hosted by node in the active graph. It
 // reports false for a node that hosts none.
 func (s *NodeEditorState) EnterSubgraph(root *graph.Graph, node graph.NodeID) bool {
@@ -1231,6 +1256,7 @@ func (s *NodeEditorState) EnterSubgraph(root *graph.Graph, node graph.NodeID) bo
 		s.root = root
 	}
 	s.frames = append(s.frames, nodeEditorFrame{host: node, sub: n.Subgraph, g: sub.Graph})
+	s.switchHistory(s.active, sub.Graph)
 	s.active = sub.Graph
 	s.Selection.Clear()
 	s.wantFit = true
@@ -1246,6 +1272,7 @@ func (s *NodeEditorState) ExitSubgraph() bool {
 		return false
 	}
 	s.frames = s.frames[:len(s.frames)-1]
+	s.switchHistory(s.active, s.ActiveGraph(s.root))
 	s.active = s.ActiveGraph(s.root)
 	s.Selection.Clear()
 	s.wantFit = true
@@ -1519,6 +1546,9 @@ func (s *NodeEditorState) Undo() bool {
 	if s == nil {
 		return false
 	}
+	if s.props.Behavior.ReadOnly {
+		return false
+	}
 	s.ensure()
 	if s.active == nil || !s.History.Undo(s.active) {
 		return false
@@ -1529,6 +1559,9 @@ func (s *NodeEditorState) Undo() bool {
 
 func (s *NodeEditorState) Redo() bool {
 	if s == nil {
+		return false
+	}
+	if s.props.Behavior.ReadOnly {
 		return false
 	}
 	s.ensure()
@@ -1658,6 +1691,7 @@ func (s *NodeEditorState) sync() {
 	active := s.activeGraph()
 	s.active = active
 	if active == nil {
+		s.proj.geomGen++
 		s.proj.geom = map[graph.NodeID]*nodeGeom{}
 		s.proj.nodeGrid.Clear()
 		s.proj.edgeGrid.Clear()

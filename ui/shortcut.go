@@ -334,6 +334,9 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 				x.waiting = false
 				x.deadline = time.Time{}
 				x.previewed = false
+				if value != nil {
+					x.value = cloneShortcut(value.Peek())
+				}
 				return x
 			})
 			if p.OnRecordingChange != nil {

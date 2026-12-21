@@ -45,12 +45,11 @@ func popupScale(c *ui.Context) float32 {
 	return 1
 }
 
-// scalePopup scales panel, a popup layer's panel, by k around its top-left
-// corner. The layer places the panel by its unscaled box, so the corner that
-// faces the anchor stays where the anchor put it while the panel grows with
-// the element it serves.
+// scalePopup scales panel, a popup layer's panel, by k. The layer keeps the
+// panel's pose origin on the edge facing its anchor, so a scaled panel grows
+// from the anchor that opened it.
 func scalePopup(panel ui.Element, k float32) {
 	if k != 1 {
-		panel.Style(s.Scale(k), s.Origin(0, 0))
+		panel.Style(s.Scale(k))
 	}
 }

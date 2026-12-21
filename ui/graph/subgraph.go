@@ -12,6 +12,8 @@ type idMaps struct {
 	Edges       map[EdgeID]EdgeID
 	Groups      map[GroupID]GroupID
 	Annotations map[AnnotationID]AnnotationID
+	Bundles     map[BundleID]BundleID
+	Bookmarks   map[BookmarkID]BookmarkID
 	Subgraphs   map[SubgraphID]SubgraphID
 }
 
@@ -22,6 +24,8 @@ func newIDMaps() *idMaps {
 		Edges:       map[EdgeID]EdgeID{},
 		Groups:      map[GroupID]GroupID{},
 		Annotations: map[AnnotationID]AnnotationID{},
+		Bundles:     map[BundleID]BundleID{},
+		Bookmarks:   map[BookmarkID]BookmarkID{},
 		Subgraphs:   map[SubgraphID]SubgraphID{},
 	}
 }
@@ -193,6 +197,40 @@ func mergeGraphInto(dst, src *Graph) (*idMaps, error) {
 		dst.annotations.set(cp.ID, &cp)
 		dst.bumpNext(uint64(cp.ID))
 		ids.Annotations[oldID] = cp.ID
+	}
+	for _, b := range src.SortedBundles() {
+		if b == nil {
+			continue
+		}
+		members := make([]EdgeID, 0, len(b.Edges))
+		for _, id := range b.Edges {
+			if mapped, ok := ids.Edges[id]; ok {
+				members = append(members, mapped)
+			}
+		}
+		cp := &Bundle{
+			ID: BundleID(dst.allocate()), At: b.At, Title: b.Title, Color: b.Color,
+			Edges: members,
+		}
+		dst.bundles.set(cp.ID, cp)
+		dst.bumpNext(uint64(cp.ID))
+		ids.Bundles[b.ID] = cp.ID
+	}
+	bmIDs := make([]BookmarkID, 0, src.BookmarkCount())
+	for id := range src.Bookmarks() {
+		bmIDs = append(bmIDs, id)
+	}
+	slices.Sort(bmIDs)
+	for _, oldID := range bmIDs {
+		b := src.Bookmark(oldID)
+		if b == nil {
+			continue
+		}
+		cp := *b
+		cp.ID = BookmarkID(dst.allocate())
+		dst.bookmarks.set(cp.ID, &cp)
+		dst.bumpNext(uint64(cp.ID))
+		ids.Bookmarks[oldID] = cp.ID
 	}
 	dst.variables = append(dst.variables, cloneVariables(src.variables)...)
 	dst.reindex()
@@ -405,6 +443,26 @@ func NewCollapseCommand(g *Graph, ids []NodeID, name string, reg *Registry) (*Sn
 		}
 		src.edges.set(e.ID, cloneEdge(e))
 	}
+	// A tie whose every wire is internal moves with the selection; a tie
+	// that crosses the boundary keeps its remaining members in the host.
+	for _, b := range work.SortedBundles() {
+		if b == nil || len(b.Edges) == 0 {
+			continue
+		}
+		internal := true
+		for _, id := range b.Edges {
+			if src.edges.get(id) == nil {
+				internal = false
+				break
+			}
+		}
+		if !internal {
+			continue
+		}
+		cp := *b
+		cp.Edges = slices.Clone(b.Edges)
+		src.bundles.set(cp.ID, &cp)
+	}
 	src.reindex()
 
 	bounds := Rect{}
@@ -436,6 +494,22 @@ func NewCollapseCommand(g *Graph, ids []NodeID, name string, reg *Registry) (*Sn
 	if err != nil {
 		return nil, err
 	}
+
+	// Snapshot the host's ties before crossing edges are removed and rewired;
+	// their old wire IDs are mapped to the replacement edges below.
+	type bundleSnap struct {
+		bundle Bundle
+		edges  []EdgeID
+	}
+	var bundleSnaps []bundleSnap
+	for _, b := range work.SortedBundles() {
+		if b == nil {
+			continue
+		}
+		cp := *b
+		bundleSnaps = append(bundleSnaps, bundleSnap{bundle: cp, edges: slices.Clone(b.Edges)})
+	}
+	rewired := map[EdgeID]EdgeID{}
 
 	// A crossing edge gets a proxy port on the host and keeps its outside
 	// endpoint connected. The boundary remembers the inner port.
@@ -518,9 +592,44 @@ func NewCollapseCommand(g *Graph, ids []NodeID, name string, reg *Registry) (*Sn
 		} else {
 			from, to = a.ID, proxy
 		}
-		if _, check := work.AddEdge(reg, from, to); !check.Allowed {
+		added, check := work.AddEdge(reg, from, to)
+		if !check.Allowed {
 			return nil, fmt.Errorf("graph: collapsing would break edge %d: %s", x.edge.ID, check.Message)
 		}
+		if added != nil {
+			rewired[x.edge.ID] = added.ID
+		}
+	}
+	if len(bundleSnaps) > 0 {
+		for _, b := range work.SortedBundles() {
+			if b != nil {
+				work.bundles.del(b.ID)
+			}
+		}
+		for _, snap := range bundleSnaps {
+			cp := snap.bundle
+			edges := make([]EdgeID, 0, len(snap.edges))
+			seen := make(map[EdgeID]bool, len(snap.edges))
+			for _, id := range snap.edges {
+				if mapped, ok := rewired[id]; ok {
+					id = mapped
+				} else if src.edges.get(id) != nil {
+					// An internal wire moved into the definition.
+					continue
+				} else if work.edges.get(id) == nil {
+					continue
+				}
+				if seen[id] {
+					continue
+				}
+				seen[id] = true
+				edges = append(edges, id)
+			}
+			slices.Sort(edges)
+			cp.Edges = edges
+			work.bundles.set(cp.ID, &cp)
+		}
+		work.reindexBundles()
 	}
 	work.RemoveNodes(sortedNodeIDs(selected))
 	for gid := range fullGroups {
@@ -562,6 +671,7 @@ func NewExpandCommand(g *Graph, node NodeID, reg *Registry) (*SnapshotCommand, [
 		edge    *Edge
 	}
 	var crossings []crossing
+	var dangling []Dangling
 	boundary := map[PortID]PortID{}
 	for _, b := range host.Boundary {
 		boundary[b.HostPort] = b.InnerPort
@@ -571,13 +681,30 @@ func NewExpandCommand(g *Graph, node NodeID, reg *Registry) (*SnapshotCommand, [
 		if a == nil || b == nil {
 			continue
 		}
-		if a.Node == node {
+		aHost, bHost := a.Node == node, b.Node == node
+		if !aHost && !bHost {
+			continue
+		}
+		switch {
+		case aHost && bHost:
+			d := danglingOf(work, e)
+			d.Reason = string(ConnectSelfLoop)
+			dangling = append(dangling, d)
+		case aHost:
 			if inner, ok := boundary[e.From]; ok {
 				crossings = append(crossings, crossing{outside: e.To, inner: inner, edge: e})
+			} else {
+				d := danglingOf(work, e)
+				d.Reason = string(ConnectMissingPort)
+				dangling = append(dangling, d)
 			}
-		} else if b.Node == node {
+		default:
 			if inner, ok := boundary[e.To]; ok {
 				crossings = append(crossings, crossing{outside: e.From, inner: inner, edge: e})
+			} else {
+				d := danglingOf(work, e)
+				d.Reason = string(ConnectMissingPort)
+				dangling = append(dangling, d)
 			}
 		}
 	}
@@ -586,12 +713,14 @@ func NewExpandCommand(g *Graph, node NodeID, reg *Registry) (*SnapshotCommand, [
 	if err != nil {
 		return nil, nil, err
 	}
-	var dangling []Dangling
 	for _, x := range crossings {
 		outer := work.Port(x.outside)
 		innerID := maps.Ports[x.inner]
 		inner := work.Port(innerID)
 		if outer == nil || inner == nil {
+			d := danglingOf(before, x.edge)
+			d.Reason = string(ConnectMissingPort)
+			dangling = append(dangling, d)
 			continue
 		}
 		var from, to PortID

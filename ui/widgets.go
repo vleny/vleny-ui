@@ -213,8 +213,9 @@ func PickerButton[V ui.StringValue](label V) ui.Element {
 // the accessible name only when marked.
 func PickerButtonMarked[V ui.StringValue](label V, marked bool, markedName string) ui.Element {
 	b := ui.ButtonBase().Style(s.NoShrink(true))
-	if text, ok := any(label).(string); ok && marked && markedName != "" {
-		b.Label(text + markedName)
+	if marked && markedName != "" {
+		read := stringReader(label)
+		b.Label(func() string { return read() + markedName })
 	} else {
 		b.Label(label)
 	}
