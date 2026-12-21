@@ -177,7 +177,7 @@ ui.Effect(func() {
 ## 发布
 
 1. `main` 上 build、vet、test 全过。
-2. 打 tag：`git tag v0.x.y && git push origin v0.x.y`。
+2. 打 tag：`git tag vX.Y.Z && git push origin vX.Y.Z`。
 3. GitHub Release 写变更与破坏性改动；消费方升级单独开 PR，一次只改一个软件，跑该软件的完整检查。临时 `replace` 在合并前去掉。
 
 ## 文档
