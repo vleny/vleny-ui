@@ -353,12 +353,15 @@ func NewSetNodeStates(before, after map[NodeID]NodeState, gesture, name string) 
 func (c *SetNodeStatesCommand) Label() string { return labelOr(c.Name, "Change") }
 
 func (c *SetNodeStatesCommand) Apply(g *Graph) error {
+	applyGroupStates(g, c.FramesAfter)
 	applyStates(g, c.After, func(g *Graph, id NodeID, s NodeState) {
 		if n := g.Node(id); n != nil {
+			if n.Group != s.Group {
+				g.SetNodeGroup(id, s.Group)
+			}
 			ApplyNodeState(n, s)
 		}
 	})
-	applyGroupStates(g, c.FramesAfter)
 	return nil
 }
 
@@ -366,6 +369,9 @@ func (c *SetNodeStatesCommand) Revert(g *Graph) {
 	applyGroupStates(g, c.FramesBefore)
 	applyStates(g, c.Before, func(g *Graph, id NodeID, s NodeState) {
 		if n := g.Node(id); n != nil {
+			if n.Group != s.Group {
+				g.SetNodeGroup(id, s.Group)
+			}
 			ApplyNodeState(n, s)
 		}
 	})

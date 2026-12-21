@@ -56,13 +56,9 @@ func SplitButton(label string, p SplitButtonProps) ui.Element {
 		m := parts.Arrow.MenuBase(open)
 		m.Popup(func(panel ui.Element) {
 			scalePopup(panel, scale)
-			// The base attaches the panel flush to the arrow; the same gap as
-			// the popover and the select popup keeps it apart. The layout reads
-			// the margin as the gap on the side the panel flips to.
-			panel.Style(s.Margin(popoverGap, 0, 0, 0))
 			applyPanel(panel, popupMetrics(tk))
 			menuRows(tk, m, p.Items, p.OnPick, scale)
-		})
+		}, ui.Placement{Offset: popoverGap})
 	}
 	parts.Group.Disabled(p.Disabled)
 	if p.OnClick != nil {

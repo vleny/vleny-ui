@@ -207,6 +207,7 @@ func (g *Graph) connectCheckWithoutCycle(reg *Registry, from, to *Port) ConnectC
 	case from.Node == to.Node && !g.rules.AllowSelfLoops:
 		return rejected(ConnectSelfLoop, "a node cannot connect to itself")
 	}
+	check := ConnectCheck{Allowed: true}
 	if !g.rules.SkipTypeCheck {
 		kind, ok := conversionBetween(reg, from.DataType, to.DataType)
 		if !ok {
@@ -215,8 +216,9 @@ func (g *Graph) connectCheckWithoutCycle(reg *Registry, from, to *Port) ConnectC
 		if kind == ExplicitConversion && g.rules.RejectConversions {
 			return rejected(ConnectTypeMismatch, "conversion from %q to %q is not allowed", from.DataType, to.DataType)
 		}
+		check.Conversion = kind
 	}
-	return ConnectCheck{Allowed: true}
+	return check
 }
 
 // ErrorCount, WarningCount and InfoCount summarize a diagnostic list.

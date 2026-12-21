@@ -249,11 +249,10 @@ func commandBarSecondary(m *ui.Menu, items []MenuItemProps) {
 			})
 		} else {
 			row = m.Item(it.Label)
-			if it.Checkbox || it.Radio {
+			if it.Radio {
+				row.Radio(it.Checked)
+			} else if it.Checkbox {
 				row.Checked(it.Checked)
-				if it.Radio {
-					row.Radio(true)
-				}
 			}
 		}
 		row.Disabled(it.Disabled)

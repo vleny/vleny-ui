@@ -201,7 +201,6 @@ func Compile(t Tokens) *ui.Theme {
 		AccentHover:     t.AccentHover,
 		AccentPressed:   t.AccentActive,
 		AccentText:      t.AccentForeground,
-		InactiveAccent:  t.Accent,
 		Danger:          t.Error,
 		Warning:         t.Warning,
 		Success:         t.Success,
@@ -298,34 +297,41 @@ func OfPainter(p *ui.Painter) *Tokens {
 // metrics follow th.
 func derive(t *Tokens, th *ui.Theme) {
 	t.Dark = th.Dark
-	t.Canvas = th.Background
-	t.ControlFill = th.Surface
-	t.Fill = th.SurfaceHover
-	t.FillStrong = th.SurfacePressed
-	t.ControlStroke = th.Border
+	t.Canvas = th.Resolve(th.Background)
+	t.ControlFill = th.Resolve(th.Surface)
+	t.Fill = th.Resolve(th.SurfaceHover)
+	t.FillStrong = th.Resolve(th.SurfacePressed)
+	t.ControlStroke = th.Resolve(th.Border)
 	if th.BorderStrong.IsSet() {
 		t.ControlStrokeStrong = th.Resolve(th.BorderStrong)
 	} else {
 		// MyGo falls back to a mix of the border and the text tone.
 		t.ControlStrokeStrong = th.Resolve(th.Border).Mix(th.Resolve(th.Text), 0.25)
 	}
-	t.TextPrimary = th.Text
-	t.TextSecondary = th.TextMuted
-	t.Accent = th.Accent
-	t.AccentHover = th.AccentHover
-	t.AccentActive = th.AccentPressed
-	t.AccentForeground = th.AccentText
-	t.Primary = th.Accent
-	t.PrimaryHover = th.AccentHover
-	t.PrimaryActive = th.AccentPressed
-	t.PrimaryForeground = th.AccentText
-	t.Error = th.Danger
-	t.Warning = th.Warning
-	t.Success = th.Success
-	t.Info = th.Accent
-	t.InfoHover = th.AccentHover
-	t.InfoActive = th.AccentPressed
-	t.InfoForeground = th.AccentText
+	t.TextPrimary = th.Resolve(th.Text)
+	t.TextSecondary = th.Resolve(th.TextMuted)
+	t.Accent = th.Resolve(th.Accent)
+	t.AccentHover = th.Resolve(th.AccentHover)
+	t.AccentActive = th.Resolve(th.AccentPressed)
+	t.AccentForeground = th.Resolve(th.AccentText)
+	// The tint and edge accents keep the base palette's alphas but follow
+	// the resolved accent, not the shipped palette's hue.
+	subtle, border := accentAlphas(*t)
+	t.AccentSubtle = t.Accent.Alpha(subtle)
+	t.AccentBorder = t.Accent.Alpha(border)
+	t.Primary = t.Accent
+	t.PrimaryHover = t.AccentHover
+	t.PrimaryActive = t.AccentActive
+	t.PrimaryForeground = t.AccentForeground
+	t.Error = th.Resolve(th.Danger)
+	t.Warning = th.Resolve(th.Warning)
+	t.Success = th.Resolve(th.Success)
+	t.Info = t.Accent
+	t.InfoHover = t.AccentHover
+	t.InfoActive = t.AccentActive
+	t.InfoForeground = t.AccentForeground
+	t.InfoSubtle = t.AccentSubtle
+	t.InfoBorder = t.AccentBorder
 	if th.FontSize > 0 {
 		scale := th.FontSize / BodySize
 		t.FontSize, t.FontSizeSM = th.FontSize, MetaSize*scale

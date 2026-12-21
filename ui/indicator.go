@@ -59,6 +59,9 @@ func slidePill(strip ui.Element, items []ui.Element, selected func() int,
 			}
 			return
 		}
+		if chosen < 0 || chosen >= len(items) {
+			return
+		}
 		paint(pl, r, px.Peek(), pw.Peek())
 	})
 	// The strip and its items tell their sizes after a layout that moved them,
@@ -81,6 +84,12 @@ func slidePill(strip ui.Element, items []ui.Element, selected func() int,
 		x, w, ok := indicatorSpan(strip.LayoutBounds(), items[i].LayoutBounds())
 		return pillSpan{i: i, x: x, w: w, ok: ok}
 	}, func(span, _ pillSpan) {
+		if span.i < 0 {
+			chosen = -1
+			seeded = false
+			strip.Repaint()
+			return
+		}
 		chosen = span.i
 		if !span.ok {
 			return

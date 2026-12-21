@@ -635,7 +635,19 @@ func (g *gallery) openStudioFile(id string, line int) {
 	if f == nil {
 		return
 	}
-	if !vui.DockShow(g.dockLayout, id) {
+	shown := vui.DockShow(g.dockLayout, id)
+	if !shown {
+		for _, layout := range g.dockWindows {
+			if vui.DockShow(layout, id) {
+				shown = true
+				if w := g.windowOfDock(layout); w != nil {
+					w.Focus()
+				}
+				break
+			}
+		}
+	}
+	if !shown {
 		if n := studioTabset(g.dockLayout.Root, "editor"); n != nil {
 			n.Tabs = append(n.Tabs, vui.DockTab{ID: f.id, Title: f.name, Icon: f.icon, Group: "editing"})
 			vui.DockShow(g.dockLayout, id)

@@ -49,7 +49,6 @@ func ColorField(color *ui.Signal[s.Color], p ColorFieldProps) ui.Element {
 	}
 	tk := theme.Snapshot()
 	pp := colorFieldPicker(p)
-	hex := colorHexOf(resolvedColorNow(color.Peek()))
 
 	// The open state and the picker live on a zero-size box built before the
 	// trigger, as MenuButton's does: the popover needs the pointer before the
@@ -129,10 +128,7 @@ func ColorField(color *ui.Signal[s.Color], p ColorFieldProps) ui.Element {
 		open.Update(func(v bool) bool { return !v })
 	})
 
-	if name == "" {
-		name = hex
-	}
-	colorFieldPopover(trig, open, name, func() {
+	colorFieldPopover(trig, open, pp.Label, func() {
 		colorPickerPopover(color, pp, fs.Peek().picker)
 	})
 	// The popover takes its own Escape and outside press, so a close may
@@ -150,6 +146,7 @@ func ColorField(color *ui.Signal[s.Color], p ColorFieldProps) ui.Element {
 				v.textFocus.Set(false)
 				for i := range v.chanFocus {
 					v.chanFocus[i].Set(false)
+					v.chanBad[i].Set(false)
 				}
 				return v
 			})
@@ -244,7 +241,6 @@ func ColorWell(color *ui.Signal[s.Color], p ColorWellProps) ui.Element {
 	if size <= 0 {
 		size = ColorWellSize
 	}
-	hex := colorHexOf(resolvedColorNow(color.Peek()))
 	pp := p.Picker
 	if pp.Label == "" {
 		pp.Label = p.Label
@@ -317,10 +313,7 @@ func ColorWell(color *ui.Signal[s.Color], p ColorWellProps) ui.Element {
 		open.Update(func(v bool) bool { return !v })
 	})
 
-	if name == "" {
-		name = hex
-	}
-	colorFieldPopover(well, open, name, func() {
+	colorFieldPopover(well, open, pp.Label, func() {
 		colorPickerPopover(color, pp, ws.Peek().picker)
 	})
 	ui.Watch(open.Get, func(isOpen, _ bool) {
@@ -334,6 +327,7 @@ func ColorWell(color *ui.Signal[s.Color], p ColorWellProps) ui.Element {
 				v.textFocus.Set(false)
 				for i := range v.chanFocus {
 					v.chanFocus[i].Set(false)
+					v.chanBad[i].Set(false)
 				}
 				return v
 			})

@@ -228,6 +228,7 @@ func (g *Graph) Paste(cb *Clipboard, offset Point) (*PasteResult, error) {
 		if err != nil {
 			return nil, err
 		}
+		translateGraph(child, offset)
 		newID := SubgraphID(g.allocate())
 		g.subgraphs.set(newID, &Subgraph{ID: newID, Name: s.Name, Graph: child})
 		res.Subgraphs[oldID] = newID
@@ -354,6 +355,52 @@ type clipboardDoc struct {
 	Graph    *graphDoc  `json:"graph"`
 	Roots    []NodeID   `json:"roots,omitempty"`
 	Dangling []Dangling `json:"dangling,omitempty"`
+}
+
+// translateGraph moves every entity of g, including entities inside its
+// definitions, by offset.
+func translateGraph(g *Graph, offset Point) {
+	if g == nil || (offset.X == 0 && offset.Y == 0) {
+		return
+	}
+	for _, n := range g.Nodes() {
+		if n != nil {
+			n.Position = n.Position.Add(offset)
+		}
+	}
+	for _, gr := range g.Groups() {
+		if gr != nil {
+			gr.Rect = gr.Rect.Translate(offset)
+		}
+	}
+	for _, a := range g.Annotations() {
+		if a != nil {
+			a.Rect = a.Rect.Translate(offset)
+		}
+	}
+	for _, e := range g.Edges() {
+		if e == nil {
+			continue
+		}
+		for i, pt := range e.Points {
+			e.Points[i] = pt.Add(offset)
+		}
+	}
+	for _, b := range g.Bundles() {
+		if b != nil {
+			b.At = b.At.Add(offset)
+		}
+	}
+	for _, b := range g.Bookmarks() {
+		if b != nil {
+			b.Position = b.Position.Add(offset)
+		}
+	}
+	for _, s := range g.Subgraphs() {
+		if s != nil {
+			translateGraph(s.Graph, offset)
+		}
+	}
 }
 
 // EncodeClipboard writes a clipboard as JSON for the system clipboard or a

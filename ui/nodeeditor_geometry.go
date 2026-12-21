@@ -34,6 +34,7 @@ func (s *NodeEditorState) rebuildGeometry() {
 		return
 	}
 	s.ensure()
+	s.proj.geomGen++
 	reg := s.props.Registry
 	s.proj.graph = g
 	s.proj.nodes = g.SortedNodes()
@@ -961,6 +962,7 @@ func (s *NodeEditorState) updateGeometryFor(nodes []graph.NodeID) {
 		return
 	}
 	reg := s.props.Registry
+	s.proj.geomGen++
 	touched := make(map[graph.NodeID]bool, len(nodes))
 	for _, id := range nodes {
 		n := g.Node(id)

@@ -65,6 +65,9 @@ func SettingsCard(p SettingsCardProps, body func()) ui.Element {
 	card.Children(func() {
 		settingsFace(p, body)
 	})
+	if p.OnClick != nil {
+		return hitRounded(card, theme.RadiusLG)
+	}
 	return card
 }
 

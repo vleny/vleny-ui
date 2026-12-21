@@ -574,6 +574,9 @@ func Dock(layout *DockLayout, p DockProps) ui.Element {
 	// The operations of dock_ops.go find the state that draws a layout
 	// through this, so a command redraws what it changed.
 	dockRemember(layout, state)
+	ui.OnCleanup(func() {
+		dockLive.CompareAndDelete(layout, state)
+	})
 	return dock
 }
 
@@ -1718,6 +1721,27 @@ func (s *dockRenderState) lockedPane(n *DockNode, first, vertical bool) {
 		e.Style(style.Grow(1), style.Width(style.Fill))
 	default:
 		e.Style(style.Grow(1), style.Height(style.Fill))
+	}
+	if lim := n.Limits; lim != (DockLimits{}) {
+		minV, maxV := lim.SecondMin, lim.SecondMax
+		if first {
+			minV, maxV = lim.FirstMin, lim.FirstMax
+		}
+		if vertical {
+			if minV > 0 {
+				e.Style(style.MinHeight(minV))
+			}
+			if maxV > 0 {
+				e.Style(style.MaxHeight(maxV))
+			}
+		} else {
+			if minV > 0 {
+				e.Style(style.MinWidth(minV))
+			}
+			if maxV > 0 {
+				e.Style(style.MaxWidth(maxV))
+			}
+		}
 	}
 	e.Children(func() {
 		if first {

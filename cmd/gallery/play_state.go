@@ -418,7 +418,7 @@ func (p *playState) resetMetric() {
 }
 
 func (p *playState) resetMessage() {
-	p.messageKind.Set(1)
+	p.messageKind.Set(0)
 	p.messageText.Set("保存成功，所有更改已写入。")
 }
 
@@ -481,7 +481,10 @@ func (p *playState) resetAvatar() {
 	p.avatarSize.Set(40)
 }
 
-func (p *playState) resetProgress() { p.progressValue.Set(0.64) }
+func (p *playState) resetProgress() {
+	p.progressValue.Set(0.64)
+	p.progressTone.Set(0)
+}
 
 func (p *playState) resetLoading() {
 	p.spinnerSize.Set(20)

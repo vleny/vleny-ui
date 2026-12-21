@@ -91,7 +91,6 @@ func DateField(date *ui.Signal[time.Time], p DateFieldProps) ui.Element {
 			pm := popoverMetrics(tk)
 			pm.padding, pm.minWidth, pm.maxWidth = CalendarPadding, 0, 0
 			applyPanel(panel, pm)
-			panel.Style(s.Margin(popoverGap, 0, 0, 0))
 			if p.Label != "" {
 				panel.Label(p.Label)
 			}
@@ -106,7 +105,7 @@ func DateField(date *ui.Signal[time.Time], p DateFieldProps) ui.Element {
 					}
 				})
 			})
-		})
+		}, ui.Placement{Offset: popoverGap})
 	}
 	return trig
 }

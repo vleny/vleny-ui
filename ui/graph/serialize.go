@@ -327,6 +327,10 @@ func docToGraph(doc *graphDoc) (*Graph, error) {
 	if doc == nil {
 		return nil, ErrNoGraph
 	}
+	const maxID = ^uint64(0)
+	if doc.NextID == maxID {
+		return nil, fmt.Errorf("graph: decode: nextId is out of range")
+	}
 	g := New()
 	g.SchemaVersion = CurrentSchemaVersion
 	g.rules = doc.Rules
@@ -335,6 +339,9 @@ func docToGraph(doc *graphDoc) (*Graph, error) {
 	for _, n := range doc.Nodes {
 		if n == nil || n.ID == 0 {
 			return nil, fmt.Errorf("graph: decode: node has zero ID")
+		}
+		if uint64(n.ID) == maxID {
+			return nil, fmt.Errorf("graph: decode: node ID is out of range")
 		}
 		if g.Node(n.ID) != nil {
 			return nil, fmt.Errorf("graph: decode: duplicate node ID %d", n.ID)
@@ -346,6 +353,9 @@ func docToGraph(doc *graphDoc) (*Graph, error) {
 	for _, p := range doc.Ports {
 		if p == nil || p.ID == 0 {
 			return nil, fmt.Errorf("graph: decode: port has zero ID")
+		}
+		if uint64(p.ID) == maxID {
+			return nil, fmt.Errorf("graph: decode: port ID is out of range")
 		}
 		if g.Port(p.ID) != nil {
 			return nil, fmt.Errorf("graph: decode: duplicate port ID %d", p.ID)
@@ -382,6 +392,9 @@ func docToGraph(doc *graphDoc) (*Graph, error) {
 		if e == nil || e.ID == 0 {
 			return nil, fmt.Errorf("graph: decode: edge has zero ID")
 		}
+		if uint64(e.ID) == maxID {
+			return nil, fmt.Errorf("graph: decode: edge ID is out of range")
+		}
 		if g.Edge(e.ID) != nil {
 			return nil, fmt.Errorf("graph: decode: duplicate edge ID %d", e.ID)
 		}
@@ -395,6 +408,9 @@ func docToGraph(doc *graphDoc) (*Graph, error) {
 		if gr == nil || gr.ID == 0 {
 			return nil, fmt.Errorf("graph: decode: group has zero ID")
 		}
+		if uint64(gr.ID) == maxID {
+			return nil, fmt.Errorf("graph: decode: group ID is out of range")
+		}
 		if g.Group(gr.ID) != nil {
 			return nil, fmt.Errorf("graph: decode: duplicate group ID %d", gr.ID)
 		}
@@ -405,6 +421,9 @@ func docToGraph(doc *graphDoc) (*Graph, error) {
 		if a == nil || a.ID == 0 {
 			return nil, fmt.Errorf("graph: decode: annotation has zero ID")
 		}
+		if uint64(a.ID) == maxID {
+			return nil, fmt.Errorf("graph: decode: annotation ID is out of range")
+		}
 		if g.Annotation(a.ID) != nil {
 			return nil, fmt.Errorf("graph: decode: duplicate annotation ID %d", a.ID)
 		}
@@ -414,6 +433,9 @@ func docToGraph(doc *graphDoc) (*Graph, error) {
 	for _, b := range doc.Bundles {
 		if b == nil || b.ID == 0 {
 			return nil, fmt.Errorf("graph: decode: bundle has zero ID")
+		}
+		if uint64(b.ID) == maxID {
+			return nil, fmt.Errorf("graph: decode: bundle ID is out of range")
 		}
 		if g.Bundle(b.ID) != nil {
 			return nil, fmt.Errorf("graph: decode: duplicate bundle ID %d", b.ID)
@@ -438,6 +460,9 @@ func docToGraph(doc *graphDoc) (*Graph, error) {
 		if b == nil || b.ID == 0 {
 			return nil, fmt.Errorf("graph: decode: bookmark has zero ID")
 		}
+		if uint64(b.ID) == maxID {
+			return nil, fmt.Errorf("graph: decode: bookmark ID is out of range")
+		}
 		if g.Bookmark(b.ID) != nil {
 			return nil, fmt.Errorf("graph: decode: duplicate bookmark ID %d", b.ID)
 		}
@@ -447,6 +472,9 @@ func docToGraph(doc *graphDoc) (*Graph, error) {
 	for _, s := range doc.Subgraphs {
 		if s == nil || s.ID == 0 {
 			return nil, fmt.Errorf("graph: decode: subgraph has zero ID")
+		}
+		if uint64(s.ID) == maxID {
+			return nil, fmt.Errorf("graph: decode: subgraph ID is out of range")
 		}
 		if s.Graph == nil {
 			return nil, fmt.Errorf("graph: decode: subgraph %d has no graph", s.ID)

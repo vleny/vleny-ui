@@ -244,6 +244,14 @@ func DockClone(l *DockLayout) *DockLayout {
 		for i, b := range l.Borders {
 			b.Tabs = append([]DockTab(nil), b.Tabs...)
 			b.ViewSizes = maps.Clone(b.ViewSizes)
+			if b.Groups != nil {
+				groups := make([]DockBorderGroup, len(b.Groups))
+				for j, g := range b.Groups {
+					g.Tabs = append([]DockTab(nil), g.Tabs...)
+					groups[j] = g
+				}
+				b.Groups = groups
+			}
 			out.Borders[i] = b
 		}
 	}

@@ -221,7 +221,9 @@ var scrubPlay = playDef{
 	params: func(g *gallery) {
 		p := &g.play
 		tuneTextRow("标题", p.scrubCaption)
-		tuneSliderRow("值", p.scrubValue, p.scrubMin.Peek(), p.scrubMax.Peek(), p.scrubStep.Peek(), scrubFormat(p.scrubStep.Peek()))
+		ui.Dynamic(func() {
+			tuneSliderRow("值", p.scrubValue, p.scrubMin.Get(), p.scrubMax.Get(), p.scrubStep.Get(), scrubFormat(p.scrubStep.Get()))
+		})
 		tuneSliderRow("下限", p.scrubMin, 0, 50, 5, intFormat)
 		tuneSliderRow("上限", p.scrubMax, 50, 400, 10, intFormat)
 		tuneSliderRow("步长", p.scrubStep, 0.5, 10, 0.5, scrubFormat(p.scrubStep.Peek()))
@@ -274,7 +276,9 @@ var searchPlay = playDef{
 var numberPlay = playDef{
 	params: func(g *gallery) {
 		p := &g.play
-		tuneSliderRow("值", p.numberValue, p.numberMin.Peek(), p.numberMax.Peek(), p.numberStep.Peek(), intFormat)
+		ui.Dynamic(func() {
+			tuneSliderRow("值", p.numberValue, p.numberMin.Get(), p.numberMax.Get(), p.numberStep.Get(), intFormat)
+		})
 		tuneSliderRow("下限", p.numberMin, 0, 50, 1, intFormat)
 		tuneSliderRow("上限", p.numberMax, 50, 200, 1, intFormat)
 		tuneSliderRow("步长", p.numberStep, 1, 20, 1, intFormat)
@@ -497,7 +501,9 @@ var switchPlay = playDef{
 var sliderPlay = playDef{
 	params: func(g *gallery) {
 		p := &g.play
-		tuneSliderRow("值", p.sliderValue, p.sliderMin.Peek(), p.sliderMax.Peek(), p.sliderStep.Peek(), intFormat)
+		ui.Dynamic(func() {
+			tuneSliderRow("值", p.sliderValue, p.sliderMin.Get(), p.sliderMax.Get(), p.sliderStep.Get(), intFormat)
+		})
 		tuneSliderRow("最小值", p.sliderMin, 0, 50, 1, intFormat)
 		tuneSliderRow("最大值", p.sliderMax, 50, 200, 1, intFormat)
 		tuneSliderRow("步长", p.sliderStep, 1, 20, 1, intFormat)
@@ -1343,11 +1349,15 @@ var splitPlay = playDef{
 		// The bench takes the stage's width so the divider has room to travel;
 		// a fixed width would overflow the inspector's neighbour on a wide
 		// window and hug its content on a narrow one.
+		reset := float32(50)
+		if !percent {
+			reset = 240
+		}
 		ui.Column().Style(s.Width(s.Fill), s.NoShrink(true), s.Height(height)).Children(func() {
 			vui.SplitPane(p.splitSize, vui.SplitPaneProps{
 				Vertical: vertical,
 				Percent:  percent,
-				Reset:    50,
+				Reset:    reset,
 			}, func() {
 				splitPanel("第一栏", "拖动分隔线调整大小。")
 			}, func() {
@@ -1362,8 +1372,12 @@ var splitPlay = playDef{
 		if p.splitPercent.Peek() {
 			unit = "size 以百分比计"
 		}
-		return fmt.Sprintf("vui.SplitPane(size, vui.SplitPaneProps{\n\tVertical: %v,\n\tPercent:  %v,\n\tReset:    50,\n\t// %s\n}, first, second)",
-			p.splitVertical.Peek(), p.splitPercent.Peek(), unit)
+		reset := float32(50)
+		if !p.splitPercent.Peek() {
+			reset = 240
+		}
+		return fmt.Sprintf("vui.SplitPane(size, vui.SplitPaneProps{\n\tVertical: %v,\n\tPercent:  %v,\n\tReset:    %v,\n\t// %s\n}, first, second)",
+			p.splitVertical.Peek(), p.splitPercent.Peek(), reset, unit)
 	},
 	reset: func(g *gallery) { g.play.resetSplit() },
 }

@@ -464,17 +464,32 @@ func dockInsertSlot(tabs []DockTab, d dockDrag, at int) int {
 			pinned++
 		}
 	}
-	dragged := -1
+	// Read the dragged tab from its source host; an index into the source
+	// model does not name the same tab in the destination.
+	var src []DockTab
+	if d.host.node != nil || d.host.border != nil || d.host.float != nil {
+		src = d.host.tabs()
+	}
+	draggedPinned, found := false, false
 	for _, i := range d.indexes {
+		if len(src) > 0 {
+			if i >= 0 && i < len(src) {
+				draggedPinned = src[i].Pinned
+				found = true
+				break
+			}
+			continue
+		}
 		if i >= 0 && i < len(tabs) {
-			dragged = i
+			draggedPinned = tabs[i].Pinned
+			found = true
 			break
 		}
 	}
-	if dragged < 0 {
+	if !found {
 		return at
 	}
-	if tabs[dragged].Pinned {
+	if draggedPinned {
 		return min(at, pinned)
 	}
 	return max(at, pinned)

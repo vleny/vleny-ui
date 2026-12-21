@@ -146,10 +146,9 @@ func (s *dockRenderState) overflowAction(host dockHost, view ui.Element, res doc
 		mb := ui.MenuBase(s.menuOpen(host))
 		mb.Popup(func(panel ui.Element) {
 			scalePopup(panel, scale)
-			panel.Style(style.Margin(popoverGap, 0, 0, 0))
 			applyPanel(panel, popupMetrics(s.tk))
 			menuRows(s.tk, mb, items, nil, scale)
-		})
+		}, ui.Placement{Offset: popoverGap})
 		StyleActionIcon(mb.Trigger, Icon("ellipsis"), ActionIconProps{
 			BlockSize: s.m.headerActionSize,
 			GlyphSize: s.m.headerActionGlyph,
@@ -749,19 +748,23 @@ func dockDropBox(zone dockZone, w, h float32) (x, y, rw, rh float32) {
 }
 
 // borderDrop makes a border rail or panel take a dragged tab.
-func (s *dockRenderState) borderDrop(host dockHost, e ui.Element) {
+func (s *dockRenderState) borderDrop(host dockHost, e ui.Element, panel bool) {
 	ov := s.borderOver(host)
+	at := len(host.tabs())
+	if panel {
+		at = -1
+	}
 	e.OnPressInside(func() { s.setActive(host) })
 	e.OnDrop(func(v dockDrag, _ ui.Point) {
 		if s.foreignDrag(v) {
-			s.adopt(host, v, dockZoneCenter, len(host.tabs()))
+			s.adopt(host, v, dockZoneCenter, at)
 			return
 		}
-		if !s.allowsDrop(v, dockTargetFor(host, dockZoneCenter, 0)) {
+		if !s.allowsDrop(v, dockTargetFor(host, dockZoneCenter, at)) {
 			return
 		}
 		s.queue(dockAction{kind: dockActDrop, host: host, drag: v,
-			zone: dockZoneCenter, at: len(host.tabs())})
+			zone: dockZoneCenter, at: at})
 	})
 	e.OnDragMove(func(v dockDrag, _ ui.Point) {
 		if !s.overOK(v, dockTargetFor(host, dockZoneCenter, 0)) {
@@ -967,9 +970,10 @@ type dockFloatGrip struct {
 // floatPanel draws one floating panel.
 func (s *dockRenderState) floatPanel(f *DockFloat, i int, fs *dockFloatSignals) {
 	tk := s.tk
+	id := f.ID
 	host := dockHostOfFloat(f, s.layout)
-	key := any(f.ID)
-	if f.ID == "" {
+	key := any(id)
+	if id == "" {
 		key = i
 	}
 	panel := ui.Column().Key(key).Style(
@@ -987,7 +991,7 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int, fs *dockFloatSignals) 
 	)
 	panel = tk.Elevate(panel, theme.ElevationOverlay)
 	panel.OnPressInside(func() {
-		s.raiseFloat(f.ID)
+		s.raiseFloat(id)
 		s.setActive(host)
 	})
 	panel.Children(func() {
@@ -995,7 +999,7 @@ func (s *dockRenderState) floatPanel(f *DockFloat, i int, fs *dockFloatSignals) 
 		// The header's actions may close or pop out the chosen tab while the
 		// panel is made; a close may have taken the whole panel out or
 		// shuffled the slice, so find the panel again before using it.
-		at := s.floatIndex(f.ID)
+		at := s.floatIndex(id)
 		if at < 0 {
 			return
 		}
@@ -1096,6 +1100,7 @@ func (s *dockRenderState) floatH(fs *dockFloatSignals) float32 {
 // the panel.
 func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost, fs *dockFloatSignals) {
 	tk := s.tk
+	id := f.ID
 	header := ui.Row().Style(style.Height(s.m.tabStripHeight), style.NoShrink(true), style.Width(style.Fill), style.Background(tk.SurfaceRaised), style.Align(style.Center), style.Cursor(style.CursorDefault))
 	gone := false
 	var res dockStripRow
@@ -1106,7 +1111,7 @@ func (s *dockRenderState) floatHeader(f *DockFloat, host dockHost, fs *dockFloat
 		})
 		// The caller may close or pop out the chosen tab from a handler
 		// while this panel is made; find it again before reading its tabs.
-		at := s.floatIndex(f.ID)
+		at := s.floatIndex(id)
 		if at < 0 {
 			gone = true
 			return

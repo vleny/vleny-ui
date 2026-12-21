@@ -302,16 +302,11 @@ func (s *NodeEditorState) buildAddPalette() {
 			style.Width(width),
 			style.Padding(selectPopupPadding),
 			style.Gap(popoverGap),
-			style.Dynamic(func() style.Attr {
-				tk := theme.Snapshot()
-				return style.Of(
-					style.Background(tk.SurfaceRaised),
-					style.BorderWidth(1),
-					style.BorderColor(tk.BorderHairline),
-					style.Radius(tk.RadiusLG),
-					style.TextColor(tk.TextPrimary),
-				)
-			}),
+			style.Background(theme.SurfaceRaised),
+			style.BorderWidth(1),
+			style.BorderColor(theme.BorderHairline),
+			style.Radius(theme.RadiusLG),
+			style.TextColor(theme.TextPrimary),
 		).
 		Style(overlayEnter(0, -MotionOverlayY))
 	tk.Elevate(panel, theme.ElevationOverlay)
@@ -424,12 +419,11 @@ func (s *NodeEditorState) addRow(
 			style.Align(style.Center),
 			style.Gap(selectGap),
 			style.Dynamic(func() style.Attr {
-				tk := theme.Snapshot()
-				attrs := []style.Attr{style.Radius(tk.RadiusSM)}
+				attrs := []style.Attr{style.Radius(theme.RadiusSM)}
 				if chosen() {
-					attrs = append(attrs, style.Background(tk.FillStrong))
+					attrs = append(attrs, style.Background(theme.FillStrong))
 				} else {
-					attrs = append(attrs, style.Hover(style.Background(tk.FillSubtle)))
+					attrs = append(attrs, style.Hover(style.Background(theme.FillSubtle)))
 				}
 				return style.Of(attrs...)
 			}),

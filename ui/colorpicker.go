@@ -259,7 +259,8 @@ func colorPickerFill(panel ui.Element, color *ui.Signal[style.Color], p ColorPic
 				if v.chanFocus[i].Peek() {
 					continue
 				}
-				v.chanDraft[i].Set(strconv.Itoa(channelReading(f, i, c).value))
+				v.chanDraft[i].Set(strconv.Itoa(channelReading(f, i, c, v.hsv.h).value))
+				v.chanBad[i].Set(false)
 			}
 			if !v.textFocus.Peek() && !v.editing {
 				v.text.Set(formatColor(c, f))
@@ -328,7 +329,7 @@ func newColorPickerState(c style.Color, p ColorPickerProps) colorPickerState {
 		textFocus:  ui.NewSignal(false),
 	}
 	for i := range st.chanDraft {
-		st.chanDraft[i] = ui.NewSignal(strconv.Itoa(channelReading(f, i, c).value))
+		st.chanDraft[i] = ui.NewSignal(strconv.Itoa(channelReading(f, i, c, st.hsv.h).value))
 		st.chanBad[i] = ui.NewSignal(false)
 		st.chanFocus[i] = ui.NewSignal(false)
 	}
@@ -813,7 +814,7 @@ type channelRange struct {
 // channelReading reads channel i of f from the color: a byte of the red, green
 // or blue, hue in degrees, saturation or lightness in percent, or the opacity
 // in percent at the last index of a row that offers it.
-func channelReading(f ColorFormat, i int, c style.Color) channelRange {
+func channelReading(f ColorFormat, i int, c style.Color, hue float64) channelRange {
 	switch f {
 	case ColorFormatRGB:
 		values := [3]int{int(c.R), int(c.G), int(c.B)}
@@ -822,6 +823,9 @@ func channelReading(f ColorFormat, i int, c style.Color) channelRange {
 		}
 	case ColorFormatHSL:
 		h, s, l := colorToHSLA(c)
+		if s == 0 {
+			h = hue
+		}
 		values := [3]int{roundInt(h), roundInt(s * 100), roundInt(l * 100)}
 		if i < len(values) {
 			if i == 0 {
@@ -854,9 +858,9 @@ func (st *colorPickerState) setChannel(color *ui.Signal[style.Color], p ColorPic
 		}
 	case ColorFormatHSL:
 		if i < 3 {
-			h, s, l := colorToHSLA(x.color())
-			values := [3]float64{h, s * 100, l * 100}
-			values[i] = clampRange(float64(v), 0, float64(channelReading(f, i, x.color()).hi))
+			_, s, l := colorToHSLA(x.color())
+			values := [3]float64{x.h, s * 100, l * 100}
+			values[i] = clampRange(float64(v), 0, float64(channelReading(f, i, x.color(), x.h).hi))
 			c := hslColor(values[0], values[1]/100, values[2]/100, x.a)
 			st.set(color, p, hsvFromColor(x, c), true)
 			return
@@ -893,7 +897,7 @@ func colorPickerChannels(color *ui.Signal[style.Color], p ColorPickerProps, st *
 // marked, and left unwritten until it is corrected or the box loses the focus.
 func colorPickerChannelBox(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.Signal[colorPickerState], f ColorFormat, i int, letter string) {
 	v := st.Peek()
-	reading := channelReading(f, i, resolvedColorNow(color.Peek()))
+	reading := channelReading(f, i, resolvedColorNow(color.Peek()), v.hsv.h)
 	draft := v.chanDraft[i]
 	bad := v.chanBad[i]
 	focus := v.chanFocus[i]
@@ -954,7 +958,7 @@ func colorPickerChannelBox(color *ui.Signal[style.Color], p ColorPickerProps, st
 				if n, err := strconv.Atoi(strings.TrimSpace(text)); err == nil && n >= reading.lo && n <= reading.hi {
 					bad.Set(false)
 					v.setChannel(color, p, f, i, n)
-					draft.Set(strconv.Itoa(channelReading(f, i, resolvedColor(color.Peek())).value))
+					draft.Set(strconv.Itoa(channelReading(f, i, resolvedColor(color.Peek()), v.hsv.h).value))
 				} else {
 					bad.Set(true)
 				}
@@ -965,7 +969,7 @@ func colorPickerChannelBox(color *ui.Signal[style.Color], p ColorPickerProps, st
 			st.Update(func(v colorPickerState) colorPickerState {
 				// The number as the color now holds it: what was out of range or
 				// unreadable snaps back instead of lingering marked.
-				draft.Set(strconv.Itoa(channelReading(f, i, resolvedColor(color.Peek())).value))
+				draft.Set(strconv.Itoa(channelReading(f, i, resolvedColor(color.Peek()), v.hsv.h).value))
 				bad.Set(false)
 				v.commit(color, p)
 				return v
@@ -1055,15 +1059,16 @@ func colorPickerSwatch(color *ui.Signal[style.Color], p ColorPickerProps, st *ui
 		FocusRing(false).
 		AccessSelected(func() bool {
 			st.Get()
-			return sw.Color == resolvedColor(color.Get())
+			return resolvedColor(sw.Color) == resolvedColor(color.Get())
 		})
 	if sw.Label != "" {
 		b.Label(sw.Label)
 	}
 	b.Draw(func(pl *ui.Painter, r ui.Rect) {
 		tk := theme.OfPainter(pl)
-		drawColorSwatch(pl, r, tk, sw.Color)
-		if sw.Color == resolvedColor(color.Peek()) {
+		swatch := pl.Theme().Resolve(sw.Color)
+		drawColorSwatch(pl, r, tk, swatch)
+		if swatch == pl.Theme().Resolve(color.Peek()) {
 			inner := ui.Rect{X: r.X + 1, Y: r.Y + 1, W: r.W - 2, H: r.H - 2}
 			pl.Border(inner, tk.Primary, 2, tk.RadiusXS)
 		}
@@ -1078,7 +1083,7 @@ func colorPickerSwatch(color *ui.Signal[style.Color], p ColorPickerProps, st *ui
 	if !p.Disabled {
 		b.OnClick(func() {
 			st.Update(func(v colorPickerState) colorPickerState {
-				v.set(color, p, hsvFromColor(v.hsv, sw.Color), true)
+				v.set(color, p, hsvFromColor(v.hsv, resolvedColorNow(sw.Color)), true)
 				v.commit(color, p)
 				return v
 			})
