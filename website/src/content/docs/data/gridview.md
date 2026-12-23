@@ -44,6 +44,7 @@ func GridView[T any, K comparable](items []T, key func(T) K, p GridViewProps, ce
 
 - 列数、虚拟化、滚动、二维方向键、Home / End、首字母跳转、单击 / 双击、拖动重排与单元格外观都由 MyGo 负责。
 - 单元格没有对外句柄：本库只固定名称、几何默认值与禁用状态。选中格的外观是 MyGo 的——网格有焦点时是 accent 淡染加 2 DIP accent 描边，无焦点时是中性填充与描边——颜色读本库编译的主题。
+- 网格有键盘焦点时，焦点所在格（`ListRow.Focused()` 为真）在内缘画双笔焦点框；多选时焦点框跟随按键所在格。
 - `items` 可以是切片、`func() []T`、`*ui.Signal[[]T]` 或 `*ui.Memo[[]T]`；`key` 必须给每个条目稳定且唯一的键。
 - 单选用 `.Select(*ui.Signal[K])`，多选用 `.SelectMany(*ui.Set[K])`，激活用 `.OnActivate(func(T))`。
 - `cell` 为 `nil` 时画空单元格。
