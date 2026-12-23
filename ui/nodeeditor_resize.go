@@ -427,6 +427,25 @@ func (s *NodeEditorState) resizeHandleNodes() []graph.NodeID {
 	return nil
 }
 
+// drawResizeHandle paints one resize handle centered at sp in screen space.
+// At rest it is a small ringed dot that lifts off the edge; the handle under
+// the pointer fills with the accent and gains a soft halo, as a hovered port
+// does.
+func (s *NodeEditorState) drawResizeHandle(p *ui.Painter, sp graph.Point, side float32, active bool) {
+	radius := side / 2
+	cx, cy := float32(sp.X), float32(sp.Y)
+	box := ui.Rect{X: cx - radius, Y: cy - radius, W: side, H: side}
+	if active {
+		const halo float32 = 3
+		p.Fill(ui.Rect{X: box.X - halo, Y: box.Y - halo, W: box.W + 2*halo, H: box.H + 2*halo}, s.tk.AccentBorder, radius+halo)
+		p.Fill(box, s.tk.Accent, radius)
+		p.Border(box, s.tk.Accent, 1, radius)
+		return
+	}
+	p.Fill(box, s.tk.SurfaceOverlay, radius)
+	p.Border(box, s.tk.AccentBorder, 1, radius)
+}
+
 // drawResizeHandles paints the handles in screen space so their size does not
 // change with zoom. The one under the pointer fills with the accent.
 func (s *NodeEditorState) drawResizeHandles(p *ui.Painter, ox, oy float32) {
@@ -435,8 +454,6 @@ func (s *NodeEditorState) drawResizeHandles(p *ui.Painter, ox, oy float32) {
 		return
 	}
 	side := s.resizeHandleSize()
-	half := side / 2
-	radius := float32(2)
 	zoom := s.View.Normalized().Zoom
 	for _, id := range ids {
 		if !s.canResizeNode(id) {
@@ -454,15 +471,7 @@ func (s *NodeEditorState) drawResizeHandles(p *ui.Painter, ox, oy float32) {
 		}
 		for _, hp := range nodeResizeHandlePoints(gm.rect) {
 			sp := s.worldToScreen(hp.at, ox, oy)
-			box := ui.Rect{X: float32(sp.X) - half, Y: float32(sp.Y) - half, W: side, H: side}
-			fill := s.tk.SurfaceRaised
-			border := s.tk.AccentBorder
-			if hp.handle == active {
-				fill = s.tk.Accent
-				border = s.tk.Accent
-			}
-			p.Fill(box, fill, radius)
-			p.Border(box, border, 1, radius)
+			s.drawResizeHandle(p, sp, side, hp.handle == active)
 		}
 	}
 }
@@ -643,8 +652,6 @@ func (s *NodeEditorState) drawAnnotationResizeHandles(p *ui.Painter, ox, oy floa
 	if a.Rect.W*zoom < float64(side)*2 || a.Rect.H*zoom < float64(side)*2 {
 		return
 	}
-	half := side / 2
-	radius := float32(2)
 	active := nodeResizeNone
 	if s.input.mode == modeAnnotationResize && s.input.aresize.active {
 		active = s.input.aresize.handle
@@ -653,14 +660,6 @@ func (s *NodeEditorState) drawAnnotationResizeHandles(p *ui.Painter, ox, oy floa
 	}
 	for _, hp := range nodeResizeHandlePoints(a.Rect) {
 		sp := s.worldToScreen(hp.at, ox, oy)
-		box := ui.Rect{X: float32(sp.X) - half, Y: float32(sp.Y) - half, W: side, H: side}
-		fill := s.tk.SurfaceRaised
-		border := s.tk.AccentBorder
-		if hp.handle == active {
-			fill = s.tk.Accent
-			border = s.tk.Accent
-		}
-		p.Fill(box, fill, radius)
-		p.Border(box, border, 1, radius)
+		s.drawResizeHandle(p, sp, side, hp.handle == active)
 	}
 }

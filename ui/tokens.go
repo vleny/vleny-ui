@@ -1015,11 +1015,11 @@ const (
 	// world units, so the initial spot does not move with zoom.
 	nodeBundleClear float32 = 16
 	nodeBundleCrowd float32 = 28
-	// A resizable node shows square handles at its four corners and the
+	// A resizable node shows small round handles at its four corners and the
 	// midpoints of its top and bottom edges; the left and right edges stay
 	// ports. Sizes are screen DIPs, so a handle stays grabbable at any zoom,
-	// and a coarse pointer gets a larger square and hit radius.
-	nodeResizeHandleSize   float32 = 8
+	// and a coarse pointer gets a larger dot and hit radius.
+	nodeResizeHandleSize   float32 = 6
 	nodeResizeHandleRadius float32 = 7
 	// nodeResizeMinWidth and nodeResizeMinHeight floor a resized node. The
 	// default height also keeps the header and every port row visible.
@@ -1101,7 +1101,7 @@ const (
 	nodeTitleSize           float32 = ControlTextSize
 	nodeMetaSize            float32 = MetaSize
 
-	// A finger needs a larger resize square than a mouse's 8 DIP.
+	// A finger needs a larger resize dot than a mouse's 6 DIP.
 	nodeTouchResizeHandleSize   float32 = 14
 	nodeTouchResizeHandleRadius float32 = 16
 
