@@ -48,7 +48,8 @@ type TreeItem struct {
 //	Tree(items, nil, nil, nil).Select(selected).Expanded(open).Label("Files")
 //
 // Every item needs an ID of its own: the ID is the row's key, so two items
-// sharing one is a programming error.
+// sharing one is a programming error. A finger panning the tree clears the
+// focus and dismisses the software keyboard.
 func Tree(roots []TreeItem, key func(TreeItem) string, children func(TreeItem) []TreeItem, row func(item TreeItem, r ui.TreeRow)) *ui.TreeElement[TreeItem, string] {
 	if key == nil {
 		key = func(it TreeItem) string { return it.ID }
@@ -82,6 +83,7 @@ func Tree(roots []TreeItem, key func(TreeItem) string, children func(TreeItem) [
 		s.Pressed(s.Background(theme.Fill)),
 	))
 	tree.RowLabel(func(it TreeItem) string { return it.Label })
+	tree.KeyboardDismiss()
 	return tree
 }
 

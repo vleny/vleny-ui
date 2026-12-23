@@ -189,3 +189,37 @@ func TestTooltipDefaultStaysCentered(t *testing.T) {
 		last = tip
 	}
 }
+
+// A tip at the pointer shows above the pointer where it was when the tip
+// appeared and stays there while the pointer moves on the anchor.
+func TestTooltipAtPointerStaysWhereItShowed(t *testing.T) {
+	tr := ui.NewTester(func() {
+		ui.Column().Style(s.Padding(80, 0)).Children(func() {
+			row := ui.Button("Wide row").Style(s.Width(s.Fill), s.Height(60))
+			TooltipWith(row, "At pointer", TooltipProps{AtPointer: true})
+		})
+	}, 400, 300)
+	tr.Frame()
+	row, ok := tr.Find("Wide row")
+	if !ok {
+		t.Fatal("no row")
+	}
+	at := ui.Point{X: row.X + 120, Y: row.Y + 20}
+	tr.MoveTo(at)
+	tr.Advance(time.Second)
+	tip, ok := tr.Find("At pointer")
+	if !ok {
+		t.Fatal("no tooltip")
+	}
+	if !near(tip.Center().X, at.X) {
+		t.Errorf("tip center x = %v, want the pointer at %v", tip.Center().X, at.X)
+	}
+	if wantY := at.Y - 6 - tip.H - tooltipPaddingY; !near(tip.Y, wantY) {
+		t.Errorf("tip y = %v, want %v above the pointer", tip.Y, wantY)
+	}
+	tr.MoveTo(ui.Point{X: at.X + 80, Y: at.Y + 10})
+	tr.Advance(16 * time.Millisecond)
+	if moved, ok := tr.Find("At pointer"); !ok || moved != tip {
+		t.Errorf("tip moved from %+v to %+v as the pointer moved on the anchor", tip, moved)
+	}
+}

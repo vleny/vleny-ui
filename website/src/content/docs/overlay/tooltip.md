@@ -13,7 +13,7 @@ api: "https://pkg.go.dev/github.com/vleny/vleny-ui/ui#Tooltip"
 | 入口 | 用途 |
 | --- | --- |
 | [`Tooltip`](#tooltip) | 悬停或聚焦时出现的一行说明。 |
-| [`TooltipWith`](#tooltipwith) | 同上，可指定位置与跟随指针。 |
+| [`TooltipWith`](#tooltipwith) | 同上，可指定位置、跟随指针或在指针处出现。 |
 | [`DisabledTip`](#disabledtip) | 给禁用控件补一条可读的说明。 |
 
 ## 用法
@@ -29,7 +29,7 @@ vui.Tooltip(btn, "把本地更改发送到服务器")
 
 ### TooltipWith
 
-与 `Tooltip` 相同，但可以指定提示相对锚点的位置，或让提示跟随指针移动。
+与 `Tooltip` 相同，但可以指定提示相对锚点的位置，让提示跟随指针移动，或让提示在指针处出现并停在那里。
 
 ```go title="view.go"
 row := vui.SecondaryButton("打开文件")
@@ -38,6 +38,8 @@ vui.TooltipWith(row, "完整路径", vui.TooltipProps{
 	FollowPointer: true,
 	FollowAxes:    []style.Axis{style.Horizontal},
 })
+
+vui.TooltipWith(longRow, "完整内容", vui.TooltipProps{AtPointer: true})
 ```
 
 ### DisabledTip
@@ -78,7 +80,8 @@ func DisabledTip(tip string, control func() ui.Element) ui.Element
 | --- | --- | --- |
 | Placement | ui.Placement | 提示相对锚点的方位、对齐与间距；零值保持默认（上方、居中、间距 6）。空间不足时翻到另一侧并留在窗口内。 |
 | FollowPointer | bool | 为真时提示跟随指针；只对指针触发的提示生效，键盘焦点触发时仍按锚点摆放。 |
-| FollowAxes | []style.Axis | 限定跟随的轴；为空跟随双轴，`FollowPointer` 为假时忽略。 |
+| FollowAxes | []style.Axis | 限定跟随的轴；为空跟随双轴，`FollowPointer` 与 `AtPointer` 都为假时忽略。 |
+| AtPointer | bool | 为真时提示在出现时的指针处显示，并停在原处，指针在锚点内移动也不会跟着走；再次出现时按当时的指针位置摆放。`FollowAxes` 同样生效；键盘焦点触发的提示仍按锚点摆放。同时为真时 `AtPointer` 优先于 `FollowPointer`。 |
 
 ## 行为与约束
 
@@ -93,6 +96,7 @@ func DisabledTip(tip string, control func() ui.Element) ui.Element
 - `text` 为空时不显示提示，与 `Tooltip` 一致。
 - 零值 `TooltipProps` 与 `Tooltip` 完全一致。
 - 跟随指针时，提示在锚点内按指针位置摆放；靠近窗口边缘时被限制在窗口内。
+- 在指针处出现时，提示摆放在指针上方，指针在锚点内移动时保持原位；离开后再回到锚点，按新位置出现。
 
 ### DisabledTip
 

@@ -61,6 +61,7 @@ func Stepper(value *ui.Signal[float64], lo, hi, step float64, p StepperProps) ui
 | Label | string | 输入的无障碍名称；空字符串时基座用显示的数字命名。 |
 | Width | float32 | 整行宽度（输入与步进按钮）；零值用基座内容宽。 |
 | Disabled | bool | 禁止输入、方向键和按钮。 |
+| KeepPrecision | bool | 输入按解析出的 `float64` 保留，不四舍五入到 `step` 的小数位；按钮与方向键仍按 `step` 步进，显示至少补足 `step` 的小数位。 |
 
 ### Stepper
 
@@ -77,6 +78,7 @@ func Stepper(value *ui.Signal[float64], lo, hi, step float64, p StepperProps) ui
 - 基座的输入和按钮读取库编译好的主题，所以表面、描边和文字色已经一致；库不再包第二层盒子。
 - `value` 为 nil 信号是编程错误，会 panic。
 - 输入超出范围的数字不会被接受；按钮在边界处停住。
+- `KeepPrecision` 为假时，输入会按 `step` 的小数位取整；为真时保留输入的完整精度，例如 `step` 为 `0.1` 时仍可输入并保留 `0.375`。
 
 ### Stepper
 

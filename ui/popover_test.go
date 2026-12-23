@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
 	"github.com/vleny/vleny-ui/theme"
@@ -62,5 +63,46 @@ func TestPopoverNilOpenPanics(t *testing.T) {
 	}
 	if !strings.Contains(msg, "Popover") || !strings.Contains(msg, "open") {
 		t.Fatalf("panic message = %q, want it to name Popover and the open signal", msg)
+	}
+}
+
+// A press outside a popover dismisses it; SwallowOutside keeps that press
+// from reaching the control underneath.
+func TestPopoverSwallowOutside(t *testing.T) {
+	for _, swallow := range []bool{false, true} {
+		open := ui.NewSignal(false)
+		clicks := 0
+		tr := ui.NewTester(func() {
+			ui.Row().Style(s.Padding(80), s.Gap(40), s.Align(s.Start)).Children(func() {
+				trigger := SecondaryButton("Open")
+				trigger.OnClick(func() { open.Set(true) })
+				Popover(trigger, open, PopoverProps{SwallowOutside: swallow}, func() {
+					ui.Text("Body")
+				})
+				SecondaryButton("Other").OnClick(func() { clicks++ })
+			})
+		}, 500, 300)
+		tr.Frame()
+		if err := tr.Click("Open"); err != nil {
+			t.Fatal(err)
+		}
+		tr.Frame()
+		if !open.Peek() {
+			t.Fatal("popover did not open")
+		}
+		if err := tr.Click("Other"); err != nil {
+			t.Fatal(err)
+		}
+		tr.Frame()
+		if open.Peek() {
+			t.Fatal("the press outside left the popover open")
+		}
+		want := 1
+		if swallow {
+			want = 0
+		}
+		if clicks != want {
+			t.Errorf("SwallowOutside %v: the control under the press got %d clicks, want %d", swallow, clicks, want)
+		}
 	}
 }

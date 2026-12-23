@@ -13,6 +13,11 @@ type PopoverProps struct {
 	// Label names the panel for assistive technology. An empty label leaves
 	// the panel unnamed.
 	Label string
+	// SwallowOutside takes the press outside the panel that dismisses it, as
+	// a pop-up menu does: the press goes no further, to the control under it
+	// or to the dialog the popover opened in, which stays open. The zero value
+	// lets the press through, as a web popover's does.
+	SwallowOutside bool
 }
 
 // Popover shows body in a panel below anchor while open is true. MyGo owns
@@ -37,7 +42,7 @@ func Popover(anchor ui.Element, open *ui.Signal[bool], p PopoverProps, body func
 			panel.Label(p.Label)
 		}
 		panel.Children(body)
-	}, ui.Placement{Offset: popoverGap})
+	}, ui.Placement{Offset: popoverGap, SwallowOutside: p.SwallowOutside})
 }
 
 // popupRowProps is what one popup row varies: the gap before its trailing

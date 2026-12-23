@@ -156,3 +156,35 @@ func TestSplitPaneLimitsFuncFollowsRoom(t *testing.T) {
 		t.Errorf("dragged past the maximum: first %v wide, size %v, want 200", first.W, size.Peek())
 	}
 }
+
+// Handle widens the band that drags the divider without changing the panes.
+func TestSplitPaneHandle(t *testing.T) {
+	drag := func(handle float32) (moved bool, bounds ui.Rect) {
+		size := ui.NewSignal[float32](100)
+		tr := ui.NewTester(func() {
+			sp := SplitPane(size, SplitPaneProps{Handle: handle},
+				func() { ui.Box().Label("first").Style(s.Width(s.Fill), s.Height(s.Fill)) },
+				func() { ui.Box().Label("second").Style(s.Width(s.Fill), s.Height(s.Fill)) })
+			sp.Style(s.Width(s.Fill), s.Height(s.Fill))
+		}, 300, 300)
+		tr.Frame()
+		first, _ := tr.Find("first")
+		tr.Drag(ui.Point{X: 108, Y: 150}, ui.Point{X: 158, Y: 150})
+		tr.Frame()
+		info, ok := tr.AccessByRole(ui.RoleSplitter, "")
+		if !ok {
+			t.Fatal("no splitter")
+		}
+		return size.Peek() != 100 || first.W != 100, info.Bounds
+	}
+	if moved, _ := drag(0); moved {
+		t.Error("a press 8 DIPs off the divider moved it with the default handle")
+	}
+	moved, bounds := drag(20)
+	if !moved {
+		t.Error("a press 8 DIPs off the divider did not move it with a handle of 20")
+	}
+	if !near(bounds.W, 20) {
+		t.Errorf("the splitter reports %v wide, want 20", bounds.W)
+	}
+}

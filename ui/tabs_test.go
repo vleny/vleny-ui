@@ -284,3 +284,23 @@ func TestTabsNilSelectedPanics(t *testing.T) {
 		t.Fatalf("panic message = %q, want it to name Tabs and the selected pointer", msg)
 	}
 }
+
+// A slight movement below the drag threshold stays a click instead of
+// starting a reorder.
+func TestTabsSmallMoveDoesNotReorder(t *testing.T) {
+	names := ui.NewSignalFunc([]string{"One", "Two", "Three"}, slices.Equal[[]string])
+	selected := ui.NewSignal(1)
+	tt := movableTabs(selected, names)
+	one, ok := tt.AccessByRole(ui.RoleTab, "One")
+	if !ok {
+		t.Fatal("the strip has no tab named One")
+	}
+	from := ui.Point{X: one.Bounds.X + tabsPaddingX + 8, Y: one.Bounds.Y + one.Bounds.H/2}
+	tt.Press(from, 0)
+	tt.MoveTo(ui.Point{X: from.X + 5, Y: from.Y})
+	tt.Release(ui.Point{X: from.X + 5, Y: from.Y})
+	tt.Frame()
+	if got := names.Peek(); !slices.Equal(got, []string{"One", "Two", "Three"}) {
+		t.Fatalf("a 5 DIP move reordered the tabs to %v", got)
+	}
+}

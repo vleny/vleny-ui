@@ -38,6 +38,13 @@ type TooltipProps struct {
 	// FollowAxes limits FollowPointer to the axes listed. Empty follows
 	// both axes; it is ignored when FollowPointer is false.
 	FollowAxes []s.Axis
+	// AtPointer shows the tip at the pointer where it is when the tip shows,
+	// and keeps it there while the pointer moves on the anchor, as the
+	// system's tips do; showing it again puts it where the pointer is then.
+	// FollowAxes applies to it as to FollowPointer. A tip shown for the
+	// keyboard focus still goes by the anchor. AtPointer wins over
+	// FollowPointer.
+	AtPointer bool
 }
 
 // Tooltip shows text above anchor once the pointer rests on it or the keyboard
@@ -57,7 +64,9 @@ func TooltipWith(anchor ui.Element, text string, p TooltipProps) {
 	if p.Placement != (ui.Placement{}) {
 		anchor = anchor.TooltipPlacement(p.Placement)
 	}
-	if p.FollowPointer {
+	if p.AtPointer {
+		anchor = anchor.TooltipAtPointer(p.FollowAxes...)
+	} else if p.FollowPointer {
 		anchor = anchor.TooltipFollowsPointer(p.FollowAxes...)
 	}
 	// A tip over a control inside a zoomed canvas takes the canvas's scale.

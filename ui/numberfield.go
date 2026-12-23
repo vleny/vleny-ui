@@ -16,6 +16,10 @@ type NumberFieldProps struct {
 	Width float32
 	// Disabled blocks typing, the arrows and the buttons.
 	Disabled bool
+	// KeepPrecision keeps what is typed as the float64 it parses to, between
+	// lo and hi, instead of rounding it to step's decimals; stepping still
+	// moves by step. Values show in full, padded to at least step's decimals.
+	KeepPrecision bool
 }
 
 // NumberField edits *value as a number between lo and hi, stepping by step:
@@ -32,7 +36,8 @@ func NumberField(value *ui.Signal[float64], lo, hi, step float64, p NumberFieldP
 	if value == nil {
 		panic("vlenyui: NumberField needs a non-nil value pointer")
 	}
-	row := ui.NumberInput(value, lo, hi, step).Style(style.Height(InlineHeight)).Disabled(p.Disabled)
+	row := ui.NumberInput(value, lo, hi, step, ui.NumberInputOptions{KeepPrecision: p.KeepPrecision}).
+		Style(style.Height(InlineHeight)).Disabled(p.Disabled)
 	return withWidth(withLabel(row, p.Label), p.Width)
 }
 

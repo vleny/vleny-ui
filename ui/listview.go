@@ -34,7 +34,8 @@ type ListViewProps struct {
 // Every row takes the select option's inset and the minimum height, so a
 // list, a popup and a tree share one rhythm. The list grows to fill its
 // parent and needs a parent that gives it height; inside a content-sized
-// parent it is as tall as its rows.
+// parent it is as tall as its rows. A finger panning the list clears the focus
+// and dismisses the software keyboard.
 func ListView[T any, K comparable](items []T, key func(T) K, p ListViewProps, row func(item T, r ui.ListRow)) *ui.ListElement[T, K] {
 	height := p.RowHeight
 	if height <= 0 {
@@ -52,6 +53,7 @@ func ListView[T any, K comparable](items []T, key func(T) K, p ListViewProps, ro
 			s.Justify(s.Center),
 		).Children(func() { row(item, r) })
 	}).Style(s.Grow(1), s.Width(s.Fill))
+	list.KeyboardDismiss()
 	if p.Label != "" {
 		list.Label(p.Label)
 	}

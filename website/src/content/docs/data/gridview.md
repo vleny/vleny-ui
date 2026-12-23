@@ -49,3 +49,4 @@ func GridView[T any, K comparable](items []T, key func(T) K, p GridViewProps, ce
 - 单选用 `.Select(*ui.Signal[K])`，多选用 `.SelectMany(*ui.Set[K])`，激活用 `.OnActivate(func(T))`。
 - `cell` 为 `nil` 时画空单元格。
 - 网格会纵向撑满父级；父级必须给它高度（例如放在固定高度的 `ui.Box` 或 `ui.Column` 里），否则它按内容高度展开。
+- 手指在网格内拖动会清除焦点并收起软键盘。

@@ -55,3 +55,4 @@ func DataTable[T any, K comparable](items []T, key func(T) K, p DataTableProps, 
 - 包装会把 `RowHeight` 写进表的行高，MyGo 从那里读它。
 - `cell` 为 `nil` 时画空单元格。
 - 表格自身不给固定高度；需要滚动时把它放进有高度的列。
+- 手指在表格内拖动会清除焦点并收起软键盘。
