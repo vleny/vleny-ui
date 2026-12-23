@@ -619,15 +619,15 @@ func TestSelectPopupFitsTheViewport(t *testing.T) {
 
 	// The panel is the largest accessible box that is not the window itself.
 	var panel ui.Rect
-	panelArea := 0.0
+	panelArea := float32(0)
 	found := false
-	for _, n := range tr.Access().Nodes {
+	for _, n := range tr.AccessAll() {
 		if n.Bounds.W >= 400 && n.Bounds.H >= 300 {
 			continue
 		}
 		area := n.Bounds.W * n.Bounds.H
 		if !found || area > panelArea {
-			panel = ui.Rect{X: float32(n.Bounds.X), Y: float32(n.Bounds.Y), W: float32(n.Bounds.W), H: float32(n.Bounds.H)}
+			panel = n.Bounds
 			panelArea = area
 			found = true
 		}
@@ -664,9 +664,9 @@ func TestTooltipStaysNarrow(t *testing.T) {
 
 	var tip ui.Rect
 	found := false
-	for _, n := range tr.Access().Nodes {
-		if n.Label == long {
-			tip = ui.Rect{X: float32(n.Bounds.X), Y: float32(n.Bounds.Y), W: float32(n.Bounds.W), H: float32(n.Bounds.H)}
+	for _, n := range tr.AccessAll() {
+		if n.Name == long {
+			tip = n.Bounds
 			found = true
 			break
 		}
