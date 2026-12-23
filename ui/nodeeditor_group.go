@@ -587,8 +587,6 @@ func (s *NodeEditorState) drawGroupResizeHandles(p *ui.Painter, ox, oy float32) 
 	if r.W*zoom < float64(side)*2 || r.H*zoom < float64(side)*2 {
 		return
 	}
-	half := side / 2
-	radius := float32(2)
 	active := nodeResizeNone
 	if s.input.mode == modeGroupResize && s.input.gresize.active {
 		active = s.input.gresize.handle
@@ -597,15 +595,7 @@ func (s *NodeEditorState) drawGroupResizeHandles(p *ui.Painter, ox, oy float32) 
 	}
 	for _, hp := range nodeResizeHandlePoints(r) {
 		sp := s.worldToScreen(hp.at, ox, oy)
-		box := ui.Rect{X: float32(sp.X) - half, Y: float32(sp.Y) - half, W: side, H: side}
-		fill := s.tk.SurfaceRaised
-		border := s.tk.AccentBorder
-		if hp.handle == active {
-			fill = s.tk.Accent
-			border = s.tk.Accent
-		}
-		p.Fill(box, fill, radius)
-		p.Border(box, border, 1, radius)
+		s.drawResizeHandle(p, sp, side, hp.handle == active)
 	}
 }
 
