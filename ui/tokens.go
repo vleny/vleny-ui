@@ -665,6 +665,12 @@ const (
 const (
 	tabsPaddingX float32 = 12
 	tabsGap      float32 = 4
+	// dragStartDistance is how far the pointer moves on a tab or dock tab
+	// before a drag starts, in DIPs. MyGo's default is 4, which lets a slightly
+	// moving click start a drag on a tab that is also clicked, closed or
+	// double-clicked to maximize; 6 keeps a click a click while dragging still
+	// starts promptly.
+	dragStartDistance float32 = 6
 	// A closable tab keeps a 16 box for its ×, half the tab's 32 height, with
 	// the 12 glyph step. The gap leaves the × off the label without the tab
 	// reading as two controls.

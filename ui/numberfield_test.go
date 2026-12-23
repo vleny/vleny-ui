@@ -72,3 +72,25 @@ func TestStepperNilPanics(t *testing.T) {
 	}, 400, 120)
 	tr.Frame()
 }
+
+// KeepPrecision keeps typed digits as the float64 they parse to while the
+// buttons still step by step.
+func TestNumberFieldKeepPrecision(t *testing.T) {
+	value := ui.NewSignal(2.0)
+	tr := ui.NewTester(func() {
+		NumberField(value, 0, 10, 0.1, NumberFieldProps{Label: "Copies", KeepPrecision: true})
+	}, 400, 120)
+	tr.Frame()
+	tr.Key(0, ui.KeyTab)
+	tr.Key(ui.Cmd, ui.KeyA)
+	tr.Type("0.375")
+	if got := value.Peek(); got != 0.375 {
+		t.Fatalf("typed 0.375 with KeepPrecision: value %v, want 0.375", got)
+	}
+	if err := tr.Click("Increase"); err != nil {
+		t.Fatalf("click Increase: %v", err)
+	}
+	if got := value.Peek(); got != 0.475 {
+		t.Errorf("one step up from 0.375: value %v, want 0.475", got)
+	}
+}

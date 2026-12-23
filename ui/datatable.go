@@ -31,7 +31,8 @@ type DataTableProps struct {
 // column layout: chain Select, Sort or Columns on the returned table with a
 // signal. cell draws one cell and may build any element, such as a Text, an
 // Input or a Button, so a table edits in place; DataText is the kit's one-line
-// text cell. A nil cell draws empty cells.
+// text cell. A nil cell draws empty cells. A finger panning the table clears
+// the focus and dismisses the software keyboard.
 func DataTable[T any, K comparable](items []T, key func(T) K, p DataTableProps, cell func(item T, col int)) *ui.TableElement[T, K] {
 	if cell == nil {
 		cell = func(T, int) {}
@@ -43,6 +44,7 @@ func DataTable[T any, K comparable](items []T, key func(T) K, p DataTableProps, 
 	table := ui.Table(items, key, p.Columns, cell).
 		Style(s.Grow(1), s.Width(s.Fill)).
 		RowHeight(height)
+	table.KeyboardDismiss()
 	if p.Label != "" {
 		table.Label(p.Label)
 	}

@@ -72,7 +72,7 @@ func (s *dockRenderState) headerDrag(header ui.Element, host dockHost) {
 		return
 	}
 	d := dockDrag{host: host, whole: true, owner: s, session: &dockDragSession{}}
-	s.withTabData(header.Drag(d).
+	s.withTabData(header.Drag(d).DragStartDistance(dragStartDistance).
 		OnDragging(func(in bool) {
 			if in {
 				s.beginDrag(d)

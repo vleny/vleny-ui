@@ -32,7 +32,8 @@ type GridViewProps struct {
 // SelectMany on the returned grid with a signal or a set. cell builds one
 // item's content; read r.Index() and r.Selected() inside a binding so they
 // follow the cell. A nil cell draws empty cells. The grid grows to fill its
-// parent and needs a parent that gives it height.
+// parent and needs a parent that gives it height. A finger panning the grid
+// clears the focus and dismisses the software keyboard.
 func GridView[T any, K comparable](items []T, key func(T) K, p GridViewProps, cell func(item T, r ui.ListRow)) *ui.GridElement[T, K] {
 	minW := p.MinWidth
 	if minW <= 0 {
@@ -49,6 +50,7 @@ func GridView[T any, K comparable](items []T, key func(T) K, p GridViewProps, ce
 		rowFocusVisual(r.Element(), r.Focused, theme.RadiusSM)
 		cell(item, r)
 	}).CellSize(minW, height)
+	grid.KeyboardDismiss()
 	if p.Label != "" {
 		grid.Label(p.Label)
 	}

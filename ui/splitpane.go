@@ -26,6 +26,11 @@ type SplitPaneProps struct {
 	// panes and the divider share along the split, as it is laid out. A nil
 	// function sets no dynamic limits.
 	LimitsFunc func(room float32) ui.SplitLimits
+	// Handle sets how thick the divider's drag handle is, in DIPs: the band
+	// the pointer drags it by, centered on the divider, over either pane. Zero
+	// keeps MyGo's default: 6 DIPs, or the Gap when that is thicker. The panes
+	// keep their room.
+	Handle float32
 }
 
 // SplitPane lays first and second side by side, or one above the other when
@@ -36,8 +41,8 @@ type SplitPaneProps struct {
 //
 // MyGo owns the drag, the keys, the focus, the divider's accessible role and
 // range, the collapse and the limits, and the theme colors; the kit only
-// chooses the orientation and unit and applies Reset, Collapsed and
-// LimitsFunc. A nil size signal is a programming error and panics; a nil pane
+// chooses the orientation and unit and applies Reset, Collapsed, LimitsFunc
+// and Handle. A nil size signal is a programming error and panics; a nil pane
 // draws nothing.
 //
 // Known limitation: the divider's accessible name is MyGo's localized word for
@@ -75,6 +80,9 @@ func SplitPane(size *ui.Signal[float32], p SplitPaneProps, first, second func())
 	}
 	if p.LimitsFunc != nil {
 		sp.LimitsFunc(p.LimitsFunc)
+	}
+	if p.Handle > 0 {
+		sp.Handle(p.Handle)
 	}
 	return sp
 }

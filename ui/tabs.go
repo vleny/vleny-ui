@@ -63,6 +63,9 @@ func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element {
 				style = append(style, s.Gap(tabsCloseGap))
 			}
 			tab := tabs.Tab().Style(style...)
+			if p.Reorder != nil {
+				tab = tab.DragStartDistance(dragStartDistance)
+			}
 			// An idle tab hovers on the tertiary fill; the chosen tab's fill is
 			// the sliding pill under it, so the two never read alike.
 			styleChoicePart(tab, func() bool { return i == selected.Get() }, tabDisabled(p, i), theme.RadiusSM)
