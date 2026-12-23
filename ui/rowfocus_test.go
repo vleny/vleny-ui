@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"fmt"
 	"testing"
 
 	s "github.com/egoist/mygo/style"
@@ -8,19 +9,14 @@ import (
 )
 
 // A list row wears the kit's pair: the secondary stroke in the offset band
-// and the primary ring outside it, drawn while the list has the focus and the
-// row is the chosen one.
+// and the primary ring outside it, drawn while the row has the keyboard
+// focus.
 func TestRowFocusVisualHasTwoStrokes(t *testing.T) {
 	on := ui.NewSignal(true)
-	focused := ui.NewMemo(func() bool { return on.Get() })
 	tr := ui.NewTester(func() {
 		ui.Row().Style(s.Padding(40), s.Background(s.RGB(20, 120, 60))).Children(func() {
 			box := ui.Box().Style(s.Width(200), s.Height(32), s.Background(s.RGB(20, 120, 60)))
-			rowFocusVisual(box, focused, func() bool { return true }, 4)
-			ui.Effect(func() {
-				focused.Get()
-				box.Repaint()
-			})
+			rowFocusVisual(box, on.Get, 4)
 		})
 	}, 300, 160)
 	tr.Frame()
@@ -133,4 +129,50 @@ func TestTreeRowStates(t *testing.T) {
 		t.Error("pressing a row does not fill it past its hover")
 	}
 	tr.ReleaseButton(otherFar, 0)
+}
+
+// In a list choosing several rows, the pair follows the row the keys are on:
+// the other rows chosen keep their fill with no ring, and the ring moves with
+// the keys instead of staying on a chosen row.
+func TestListRowFocusFollowsTheRowOfTheKeys(t *testing.T) {
+	chosen := ui.NewSet[int]()
+	tr := ui.NewTester(func() {
+		ListView([]int{0, 1, 2}, func(i int) int { return i }, ListViewProps{Label: "L"}, func(i int, _ ui.ListRow) {
+			ui.Textf("row-%d", i)
+		}).SelectMany(chosen)
+	}, 300, 300)
+	tr.Frame()
+	rows := make([]ui.Rect, 3)
+	for i := range rows {
+		row, ok := tr.Find(fmt.Sprintf("row-%d", i))
+		if !ok {
+			t.Fatalf("no row %d", i)
+		}
+		rows[i] = row
+	}
+	at := func(i int, dx int) [3]uint8 {
+		img := tr.Image()
+		r, g, b, _ := img.RGBAAt(int(rows[i].X-SelectItemPadX+float32(dx)), int(rows[i].Y+rows[i].H/2)).RGBA()
+		return [3]uint8{uint8(r >> 8), uint8(g >> 8), uint8(b >> 8)}
+	}
+	if before, mid := at(0, 1), at(0, 3); before != mid {
+		t.Errorf("without the focus the row already shows two strokes: %v and %v", before, mid)
+	}
+	if err := tr.Focus("L"); err != nil {
+		t.Fatal(err)
+	}
+	tr.Key(0, ui.KeyDown)
+	tr.Key(ui.Shift, ui.KeyDown)
+	tr.Key(ui.Shift, ui.KeyDown)
+	if got := chosen.PeekKeys(); len(got) != 3 {
+		t.Fatalf("Down then Shift+Down twice chose %v, want all three rows", got)
+	}
+	if ring, inner := at(2, 1), at(2, 3); ring == inner {
+		t.Errorf("the row the keys are on shows one stroke %v at both bands, want the pair", ring)
+	}
+	for _, i := range []int{0, 1} {
+		if ring, inner := at(i, 1), at(i, 3); ring != inner {
+			t.Errorf("chosen row %d rings beside the focus row: %v and %v", i, ring, inner)
+		}
+	}
 }

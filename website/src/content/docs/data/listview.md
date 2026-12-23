@@ -45,6 +45,7 @@ func ListView[T any, K comparable](items []T, key func(T) K, p ListViewProps, ro
 | --- | --- | --- |
 | Index() | int | 行在列表中的下标；在绑定里读才跟随。 |
 | Selected() | bool | 该行是否被选中；在绑定里读才跟随。 |
+| Focused() | bool | 该行是否是键盘焦点所在行；在绑定里读才跟随。 |
 | Element() | ui.Element | 承载这一行的元素。 |
 
 ## 行为与约束
@@ -53,6 +54,7 @@ func ListView[T any, K comparable](items []T, key func(T) K, p ListViewProps, ro
 - 单选用 `.Select(*ui.Signal[K])`，多选用 `.SelectMany(*ui.Set[K])`，激活用 `.OnActivate(func(T))`。
 - `row` 为 `nil` 时画空行；行内要保留焦点、光标或滚动时改用 MyGo 的 `ForStore`。
 - 每行由本库加上 `SelectItemPadY` / `SelectItemPadX` 的内边距，与下拉选项、树行共用一套节奏。
+- 列表有键盘焦点时，焦点所在行（`Focused()` 为真）画内嵌的双笔焦点框；多选时焦点框跟随按键所在行，不跟随其余选中行。
 - `RowHeight` 是最小值而不是固定值：两行内容可以自然长高，固定高度会裁掉内容。
 - 列表会撑满父级宽度并纵向扩展；放在内容自适应高度的父级里时，它与行同高，不再滚动。
 - 行内容的文字与控件由调用方给；本库不写死文案，也不持有行数据。
