@@ -264,7 +264,8 @@ func (s *dockRenderState) tabElement(host dockHost, model int, t DockTab, data [
 	}
 	if s.canDragTab(host, t) {
 		d := dockDrag{host: host, indexes: []int{model}, owner: s, session: &dockDragSession{}}
-		tab = s.withTabData(tab.Drag(d).DragStartDistance(dragStartDistance).OnDragging(func(in bool) {
+		tab = s.withTabData(tab.Drag(d).DragStartDistance(dragStartDistance).
+			DragLook(tabDragLook(tk.RadiusSM)...).OnDragging(func(in bool) {
 			if in {
 				s.beginDrag(d)
 				return

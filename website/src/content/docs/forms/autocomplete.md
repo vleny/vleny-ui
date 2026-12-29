@@ -45,4 +45,5 @@ func Autocomplete[L ui.ListValue[string]](value *ui.Signal[string], suggestions 
 - 建议文本可以重复：相同的建议各画一行，调用方无需去重。
 - 弹出层与输入框留 4 DIP 的间距，与窗口边缘留 8 DIP；窗口下方空间不足时向上翻转。
 - 建议高度超过 504 或超出可用空间时内部滚动，不会被窗口边缘裁切。
+- 建议超过 50 项时启用虚拟滚动，只构建可视区域内的行；一旦超过阈值，筛选后变少仍保持虚拟列表。
 - `value` 为 nil 信号是编程错误，会 panic。

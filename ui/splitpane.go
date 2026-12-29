@@ -31,6 +31,10 @@ type SplitPaneProps struct {
 	// keeps MyGo's default: 6 DIPs, or the Gap when that is thicker. The panes
 	// keep their room.
 	Handle float32
+	// Label names the divider for assistive technology and for Tester's
+	// lookups, in place of MyGo's localized "Divider". Empty keeps MyGo's
+	// default.
+	Label string
 }
 
 // SplitPane lays first and second side by side, or one above the other when
@@ -42,13 +46,8 @@ type SplitPaneProps struct {
 // MyGo owns the drag, the keys, the focus, the divider's accessible role and
 // range, the collapse and the limits, and the theme colors; the kit only
 // chooses the orientation and unit and applies Reset, Collapsed, LimitsFunc
-// and Handle. A nil size signal is a programming error and panics; a nil pane
-// draws nothing.
-//
-// Known limitation: the divider's accessible name is MyGo's localized word for
-// a divider, since the base builds the divider itself and exposes no handle to
-// name it. A caller that needs its own word would have to compose the split
-// from its parts.
+// and Handle, and names the divider when Label is set. A nil size signal is a
+// programming error and panics; a nil pane draws nothing.
 //
 // It returns MyGo's split element, so the caller can reach its methods.
 func SplitPane(size *ui.Signal[float32], p SplitPaneProps, first, second func()) *ui.SplitElement {
@@ -83,6 +82,9 @@ func SplitPane(size *ui.Signal[float32], p SplitPaneProps, first, second func())
 	}
 	if p.Handle > 0 {
 		sp.Handle(p.Handle)
+	}
+	if p.Label != "" {
+		sp.Label(p.Label)
 	}
 	return sp
 }

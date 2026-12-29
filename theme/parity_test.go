@@ -276,6 +276,8 @@ func TestCompiledThemeMatchesTheSkin(t *testing.T) {
 			{"AccentHover", th.AccentHover, tk.AccentHover},
 			{"AccentPressed", th.AccentPressed, tk.AccentActive},
 			{"AccentText", th.AccentText, tk.AccentForeground},
+			{"MenuHighlight", th.MenuHighlight, tk.FillSubtle},
+			{"MenuHighlightText", th.MenuHighlightText, tk.TextPrimary},
 			{"InactiveAccent", th.InactiveAccent, s.Color{}},
 			{"Danger", th.Danger, tk.Error},
 			{"Warning", th.Warning, tk.Warning},

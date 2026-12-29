@@ -31,6 +31,12 @@ type SelectProps struct {
 	Width float32
 }
 
+// virtualOptionThreshold is the option count above which a popup virtualizes
+// its rows through MyGo's Items instead of building every row. It matches
+// MyGo's built-in select and combobox threshold, so a kit list switches at
+// the same size.
+const virtualOptionThreshold = 50
+
 // selectMetric is the select's geometry: the trigger's height, inset, gap,
 // glyph and text size, and the options' inset and gap.
 type selectMetric struct {
@@ -160,27 +166,52 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 		scalePopup(panel, scale)
 		applyPanel(panel, dropdownMetrics(tk))
 		// The panel stops at the dropdown height; the list scrolls inside
-		// it, so a long option list never draws past the window. The chosen
-		// row is scrolled to the edge nearest the trigger as the panel opens,
-		// so a long list starts on the current choice rather than on its
-		// first option.
-		var chosenRow ui.Element
-		scroll := ui.ScrollView().Style(s.Shrink(1))
-		scroll.Children(func() {
-			ui.Column().Style(s.Width(s.Fill)).Children(func() {
-				if list, ok := any(options).([]SelectOption[T]); ok {
-					// A slice keeps its order and length for the life of the
-					// view: its index is the row's identity, so the popup need
-					// not key rows it makes afresh on every open. The kit's own
-					// selected mark is only needed where a value repeats: the
-					// base marks the option with the focus, or the chosen one
-					// while none has it, which a unique value already satisfies.
-					//
-					// A long list still builds every row on each open: MyGo's
-					// SelectBase disposes its popup items as it closes, and it
-					// does not virtualize them yet. The popup scrolls, so painting
-					// stays bounded.
-					dup := duplicatedValues(list)
+		// it, so a long option list never draws past the window.
+		if list, ok := any(options).([]SelectOption[T]); ok {
+			// A slice keeps its order and length for the life of the view: its
+			// index is the row's identity, so the popup need not key rows it
+			// makes afresh on every open. The base marks an option selected
+			// with the focus, or the chosen one while none has it, which a
+			// unique value already narrows to the first option. A repeated
+			// value needs the kit's access narrowing, which asks a row's
+			// position, while a virtual row sees only its value: a list with a
+			// repeated value keeps building its rows.
+			dup := duplicatedValues(list)
+			if len(list) > virtualOptionThreshold && len(dup) == 0 {
+				// A long list virtualizes through MyGo: only the rows in view
+				// are built, and opening focuses and scrolls to the chosen
+				// option. The option list scrolls itself, so it is not wrapped
+				// in a scroll view; a list with the focus already marks a
+				// focused row as selected, which a unique value satisfies.
+				values := make([]T, len(list))
+				labels := make(map[T]string, len(list))
+				disabled := make(map[T]bool, len(list))
+				for i, opt := range list {
+					values[i] = opt.Value
+					labels[opt.Value] = opt.Label
+					if opt.Disabled {
+						disabled[opt.Value] = true
+					}
+				}
+				sel.Items(values, func(v T, item ui.Element) {
+					row := stylePopupRow(item, popupRowProps{
+						gap:     m.gap,
+						fg:      s.Palette.Text,
+						focused: true,
+					}).Label(labels[v])
+					row.Children(func() {
+						selectPill(func() bool { return selected.Get() == v })
+						ui.Text(labels[v]).Style(s.SingleLine(true), s.Grow(1))
+					})
+				}).
+					ItemLabel(func(v T) string { return labels[v] }).
+					ItemDisabled(func(v T) bool { return disabled[v] })
+				return
+			}
+			var chosenRow ui.Element
+			scroll := ui.ScrollView().Style(s.Shrink(1))
+			scroll.Children(func() {
+				ui.Column().Style(s.Width(s.Fill)).Children(func() {
 					chosenAt := first.Peek()
 					for i, opt := range list {
 						isChosen := func() bool { return first.Get() == i }
@@ -193,8 +224,26 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 							chosenRow = item
 						}
 					}
-					return
-				}
+				})
+			})
+			// The rows are made, not laid out: the scroll lands in the frame
+			// that gives the panel its height.
+			if chosenRow.ID() != 0 {
+				chosenRow.ScrollIntoView(ui.ScrollIntoViewOptions{
+					Align:            s.Start,
+					NearestContainer: true,
+				})
+			}
+			return
+		}
+		// A followed list builds keyed rows, so it follows the options as
+		// they change. It is not virtualized: the rows carry the list's keys
+		// across changes, and binding rows that come and go to a list that
+		// may also be dropped would need a sync path of its own.
+		var chosenRow ui.Element
+		scroll := ui.ScrollView().Style(s.Shrink(1))
+		scroll.Children(func() {
+			ui.Column().Style(s.Width(s.Fill)).Children(func() {
 				ui.For(rows, func(r listRow[SelectOption[T]]) optionKey { return r.key },
 					func(r listRow[SelectOption[T]]) {
 						isChosen := func() bool {
@@ -207,8 +256,6 @@ func Select[T comparable, L ui.ListValue[SelectOption[T]]](selected *ui.Signal[T
 					})
 			})
 		})
-		// The rows are made, not laid out: the scroll lands in the frame that
-		// gives the panel its height.
 		if chosenRow.ID() != 0 {
 			chosenRow.ScrollIntoView(ui.ScrollIntoViewOptions{
 				Align:            s.Start,

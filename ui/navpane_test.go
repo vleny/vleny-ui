@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/egoist/mygo/ui"
 )
@@ -315,9 +316,18 @@ func TestNavFoldedRail(t *testing.T) {
 	if !ok {
 		t.Fatal("the folded row is not named by its label")
 	}
-	if info.Description != "Inbox" {
-		t.Errorf("folded row description = %q, want the label as its tip", info.Description)
+	// MyGo drops a tooltip's description when it repeats the accessible name,
+	// so a folded row named by its label reads once, not twice; the tip still
+	// shows the label on hover.
+	if info.Description != "" {
+		t.Errorf("folded row description = %q, want none beside the same name", info.Description)
 	}
+	tt.MoveTo(ui.Point{X: info.Bounds.Center().X, Y: info.Bounds.Center().Y})
+	tt.Advance(time.Second)
+	if _, ok := tt.Find("Inbox"); !ok {
+		t.Error("hovering the folded row showed no tip")
+	}
+	tt.MoveTo(ui.Point{X: 1, Y: 1})
 	if !near(info.Bounds.W, SidebarRailWidth-2*NavPanePadding) {
 		t.Errorf("folded row width = %v, want the rail less the pane inset", info.Bounds.W)
 	}

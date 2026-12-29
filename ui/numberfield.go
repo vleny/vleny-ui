@@ -26,19 +26,28 @@ type NumberFieldProps struct {
 // a text input with a minus and a plus button after it. Typed digits apply as
 // soon as they form a number in range, and Up and Down step as the buttons do.
 // MyGo owns the input, the buttons, the keys, the focus and the accessible
-// range; the kit only aligns the row to the inline height and names it.
+// range; the kit aligns the row to the inline height, names it and takes a
+// width. It returns MyGo's number input element, so the caller can reach the
+// text input and the step buttons through Input, Decrease and Increase, focus
+// the input, and style the row.
 //
 // The base's input and buttons draw with the kit's compiled theme, so the field
 // already shares the input surface, border and text colors; the kit does not
 // wrap them in a second box. A nil value pointer is a programming error and
 // panics.
-func NumberField(value *ui.Signal[float64], lo, hi, step float64, p NumberFieldProps) ui.Element {
+func NumberField(value *ui.Signal[float64], lo, hi, step float64, p NumberFieldProps) *ui.NumberInputElement {
 	if value == nil {
 		panic("vlenyui: NumberField needs a non-nil value pointer")
 	}
 	row := ui.NumberInput(value, lo, hi, step, ui.NumberInputOptions{KeepPrecision: p.KeepPrecision}).
 		Style(style.Height(InlineHeight)).Disabled(p.Disabled)
-	return withWidth(withLabel(row.Element, p.Label), p.Width)
+	if p.Label != "" {
+		row.Label(p.Label)
+	}
+	if p.Width > 0 {
+		row.Style(style.Width(p.Width))
+	}
+	return row
 }
 
 // StepperProps is a stepper's name, state and width. The zero value is an

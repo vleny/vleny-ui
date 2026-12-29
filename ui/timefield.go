@@ -41,9 +41,10 @@ type TimeFieldProps struct {
 // do; a tap on the half of the day switches it, a touch screen having no keys
 // to.
 //
-// Known limitation: the base paints the focused segment with its accent fill,
-// a light background under dark text, and exposes no handle to the segments,
-// so the kit cannot restyle them.
+// The focused segment takes the kit's quiet fill and primary text, the same
+// recipe as the kit's focused popup rows, instead of the base's accent fill,
+// and the separator between the segments takes the tertiary text tone. MyGo
+// keeps both styles across format and language changes.
 //
 // A nil time pointer is a programming error and panics.
 func TimeField(tm *ui.Signal[time.Time], p TimeFieldProps) ui.Element {
@@ -52,6 +53,15 @@ func TimeField(tm *ui.Signal[time.Time], p TimeFieldProps) ui.Element {
 	}
 	tk := theme.Snapshot()
 	return timeFieldSegmented(tm, p, tk, inputMetrics(tk))
+}
+
+// timeFieldLook is the time field's own tones over the base's look: the
+// focused segment takes the kit's quiet fill and primary text, as the kit's
+// focused popup rows do, rather than the base's accent fill; the separator
+// sits a step back in the tertiary text tone. The roles resolve as the frame
+// paints, so both states follow light and dark without a binding.
+func timeFieldLook() (focusedBg, focusedFg, separator s.Color) {
+	return theme.FillSubtle, theme.TextPrimary, theme.TextTertiary
 }
 
 // timeFieldSegmented is the pointer-first field: MyGo's segmented time input,
@@ -66,7 +76,13 @@ func timeFieldSegmented(tm *ui.Signal[time.Time], p TimeFieldProps, tk *theme.To
 	var in ui.Element
 	box := ui.Row().Style(s.NoShrink(true), s.Height(m.height)).Role(ui.RoleNone)
 	box.Children(func() {
-		in = ui.TimeInput(tm).Element
+		ti := ui.TimeInput(tm)
+		focusedBg, focusedFg, separator := timeFieldLook()
+		// MyGo keeps segment and separator styles across the regional format
+		// and language rebuilds that remake the segments.
+		ti.SegmentStyle(s.Focused(s.Background(focusedBg), s.TextColor(focusedFg)))
+		ti.SeparatorStyle(s.TextColor(separator))
+		in = ti.Element
 		in = controlBox(in, tk, m, controlSurfaceInput).
 			Style(s.Height(m.height), s.Grow(1))
 		in = in.Style(triggerFillStates()).Disabled(p.Disabled)

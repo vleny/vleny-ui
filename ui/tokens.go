@@ -669,7 +669,10 @@ const (
 	// before a drag starts, in DIPs. MyGo's default is 4, which lets a slightly
 	// moving click start a drag on a tab that is also clicked, closed or
 	// double-clicked to maximize; 6 keeps a click a click while dragging still
-	// starts promptly.
+	// starts promptly. The copy that follows the pointer takes tabDragLook:
+	// opaque, raised and shadowed, since MyGo's default copy is the element at
+	// 0.75 opacity. A reorder placeholder of its own is still open upstream,
+	// so the base's accent drop line stays the only drop cue.
 	dragStartDistance float32 = 6
 	// A closable tab keeps a 16 box for its ×, half the tab's 32 height, with
 	// the 12 glyph step. The gap leaves the × off the label without the tab

@@ -188,35 +188,40 @@ func Compile(t Tokens) *ui.Theme {
 		tooltipDelay = defaultTooltipDelay
 	}
 	th := &ui.Theme{
-		Dark:            t.Dark,
-		Background:      t.Canvas,
-		Surface:         t.ControlFill,
-		SurfaceHover:    t.Fill,
-		SurfacePressed:  t.FillStrong,
-		Border:          t.ControlStroke,
-		BorderStrong:    t.ControlStrokeStrong,
-		Text:            t.TextPrimary,
-		TextMuted:       t.TextSecondary,
-		Accent:          t.Accent,
-		AccentHover:     t.AccentHover,
-		AccentPressed:   t.AccentActive,
-		AccentText:      t.AccentForeground,
-		Danger:          t.Error,
-		Warning:         t.Warning,
-		Success:         t.Success,
-		Selection:       t.Accent.Alpha(0.25),
-		Focus:           t.TextPrimary,
-		FocusRingWidth:  focusRingWidth,
-		FocusRingOffset: focusRingOffset,
-		Scrollbar:       t.TextTertiary,
-		ScrollbarWidth:  scrollbarWidth,
-		Radius:          t.RadiusSM,
-		Spacing:         spacing,
-		FontSize:        t.FontSize,
-		Inverse:         t.SurfaceRaised,
-		InverseText:     t.TextPrimary,
-		Font:            font,
-		TooltipDelay:    tooltipDelay,
+		Dark:           t.Dark,
+		Background:     t.Canvas,
+		Surface:        t.ControlFill,
+		SurfaceHover:   t.Fill,
+		SurfacePressed: t.FillStrong,
+		Border:         t.ControlStroke,
+		BorderStrong:   t.ControlStrokeStrong,
+		Text:           t.TextPrimary,
+		TextMuted:      t.TextSecondary,
+		Accent:         t.Accent,
+		AccentHover:    t.AccentHover,
+		AccentPressed:  t.AccentActive,
+		AccentText:     t.AccentForeground,
+		// Menus, selects and comboboxes drawn by MyGo highlight with the kit's
+		// subtle row fill and body text, as the kit's own popup rows do,
+		// rather than the system's accent highlight.
+		MenuHighlight:     t.FillSubtle,
+		MenuHighlightText: t.TextPrimary,
+		Danger:            t.Error,
+		Warning:           t.Warning,
+		Success:           t.Success,
+		Selection:         t.Accent.Alpha(0.25),
+		Focus:             t.TextPrimary,
+		FocusRingWidth:    focusRingWidth,
+		FocusRingOffset:   focusRingOffset,
+		Scrollbar:         t.TextTertiary,
+		ScrollbarWidth:    scrollbarWidth,
+		Radius:            t.RadiusSM,
+		Spacing:           spacing,
+		FontSize:          t.FontSize,
+		Inverse:           t.SurfaceRaised,
+		InverseText:       t.TextPrimary,
+		Font:              font,
+		TooltipDelay:      tooltipDelay,
 	}
 	register(th, t)
 	return th
@@ -261,7 +266,7 @@ func Snapshot() *Tokens {
 // OfTheme returns the tokens of th. A theme Compile made keeps the palette it
 // came from. Any other theme (a foreign one, a Themed variant, the dimmed
 // copy of an inactive window, or one Theme.WithPreferences made) is derived
-// from the kit palette of the same appearance, with the twenty native roles
+// from the kit palette of the same appearance, with the twenty-two native roles
 // read back from th. That keeps a light native theme from mixing with dark kit
 // roles, and lets an inactive or high-contrast theme reach the kit's colors.
 func OfTheme(th *ui.Theme) *Tokens {
@@ -293,7 +298,7 @@ func OfPainter(p *ui.Painter) *Tokens {
 }
 
 // derive writes the roles a foreign theme can carry back into t. The kit-only
-// neutrals keep the appearance's values; the twenty native roles and the
+// neutrals keep the appearance's values; the twenty-two native roles and the
 // metrics follow th.
 func derive(t *Tokens, th *ui.Theme) {
 	t.Dark = th.Dark

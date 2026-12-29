@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -301,4 +302,50 @@ func TestComboboxNilTextPanics(t *testing.T) {
 // programming error the renderer would panic on.
 func TestComboboxIconsAreEmbedded(t *testing.T) {
 	Icon("chevron-down")
+}
+
+// A long Combobox virtualizes its popup: opening builds only the rows in view,
+// filtering narrows them, and Enter chooses the highlighted option. A filter
+// that narrows the list below the threshold keeps the virtual list.
+func TestComboboxLongListVirtualizes(t *testing.T) {
+	text := ui.NewSignal("")
+	var options []string
+	for i := 0; i < 200; i++ {
+		options = append(options, fmt.Sprintf("Option %03d", i))
+	}
+	tt := ui.NewTester(func() {
+		Combobox(text, options, ComboboxProps{Width: 200}).Label("Font")
+	}, 320, 240)
+	tt.Frame()
+
+	before := tt.Stats()
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown)
+	tt.Advance(2 * MotionNormal)
+	if made := tt.Stats().Made - before.Made; made > 120 {
+		t.Errorf("opening 200 options made %d nodes, want only the rows in view", made)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleListItem, "Option 000"); !ok {
+		t.Fatal("the open popup does not show Option 000")
+	}
+	if _, ok := tt.AccessByRole(ui.RoleListItem, "Option 199"); ok {
+		t.Error("the open popup built an off-screen option")
+	}
+
+	tt.Type("Option 199")
+	for _, hidden := range []string{"Option 000", "Option 198"} {
+		if _, ok := tt.AccessByRole(ui.RoleListItem, hidden); ok {
+			t.Errorf("the filtered popup still shows %q", hidden)
+		}
+	}
+	if _, ok := tt.AccessByRole(ui.RoleListItem, "Option 199"); !ok {
+		t.Fatal("the filtered popup does not show Option 199")
+	}
+	tt.Key(0, ui.KeyEnter)
+	if got := text.Get(); got != "Option 199" {
+		t.Errorf("Enter chose %q, want Option 199", got)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleList, ""); ok {
+		t.Error("Enter left the popup open")
+	}
 }

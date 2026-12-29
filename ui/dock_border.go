@@ -326,6 +326,7 @@ func (s *dockRenderState) borderTab(g dockGroupRef, i int, t DockTab, vertical b
 	if s.canDragTab(host, t) {
 		d := dockDrag{host: host, indexes: []int{i}, owner: s, session: &dockDragSession{}}
 		s.withTabData(btn.Drag(d).DragStartDistance(dragStartDistance).
+			DragLook(tabDragLook(tk.RadiusSM)...).
 			OnDragging(func(in bool) {
 				if in {
 					s.beginDrag(d)

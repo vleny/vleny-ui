@@ -68,14 +68,7 @@ func Autocomplete[L ui.ListValue[string]](value *ui.Signal[string], suggestions 
 		// input, the window's edge margin, and a height capped to the room
 		// the window has for it.
 		applyPanel(panel, dropdownMetrics(tk))
-		scroll := ui.ScrollView().Style(style.Shrink(1))
-		scroll.Children(func() {
-			ui.Column().Style(style.Width(style.Fill)).Children(func() {
-				ui.For(listRows(autocompleteSuggestions(cb, value, suggestions), func(s string) string { return s }),
-					func(r listRow[string]) optionKey { return r.key },
-					func(r listRow[string]) { comboboxItem(cb, r.item, nil) })
-			})
-		})
+		comboboxList(cb, autocompleteSuggestions(cb, value, suggestions), nil)
 	}, dropdownPlacement())
 	return el
 }

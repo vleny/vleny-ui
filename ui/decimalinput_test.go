@@ -11,7 +11,7 @@ import (
 // steps the value by the step's decimals.
 func TestDecimalInputSteps(t *testing.T) {
 	value := ui.NewSignal("1234.50")
-	var rowEl ui.Element
+	var rowEl *ui.NumberInputElement
 	tr := ui.NewTester(func() {
 		rowEl = DecimalInput(value, DecimalInputProps{Step: "0.01"})
 	}, 400, 120)
@@ -26,6 +26,55 @@ func TestDecimalInputSteps(t *testing.T) {
 	}
 	if got := value.Get(); got != "1234.51" {
 		t.Errorf("value %q after one step, want %q", got, "1234.51")
+	}
+}
+
+// The returned element exposes the text input and both step buttons, so the
+// caller can style them and rename them for assistive technology.
+func TestDecimalInputExposesParts(t *testing.T) {
+	value := ui.NewSignal("10.00")
+	var rowEl *ui.NumberInputElement
+	tr := ui.NewTester(func() {
+		rowEl = DecimalInput(value, DecimalInputProps{Step: "0.01"})
+		rowEl.Input().MaxLength(12)
+		rowEl.Decrease().Label("Less")
+		rowEl.Increase().Label("More")
+	}, 400, 120)
+	tr.Frame()
+
+	if !rowEl.Input().Valid() || !rowEl.Decrease().Valid() || !rowEl.Increase().Valid() {
+		t.Fatal("DecimalInput returned an element with an invalid part")
+	}
+	if _, ok := tr.AccessNamed("Less"); !ok {
+		t.Error("the renamed Decrease button has no accessible name Less")
+	}
+	if _, ok := tr.AccessNamed("More"); !ok {
+		t.Error("the renamed Increase button has no accessible name More")
+	}
+	if err := tr.Click("More"); err != nil {
+		t.Fatalf("click More: %v", err)
+	}
+	if got := value.Get(); got != "10.01" {
+		t.Errorf("value %q after clicking More, want %q", got, "10.01")
+	}
+	if _, ok := tr.AccessByRole(ui.RoleTextField, ""); !ok {
+		t.Error("no text field inside the decimal input")
+	}
+}
+
+// Width sets the row's width, and the kit names the control when asked.
+func TestDecimalInputWidthAndLabel(t *testing.T) {
+	value := ui.NewSignal("0.00")
+	var rowEl *ui.NumberInputElement
+	tr := ui.NewTester(func() {
+		rowEl = DecimalInput(value, DecimalInputProps{Step: "0.01", Width: 200}).Label("Amount")
+	}, 400, 120)
+	tr.Frame()
+	if got := rowEl.Bounds().W; !near(got, 200) {
+		t.Errorf("row width = %v, want 200", got)
+	}
+	if _, ok := tr.AccessByRole(ui.RoleGroup, "Amount"); !ok {
+		t.Error("no group named Amount")
 	}
 }
 

@@ -23,7 +23,7 @@ vui.DecimalInput(amount, vui.DecimalInputProps{
 ## 签名
 
 ```go title="func" sig
-func DecimalInput(value *ui.Signal[string], p DecimalInputProps) ui.Element
+func DecimalInput(value *ui.Signal[string], p DecimalInputProps) *ui.NumberInputElement
 ```
 
 ## 参数
@@ -41,4 +41,5 @@ func DecimalInput(value *ui.Signal[string], p DecimalInputProps) ui.Element
 - `Step` 不是正小数，或 `Lo` / `Hi` 的小数位多于 `Step`，是编程错误，会 panic。
 - `Step` 为空字符串时按 1 步进。
 - `value` 为 nil 信号是编程错误，会 panic。
-- 已知限制：整行、输入和两个按钮由 MyGo 用编译好的主题绘制，不向包装层暴露句柄；包装层只把行高对齐到 32，并按 `Width` 设置宽度。
+- 返回 `*ui.NumberInputElement`，可以继续调用 MyGo 的 `Label`、`Style`、`Disabled`、`Focus` 等方法，或通过 `Input`、`Decrease`、`Increase` 取到内部的文本输入与两个步进按钮再定制；底层根元素在 `.Element`。
+- 行高对齐到控件高度（32 DIP），`Width` 设置整行宽度；零值用基座内容宽。

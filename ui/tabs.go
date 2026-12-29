@@ -64,7 +64,8 @@ func Tabs(selected *ui.Signal[int], labels []string, p TabsProps) ui.Element {
 			}
 			tab := tabs.Tab().Style(style...)
 			if p.Reorder != nil {
-				tab = tab.DragStartDistance(dragStartDistance)
+				tab = tab.DragStartDistance(dragStartDistance).
+					DragLook(tabDragLook(theme.RadiusSM)...)
 			}
 			// An idle tab hovers on the tertiary fill; the chosen tab's fill is
 			// the sliding pill under it, so the two never read alike.
@@ -107,6 +108,22 @@ func tabsCloseButton(tabs *ui.TabsParts) {
 			s.Width(tabsCloseGlyph), s.Height(tabsCloseGlyph),
 		).AccessHidden(true)
 	})
+}
+
+// tabDragLook is the look of a tab or dock tab copy following the pointer as
+// it drags: an opaque raised card with a hairline edge, the part's corner and
+// the overlay shadow, so the copy reads as lifted instead of MyGo's
+// translucent default. The attributes are constants merged over the element
+// as the copy paints, so its box and its children stay as they were.
+func tabDragLook(radius float32) []s.Attr {
+	return []s.Attr{
+		s.Opacity(1),
+		s.Background(theme.SurfaceRaised),
+		s.BorderWidth(ruleHeight),
+		s.BorderColor(theme.BorderHairline),
+		s.Radius(radius),
+		theme.Shadow(theme.ElevationOverlay),
+	}
 }
 
 // styleChoicePart gives a tab or a segment the look the two share: the body
