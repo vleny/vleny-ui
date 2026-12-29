@@ -42,5 +42,5 @@ func DecimalInput(value *ui.Signal[string], p DecimalInputProps) ui.Element {
 		step = "1"
 	}
 	row := ui.DecimalInput(value, p.Lo, p.Hi, step).Style(s.Height(InlineHeight))
-	return withWidth(row, p.Width)
+	return withWidth(row.Element, p.Width)
 }

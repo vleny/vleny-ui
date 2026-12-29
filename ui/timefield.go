@@ -66,7 +66,7 @@ func timeFieldSegmented(tm *ui.Signal[time.Time], p TimeFieldProps, tk *theme.To
 	var in ui.Element
 	box := ui.Row().Style(s.NoShrink(true), s.Height(m.height)).Role(ui.RoleNone)
 	box.Children(func() {
-		in = ui.TimeInput(tm)
+		in = ui.TimeInput(tm).Element
 		in = controlBox(in, tk, m, controlSurfaceInput).
 			Style(s.Height(m.height), s.Grow(1))
 		in = in.Style(triggerFillStates()).Disabled(p.Disabled)

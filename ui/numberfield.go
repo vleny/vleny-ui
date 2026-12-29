@@ -38,7 +38,7 @@ func NumberField(value *ui.Signal[float64], lo, hi, step float64, p NumberFieldP
 	}
 	row := ui.NumberInput(value, lo, hi, step, ui.NumberInputOptions{KeepPrecision: p.KeepPrecision}).
 		Style(style.Height(InlineHeight)).Disabled(p.Disabled)
-	return withWidth(withLabel(row, p.Label), p.Width)
+	return withWidth(withLabel(row.Element, p.Label), p.Width)
 }
 
 // StepperProps is a stepper's name, state and width. The zero value is an
