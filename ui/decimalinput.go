@@ -28,12 +28,12 @@ type DecimalInputProps struct {
 // zeros), out of range or not a number leaves *value as it was and marks the
 // input with an error the enclosing Field shows. An empty Step steps by one.
 //
-// Known limitation: MyGo draws the whole row, its input and its two buttons
-// with the kit's compiled theme and exposes no handle to them, so the wrapper
-// only aligns the row to the inline height and sets its width. The same kind
-// of limitation applies to DateField's calendar and SplitButton's shared face.
-// A nil value pointer is a programming error and panics.
-func DecimalInput(value *ui.Signal[string], p DecimalInputProps) ui.Element {
+// The kit aligns the row to the inline height and takes a width. It returns
+// MyGo's number input element, so the caller can reach the text input and the
+// step buttons through Input, Decrease and Increase, focus the input, and
+// style or name the row. A nil value pointer is a programming error and
+// panics.
+func DecimalInput(value *ui.Signal[string], p DecimalInputProps) *ui.NumberInputElement {
 	if value == nil {
 		panic("vlenyui: DecimalInput needs a non-nil value pointer")
 	}
@@ -42,5 +42,8 @@ func DecimalInput(value *ui.Signal[string], p DecimalInputProps) ui.Element {
 		step = "1"
 	}
 	row := ui.DecimalInput(value, p.Lo, p.Hi, step).Style(s.Height(InlineHeight))
-	return withWidth(row, p.Width)
+	if p.Width > 0 {
+		row.Style(s.Width(p.Width))
+	}
+	return row
 }

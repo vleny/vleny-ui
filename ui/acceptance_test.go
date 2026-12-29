@@ -450,7 +450,7 @@ func TestInteractiveControlsCoverTheirStates(t *testing.T) {
 			return ToggleButton(ui.NewSignal(false), "Pin", ToggleButtonProps{}).Disabled(d)
 		}},
 		{"NumberField", "Num", "", false, func(d bool) ui.Element {
-			return NumberField(ui.NewSignal(4.0), 0, 10, 1, NumberFieldProps{Label: "Num", Disabled: d})
+			return NumberField(ui.NewSignal(4.0), 0, 10, 1, NumberFieldProps{Label: "Num", Disabled: d}).Element
 		}},
 		{"Combobox", "Combo", "", false, func(d bool) ui.Element {
 			return Combobox(ui.NewSignal(""), []string{"A", "B"}, ComboboxProps{Disabled: d}).Label("Combo")

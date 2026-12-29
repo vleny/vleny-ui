@@ -1,6 +1,7 @@
 package vlenyui
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -160,5 +161,48 @@ func TestAutocompleteNilValuePanics(t *testing.T) {
 	}
 	if !strings.Contains(msg, "Autocomplete") || !strings.Contains(msg, "value") {
 		t.Fatalf("panic message = %q, want it to name Autocomplete and the value pointer", msg)
+	}
+}
+
+// A long Autocomplete virtualizes its popup: only the rows in view are built
+// while filtering, and Enter chooses the highlighted suggestion.
+func TestAutocompleteLongListVirtualizes(t *testing.T) {
+	value := ui.NewSignal("")
+	var suggestions []string
+	for i := 0; i < 200; i++ {
+		suggestions = append(suggestions, fmt.Sprintf("City %03d", i))
+	}
+	tt := ui.NewTester(func() {
+		Autocomplete(value, suggestions, AutocompleteProps{Width: 200}).Label("City")
+	}, 320, 240)
+	tt.Frame()
+
+	tt.Key(0, ui.KeyTab)
+	before := tt.Stats()
+	tt.Type("City")
+	tt.Advance(2 * MotionNormal)
+	if made := tt.Stats().Made - before.Made; made > 140 {
+		t.Errorf("opening 200 suggestions made %d nodes, want only the rows in view", made)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleList, ""); !ok {
+		t.Fatal("typing did not open the popup")
+	}
+	if _, ok := tt.AccessByRole(ui.RoleListItem, "City 000"); !ok {
+		t.Fatal("the popup does not show City 000")
+	}
+	if _, ok := tt.AccessByRole(ui.RoleListItem, "City 199"); ok {
+		t.Error("the popup built an off-screen suggestion")
+	}
+
+	tt.Type(" 199")
+	if _, ok := tt.AccessByRole(ui.RoleListItem, "City 000"); ok {
+		t.Error("the filtered popup still shows City 000")
+	}
+	tt.Key(0, ui.KeyEnter)
+	if got := value.Get(); got != "City 199" {
+		t.Errorf("Enter chose %q, want City 199", got)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleList, ""); ok {
+		t.Error("Enter left the popup open")
 	}
 }

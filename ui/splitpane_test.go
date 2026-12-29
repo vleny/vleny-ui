@@ -157,6 +157,47 @@ func TestSplitPaneLimitsFuncFollowsRoom(t *testing.T) {
 	}
 }
 
+// Label names the divider for assistive technology and Tester lookups, in
+// place of MyGo's localized default; leaving it empty keeps the default.
+func TestSplitPaneLabelNamesDivider(t *testing.T) {
+	size := ui.NewSignal[float32](200)
+	tr := ui.NewTester(func() {
+		sp := SplitPane(size, SplitPaneProps{Label: "Sidebar width"},
+			func() { ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)) },
+			func() { ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)) })
+		sp.Style(s.Width(s.Fill), s.Height(s.Fill))
+	}, 600, 400)
+	tr.Frame()
+	info, ok := tr.AccessByRole(ui.RoleSplitter, "Sidebar width")
+	if !ok {
+		t.Fatal("no splitter named Sidebar width")
+	}
+	if _, ok := tr.AccessByRole(ui.RoleSplitter, "Divider"); ok {
+		t.Error("the default Divider name is still present")
+	}
+	if !info.Focusable {
+		t.Errorf("the splitter = %+v, want it focusable", info)
+	}
+	if err := tr.Focus("Sidebar width"); err != nil {
+		t.Fatalf("focus the divider by its label: %v", err)
+	}
+	tr.Key(0, ui.KeyRight)
+	if size.Get() <= 200 {
+		t.Errorf("size %v after focusing the named divider and pressing right, want above 200", size.Get())
+	}
+
+	plain := ui.NewTester(func() {
+		sp := SplitPane(ui.NewSignal[float32](200), SplitPaneProps{},
+			func() { ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)) },
+			func() { ui.Box().Style(s.Width(s.Fill), s.Height(s.Fill)) })
+		sp.Style(s.Width(s.Fill), s.Height(s.Fill))
+	}, 600, 400)
+	plain.Frame()
+	if _, ok := plain.AccessByRole(ui.RoleSplitter, "Divider"); !ok {
+		t.Error("an empty Label replaced the default Divider name")
+	}
+}
+
 // Handle widens the band that drags the divider without changing the panes.
 func TestSplitPaneHandle(t *testing.T) {
 	drag := func(handle float32) (moved bool, bounds ui.Rect) {

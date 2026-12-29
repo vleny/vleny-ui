@@ -7,7 +7,7 @@ import (
 // The kit's role colors. Each value resolves while a frame paints, so a
 // light/dark switch needs no binding or rebuild:
 //
-//   - A native role is a style.Palette token: the twenty colors MyGo resolves
+//   - A native role is a style.Palette token: the twenty-two colors MyGo resolves
 //     against the window's (or a Themed subtree's) theme.
 //   - A kit role is a style.LightDark pair built from the kit's own palettes.
 //     Its sides may themselves be Palette tokens, so an accent-derived tint
@@ -22,7 +22,7 @@ import (
 // does not change it. Accent-derived roles do follow a custom accent, because
 // they name Palette.Accent and resolve it at paint.
 var (
-	// The native twenty roles, named as the kit names them.
+	// The native twenty-two roles, named as the kit names them.
 	Canvas              = s.Palette.Background
 	Background          = s.Palette.Background
 	ControlFill         = s.Palette.Surface

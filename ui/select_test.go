@@ -340,3 +340,51 @@ func TestSelectSkipsDisabled(t *testing.T) {
 		t.Errorf("Enter chose %q, want Large past the disabled option", got)
 	}
 }
+
+// A long Select virtualizes its popup: opening builds only the rows in view,
+// and the chosen option is scrolled into view. The arrows move the highlight,
+// skipping disabled options, and Enter writes the choice back.
+func TestSelectLongListVirtualizes(t *testing.T) {
+	value := ui.NewSignal(100)
+	var options []SelectOption[int]
+	for i := 0; i < 200; i++ {
+		options = append(options, SelectOption[int]{Value: i, Label: fmt.Sprintf("Option %d", i), Disabled: i == 101})
+	}
+	tt := ui.NewTester(func() {
+		Select(value, options, SelectProps{})
+	}, 320, 240)
+	tt.Frame()
+
+	before := tt.Stats()
+	tt.Key(0, ui.KeyTab)
+	tt.Key(0, ui.KeyDown)
+	tt.Advance(2 * MotionNormal)
+	made := tt.Stats().Made - before.Made
+	if made > 120 {
+		t.Errorf("opening 200 options made %d nodes, want only the rows in view", made)
+	}
+
+	popup, ok := tt.AccessByRole(ui.RoleList, "")
+	if !ok {
+		t.Fatal("the popup is not open")
+	}
+	chosen, ok := tt.AccessByRole(ui.RoleListItem, "Option 100")
+	if !ok {
+		t.Fatal("the popup does not show the chosen option")
+	}
+	if chosen.Bounds.Y < popup.Bounds.Y || chosen.Bounds.Y+chosen.Bounds.H > popup.Bounds.Y+popup.Bounds.H {
+		t.Errorf("chosen row at %v, popup at %v: want the row inside the popup", chosen.Bounds, popup.Bounds)
+	}
+	if !chosen.Selected {
+		t.Error("the chosen option is not selected")
+	}
+
+	tt.Key(0, ui.KeyDown) // past the disabled Option 101
+	tt.Key(0, ui.KeyEnter)
+	if got := value.Get(); got != 102 {
+		t.Errorf("Enter chose %d, want 102 past the disabled option", got)
+	}
+	if _, ok := tt.AccessByRole(ui.RoleList, ""); ok {
+		t.Error("Enter left the popup open")
+	}
+}

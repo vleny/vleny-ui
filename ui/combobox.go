@@ -105,16 +105,45 @@ func Combobox[L ui.ListValue[string]](text *ui.Signal[string], options L, p Comb
 		// there are some, so the first Down highlights the first option as it
 		// opens, and hide it when the filtered options go.
 		panel.Hidden(func() bool { return len(shown()) == 0 })
+		comboboxList(cb, shown, choose)
+	}, dropdownPlacement())
+	return el
+}
+
+// comboboxList fills the popup panel with the options shown gives: a short
+// list builds every row in a scroll view, while a long list virtualizes them
+// through MyGo's option list, which scrolls itself. A list stays virtual once
+// it grows past the threshold, so narrowing it back does not build every row
+// again. Both paths draw equal options as separate rows. onChoose, when not
+// nil, runs after a choice writes the text.
+func comboboxList(cb *ui.ComboboxParts, shown func() []string, onChoose func()) {
+	items := ui.NewMemoFunc(func() []string {
+		if !cb.Open() {
+			return nil
+		}
+		return shown()
+	}, nil)
+	virt := len(items.Peek()) > virtualOptionThreshold
+	isVirt := ui.NewMemo(func() bool {
+		if len(items.Get()) > virtualOptionThreshold {
+			virt = true
+		}
+		return virt
+	})
+	ui.Show(isVirt.Get, func() {
+		cb.Items(items, func(option string, item ui.Element) {
+			comboboxRow(item, option, onChoose)
+		})
+	}, func() {
 		scroll := ui.ScrollView().Style(s.Shrink(1))
 		scroll.Children(func() {
 			ui.Column().Style(s.Width(s.Fill)).Children(func() {
 				ui.For(listRows(shown, func(s string) string { return s }),
 					func(r listRow[string]) optionKey { return r.key },
-					func(r listRow[string]) { comboboxItem(cb, r.item, choose) })
+					func(r listRow[string]) { comboboxRow(cb.Item(r.item), r.item, onChoose) })
 			})
 		})
-	}, dropdownPlacement())
-	return el
+	})
 }
 
 // comboboxOptions yields the options to show: all of them until the user types,
@@ -145,12 +174,10 @@ func comboboxPads(rightToLeft bool) (left, right float32) {
 	return controlPadX, comboboxChevronSlot
 }
 
-// comboboxItem builds one option with the kit's popup row recipe; the
-// highlighted row takes the tertiary fill, and the row is named by its text.
-// onChoose, when not nil, runs after the choice writes the text, as selecting
-// it does.
-func comboboxItem(cb *ui.ComboboxParts, option string, onChoose func()) {
-	item := cb.Item(option)
+// comboboxRow styles an option row that the base made and names it by its
+// text. The highlighted row takes the tertiary fill. onChoose, when not nil,
+// runs after the choice writes the text, as selecting it does.
+func comboboxRow(item ui.Element, option string, onChoose func()) {
 	row := stylePopupRow(item, popupRowProps{
 		gap:     selectGap,
 		fg:      s.Palette.Text,
