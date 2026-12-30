@@ -105,7 +105,9 @@ func RangeSlider(low, high *ui.Signal[float64], lo, hi float64, p RangeSliderPro
 					}
 					return s.Of(s.InsetStart(s.Percent(mid*100)), s.InsetEnd(0))
 				}))
-				knob.OnPointer(func(ev ui.PointerEvent) {
+				// A finger moving a knob sideways moves it, as a Slider does;
+				// one moving across the track scrolls what is around it.
+				knob.DragAxis(s.Horizontal).OnPointer(func(ev ui.PointerEvent) {
 					if ev.Button != 0 && (ev.Kind == ui.PointerPress || ev.Kind == ui.PointerMove) {
 						return
 					}
@@ -155,7 +157,7 @@ func RangeSlider(low, high *ui.Signal[float64], lo, hi float64, p RangeSliderPro
 	// The ends the rail leaves: a press there moves the nearer knob, as one
 	// on the track does, without taking the focus a knob takes.
 	edge := -1
-	el.OnPointer(func(ev ui.PointerEvent) {
+	el.DragAxis(s.Horizontal).OnPointer(func(ev ui.PointerEvent) {
 		if ev.Button != 0 && (ev.Kind == ui.PointerPress || ev.Kind == ui.PointerMove) {
 			return
 		}

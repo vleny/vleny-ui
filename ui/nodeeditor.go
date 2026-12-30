@@ -1016,7 +1016,10 @@ func NodeEditor(p NodeEditorProps) ui.Element {
 				st.clearHover()
 			}
 		})
-		area.OnPointer(st.pointerEvent).
+		// A finger dragging the canvas pans or edits the graph rather than
+		// scrolling what is around it.
+		area.DragAxis().
+			OnPointer(st.pointerEvent).
 			OnPointerMove(st.pointerHover).
 			OnKey(st.keyDown).
 			OnKeyUp(st.keyUp).
