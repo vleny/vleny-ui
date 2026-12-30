@@ -2,7 +2,6 @@ package theme
 
 import (
 	"math"
-	"sync"
 	"sync/atomic"
 
 	s "github.com/egoist/mygo/style"
@@ -130,10 +129,11 @@ type themeEntry struct {
 	tokens *Tokens
 }
 
-// themes maps each compiled theme to the tokens it came from, so Of follows
-// whichever theme the widgets being built take: the window's, or that of a
-// Themed around them.
-var themes sync.Map // *ui.Theme -> *themeEntry
+// tokensKey carries a theme's palette through MyGo's own theme copies, so
+// WithAccent, WithPreferences and an inactive window's dimmed copy keep the
+// tokens the theme was compiled from rather than being derived again from
+// their native roles.
+var tokensKey = ui.NewThemeKey[*Tokens]()
 
 // lastTheme is the pair Of read last. A frame builds every widget from one
 // theme, so the common lookup is one atomic load and a pointer compare
@@ -187,7 +187,7 @@ func Compile(t Tokens) *ui.Theme {
 	if tooltipDelay <= 0 {
 		tooltipDelay = defaultTooltipDelay
 	}
-	th := &ui.Theme{
+	th := tokensKey.With(&ui.Theme{
 		Dark:           t.Dark,
 		Background:     t.Canvas,
 		Surface:        t.ControlFill,
@@ -222,17 +222,14 @@ func Compile(t Tokens) *ui.Theme {
 		InverseText:       t.TextPrimary,
 		Font:              font,
 		TooltipDelay:      tooltipDelay,
-	}
-	register(th, t)
+	}, &t)
+	remember(th, t)
 	return th
 }
 
-// register records the tokens of a compiled theme, so OfTheme can find them.
-// Every theme MyGo may hand back is registered: Compile for a palette, and
-// OfTheme for a foreign, dimmed or preferences-following theme it derives.
-func register(th *ui.Theme, t Tokens) *themeEntry {
+// remember stores t on th and as the pair Of read last.
+func remember(th *ui.Theme, t Tokens) *themeEntry {
 	e := &themeEntry{theme: th, tokens: &t}
-	themes.Store(th, e)
 	lastTheme.Store(e)
 	return e
 }
@@ -265,10 +262,13 @@ func Snapshot() *Tokens {
 
 // OfTheme returns the tokens of th. A theme Compile made keeps the palette it
 // came from. Any other theme (a foreign one, a Themed variant, the dimmed
-// copy of an inactive window, or one Theme.WithPreferences made) is derived
-// from the kit palette of the same appearance, with the twenty-two native roles
-// read back from th. That keeps a light native theme from mixing with dark kit
-// roles, and lets an inactive or high-contrast theme reach the kit's colors.
+// copy of an inactive window, or one Theme.WithAccent or Theme.WithPreferences
+// made) starts from the palette stored on it through MyGo's ThemeKey, or from
+// the kit palette of the same appearance when it carries none, and reads the
+// twenty-two native roles back from th. That keeps a light native theme from
+// mixing with dark kit roles, lets an inactive or high-contrast theme reach
+// the kit's colors, and keeps the kit-only palette of a custom theme across
+// MyGo's copies.
 func OfTheme(th *ui.Theme) *Tokens {
 	if th == nil {
 		return &darkTokens
@@ -276,17 +276,15 @@ func OfTheme(th *ui.Theme) *Tokens {
 	if e := lastTheme.Load(); e != nil && e.theme == th {
 		return e.tokens
 	}
-	if e, ok := themes.Load(th); ok {
-		entry := e.(*themeEntry)
-		lastTheme.Store(entry)
-		return entry.tokens
-	}
 	t := Light()
 	if th.Dark {
 		t = Dark()
 	}
+	if base, ok := tokensKey.Lookup(th); ok && base != nil {
+		t = *base
+	}
 	derive(&t, th)
-	return register(th, t).tokens
+	return remember(th, t).tokens
 }
 
 // OfPainter returns the tokens of the theme p paints with. Use it in a Draw
