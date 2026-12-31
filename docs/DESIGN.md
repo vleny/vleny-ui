@@ -235,7 +235,7 @@
 | Popover / Menu | overlay 表面 + hairline，8 圆角，overlay 阴影；行 14，内边距沿用现有行 recipe |
 | Toast | overlay 表面 + hairline + overlay 阴影；标题 14，说明 12 |
 | Empty | 图标 32 tertiary；标题 14；说明 12/tertiary；最大宽 320 |
-| LineChart / BarChart | 坐标刻度 12/18 secondary（`NoWrap`），水平网格 hairline；折线默认 2px、面积填充 14% alpha，柱圆角 4（负值在下方圆角）；十字线 `border strong` 1px，高亮点 10（2px raised 环）；hover 卡 raised + hairline + 4 圆角 + tooltip 阴影，在十字线右侧偏移 8，过 60% 宽翻到左侧，不透传指针；名称、格式化与无障碍文案全由调用方给 |
+| LineChart / BarChart / PieChart | 坐标刻度 12/18 secondary（`NoWrap`），数值轴 hairline 网格；折线 2px、独立面积 14% alpha、堆叠面积 85% alpha；柱/条形圆角 4（端点圆角随正负值）；十字线 `border strong` 1px、高亮点 10（2px raised 环）、横向选中行 `FillSubtle`；饼/环扇区选中径向外扩 3，环形图心 Title 20 + Meta 12，纯饼图用扇区旁浮层；hover 卡 raised + hairline + 4 圆角 + tooltip 阴影，过 60% 翻转避让，全部 `PassThrough`；名称、格式化、合计行标签与无障碍文案全由调用方给 |
 
 ## 状态矩阵
 

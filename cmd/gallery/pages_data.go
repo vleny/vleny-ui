@@ -783,11 +783,97 @@ func drawCharts(g *gallery) {
 	show := []*ui.Signal[bool]{ui.NewSignal(true), ui.NewSignal(true), ui.NewSignal(true)}
 	curveMode := ui.NewSignal(1)
 	curves := []vui.ChartCurve{vui.ChartCurveLinear, vui.ChartCurveMonotone, vui.ChartCurveStepAfter}
-	stacked := ui.NewSignal(false)
+	stackedMode := ui.NewSignal(0)
 
 	ui.Column().Style(s.Gap(16)).Children(func() {
+		ui.Row().Style(s.Gap(16), s.Wrap(false)).Children(func() {
+			vui.Card(vui.CardProps{
+				Header:      "饼图与环形图",
+				Description: "悬停联动图例与扇区，点击固定选中；环形图在中心显示合计与当前项。",
+			}, func() {
+				ui.Column().Style(s.Gap(20)).Children(func() {
+					vui.PieChart(vui.PieChartProps{
+						Donut: true, Size: 172, CenterTitle: "总量", Label: "存储空间占比",
+						Slices: []vui.PieSlice{
+							{Name: "文档", Value: 42}, {Name: "图片", Value: 28}, {Name: "视频", Value: 18},
+							{Name: "归档", Value: 12},
+						},
+						FormatValue: func(v float64) string { return fmt.Sprintf("%.0f GB", v) },
+					})
+					vui.PieChart(vui.PieChartProps{
+						Size: 160, Label: "终端渠道占比",
+						Slices: []vui.PieSlice{
+							{Name: "桌面", Value: 56}, {Name: "移动", Value: 34}, {Name: "平板", Value: 10},
+						},
+					})
+				})
+			}).Style(s.Grow(1), s.Basis(0), s.MinWidth(0))
+
+			vui.Card(vui.CardProps{
+				Header:      "横向条形",
+				Description: "类目自上而下排列，长标签不占横向空间；支持并列与堆叠。",
+			}, func() {
+				ui.Column().Style(s.Gap(12)).Children(func() {
+					vui.BarChart(vui.BarChartProps{
+						ChartProps: vui.ChartProps{
+							Labels: []string{"企业客户支持", "数据同步服务", "移动端后台", "报表导出", "权限中心"},
+							Height: 230, Tooltip: true, Label: "工单类型排行", TotalLabel: "合计",
+							FormatValue: func(v float64) string { return fmt.Sprintf("%.0f 件", v) },
+						},
+						Series: []vui.ChartSeries{
+							{Name: "处理中", Values: []float64{46, 38, 30, 24, 18}},
+							{Name: "已解决", Values: []float64{32, 28, 22, 30, 26}},
+						},
+						Horizontal: true, Stacked: true,
+					})
+				})
+			}).Style(s.Grow(1), s.Basis(0), s.MinWidth(0))
+		})
+
+		ui.Row().Style(s.Gap(16), s.Wrap(false)).Children(func() {
+			vui.Card(vui.CardProps{Header: "分组、堆叠与百分比柱状", Description: "同一分类带上的并列、累加与份额构成"}, func() {
+				ui.Column().Style(s.Gap(12)).Children(func() {
+					seg := vui.Segmented(stackedMode, []string{"分组", "堆叠", "百分比"})
+					seg.Label("柱状堆叠方式")
+					ui.Dynamic(func() {
+						mode := stackedMode.Get()
+						p := vui.BarChartProps{
+							ChartProps: vui.ChartProps{
+								Labels: []string{"Q1", "Q2", "Q3", "Q4"}, Height: 200, Tooltip: true, Label: "季度订单", TotalLabel: "合计",
+							},
+							Series: []vui.ChartSeries{
+								{Name: "直销", Values: []float64{42, 58, 51, 70}},
+								{Name: "伙伴", Values: []float64{26, 31, 40, 45}},
+								{Name: "线上", Values: []float64{18, 24, 29, 34}},
+							},
+							Stacked: mode == 1, Normalized: mode == 2,
+						}
+						if mode != 2 {
+							p.FormatValue = func(v float64) string { return fmt.Sprintf("%.0f 单", v) }
+						}
+						vui.BarChart(p)
+					})
+				})
+			}).Style(s.Grow(1), s.Basis(0), s.MinWidth(0))
+
+			vui.Card(vui.CardProps{Header: "堆叠面积", Description: "系列按累计总量分层填充，不互相遮盖"}, func() {
+				vui.LineChart(vui.LineChartProps{
+					ChartProps: vui.ChartProps{
+						Labels: []string{"1月", "2月", "3月", "4月", "5月", "6月"}, Height: 240, Tooltip: true, Label: "活跃用户构成", TotalLabel: "合计",
+						FormatValue: func(v float64) string { return fmt.Sprintf("%.0f 千人", v) },
+					},
+					Series: []vui.ChartSeries{
+						{Name: "免费版", Values: []float64{120, 135, 128, 150, 162, 178}, Curve: vui.ChartCurveMonotone},
+						{Name: "团队版", Values: []float64{40, 48, 52, 60, 66, 74}, Curve: vui.ChartCurveMonotone},
+						{Name: "企业版", Values: []float64{18, 22, 26, 30, 36, 42}, Curve: vui.ChartCurveMonotone},
+					},
+					Stacked: true,
+				})
+			}).Style(s.Grow(1), s.Basis(0), s.MinWidth(0))
+		})
+
 		vui.Card(vui.CardProps{
-			Header:      "折线与面积",
+			Header:      "折线与曲线",
 			Description: "图例点选可隐藏系列；悬停或键盘方向键选择分类查看共享 X 详情。",
 		}, func() {
 			ui.Column().Style(s.Gap(12)).Children(func() {
@@ -816,7 +902,7 @@ func drawCharts(g *gallery) {
 					}
 					vui.LineChart(vui.LineChartProps{
 						ChartProps: vui.ChartProps{
-							Labels: months, Height: 220, Tooltip: true, Label: "月度收入趋势",
+							Labels: months, Height: 200, Tooltip: true, Label: "月度收入趋势",
 							FormatValue: func(v float64) string { return fmt.Sprintf("%.1f 万元", v) },
 							Describe:    func(i int) string { return fmt.Sprintf("%s，查看该月各系列收入", months[i]) },
 						},
@@ -826,44 +912,18 @@ func drawCharts(g *gallery) {
 			})
 		})
 
-		ui.Row().Style(s.Gap(16), s.Wrap(false)).Children(func() {
-			vui.Card(vui.CardProps{Header: "分组与堆叠柱状", Description: "系列并列共享分类带，点选切换堆叠"}, func() {
-				ui.Column().Style(s.Gap(12)).Children(func() {
-					ui.Row().Children(func() {
-						vui.Chip("堆叠模式", vui.ChipProps{
-							Selected: stacked,
-							OnClick:  func() { stacked.Set(!stacked.Peek()) },
-						})
-					})
-					ui.Dynamic(func() {
-						vui.BarChart(vui.BarChartProps{
-							ChartProps: vui.ChartProps{
-								Labels: []string{"Q1", "Q2", "Q3", "Q4"}, Height: 190, Tooltip: true, Label: "季度订单",
-								FormatValue: func(v float64) string { return fmt.Sprintf("%.0f 单", v) },
-							},
-							Series: []vui.ChartSeries{
-								{Name: "直销", Values: []float64{42, 58, 51, 70}},
-								{Name: "伙伴", Values: []float64{26, 31, 40, 45}},
-								{Name: "线上", Values: []float64{18, 24, 29, 34}},
-							},
-							Stacked: stacked.Get(),
-						})
-					})
+		vui.Card(vui.CardProps{Header: "色阶循环", Description: "第 0 档跟随当前 accent，其余 7 档分类色，超过 8 系列循环"}, func() {
+			ui.Row().Style(s.Gap(16), s.Align(s.Center), s.Wrap(true)).Children(func() {
+				ui.Row().Style(s.Gap(6), s.Wrap(true)).Children(func() {
+					for i := range 10 {
+						ui.Box().Style(
+							s.Width(24), s.Height(24), s.Radius(theme.RadiusSM),
+							s.Background(theme.ChartSeries(i)),
+						)
+					}
 				})
-			}).Style(s.Grow(1), s.Basis(0), s.MinWidth(0))
-			vui.Card(vui.CardProps{Header: "色阶循环", Description: "第 0 档跟随当前 accent，其余 7 档分类色，超过 8 系列循环"}, func() {
-				ui.Column().Style(s.Gap(12)).Children(func() {
-					ui.Row().Style(s.Gap(6), s.Wrap(true)).Children(func() {
-						for i := range 10 {
-							ui.Box().Style(
-								s.Width(28), s.Height(28), s.Radius(theme.RadiusSM),
-								s.Background(theme.ChartSeries(i)),
-							)
-						}
-					})
-					vui.Hint("色阶不占用状态绿与状态红，反馈色仍只表达状态。")
-				})
-			}).Style(s.Grow(1), s.Basis(0), s.MinWidth(0))
+				vui.Hint("色阶不占用状态绿与状态红，反馈色仍只表达状态。")
+			})
 		})
 	})
 }

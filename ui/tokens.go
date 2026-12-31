@@ -1154,3 +1154,20 @@ const (
 	chartTooltipGroupGap  float32 = 8
 	chartTooltipFlipRatio float32 = 0.6
 )
+
+// Pie and donut charts (PieChart): a default 180 DIP circle leaves room for
+// legend labels beside it, a 3 DIP grow on the chosen sector lifts it off its
+// neighbors without clipping, and a 30% ring thickness reads at card size.
+const (
+	chartPieDefaultSize      float32 = 180
+	chartPieDefaultThickness float32 = 0.3
+	chartPieGrow             float32 = 3
+	chartPiePadAngle         float64 = 0.015
+	chartPieEdgeMargin       float32 = 1
+	chartPieLegendGap        float32 = 20
+	chartPieLegendRowHeight  float32 = 28
+	chartPieLegendRowPadX    float32 = 8
+	chartPieLegendRowGap     float32 = 2
+	chartPieLegendInnerGap   float32 = 8
+	chartPieCenterGap        float32 = 2
+)

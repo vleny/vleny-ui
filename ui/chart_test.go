@@ -231,7 +231,7 @@ func TestMakeChartFrameDomainStackingAndThinning(t *testing.T) {
 		series[0].Values[i] = float64(i + 1)
 		series[1].Values[i] = 2 * float64(i+1)
 	}
-	m := makeChartFrame(chartKindBar, true, ChartProps{Labels: labels}, series)
+	m := makeChartFrame(chartKindBar, stackStandard, ChartProps{Labels: labels}, series)
 	if len(m.xTicks) > chartMaxBottomLabels {
 		t.Errorf("bottom ticks %d exceed the thinning cap %d", len(m.xTicks), chartMaxBottomLabels)
 	}
@@ -246,7 +246,7 @@ func TestMakeChartFrameDomainStackingAndThinning(t *testing.T) {
 	}
 
 	// Auto line domain ignores trailing values past Labels.
-	lineM := makeChartFrame(chartKindLine, false, ChartProps{Labels: []string{"a", "b"}},
+	lineM := makeChartFrame(chartKindLine, stackNone, ChartProps{Labels: []string{"a", "b"}},
 		[]ChartSeries{{Values: []float64{10, 20, 10000}}})
 	if lineM.y.Hi > 100 {
 		t.Errorf("values past Labels stretched the domain to %v", lineM.y.Hi)
@@ -268,7 +268,7 @@ func TestMakeChartFrameDomainStackingAndThinning(t *testing.T) {
 }
 
 func TestChartTooltipHidesUndefinedPointsForShortSeries(t *testing.T) {
-	m := makeChartFrame(chartKindLine, false, ChartProps{Labels: []string{"a", "b", "c"}},
+	m := makeChartFrame(chartKindLine, stackNone, ChartProps{Labels: []string{"a", "b", "c"}},
 		[]ChartSeries{{Values: []float64{5}}, {Values: []float64{1, float64NaN()}}})
 	if _, ok := m.pointY(1, 1); ok {
 		t.Error("NaN point reports a drawable y position")
@@ -278,6 +278,159 @@ func TestChartTooltipHidesUndefinedPointsForShortSeries(t *testing.T) {
 	}
 	if _, ok := m.pointY(5, 0); ok {
 		t.Error("out-of-range series reports a drawable y position")
+	}
+}
+
+func TestPieChartLegendHoverCenterReadoutAndPin(t *testing.T) {
+	tr := ui.NewTesterWith(func() {
+		theme.Apply(theme.Dark())
+		ui.Column().Style(s.Padding(16)).Children(func() {
+			PieChart(PieChartProps{
+				Donut: true, CenterTitle: "Total", FormatValue: func(v float64) string { return fmt.Sprintf("%g 项", v) },
+				Label: "Storage share",
+				Slices: []PieSlice{
+					{Name: "Docs", Value: 30},
+					{Name: "Media", Value: 60},
+					{Name: "Logs", Value: 10},
+				},
+			})
+		})
+	}, 560, 280, ui.TesterOptions{Dark: true})
+	defer tr.Close()
+
+	if !tr.HasText("Total") || !tr.HasText("100 项") {
+		t.Fatalf("donut center must show the total title and sum: %v", tr.HasText("Total"))
+	}
+	if _, ok := tr.AccessNamed("Storage share"); !ok {
+		t.Fatal("pie chart missing its accessible label")
+	}
+
+	// Hovering a legend row moves the center readout to that slice.
+	media, ok := tr.Find("Media")
+	if !ok {
+		t.Fatal("legend row Media not found")
+	}
+	tr.MoveTo(ui.Point{X: media.X + media.W/2, Y: media.Y + media.H/2})
+	if !tr.HasText("Media") || !tr.HasText("60 项") {
+		t.Fatal("hovering legend Media did not update the ring center readout")
+	}
+
+	// Clicking pins the slice after the pointer leaves; clicking again unpins.
+	tr.ClickAt(ui.Point{X: media.X + media.W/2, Y: media.Y + media.H/2})
+	tr.MoveTo(ui.Point{X: 4, Y: 4})
+	if !tr.HasText("60 项") {
+		t.Fatal("click did not pin the selected slice")
+	}
+	tr.ClickAt(ui.Point{X: media.X + media.W/2, Y: media.Y + media.H/2})
+	tr.MoveTo(ui.Point{X: 4, Y: 4})
+	if tr.HasText("60 项") {
+		t.Fatal("second click on the pinned legend row did not unpin it")
+	}
+}
+
+func TestPieChartZeroAndInvalidValuesDrawTrackWithoutNaNShares(t *testing.T) {
+	g := makePieGeometry(PieChartProps{
+		Donut: true, Size: 120,
+		Slices: []PieSlice{{Name: "a", Value: 0}, {Name: "b", Value: -5}, {Name: "c", Value: math.NaN()}},
+	})
+	if g.hasValues || g.sum != 0 || g.shares[0] != 0 || g.shares[2] != 0 {
+		t.Fatalf("non-positive slices produced shares: %+v", g)
+	}
+	if g.innerR <= 0 || g.outerR <= g.innerR {
+		t.Errorf("donut radii invalid: inner=%v outer=%v", g.innerR, g.outerR)
+	}
+	tr := ui.NewTesterWith(func() {
+		theme.Apply(theme.Dark())
+		PieChart(PieChartProps{
+			Slices:      []PieSlice{{Name: "Only", Value: 0}},
+			FormatShare: func(sh float64) string { return fmt.Sprintf("%g%%", sh*100) },
+		})
+	}, 320, 220, ui.TesterOptions{Dark: true})
+	defer tr.Close()
+	if !tr.HasText("0%") {
+		t.Fatal("zero-value pie legend did not render 0% share")
+	}
+}
+
+func TestHorizontalBarChartTopDownCategoriesAndKeyboardSelection(t *testing.T) {
+	labels := []string{"Engineering", "Design", "Sales"}
+	tr := ui.NewTesterWith(func() {
+		theme.Apply(theme.Dark())
+		BarChart(BarChartProps{
+			ChartProps: ChartProps{Labels: labels, Height: 180, Tooltip: true, Label: "Headcount"},
+			Series:     []ChartSeries{{Name: "People", Values: []float64{40, 25, 15}}},
+			Horizontal: true,
+		})
+	}, 480, 240, ui.TesterOptions{Dark: true})
+	defer tr.Close()
+
+	first, ok1 := tr.Find("Engineering")
+	third, ok2 := tr.Find("Sales")
+	if !ok1 || !ok2 || first.W <= 0 {
+		t.Fatalf("left category labels missing: %+v %v, %+v %v", first, ok1, third, ok2)
+	}
+	if first.Y >= third.Y {
+		t.Fatalf("first category must sit above last: first=%+v last=%+v", first, third)
+	}
+
+	info, ok := tr.AccessNamed("Headcount")
+	if !ok {
+		t.Fatal("horizontal plot area not found")
+	}
+	area := info.Bounds
+	band := chart.NewBand(labels...).Padding(chartBandInner, chartBandOuter)
+	y1 := area.Y + area.H*band.At(1)
+	tr.ClickAt(ui.Point{X: area.X + area.W/2, Y: y1})
+	if !tr.HasText("Design") || !tr.HasText("25") {
+		t.Fatalf("hover on row 2 did not show its category and value")
+	}
+	tr.Key(0, ui.KeyDown)
+	if !tr.HasText("15") {
+		t.Error("ArrowDown after hover did not move selection to the next row")
+	}
+	tr.Key(0, ui.KeyEscape)
+	if tr.HasText("People") {
+		t.Error("Escape did not clear horizontal bar selection")
+	}
+}
+
+func TestNormalizedBarAndStackedAreaDomainsAndTotals(t *testing.T) {
+	labels := []string{"A", "B"}
+	norm := makeChartFrame(chartKindBar, stackPercent, ChartProps{Labels: labels},
+		[]ChartSeries{{Values: []float64{1, 3}}, {Values: []float64{1, 1}}})
+	if norm.y.Lo != 0 || norm.y.Hi != 1 {
+		t.Fatalf("normalized y domain = %v..%v, want 0..1", norm.y.Lo, norm.y.Hi)
+	}
+	if norm.segs[0][0].Hi != 0.5 || norm.segs[1][0].Lo != 0.5 || norm.segs[1][0].Hi != 1 {
+		t.Fatalf("normalized segments = %+v, %+v", norm.segs[0][0], norm.segs[1][0])
+	}
+	m := makeChartFrame(chartKindLine, stackStandard, ChartProps{Labels: labels, TotalLabel: "Sum"},
+		[]ChartSeries{{Values: []float64{10, 20}}, {Values: []float64{5, 15}}})
+	if m.loYs[1][0] >= m.ys[1][0] {
+		t.Errorf("stacked line bottom %v not below top %v", m.loYs[1][0], m.ys[1][0])
+	}
+	if m.totals[0] != 15 || m.totals[1] != 35 {
+		t.Errorf("stack totals = %v, want [15 35]", m.totals)
+	}
+
+	tr := ui.NewTesterWith(func() {
+		theme.Apply(theme.Dark())
+		LineChart(LineChartProps{
+			ChartProps: ChartProps{Labels: labels, Height: 180, Tooltip: true, TotalLabel: "Sum", Label: "Stacked"},
+			Series:     []ChartSeries{{Name: "S1", Values: []float64{10, 20}}, {Name: "S2", Values: []float64{5, 15}}},
+			Stacked:    true,
+		})
+	}, 420, 240, ui.TesterOptions{Dark: true})
+	defer tr.Close()
+	info, ok := tr.AccessNamed("Stacked")
+	if !ok {
+		t.Fatal("stacked plot not found")
+	}
+	area := info.Bounds
+	band := chart.NewBand(labels...).Padding(chartBandInner, chartBandOuter)
+	tr.MoveTo(ui.Point{X: area.X + area.W*band.At(0), Y: area.Y + area.H/2})
+	if !tr.HasText("Sum") || !tr.HasText("15") {
+		t.Errorf("stacked tooltip missing total label or value: Sum=%v 15=%v", tr.HasText("Sum"), tr.HasText("15"))
 	}
 }
 
