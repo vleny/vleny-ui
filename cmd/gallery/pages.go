@@ -159,6 +159,7 @@ var pages = []pageDef{
 			{id: "data/tag", label: "标签", note: "静态分类；可移除的标签把动作交回调用方。", icon: "bookmark", body: drawTags},
 			{id: "data/avatar", label: "头像", note: "图片缺省时显示姓名首字母。", icon: "user", body: drawAvatars},
 			{id: "data/metric", label: "指标卡", note: "一个数字与它的上下文。", icon: "chart-line", body: drawMetrics},
+			{id: "data/chart", label: "图表", note: "折线、柱状、饼环与横向条形共享一套分类色阶、刻度与选区外观。", icon: "chart-no-axes-column", body: drawCharts},
 			{id: "data/table", label: "只读表格", note: "对话框与报告里的静态表格。", icon: "clipboard", body: drawReadonlyTable},
 			{id: "data/datatable", label: "数据表格", note: "列可以拖动调整宽度，选中的行由调用方记录。", icon: "layout-list", body: drawDataTable},
 			{id: "data/list", label: "列表", note: "只构建视口内的行，行内容与选择状态都由调用方给出。", icon: "list", body: drawListView},

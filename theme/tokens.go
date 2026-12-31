@@ -363,3 +363,31 @@ func Dark() Tokens {
 func Light() Tokens {
 	return lightTokens
 }
+
+// The categorical hues after the accent, paired by appearance. They sit
+// outside Tokens on purpose: they are one fixed scale of series identities,
+// not surface roles a custom surface palette should reshuffle, while the
+// first series' accent still follows a custom accent through Palette.Accent.
+// Each hue keeps at least 4.7:1 contrast on the light surface and 5.5:1 on
+// the dark surface, and none borrows a status green or red that would read
+// as feedback rather than a series.
+var (
+	chartSeriesHuesLight = [7]s.Color{
+		s.Hex("#B9500F"), // orange
+		s.Hex("#0F7475"), // teal
+		s.Hex("#744EC2"), // purple
+		s.Hex("#B83386"), // magenta
+		s.Hex("#7F7000"), // olive gold
+		s.Hex("#4B51C0"), // indigo
+		s.Hex("#7C4A21"), // brown
+	}
+	chartSeriesHuesDark = [7]s.Color{
+		s.Hex("#F49A5B"),
+		s.Hex("#4AC8BE"),
+		s.Hex("#B39BFF"),
+		s.Hex("#F07CC5"),
+		s.Hex("#DFC531"),
+		s.Hex("#8E97FF"),
+		s.Hex("#D29A6B"),
+	}
+)
