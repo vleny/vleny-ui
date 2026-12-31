@@ -113,6 +113,7 @@ type KeyChord struct {
 
 ## 行为与约束
 
+- `Shortcut.Equal` 按段与顺序比较两个快捷键，`nil` 与空切片都表示未绑定；可直接作为 `ui.NewSignalFunc` 的等值函数。
 - 键位存的是物理位置 `ui.KeyCode`，不是当前布局输入的字符。切换输入法或键盘布局后，录下的组合仍然落在同一个键位上。展示名按 ANSI US 位置给出；Shift 会把数字与标点显示为上层字符（`!`、`{`、`?` 等），其他布局的字符不猜测。
 - 修饰键在渲染和 `Shortcut.Text` 里始终按 Ctrl → Alt → Shift → Super 排列，与按下顺序无关。macOS 显示 ⌃⌥⇧⌘，Windows 显示 Ctrl / Alt / Shift / Win，Linux 显示 Ctrl / Alt / Shift / Super。
 - 长按产生的重复按键（`Repeat`）被忽略；录制期间文本、输入法组合与编辑菜单命令都被吞掉，不会进入控件后面的页面。

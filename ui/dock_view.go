@@ -110,10 +110,11 @@ func (s *dockRenderState) overflowAction(host dockHost, view ui.Element, res doc
 		return
 	}
 	// The strip's boxes are the frame before's, so the list is made again as
-	// the scroller's size changes.
-	ui.Dynamic(func() {
+	// the scroller's size changes; it is kept while the same tabs stay hidden.
+	ui.DynamicOnFunc(func() []int {
 		view.Size().Get()
-		hidden := s.hiddenTabs(view, res)
+		return s.hiddenTabs(view, res)
+	}, func(hidden []int) {
 		if len(hidden) == 0 {
 			return
 		}
@@ -156,7 +157,7 @@ func (s *dockRenderState) overflowAction(host dockHost, view ui.Element, res doc
 			Title:     s.props.Labels.Overflow,
 		})
 		s.noteFocus("overflow:"+dockHostKey(host), mb.Trigger, "", -1)
-	})
+	}, slices.Equal)
 }
 
 // hiddenTabs returns the model indexes of tabs that fall outside the
@@ -350,6 +351,18 @@ type dockBodySpec struct {
 type dockLiveBody struct {
 	key string
 	gen uint64
+}
+
+// Equal reports whether b names the same body as o: the same tab and the
+// same generation.
+func (b dockLiveBody) Equal(o dockLiveBody) bool {
+	return b.key == o.key && b.gen == o.gen
+}
+
+// equalLiveBodies reports whether two live-body lists name the same bodies in
+// the same order.
+func equalLiveBodies(a, b []dockLiveBody) bool {
+	return slices.EqualFunc(a, b, dockLiveBody.Equal)
 }
 
 // dockBodyWant is one body this build wants in a host's body slot.
@@ -621,7 +634,7 @@ func (s *dockRenderState) liveTokens() []dockLiveBody {
 // wants: rows for tabs that left go, rows for new tabs are made.
 func (s *dockRenderState) syncLiveBodies() {
 	tokens := s.liveTokens()
-	if slices.Equal(tokens, s.liveBodies.Peek()) {
+	if equalLiveBodies(tokens, s.liveBodies.Peek()) {
 		return
 	}
 	// A Dynamic's body only reads; Watch's apply is where a write belongs.

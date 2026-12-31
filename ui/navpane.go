@@ -504,9 +504,9 @@ func NavFoldButton(folded *ui.Signal[bool], foldLabel, unfoldLabel string) ui.El
 	// the user would have to Tab back to toggle again.
 	var button ui.Element
 	wrap.Children(func() {
-		ui.Dynamic(func() {
+		ui.DynamicOn(folded.Get, func(on bool) {
 			name, label, next := "panel-left-close", foldLabel, true
-			if folded.Get() {
+			if on {
 				name, label, next = "panel-left-open", unfoldLabel, false
 			}
 			// Read the focus untracked: this pass follows the flag, not the

@@ -60,6 +60,7 @@ func Tree(roots []TreeItem, key func(TreeItem) string, children func(TreeItem) [
 - 展开状态是调用方的 `*ui.Set[string]`，用 `.Expanded(set)` 传入；不传时树自持展开集合，调用方读不到。
 - 选中状态是调用方的 `*ui.Signal[string]`，用 `.Select(selected)` 传入；多选用 `.SelectMany(*ui.Set[string])`。
 - 每个 item 要有自己的 ID；重复 ID 是同父重复 key，MyGo 会记日志并在 Inspector 报出，不会 panic。
+- 条目是否变化用 `TreeItem.Equal` 比较：ID、Label、Icon、Badge 与按序的子项都相同才算未变，相等的条目保留原行；`nil` 子项（叶）与空切片（空分支）不相等。
 - `Children` 为 `nil` 的叶节点不画箭头；空切片仍是空分支，可以展开。展开箭头在行尾，与 [Collapsible](/components/navigation/collapsible/) 的披露标记同一位置。
 - 行有悬停填充与按下填充；选中行是低调填充加左缘强调条，键盘聚焦时不额外描边。
 - 返回根元素用调用方的 `Label` 命名整棵树。

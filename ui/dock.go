@@ -2,7 +2,6 @@ package vlenyui
 
 import (
 	"fmt"
-	"slices"
 
 	"github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
@@ -545,7 +544,7 @@ func Dock(layout *DockLayout, p DockProps) ui.Element {
 		bodyGen:     map[string]uint64{},
 		specs:       map[string]dockBodySpec{},
 		slots:       map[string]ui.Element{},
-		liveBodies:  ui.NewSignalFunc([]dockLiveBody(nil), slices.Equal).OwnedWrite(),
+		liveBodies:  ui.NewSignalFunc([]dockLiveBody(nil), equalLiveBodies).OwnedWrite(),
 	}
 	// The events of a build are reported once it has landed, outside the
 	// Dynamic that made it: a callback that changes the caller's state, as

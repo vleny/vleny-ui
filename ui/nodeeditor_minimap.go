@@ -33,10 +33,10 @@ func (s *NodeEditorState) buildMinimap() {
 	// The overlay exists while the graph has something to show; the canvas
 	// draws and rebuilds on its own otherwise, so the overlay must not take
 	// presses over an empty corner.
-	show := ui.NewMemoFunc(func() bool {
+	show := ui.NewMemo(func() bool {
 		s.rev.Get()
 		return s.active != nil && s.size.W > 0 && s.size.H > 0 && !s.minimapContent().Empty()
-	}, func(a, b bool) bool { return a == b })
+	})
 	ui.Show(show, func() {
 		mini := ui.Box().
 			Key(nodeMinimapKey{}).

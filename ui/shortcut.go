@@ -2,6 +2,7 @@ package vlenyui
 
 import (
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -27,6 +28,9 @@ type KeyChord struct {
 // Shortcut is a keybinding: one chord for a plain shortcut, or several for a
 // chorded one such as Ctrl+K Ctrl+C. A nil Shortcut is unbound.
 type Shortcut []KeyChord
+
+// Equal reports whether s and o hold the same chords in the same order.
+func (s Shortcut) Equal(o Shortcut) bool { return slices.Equal(s, o) }
 
 // ShortcutPlatform picks how a shortcut is written: the Mac's symbols or the
 // text of the other systems.
@@ -165,7 +169,32 @@ type shortcutRecorderState struct {
 	previewed     bool
 	previewChords Shortcut
 	previewMods   ui.Modifiers
-	lastModsText  string
+}
+
+// Equal reports whether x and y hold the same recorder state. The chord
+// deadline and the last announced modifier text stay out: no binding reads
+// them, and a write that only moves the deadline wakes nothing.
+func (x shortcutRecorderState) Equal(y shortcutRecorderState) bool {
+	return x.recording == y.recording && x.waiting == y.waiting &&
+		x.previewed == y.previewed && x.previewMods == y.previewMods &&
+		x.value.Equal(y.value) && x.pending.Equal(y.pending) &&
+		x.previewChords.Equal(y.previewChords)
+}
+
+// shortcutFaceKey is what the recorder's face draws: the committed or pending
+// chords, the waiting mark, and the modifiers held while recording.
+type shortcutFaceKey struct {
+	recording bool
+	value     Shortcut
+	pending   Shortcut
+	waiting   bool
+	mods      ui.Modifiers
+}
+
+// Equal reports whether k and o draw the same face.
+func (k shortcutFaceKey) Equal(o shortcutFaceKey) bool {
+	return k.recording == o.recording && k.waiting == o.waiting && k.mods == o.mods &&
+		k.value.Equal(o.value) && k.pending.Equal(o.pending)
 }
 
 // shortcutPadX is the recorder's inner inset at the start. It matches the
@@ -242,7 +271,7 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 		if value != nil {
 			initial = cloneShortcut(value.Peek())
 		}
-		st := ui.NewSignalFunc(shortcutRecorderState{value: initial}, nil)
+		st := ui.NewSignalFunc(shortcutRecorderState{value: initial}, shortcutRecorderState.Equal)
 		hovered := ui.NewSignal(false)
 		focused := ui.NewSignal(false)
 		var timerCancel func()
@@ -269,7 +298,7 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 					}
 					return x
 				})
-			}, shortcutEqual)
+			}, Shortcut.Equal)
 		}
 		// Modifier changes arrive as their own event, not as a key: report
 		// them to OnPreview while recording, as the held keycaps show them.
@@ -278,7 +307,7 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 			if !x.recording {
 				return
 			}
-			if x.previewed && x.previewMods == mods && shortcutEqual(x.previewChords, x.pending) {
+			if x.previewed && x.previewMods == mods && x.previewChords.Equal(x.pending) {
 				return
 			}
 			st.Update(func(v shortcutRecorderState) shortcutRecorderState {
@@ -353,7 +382,6 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 				x.waiting = false
 				x.deadline = time.Time{}
 				x.previewed = false
-				x.lastModsText = ""
 				return x
 			})
 			if p.OnRecordingChange != nil {
@@ -487,10 +515,6 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 					p.OnPreview(cloneShortcut(pending), mods)
 				}
 				if text := shortcutModifierText(mods, plat); text != "" {
-					st.Update(func(v shortcutRecorderState) shortcutRecorderState {
-						v.lastModsText = text
-						return v
-					})
 					c.Announce(text)
 				}
 				if waiting {
@@ -522,7 +546,16 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 				body.AccessDisabled(true)
 			}
 			body.Children(func() {
-				ui.Dynamic(func() { shortcutFace(tk, st.Get(), p, plat) })
+				ui.DynamicOnFunc(func() shortcutFaceKey {
+					x := st.Get()
+					k := shortcutFaceKey{recording: x.recording, value: x.value, pending: x.pending, waiting: x.waiting}
+					if x.recording {
+						k.mods = c.Modifiers() & shortcutModMask
+					}
+					return k
+				}, func(k shortcutFaceKey) {
+					shortcutFace(tk, k, p, plat)
+				}, shortcutFaceKey.Equal)
 			})
 
 			// Actions stay out of the row until the recorder is hovered or
@@ -546,7 +579,7 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 						})
 					}
 					if p.Resettable {
-						ui.Show(func() bool { return !shortcutEqual(st.Get().value, p.Default) }, func() {
+						ui.Show(func() bool { return !st.Get().value.Equal(p.Default) }, func() {
 							ActionIcon(Icon("rotate-ccw"), ActionIconProps{
 								Title: p.ResetLabel, GlyphSize: 14, BlockSize: shortcutActionSize,
 							}).OnClick(func() { reset() })
@@ -557,9 +590,9 @@ func ShortcutRecorder(value *ui.Signal[Shortcut], p ShortcutRecorderProps) ui.El
 		})
 
 		// The conflict bar belongs to a completed value; recording hides it.
-		ui.Dynamic(func() {
-			x := st.Get()
-			check := shortcutRecorderCheck(x, p)
+		ui.DynamicOn(func() ShortcutCheck {
+			return shortcutRecorderCheck(st.Get(), p)
+		}, func(check ShortcutCheck) {
 			if check.Status != ShortcutValid && check.Message != "" {
 				shortcutConflict(tk, p, check)
 			}
@@ -579,11 +612,10 @@ func shortcutRecorderCheck(x shortcutRecorderState, p ShortcutRecorderProps) Sho
 
 // shortcutFace builds the recorder body's content: the committed keycaps, the
 // recording's partial keycaps, or the placeholder.
-func shortcutFace(tk *theme.Tokens, st shortcutRecorderState, p ShortcutRecorderProps, plat ShortcutPlatform) {
-	c := ui.Current()
-	if !st.recording {
-		if len(st.value) > 0 {
-			shortcutKeycaps(tk, st.value, p, plat)
+func shortcutFace(tk *theme.Tokens, k shortcutFaceKey, p ShortcutRecorderProps, plat ShortcutPlatform) {
+	if !k.recording {
+		if len(k.value) > 0 {
+			shortcutKeycaps(tk, k.value, p, plat)
 			return
 		}
 		if p.Placeholder != "" {
@@ -595,14 +627,14 @@ func shortcutFace(tk *theme.Tokens, st shortcutRecorderState, p ShortcutRecorder
 		}
 		return
 	}
-	mods := c.Modifiers() & shortcutModMask
+	mods := k.mods
 	switch {
-	case len(st.pending) > 0:
-		shortcutKeycaps(tk, st.pending, p, plat)
-		if st.waiting {
+	case len(k.pending) > 0:
+		shortcutKeycaps(tk, k.pending, p, plat)
+		if k.waiting {
 			shortcutSeparator(tk, ",")
 			if mods != 0 {
-				shortcutModifierKeycaps(tk, mods, st.pending[len(st.pending)-1], p, plat)
+				shortcutModifierKeycaps(tk, mods, k.pending[len(k.pending)-1], p, plat)
 				shortcutPlus(tk)
 			}
 			shortcutPending(tk)
@@ -1169,17 +1201,4 @@ func cloneShortcut(s Shortcut) Shortcut {
 		return nil
 	}
 	return append(Shortcut(nil), s...)
-}
-
-// shortcutEqual compares two shortcuts by their chords.
-func shortcutEqual(a, b Shortcut) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for i := range a {
-		if a[i] != b[i] {
-			return false
-		}
-	}
-	return true
 }

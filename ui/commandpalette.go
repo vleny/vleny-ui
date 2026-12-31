@@ -203,13 +203,19 @@ func CommandPalette(open *ui.Signal[bool], p CommandPaletteProps, run func(id st
 			)
 			in.AutoFocus()
 			Divider()
-			ui.Dynamic(func() {
-				matches := commandMatchesOrdered(p.Commands, p.Query.Get(), p.Literal, p.Order)
-				cursor := clampMatch(p.Cursor.Get(), len(matches))
-				if chosen := palette.list(tk, matches, cursor, p.Query.Get()); chosen != nil {
+			ui.DynamicOnFunc(func() commandPaletteListKey {
+				query := p.Query.Get()
+				matches := commandMatchesOrdered(p.Commands, query, p.Literal, p.Order)
+				return commandPaletteListKey{
+					matches: matches,
+					cursor:  clampMatch(p.Cursor.Get(), len(matches)),
+					query:   query,
+				}
+			}, func(key commandPaletteListKey) {
+				if chosen := palette.list(tk, key.matches, key.cursor, key.query); chosen != nil {
 					in.ActiveDescendant(*chosen)
 				}
-			})
+			}, commandPaletteListKey.Equal)
 			if p.Footer != nil {
 				Divider()
 				bar := ui.Box().Style(s.Width(s.Fill)).Children(p.Footer)
@@ -222,6 +228,19 @@ func CommandPalette(open *ui.Signal[bool], p CommandPaletteProps, run func(id st
 			}
 		})
 	})
+}
+
+// commandPaletteListKey is what the palette's list is drawn from: the matching
+// command indexes, the clamped cursor and the query the rows highlight.
+type commandPaletteListKey struct {
+	matches []int
+	cursor  int
+	query   string
+}
+
+// Equal reports whether k and o draw the same list.
+func (k commandPaletteListKey) Equal(o commandPaletteListKey) bool {
+	return k.cursor == o.cursor && k.query == o.query && slices.Equal(k.matches, o.matches)
 }
 
 // commandPaletteBuild carries what the palette's list needs between the build
