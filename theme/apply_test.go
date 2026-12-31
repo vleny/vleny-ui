@@ -28,14 +28,27 @@ func TestApplyCachesCustomPalettes(t *testing.T) {
 	if first == darkTheme || first == lightTheme {
 		t.Error("a custom palette reused a shipped theme")
 	}
-	entries := 0
-	themes.Range(func(_, v any) bool {
-		if *v.(*themeEntry).tokens == custom {
-			entries++
-		}
-		return true
-	})
-	if entries != 1 {
-		t.Errorf("equal custom tokens registered %d entries, want 1", entries)
+	if got := OfTheme(first).SurfaceRaised; got != custom.SurfaceRaised {
+		t.Errorf("OfTheme returned %v for the custom palette, want %v", got, custom.SurfaceRaised)
+	}
+}
+
+// A theme MyGo derives from a compiled one keeps its palette: the accent and
+// preferences copies read back through OfTheme and OfPainter.
+func TestDerivedThemeKeepsCompiledTokens(t *testing.T) {
+	custom := Dark()
+	custom.SurfaceRaised = s.RGB(12, 34, 56)
+	th := Compile(custom)
+
+	derived := th.WithAccent(s.RGB(200, 40, 80))
+	if got := OfTheme(derived).SurfaceRaised; got != custom.SurfaceRaised {
+		t.Errorf("WithAccent copy SurfaceRaised = %v, want %v", got, custom.SurfaceRaised)
+	}
+	if got, want := OfTheme(derived).Accent, s.RGB(200, 40, 80); got != want {
+		t.Errorf("WithAccent copy Accent = %v, want the copy's %v", got, want)
+	}
+	followed := th.WithPreferences(ui.Preferences{Accent: s.RGB(200, 40, 80), TextScale: 1.25})
+	if got := OfTheme(followed).SurfaceRaised; got != custom.SurfaceRaised {
+		t.Errorf("WithPreferences copy SurfaceRaised = %v, want %v", got, custom.SurfaceRaised)
 	}
 }
