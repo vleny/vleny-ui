@@ -2,6 +2,7 @@ package vlenyui
 
 import (
 	"math"
+	"slices"
 	"strings"
 
 	s "github.com/egoist/mygo/style"
@@ -122,7 +123,7 @@ func comboboxList(cb *ui.ComboboxParts, shown func() []string, onChoose func()) 
 			return nil
 		}
 		return shown()
-	}, nil)
+	}, slices.Equal)
 	virt := len(items.Peek()) > virtualOptionThreshold
 	isVirt := ui.NewMemo(func() bool {
 		if len(items.Get()) > virtualOptionThreshold {

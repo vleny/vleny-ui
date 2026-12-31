@@ -20,7 +20,7 @@ func shortcutView(build func()) *ui.Tester {
 // A click on the body starts recording, and the next chord completes the value
 // and reports both the change and the end of the recording.
 func TestShortcutRecorderRecordsChord(t *testing.T) {
-	value := ui.NewSignalFunc[Shortcut](nil, shortcutEqual)
+	value := ui.NewSignalFunc[Shortcut](nil, Shortcut.Equal)
 	var changes []Shortcut
 	var recording []bool
 	tt := shortcutView(func() {
@@ -54,7 +54,7 @@ func TestShortcutRecorderRecordsChord(t *testing.T) {
 	if value.Get()[0].Mods != ui.Ctrl || value.Get()[0].Code != ui.CodeKeyK {
 		t.Errorf("chord = %+v, want Ctrl+KeyK", value.Get()[0])
 	}
-	if len(changes) != 1 || !shortcutEqual(changes[0], value.Get()) {
+	if len(changes) != 1 || !changes[0].Equal(value.Get()) {
 		t.Errorf("changes = %+v, want the committed value once", changes)
 	}
 	if len(recording) != 2 || recording[1] {
@@ -67,7 +67,7 @@ func TestShortcutRecorderRecordsChord(t *testing.T) {
 
 // Escape cancels and leaves the value the recorder had, without a change.
 func TestShortcutRecorderEscapeCancels(t *testing.T) {
-	value := ui.NewSignalFunc[Shortcut](Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyS}}, shortcutEqual)
+	value := ui.NewSignalFunc[Shortcut](Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyS}}, Shortcut.Equal)
 	changes := 0
 	tt := shortcutView(func() {
 		ShortcutRecorder(value, ShortcutRecorderProps{
@@ -95,7 +95,7 @@ func TestShortcutRecorderEscapeCancels(t *testing.T) {
 
 // AllowEscape records Escape itself instead of cancelling.
 func TestShortcutRecorderAllowsEscapeAsKey(t *testing.T) {
-	value := ui.NewSignalFunc[Shortcut](nil, shortcutEqual)
+	value := ui.NewSignalFunc[Shortcut](nil, Shortcut.Equal)
 	tt := shortcutView(func() {
 		ShortcutRecorder(value, ShortcutRecorderProps{
 			Label:       "Dismiss",
@@ -114,7 +114,7 @@ func TestShortcutRecorderAllowsEscapeAsKey(t *testing.T) {
 // Losing the focus cancels a recording and restores the value the recorder
 // showed before it.
 func TestShortcutRecorderBlurCancels(t *testing.T) {
-	value := ui.NewSignalFunc[Shortcut](Shortcut{{Mods: ui.Alt, Code: ui.CodeF4}}, shortcutEqual)
+	value := ui.NewSignalFunc[Shortcut](Shortcut{{Mods: ui.Alt, Code: ui.CodeF4}}, Shortcut.Equal)
 	var recording []bool
 	tt := shortcutView(func() {
 		ShortcutRecorder(value, ShortcutRecorderProps{
@@ -140,7 +140,7 @@ func TestShortcutRecorderBlurCancels(t *testing.T) {
 // A character key with no modifier is refused unless AllowSingleKey is set,
 // while a function key is always a complete shortcut.
 func TestShortcutRecorderSingleKeyRule(t *testing.T) {
-	value := ui.NewSignalFunc[Shortcut](nil, shortcutEqual)
+	value := ui.NewSignalFunc[Shortcut](nil, Shortcut.Equal)
 	tt := shortcutView(func() {
 		ShortcutRecorder(value, ShortcutRecorderProps{Label: "Run"})
 	})
@@ -175,7 +175,7 @@ func TestShortcutRecorderSingleKeyRule(t *testing.T) {
 // shortcut, and Enter or the timeout finishes it as one chord.
 func TestShortcutRecorderChords(t *testing.T) {
 	t.Run("second chord", func(t *testing.T) {
-		value := ui.NewSignalFunc[Shortcut](nil, shortcutEqual)
+		value := ui.NewSignalFunc[Shortcut](nil, Shortcut.Equal)
 		tt := shortcutView(func() {
 			ShortcutRecorder(value, ShortcutRecorderProps{
 				Label: "Open recent", MaxChords: 2,
@@ -195,7 +195,7 @@ func TestShortcutRecorderChords(t *testing.T) {
 	})
 
 	t.Run("Enter confirms one", func(t *testing.T) {
-		value := ui.NewSignalFunc[Shortcut](nil, shortcutEqual)
+		value := ui.NewSignalFunc[Shortcut](nil, Shortcut.Equal)
 		tt := shortcutView(func() {
 			ShortcutRecorder(value, ShortcutRecorderProps{
 				Label: "Open recent", MaxChords: 2,
@@ -212,7 +212,7 @@ func TestShortcutRecorderChords(t *testing.T) {
 	})
 
 	t.Run("timeout confirms one", func(t *testing.T) {
-		value := ui.NewSignalFunc[Shortcut](nil, shortcutEqual)
+		value := ui.NewSignalFunc[Shortcut](nil, Shortcut.Equal)
 		tt := shortcutView(func() {
 			ShortcutRecorder(value, ShortcutRecorderProps{
 				Label: "Open recent", MaxChords: 2, ChordTimeout: time.Second,
@@ -235,7 +235,7 @@ func TestShortcutRecorderChords(t *testing.T) {
 // down/up pair stands for the repeats the recorder would otherwise see: it
 // must not add a chord or change the one recorded.
 func TestShortcutRecorderIgnoresRepeat(t *testing.T) {
-	value := ui.NewSignalFunc[Shortcut](nil, shortcutEqual)
+	value := ui.NewSignalFunc[Shortcut](nil, Shortcut.Equal)
 	tt := shortcutView(func() {
 		ShortcutRecorder(value, ShortcutRecorderProps{Label: "Find"})
 	})
@@ -276,7 +276,7 @@ func TestShortcutHeldKey(t *testing.T) {
 // A key reported by position alone is recorded by that position, so a layout
 // that types another character keeps the binding.
 func TestShortcutRecorderUsesPhysicalCode(t *testing.T) {
-	value := ui.NewSignalFunc[Shortcut](nil, shortcutEqual)
+	value := ui.NewSignalFunc[Shortcut](nil, Shortcut.Equal)
 	tt := shortcutView(func() {
 		ShortcutRecorder(value, ShortcutRecorderProps{Label: "Search"})
 	})
@@ -293,7 +293,7 @@ func TestShortcutRecorderUsesPhysicalCode(t *testing.T) {
 // The clear and reset actions show on hover and change the value.
 func TestShortcutRecorderClearAndReset(t *testing.T) {
 	defaults := Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyS}}
-	value := ui.NewSignalFunc[Shortcut](Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyP}}, shortcutEqual)
+	value := ui.NewSignalFunc[Shortcut](Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyP}}, Shortcut.Equal)
 	var changes []Shortcut
 	tt := shortcutView(func() {
 		ShortcutRecorder(value, ShortcutRecorderProps{
@@ -327,10 +327,10 @@ func TestShortcutRecorderClearAndReset(t *testing.T) {
 	if err := tt.Click("Reset shortcut"); err != nil {
 		t.Fatal(err)
 	}
-	if !shortcutEqual(value.Get(), defaults) {
+	if !value.Get().Equal(defaults) {
 		t.Fatalf("reset left %+v, want %+v", value.Get(), defaults)
 	}
-	if len(changes) != 2 || !shortcutEqual(changes[1], defaults) {
+	if len(changes) != 2 || !changes[1].Equal(defaults) {
 		t.Errorf("reset changes = %+v, want the default once", changes)
 	}
 }
@@ -338,7 +338,7 @@ func TestShortcutRecorderClearAndReset(t *testing.T) {
 // A validator's warning shows under the recorder without blocking the value,
 // and the caller's actions render in the bar.
 func TestShortcutRecorderConflict(t *testing.T) {
-	value := ui.NewSignalFunc[Shortcut](nil, shortcutEqual)
+	value := ui.NewSignalFunc[Shortcut](nil, Shortcut.Equal)
 	overrides := 0
 	tt := shortcutView(func() {
 		ShortcutRecorder(value, ShortcutRecorderProps{
@@ -380,7 +380,7 @@ func TestShortcutRecorderConflict(t *testing.T) {
 // The keycap slot replaces every keycap, and a caller's conflict element
 // replaces the default bar.
 func TestShortcutRecorderSlots(t *testing.T) {
-	value := ui.NewSignalFunc[Shortcut](Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyK}}, shortcutEqual)
+	value := ui.NewSignalFunc[Shortcut](Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyK}}, Shortcut.Equal)
 	tt := shortcutView(func() {
 		ShortcutRecorder(value, ShortcutRecorderProps{
 			Label: "Slot",
@@ -408,7 +408,7 @@ func TestShortcutRecorderSlots(t *testing.T) {
 
 // The preview reports the captured chords and the modifiers held.
 func TestShortcutRecorderPreview(t *testing.T) {
-	value := ui.NewSignalFunc[Shortcut](nil, shortcutEqual)
+	value := ui.NewSignalFunc[Shortcut](nil, Shortcut.Equal)
 	var previews []ui.Modifiers
 	var chords []Shortcut
 	tt := shortcutView(func() {
@@ -466,7 +466,7 @@ func TestShortcutText(t *testing.T) {
 
 // A disabled recorder neither records nor takes the focus.
 func TestShortcutRecorderDisabled(t *testing.T) {
-	value := ui.NewSignalFunc[Shortcut](nil, shortcutEqual)
+	value := ui.NewSignalFunc[Shortcut](nil, Shortcut.Equal)
 	changing := false
 	tt := shortcutView(func() {
 		ShortcutRecorder(value, ShortcutRecorderProps{
@@ -486,7 +486,7 @@ func TestShortcutRecorderDisabled(t *testing.T) {
 
 // The body is a 32-high control and a conflict bar sits below it.
 func TestShortcutRecorderGeometry(t *testing.T) {
-	value := ui.NewSignalFunc[Shortcut](Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyK}}, shortcutEqual)
+	value := ui.NewSignalFunc[Shortcut](Shortcut{{Mods: ui.Ctrl, Code: ui.CodeKeyK}}, Shortcut.Equal)
 	tt := shortcutView(func() {
 		ShortcutRecorder(value, ShortcutRecorderProps{
 			Label: "Geometry",

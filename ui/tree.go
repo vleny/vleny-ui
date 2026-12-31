@@ -1,6 +1,8 @@
 package vlenyui
 
 import (
+	"slices"
+
 	s "github.com/egoist/mygo/style"
 	"github.com/egoist/mygo/ui"
 
@@ -26,6 +28,19 @@ type TreeItem struct {
 	Icon     string
 	Children []TreeItem
 	Badge    string
+}
+
+// Equal reports whether t and o show the same item: the same ID, label, icon
+// and badge, and children that are equal in order. A nil Children (a leaf)
+// and an empty slice (an empty branch) are not equal.
+func (t TreeItem) Equal(o TreeItem) bool {
+	if t.ID != o.ID || t.Label != o.Label || t.Icon != o.Icon || t.Badge != o.Badge {
+		return false
+	}
+	if (t.Children == nil) != (o.Children == nil) {
+		return false
+	}
+	return slices.EqualFunc(t.Children, o.Children, func(a, b TreeItem) bool { return a.Equal(b) })
 }
 
 // Tree shows a tree of items with the kit's row: a leading icon, the label and

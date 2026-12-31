@@ -362,7 +362,13 @@ type nodeAddMatch struct {
 	query string
 }
 
-func nodeAddMatchesEqual(a, b []nodeAddMatch) bool { return slices.Equal(a, b) }
+// Equal reports whether m and o name the same row: the same type, position,
+// list length and query.
+func (m nodeAddMatch) Equal(o nodeAddMatch) bool {
+	return m.index == o.index && m.pos == o.pos && m.count == o.count && m.query == o.query
+}
+
+func nodeAddMatchesEqual(a, b []nodeAddMatch) bool { return slices.EqualFunc(a, b, nodeAddMatch.Equal) }
 
 // addList draws the matching rows and wires a click to the same insertion path
 // Enter takes.
