@@ -454,7 +454,9 @@ func colorPickerArea(color *ui.Signal[style.Color], p ColorPickerProps, st *ui.S
 		})
 
 	if !p.Disabled {
-		area.OnPointer(func(ev ui.PointerEvent) {
+		// A finger drags the square both ways, as MyGo's own color picker's
+		// square does, rather than scrolling what is around it.
+		area.DragAxis().OnPointer(func(ev ui.PointerEvent) {
 			switch ev.Kind {
 			case ui.PointerPress:
 				if ev.Button != 0 {
@@ -587,7 +589,9 @@ func colorPickerChannel(color *ui.Signal[style.Color], p ColorPickerProps, st *u
 		})
 	}
 	if !p.Disabled {
-		bar.OnPointer(func(ev ui.PointerEvent) {
+		// A finger dragging the bar sideways sets the channel; one dragging it
+		// across scrolls what is around it.
+		bar.DragAxis(style.Horizontal).OnPointer(func(ev ui.PointerEvent) {
 			switch ev.Kind {
 			case ui.PointerPress:
 				if ev.Button != 0 {

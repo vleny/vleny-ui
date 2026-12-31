@@ -43,7 +43,10 @@ func (s *NodeEditorState) buildMinimap() {
 			Style(style.Position(style.Absolute), style.Right(float32(nodeMinimapMargin)), style.Bottom(float32(nodeMinimapMargin)), style.Width(float32(nodeMinimapWidth)), style.Height(float32(nodeMinimapHeight)), style.Overflow(style.Clip)).
 			KeepFocus().
 			AccessHidden(true)
-		mini.OnPointer(s.minimapPointer).
+		// The overlay takes a finger whichever way it moves, as the canvas
+		// under it does.
+		mini.DragAxis().
+			OnPointer(s.minimapPointer).
 			OnScroll(func(ui.ScrollEvent) bool { return true }).
 			OnPinch(func(ui.Pinch) {}).
 			Draw(func(pl *ui.Painter, r ui.Rect) { s.drawMinimap(pl, r) })

@@ -139,7 +139,9 @@ func scrubDrag(row ui.Element, value *ui.Signal[float64], lo, hi, step float64, 
 		return
 	}
 	st := detachedState(func() scrubState { return scrubState{} })
-	row.OnPointer(func(ev ui.PointerEvent) {
+	// A finger dragging the row sideways scrubs the value, as a Slider does;
+	// one dragging it across scrolls what is around it.
+	row.DragAxis(s.Horizontal).OnPointer(func(ev ui.PointerEvent) {
 		s := st.Peek()
 		switch ev.Kind {
 		case ui.PointerPress:
