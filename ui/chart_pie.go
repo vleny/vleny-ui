@@ -76,9 +76,9 @@ type pieGeometry struct {
 // categorical palette. Hovering the circle or a legend row highlights a
 // sector and shows its details; clicking a sector or legend row pins it
 // until clicked again or Escape. Tab focuses the circle, where arrow keys
-// step through slices, Home and End jump to the ends, and Escape clears.
-// Labels, formatting and descriptions come from the caller; slices past 8
-// reuse theme.ChartSeries in order.
+// step through slices, Home and End jump to the ends, Enter or Space pins
+// the selected slice, and Escape clears. Labels, formatting and descriptions
+// come from the caller; slices past 8 reuse theme.ChartSeries in order.
 func PieChart(p PieChartProps) ui.Element {
 	g := makePieGeometry(p)
 	formatValue := p.FormatValue
@@ -143,20 +143,24 @@ func PieChart(p PieChartProps) ui.Element {
 				n := len(g.slices)
 				switch k.Key {
 				case ui.KeyRight, ui.KeyDown:
+					hover.Set(-1)
 					if i < 0 {
 						pinned.Set(0)
 					} else {
 						pinned.Set((i + 1) % n)
 					}
 				case ui.KeyLeft, ui.KeyUp:
+					hover.Set(-1)
 					if i < 0 {
 						pinned.Set(n - 1)
 					} else {
 						pinned.Set((i - 1 + n) % n)
 					}
 				case ui.KeyHome:
+					hover.Set(-1)
 					pinned.Set(0)
 				case ui.KeyEnd:
+					hover.Set(-1)
 					pinned.Set(n - 1)
 				case ui.KeyEscape:
 					if i < 0 {
@@ -164,6 +168,18 @@ func PieChart(p PieChartProps) ui.Element {
 					}
 					hover.Set(-1)
 					pinned.Set(-1)
+					return true
+				case ui.KeyEnter, ui.KeySpace:
+					hover.Set(-1)
+					if i < 0 {
+						pinned.Set(0)
+					} else {
+						togglePin(i)
+					}
+					if j := pinned.Peek(); j >= 0 && p.Describe != nil {
+						ui.Current().Announce(p.Describe(j))
+					}
+					return true
 				default:
 					return false
 				}
