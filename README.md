@@ -13,10 +13,10 @@
 需要 Go 1.27.5+ 和 MyGo v1.0.0-beta.19+。
 
 ```sh
-go get github.com/vleny/vleny-ui@v1.0.0-beta.2
+go get github.com/vleny/vleny-ui@v1.0.0-beta.3
 ```
 
-- `v1.0.0-beta.2` 是预发布版，基于 MyGo 1.0；`@latest` 仍指向 `v0.3.0`
+- `v1.0.0-beta.3` 是预发布版，基于 MyGo 1.0；`@latest` 仍指向 `v0.3.0`
 - `v0.3.0` 基于 MyGo 0.11，API 不同
 
 ## 文档
@@ -34,6 +34,6 @@ go get github.com/vleny/vleny-ui@v1.0.0-beta.2
 
 ## 版本
 
-- 当前版本 `v1.0.0-beta.2`
+- 当前版本 `v1.0.0-beta.3`
 - 预发布期间 API 仍可能调整
 - 使用本库的项目应固定具体版本
