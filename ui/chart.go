@@ -74,7 +74,8 @@ type ChartProps struct {
 	// format.
 	FormatY func(v float64) string
 	// FormatValue formats a value in the hover card. Nil uses the shortest
-	// decimal form of the number.
+	// decimal form of the number. Normalized charts pass each series' share
+	// (0 to 1) and the sum of shares rather than the raw values.
 	FormatValue func(v float64) string
 	// Tooltip shows a floating card for the selected point listing each
 	// series' color, Name and formatted value under the category label.
@@ -261,19 +262,20 @@ func buildChart(kind chartKind, p ChartProps, series []ChartSeries, stack chartS
 
 		if m.horiz {
 			selectHorizontalRows(area, m, selected, p.Describe)
+			area.Label(func() string {
+				if i := selected.Get(); i >= 0 && i < len(m.labels) && p.Describe != nil {
+					return p.Describe(i)
+				}
+				return p.Label
+			})
 		} else {
 			chart.Select(area, chart.Selection{
 				Index:    selected,
 				Xs:       func() []float32 { return m.centers },
+				Label:    p.Label,
 				Describe: p.Describe,
 			})
 		}
-		area.Label(func() string {
-			if i := selected.Get(); i >= 0 && i < len(m.labels) && p.Describe != nil {
-				return p.Describe(i)
-			}
-			return p.Label
-		})
 
 		if m.horiz {
 			// A faint band wash marks the selected row without adding a
@@ -520,6 +522,28 @@ func makeChartFrame(kind chartKind, stack chartStackMode, p ChartProps, series [
 			clean[si] = append([]float64(nil), row...)
 		}
 		m.segs = chart.Stack(clean, stack.chartStacking())
+		if stack == stackPercent {
+			// The hover card formats shares: normalize each series to its
+			// slice of the category's absolute sum, matching the stack.
+			for k := range labels {
+				total := 0.0
+				for _, row := range m.vals {
+					if k < len(row) && !math.IsNaN(row[k]) {
+						total += math.Abs(row[k])
+					}
+				}
+				for _, row := range m.vals {
+					if k >= len(row) || math.IsNaN(row[k]) {
+						continue
+					}
+					if total > 0 {
+						row[k] /= total
+					} else {
+						row[k] = 0
+					}
+				}
+			}
+		}
 		m.totals = stackTotals(m.vals, len(labels))
 		extVals = extVals[:0]
 		for _, row := range m.segs {

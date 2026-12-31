@@ -89,7 +89,7 @@ func theme.ChartSeries(i int) style.Color
 | YMin, YMax | float64 | 当 `YMax > YMin` 时作为精确数值域，不再取整；否则从 `Labels` 范围内的数据自动求域（柱与堆叠含 0）并 `Nice` 取整。百分比模式默认 0–100%。 |
 | Ticks | int | 目标数值轴刻度数，默认 4；百分比模式默认 0/25/50/75/100%。 |
 | FormatY | func(float64) string | 自定义数值轴刻度文字；nil 用 MyGo 按步长自动格式化，百分比模式默认整数百分号。 |
-| FormatValue | func(float64) string | 详情卡数值格式化；nil 用最短十进制表示，百分比模式默认一位小数百分号。 |
+| FormatValue | func(float64) string | 详情卡数值格式化；nil 用最短十进制表示。百分比模式下传入各系列份额（0–1，负值向零轴下方）与合计行份额和，默认一位小数百分号。 |
 | Tooltip | bool | 是否画悬停详情卡；默认 false。 |
 | HideGrid | bool | 为 true 时不画网格细线（纵向图为水平线，横向条形图为垂直线）。 |
 | TotalLabel | string | 堆叠/百分比模式下详情卡底部合计行的文字标签；空字符串不画合计行。 |
@@ -113,7 +113,7 @@ func theme.ChartSeries(i int) style.Color
 | --- | --- | --- |
 | Series | LineChartProps / BarChartProps | `[]ChartSeries`，按顺序绘制；堆叠时从下到上依次叠放。 |
 | Stacked | 两者 | 堆叠：柱共享整条分类带，折线在相邻系列上下界之间填层，浮层高亮点落在各系列上沿。 |
-| Normalized | 两者 | 百分比堆叠（蕴含 `Stacked`）：用 MyGo `StackNormalized` 按绝对值总和归一到 0–1，默认轴与数值格式化为百分号。 |
+| Normalized | 两者 | 百分比堆叠（蕴含 `Stacked`）：用 MyGo `StackNormalized` 按绝对值总和归一到 0–1，默认轴与数值格式化为百分号；详情卡按系列显示份额（0–1），合计行为份额之和。 |
 | Horizontal | BarChartProps | 横向条形：类别从左轴自上而下排列，数值沿底轴；行悬停有底色提示，支持并列与堆叠。 |
 
 ### PieSlice 与 PieChartProps
@@ -147,7 +147,7 @@ func theme.ChartSeries(i int) style.Color
 - **零值可用**：空 `Labels`、空 `Series` 画空坐标系，全零或非正的饼图画空轨道而不 panic；`Tooltip` 默认关闭；空文案不捏造标签。名称、格式化、合计行标签与无障碍文案全由调用方给。
 - **选择交互**：
   - 折线与柱状（含横向）用 Tab 聚焦后方向键移动，`Home`/`End` 跳首尾，`Esc` 清除；横向图上下左右键均可，移出指针后键盘选中保持。横向条形图的浮层固定在绘图区右上角，不遮挡条形。
-  - 饼图与环形图悬停扇区或图例行临时高亮，点击（扇区或图例行）固定选中，再点一次或按 `Esc` 取消；聚焦圆盘后方向键循环切换扇区，并通过 `Describe` 播报。
+  - 饼图与环形图悬停扇区或图例行临时高亮，点击（扇区或图例行）固定选中，再点一次或按 `Esc` 取消；聚焦圆盘后方向键循环切换扇区（同时清除指针悬停），`Home`/`End` 跳首尾，`Enter`/`Space` 固定或取消固定当前扇区，并通过 `Describe` 播报。
 - **选中外观与指针穿透**：十字线、高亮点、横向行底色、环心文字与所有浮层卡都设了 `PassThrough`，不挡指针也不抢焦点。悬停/选中时扇区沿径向外扩 3 DIP 强调。
 - **标签抽稀**：纵向底轴分类超过 12 个时按步长抽稀刻度，抽稀只减标签数量，不改变柱或点的位置。横向左轴标签不抽稀，按自然宽度排布并留出 `Gap`。
 - **数据更新**：切片在构造器执行时读取并复制。数据或开关变化时由调用方在 `Dynamic` / `DynamicOn` 里重建图表；悬停移动本身只走信号绑定，不重建元素。
