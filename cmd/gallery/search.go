@@ -112,6 +112,7 @@ var searchAliases = map[string]string{
 	"data/tag":       "分类 标记 removable",
 	"data/avatar":    "头像 首字母",
 	"data/metric":    "kpi chart 数据卡 统计 图表",
+	"data/chart":     "chart linechart barchart line bar 折线 柱状 堆叠 曲线 面积 十字 图例 sparkline",
 	"data/table":     "只读表格 静态表格",
 	"data/datatable": "grid 数据表格 列宽",
 	"data/list":      "list 虚拟列表 长列表 滚动",

@@ -171,6 +171,11 @@ func init() {
 		s.Palette.Background.Alpha(micaDarkAlpha),
 	)
 	MaterialSurface = Surface.Alpha(acrylicAlpha)
+
+	chartSeriesRoles[0] = s.Palette.Accent
+	for i := range chartSeriesHuesLight {
+		chartSeriesRoles[i+1] = pair(chartSeriesHuesLight[i], chartSeriesHuesDark[i])
+	}
 }
 
 // The tint shares the chrome keeps over a window material.
@@ -191,4 +196,15 @@ func accentAlpha(c s.Color) s.Color {
 // button, card and settings surfaces used before the roles were centralized.
 func Layer(base, top s.Color) s.Color {
 	return base.Mix(s.RGB(top.R, top.G, top.B), float32(top.A)/255)
+}
+
+var chartSeriesRoles [8]s.Color
+
+// ChartSeries returns the categorical color role for a series index: the
+// active accent for index 0, then seven distinct hues, cycling once the
+// index passes the palette. The color resolves while a style paints, or
+// through Theme.Resolve in Draw, so it follows light/dark and a custom accent.
+func ChartSeries(i int) s.Color {
+	n := len(chartSeriesRoles)
+	return chartSeriesRoles[((i%n)+n)%n]
 }

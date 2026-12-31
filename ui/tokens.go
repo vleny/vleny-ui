@@ -1127,3 +1127,30 @@ const (
 	nodeAddMaxHeight float32 = 280
 	nodeAddOffset    float32 = 12
 )
+
+// Categorical charts (LineChart, BarChart). A plot defaults to a 200-high
+// canvas so an unset chart still reads beside a card's metrics; axes leave
+// one 8 DIP step between tick labels and the plot; 2 DIP line strokes, 10 DIP
+// active dots and an 8 DIP swatch keep the data ink ahead of the chrome.
+const (
+	chartDefaultHeight float32 = 200
+	chartAxisGap       float32 = 8
+	chartDefaultTicks          = 4
+	chartLineWidth     float32 = 2
+	chartDotSize       float32 = 10
+	chartDotRingWidth  float32 = 2
+	chartSwatchSize    float32 = 8
+	chartCrosshairW    float32 = 1
+	chartBarGap        float32 = 2
+
+	// The hover card sits 8 below the plot's top and 8 clear of the crosshair;
+	// its rows use the 4px grid's tight step. It flips to the crosshair's left
+	// past 60% of the plot width so it does not cover the points to its right.
+	chartTooltipTop       float32 = 8
+	chartTooltipOffset    float32 = 8
+	chartTooltipPadY      float32 = 8
+	chartTooltipPadX      float32 = 12
+	chartTooltipRowGap    float32 = 4
+	chartTooltipGroupGap  float32 = 8
+	chartTooltipFlipRatio float32 = 0.6
+)

@@ -764,3 +764,106 @@ func drawGridView(g *gallery) {
 		})
 	})
 }
+
+func drawCharts(g *gallery) {
+	months := []string{"1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"}
+	enterprise := []float64{32, 45, 41, 58, 66, 74, 70, 86, 94, 102, 118, 130}
+	team := []float64{20, 26, 31, 29, 38, 45, 52, 49, 61, 68, 74, 82}
+	personal := []float64{12, 18, 15, 24, 28, 25, 33, 39, 36, 44, 50, 58}
+	seriesDefs := []struct {
+		name   string
+		values []float64
+		area   bool
+	}{
+		{"企业版", enterprise, true},
+		{"团队版", team, false},
+		{"个人版", personal, false},
+	}
+
+	show := []*ui.Signal[bool]{ui.NewSignal(true), ui.NewSignal(true), ui.NewSignal(true)}
+	curveMode := ui.NewSignal(1)
+	curves := []vui.ChartCurve{vui.ChartCurveLinear, vui.ChartCurveMonotone, vui.ChartCurveStepAfter}
+	stacked := ui.NewSignal(false)
+
+	ui.Column().Style(s.Gap(16)).Children(func() {
+		vui.Card(vui.CardProps{
+			Header:      "折线与面积",
+			Description: "图例点选可隐藏系列；悬停或键盘方向键选择分类查看共享 X 详情。",
+		}, func() {
+			ui.Column().Style(s.Gap(12)).Children(func() {
+				ui.Row().Style(s.Wrap(true), s.Align(s.Center), s.Justify(s.SpaceBetween), s.Gap(12)).Children(func() {
+					ui.Row().Style(s.Wrap(true), s.Align(s.Center), s.Gap(8)).Children(func() {
+						for i, def := range seriesDefs {
+							vui.Chip(def.name, vui.ChipProps{
+								Selected: show[i], DotColor: theme.ChartSeries(i),
+								OnClick: func() { show[i].Set(!show[i].Peek()) },
+							})
+						}
+					})
+					seg := vui.Segmented(curveMode, []string{"直线", "平滑", "阶梯"})
+					seg.Label("曲线样式")
+				})
+				ui.Dynamic(func() {
+					visible := make([]vui.ChartSeries, 0, len(seriesDefs))
+					for i, def := range seriesDefs {
+						if !show[i].Get() {
+							continue
+						}
+						visible = append(visible, vui.ChartSeries{
+							Name: def.name, Values: def.values, Area: def.area && curveMode.Get() != 2,
+							Curve: curves[curveMode.Get()], Color: theme.ChartSeries(i),
+						})
+					}
+					vui.LineChart(vui.LineChartProps{
+						ChartProps: vui.ChartProps{
+							Labels: months, Height: 220, Tooltip: true, Label: "月度收入趋势",
+							FormatValue: func(v float64) string { return fmt.Sprintf("%.1f 万元", v) },
+							Describe:    func(i int) string { return fmt.Sprintf("%s，查看该月各系列收入", months[i]) },
+						},
+						Series: visible,
+					})
+				})
+			})
+		})
+
+		ui.Row().Style(s.Gap(16), s.Wrap(false)).Children(func() {
+			vui.Card(vui.CardProps{Header: "分组与堆叠柱状", Description: "系列并列共享分类带，点选切换堆叠"}, func() {
+				ui.Column().Style(s.Gap(12)).Children(func() {
+					ui.Row().Children(func() {
+						vui.Chip("堆叠模式", vui.ChipProps{
+							Selected: stacked,
+							OnClick:  func() { stacked.Set(!stacked.Peek()) },
+						})
+					})
+					ui.Dynamic(func() {
+						vui.BarChart(vui.BarChartProps{
+							ChartProps: vui.ChartProps{
+								Labels: []string{"Q1", "Q2", "Q3", "Q4"}, Height: 190, Tooltip: true, Label: "季度订单",
+								FormatValue: func(v float64) string { return fmt.Sprintf("%.0f 单", v) },
+							},
+							Series: []vui.ChartSeries{
+								{Name: "直销", Values: []float64{42, 58, 51, 70}},
+								{Name: "伙伴", Values: []float64{26, 31, 40, 45}},
+								{Name: "线上", Values: []float64{18, 24, 29, 34}},
+							},
+							Stacked: stacked.Get(),
+						})
+					})
+				})
+			}).Style(s.Grow(1), s.Basis(0), s.MinWidth(0))
+			vui.Card(vui.CardProps{Header: "色阶循环", Description: "第 0 档跟随当前 accent，其余 7 档分类色，超过 8 系列循环"}, func() {
+				ui.Column().Style(s.Gap(12)).Children(func() {
+					ui.Row().Style(s.Gap(6), s.Wrap(true)).Children(func() {
+						for i := range 10 {
+							ui.Box().Style(
+								s.Width(28), s.Height(28), s.Radius(theme.RadiusSM),
+								s.Background(theme.ChartSeries(i)),
+							)
+						}
+					})
+					vui.Hint("色阶不占用状态绿与状态红，反馈色仍只表达状态。")
+				})
+			}).Style(s.Grow(1), s.Basis(0), s.MinWidth(0))
+		})
+	})
+}

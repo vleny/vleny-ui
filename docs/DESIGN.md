@@ -161,6 +161,12 @@
 - 危险确认按钮用实心 `error fill` + 白字，不用浅红底 + 深字。
 - 暗色状态的纯色取 Win11 系统色（黄、绿、红都比浅色主题亮），深色底上仍保持对比。
 
+### 图表分类色
+
+- 多系列的分类身份取 `theme.ChartSeries(i)`：第 0 档是当前 accent（跟随自定义 accent），后 7 档是固定色相尺，浅暗两套分别调暗/调亮，保证 surface 上对比度不低于 4.7:1 / 5.5:1；超过 8 档循环。
+- 状态绿、黄、红只表达反馈语义，不当普通分类色用；调用方在 `ChartSeries.Color` 显式给色时优先。
+- 分类色不放进 `Tokens`：它是跨调色板稳定的系列身份尺，换自定义表面色板不应打乱系列色相，也不冻结进 `Tokens` 快照测试。色对只在包初始化建一次，按下标循环复用，不按调用次数新建 `LightDark` 对。
+
 ## 字体
 
 - UI：`"Segoe UI Variable, Segoe UI, Microsoft YaHei UI"`。Latin 与数字走 Segoe，中文回退雅黑。
@@ -229,6 +235,7 @@
 | Popover / Menu | overlay 表面 + hairline，8 圆角，overlay 阴影；行 14，内边距沿用现有行 recipe |
 | Toast | overlay 表面 + hairline + overlay 阴影；标题 14，说明 12 |
 | Empty | 图标 32 tertiary；标题 14；说明 12/tertiary；最大宽 320 |
+| LineChart / BarChart | 坐标刻度 12/18 secondary（`NoWrap`），水平网格 hairline；折线默认 2px、面积填充 14% alpha，柱圆角 4（负值在下方圆角）；十字线 `border strong` 1px，高亮点 10（2px raised 环）；hover 卡 raised + hairline + 4 圆角 + tooltip 阴影，在十字线右侧偏移 8，过 60% 宽翻到左侧，不透传指针；名称、格式化与无障碍文案全由调用方给 |
 
 ## 状态矩阵
 
